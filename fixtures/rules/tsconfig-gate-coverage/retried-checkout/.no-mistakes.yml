@@ -45,6 +45,22 @@ checks:
       command: [pnpm, exec, tsc, --noEmit, --project, tolerated-tsc-after-retry/tsconfig.json]
       fileArgs: none
       always: true
+    - name: typecheck-downstream-after-gated-run
+      command: [pnpm, exec, tsc, --noEmit, --project, downstream-after-gated-run/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-downstream-after-backoff
+      command: [pnpm, exec, tsc, --noEmit, --project, downstream-after-backoff/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-gated-after-tolerated-run
+      command: [pnpm, exec, tsc, --noEmit, --project, gated-after-tolerated-run/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-gated-after-conditional-tolerated-action
+      command: [pnpm, exec, tsc, --noEmit, --project, gated-after-conditional-tolerated-action/tsconfig.json]
+      fileArgs: none
+      always: true
 rules:
   - rule: tsconfig-gate-coverage
     scope: repository

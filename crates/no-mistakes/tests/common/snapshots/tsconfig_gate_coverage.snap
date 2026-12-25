@@ -555,6 +555,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "gated-after-conditional-tolerated-action/tsconfig.json",
+          "line": 1,
+          "message": "gated-after-conditional-tolerated-action/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project gated-after-conditional-tolerated-action/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"include\":[\"index.ts\"]}",
+          "target": "ci-typecheck"
+        },
+        {
+          "file": "gated-after-tolerated-run/tsconfig.json",
+          "line": 1,
+          "message": "gated-after-tolerated-run/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project gated-after-tolerated-run/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"include\":[\"index.ts\"]}",
+          "target": "ci-typecheck"
+        },
+        {
           "file": "gated-on-failure/tsconfig.json",
           "line": 1,
           "message": "gated-on-failure/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project gated-on-failure/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",

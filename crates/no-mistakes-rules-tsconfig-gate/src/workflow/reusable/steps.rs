@@ -121,9 +121,6 @@ pub(super) fn scan_job_steps(
             }
             continue;
         }
-        if condition_uncertain_from_step && !continue_on_error {
-            indeterminate = true;
-        }
         if run::run_step_stops_job(
             step,
             &run::RunStepConfiguration {

@@ -31,6 +31,16 @@ fn scan_with_projects(
     tracked: BTreeSet<String>,
     source_inputs: ProjectSourceInputs,
 ) -> StepScan {
+    scan_with_cwd(job, local_actions, tracked, source_inputs, None)
+}
+
+fn scan_with_cwd(
+    job: &str,
+    local_actions: super::super::super::local_actions::LocalActionCatalog,
+    tracked: BTreeSet<String>,
+    source_inputs: ProjectSourceInputs,
+    workflow_cwd: Option<String>,
+) -> StepScan {
     let job = serde_yaml::from_str(job).unwrap();
     let workflow: Value = serde_yaml::from_str("'on': push").unwrap();
     let model = parse_workflow_value(&workflow, ".github/workflows/test.yml");
@@ -52,7 +62,15 @@ fn scan_with_projects(
     let inputs = inputs_with_matrix_values(&inputs, &Default::default(), MatrixState::Dynamic);
     let environment = EnvironmentState::default()
         .with_runner_os(super::super::super::runtime::runner_os(&job, &inputs));
-    scan_job_steps(&job, &triggers, &inputs, &environment, None, None, &context)
+    scan_job_steps(
+        &job,
+        &triggers,
+        &inputs,
+        &environment,
+        workflow_cwd,
+        None,
+        &context,
+    )
 }
 
 #[test]
@@ -372,36 +390,12 @@ fn scan_tracked(job: &str, projects: &[&str]) -> StepScan {
         .iter()
         .map(|p| (p.to_string(), BTreeSet::from([p.to_string()])))
         .collect();
-    let job = serde_yaml::from_str(job).unwrap();
-    let workflow: Value = serde_yaml::from_str("'on': push").unwrap();
-    let model = parse_workflow_value(&workflow, ".github/workflows/test.yml");
-    let triggers = CompiledTriggers::for_event(&model, "push").unwrap();
-    let local_actions =
-        super::super::super::local_actions::LocalActionCatalog::non_docker(BTreeSet::new());
-    let context = ScanContext {
-        references: None,
-        workflows: Default::default(),
-        tracked: &tracked,
-        visible_paths: BTreeSet::from([".".to_string()]),
-        project_source_inputs: &inputs,
-        local_actions: &local_actions,
-    };
-    let inputs = direct_inputs(
-        None,
-        &GithubEventContext::with_ref("push", GithubRef::Unknown),
-    )
-    .unwrap();
-    let inputs = inputs_with_matrix_values(&inputs, &Default::default(), MatrixState::Dynamic);
-    let environment = EnvironmentState::default()
-        .with_runner_os(super::super::super::runtime::runner_os(&job, &inputs));
-    scan_job_steps(
-        &job,
-        &triggers,
-        &inputs,
-        &environment,
+    scan_with_cwd(
+        job,
+        super::super::super::local_actions::LocalActionCatalog::non_docker(BTreeSet::new()),
+        tracked,
+        inputs,
         Some(".".to_string()),
-        None,
-        &context,
     )
 }
 
@@ -419,19 +413,16 @@ fn retried_checkout_and_tolerated_steps_preserve_enforcing_later_checks() {
         assert!(result.projects.contains("app/tsconfig.json"), "{cond}");
     }
 
-    let always_runs = scan_tracked(
-        "runs-on: ubuntu-latest\nsteps:\n  - id: prep\n    continue-on-error: true\n    uses: actions/cache@v4\n  - if: steps.prep.outcome != 'skipped'\n    run: tsc --noEmit -p app/tsconfig.json",
-        &["app/tsconfig.json"],
-    );
-    assert!(!always_runs.failed && !always_runs.indeterminate);
-    assert!(always_runs.projects.contains("app/tsconfig.json"));
-
-    let never_runs = scan_tracked(
-        "runs-on: ubuntu-latest\nsteps:\n  - id: prep\n    continue-on-error: true\n    uses: actions/cache@v4\n  - if: steps.prep.outcome == 'skipped'\n    run: tsc --noEmit -p app/tsconfig.json",
-        &["app/tsconfig.json"],
-    );
-    assert!(!never_runs.failed && !never_runs.indeterminate);
-    assert!(never_runs.projects.is_empty());
+    for (cond, expected) in [
+        ("steps.prep.outcome != 'skipped'", true),
+        ("steps.prep.outcome == 'skipped'", false),
+    ] {
+        let yaml = format!("runs-on: ubuntu-latest\nsteps:\n  - id: prep\n    continue-on-error: true\n    uses: actions/cache@v4\n  - if: {cond}\n    run: tsc --noEmit -p app/tsconfig.json");
+        let r = scan_tracked(&yaml, &["app/tsconfig.json"]);
+        assert!(
+            !r.failed && !r.indeterminate && r.projects.contains("app/tsconfig.json") == expected
+        );
+    }
 
     for cond in [
         "env.TOKEN != ''",
@@ -449,35 +440,42 @@ fn retried_checkout_and_tolerated_steps_preserve_enforcing_later_checks() {
 #[test]
 fn uncertain_step_outcome_withholds_unproven_and_invalid_conditional_checks() {
     let both = &["app/tsconfig.json", "gated/tsconfig.json"];
-    let partial_invalid = scan_tracked(
-        "runs-on: ubuntu-latest\nsteps:\n  - id: prep\n    continue-on-error: true\n    uses: actions/cache@v4\n  - if: \"${{ always() && steps.prep.outcome == 'failure' && fromJSON('not-json') }}\"\n    run: tsc --noEmit -p app/tsconfig.json",
-        &["app/tsconfig.json"],
-    );
-    assert!(partial_invalid.projects.is_empty());
-
-    let all_invalid = scan_tracked(
-        "runs-on: ubuntu-latest\nsteps:\n  - id: prep\n    continue-on-error: true\n    uses: actions/cache@v4\n  - if: \"${{ always() && steps.prep.outcome != 'never' && fromJSON('not-json') }}\"\n    run: tsc --noEmit -p app/tsconfig.json",
-        &["app/tsconfig.json"],
-    );
-    assert!(all_invalid.failed && all_invalid.projects.is_empty());
+    for (cond, fail) in [
+        ("steps.prep.outcome == 'failure'", false),
+        ("steps.prep.outcome != 'never'", true),
+    ] {
+        let yaml = format!("runs-on: ubuntu-latest\nsteps:\n  - id: prep\n    continue-on-error: true\n    uses: actions/cache@v4\n  - if: \"${{{{ always() && {cond} && fromJSON('not-json') }}}}\"\n    run: tsc --noEmit -p app/tsconfig.json");
+        let r = scan_tracked(&yaml, &["app/tsconfig.json"]);
+        assert!(r.projects.is_empty() && (!fail || r.failed));
+    }
 
     let tolerated_run = scan_tracked(
         "runs-on: ubuntu-latest\nsteps:\n  - id: prep\n    continue-on-error: true\n    run: ./prep.sh\n  - if: steps.prep.outcome == 'success'\n    run: tsc --noEmit -p gated/tsconfig.json\n  - run: tsc --noEmit -p app/tsconfig.json",
         both,
     );
-    assert!(tolerated_run.projects.contains("app/tsconfig.json"));
-    assert!(!tolerated_run.projects.contains("gated/tsconfig.json"));
-
+    assert!(
+        !tolerated_run.failed
+            && !tolerated_run.indeterminate
+            && tolerated_run.projects.contains("app/tsconfig.json")
+            && !tolerated_run.projects.contains("gated/tsconfig.json")
+    );
     let cond_tolerated_action = scan_tracked(
         "runs-on: ubuntu-latest\nsteps:\n  - id: opt\n    if: github.event.unknown\n    continue-on-error: true\n    uses: actions/cache@v4\n  - if: steps.opt.conclusion == 'success'\n    run: tsc --noEmit -p gated/tsconfig.json\n  - run: tsc --noEmit -p app/tsconfig.json",
         both,
     );
-    assert!(cond_tolerated_action.projects.contains("app/tsconfig.json"));
-    assert!(!cond_tolerated_action
-        .projects
-        .contains("gated/tsconfig.json"));
-
-    // Six uncertain steps => 2^6 = 64 > 32 combinations; withhold gated credit.
+    assert!(
+        !cond_tolerated_action.failed
+            && !cond_tolerated_action.indeterminate
+            && cond_tolerated_action.projects.contains("app/tsconfig.json")
+            && !cond_tolerated_action
+                .projects
+                .contains("gated/tsconfig.json")
+    );
+    let lint_warn = scan_tracked(
+        "runs-on: ubuntu-latest\nsteps:\n  - id: lint\n    continue-on-error: true\n    run: pnpm lint\n  - if: steps.lint.outcome == 'failure'\n    run: echo warning",
+        &[],
+    );
+    assert!(!lint_warn.failed && !lint_warn.indeterminate);
     let mut steps = String::from("runs-on: ubuntu-latest\nsteps:\n");
     for i in 0..6 {
         steps.push_str(&format!(
@@ -492,6 +490,8 @@ fn uncertain_step_outcome_withholds_unproven_and_invalid_conditional_checks() {
         "  - if: {expr}\n    run: tsc --noEmit -p gated/tsconfig.json\n  - run: tsc --noEmit -p app/tsconfig.json"
     ));
     let over_cap = scan_tracked(&steps, both);
-    assert!(over_cap.projects.contains("app/tsconfig.json"));
-    assert!(!over_cap.projects.contains("gated/tsconfig.json"));
+    assert!(
+        over_cap.projects.contains("app/tsconfig.json")
+            && !over_cap.projects.contains("gated/tsconfig.json")
+    );
 }

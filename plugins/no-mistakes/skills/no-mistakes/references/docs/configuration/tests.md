@@ -749,13 +749,16 @@ another call, stays on the whole module.
 A backend change then selects importers of that export, including clients
 that make their own HTTP calls. Importers that cannot be narrowed keep the
 whole module:
-namespace imports, dynamic imports, and side-effect imports. A module with
-local code that re-exports the export passes the selection on to its own
-importers. Calls at module top level, inside a class or object member, or
-inside a function that another declaration references (an internal helper, or
-`export { fn }`) also keep the whole-module edge. Other module edges stay
-whole-module; only a module that holds an http-linked export gains export
-nodes.
+namespace imports, dynamic imports, and side-effect imports. A named
+`export { name } from "./source"` on a module that does not bind `name` and
+does not run code while it loads relays only that name, so a page that
+imports a different export drops out of the plan. The whole module stays
+selected when the module binds the name, when it runs code at load, or when
+the re-export is `export *`. Calls at module top level, inside a class or
+object member, or inside a function that another declaration references (an
+internal helper, or `export { fn }`) also keep the whole-module edge. Other
+module edges stay whole-module; only a module that holds an http-linked
+export gains export nodes.
 
 Matching ignores query strings and fragments on request URLs. A `:name?`
 in a server route accepts zero or one path segment. A final

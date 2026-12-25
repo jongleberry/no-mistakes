@@ -37,12 +37,16 @@ fn selected(plan: &Value) -> Vec<String> {
 }
 
 fn reason_hop(plan: &Value, spec: &str) -> String {
+    reason_node(plan, spec, 1)
+}
+
+fn reason_node(plan: &Value, spec: &str, index: usize) -> String {
     plan["selected_tests"]
         .as_array()
         .unwrap()
         .iter()
         .find(|test| test["test_file"] == spec)
-        .unwrap()["reasons"][0]["path"][1]
+        .unwrap()["reasons"][0]["path"][index]
         .as_str()
         .unwrap()
         .to_string()
@@ -104,5 +108,48 @@ fn wrapper_that_receives_a_name_stays_whole_module() {
     assert_eq!(
         reason_hop(&plan, "e2e/shared-alpha.spec.ts"),
         "web/http/shared-loader.ts"
+    );
+}
+
+#[test]
+fn named_reexport_leaves_by_that_name() {
+    // `my.ts` re-exports each name and does not bind it. A page that imports
+    // another name drops out. A local call, a load-time side effect, and
+    // `export *` still select the whole module.
+    let category = plan_changed("backend/category.ts");
+    assert_eq!(
+        selected(&category),
+        [
+            "e2e/boot.spec.ts",
+            "e2e/category.spec.ts",
+            "e2e/profile-calls.spec.ts",
+            "e2e/push-calls.spec.ts",
+            "e2e/star.spec.ts",
+        ]
+    );
+    assert_eq!(
+        reason_node(&category, "e2e/category.spec.ts", 2),
+        "web/http/my.ts#createCategory"
+    );
+    assert_eq!(
+        reason_node(&category, "e2e/profile-calls.spec.ts", 2),
+        "web/http/my-calls.ts"
+    );
+    assert_eq!(
+        reason_node(&category, "e2e/boot.spec.ts", 2),
+        "web/http/boot.ts"
+    );
+    assert_eq!(
+        reason_node(&category, "e2e/star.spec.ts", 2),
+        "web/http/star.ts"
+    );
+    let push = plan_changed("backend/push.ts");
+    assert_eq!(
+        selected(&push),
+        ["e2e/push-calls.spec.ts", "e2e/push.spec.ts"]
+    );
+    assert_eq!(
+        reason_node(&push, "e2e/push.spec.ts", 2),
+        "web/http/my.ts#getPushSubscriptions"
     );
 }

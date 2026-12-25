@@ -948,7 +948,11 @@ narrowed the same way: the plan selects only importers of that export and keeps
 every importer it cannot narrow (namespace, dynamic, or side-effect imports).
 The function may be the initializer, or the first argument of the call that
 initializes the export, as in `cache(async () => client.get("/user"))`. A call
-that receives a name, or a nested call, stays on the whole module.
+that receives a name, or a nested call, stays on the whole module. A named
+re-export through a module that does not bind that name, and does not run code
+while it loads, carries only that name. A page that imports another export of
+the module drops out. Binding the name, a load-time side effect, or `export *`
+keeps the whole module.
 Named imports stay precise when the importing client also calls a backend route.
 For a named function expression assigned to an exported variable, the reason
 path uses the exported variable name in `file#export`.

@@ -116,6 +116,11 @@ Importers of another export of that file drop out of the plan. A call that
 receives a name (`cache(loadNews)`) or a nested call still starts at the file,
 so every importer stays selected.
 
+The same plan follows a named re-export by that name only. A module that
+re-exports `createCategory` and does not bind that name no longer pulls in a
+page that imports a different export. The page stays selected when the module
+binds the name, runs code while it loads, or re-exports with `export *`.
+
 Vitest and Playwright plans from a diff also select that page when the patch
 only adds an import to the component. A Playwright plan can also newly warn
 `playwright-backend-unreachable` for a backend file that is called only by a

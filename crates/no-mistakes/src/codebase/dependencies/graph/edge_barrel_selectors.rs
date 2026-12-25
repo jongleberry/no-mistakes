@@ -162,6 +162,7 @@ fn collect_barrel_reexport_selectors(
                 file_facts,
                 &pure_barrel_set,
                 &barrel_exports,
+                NamedReexport::KeepFile,
             ))
         })
         .collect();

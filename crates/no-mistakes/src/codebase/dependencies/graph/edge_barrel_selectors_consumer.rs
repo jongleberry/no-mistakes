@@ -68,8 +68,10 @@ fn collect_pure_barrel_consumer(
     file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
     pure_barrel_set: &FxHashSet<&Path>,
     barrel_exports: &FxHashSet<NodeId>,
+    named_reexport: NamedReexport,
 ) -> (Vec<Edge>, SelectorImportSites) {
     let mut edges = Vec::new();
+    let mut relay_edges = Vec::new();
     let mut sites = SelectorImportSites::default();
     let importer_file = FileNode::new(inputs.interner.intern_path(inputs.path));
     let mut push_named = |target: &Path, name: &str, is_type_only: bool| {
@@ -119,6 +121,19 @@ fn collect_pure_barrel_consumer(
                 continue;
             };
             if pure_barrel_set.contains(target.as_path()) {
+                if named_reexport == NamedReexport::RelaySymbol {
+                    if let Some(edge) = named_reexport_edge(
+                        &inputs,
+                        file_facts,
+                        &export.name,
+                        imported,
+                        export.is_type_only,
+                        &target,
+                    ) {
+                        relay_edges.push(edge);
+                        continue;
+                    }
+                }
                 push_named(&target, imported, export.is_type_only);
             }
         }
@@ -127,11 +142,9 @@ fn collect_pure_barrel_consumer(
         if !imp.side_effect_only {
             continue;
         }
-        let Some(target) = selector_target(
-            &inputs,
-            &imp.specifier,
-            WorkspaceLoadKind::from(imp.kind),
-        ) else {
+        let Some(target) =
+            selector_target(&inputs, &imp.specifier, WorkspaceLoadKind::from(imp.kind))
+        else {
             continue;
         };
         if pure_barrel_set.contains(target.as_path()) {
@@ -153,5 +166,6 @@ fn collect_pure_barrel_consumer(
             ));
         }
     }
+    edges.extend(relay_edges);
     (edges, sites)
 }

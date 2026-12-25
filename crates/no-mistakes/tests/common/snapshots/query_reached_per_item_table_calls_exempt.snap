@@ -1,0 +1,87 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "exempt": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/run.ts",
+          "import": "listed[kind]",
+          "line": 31,
+          "message": "per-item call is unanalyzable: for-of `listed[kind]` picks its function at run time, and one of its choices reaches `store` via listed/item → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await listed[kind](id);"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "none": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/allowed.ts",
+          "import": "loaders[kind]",
+          "line": 7,
+          "message": "per-item call is unanalyzable: for-of `loaders[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await loaders[kind](id);"
+        },
+        {
+          "file": "src/run.ts",
+          "import": "batched[kind]",
+          "line": 18,
+          "message": "per-item call is unanalyzable: for-of `batched[kind]` picks its function at run time, and one of its choices reaches `store` via readMany → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const ids of groups) await batched[kind](ids);"
+        },
+        {
+          "file": "src/run.ts",
+          "import": "listed[kind]",
+          "line": 10,
+          "message": "per-item call is unanalyzable: for-of `listed[kind]` picks its function at run time, and one of its choices reaches `store` via listed/item → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await listed[kind](id);"
+        },
+        {
+          "file": "src/run.ts",
+          "import": "listed[kind]",
+          "line": 31,
+          "message": "per-item call is unanalyzable: for-of `listed[kind]` picks its function at run time, and one of its choices reaches `store` via listed/item → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await listed[kind](id);"
+        },
+        {
+          "file": "src/run.ts",
+          "import": "table[kind]",
+          "line": 14,
+          "message": "per-item call is unanalyzable: for-of `table[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await table[kind](id);"
+        },
+        {
+          "file": "src/run.ts",
+          "import": "table[kind]",
+          "line": 24,
+          "message": "per-item call is unanalyzable: for `table[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "const page = await table[kind]({ from: token });"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

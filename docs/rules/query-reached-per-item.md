@@ -47,6 +47,11 @@ A capped cursor loop can require the previous page’s continuation value
 before reading the next page. The optional exemption covers proven sequential
 page reads. Queries made for individual rows on each page still count.
 
+A table of functions hides the round trip. `loaders[kind](id)` in a loop can run
+any function in `loaders`, so the rule reads the table. It says that it cannot
+judge the call when a member reaches a query or cannot be read, and stays quiet
+when every member is known to be clean.
+
 TypeScript and JavaScript use the shared call graph. Additional language
 frontends can trace supported loop and callback forms under their configured
 test roots. Those frontends match explicit effect targets, so their findings

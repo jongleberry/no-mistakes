@@ -14,6 +14,9 @@ pub struct PerItemCall {
 }
 
 include!("extract_receiver_dispatch.rs");
+include!("extract_table_calls.rs");
+include!("extract_table_callees.rs");
+include!("extract_table_literals.rs");
 
 struct PerItemRange {
     span: oxc_span::Span,
@@ -40,6 +43,15 @@ impl ImportCollector {
         }
     }
 
+    fn per_item_range(&self, caller: Option<CallableId>, offset: u32) -> Option<&PerItemRange> {
+        self.per_item_ranges
+            .get(&caller)
+            .into_iter()
+            .flatten()
+            .rev()
+            .find(|range| range.span.start <= offset && offset < range.span.end)
+    }
+
     fn record_per_item_invocations(&mut self, before: usize) {
         if !self.collect_per_item_calls {
             return;
@@ -48,14 +60,7 @@ impl ImportCollector {
             if call.is_callback {
                 continue;
             }
-            if let Some(range) = self
-                .per_item_ranges
-                .get(&call.caller_id)
-                .into_iter()
-                .flatten()
-                .rev()
-                .find(|range| range.span.start <= call.offset && call.offset < range.span.end)
-            {
+            if let Some(range) = self.per_item_range(call.caller_id, call.offset) {
                 self.per_item_calls.push(PerItemCall {
                     offset: call.offset,
                     line: call.line,
@@ -116,6 +121,7 @@ impl ImportCollector {
                 bounded,
             ),
             _ => {
+                self.record_table_callback(call, callback, &construct);
                 let name = simple_callee_name(callback)?;
                 // Repository/imported callback transitions belong in the same
                 // canonical call collection; arbitrary values remain unknown.
@@ -182,5 +188,6 @@ fn visit_call_expression_per_item(collector: &mut ImportCollector, call: &CallEx
         }
     }
     collector.record_per_item_invocations(before);
+    collector.record_table_call(call);
     walk_call_with_execution(collector, call);
 }

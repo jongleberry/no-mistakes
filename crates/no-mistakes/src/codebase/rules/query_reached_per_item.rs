@@ -6,7 +6,7 @@ use crate::codebase::dependencies::graph::{DepGraph, NodeId, ResolvedCallSite, T
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 use super::call_site_allow as allow;
 mod callback_params;
@@ -50,7 +50,9 @@ pub(crate) fn check_with_graph_and_session(
         let scoped_sites = candidates::select(graph, facts, &filter);
         let param_index = callback_params::PerItemParamIndex::build(root, config, graph, facts, session);
         let observer = crate::diagnostics::current();
-        let effects = if scoped_sites.is_empty() && !param_index.has_any() && graph.parse_errors().next().is_none() {
+        let table_calls = callback_params::select_table_calls(graph, facts, &filter);
+        let unanalyzable = config.effective_rule_analysis(application)?.unanalyzable;
+        let effects = if scoped_sites.is_empty() && table_calls.is_empty() && !param_index.has_any() && graph.parse_errors().next().is_none() {
             if let Some(observer) = &observer {
                 observer.increment(SINK_SITES_METRIC, 0);
             }
@@ -62,31 +64,12 @@ pub(crate) fn check_with_graph_and_session(
         for kind in effects {
             let effect = &config.effects[kind];
             let configured_sinks = Sinks::new(effect, graph);
-            let mut sinks: BTreeMap<NodeId, Vec<(&ResolvedCallSite, bool)>> = BTreeMap::new();
-            let mut excluded = Vec::new();
             let resolved_sites = graph.resolved_call_sites();
             if let Some(observer) = &observer {
                 observer.increment(SINK_SITES_METRIC, resolved_sites.len() as u64);
             }
-            for site in resolved_sites {
-                if site
-                    .caller
-                    .as_deref()
-                    .is_some_and(|caller| exempt(effect, caller))
-                {
-                    excluded.push(source_node(site));
-                }
-                if exempt(effect, &site.source_callee) {
-                    excluded.extend(site.target_nodes().cloned());
-                } else if let Some(transaction) = configured_sinks.match_site(site) {
-                    sinks
-                        .entry(source_node(site))
-                        .or_default()
-                        .push((site, transaction));
-                }
-            }
-            excluded.sort();
-            excluded.dedup();
+            let (sinks, excluded) =
+                candidate_policy::sink_sites(resolved_sites, &configured_sinks, effect);
             let policy = candidate_policy::CandidatePolicy {
                 sinks: &configured_sinks,
                 options: &options,
@@ -108,6 +91,11 @@ pub(crate) fn check_with_graph_and_session(
             let arg_candidates = effect_params.collect_candidates(
                 graph, facts, &filter, callback_params::CallbackSinks { current: &configured_sinks, known_imports: &known_imports }, effect, &excluded,
             );
+            let tables = callback_params::TableScope {
+                graph, facts, index: &param_index, sinks: &configured_sinks, effect, excluded: &excluded,
+            }
+            .candidates(&table_calls, &options);
+            prerequisites::require_nodes(graph, tables.iter().flat_map(|table| table.nodes()), &excluded, session)?;
             prerequisites::require_reachable(
                 graph,
                 candidates
@@ -122,6 +110,7 @@ pub(crate) fn check_with_graph_and_session(
                 .iter()
                 .flat_map(|(site, _)| site.target_nodes().cloned())
                 .chain(arg_candidates.iter().flat_map(|c| c.effect_roots().cloned()))
+                .chain(tables.iter().flat_map(|table| table.nodes().iter().cloned()))
                 .collect();
             roots.sort();
             roots.dedup();
@@ -174,14 +163,12 @@ pub(crate) fn check_with_graph_and_session(
                     &reach,
                 ));
             }
-            callback_params::emit_findings(
-                &callback_params::EmitContext {
-                    root, options: &options, audit: &audit, kind, message, sources, index: &param_index,
-                    excluded: &excluded, reachable: &reachable, reported_offsets: &reported_offsets, session,
-                },
-                arg_candidates,
-                &mut findings,
-            );
+            let emit = callback_params::EmitContext {
+                root, options: &options, audit: &audit, kind, message, sources, index: &param_index,
+                excluded: &excluded, reachable: &reachable, reported_offsets: &reported_offsets, session,
+            };
+            callback_params::emit_findings(&emit, arg_candidates, &mut findings);
+            callback_params::emit_table_calls(&emit, tables, unanalyzable, &mut findings);
         }
         findings.extend(
             allow::finish(root, facts, sources, &filter, &options.allow, &audit)

@@ -1,0 +1,258 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "shapes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/shapes.ts",
+          "import": "all[kind]",
+          "line": 123,
+          "message": "per-item call is unanalyzable: map callback `all[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "ids.map(all[kind]), // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "all[kind]",
+          "line": 124,
+          "message": "per-item call is unanalyzable: filter callback `all[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "names.filter(all[kind]), // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "all[kind]",
+          "line": 125,
+          "message": "per-item call is unanalyzable: some callback `all[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "listed.some(all[kind]), // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "all[kind]",
+          "line": 126,
+          "message": "per-item call is unanalyzable: map callback `all[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "later.map(all[kind]), // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "all[kind]",
+          "line": 127,
+          "message": "per-item call is unanalyzable: map callback `all[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "ids.map((id) => all[kind](id)), // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "all[kind]",
+          "line": 128,
+          "message": "per-item call is unanalyzable: map callback `all[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "[\"a\", \"b\", kind].map(all[kind]), // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "barrel[kind]",
+          "line": 73,
+          "message": "per-item call is unanalyzable: for-of `barrel[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "barrel[kind as \"write\"](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "computed[key]",
+          "line": 46,
+          "message": "per-item call is unanalyzable: for-of `computed[key]` picks its function at run time, and one of its choices reaches `store` via computed → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "computed[key](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "empty[key]",
+          "line": 48,
+          "message": "per-item call is unanalyzable: for-of `empty[key]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "empty[key](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "frozen[kind]",
+          "line": 42,
+          "message": "per-item call is unanalyzable: for-of `frozen[kind]` picks its function at run time, and one of its choices reaches `store` via frozen/item → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "frozen[kind](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "getter[kind]",
+          "line": 45,
+          "message": "per-item call is unanalyzable: for-of `getter[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "getter[kind](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "globalThis[kind]",
+          "line": 81,
+          "message": "per-item call is unanalyzable: for-of `globalThis[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "globalThis[kind as \"alert\"](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "grown[index]",
+          "line": 58,
+          "message": "per-item call is unanalyzable: for-of `grown[index]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "grown[index](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "inherited[key]",
+          "line": 47,
+          "message": "per-item call is unanalyzable: for-of `inherited[key]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "inherited[key as \"own\"](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "kit[kind]",
+          "line": 78,
+          "message": "per-item call is unanalyzable: for-of `kit[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "kit[kind](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "literal[kind]",
+          "line": 74,
+          "message": "per-item call is unanalyzable: for-of `literal[kind]` picks its function at run time, and one of its choices reaches `store` via default/item → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "literal[kind as \"item\"](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "local[kind] || <expression>",
+          "line": 91,
+          "message": "per-item call is unanalyzable: for-of `local[kind] || <expression>` picks its function at run time, and one of its choices reaches `store` via arms/<anonymous:5> → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "(local[kind] || ((value: string) => read(value)))(id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "mapped[key]",
+          "line": 44,
+          "message": "per-item call is unanalyzable: for-of `mapped[key]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "mapped[key](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "moving[kind]",
+          "line": 49,
+          "message": "per-item call is unanalyzable: for-of `moving[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "moving[kind](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "nested.teams[kind]",
+          "line": 50,
+          "message": "per-item call is unanalyzable: for-of `nested.teams[kind]` picks its function at run time, and one of its choices reaches `store` via item → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "nested.teams[kind](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "on ? local[kind] : query",
+          "line": 95,
+          "message": "per-item call is unanalyzable: for-of `on ? local[kind] : query` picks its function at run time, and one of its choices reaches `store` via query; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "(on ? local[kind] : query)(id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "queryKey[kind]",
+          "line": 59,
+          "message": "per-item call is unanalyzable: for-of `queryKey[kind]` picks its function at run time, and one of its choices reaches `store` via query; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "queryKey[kind as \"query\"](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "shared[kind]",
+          "line": 75,
+          "message": "per-item call is unanalyzable: for-of `shared[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "shared[kind](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "store[kind]",
+          "line": 71,
+          "message": "per-item call is unanalyzable: for-of `store[kind]` picks its function at run time, and one of its choices reaches `store` via write; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "store[kind as \"write\"](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "table ?? local[kind]",
+          "line": 90,
+          "message": "per-item call is unanalyzable: for-of `table ?? local[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "(table ?? local)[kind](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "table[name]",
+          "line": 114,
+          "message": "per-item call is unanalyzable: for-of `table[name]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const [name] of Object.entries(table)) table[name](kind); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "this.handlers[kind]",
+          "line": 106,
+          "message": "per-item call is unanalyzable: forEach callback `this.handlers[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "ids.forEach((id) => this.handlers[kind](id)); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "this.handlers[kind]",
+          "line": 107,
+          "message": "per-item call is unanalyzable: forEach callback `this.handlers[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "ids.forEach(this.handlers[kind]); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "tools[id ? \"open\" : \"save\"]",
+          "line": 80,
+          "message": "per-item call is unanalyzable: for-of `tools[id ? \"open\" : \"save\"]` picks its function at run time, and one of its choices reaches `store` via tools.save; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "tools[id ? \"open\" : \"save\"](id); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "written[kind]",
+          "line": 64,
+          "message": "per-item call is unanalyzable: for-of `written[kind]` picks its function at run time, and one of its choices reaches `store` via write; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "written[kind as \"save\"](id); // reported"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

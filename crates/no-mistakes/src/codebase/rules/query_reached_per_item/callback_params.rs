@@ -25,12 +25,14 @@ mod resolve_member;
 mod resolve_member_import;
 mod resolve_receiver;
 mod spreads;
+mod tables;
 mod value_proof;
 
 use arguments::ArgOutcome;
 pub(super) use emit::{emit_findings, EmitContext};
 pub(super) use no_mistakes_rules_quality::query_reached_per_item::accounting::account_downstream;
 pub(super) use resolve_import::{known_imports, CallbackSinks};
+pub(super) use tables::{emit_table_calls, select_table_calls, TableScope};
 use value_proof::exact_local_callable;
 
 pub(super) struct DirectParamSite {

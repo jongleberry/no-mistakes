@@ -1,0 +1,111 @@
+use super::super::check_json_snapshot::assert_saved_fixture_report;
+use super::rule;
+use serde_json::Value;
+
+/// `(file, line)` of every item in one list of a report.
+fn places(report: &Value, list: &str) -> Vec<(String, u64)> {
+    let mut places: Vec<_> = report[list]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| {
+            (
+                item["file"].as_str().unwrap().to_owned(),
+                item["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    places.sort();
+    places
+}
+
+/// The reported lines of one file.
+fn in_source(places: &[(String, u64)], file: &str) -> Vec<u64> {
+    places
+        .iter()
+        .filter(|(found, _)| found == file)
+        .map(|(_, line)| *line)
+        .collect()
+}
+
+#[test]
+fn query_reached_per_item_table_calls_check_json_snapshot() {
+    let dir = "query-reached-per-item/table-calls/policy";
+    let result = assert_saved_fixture_report(
+        "query_reached_per_item_table_calls",
+        &[
+            rule("report", dir, "report.yml"),
+            rule("advise", dir, "advise.yml"),
+            rule("ignore", dir, "ignore.yml"),
+        ],
+        &[],
+        &[],
+    );
+    let named_call = ("src/issue.ts".to_owned(), 14);
+    let reported = places(&result["report"]["report"], "rules");
+    assert_eq!(in_source(&reported, "src/issue.ts"), [8, 14]);
+    assert_eq!(in_source(&reported, "src/quiet-loops.ts"), [0; 0]);
+    assert_eq!(in_source(&reported, "src/quiet-values.ts"), [0; 0]);
+    assert_eq!(
+        in_source(&reported, "src/reported.ts"),
+        [26, 30, 34, 38, 42, 46, 50, 54, 60, 67, 72, 77, 81, 85, 89, 93, 97, 102, 107, 115],
+    );
+    // `advise` moves the same calls out of the findings, and `ignore` drops them.
+    let advise = &result["advise"]["report"];
+    assert_eq!(places(advise, "rules"), std::slice::from_ref(&named_call));
+    let mut advised = places(advise, "advisories");
+    advised.push(named_call.clone());
+    advised.sort();
+    assert_eq!(advised, reported);
+    let ignore = &result["ignore"]["report"];
+    assert_eq!(places(ignore, "rules"), [named_call]);
+}
+
+#[test]
+fn query_reached_per_item_table_calls_exemptions_check_json_snapshot() {
+    let dir = "query-reached-per-item/table-calls/exempt";
+    let result = assert_saved_fixture_report(
+        "query_reached_per_item_table_calls_exempt",
+        &[
+            rule("none", dir, "none.yml"),
+            rule("exempt", dir, "exempt.yml"),
+        ],
+        &[],
+        &[],
+    );
+    let run = "src/run.ts".to_owned();
+    assert_eq!(
+        places(&result["none"]["report"], "rules"),
+        [
+            ("src/allowed.ts".to_owned(), 7),
+            (run.clone(), 10),
+            (run.clone(), 14),
+            (run.clone(), 18),
+            (run.clone(), 24),
+            (run.clone(), 31),
+        ]
+    );
+    assert_eq!(places(&result["exempt"]["report"], "rules"), [(run, 31)]);
+}
+
+/// Each line that ends in `// reported` in the fixture, and no other line.
+#[test]
+fn query_reached_per_item_table_shapes_check_json_snapshot() {
+    let dir = "query-reached-per-item/table-calls/shapes";
+    let result = assert_saved_fixture_report(
+        "query_reached_per_item_table_shapes",
+        &[rule("shapes", dir, "names.yml")],
+        &[],
+        &[],
+    );
+    let source = include_str!(
+        "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/shapes.ts"
+    );
+    let expected: Vec<_> = source
+        .lines()
+        .zip(1..)
+        .filter(|(line, _)| line.ends_with("// reported"))
+        .map(|(_, line)| ("src/shapes.ts".to_owned(), line))
+        .collect();
+    assert_eq!(places(&result["shapes"]["report"], "rules"), expected);
+}

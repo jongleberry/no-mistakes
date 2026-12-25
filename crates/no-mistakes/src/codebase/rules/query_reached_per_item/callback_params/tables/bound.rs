@@ -1,0 +1,59 @@
+//! What a name or a call stands for when a table is read.
+use super::judge::Origin;
+use crate::codebase::dependencies::extract::ValueExpression;
+
+/// The value of an unchanged `const`, with its callbacks when it holds any.
+pub(super) fn bound_value<'a>(
+    origin: Origin<'a>,
+    name: &str,
+    binding: usize,
+) -> Option<&'a ValueExpression> {
+    let flow = &origin.ts.value_flow;
+    let bound = flow.bindings.iter().find(|bound| {
+        bound.scope == binding
+            && bound.name == name
+            && bound.immutable
+            && bound.invalidated_at.is_none()
+    })?;
+    let literal = (binding, name.to_string());
+    if let Some(table) = origin.ts.table_calls.literal_tables.get(&literal) {
+        return Some(table);
+    }
+    [
+        &flow.callbacks.invocation_bindings,
+        &flow.callbacks.bindings,
+    ]
+    .into_iter()
+    .find_map(|bindings| bindings.get(&binding)?.get(name))
+    .or(Some(&bound.value))
+}
+
+/// The argument of `Object.freeze` or `Object.seal`, which return it.
+pub(super) fn frozen_object(origin: Origin<'_>, start: u32, end: u32) -> Option<&ValueExpression> {
+    let flow = &origin.ts.value_flow;
+    let call = flow
+        .calls
+        .iter()
+        .find(|call| call.offset == start && call.end == end)?;
+    let ValueExpression::Member(object, method) = &call.callee else {
+        return None;
+    };
+    let global = matches!(object.as_ref(), ValueExpression::Named { name, scope: None, .. } if name == "Object");
+    if !global || !matches!(method.as_str(), "freeze" | "seal") {
+        return None;
+    }
+    flow.callbacks
+        .arguments
+        .get(&(start, end, 0))
+        .or_else(|| call.arguments.first())
+}
+
+/// `steps.push(run)` adds a member that the array literal does not list.
+pub(super) fn grows(origin: Origin<'_>, name: &str, binding: usize) -> bool {
+    origin.ts.value_flow.calls.iter().any(|call| {
+        matches!(&call.callee, ValueExpression::Member(array, method)
+            if matches!(method.as_str(), "push" | "unshift" | "splice" | "fill")
+                && matches!(array.as_ref(), ValueExpression::Named { name: found, scope: Some(scope), .. }
+                    if found == name && *scope == binding))
+    })
+}

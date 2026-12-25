@@ -1,0 +1,141 @@
+import * as barrel from "./barrel";
+import * as clean from "./clean";
+import * as kit from "@example/kit";
+import literal from "./literal";
+import { kept, shared } from "./shared";
+import * as store from "./store";
+import { label, write } from "./store";
+import { read } from "@example/db";
+import { tools } from "@example/kit";
+import client from "@example/client";
+
+type Load = (id: string) => unknown;
+type Table = Record<string, Load>;
+
+let current: Load = (id) => id;
+current = (id) => read(id);
+
+const frozen = Object.freeze({ item: (id: string) => read(id) });
+const sealed = Object.seal({ item: (id: string) => id });
+const mapped = Object.fromEntries([["item", read]]) as Table;
+const getter = {
+  get item() {
+    return read;
+  },
+};
+const computed = { [`${"it"}em`]: (id: string) => read(id) };
+const inherited = { __proto__: frozen, own: (id: string) => id };
+const empty: Table = {};
+const grown = [(id: string) => id];
+grown.push((id) => read(id));
+const queryKey = { query: (id: string) => id };
+const queryData = { query: "select", trim: (id: string) => id.trim() };
+const mixed = Object.freeze({ title: "Items", max: 5, deep: { on: true, trim: queryData.trim }, trim: queryData.trim });
+const batchKey = { readMany: (id: string) => read(id) };
+const written = { save: write };
+const labels = { save: label };
+const moving = { item: current };
+const nested = { users: { item: (id: string) => id }, teams: { item: (id: string) => read(id) } };
+
+export function objects(ids: string[], kind: "item", key: string) {
+  for (const id of ids) {
+    frozen[kind](id); // reported
+    sealed[kind](id);
+    mapped[key](id); // reported
+    getter[kind](id); // reported
+    computed[key](id); // reported
+    inherited[key as "own"](id); // reported
+    empty[key](id); // reported
+    moving[kind](id); // reported
+    nested.teams[kind](id); // reported
+    nested.users[kind](id);
+    nested["users"][kind](id);
+  }
+}
+
+export function names(ids: string[], kind: string, index: number) {
+  for (const id of ids) {
+    grown[index](id); // reported
+    queryKey[kind as "query"](id); // reported
+    queryData[kind as "trim"](id);
+    mixed[kind as "trim"](id);
+    mixed.deep[kind as "trim"](id);
+    batchKey[kind as "readMany"](id);
+    written[kind as "save"](id); // reported
+    labels[kind as "save"](id);
+  }
+}
+
+export function modules(ids: string[], kind: string) {
+  for (const id of ids) {
+    store[kind as "write"](id); // reported
+    clean[kind as "trim"](id);
+    barrel[kind as "write"](id); // reported
+    literal[kind as "item"](id); // reported
+    shared[kind](id); // reported
+    kept[kind](id);
+    client[kind](id);
+    kit[kind](id); // reported
+    kit[id ? "open" : "close"](id);
+    tools[id ? "open" : "save"](id); // reported
+    globalThis[kind as "alert"](id); // reported
+    process[kind as "exit"](id as never);
+  }
+}
+
+export function arms(ids: string[], kind: string, table: Table | null, on: boolean) {
+  const local: Table = { item: (id) => id };
+  const key = on ? "item" : "other";
+  for (const id of ids) {
+    (table ?? local)[kind](id); // reported
+    (local[kind] || ((value: string) => read(value)))(id); // reported
+    (on && local[kind])?.(id);
+    (local[key] ?? label)(id);
+    (on ? local[kind] : console[kind as "log"])(id);
+    (on ? local[kind] : query)(id); // reported
+    (on ? local[kind] : clean.trim)(id);
+  }
+}
+
+declare function query(id: string): unknown;
+
+export class Service {
+  handlers: Table = {};
+
+  run(ids: string[], kind: string) {
+    ids.forEach((id) => this.handlers[kind](id)); // reported
+    ids.forEach(this.handlers[kind]); // reported
+    ([1, 2] as const).forEach(() => this.handlers[kind]("a"));
+  }
+}
+
+export function constArrays(kind: string, table: Table) {
+  const items = ["a", "b"].concat(kind);
+  for (const [name] of Object.entries(table)) table[name](kind); // reported
+  return items.map(clean[kind as "trim"]);
+}
+
+export function receivers(ids: string[], names: ReadonlyArray<string>, kind: string, all: Table) {
+  const listed = [kind];
+  let later: string[] = [];
+  later = names.concat(ids);
+  return [
+    ids.map(all[kind]), // reported
+    names.filter(all[kind]), // reported
+    listed.some(all[kind]), // reported
+    later.map(all[kind]), // reported
+    ids.map((id) => all[kind](id)), // reported
+    ["a", "b", kind].map(all[kind]), // reported
+  ];
+}
+
+export function repositories(ids: string[], repo: Repository, kind: string, all: Table) {
+  const ids2 = new Repository();
+  return [repo.find(all[kind]), repo.map(all[kind]), ids2.filter(all[kind]), ids.concat(kind)];
+}
+
+declare class Repository {
+  find(where: unknown): unknown;
+  filter(where: unknown): unknown;
+  map(where: unknown): unknown;
+}

@@ -83,7 +83,9 @@ Promises accumulated inside a loop are diagnosed at their per-item calls.
 A finding identifies the construct, callee, effect kind, and deterministic
 shortest resolved call path to its sink. Transaction sinks are marked separately
 and recommend merging statements rather than parallelizing one client.
-Unresolved dynamic targets cannot prove sink reachability and are not reported.
+A call whose function a key picks at run time, such as `loaders[kind](id)`, is
+reported through [`options.unanalyzable`](#tables-indexed-at-run-time). Other
+unresolved dynamic targets cannot prove sink reachability and are not reported.
 The shared graph follows visible function-valued methods on `const` object
 literals and closed `const` arrays of literal stage objects, including named
 imports of exported arrays. Rows may contain several literal function properties.
@@ -725,9 +727,41 @@ TypeScript-only. No shipped language is declined.
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean (how analysis works). TypeScript and JavaScript findings judge parsed call shapes against configured declarations, so `options.unanalyzable` does not change them. Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
+Following recall over precision, nothing is silently treated as clean (how analysis works). TypeScript and JavaScript findings judge parsed call shapes against configured declarations, so `options.unanalyzable` changes them only for a [table indexed at run time](#tables-indexed-at-run-time). Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
 
 A custom rule `message` prefixes proven findings only.
+
+### Tables indexed at run time
+
+`loaders[kind](id)` in a loop can run any function in `loaders`, and the key
+does not prove which one. The rule reads the table and reports the call through
+`options.unanalyzable` when one member reaches a configured sink, or when a
+member or the table cannot be read. It is never an ordinary finding.
+
+- The same holds for `const load = loaders[kind]`, `ids.map(loaders[kind])`,
+  `loaders[kind]?.(id)`, a nested table, an array read by index, and every arm of
+  `(loaders[kind] ?? read)(id)` or a conditional.
+- A table cannot be read when it is a parameter, a `this` field, built by a call
+  other than `Object.freeze` or `Object.seal`, or changed after its declaration.
+- A table is quiet when all its members are known and none reaches a sink.
+  Local functions, exports of a package, globals and plain data are all known.
+- Loops over a finite list, chunk loops and keyset pages are exempt here too.
+  So are `batchFunctions`, `exemptCappedCursorPageReads` and `allow`.
+
+To fix one, call the function by name in each branch, move the choice out of the
+loop into one batch call, or make the table a `const` object of named functions.
+For `allow`, write the callee as the code does: `callee: loaders[kind]`.
+
+These stay quiet although the function is not known:
+
+- A `Map` lookup, `handlers.get(kind)(id)`.
+- `users.find(filters[kind])` when `users` has no array type or array literal and
+  the table cannot be read, because `find` can be a repository method that takes
+  data. The same holds for the other array methods, except `forEach` and `flatMap`.
+- A member of an imported package object, `client[method](id)`, when no effect
+  selector names that module.
+- A function that a table member receives as an argument, `loaders[kind](read)`.
+- A function that another file pushes to an imported array which already lists one.
 
 ## Suppression
 

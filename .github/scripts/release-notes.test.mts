@@ -43,7 +43,7 @@ test("every invalid entry is named with its fix", () => {
           "Widget.md",
         ],
       );
-      assert.match(message, /one of: breaking, checks, comments, test-plans, migration/);
+      assert.match(message, /one of: breaking, checks, options, comments, test-plans, migration/);
       return true;
     },
   );
@@ -87,7 +87,7 @@ test("a release prints the tagged entries and removes only what it released", (t
 test("a release needs a tag, so it cannot remove unreleased entries", (t) => {
   const dir = releasedRepository(t);
   assert.throws(() => release(dir, "HEAD"));
-  assert.equal(readdirSync(join(dir, "docs/release-notes")).length, 3);
+  assert.equal(readdirSync(join(dir, "docs/release-notes")).length, 4);
 });
 
 test("the command line prints the page and refuses other arguments", () => {

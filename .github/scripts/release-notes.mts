@@ -14,6 +14,7 @@ const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/;
 const SECTIONS = new Map([
   ["breaking", "Breaking"],
   ["checks", "Checks that can start reporting"],
+  ["options", "New options"],
   ["comments", "Comments that are now read"],
   ["test-plans", "Test plans"],
   ["migration", "Migration notes"],

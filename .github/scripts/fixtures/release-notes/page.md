@@ -7,6 +7,10 @@
 It exited 0 before. See the [rule](rules/widget-check.md) and the
 [saved example](../test-cases/rules/widget-check/fixture).
 
+## New options
+
+- `widget-check` takes a new `retries` option.
+
 ## Migration notes
 
 - `gadget-limit` baselines need [a refresh][steps]. The

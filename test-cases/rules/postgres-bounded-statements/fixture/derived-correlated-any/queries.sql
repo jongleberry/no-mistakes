@@ -100,4 +100,50 @@ WHERE a.id = $1
 -- 19: Reported (accounts) — unbounded outer base table stays reported (ReadQuery never bounds outer table).
 SELECT a.id
 FROM accounts a
-WHERE a.id = ANY((SELECT o.account_id FROM orders o WHERE o.id = a.id)::uuid[]);
+WHERE a.id = ANY((SELECT o.account_ids FROM orders o WHERE o.id = a.id)::uuid[]);
+
+-- 20: Reported (orders) — mixed qualified and bare outer non-pin read over a plain derived column.
+SELECT q.id
+FROM (SELECT id, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id AND o.status <> label)::text[]);
+
+-- 21: Reported (orders) — mixed qualified and bare outer non-pin read over a CTE plain column.
+WITH q AS (SELECT id, name AS label FROM accounts WHERE id = $1)
+SELECT q.id
+FROM q
+WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id AND o.status <> label)::text[]);
+
+-- 22: Quiet — keyed qualified correlation alongside a bare outer non-pin read.
+SELECT q.id
+FROM (SELECT id, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id = q.id AND o.status <> label)::text[]);
+
+-- 23: Quiet — keyed bare outer read alongside a qualified outer read stays unjudged.
+SELECT q.id
+FROM (SELECT id, email, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id = email AND o.status <> q.label)::text[]);
+
+-- 24: Quiet — nested derived subquery with a keyed bare outer read stays unjudged.
+SELECT q.id
+FROM (SELECT id, email, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT t.status FROM (SELECT o.status FROM orders o WHERE o.id = email AND o.status <> q.label) t)::text[]);
+
+-- 25: Quiet — LATERAL subquery reading an unaliased view keyed to the preceding driver.
+SELECT a.id
+FROM accounts a
+CROSS JOIN LATERAL (SELECT status FROM order_view WHERE id = a.id) x
+WHERE a.id = $1;
+
+-- 26: Reported (order_view) — LATERAL subquery reading an unaliased view without a key predicate.
+SELECT a.id
+FROM accounts a
+CROSS JOIN LATERAL (SELECT status FROM order_view WHERE id <> a.id) x
+WHERE a.id = $1;
+
+-- 27: Reported (orders, accounts) — LATERAL subquery over an unaliased view with a bare outer read stays conservative.
+SELECT a.id
+FROM accounts a
+JOIN orders o ON true
+CROSS JOIN LATERAL (SELECT id FROM order_view WHERE id = a.id AND email = $2 LIMIT 1) x
+JOIN accounts a2 ON a2.id = x.id
+WHERE a.id = $1;

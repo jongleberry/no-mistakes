@@ -86,9 +86,9 @@ fn correlated_any_subqueries_project_outer_key_reads() {
     let sql = std::fs::read_to_string(dir.join("queries.sql")).unwrap();
     let facts = extract_sql_statement_facts(&sql);
     assert!(!facts.parse_failed);
-    assert_eq!(facts.bounds.len(), 20);
+    assert_eq!(facts.bounds.len(), 28);
     let catalog = super::load_catalog(&dir.join("schema.json"));
-    let expected: [&[&str]; 20] = [
+    let expected: [&[&str]; 28] = [
         &[],
         &[],
         &["orders"],
@@ -109,6 +109,14 @@ fn correlated_any_subqueries_project_outer_key_reads() {
         &[],
         &["orders"],
         &["accounts"],
+        &["orders"],
+        &["orders"],
+        &[],
+        &[],
+        &[],
+        &[],
+        &["order_view"],
+        &["orders", "accounts"],
     ];
     for (index, (fact, want)) in facts.bounds.iter().zip(expected).enumerate() {
         let offenders: Vec<_> = super::offenders(fact, &catalog)

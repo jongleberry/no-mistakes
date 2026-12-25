@@ -45,7 +45,8 @@
       "columns": {
         "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
         "account_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 },
-        "status": { "dataType": "text", "nullable": false, "ordinalPosition": 3 }
+        "status": { "dataType": "text", "nullable": false, "ordinalPosition": 3 },
+        "account_ids": { "dataType": "uuid[]", "nullable": false, "ordinalPosition": 4 }
       },
       "primaryKey": { "columns": ["id"] },
       "indexes": {

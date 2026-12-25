@@ -149,6 +149,45 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "leading_redirect": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "script.sh",
+          "line": 2,
+          "message": "script.sh:2: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": ">log git config user.name x"
+        },
+        {
+          "file": "script.sh",
+          "line": 3,
+          "message": "script.sh:3: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "2>/dev/null git -C . config user.email bot@example.com"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "leading_redirect_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "line_continued": {
     "exitCode": 1,
     "report": {

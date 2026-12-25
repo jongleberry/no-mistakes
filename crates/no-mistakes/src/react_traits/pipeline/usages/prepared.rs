@@ -15,19 +15,21 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-/// The prop types of a target whose shared facts hold a parse error, read as the
-/// separate call reads them.
+/// The prop types of a target that does not parse, read as the separate call reads
+/// them. `None` for a target that parses: its export names are known already.
 fn recovered_prop_types(
     shared: &crate::codebase::check_facts::CheckFactMap,
     session: &AnalysisSession,
     target: &Path,
 ) -> Option<Vec<String>> {
     shared.ts.get(target)?.parse_error.as_ref()?;
-    // A failed read is not lost: without names, the caller reads the exports of
-    // the target, and that puts it in `incompleteFiles`.
-    // ast-grep-ignore: no-discarded-source-read
-    let source = session.read_source(target).ok()?;
-    helpers::declared_prop_type_names(target, &source)
+    session.recovered_prop_types(target, || {
+        // A failed read is not lost: without names, the caller reads the exports of
+        // the target, and that puts it in `incompleteFiles`.
+        // ast-grep-ignore: no-discarded-source-read
+        let source = session.read_source(target).ok()?;
+        helpers::declared_prop_type_names(target, &source)
+    })
 }
 
 fn prepared_target_path(root: &Path, target_abs: &Path) -> PathBuf {

@@ -145,6 +145,26 @@ fn an_unread_target_is_named_both_ways() {
     assert_eq!(report_results(&output), [standalone]);
 }
 
+/// The shared pass, and once more for the names, however many reports ask.
+#[test]
+fn usage_reports_of_one_batch_share_the_parse_of_a_broken_target() {
+    let saved = category_fixture("react-traits-usages", "recovered-target");
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&saved);
+    let root = fixture.path().canonicalize().unwrap();
+    let tag = json!({ "type": "reactUsages", "target": "lib/Tag.tsx#Tag" });
+    for reports in [json!([tag]), json!([tag, tag, tag])] {
+        let request = json!({ "root": root, "reports": reports });
+        no_mistakes::ast::begin_parse_count(&root);
+        let output =
+            analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+        let parsed = no_mistakes::ast::finish_parse_count(&root);
+        assert_eq!(parsed[&root.join("lib/Tag.tsx")], 2, "{reports}");
+        for report in report_results(&output) {
+            assert_eq!(report["propTypes"], json!(["TagProps"]));
+        }
+    }
+}
+
 #[test]
 fn usage_reports_of_one_batch_parse_a_js_file_with_jsx_once() {
     let saved = category_fixture("react-traits-usages", "js-jsx");

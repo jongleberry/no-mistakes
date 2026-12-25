@@ -52,6 +52,7 @@ pub struct AnalysisResources {
         DashMap<PathBuf, Arc<OnceLock<Arc<crate::codebase::ts_source::facts::TsFileFacts>>>>,
     changed_lines: changed_lines::ChangedLinesCache,
     javascript_directives: javascript_directives::Cache,
+    recovered_prop_types: parsing::unread::RecoveredPropTypes,
 }
 
 type AnalysisDataset = crate::codebase::analysis_dataset::AnalysisDataset;
@@ -89,6 +90,7 @@ impl AnalysisSession {
                 declaration_resolutions: DashMap::new(),
                 changed_lines: DashMap::new(),
                 javascript_directives: DashMap::new(),
+                recovered_prop_types: DashMap::new(),
             }),
         })
     }

@@ -121,8 +121,8 @@ pub(super) struct Selector<'a> {
     pub(super) text: &'a str,
     /// Whether the shell or GitHub puts in a part of the text.
     pub(super) dynamic: bool,
-    /// Whether a dynamic word appeared before this selector while no command was known.
-    pub(super) after_dynamic: bool,
+    /// First dynamic word before this selector while no command was known.
+    pub(super) after_dynamic: Option<&'a str>,
 }
 
 pub(super) fn arguments(words: &[Word]) -> Arguments<'_> {
@@ -130,7 +130,7 @@ pub(super) fn arguments(words: &[Word]) -> Arguments<'_> {
     let mut words = words.iter();
     let mut command = None;
     let mut after_unknown_option = false;
-    let mut after_dynamic = false;
+    let mut after_dynamic = None;
     while let Some(word) = words.next() {
         let text = word.text.as_str();
         if text == "--" {
@@ -151,7 +151,7 @@ pub(super) fn arguments(words: &[Word]) -> Arguments<'_> {
                 }
                 None if after_option => {}
                 None if word.dynamic => {
-                    after_dynamic = true;
+                    after_dynamic.get_or_insert(text);
                 }
                 None => break,
             }

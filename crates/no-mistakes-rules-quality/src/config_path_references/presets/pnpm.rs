@@ -10,6 +10,7 @@ use std::sync::LazyLock;
 mod command;
 mod folder;
 mod guard;
+mod scripts;
 mod selector;
 
 /// What may stand between the start of a command and `pnpm`.
@@ -33,12 +34,18 @@ pub enum WorkspaceFilter {
         reference: Extracted,
         folder: Option<String>,
     },
-    /// The selector is only known when the command runs.
+    /// The selector's own folder is only known when the command runs.
     Dynamic { at: ConfigPath, selector: String },
+    /// A written-out selector after a dynamic word that may name a script.
+    AfterDynamic {
+        reference: Extracted,
+        folder: Option<String>,
+        before: String,
+    },
 }
 
 pub fn workspace_filters(document: &Value) -> Vec<WorkspaceFilter> {
-    let mut filters: Vec<_> = run_scripts(document)
+    let mut filters: Vec<_> = scripts::run_scripts(document)
         .into_iter()
         .flat_map(|(at, script, folder)| workspace_filters_in_script(&at, script, folder))
         .collect();
@@ -46,7 +53,7 @@ pub fn workspace_filters(document: &Value) -> Vec<WorkspaceFilter> {
         WorkspaceFilter::FromRoot(reference) | WorkspaceFilter::Elsewhere { reference, .. } => {
             Some(reference)
         }
-        WorkspaceFilter::Dynamic { .. } => None,
+        WorkspaceFilter::Dynamic { .. } | WorkspaceFilter::AfterDynamic { .. } => None,
     });
     for (index, reference) in references.enumerate() {
         reference.label = Some(format!("pnpm filter {index}"));
@@ -74,6 +81,7 @@ fn workspace_filters_in_script(
             continue;
         }
         let command_text = shell_words::bash_bounds::command_slice(source, pnpm_start);
+        let command_text = shell_words::bash_bounds::collapse_substitutions(&command_text);
         let commands = shell_words::commands(&command_text).commands;
         let words = commands.first().map_or(&[][..], |words| &words[1..]);
         let arguments = command::arguments(words);
@@ -94,20 +102,12 @@ fn workspace_filters_in_script(
                     }
                     continue;
                 }
-                selector::Target::Path(path) if word.after_dynamic => {
-                    if !guard::is_guarded(source, pnpm_start, word.text)
-                        && !guard::is_guarded(source, pnpm_start, path)
-                    {
-                        filters.push(WorkspaceFilter::Dynamic {
-                            at: at.clone(),
-                            selector: word.text.to_string(),
-                        });
-                    }
-                    continue;
-                }
                 selector::Target::Path(path) => path,
             };
-            if guard::is_guarded(source, pnpm_start, path) {
+            if guard::is_guarded(source, pnpm_start, path)
+                || (word.after_dynamic.is_some()
+                    && guard::is_guarded(source, pnpm_start, word.text))
+            {
                 continue;
             }
             let reference = Extracted {
@@ -117,9 +117,14 @@ fn workspace_filters_in_script(
                 base_dir: BaseDir::Root,
                 value: path.to_string(),
             };
-            filters.push(match &start {
-                Some(folder) if folder.is_empty() => WorkspaceFilter::FromRoot(reference),
-                folder => WorkspaceFilter::Elsewhere {
+            filters.push(match (word.after_dynamic, &start) {
+                (Some(before), folder) => WorkspaceFilter::AfterDynamic {
+                    reference,
+                    folder: folder.clone(),
+                    before: before.to_string(),
+                },
+                (None, Some(folder)) if folder.is_empty() => WorkspaceFilter::FromRoot(reference),
+                (None, folder) => WorkspaceFilter::Elsewhere {
                     reference,
                     folder: folder.clone(),
                 },
@@ -144,54 +149,4 @@ fn is_pnpm_invocation(source: &str, pnpm_end: usize) -> bool {
         .unwrap_or(0);
     source[pnpm_end..].starts_with(char::is_whitespace)
         && INVOCATION.is_match(source[command_start..pnpm_end].trim_start())
-}
-
-/// Every script with its config path and the folder it starts in.
-fn run_scripts(document: &Value) -> Vec<(ConfigPath, &str, Option<String>)> {
-    let mut scripts = Vec::new();
-    if let Some(jobs) = document.get("jobs").and_then(Value::as_mapping) {
-        let workflow_folder = default_folder(document);
-        for (name, job) in jobs {
-            let at = ConfigPath::default()
-                .key("jobs")
-                .key(name.as_str().unwrap_or_default());
-            scripts.extend(step_scripts(
-                &at,
-                job,
-                default_folder(job).or(workflow_folder),
-            ));
-        }
-    }
-    if let Some(runs) = document.get("runs") {
-        scripts.extend(step_scripts(&ConfigPath::default().key("runs"), runs, None));
-    }
-    scripts
-}
-
-fn step_scripts<'a>(
-    at: &ConfigPath,
-    value: &'a Value,
-    default_folder: Option<&str>,
-) -> Vec<(ConfigPath, &'a str, Option<String>)> {
-    value
-        .get("steps")
-        .and_then(Value::as_sequence)
-        .into_iter()
-        .flatten()
-        .enumerate()
-        .filter_map(|(index, step)| {
-            let script = step.get("run")?.as_str()?;
-            let folder = folder::setting(step).or(default_folder).unwrap_or(".");
-            let path = at.clone().key("steps").index(index).key("run");
-            Some((
-                path,
-                script,
-                folder::enter(Some(""), &join_expressions(folder)),
-            ))
-        })
-        .collect()
-}
-
-fn default_folder(value: &Value) -> Option<&str> {
-    folder::setting(value.get("defaults")?.get("run")?)
 }

@@ -160,14 +160,19 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-The `pnpm-workspace-filters` preset cannot judge two kinds of selector:
+The `pnpm-workspace-filters` preset cannot judge three kinds of selector:
 
 - a folder that is only known when the command runs, such as `./$APP` or
   `./apps/${{ matrix.app }}`. Write the folders out to have them checked. A
   selector without a written folder, such as `$PACKAGE`, counts as a package name
   and is not reported;
 - a folder that is missing below the repository root, in a command that starts in
-  another folder. Run the command from the root to have it checked.
+  another folder. Run the command from the root to have it checked;
+- a missing folder in a written-out selector after a dynamic word before
+  `--filter`, such as `pnpm $FLAGS --filter ./apps/gone build` or
+  `pnpm $(cat .pnpm-flags) --filter ./apps/gone build`, because that word may
+  name a script. Write the dynamic word out or move `--filter` ahead of it.
+  Existing folders (from the root or the starting folder) stay quiet.
 
 `options.unanalyzable` decides what happens: `advise` (default) gives an advisory
 that does not change the exit code, `report` gives a finding, and `ignore` omits

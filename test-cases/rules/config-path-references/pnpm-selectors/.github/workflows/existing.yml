@@ -134,3 +134,5 @@ jobs:
           docker run --rm node:22 bash -c "corepack enable && pnpm install --filter ./apps/web"
           echo done
       - run: (set -e; pnpm install --filter ./apps/web)
+      - run: pnpm -C $(git rev-parse --show-toplevel) --filter ./apps/web build
+      - run: pnpm $(cat .pnpm-flags) --filter ./apps/web build

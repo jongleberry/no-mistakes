@@ -144,6 +144,19 @@ fn deepest_enclosing(node: Node<'_>, at: usize) -> Option<Node<'_>> {
         .then_some(node)
 }
 
+/// Replaces each closed `$(...)` or backtick command substitution in `command`
+/// with a single dynamic placeholder (`$(...)` or `` `...` ``) so spaces or
+/// operators inside it do not split the surrounding command.
+pub fn collapse_substitutions(command: &str) -> Cow<'_, str> {
+    if !command.contains("$(") && !command.contains('`') {
+        return Cow::Borrowed(command);
+    }
+    let Some(tree) = parse_masked(command) else {
+        return Cow::Borrowed(command);
+    };
+    blank::collapse_substitutions_in_tree(command, &tree)
+}
+
 fn line_fallback(source: &str, start: usize) -> Cow<'_, str> {
     let tail = source.get(start..).unwrap_or("");
     let end = tail.find('\n').unwrap_or(tail.len());

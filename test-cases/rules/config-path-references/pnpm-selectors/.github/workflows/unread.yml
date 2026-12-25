@@ -6,8 +6,12 @@ jobs:
       - run: pnpm --filter "./$APP" build
       - run: pnpm --filter=./apps/${{ matrix.app }} build
       - run: pnpm $FLAGS --filter ./apps/gone build
+      - run: pnpm $FLAGS --filter ./apps/web build
+      - run: cd apps && pnpm $FLAGS --filter ./web build
       - run: pnpm ${{ inputs.flags }} --filter ./apps/gone build
       - run: pnpm $FLAGS --filter '{./apps/gone}' build
+      - run: pnpm $(cat .pnpm-flags) --filter ./apps/gone build
+      - run: pnpm `cat .pnpm-flags` --filter ./apps/gone build
   other_folder:
     runs-on: ubuntu-latest
     steps:
@@ -20,6 +24,8 @@ jobs:
       - run: bash -c "cd apps && pnpm --filter ./gone-in-bash-c build"
       - run: cd "$(dirname "$f")" && pnpm --filter ./web build
       - run: cd apps/$(pick) && pnpm --filter ./web build
+      - run: pnpm -C $(git rev-parse --show-toplevel) --filter ./apps/gone build
+      - run: pnpm -C `git rev-parse --show-toplevel` --filter ./apps/gone build
   root_again:
     runs-on: ubuntu-latest
     steps:

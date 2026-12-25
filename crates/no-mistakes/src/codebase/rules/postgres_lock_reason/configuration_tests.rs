@@ -102,6 +102,40 @@ fn findings_and_options_cover_undeclared_executors_legacy_policy_and_unreadable_
 }
 
 #[test]
+fn library_functions_that_cannot_apply_or_say_two_things_are_rejected() {
+    let rows = serde_json::json!({ "name": "rows", "statementArgument": 0 });
+    let compile = |options| CompiledOptions::from_rule(&rule_config(options).rules[0]).map(drop);
+    assert!(compile(serde_json::json!({
+        "importSpecifier": "@example/db",
+        "libraryFunctions": [rows, { "name": "lock" }],
+    }))
+    .is_ok());
+    for (options, expected) in [
+        (
+            serde_json::json!({ "executorNames": ["query"], "libraryFunctions": [rows] }),
+            "needs options.importSpecifier",
+        ),
+        (
+            serde_json::json!({
+                "importSpecifier": "@example/db",
+                "libraryFunctions": [{ "name": " " }],
+            }),
+            "names must be non-empty",
+        ),
+        (
+            serde_json::json!({
+                "importSpecifier": "@example/db",
+                "libraryFunctions": [rows, { "name": "rows" }],
+            }),
+            "lists `rows` twice",
+        ),
+    ] {
+        let error = compile(options).unwrap_err().to_string();
+        assert!(error.contains(expected), "{error}");
+    }
+}
+
+#[test]
 fn project_scope_with_schema_catalog_path_loads_and_checks() {
     let root = fixture("project-scope");
     let session = AnalysisSession::new(None);

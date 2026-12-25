@@ -241,8 +241,10 @@ property of one of its parameters, is not followed. The declared type of the
 field can still make it a pool.
 
 These class cases are not followed: an inherited field, a field of a class
-expression, a type alias, `const { pool } = this`, a call through
-`const self = this`, and a call to a `#private` method, as in `this.#count()`.
+expression, a field whose type is an alias or an interface, also one that extends
+`Pool`, a pool inside an object field (`this.deps.pool`), a getter that returns
+the pool, `const { pool } = this`, a call through `const self = this`, and a call
+to a `#private` method, as in `this.#count()`.
 
 A same-file helper that releases the closed-over client on every path before
 its pool or `fetch` call is not reported. Passing the held pool into a parameter

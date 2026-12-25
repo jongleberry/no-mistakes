@@ -38,37 +38,19 @@ fn browser_setting_overrides_match_in_standalone_and_graph_projections() {
     )
     .unwrap();
 
+    let (r_url, r_id) = (Some("https://restored.invalid"), Some("data-restored"));
+    let (root_url, root_id) = (Some("https://root.invalid"), Some("data-root"));
     let expected = [
-        (
-            "opaque-before",
-            Some("https://restored.invalid"),
-            Some("data-restored"),
-        ),
+        ("opaque-before", r_url, r_id),
         ("opaque-after", None, None),
         ("top-level-opaque-after", None, None),
         ("getter-after-spread", None, None),
-        (
-            "restored-later",
-            Some("https://restored.invalid"),
-            Some("data-restored"),
-        ),
+        ("restored-later", r_url, r_id),
         ("helper-not-evaluated", None, None),
         ("helper-spread-not-evaluated", None, None),
-        (
-            "conditional-foreign-keys",
-            Some("https://root.invalid"),
-            Some("data-root"),
-        ),
-        (
-            "conditional-project-keys",
-            Some("https://root.invalid"),
-            Some("data-root"),
-        ),
-        (
-            "root-inherited",
-            Some("https://root.invalid"),
-            Some("data-root"),
-        ),
+        ("conditional-foreign-keys", root_url, root_id),
+        ("conditional-project-keys", root_url, root_id),
+        ("root-inherited", root_url, root_id),
     ];
 
     for projects in [&standalone.projects, &recovered.projects] {
@@ -347,6 +329,7 @@ fn both_readers_keep_the_urls_that_an_unread_base_url_spells_out() {
     let file = "written-urls.config.ts".into();
     let resolved = load_selected(&root, &[file], None, Some(&graph.sources), Some(&graph));
 
+    let urls = |vs: &[&str]| vs.iter().map(|v| v.to_string()).collect::<Vec<_>>();
     let shop = "https://shop.example.com";
     for projects in [&standalone.projects, &resolved.unwrap().projects] {
         let written: Vec<_> = projects
@@ -354,34 +337,45 @@ fn both_readers_keep_the_urls_that_an_unread_base_url_spells_out() {
             .map(|project| {
                 let mut unread = project.unreadable_browser_settings.iter();
                 let base_url = unread.find(|reading| reading.key == "baseURL").unwrap();
-                (project.name.as_deref().unwrap(), &*base_url.written_urls)
+                (
+                    project.name.as_deref().unwrap(),
+                    base_url.written_urls.clone(),
+                )
             })
             .collect();
         assert_eq!(
             written,
             [
-                ("fallback", &[shop.to_string()][..]),
-                ("template", &[shop.to_string()]),
-                ("local-names", &["http://web:4000".to_string()]),
+                ("fallback", urls(&[shop])),
+                ("template", urls(&[shop])),
+                ("local-names", urls(&["http://web:4000"])),
                 (
                     "whole-use",
-                    &[
-                        "http://localhost:3000".to_string(),
-                        "https://staging.example.com".to_string()
-                    ]
+                    urls(&["http://localhost:3000", "https://staging.example.com"])
                 ),
-                ("helper", &[shop.to_string()]),
-                ("direct", &[shop.to_string()]),
-                ("other-setting", &[shop.to_string()]),
-                ("hidden-literal", &[shop.to_string()]),
-                ("method", &[shop.to_string()]),
+                ("helper", urls(&[shop])),
+                ("direct", urls(&[shop])),
+                ("other-setting", urls(&[shop])),
+                ("hidden-literal", urls(&[shop])),
+                ("method", urls(&[shop])),
+                ("local-use", urls(&["http://web:4000", shop])),
+                ("path-in-template", urls(&[shop])),
+                ("host-in-template", urls(&[])),
+                ("nothing-written", urls(&[])),
+                ("spread-whole-use", urls(&["https://ci-spread.example.com"])),
                 (
-                    "local-use",
-                    &["http://web:4000".to_string(), shop.to_string()]
+                    "spread-direct",
+                    urls(&["https://direct-spread.example.com"])
                 ),
-                ("path-in-template", &[shop.to_string()]),
-                ("host-in-template", &[]),
-                ("nothing-written", &[]),
+                ("spread-use-aliased", urls(&[shop])),
+                (
+                    "spread-direct-nonpure",
+                    urls(&["https://direct-ci.example.com"])
+                ),
+                (
+                    "spread-two-uses",
+                    urls(&["https://ci-one.example.com", "https://ci-two.example.com"])
+                ),
             ]
         );
     }

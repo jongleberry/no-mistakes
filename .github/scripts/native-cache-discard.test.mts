@@ -44,6 +44,11 @@ test("both native workspace cache restore steps are non-fatal, bounded, and clea
       assert.equal(cleanup.name, "Discard incomplete native cache restore", jobName);
       assert.equal(cleanup.run, "node .github/scripts/native-cache-discard.mts", jobName);
       assert.equal(cleanup["timeout-minutes"], 2, jobName);
+      assert.deepEqual(
+        cleanup.env,
+        { CACHE_RESTORE_OUTCOME: "${{ steps.native-workspace-cache.outcome }}" },
+        jobName,
+      );
       assert.equal(
         cleanup.if.replace(/\s+/g, " ").trim(),
         "${{ !cancelled() && steps.native-workspace-cache.outcome != 'skipped' && (steps.native-workspace-cache.outcome != 'success' || !steps.native-workspace-cache.outputs.cache-matched-key) }}",
@@ -307,6 +312,246 @@ test("process parsers and platform adapters handle Unix and Windows outputs and 
   );
 
   await assert.rejects(discard({}), /GITHUB_WORKSPACE and RUNNER_TEMP/);
+});
+
+test("Windows process listing retries after a slow timed-out call and fails when every call times out", async () => {
+  const winWorkspace = "D:\\a\\no-mistakes\\no-mistakes";
+  const winTemp = "D:\\a\\_temp";
+  const winCmd =
+    '"C:\\Program Files\\Git\\usr\\bin\\tar.exe" -xf D:/a/_temp/b04e8755-4b63-4cc1-8f3e-3b15a12258b9/cache.tzst -P -C D:/a/no-mistakes/no-mistakes --force-local';
+  const timeoutResult = () => ({
+    status: null,
+    error: Object.assign(new Error("spawnSync powershell ETIMEDOUT"), { code: "ETIMEDOUT" }),
+  });
+
+  // Case 1: first call times out, second succeeds with no extractors.
+  let elapsed = 0;
+  let attempts = 0;
+  const stoppedEmpty = await stopExtractors(winWorkspace, winTemp, {
+    platform: "win32",
+    selfPid: 1,
+    now: () => elapsed,
+    delay: async (ms) => {
+      elapsed += ms;
+    },
+    log: () => {},
+    spawnSync: (_cmd, _args, spawnOptions) => {
+      attempts += 1;
+      if (attempts === 1) {
+        elapsed += spawnOptions.timeout + 500;
+        return timeoutResult();
+      }
+      return { status: 0, stdout: "[]" };
+    },
+  });
+  assert.deepEqual(stoppedEmpty, []);
+  assert.equal(attempts, 2);
+
+  // Case 2: first call times out, second finds a running Windows tar.exe extractor, taskkill stops it, third sees [].
+  elapsed = 0;
+  attempts = 0;
+  const taskkillCalls = [];
+  const stoppedRunning = await stopExtractors(winWorkspace, winTemp, {
+    platform: "win32",
+    selfPid: 1,
+    now: () => elapsed,
+    delay: async (ms) => {
+      elapsed += ms;
+    },
+    log: () => {},
+    spawnSync: (cmd, args, spawnOptions) => {
+      if (cmd === "taskkill") {
+        taskkillCalls.push(args);
+        return { status: 0, stdout: "" };
+      }
+      attempts += 1;
+      if (attempts === 1) {
+        elapsed += spawnOptions.timeout + 500;
+        return timeoutResult();
+      }
+      return {
+        status: 0,
+        stdout: attempts === 2 ? JSON.stringify([{ ProcessId: 900, CommandLine: winCmd }]) : "[]",
+      };
+    },
+  });
+  assert.deepEqual(stoppedRunning, [900]);
+  assert.ok(taskkillCalls.some((args) => args.includes("900")));
+
+  // Case 3: every call times out inside discard with failed restore; retries within default budget and deletes nothing.
+  elapsed = 0;
+  attempts = 0;
+  let removed = false;
+  await assert.rejects(
+    discard(
+      {
+        GITHUB_WORKSPACE: winWorkspace,
+        RUNNER_TEMP: winTemp,
+        CACHE_RESTORE_OUTCOME: "failure",
+      },
+      {
+        platform: "win32",
+        now: () => elapsed,
+        delay: async (ms) => {
+          elapsed += ms;
+        },
+        rmSync: () => {
+          removed = true;
+        },
+        spawnSync: (_cmd, _args, spawnOptions) => {
+          attempts += 1;
+          elapsed += spawnOptions.timeout + 500;
+          return timeoutResult();
+        },
+      },
+    ),
+    /Unable to inspect Windows processes before cache cleanup: spawnSync powershell ETIMEDOUT/,
+  );
+  assert.equal(attempts, 3);
+  assert.equal(removed, false, "discard must not delete paths when Windows process listing fails");
+});
+
+test("discard skips process listing on a clean cache miss without abandoned archives, and still inspects when an archive remains or restore failed", async () => {
+  const workspace = "/Users/runner/work/no-mistakes/no-mistakes";
+  const runnerTemp = "/Users/runner/work/_temp";
+  const archiveUuid = "e37862c8-13b3-4b86-9a69-c49577f5dbd0";
+  const archiveDir = join(runnerTemp, archiveUuid);
+  const winCmd =
+    '"C:\\Program Files\\Git\\usr\\bin\\tar.exe" -xf /Users/runner/work/_temp/e37862c8-13b3-4b86-9a69-c49577f5dbd0/cache.tzst -P -C /Users/runner/work/no-mistakes/no-mistakes';
+  const dirent = (name, isDir) => ({
+    name,
+    isDirectory: () => isDir,
+    isFile: () => !isDir,
+  });
+
+  // Case 1: clean miss (outcome=success) with no abandoned archives skips process listing but still wipes target paths.
+  let spawnCalls = 0;
+  const removedPaths = [];
+  await discard(
+    {
+      GITHUB_WORKSPACE: workspace,
+      RUNNER_TEMP: runnerTemp,
+      CACHE_RESTORE_OUTCOME: "success",
+    },
+    {
+      platform: "win32",
+      existsSync: () => false,
+      rmSync: (targetPath) => removedPaths.push(targetPath),
+      spawnSync: () => {
+        spawnCalls += 1;
+        return { status: 0, stdout: "[]" };
+      },
+    },
+  );
+  assert.equal(spawnCalls, 0);
+  assert.deepEqual(removedPaths, [
+    join(workspace, "target", "debug"),
+    join(workspace, "target", ".rustc_info.json"),
+    join(runnerTemp, "nm-cargo-inputs"),
+  ]);
+
+  // Case 2a: outcome=success with an abandoned archive still stops a running extractor before removing paths.
+  const events = [];
+  let scans = 0;
+  await discard(
+    {
+      GITHUB_WORKSPACE: workspace,
+      RUNNER_TEMP: runnerTemp,
+      CACHE_RESTORE_OUTCOME: "success",
+    },
+    {
+      platform: "win32",
+      selfPid: 1,
+      existsSync: () => true,
+      readdirSync: (dir) => {
+        if (dir === runnerTemp) return [dirent(archiveUuid, true)];
+        if (dir === archiveDir) return [dirent("cache.tzst", false)];
+        return [];
+      },
+      delay: async () => {},
+      log: () => {},
+      rmSync: (targetPath) => events.push(`rm:${targetPath}`),
+      spawnSync: (cmd, args) => {
+        if (cmd === "taskkill") {
+          events.push(`taskkill:${args.join(" ")}`);
+          return { status: 0, stdout: "" };
+        }
+        scans += 1;
+        events.push(`scan:${scans}`);
+        return {
+          status: 0,
+          stdout: scans === 1 ? JSON.stringify([{ ProcessId: 901, CommandLine: winCmd }]) : "[]",
+        };
+      },
+    },
+  );
+  assert.ok(scans >= 1);
+  const killIdx = events.findIndex((entry) => entry.startsWith("taskkill:") && entry.includes("901"));
+  const firstRmIdx = events.findIndex((entry) => entry.startsWith("rm:"));
+  assert.ok(killIdx >= 0 && firstRmIdx > killIdx, "extractor must be stopped before deleting files");
+
+  // Case 2b: outcome=success with an abandoned archive rejects without removing paths if process listing fails persistently.
+  let failTicks = 0;
+  let failedCalls = 0;
+  let removedOnFailure = false;
+  await assert.rejects(
+    discard(
+      {
+        GITHUB_WORKSPACE: workspace,
+        RUNNER_TEMP: runnerTemp,
+        CACHE_RESTORE_OUTCOME: "success",
+      },
+      {
+        platform: "win32",
+        existsSync: () => true,
+        readdirSync: (dir) => {
+          if (dir === runnerTemp) return [dirent(archiveUuid, true)];
+          if (dir === archiveDir) return [dirent("cache.tzst", false)];
+          return [];
+        },
+        now: () => failTicks,
+        delay: async (ms) => {
+          failTicks += ms;
+        },
+        rmSync: () => {
+          removedOnFailure = true;
+        },
+        spawnSync: (_cmd, _args, spawnOptions) => {
+          failedCalls += 1;
+          failTicks += spawnOptions.timeout + 500;
+          return {
+            status: null,
+            error: Object.assign(new Error("spawnSync powershell ETIMEDOUT"), {
+              code: "ETIMEDOUT",
+            }),
+          };
+        },
+      },
+    ),
+    /Unable to inspect Windows processes before cache cleanup/,
+  );
+  assert.ok(failedCalls >= 1);
+  assert.equal(removedOnFailure, false);
+
+  // Case 3: outcome=failure with no abandoned archives still inspects processes.
+  let failureOutcomeCalls = 0;
+  await discard(
+    {
+      GITHUB_WORKSPACE: workspace,
+      RUNNER_TEMP: runnerTemp,
+      CACHE_RESTORE_OUTCOME: "failure",
+    },
+    {
+      platform: "win32",
+      existsSync: () => false,
+      rmSync: () => {},
+      spawnSync: () => {
+        failureOutcomeCalls += 1;
+        return { status: 0, stdout: "[]" };
+      },
+    },
+  );
+  assert.ok(failureOutcomeCalls >= 1);
 });
 
 test(

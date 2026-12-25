@@ -1,0 +1,17 @@
+updates:
+  - package-ecosystem: npm
+    directory: /
+    cooldown:
+      exclude:
+        - acme-lib
+  - package-ecosystem: npm
+    directories:
+      - /
+    cooldown:
+      exclude:
+        - other-lib
+  - package-ecosystem: cargo
+    directory: /
+    cooldown:
+      exclude:
+        - cargo-lib

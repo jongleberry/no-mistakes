@@ -146,7 +146,7 @@ pub(super) fn project_closure_guards(flow: &ValueFlowFacts) -> Vec<ClosureGuard>
         .collect()
 }
 
-fn project_construct_at(
+pub(super) fn project_construct_at(
     start: u32,
     construct_sites: &FxHashMap<u32, &ResolvedCallSite>,
     resolve_spec: &impl Fn(&str) -> Option<FileId>,

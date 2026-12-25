@@ -1,0 +1,4 @@
+{
+  "extends": "@acme/absent",
+  "compilerOptions": { "paths": { "@app/*": ["./src/*"] } }
+}

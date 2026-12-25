@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include:
+      - Tests/**/*.swift
+    options:
+      unanalyzable: report

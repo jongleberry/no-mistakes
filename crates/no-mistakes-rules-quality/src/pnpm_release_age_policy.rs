@@ -72,12 +72,6 @@ impl Options {
         }
     }
 
-    pub fn dependabot_path(&self) -> &str {
-        self.dependabot_path
-            .as_deref()
-            .unwrap_or(".github/dependabot.yml")
-    }
-
     pub fn lockfile_path(&self) -> &str {
         self.lockfile_path
             .as_deref()
@@ -92,5 +86,7 @@ impl Options {
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
+mod dependabot_policy_tests;
 #[cfg(test)]
 mod policy_tests;

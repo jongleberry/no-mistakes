@@ -70,6 +70,7 @@ impl PreparedScope {
                 }
             }
         }
+        let ordinary = self.traversal.graph_files().ordinary();
         let mut files = std::collections::BTreeSet::new();
         for group in grouped.values() {
             let result = no_mistakes::codebase::dependencies::collect_and_filter_entries_prepared(
@@ -83,7 +84,8 @@ impl PreparedScope {
                 self.traversal.root(),
                 &cwd,
             ));
-            files.extend(result.file_paths().map(ToOwned::to_owned));
+            let closure = result.file_paths().filter(|p| ordinary.contains_visible(p));
+            files.extend(closure.map(ToOwned::to_owned));
         }
         let session = self.traversal.session_arc();
         let visible_paths = self.traversal.visible_paths().paths_for(self.traversal.root());
@@ -105,10 +107,8 @@ impl PreparedScope {
     }
 }
 
-/// Fields whose values affect a dependency closure before the derived resolve
-/// check removes presentation-only output projections. Entry files deliberately
-/// do not participate: unioning compatible roots has the same reachable set as
-/// traversing each root independently.
+/// Fields affecting a dependency closure before output projections are removed.
+/// Entry files are omitted: unioning compatible roots preserves reachability.
 #[derive(Eq, Ord, PartialEq, PartialOrd)]
 struct DerivedClosureKey {
     root: Option<std::path::PathBuf>,
@@ -133,9 +133,7 @@ impl DerivedClosureKey {
             tsconfig: original.tsconfig.clone(),
             depth: original.depth,
             filters: canonical_strings(&concrete.filters),
-            // These output projections are deliberately retained in the key.
-            // The derived check expands them to concrete files, but reports
-            // with different public closure semantics must not be combined.
+            // Keep output projections in the key so differing closure semantics stay separate.
             target_modules: canonical_strings(&original.target_modules),
             tests: canonical_strings(&original.tests),
             relationships: canonical_relationships(&original.relationships),

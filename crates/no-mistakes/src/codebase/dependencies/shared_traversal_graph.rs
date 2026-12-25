@@ -82,7 +82,7 @@ impl SharedTraversalContext {
         facts: &crate::codebase::check_facts::CheckFactMap,
     ) -> Result<std::sync::Arc<graph::DepGraph>> {
         let vitest_setup_projects = self.prepared_vitest_setup_projects();
-        // `check` keeps its own file set, which this step does not change.
+        // `check` uses the ordinary graph files rather than admitted skipped files.
         let graph_files = self.graph_files.ordinary();
         let key = EffectiveGraphPlanKey::new(plan, graph_files);
         let (graph, built) = self.graph_cache.get_or_build_status(key, || {

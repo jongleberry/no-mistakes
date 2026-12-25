@@ -43,6 +43,7 @@ impl GraphFiles {
             probe.session,
         );
         let prefilter = SkippedPreFilter::new(
+            self.skipped_root(),
             self.candidate_dir_mask(),
             probe.tsconfig,
             probe.tsconfig_catalog,
@@ -115,7 +116,7 @@ fn skipped_targets<'a>(
     skipped_resolver: &OnceLock<ProjectImportResolver<'a>>,
     probe: &SkippedImportProbe<'a>,
 ) -> Vec<PathBuf> {
-    let in_skipped_dir = path_has_admittable_dir(path, prefilter.dir_mask);
+    let in_skipped_dir = path_has_admittable_dir(prefilter.root, path, prefilter.dir_mask);
     let mut targets = Vec::new();
     let mut check = |specifier: &str, kind: ImportKind| {
         if !prefilter.may_target_skipped(

@@ -1,5 +1,5 @@
 /// Folders that hold installed or generated tool state, never imported source.
-const NEVER_ADMITTED_DIRS: &[&str] = &["node_modules", ".git", ".next"];
+pub(crate) const NEVER_ADMITTED_DIRS: &[&str] = &["node_modules", ".git", ".next"];
 
 /// The visible source files that discovery leaves out only because of a
 /// built-in skipped folder. An import with no other target may admit one.

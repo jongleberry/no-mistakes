@@ -2,6 +2,7 @@
 /// analyzed file imports them.
 #[derive(Default)]
 struct SkippedFiles {
+    root: PathBuf,
     candidates: std::sync::Arc<Vec<PathBuf>>,
     /// Bitmask over [`ADMITTABLE_SKIP_DIRS`] present in `candidates`.
     candidate_dir_mask: u8,
@@ -23,13 +24,19 @@ pub(crate) struct SkippedTiers {
 }
 
 impl GraphFiles {
-    pub(crate) fn set_skipped_candidates(&mut self, candidates: Vec<PathBuf>) {
-        let candidate_dir_mask = compute_candidate_dir_mask(&candidates);
+    pub(crate) fn set_skipped_candidates(&mut self, root: &Path, candidates: Vec<PathBuf>) {
+        let root = crate::codebase::ts_resolver::normalize_path(root);
+        let candidate_dir_mask = compute_candidate_dir_mask(&root, &candidates);
         self.skipped = SkippedFiles {
+            root,
             candidates: std::sync::Arc::new(candidates),
             candidate_dir_mask,
             ..SkippedFiles::default()
         };
+    }
+
+    pub(crate) fn skipped_root(&self) -> &Path {
+        &self.skipped.root
     }
 
     pub(crate) fn skipped_candidates(&self) -> &[PathBuf] {
@@ -51,7 +58,7 @@ impl GraphFiles {
     }
 
     /// This universe without the admitted files.
-    pub(crate) fn ordinary(&self) -> &GraphFiles {
+    pub fn ordinary(&self) -> &GraphFiles {
         match self.active_tiers() {
             Some(tiers) => &tiers.ordinary,
             None => self,
@@ -106,6 +113,7 @@ impl GraphFiles {
     ) {
         let candidate_dir_mask = self.skipped.candidate_dir_mask;
         self.skipped = SkippedFiles {
+            root: self.skipped.root.clone(),
             candidates,
             candidate_dir_mask,
             tiers: std::sync::OnceLock::from(tiers),
@@ -126,6 +134,7 @@ impl GraphFiles {
             scoped_visible: std::sync::OnceLock::new(),
             resource_candidates: std::sync::Arc::clone(&self.resource_candidates),
             skipped: SkippedFiles {
+                root: self.skipped.root.clone(),
                 candidates: std::sync::Arc::clone(&self.skipped.candidates),
                 candidate_dir_mask: self.skipped.candidate_dir_mask,
                 ..SkippedFiles::default()

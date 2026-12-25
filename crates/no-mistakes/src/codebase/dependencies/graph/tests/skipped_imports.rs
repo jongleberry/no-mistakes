@@ -255,3 +255,36 @@ fn an_expired_deadline_fails_the_request_instead_of_admitting_a_part() {
     assert_eq!(crate::invocation::timeout_exit_code(&error), Some(124));
     assert_eq!(shared.graph_files().visible_len(), visible);
 }
+
+#[test]
+fn admittable_skip_dirs_matches_skip_dirs_minus_never_admitted() {
+    let mut expected: Vec<&str> = crate::codebase::ts_source::SKIP_DIRS
+        .iter()
+        .copied()
+        .filter(|dir| !crate::codebase::ts_source::NEVER_ADMITTED_DIRS.contains(dir))
+        .collect();
+    expected.sort_unstable();
+    let mut actual = super::super::ADMITTABLE_SKIP_DIRS.to_vec();
+    actual.sort_unstable();
+    assert_eq!(actual, expected);
+}
+
+#[test]
+fn prefilter_strips_repo_root_before_checking_skipped_dir_names() {
+    let root = Path::new("/srv/build/target/app");
+    let mask = super::super::compute_candidate_dir_mask(root, &[root.join("src/fixtures/a.ts")]);
+    let fixtures_bit = super::super::admittable_dir_bit("fixtures");
+    assert_eq!(mask, fixtures_bit);
+
+    let all_bits = (1u8 << super::super::ADMITTABLE_SKIP_DIRS.len()) - 1;
+    assert!(!super::super::path_has_admittable_dir(
+        root,
+        &root.join("src/app.ts"),
+        all_bits
+    ));
+    assert!(super::super::path_has_admittable_dir(
+        root,
+        &root.join("src/fixtures/a.ts"),
+        all_bits
+    ));
+}

@@ -81,7 +81,7 @@ fn test_impact(
         })?;
     // The impact planner consumes its graph. Build the ordinary projection
     // afterwards so the large graph and SymbolIndex are not live together.
-    // After the planner, so test impact keeps the files it had.
+    // After the planner: test impact must not see admitted skipped files.
     let plan = crate::codebase::ts_source::facts::TsFactPlan::imports_and_symbols();
     if let Some(admitted) = ordinary_reverse.admit_skipped_imports(target, &facts, plan)? {
         facts.extend(admitted);

@@ -59,7 +59,7 @@ impl PreparedScope {
             &args,
             self.traversal.root(),
             self.traversal.tsconfig_catalog(),
-            self.traversal.graph_files(),
+            self.traversal.graph_files().ordinary(),
             &self.facts,
             &self.symbol_facts,
             &session,

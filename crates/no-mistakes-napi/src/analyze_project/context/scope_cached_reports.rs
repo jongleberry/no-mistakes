@@ -42,7 +42,7 @@ impl PreparedScope {
         let session = self.traversal.session_arc();
         let resolution = no_mistakes::codebase::import_lookup::ImportInputs {
             catalog: self.traversal.tsconfig_catalog(),
-            files: self.traversal.graph_files(),
+            files: self.traversal.graph_files().ordinary(),
             workspace: self.traversal.workspace(),
             session: &session,
         };

@@ -143,6 +143,7 @@ impl GraphFiles {
             .cloned()
             .collect();
         let mut subset = Self::from_files_with_resource_candidates(paths, resource_candidates);
+        subset.skipped.root = self.skipped.root.clone();
         subset.skipped.candidates = std::sync::Arc::clone(&self.skipped.candidates);
         subset.skipped.candidate_dir_mask = self.skipped.candidate_dir_mask;
         subset

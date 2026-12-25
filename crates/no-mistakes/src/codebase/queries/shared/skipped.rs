@@ -21,16 +21,13 @@ impl Target {
             visible_paths,
         );
         if !found.is_empty() {
-            // These queries do not otherwise read the configuration. One that
-            // cannot be read leaves `skipDirectories` unknown: admit nothing.
-            found = match self.config(None) {
-                Ok(config) => crate::codebase::ts_source::filter_skipped_import_candidates(
-                    &self.root,
-                    &config.filesystem.skip_directories,
-                    found,
-                ),
-                Err(_) => Vec::new(),
-            };
+            // These queries do not otherwise read the configuration.
+            let config = self.config(None)?;
+            found = crate::codebase::ts_source::filter_skipped_import_candidates(
+                &self.root,
+                &config.filesystem.skip_directories,
+                found,
+            );
         }
         // Discovery stops early once time is up.
         crate::invocation::check_timeout()?;

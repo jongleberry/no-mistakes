@@ -39,7 +39,8 @@ impl ReversePrepared {
     }
 }
 
-/// Build the reverse import index for the whole project in one parallel scan.
+/// Build the reverse import index for the whole project. Imported files in
+/// skipped folders are parsed in further rounds after the first parallel scan.
 /// Cheaper than a full `DepGraph` — it only resolves import/re-export edges.
 pub(crate) fn build_reverse_analysis(target: &Target) -> anyhow::Result<ReverseAnalysis> {
     build_reverse_analysis_with_plan(

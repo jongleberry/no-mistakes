@@ -39,8 +39,9 @@ impl SharedTraversalContext {
             &root_visible_paths,
         );
         // Keep visible runtime inputs that source discovery intentionally
-        // skips (for example `fixtures/schema.sql`). They are not added to
-        // the parse/import universe, only to resource-edge resolution.
+        // skips (for example `fixtures/schema.sql`) for resource-edge
+        // resolution. Skipped TS/JS files also become import candidates below
+        // and join the parse/import universe only when imported.
         let graph_resource_candidates = dataset
             .visible_paths()
             .paths_for(&root)
@@ -53,6 +54,7 @@ impl SharedTraversalContext {
                 &excluded_configs,
             );
         graph_files.set_skipped_candidates(
+            &root,
             crate::codebase::ts_source::discover_skipped_import_candidates(
                 &root,
                 &config.filesystem.skip_directories,

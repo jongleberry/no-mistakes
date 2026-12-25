@@ -85,3 +85,39 @@ test(
     }
   },
 );
+
+const batchParityRoot = join(
+  __dirname,
+  "../../../fixtures/napi/analyze-project-skipped-batch-parity",
+);
+
+test(
+  "analyzeProject non-admitting reports stay unchanged when batched with dependents",
+  { skip: !compiled, timeout: 20_000 },
+  async () => {
+    const api = require("../index.js");
+    const dependents = { type: "dependents", files: ["src/widget.tsx"] };
+    const dependentsAlone = await api.analyzeProject({
+      root: batchParityRoot,
+      reports: [dependents],
+    });
+    assert.ok(JSON.stringify(dependentsAlone.reports[0].result).includes("src/fixtures/panel.tsx"));
+
+    for (const report of [
+      { type: "rscCallers", component: "src/widget.tsx" },
+      { type: "reactAnalyze", targets: ["src/page.tsx"] },
+      { type: "reactCheck", targets: ["src/page.tsx"] },
+      { type: "reactUsages", target: "src/widget.tsx", targets: ["src/page.tsx"] },
+      { type: "symbols", files: ["src/page.tsx"], mode: "list", include: "both" },
+      { type: "symbols", files: ["src/widget.tsx"], mode: "signature-impact", symbol: "read" },
+    ]) {
+      const alone = await api.analyzeProject({ root: batchParityRoot, reports: [report] });
+      const batch = await api.analyzeProject({
+        root: batchParityRoot,
+        reports: [report, dependents],
+      });
+      assert.deepEqual(batch.reports[0].result, alone.reports[0].result, report.type);
+      assert.deepEqual(batch.reports[1].result, dependentsAlone.reports[0].result, report.type);
+    }
+  },
+);

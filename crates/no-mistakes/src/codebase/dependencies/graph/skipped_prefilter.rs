@@ -9,11 +9,12 @@ fn admittable_dir_bit(name: &str) -> u8 {
         .map_or(0, |index| 1u8 << index)
 }
 
-pub(crate) fn compute_candidate_dir_mask(candidates: &[PathBuf]) -> u8 {
+pub(crate) fn compute_candidate_dir_mask(root: &Path, candidates: &[PathBuf]) -> u8 {
     const ALL_BITS: u8 = (1u8 << ADMITTABLE_SKIP_DIRS.len()) - 1;
     let mut mask = 0u8;
     for path in candidates {
-        for component in path.components() {
+        let relative = path.strip_prefix(root).unwrap_or(path);
+        for component in relative.components() {
             if let Some(name) = component.as_os_str().to_str() {
                 mask |= admittable_dir_bit(name);
             }
@@ -25,9 +26,10 @@ pub(crate) fn compute_candidate_dir_mask(candidates: &[PathBuf]) -> u8 {
     mask
 }
 
-pub(crate) fn path_has_admittable_dir(path: &Path, mask: u8) -> bool {
+pub(crate) fn path_has_admittable_dir(root: &Path, path: &Path, mask: u8) -> bool {
+    let relative = path.strip_prefix(root).unwrap_or(path);
     mask != 0
-        && path.components().any(|component| {
+        && relative.components().any(|component| {
             component
                 .as_os_str()
                 .to_str()
@@ -45,15 +47,17 @@ pub(crate) fn specifier_has_admittable_dir(specifier: &str, mask: u8) -> bool {
 /// Fast negative filter deciding whether an unresolved specifier can possibly
 /// resolve to a file in one of the repository's admittable skipped folders.
 /// A wrong `true` costs one resolution; a wrong `false` loses an edge.
-pub(crate) struct SkippedPreFilter {
+pub(crate) struct SkippedPreFilter<'a> {
+    pub(crate) root: &'a Path,
     pub(crate) dir_mask: u8,
     has_paths: bool,
     has_base_url: bool,
     base_url_in_skipped: bool,
 }
 
-impl SkippedPreFilter {
+impl<'a> SkippedPreFilter<'a> {
     pub(crate) fn new(
+        root: &'a Path,
         dir_mask: u8,
         tsconfig: &TsConfig,
         catalog: Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
@@ -66,11 +70,12 @@ impl SkippedPreFilter {
             && (tsconfig
                 .base_url
                 .as_deref()
-                .is_some_and(|dir| path_has_admittable_dir(dir, dir_mask))
+                .is_some_and(|dir| path_has_admittable_dir(root, dir, dir_mask))
                 || catalog.is_some_and(|catalog| {
-                    catalog.any_base_url(|dir| path_has_admittable_dir(dir, dir_mask))
+                    catalog.any_base_url(|dir| path_has_admittable_dir(root, dir, dir_mask))
                 }));
         Self {
+            root,
             dir_mask,
             has_paths,
             has_base_url,
@@ -114,7 +119,7 @@ struct SkippedResolver<'a> {
     graph_files: &'a GraphFiles,
     ordinary_visible: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup,
     session: &'a crate::codebase::analysis_session::AnalysisSession,
-    prefilter: SkippedPreFilter,
+    prefilter: SkippedPreFilter<'a>,
     resolver: std::sync::OnceLock<crate::codebase::ts_resolver::ProjectImportResolver<'a>>,
 }
 
@@ -126,13 +131,19 @@ impl<'a> SkippedResolver<'a> {
         ordinary_visible: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup,
         session: &'a crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
+        let prefilter = SkippedPreFilter::new(
+            graph_files.skipped_root(),
+            graph_files.candidate_dir_mask(),
+            tsconfig,
+            catalog,
+        );
         Self {
             tsconfig,
             catalog,
             graph_files,
             ordinary_visible,
             session,
-            prefilter: SkippedPreFilter::new(graph_files.candidate_dir_mask(), tsconfig, catalog),
+            prefilter,
             resolver: std::sync::OnceLock::new(),
         }
     }
@@ -166,7 +177,8 @@ impl<'a> SkippedResolver<'a> {
         &crate::codebase::ts_resolver::ProjectImportResolver<'a>,
         &'a GraphFiles,
     )> {
-        let in_skipped_dir = path_has_admittable_dir(importing_file, self.prefilter.dir_mask);
+        let in_skipped_dir =
+            path_has_admittable_dir(self.prefilter.root, importing_file, self.prefilter.dir_mask);
         self.prefilter
             .may_target_skipped(
                 specifier,

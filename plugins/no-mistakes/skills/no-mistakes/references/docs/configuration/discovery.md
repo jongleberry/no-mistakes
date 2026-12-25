@@ -107,8 +107,12 @@ follow no import into these folders, imported non-TS/JS assets there stay out,
 and an `import.meta.glob` alone adds no file from them. The same holds for the
 `testImpact` of `importers --tests`: it can miss a test that reaches the file
 only through such a folder, although `directImporters` lists the importer there.
-Run `dependents` on the file to find that test. `symbols --mode signature-impact` already lists
-callers in skipped folders, imported or not.
+Run `dependents` on the file to find that test. Standalone
+`symbols --mode signature-impact` already lists callers in skipped folders,
+imported or not; the `analyzeProject()` `symbols` report with
+`mode: "signature-impact"` uses the ordinary graph and omits them.
+`resolveCheckDependencies` drops skipped-folder files from the referenced
+`dependencies` closure.
 
 `check` keeps its own file set, which can hold these folders. For a
 `tsconfig.json` `paths` entry that lists a `dist` target before a `src` target,

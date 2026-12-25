@@ -239,7 +239,9 @@ time. An `assert-no-fetch` entry gives a warning while
 These calls exited 0, usually with an empty result. They now exit 2, and the
 matching Node API calls reject:
 
-- Any command whose `--root` is not a directory.
+- Any command whose `--root` is not a directory, and any Node API call whose
+  `root` is not a directory — including `{ root: "" }`, which used the working
+  directory before (omit `root` or pass `"."` instead).
 - `dependents`, `dependencies`, `related`, `flow` and `import-usages` for a
   file that is neither on disk nor known to Git. A file deleted in an earlier
   Git commit does not stop `dependents`, `dependencies`, `related` or

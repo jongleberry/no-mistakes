@@ -269,3 +269,56 @@ fn queue_empty_globs_match_in_prepared_reports() {
         );
     }
 }
+
+/// `check()` and the `check` report of `analyzeProject()` keep the findings of
+/// the files that parse, and treat the unread file as the CLI does.
+#[test]
+fn queue_policies_keep_findings_beside_unread_files() {
+    let fixtures =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-unread-files");
+    for (directory, findings, incomplete, skipped) in [
+        ("javascript-jsx", 3, 0, 0),
+        ("unrelated", 7, 0, 2),
+        ("names-library", 1, 1, 0),
+        ("imports-queue", 1, 1, 0),
+        ("imports-default", 1, 1, 0),
+        ("read-from", 1, 1, 0),
+        ("names-queue", 1, 1, 0),
+        ("wrapper-name", 1, 1, 0),
+        ("with-globs", 1, 1, 0),
+        ("with-globs-imports", 1, 3, 0),
+        ("with-globs-languages", 1, 2, 0),
+        ("imported-values", 3, 4, 3),
+        ("test-files", 1, 0, 1),
+    ] {
+        let root = fixtures.join(directory);
+        let standalone = standalone_check_result(&root);
+        let prepared = analyze_project_check_result(&root);
+        for report in [&standalone, &prepared] {
+            let queues = report["queues"].as_array().unwrap();
+            assert_eq!(queues.len(), findings, "{directory}: {report}");
+            assert!(
+                queues
+                    .iter()
+                    .any(|finding| finding["file"] == "src/orders.ts"),
+                "{directory}: {report}"
+            );
+            let failures = report["incomplete"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|failure| failure["consumer"] == "queues")
+                .count();
+            assert_eq!(failures, incomplete, "{directory}: {report}");
+            let warnings = report["warnings"].as_array().unwrap();
+            let named = warnings
+                .iter()
+                .filter(|warning| warning.as_str().unwrap().contains("does not parse"))
+                .count();
+            assert_eq!(named, skipped, "{directory}: {report}");
+        }
+        for channel in ["queues", "advisories", "warnings", "incomplete"] {
+            assert_eq!(prepared[channel], standalone[channel], "{directory}");
+        }
+    }
+}

@@ -52,75 +52,32 @@ fn load_tsconfig_inner(
         .and_then(|p| p.as_str())
         .map(|base_url| resolve_config_path(base_url, &dir, config_dir));
 
-    // Check for an extends chain.
-    // `extends` may be a string (pre-TS 5.0) or an array of strings (TS 5.0+).
-    // For arrays, TS 5.0 applies them left-to-right; the rightmost definition wins
-    // for any given property. `paths` and `baseUrl` inherit independently, so a
-    // later config that only defines `baseUrl` must not discard earlier `paths`.
-    let extends_list: Vec<&str> = match v.get("extends") {
-        None => vec![],
-        Some(serde_json::Value::String(s)) => vec![s.as_str()],
-        Some(serde_json::Value::Array(arr)) => {
-            let mut list = Vec::with_capacity(arr.len());
-            for item in arr {
-                let s = item.as_str().ok_or_else(|| {
-                    anyhow::anyhow!(
-                        "{} extends array contains a non-string entry; \
-                         TypeScript rejects non-string extends values",
-                        path.display()
-                    )
-                })?;
-                list.push(s);
-            }
-            list
-        }
-        Some(other) => anyhow::bail!(
-            "{} extends must be a string or array of strings, got: {}; \
-             TypeScript rejects this configuration",
-            path.display(),
-            other
-        ),
-    };
-
+    // For an `extends` array, TS 5.0 applies the entries left-to-right; the
+    // rightmost definition wins for any given property. `paths` and `baseUrl`
+    // inherit independently, so a later config that only defines `baseUrl` must
+    // not discard earlier `paths`.
     let mut inherited_paths: Option<TsConfigFound> = None;
     let mut inherited_base_url: Option<PathBuf> = None;
-    if !extends_list.is_empty() {
-        for extends_raw in &extends_list {
-            // Bare specifiers (npm packages like "@scope/tsconfig") cannot be resolved
-            // without a node_modules lookup. Emit a warning and skip — the caller may
-            // have local paths defined, or another entry in the extends array may provide
-            // them. If alias resolution is unexpectedly empty, this warning identifies why.
-            if !extends_raw.starts_with('.') && !std::path::Path::new(extends_raw).is_absolute() {
-                eprintln!(
-                    "warning: {} extends npm package '{}'; \
-                     path aliases from that package cannot be resolved without node_modules",
-                    path.display(),
-                    extends_raw
-                );
-                continue;
-            }
-            let base_path = normalize_path(&dir.join(extends_raw));
-            let base_path = if base_path.is_dir() {
-                base_path.join("tsconfig.json")
-            } else if base_path.extension().is_none() {
-                base_path.with_extension("json")
-            } else {
-                base_path
-            };
-            let base = load_tsconfig_inner(
-                &base_path,
-                visited,
-                sources,
-                locate_paths,
-                Some(config_dir),
-            )
-            .context(format!("loading extended tsconfig {}", base_path.display()))?;
-            if let Some(base_url) = &base.inner.base_url {
-                inherited_base_url = Some(base_url.clone());
-            }
-            if base.paths_found {
-                inherited_paths = Some(base);
-            }
+    let mut unloaded = Vec::new();
+    for raw in extends_list(&v, path)? {
+        let entry = Extends { path, dir: &dir, raw };
+        let Some(mut base) = load_base(
+            &entry,
+            visited,
+            sources,
+            locate_paths,
+            config_dir,
+            &mut unloaded,
+        )?
+        else {
+            continue;
+        };
+        unloaded.append(&mut base.unloaded);
+        if let Some(base_url) = &base.inner.base_url {
+            inherited_base_url = Some(base_url.clone());
+        }
+        if base.paths_found {
+            inherited_paths = Some(base);
         }
     }
 
@@ -140,6 +97,7 @@ fn load_tsconfig_inner(
             },
             paths_found: true,
             locations,
+            unloaded,
         });
     }
 
@@ -154,6 +112,7 @@ fn load_tsconfig_inner(
             },
             paths_found: true,
             locations: base.locations,
+            unloaded,
         });
     }
 
@@ -167,5 +126,6 @@ fn load_tsconfig_inner(
         },
         paths_found: false,
         locations: None,
+        unloaded,
     })
 }

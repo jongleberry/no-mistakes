@@ -30,7 +30,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 5,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/ci.yml (unrecognised or merged key in `on.pull_request`). Write the keys out under `on.pull_request` instead of merging them with `<<`.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/ci.yml (unrecognised or merged key in `on.pull_request`). Write the keys under `on.pull_request` out as plain names, without `<<` or a tag.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "pull_request:",
           "target": "unanalyzable"

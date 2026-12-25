@@ -34,7 +34,11 @@ impl<'m> File<'m> {
             owner: None,
             imports: fx_map(),
             texts: Vec::new(),
-            results: vec![MISSING; facts.expressions.len()],
+            results: if facts.expressions.len() <= super::state::DENSE_LIMIT {
+                vec![MISSING; facts.expressions.len()]
+            } else {
+                Vec::new()
+            },
         }
     }
 }

@@ -1,5 +1,5 @@
 use super::Lowerer;
-use crate::navigation::ir::{Expr, ExprId, Key, Text, UNKNOWN};
+use crate::navigation::ir::{Expr, ExprId, FileNavigation, Key, Text, UNKNOWN};
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 use oxc_ast::ast::{
@@ -45,6 +45,7 @@ impl<'a> Lowerer<'_> {
                 }
             }
         }
+        sort_properties(&self.file, &mut properties);
         let properties = self.file.push_properties(properties);
         self.push(Expr::Object(properties))
     }
@@ -57,7 +58,7 @@ impl<'a> Lowerer<'_> {
     }
 
     pub(super) fn enumeration(&mut self, declaration: &TSEnumDeclaration<'a>) -> ExprId {
-        let members: Vec<_> = declaration
+        let mut members: Vec<_> = declaration
             .body
             .members
             .iter()
@@ -76,6 +77,7 @@ impl<'a> Lowerer<'_> {
                 (key, value)
             })
             .collect();
+        sort_properties(&self.file, &mut members);
         let members = self.file.push_properties(members);
         self.push(Expr::Object(members))
     }
@@ -111,4 +113,16 @@ impl<'a> Lowerer<'_> {
             _ => None,
         }
     }
+}
+
+fn sort_properties(file: &FileNavigation, properties: &mut [(Key, ExprId)]) {
+    properties.sort_unstable_by(|(left, _), (right, _)| {
+        let key = |prop| match prop {
+            Key::Named(name) | Key::Getter(name) => (0u8, file.text(name)),
+            Key::Computed => (1u8, ""),
+            Key::Spread => (2u8, ""),
+            Key::Setter(name) => (3u8, file.text(name)),
+        };
+        key(*left).cmp(&key(*right))
+    });
 }

@@ -1,6 +1,6 @@
 //! Unresolved imports and unselected files that may hide component uses.
 
-use super::escaped::Found;
+use super::found::Found;
 use super::{Key, Link};
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::dependencies::extract::{ImportKind, ImportedBindingKind};
@@ -86,7 +86,7 @@ impl Link<'_> {
         file_facts: &CheckFileFacts,
         found: &mut Found,
         unresolved_names: &mut FxHashSet<String>,
-    ) {
+    ) -> Vec<crate::codebase::rules::nested_controls::extract::DynamicLoad> {
         let failure = crate::codebase::analysis_session::parsing::unread::failure(
             file_facts.parse_error.as_deref(),
             file_facts.ts.operational_error.as_deref(),
@@ -97,12 +97,20 @@ impl Link<'_> {
             });
             if let Ok(reread) = reread {
                 self.collect_file_escapes(path, &reread, found, unresolved_names);
-                return;
+                return reread
+                    .dynamic_loads
+                    .iter()
+                    .map(|load| crate::codebase::rules::nested_controls::extract::DynamicLoad {
+                        line: load.line,
+                        prefix: load.prefix.clone(),
+                    })
+                    .collect();
             }
         }
         if file_facts.parse_error.is_some() {
             self.collect_unparsed_imports(path, &file_facts.ts, found, unresolved_names);
         }
+        Vec::new()
     }
 
     fn collect_unparsed_imports(

@@ -34,6 +34,8 @@ impl<'a> From<&GraphEdgeBuildInputs<'a>> for GlobMatchInputs<'a> {
     }
 }
 
+include!("edge_import_meta_glob_targets.rs");
+
 fn append_glob_edges(
     inputs: &GraphEdgeBuildInputs<'_>,
     imports: &ParsedImports<'_>,
@@ -42,46 +44,15 @@ fn append_glob_edges(
     let glob_inputs = &GlobMatchInputs::from(inputs);
     let per_file = imports
         .par_iter()
-        .map(|(path, facts, _)| {
-            let mut edges = Vec::new();
-            let mut unresolved = Vec::new();
-            let mut seen_unresolved = crate::fx::fx_set();
-            for glob in &facts.namespaces.import_meta_globs {
-                for (input, line) in unresolved_alias_inputs(glob_inputs, path, glob) {
-                    if seen_unresolved.insert((line, input.clone())) {
-                        unresolved.push((input, line));
-                    }
-                }
-                let Some(rules) = glob_rules(glob_inputs, path, &glob.patterns, glob.base.as_deref())
-                else {
-                    continue;
-                };
-                let kind = if glob.eager {
-                    EdgeKind::Import
-                } else {
-                    EdgeKind::ConditionalDynamicImport
-                };
-                for target in inputs.graph_files.iter_visible() {
-                    if target != *path && glob_includes(&rules, target, glob.exhaustive) {
-                        edges.push((
-                            NodeId::file_in(&inputs.interner, *path),
-                            NodeId::file_in(&inputs.interner, target),
-                            kind,
-                        ));
-                    }
-                }
-            }
-            (path.to_path_buf(), edges, unresolved)
-        })
+        .map(|(path, facts, _)| collect_file_glob_outputs(inputs, glob_inputs, path, facts))
         .collect::<Vec<_>>();
-    for (path, edges, unresolved) in per_file {
+    for (path, edges, unresolved, glob_targets, unresolved_globs) in per_file {
         pass.edges.extend(edges);
-        if !unresolved.is_empty() {
-            pass.targets
-                .entry(path)
-                .or_default()
-                .unresolved_glob_aliases
-                .extend(unresolved);
+        if !unresolved.is_empty() || !glob_targets.is_empty() || !unresolved_globs.is_empty() {
+            let entry = pass.targets.entry(path).or_default();
+            entry.unresolved_glob_aliases.extend(unresolved);
+            entry.glob_targets.extend(glob_targets);
+            entry.unresolved_globs.extend(unresolved_globs);
         }
     }
 }

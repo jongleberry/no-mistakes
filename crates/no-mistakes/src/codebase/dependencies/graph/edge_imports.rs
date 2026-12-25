@@ -35,7 +35,7 @@ fn collect_import_edges(
         })
         .collect::<Vec<_>>();
     let mut pass = ImportPass::default();
-    for (importer, edges, targets) in grouped {
+    for (importer, edges, targets, template_prefixes) in grouped {
         pass.edges.extend(edges);
         for (specifier, kind, include_in_aggregate, target) in targets {
             merge_import_target_for_kind(
@@ -47,11 +47,18 @@ fn collect_import_edges(
                 include_in_aggregate,
             );
         }
+        if !template_prefixes.is_empty() {
+            let entry = &mut pass.targets.entry(importer).or_default().template_prefixes;
+            for (prefix, target) in template_prefixes {
+                record_template_prefix_target(entry, prefix, target);
+            }
+        }
     }
     project_injected_paths(&mut pass, parsed_imports, resolver, workspace, graph_files, interner);
     pass
 }
 
+include!("edge_import_template_prefix.rs");
 include!("edge_import_pass.rs");
 include!("edge_injected_paths.rs");
 include!("edge_import_pass_helpers.rs");

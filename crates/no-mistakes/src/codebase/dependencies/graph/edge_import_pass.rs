@@ -29,13 +29,32 @@ fn import_file_pass(
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
     interner: &PathInterner,
-) -> (PathBuf, Vec<Edge>, Vec<RecordedImportTarget>) {
+) -> (
+    PathBuf,
+    Vec<Edge>,
+    Vec<RecordedImportTarget>,
+    Vec<(String, TemplatePrefixTarget)>,
+) {
     let mut edges = Vec::new();
     let mut targets = Vec::new();
+    let mut template_prefixes = Vec::new();
     let mut callback_argument_scopes = None;
     for extracted in module_references(facts) {
         for_each_import_operation(extracted, |imp| {
             if imp.computed {
+                if matches!(imp.kind, ImportKind::Dynamic | ImportKind::Require) {
+                    if let Some(prefix) = template_prefix_from_specifier(&imp.specifier) {
+                        let target = classify_template_prefix(
+                            path,
+                            prefix,
+                            imp.kind,
+                            resolver,
+                            workspace,
+                            graph_files,
+                        );
+                        template_prefixes.push((prefix.to_owned(), target));
+                    }
+                }
                 return;
             }
             let kind = graph_edge_kind_for_extracted_import(imp, facts, reachable);
@@ -132,7 +151,7 @@ fn import_file_pass(
             },
         ));
     }
-    (path.to_path_buf(), edges, targets)
+    (path.to_path_buf(), edges, targets, template_prefixes)
 }
 
 type RecordedImportTarget = (String, ImportKind, bool, ImportTargetRecord);

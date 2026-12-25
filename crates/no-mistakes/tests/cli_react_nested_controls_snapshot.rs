@@ -98,6 +98,41 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "configs", "ui-only.yml"),
             ),
             (
+                "issue_9237_workspace",
+                rules_path(RULE, "issue-9237/workspace", "."),
+                rules_path(RULE, "issue-9237/workspace", "check.yml"),
+            ),
+            (
+                "issue_9237_alias",
+                rules_path(RULE, "issue-9237/alias", "."),
+                rules_path(RULE, "issue-9237/alias", "check.yml"),
+            ),
+            (
+                "issue_9237_alias_unmatched",
+                rules_path(RULE, "issue-9237/alias-unmatched", "."),
+                rules_path(RULE, "issue-9237/alias-unmatched", "check.yml"),
+            ),
+            (
+                "issue_9237_glob",
+                rules_path(RULE, "issue-9237/glob", "."),
+                rules_path(RULE, "issue-9237/glob", "check.yml"),
+            ),
+            (
+                "issue_9237_glob_unread",
+                rules_path(RULE, "issue-9237/glob-unread", "."),
+                rules_path(RULE, "issue-9237/glob-unread", "check.yml"),
+            ),
+            (
+                "issue_9237_computed",
+                rules_path(RULE, "issue-9237/computed", "."),
+                rules_path(RULE, "issue-9237/computed", "check.yml"),
+            ),
+            (
+                "issue_9237_selected",
+                rules_path(RULE, "issue-9237/selected", "."),
+                rules_path(RULE, "issue-9237/selected", "check.yml"),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),

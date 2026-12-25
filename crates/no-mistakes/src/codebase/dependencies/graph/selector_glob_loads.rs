@@ -160,6 +160,19 @@ fn may_match_code(pattern: &str) -> bool {
     })
 }
 
+pub(crate) fn glob_may_match_code(glob: &no_mistakes_ts_facts::extract::ComputedGlob) -> bool {
+    if glob.patterns.is_empty() {
+        let stripped = glob
+            .specifier
+            .split(['?', '#'])
+            .next()
+            .unwrap_or(&glob.specifier);
+        may_match_code(stripped)
+    } else {
+        glob.patterns.iter().any(|raw| may_match_code(raw))
+    }
+}
+
 /// The patterns that the braces stand for, since each may end in another
 /// extension. Braces that cannot be expanded stay as they are.
 pub(crate) fn glob_alternatives(pattern: &str) -> Vec<String> {

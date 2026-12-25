@@ -50,6 +50,8 @@ passed silently:
   as its literal specifier, a template whose ending is a non-script asset
   extension (such as `.json` or `.css`) stays quiet, and a local `require`
   binding is not treated as a module load.
+- An `import.meta.glob()` call whose patterns or options cannot be read, or that
+  names an alias with no tsconfig `paths` entry, when it may match a script file.
 
 ## Shared components
 
@@ -89,14 +91,23 @@ content (or a wrapper forwarding `children`, a dynamic/lazy load, `require()`,
 an alias such as `memo(Button)`, or a namespace re-export) imports through an
 unresolved or ambiguous target (such as a compiled workspace package subpath
 export or a bundler-only alias like `@/...`, `~/...`, or `@components`, or any
-other undeclared specifier), a use with content sits in a file not selected by the rule (such as a `.js`
-page or a file outside `include`), or a non-literal `import()` / `require()`
-sits in a `.ts` or unselected file (matched by its literal template prefix,
-or across the repository when it has none), so those uses do not pass
-unnoticed. Unresolved uses are matched across the
-repository by export name (and by trailing path segments for unresolved
-`import()` / `require()` loads), so an unrelated unresolved default import can
-keep the advisory on default-exported buttons or links.
+other undeclared specifier), when a readable `import.meta.glob()` matches it (or
+only the export named by its `import` option), when a use with content sits in a
+file not selected by the rule (such as a `.js` page or a file outside
+`include`), or when a non-literal `import()` / `require()` or unreadable
+`import.meta.glob()` sits in a `.ts` or unselected file, so those uses do not
+pass unnoticed. For a non-literal template load in an unselected file, relative
+prefixes match directly, workspace packages and tsconfig `paths` aliases are
+mapped through the canonical graph (falling back to the package directory when a
+workspace package's mapped prefix matches no file, or repository-wide when an
+alias matches no file), undeclared prefixes match by path segments (or
+repository-wide when nothing matches), and external npm packages stay quiet. An
+opaque load with no literal prefix (such as `import(file)`) or an unreadable
+`import.meta.glob()` keeps the advisory on matching definitions and names the
+load's `file:line`. Unresolved uses are matched across the repository by export
+name (and by trailing path segments for unresolved `import()` / `require()`
+loads), so an unrelated unresolved default import can keep the advisory on
+default-exported buttons or links.
 
 Conditional values are read one branch at a time: `a ? b : c`, `a && b` (only
 `b` can render a control), `a || b` and `a ?? b` pass when every branch does.

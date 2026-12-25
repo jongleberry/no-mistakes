@@ -3,21 +3,28 @@ impl IndexedWorkspaceMap {
         self.workspace.has_resolvable_packages()
     }
 
-    pub fn recognizes_specifier_from(&self, specifier: &str, importing_file: &Path) -> bool {
+    pub fn package_for_specifier(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+    ) -> Option<&WorkspacePackage> {
         if specifier.starts_with('#') {
-            return self.nearest_package(importing_file).is_some_and(|package| {
+            return self.nearest_package(importing_file).filter(|package| {
                 package
                     .imports
                     .as_ref()
                     .is_some_and(|imports| matching_subpath(imports, specifier).is_some())
             });
         }
-        package_name_and_subpath(specifier).is_some_and(|(name, _)| {
-            self.package_by_name(&name).is_some()
-                || self
-                    .self_referencing_package(&name, Some(importing_file))
-                    .is_some()
+        package_name_and_subpath(specifier).and_then(|(name, _)| {
+            self.package_by_name(&name)
+                .or_else(|| self.self_referencing_package(&name, Some(importing_file)))
         })
+    }
+
+    pub fn recognizes_specifier_from(&self, specifier: &str, importing_file: &Path) -> bool {
+        self.package_for_specifier(specifier, importing_file)
+            .is_some()
     }
 
     /// True for a specifier that is neither a URL/protocol, a Node built-in, a

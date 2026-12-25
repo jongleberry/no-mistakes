@@ -122,3 +122,72 @@ fn rust_checks_native_control_nesting_from_supplied_files() {
     assert_eq!(direct.len(), 8);
     assert_eq!(direct, dispatched);
 }
+
+#[test]
+fn napi_matches_cli_for_issue_9237_cases() {
+    let fixture = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/react-no-nested-buttons-and-links/issue-9237"),
+    );
+    for (case, expected_files) in [
+        (
+            "workspace",
+            vec![
+                "packages/compiled/src/compiled-button.tsx",
+                "packages/forms/src/submit-button.tsx",
+                "packages/links/src/link-button.tsx",
+                "packages/ui/src/action-button.tsx",
+            ],
+        ),
+        (
+            "alias",
+            vec![
+                "packages/anchors/src/link-button.tsx",
+                "packages/design/src/action-button.tsx",
+                "packages/widgets/widget-button.tsx",
+            ],
+        ),
+        (
+            "glob",
+            vec![
+                "src/forms/submit-button.tsx",
+                "src/lazy/lazy-button.tsx",
+                "src/named/buttons.tsx",
+                "src/ui/action-button.tsx",
+            ],
+        ),
+        ("computed", vec!["src/action-button.tsx", "src/link-button.tsx"]),
+    ] {
+        let mut options = json!({
+            "root": fixture.join(case),
+            "config": fixture.join(case).join("check.yml"),
+        });
+        let output = check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
+        let report: Value = serde_json::from_str(&output).unwrap();
+        let files: Vec<&str> = report["advisories"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| a["file"].as_str().unwrap())
+            .collect();
+        assert_eq!(files, expected_files, "{case}: {report}");
+        if case == "computed" {
+            for advisory in report["advisories"].as_array().unwrap() {
+                let message = advisory["message"].as_str().unwrap();
+                assert!(
+                    message.contains("tools/load-config.ts:2"),
+                    "{case}: {message}"
+                );
+            }
+        }
+        options["reports"] = json!([{ "type": "check" }]);
+        let batch: Value = serde_json::from_str(
+            &crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+                options.to_string(),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(batch["reports"][0]["result"], report, "{case}");
+    }
+}

@@ -35,6 +35,9 @@ readers report such an alias; other rules and readers of computed imports do not
 - `no-cross-package-relative-imports` treats it as computed.
 - `production-exports-only-used-by-tests` reports it as unanalyzable, when it may
   match a JS/TS file and production can load the file with the call.
+- `react-no-nested-buttons-and-links` reports it as unanalyzable at the call in
+  a selected file, or on matching definitions from an unselected file, when it
+  may match a JS/TS file.
 
 A computed pattern, an extglob group (`?(`, `*(`, `+(`, `@(`, `!(`; plain
 parentheses such as a `(marketing)` route group stay literal), a brace group that

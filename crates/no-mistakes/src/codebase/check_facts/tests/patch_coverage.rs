@@ -143,10 +143,7 @@ fn legacy_symbol_facts_retain_a_meaningful_fatal_parse_error() {
         .as_deref()
         .expect("fatal legacy parse error is recorded");
 
-    assert!(
-        error.contains("failed to parse TypeScript source"),
-        "{error}"
-    );
+    assert!(error.contains("syntax error: "), "{error}");
     assert_eq!(facts.ts.parse_error.as_deref(), Some(error));
     assert!(facts.ts.fatal_parse_error);
     assert!(facts.symbols.is_none());
@@ -213,11 +210,14 @@ fn collect_file_facts_retains_prepared_runner_config_parse_errors() {
     let facts = collect_file_facts(&root, &file, &plan, None)
         .expect("prepared runner config parse error is retained as facts");
 
-    assert!(facts.integration_runner_config.is_some());
+    let runner = facts.integration_runner_config.as_ref().unwrap();
+    let failure = runner.results[0].projects.as_ref().err().unwrap();
+    assert!(failure.message.contains("vitest.syntax-error.mts:"));
+    assert!(failure.message.contains(": syntax error: "));
     assert!(facts
         .parse_error
         .as_deref()
-        .is_some_and(|error| error.contains("vitest.syntax-error.mts")));
+        .is_some_and(|error| error.contains(": syntax error: ")));
 
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
     let batched = collect_file_fact_variants_with_session(
@@ -395,4 +395,29 @@ fn legacy_symbol_facts_keep_the_extension_based_query_facts() {
     assert!(facts.ts.string_literals.as_ref().unwrap().is_empty());
     // The symbols report still reads the historical parse.
     assert!(facts.legacy_symbols.is_some());
+}
+
+#[test]
+fn mdx_records_empty_boundary_facts_for_combined_storybook_plan() {
+    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/require-storybook-stories/fixture/mdx-story/stories/card.mdx",
+    );
+    let root = file.ancestors().nth(2).unwrap();
+    let facts = collect_file_facts(
+        root,
+        &file,
+        &CheckFactPlan {
+            storybook: true,
+            server_route_client_boundary: true,
+            ..Default::default()
+        },
+        None,
+    )
+    .unwrap();
+
+    assert!(facts.storybook.is_some());
+    assert_eq!(
+        facts.server_route_client_boundary,
+        Some(crate::codebase::rules::server_route_client_boundary::FileFacts::default())
+    );
 }

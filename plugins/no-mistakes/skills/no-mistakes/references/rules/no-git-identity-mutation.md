@@ -76,7 +76,7 @@ git config user.email ci@example.com
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing this rule cannot prove is treated as clean, and it has no such inputs.
+Nothing this rule cannot prove is treated as clean, and it has no such inputs.
 
 - This rule has no unanalyzable inputs: it judges literal identity-changing commands in scripts and workflows. Nothing is routed through `options.unanalyzable`.
 

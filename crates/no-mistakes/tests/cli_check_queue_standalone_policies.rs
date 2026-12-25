@@ -163,6 +163,7 @@ fn standalone_queue_options_check_json_snapshot() {
             ("single-flight", root.clone(), config("single-flight.yml")),
             ("with-retention", root.clone(), config("with-retention.yml")),
             ("empty-lists", root.clone(), config("empty-lists.yml")),
+            ("empty-globs", root.clone(), config("empty-globs.yml")),
             ("producer-globs", root.clone(), config("producer-globs.yml")),
         ],
         &[],
@@ -184,6 +185,8 @@ fn standalone_queue_options_check_json_snapshot() {
             missing("src/orders.ts", 6),
         ]
     );
+    // `enqueues: []` and `workers: []` name no files, and these policies need none.
+    assert_eq!(reports["empty-globs"]["report"], reports["all"]["report"]);
     assert_eq!(queues("required-options"), [missing("src/orders.ts", 6)]);
     assert_eq!(queues("required-by-queue"), [missing("src/mail.ts", 12)]);
     assert_eq!(queues("single-flight"), [single_flight]);

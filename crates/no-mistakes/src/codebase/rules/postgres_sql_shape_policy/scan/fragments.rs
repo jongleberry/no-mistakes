@@ -9,6 +9,7 @@ struct PendingFinding {
     identity: Option<Key>,
     append_site: Option<u32>,
     source_offset: Option<usize>,
+    inserted_row: usize,
     finding: RuleFinding,
 }
 
@@ -102,31 +103,15 @@ impl Findings {
                 )
                 .is_some()
             });
-        if fragment.enumerated || offset.is_some() {
-            if let Some(source) = source {
-                let line = if disabled_host {
-                    fragment.original_line as usize
-                } else {
-                    offset.map_or(finding.line, |offset| {
-                        crate::codebase::ts_source::byte_offset_to_line(source, offset) as usize
-                    })
-                };
-                let prefix = format!("{}:{}:", finding.file, finding.line);
-                // Every finding here comes from scan::finding's file:line prefix.
-                finding.message = format!(
-                    "{}:{line}:{}",
-                    finding.file,
-                    &finding.message[prefix.len()..]
-                );
-                finding.line = line;
-            }
-        }
+        let host = disabled_host.then_some(fragment.original_line as usize);
+        let inserted_row = relocate(&mut finding, fragment, source, offset, host);
         self.pending.push(PendingFinding {
             identity: offset
                 .filter(|_| !disabled_host)
                 .map(|offset| key(&finding, offset)),
             append_site: fragment.append_site,
             source_offset: offset,
+            inserted_row,
             finding,
         });
     }
@@ -140,6 +125,7 @@ impl Findings {
             identity,
             append_site,
             source_offset,
+            inserted_row,
             finding,
         } in self.pending
         {
@@ -156,8 +142,40 @@ impl Findings {
                     seen.insert(identity);
                 }
             }
-            output.push_at(finding, source_offset);
+            output.push_inserted(finding, source_offset, inserted_row);
         }
+    }
+}
+
+/// Moves a finding from its counted line, the fragment's line and the lines of
+/// SQL above it, to the line to report: `host`, the line its text is written
+/// on, or a line of the argument that inserts it. In the last case, returns its
+/// line in the SQL, which tells findings on one reported line apart.
+pub(super) fn relocate(
+    finding: &mut RuleFinding,
+    fragment: &PreparedSqlFragment,
+    source: Option<&str>,
+    offset: Option<usize>,
+    host: Option<usize>,
+) -> usize {
+    let counted = finding.line;
+    let sql_line = counted.saturating_sub(fragment.line.saturating_sub(1) as usize);
+    let line = host.unwrap_or_else(|| fragment.display_line(source, offset, sql_line));
+    if line == counted {
+        return 0;
+    }
+    let prefix = format!("{}:{counted}:", finding.file);
+    // Every finding here comes from scan::finding's file:line prefix.
+    finding.message = format!(
+        "{}:{line}:{}",
+        finding.file,
+        &finding.message[prefix.len()..]
+    );
+    finding.line = line;
+    if host.is_none() && offset.is_none() {
+        sql_line
+    } else {
+        0
     }
 }
 

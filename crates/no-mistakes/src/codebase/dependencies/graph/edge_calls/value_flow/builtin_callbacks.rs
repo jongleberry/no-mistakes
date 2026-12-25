@@ -3,7 +3,7 @@ use super::{CallableFileIndex, TsFileFacts, FxHashMap, CallTargetIdentity, Funct
 impl CallableFileIndex {
     pub(in super::super) fn prepare_builtin_callbacks(&mut self, file: &TsFileFacts) {
         use crate::codebase::dependencies::extract::{ValueCall, ValueExpression};
-        self.values.builtin_callbacks.extend(file.function_calls.iter()
+        self.values.builtin_callbacks.extend(file.function_calls().iter()
             .filter(|call| self.values.for_of_calls.contains_key(&call.offset))
             .cloned());
         for call in &file.value_flow.calls {
@@ -19,7 +19,7 @@ impl CallableFileIndex {
             }
         }
         let lines: FxHashMap<_, _> = file
-            .function_calls
+            .function_calls()
             .iter()
             .map(|call| (call.offset, call.line))
             .chain(

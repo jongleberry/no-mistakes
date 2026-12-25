@@ -146,8 +146,9 @@ function that opens the transaction.
 Some declared SQL is left out with no gap, so a missing lock site is not proof
 that there is no lock. See "What is still not seen" in
 [`postgres-lock-reason`](postgres-lock-reason.md#helpers-that-take-an-executor):
-it lists a namespace call, another value beside the SQL, SQL that
-cannot be read at all, and SQL given by the name of a constant in a helper.
+it lists a namespace call, another value beside the SQL, a spread there whose
+properties are not all known, SQL that cannot be read in full, and SQL given by
+the name of a constant in a helper.
 
 ## What it catches
 
@@ -347,7 +348,9 @@ contents produce an `invalid-baseline` finding at the baseline path during
 Set `requireReasonComment` to a comment prefix such as `"lock-reason:"` to
 require a reason at every inventoried lock site. `reasonCommentWindow` sets the
 number of preceding physical lines to search, including comments on the lock
-line. It defaults to `1`. A site already in the baseline still needs a marker.
+line. It defaults to `1`. In a query that holds inserted text, such as an
+interpolated constant, the lines of a marker written in the SQL are counted in
+the SQL, not in the file. A site already in the baseline still needs a marker.
 The `NOWAIT` and `SKIP LOCKED` modifier counts use the marker belonging to their
 row lock. For example, set `requireReasonComment: "deadlock-safe:"` and use the
 same prefix in `postgres-lock-ordering.options.safeDirective` to share a comment.

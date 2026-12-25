@@ -160,8 +160,8 @@ fn value_import_selectors_are_opt_in_and_preserve_existing_imports_and_calls() {
                 .dependencies_of_node(&NodeId::file(file))
                 .into_iter()
                 .flatten()
-                .filter(|(_, kind)| *kind != EdgeKind::SymbolReexport)
-                .cloned()
+                .filter(|(_, kind)| **kind != EdgeKind::SymbolReexport)
+                .map(|(n, k)| (n.clone(), *k))
                 .collect::<Vec<_>>()
         };
         assert_eq!(imports(&plain), imports(&selected));

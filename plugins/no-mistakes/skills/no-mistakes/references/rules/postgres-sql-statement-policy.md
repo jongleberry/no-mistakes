@@ -655,11 +655,11 @@ same diagnostic also catches rejected syntax such as `CREATE RECURSIVE VIEW`
 without its required explicit column list; it reports missing analyzer facts,
 not a PostgreSQL validity verdict.
 
-Following recall over precision, inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
+Inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
 
 - Inputs this rule cannot prove: executor calls whose SQL has no complete recovered alternative or exceeds the 16-alternative cap (for example `query(buildSql(filters))` with an unrecoverable helper), and SQL, embedded or in a `sqlInclude` file, that fails to parse. They follow `options.unanalyzable`:
   - `report` (default): fails as a finding, e.g. `executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore`. Executed SQL that was read but does not parse gets `executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore`.
-  - `advise`: a non-failing advisory `{file}:{line}: postgres-sql-statement-policy has unresolved SQL for {checks}: {reasons}` (for example `opaque-sql-tail` or `invalid-sql`), not a copy of the report sentence. Schema-file diagnostics keep one message at either severity.
+  - `advise`: a non-failing advisory explaining what could not be read and how to fix it (using the rule's own sentences for unrecoverable or unparseable SQL). Raw residual reason codes remain in `sqlVerdicts[].residualReasons` when `--include-sql-verdicts` is passed. Schema-file diagnostics keep one message at either severity.
   - `ignore`: omitted.
 
   Definite violations remain findings under every policy. The legacy `unanalyzableSql: fail` spelling means `report`; `advise` and `ignore` keep their names.

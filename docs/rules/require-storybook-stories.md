@@ -68,6 +68,14 @@ This diagnostic exists because malformed included source cannot be analyzed
 for component exports, so the rule cannot establish Storybook coverage for
 that file.
 
+A story in a folder that `filesystem.skipDirectories` skips is not read, so the
+rule cannot tell which components it covers. When a skipped folder holds a file
+that matches the story patterns, a component without another story is
+unanalyzable and not a missing story. The message names the folder and the
+entry. The rule looks only at the paths of skipped files. A skipped folder
+without such a file changes nothing, so a component without a story is still
+reported as missing one.
+
 ## Valid example
 
 ```tsx

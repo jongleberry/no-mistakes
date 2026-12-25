@@ -31,7 +31,7 @@ pub struct FetchVisitor<'a> {
     pub fetch_outer_functions: Vec<Option<(String, SymbolId)>>,
     pub(crate) pending_var_symbol: Option<SymbolId>,
     /// Same-file functions that return their argument, or return a function
-    /// which calls it, plus React `cache` and `unstable_cache`. Filled only
+    /// which calls or returns it, plus React `cache` and `unstable_cache`. Filled only
     /// when `helpers_only` is set.
     pub(crate) deferring_names: rustc_hash::FxHashSet<String>,
     /// Default or namespace import of `react`, so `React.cache` can name an export.
@@ -39,6 +39,8 @@ pub struct FetchVisitor<'a> {
     pub(crate) helper_references: rustc_hash::FxHashMap<ReferenceId, Vec<(String, usize)>>,
     pub(crate) const_url_bindings: rustc_hash::FxHashMap<SymbolId, ConstUrlExpr>,
     pub(crate) const_url_references: rustc_hash::FxHashMap<ReferenceId, SymbolId>,
+    pub(crate) fetch_env: crate::fetch_method::FetchMethodEnv<'static, 'static>,
+    pub(crate) fetch_env_initialized: bool,
 }
 
 #[derive(Default)]
@@ -79,6 +81,8 @@ impl<'a> FetchVisitor<'a> {
             helper_references: rustc_hash::FxHashMap::default(),
             const_url_bindings: rustc_hash::FxHashMap::default(),
             const_url_references: rustc_hash::FxHashMap::default(),
+            fetch_env: crate::fetch_method::FetchMethodEnv::empty(),
+            fetch_env_initialized: false,
         }
     }
 

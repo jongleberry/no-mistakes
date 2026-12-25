@@ -198,7 +198,7 @@ fn malformed_selected_root_fails_closed() {
     let root = git_tracked_rule::materialize_rule("forbidden-calls", "consumer-matrix");
     let (ok, body, _) = check(root.path(), &config(root.path(), "malformed-root.yml"));
     assert!(!ok, "{body}");
-    assert!(body.contains("failed to parse"), "{body}");
+    assert!(body.contains("syntax error: "), "{body}");
     assert!(body.contains("src/broken.mts"), "{body}");
 }
 

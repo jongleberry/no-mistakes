@@ -132,6 +132,8 @@ fn declare(
 }
 
 /// Whether a statement mentions SQL text: a template, literal append or return.
+/// Returns `false` for `Stmt::Try` and `Stmt::Destructure` without looking inside,
+/// so a helper with those keeps the lock that can be read.
 pub(super) fn contributes_sql(statement: &Stmt) -> bool {
     match statement {
         Stmt::Let(_, init) | Stmt::Expr(init) => expr::contributes_sql(init),

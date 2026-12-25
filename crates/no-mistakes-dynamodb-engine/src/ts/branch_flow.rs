@@ -60,6 +60,7 @@ impl<'a> TsCollector<'a> {
         self.push_const_scope();
         self.push_command_scope();
         self.push_client_scope();
+        self.forget_absent_members_set_in(span);
         self.scope_stack.push(span);
         walk_fn(self);
         // One more iteration so a later break sees assignments saved by continue.

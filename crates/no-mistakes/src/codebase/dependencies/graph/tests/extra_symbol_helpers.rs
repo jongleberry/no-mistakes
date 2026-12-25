@@ -476,7 +476,8 @@ fn symbol_bfs_records_alternate_via_kinds_for_existing_nodes() {
     edges.insert(left, vec![(target.clone(), EdgeKind::Import)]);
     edges.insert(right, vec![(target.clone(), EdgeKind::DynamicImport)]);
 
-    let entries = bfs_skipping_symbol_owner_files(&[root], &edges, None, None);
+    let entries = test_support::from_typed_maps(p("/repo"), EdgeMap::default(), edges)
+        .dependents_of_symbol_nodes(&[root], None, None);
     let target_entry = entries
         .iter()
         .find(|entry| entry.node == target)

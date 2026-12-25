@@ -4,9 +4,28 @@ pub trait PathRemapper {
     fn remap(&self, path: &Path) -> Option<PathBuf>;
 }
 
+/// One side of a queue relationship, scoped by `projects.<name>.queues`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QueueSide {
+    /// Producers, scoped by `enqueues`.
+    Enqueues,
+    /// Workers, scoped by `workers`.
+    Workers,
+}
+
 pub trait TestScopeMatcher {
     fn allow_audit(&self) -> Option<&QueueAudit> {
         None
+    }
+
+    /// Whether the root-relative `file` takes part on `side`.
+    fn in_queue_scope(&self, _side: QueueSide, _file: &str) -> bool {
+        true
+    }
+
+    /// Whether the configuration switched `side` off with `[]`.
+    fn queue_side_off(&self, _side: QueueSide) -> bool {
+        false
     }
 
     fn is_match(&self, root: &Path, path: &Path) -> bool;

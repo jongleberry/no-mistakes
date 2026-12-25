@@ -454,9 +454,12 @@ rules:
   callbackArgument, poolArgument? }` entries. `module` may be a package
   specifier (for example `"@example/tx"`) or a repository-relative file path
   (for example `"src/tx.ts"`), resolved through the import graph and re-exports.
-  A package entry, also under `transactionFactories`, covers calls through a
-  relative import and in the helper's own file too, when some file imports it by
-  the package name: that import is how the source is found.
+  A package entry, also under `transactionFactories`, covers every import that
+  resolves to the helper's source (a relative path, a tsconfig alias, a
+  re-export) and calls in the helper's own file too, when some file imports it by
+  the package name: that import is how the source is found. A helper whose source
+  is in this repository must be a function or an arrow function: one that is
+  built by a call (`export const withTx = makeTx(config)`) is not held.
   `callbackArgument` is a zero-based argument position; `poolArgument` is
   optional when the helper owns its own pool internally (and must differ from
   `callbackArgument` when set). `pool.connect()` / `client.release()` checkouts
@@ -636,6 +639,8 @@ the pool of the outer one. For "Could not prove pool identity" on `s.pool`, or o
 a call to a function that uses it, run the query on the held connection, or
 release that one first. A range variable and a declaration without a value count
 as having the outer pool.
+The same holds for `c.pool` in `go func(c *Store) { ... }(build())`, also with
+`defer` or without either.
 
 Release with `defer`, `using`, `with` or `finally` instead of on the last line
 of a `try` or `do` block: an error before that line, also from `yield conn` or

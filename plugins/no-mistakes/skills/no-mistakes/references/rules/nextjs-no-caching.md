@@ -107,7 +107,7 @@ Suppression still applies after extraction.
 
 ### Unanalyzable inputs
 
-Following recall over precision, inputs this rule can't prove are never treated as clean; they follow `options.unanalyzable`.
+Inputs this rule can't prove are never treated as clean; they follow `options.unanalyzable`.
 
 - Inputs this rule cannot prove (at low effort, fetch options that are not an inline object, spreads, computed keys, indirect segment exports, and configuration wrappers) follow `options.unanalyzable`:
   - `report` (default): fails as a finding. The message is `Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site`.

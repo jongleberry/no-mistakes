@@ -1,5 +1,6 @@
 use super::resolve::{clause_combinations, resolve_holes};
 use super::{EmbeddedSqlCall, EmbeddedSqlKind, ImportKind, Input, StrPart, Template, LIMIT};
+use crate::embedded::source_positions::pin_unmapped;
 use crate::embedded::ImportedLiterals;
 
 impl Template {
@@ -82,6 +83,7 @@ fn materialize(
                 let mut fragment = hole.base.clone();
                 fragment.sql = value.to_owned();
                 fragment.origins = vec![hole.start; value.len()];
+                pin_unmapped(&mut fragment.positions, value, fragment.line);
                 sql.append_sql(&fragment);
                 sql.type_annotation |= hole.column.typed;
             }

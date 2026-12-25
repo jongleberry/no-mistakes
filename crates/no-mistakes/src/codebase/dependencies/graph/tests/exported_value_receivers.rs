@@ -138,7 +138,7 @@ fn assert_physical_acquisitions(
             .dependencies_of_node(&NodeId::file(path))
             .unwrap()
             .iter()
-            .filter(|(node, kind)| node == target && *kind == EdgeKind::Call)
+            .filter(|(node, kind)| *node == target && **kind == EdgeKind::Call)
             .count(),
         1
     );

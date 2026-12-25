@@ -49,16 +49,16 @@ impl Machine<'_> {
     }
 
     fn joined(&self, text: String, mark: Mark) -> Val {
-        let text_at_call = RecoveredSql {
+        let prov = RecoveredSql {
+            positions: crate::embedded::source_positions::pinned(&text, mark.line, self.stamp),
             origins: vec![mark.origin; text.len()],
             sql: text.clone(),
             line: mark.line,
-            positions: Vec::new(),
             invocations: Default::default(),
         };
         Val::Str(Text {
             value: text,
-            prov: Some(self.stamped(&text_at_call)),
+            prov: Some(prov),
         })
     }
 

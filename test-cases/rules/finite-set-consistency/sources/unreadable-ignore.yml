@@ -1,0 +1,101 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      unanalyzable: ignore
+      sets:
+        - name: staleTwo
+          file: src/stale.ts
+          kind: ts-array-literal
+          target: STALE_TWO
+        - name: staleThree
+          file: src/stale.ts
+          kind: ts-array-literal
+          target: STALE_THREE
+        - name: importedConst
+          file: src/constants-unreadable.ts
+          kind: ts-array-literal
+          target: IMPORTED_CONST
+          minSize: 1
+        - name: letConst
+          file: src/constants-unreadable.ts
+          kind: ts-array-literal
+          target: LET_CONST
+          minSize: 1
+        - name: dynamicConst
+          file: src/constants-unreadable.ts
+          kind: ts-array-literal
+          target: DYNAMIC_CONST
+          minSize: 1
+        - name: ambientConst
+          file: src/constants-unreadable.ts
+          kind: ts-array-literal
+          target: AMBIENT_CONST
+          minSize: 1
+        - name: cyclicConst
+          file: src/constants-unreadable.ts
+          kind: ts-array-literal
+          target: CYCLIC_CONST
+          minSize: 1
+        - name: nonStringConst
+          file: src/constants-unreadable.ts
+          kind: ts-array-literal
+          target: NON_STRING_CONST
+          minSize: 1
+        - name: objectConstInArrayProp
+          file: src/constants-unreadable.ts
+          kind: ts-const-array-property
+          target: OBJECT_CONST_IN_ARRAY_PROP
+          property: slug
+          minSize: 1
+        - name: scopedShadowed
+          file: src/constants-unreadable.ts
+          kind: ts-array-literal
+          target: SCOPED_ARR
+          minSize: 1
+        - name: withImported
+          file: src/unions-unreadable.ts
+          kind: ts-literal-union
+          target: WithImported
+          minSize: 1
+        - name: withOpen
+          file: src/unions-unreadable.ts
+          kind: ts-literal-union
+          target: WithOpen
+          minSize: 1
+        - name: withNullable
+          file: src/unions-unreadable.ts
+          kind: ts-literal-union
+          target: WithNullable
+          minSize: 1
+        - name: withCycle
+          file: src/unions-unreadable.ts
+          kind: ts-literal-union
+          target: WithCycle
+          minSize: 1
+        - name: withGeneric
+          file: src/unions-unreadable.ts
+          kind: ts-literal-union
+          target: WithGeneric
+          minSize: 1
+        - name: withQualified
+          file: src/unions-unreadable.ts
+          kind: ts-literal-union
+          target: WithQualified
+          minSize: 1
+      comparisons:
+        - { left: importedConst, right: staleTwo }
+        - { left: letConst, right: staleTwo }
+        - { left: dynamicConst, right: staleTwo }
+        - { left: ambientConst, right: staleTwo }
+        - { left: cyclicConst, right: staleTwo }
+        - { left: nonStringConst, right: staleTwo }
+        - { left: objectConstInArrayProp, right: staleTwo }
+        - { left: scopedShadowed, right: staleTwo }
+        - { left: withImported, right: staleThree }
+        - { left: withOpen, right: staleThree }
+        - { left: withNullable, right: staleThree }
+        - { left: withCycle, right: staleThree }
+        - { left: withGeneric, right: staleThree }
+        - { left: withQualified, right: staleThree }

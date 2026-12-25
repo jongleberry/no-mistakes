@@ -1122,7 +1122,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "low-inputs.ts",
           "line": 2,
-          "message": "low-inputs.ts:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: SQL is unanalyzable at effort low; pass a literal string or interpolation-free template directly to the imported executor or through one local const, or use effort max",
+          "message": "low-inputs.ts:2: SQL is unanalyzable at effort low; pass a literal string or interpolation-free template directly to the imported executor or through one local const, or use effort max",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT 1 FROM accounts WHERE i\\u0064::text = $1\");",
           "target": "uuid-predicates"
@@ -1130,7 +1130,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "low-inputs.ts",
           "line": 4,
-          "message": "low-inputs.ts:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: SQL is unanalyzable at effort low; pass a literal string or interpolation-free template directly to the imported executor or through one local const, or use effort max",
+          "message": "low-inputs.ts:4: SQL is unanalyzable at effort low; pass a literal string or interpolation-free template directly to the imported executor or through one local const, or use effort max",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(`SELECT 1 FROM accounts WHERE id::text = ${value}`);",
           "target": "uuid-predicates"
@@ -2570,7 +2570,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "ambiguous.sql",
           "line": 1,
-          "message": "ambiguous.sql:1: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: ambiguous-column-owner",
+          "message": "ambiguous.sql:1: an unqualified column matches more than one table in scope; qualify the column with its table or alias",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT 1 FROM accounts a JOIN orders o ON true WHERE id::text = $1;",
           "target": "uuid-predicates"
@@ -2599,7 +2599,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "ambiguous.sql",
           "line": 1,
-          "message": "ambiguous.sql:1: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: ambiguous-column-owner",
+          "message": "ambiguous.sql:1: an unqualified column matches more than one table in scope; qualify the column with its table or alias",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT 1 FROM accounts a JOIN orders o ON true WHERE id::text = $1;",
           "target": "uuid-predicates"
@@ -2710,7 +2710,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "invalid.sql",
           "line": 4,
-          "message": "invalid.sql:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: invalid-sql",
+          "message": "invalid.sql:4: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT id FROM accounts WHERE (;",
           "target": "uuid-predicates"
@@ -2739,7 +2739,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "invalid.sql",
           "line": 4,
-          "message": "invalid.sql:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: invalid-sql",
+          "message": "invalid.sql:4: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT id FROM accounts WHERE (;",
           "target": "uuid-predicates"
@@ -2850,7 +2850,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "invalid.ts",
           "line": 2,
-          "message": "invalid.ts:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: invalid-sql",
+          "message": "invalid.ts:2: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT id FROM accounts WHERE (\");",
           "target": "uuid-predicates"
@@ -2879,7 +2879,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "invalid.ts",
           "line": 2,
-          "message": "invalid.ts:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: invalid-sql",
+          "message": "invalid.ts:2: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT id FROM accounts WHERE (\");",
           "target": "uuid-predicates"
@@ -4688,7 +4688,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "verdict-inputs.ts",
           "line": 3,
-          "message": "verdict-inputs.ts:3: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "verdict-inputs.ts:3: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT 1 FROM accounts a WHERE a.missing::text = $1\");",
           "target": "uuid-predicates"
@@ -4696,7 +4696,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "verdict-inputs.ts",
           "line": 4,
-          "message": "verdict-inputs.ts:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: ambiguous-column-owner",
+          "message": "verdict-inputs.ts:4: an unqualified column matches more than one table in scope; qualify the column with its table or alias",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT 1 FROM accounts a JOIN orders o ON true WHERE id::text = $1\");",
           "target": "uuid-predicates"
@@ -4704,7 +4704,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "verdict-inputs.ts",
           "line": 5,
-          "message": "verdict-inputs.ts:5: postgres-no-transformed-uuid-predicates application #0 proved a violation, but remaining SQL is unresolved for uuid-predicates: unresolved-column-owner",
+          "message": "verdict-inputs.ts:5: proved a violation, but remaining SQL is unresolved: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT 1 FROM accounts a WHERE a.id::text = $1 AND a.missing::text = $2\");",
           "target": "uuid-predicates"
@@ -4712,7 +4712,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "verdict-inputs.ts",
           "line": 6,
-          "message": "verdict-inputs.ts:6: postgres-no-transformed-uuid-predicates application #0 proved a violation, but remaining SQL is unresolved for uuid-predicates: unresolved-column-owner",
+          "message": "verdict-inputs.ts:6: proved a violation, but remaining SQL is unresolved: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT 1 FROM accounts a WHERE a.missing::text = $1 AND a.id::text = $2\");",
           "target": "uuid-predicates"
@@ -4758,7 +4758,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "verdict-inputs.ts",
           "line": 3,
-          "message": "verdict-inputs.ts:3: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "verdict-inputs.ts:3: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT 1 FROM accounts a WHERE a.missing::text = $1\");",
           "target": "uuid-predicates"
@@ -4766,7 +4766,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "verdict-inputs.ts",
           "line": 4,
-          "message": "verdict-inputs.ts:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: ambiguous-column-owner",
+          "message": "verdict-inputs.ts:4: an unqualified column matches more than one table in scope; qualify the column with its table or alias",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT 1 FROM accounts a JOIN orders o ON true WHERE id::text = $1\");",
           "target": "uuid-predicates"

@@ -4,6 +4,7 @@ struct RouteRefVisitor<'a, 's> {
     source: &'s str,
     file: &'s str,
     local_helpers: &'s HashSet<String>,
+    fetch_env: &'s crate::fetch_method::FetchMethodEnv<'s, 'a>,
     router: RouterBindings<'a>,
     helpers: RouteHelperBindings,
     /// Set inside a value whose helper calls are already recorded, so that one
@@ -15,12 +16,13 @@ struct RouteRefVisitor<'a, 's> {
     helper_refs: Vec<RouteHelperRef>,
 }
 
-fn collect_program_refs(
-    program: &Program<'_>,
-    source: &str,
+fn collect_program_refs<'a, 's>(
+    program: &Program<'a>,
+    source: &'s str,
     file: &str,
     helpers: &[RouteHelper],
     imports: &[RouteHelperImport],
+    fetch_env: &'s crate::fetch_method::FetchMethodEnv<'s, 'a>,
 ) -> (Vec<RouteRef>, Vec<RouteHelperRef>) {
     let mut router = collect_import_bindings(&program.body);
     collect_router_bindings_for_scope(&program.body, &mut router);
@@ -32,6 +34,7 @@ fn collect_program_refs(
         source,
         file,
         local_helpers: &local_helpers,
+        fetch_env,
         router,
         helpers: collect_route_helper_bindings(helpers, imports),
         summarized: false,

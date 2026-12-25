@@ -43,7 +43,7 @@ fn collect_entries_with_prepared_facts_reports_parse_errors() {
         session.as_ref(),
     )
     .unwrap_err();
-    assert!(format!("{err:#}").contains("extracting symbols"));
+    assert_eq!(format!("{err:#}"), "failed to parse src/utils.mts: boom");
 }
 
 #[test]

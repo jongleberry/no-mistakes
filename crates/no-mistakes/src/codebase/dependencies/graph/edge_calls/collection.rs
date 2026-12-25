@@ -71,7 +71,7 @@ fn collect_call_edges_for_core(
                     }
                 }
                 let has_receivers = index.has_receiver_targets();
-                for call in file.function_calls.iter().filter(|call| is_traversable_call(&index, call)) {
+                for call in file.function_calls().iter().filter(|call| is_traversable_call(&index, call)) {
                     let (edge, mut site) = resolution.resolve(call);
                     if has_receivers {
                         index.add_receiver_targets(&mut site, &mut output.edges, &edge_inputs.interner);
@@ -87,7 +87,7 @@ fn collect_call_edges_for_core(
                 // without treating rendered components as ordinary invocations.
                 if plan.jsx_renders {
                     for &(reference, offset) in &file.value_flow.callbacks.jsx_renders {
-                        let mut render = file.symbol_references[reference].clone();
+                        let mut render = file.symbol_references()[reference].clone();
                         render.offset = offset;
                         if let (Some((from, to, _)), _) = resolution.resolve(&render) {
                             output.edges.push((from, to, EdgeKind::ReactRender));
@@ -101,7 +101,7 @@ fn collect_call_edges_for_core(
             } else if plan.extends && namespaces_in_repo {
                 // No call edge is wanted, but a construction that cannot be
                 // followed into a namespace still keeps its classes quiet.
-                for call in file.function_calls.iter().filter(|call| {
+                for call in file.function_calls().iter().filter(|call| {
                     call.invocation == InvocationKind::Construct
                         && call.callee.contains('.')
                         && is_traversable_call(&index, call)

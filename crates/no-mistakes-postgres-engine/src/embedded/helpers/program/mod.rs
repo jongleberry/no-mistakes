@@ -180,7 +180,7 @@ pub enum Expr {
     Call(String, Vec<Expr>, u32),
     /// `receiver.method(args)` or `new callee(args)`; only read by `silent`.
     Method(Box<Expr>, Vec<Expr>),
-    /// Pure global read (`JSON.stringify` without replacer).
+    /// Pure global read (`JSON.stringify` with no replacer, `null`/`undefined`, or literal keys).
     Pure(Vec<Expr>),
     /// Read-only syntax (`RegExp`, `typeof`, arithmetic/comparisons); `exec` fails.
     ReadOnly(Vec<Expr>),

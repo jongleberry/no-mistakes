@@ -1,0 +1,8 @@
+{
+  "name": "@fixture/app",
+  "private": true,
+  "dependencies": {
+    "@fixture/kit": "^1.0.0",
+    "@fixture/extra": "^1.0.0"
+  }
+}

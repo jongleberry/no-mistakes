@@ -159,7 +159,7 @@ fn graph_gates_full_domain_and_check_preflight_counts() {
         .sum::<usize>();
     let symbol_references = facts
         .values()
-        .map(|file| file.symbol_references.len())
+        .map(|file| file.symbol_references().len())
         .sum::<usize>();
     let check = check_json(&root).expect("graph-gates check should succeed");
     let check_value: serde_json::Value =

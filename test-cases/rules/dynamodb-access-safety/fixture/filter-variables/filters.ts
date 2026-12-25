@@ -140,3 +140,188 @@ export function cleanUnknownKeyCondition(condition: string, filter: string) {
 export function cleanScan(filter: string) {
   return client.send(new ScanCommand({ TableName: "orders", FilterExpression: filter }));
 }
+
+export function cleanMemberSetUndefined(filter: string) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter };
+  input.FilterExpression = undefined;
+  return client.send(new QueryCommand(input));
+}
+
+export function cleanMemberSetVoid(filter: string) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter };
+  input["FilterExpression"] = void 0;
+  return client.send(new QueryCommand(input));
+}
+
+export function cleanMemberSetNull(filter: string) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter };
+  input.FilterExpression = null;
+  return client.send(new QueryCommand(input));
+}
+
+export function memberSetAgain(filter: string) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: undefined };
+  input.FilterExpression = undefined;
+  input.FilterExpression = filter;
+  return client.send(new QueryCommand(input));
+}
+
+export function memberKept(filter: string) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter };
+  input.FilterExpression ??= undefined;
+  return client.send(new QueryCommand(input));
+}
+
+export function closureBeforeAssignment(value: string) {
+  let filter: string | undefined;
+  const run = () => client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter }));
+  filter = value;
+  return run();
+}
+
+export function functionBeforeAssignment(value: string) {
+  let filter: string | null = null;
+  function run() {
+    return client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter }));
+  }
+  filter = value;
+  return run();
+}
+
+let lateFilter: string | undefined;
+
+export function beforeModuleAssignment() {
+  return client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: lateFilter }));
+}
+
+lateFilter = process.env.ORDER_FILTER;
+
+export function cleanClosureNeverAssigned() {
+  let filter: string | undefined;
+  const run = () => client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter }));
+  return run();
+}
+
+export function cleanClosureBesideSameName(value: string) {
+  let filter: string | undefined;
+  const run = () => client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter }));
+  if (value) {
+    let filter = "";
+    filter = value;
+    console.log(filter);
+  }
+  return run();
+}
+
+export function cleanReadBeforeAssignment(value: string) {
+  let filter: string | undefined;
+  const first = client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter }));
+  filter = value;
+  return [first, filter];
+}
+
+export function memberSetByAnotherFunction(filter: string) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter };
+  input.FilterExpression = undefined;
+  const add = () => {
+    input.FilterExpression = filter;
+  };
+  add();
+  return client.send(new QueryCommand(input));
+}
+
+export function memberDeletedAndSetByAnotherFunction(filter: string) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter };
+  delete input.FilterExpression;
+  function add() {
+    (input as Record<string, unknown>)["FilterExpression"] = filter;
+  }
+  add();
+  return client.send(new QueryCommand(input));
+}
+
+export function closureBeforeMemberSet(filter: string) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter };
+  input.FilterExpression = undefined;
+  const run = () => client.send(new QueryCommand(input));
+  input.FilterExpression = filter;
+  return run();
+}
+
+export async function memberSetForNextRound(filters: string[]) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: "" };
+  input.FilterExpression = null;
+  for (const filter of filters) {
+    await client.send(new QueryCommand(input));
+    input.FilterExpression = filter;
+  }
+}
+
+export async function memberSetForNextCountedRound(filters: string[]) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: "" };
+  input.FilterExpression = undefined;
+  for (let round = 0; round < filters.length; round += 1) {
+    await client.send(new QueryCommand(input));
+    input.FilterExpression = filters[round];
+  }
+}
+
+export function closureBeforeUnpacking(pair: string[]) {
+  let filter: string | undefined;
+  let rest: string | undefined;
+  const run = () => client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter }));
+  [filter, rest] = pair;
+  return [run(), rest];
+}
+
+export function cleanMemberSetByAnotherFunction(filter: string) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter, Limit: 10 };
+  input.FilterExpression = undefined;
+  const limit = () => {
+    input.Limit = 5;
+    input.FilterExpression = undefined;
+  };
+  limit();
+  return client.send(new QueryCommand(input));
+}
+
+export function cleanClosureAfterMemberSet(filter: string) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: "" };
+  input.FilterExpression = filter;
+  console.log(input);
+  input.FilterExpression = undefined;
+  const run = () => client.send(new QueryCommand(input));
+  return run();
+}
+
+export async function cleanMemberClearedEachRound(filters: string[]) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: "" };
+  for (const filter of filters) {
+    input.FilterExpression = undefined;
+    await client.send(new QueryCommand(input));
+    input.FilterExpression = filter;
+  }
+}
+
+export function cleanMemberReadBeforeSet(filter: string) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: "" };
+  input.FilterExpression = undefined;
+  const first = client.send(new QueryCommand(input));
+  input.FilterExpression = filter;
+  return [first, input];
+}
+
+export function cleanClosureBeforeReset() {
+  let filter: string | undefined;
+  const run = () => client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter }));
+  filter = undefined;
+  return run();
+}
+
+export function cleanClosureBeforeResetToNull() {
+  let filter: string | null = null;
+  const run = () => client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter }));
+  filter = null;
+  filter = void 0;
+  return run();
+}

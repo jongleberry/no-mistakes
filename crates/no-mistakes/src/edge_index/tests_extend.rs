@@ -63,15 +63,12 @@ fn extend_edges_preserving_ordinals_matches_rebuild_cases() {
         );
         let mut appended = EdgeIndex::from_edges_and_nodes(base, std::iter::empty());
         appended.extend_edges_preserving_ordinals(incoming);
-        assert_eq!(appended.edges(), expected_edges, "{label}");
-        assert_eq!(appended.edges(), rebuilt.edges(), "{label}");
+        assert_eq!(appended.edges_vec(), expected_edges, "{label}");
+        assert_eq!(appended.edges_vec(), rebuilt.edges_vec(), "{label}");
         assert_eq!(
-            appended
-                .forward()
-                .get("a")
-                .map(|adj| adj.ordinals.as_slice()),
+            appended.forward_ordinals_of(&"a".to_owned()),
             expected_a_ordinals,
-            "{label}",
+            "{label}"
         );
         assert_eq!(
             appended.traverse(&["a".into()], EdgeDirection::Dependencies, Some(1)),
@@ -94,7 +91,7 @@ fn extend_edges_from_seeded_empty_source_hits_existing_adjacency() {
         edge("z", "b", 4),
     ]);
     assert_eq!(
-        index.edges(),
+        index.edges_vec(),
         &[
             edge("a", "b", 1),
             edge("a", "b", 2),
@@ -103,15 +100,14 @@ fn extend_edges_from_seeded_empty_source_hits_existing_adjacency() {
         ]
     );
     assert_eq!(
-        index.forward().get("a").map(|adj| adj.ordinals.as_slice()),
+        index.forward_ordinals_of(&"a".to_owned()),
         Some(&[0, 1, 2][..])
     );
     assert!(index
-        .forward()
-        .get("orphan")
-        .is_some_and(|adj| adj.neighbors.is_empty()));
+        .forward_neighbors(&"orphan".to_owned())
+        .is_some_and(|n| n.is_empty()));
     assert_eq!(
-        index.reverse().get("b").map(|adj| adj.ordinals.as_slice()),
+        index.reverse_ordinals_of(&"b".to_owned()),
         Some(&[0, 1, 3][..])
     );
 }
@@ -121,23 +117,21 @@ fn extend_edges_records_reverse_ordinals_for_new_targets() {
     let mut index = EdgeIndex::from_edges([edge("a", "b", 1)]);
     index.extend_edges_preserving_ordinals([edge("c", "b", 2), edge("c", "d", 3)]);
     assert_eq!(
-        index.reverse().get("b").map(|adj| adj.ordinals.as_slice()),
+        index.reverse_ordinals_of(&"b".to_owned()),
         Some(&[0, 1][..])
     );
-    assert_eq!(
-        index.reverse().get("d").map(|adj| adj.ordinals.as_slice()),
-        Some(&[2][..])
-    );
+    assert_eq!(index.reverse_ordinals_of(&"d".to_owned()), Some(&[2][..]));
 }
 
 #[test]
-fn setup_edges_keep_base_ordinals_and_only_sort_affected_lists() {
+fn setup_edge_overlay_keeps_base_ordinals_and_only_sorts_affected_lists() {
     let base = EdgeIndex::from_edges_and_nodes(
         [edge("a", "z", 1), edge("b", "c", 1), edge("b", "d", 1)],
         ["isolated".to_owned()],
     );
     let mut keyed = Vec::new();
-    let effective = base.with_setup_edges(
+    let overlay = SetupEdgeOverlay::from_setup_edges(
+        &base,
         [edge("a", "m", 2), edge("a", "m", 2), edge("a", "z", 1)].into(),
         |pair| {
             keyed.push(pair.0.clone());
@@ -145,13 +139,20 @@ fn setup_edges_keep_base_ordinals_and_only_sort_affected_lists() {
         },
     );
     assert!(!keyed.iter().any(|name| name == "c" || name == "d"));
-    assert_eq!(base.edges().len(), 3);
-    assert_eq!(effective.edges()[..3], *base.edges());
-    assert_eq!(effective.edges()[3..], [edge("a", "m", 2)]);
-    assert!(effective.forward()["isolated"].is_empty());
-    assert!(effective.forward()["m"].is_empty());
-    assert!(effective.forward()["z"].is_empty());
-    assert_eq!(effective.forward()["a"].ordinals, [0, 3]);
-    assert_eq!(effective.forward()["a"][0], ("m".to_owned(), 2));
-    assert_eq!(effective.reverse()["m"].ordinals, [3]);
+    let view = TraversalEdges::new(&base, Some(&overlay));
+    assert_eq!(base.edges_len(), 3);
+    assert!(view
+        .forward_neighbors(&"isolated".to_owned())
+        .unwrap()
+        .is_empty());
+    assert!(view.forward_neighbors(&"m".to_owned()).unwrap().is_empty());
+    assert!(view.forward_neighbors(&"z".to_owned()).unwrap().is_empty());
+    assert_eq!(
+        view.forward_neighbors(&"a".to_owned()).unwrap(),
+        vec![("m".to_owned(), 2), ("z".to_owned(), 1)]
+    );
+    assert_eq!(
+        view.reverse_neighbors(&"m".to_owned()).unwrap(),
+        vec![("a".to_owned(), 2)]
+    );
 }

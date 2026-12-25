@@ -39,7 +39,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "nextjs-no-caching",
           "file": "web/app/invalid.ts",
-          "message": "parsing web/app/invalid.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 13, end: 14 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:14: syntax error: Unexpected token"
         }
       ],
       "integration": [],

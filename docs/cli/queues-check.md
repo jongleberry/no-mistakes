@@ -39,3 +39,6 @@ has no effect on this finding. A glob that matches only built-in skipped
 directories counts as non-empty. So does a glob that matches only files no queue
 analysis reads, such as a leftover `package.json` or README. The batched
 `queueCheck` and `queues` reports give the same finding as the separate calls.
+
+A glob that does not compile stops the run instead. It could never match, so a
+report without it would look clean while part of the queue code went unread.

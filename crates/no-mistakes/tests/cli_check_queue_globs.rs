@@ -40,6 +40,60 @@ fn empty_globs(root: &std::path::Path, config: Option<&str>, filters: &[&str]) -
 
 const NONE: [&str; 0] = [];
 
+fn run_with_config(root: &std::path::Path, config: &str, aggregate: bool) -> std::process::Output {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+    command.args(["--lock-timeout", "0"]);
+    if aggregate {
+        command
+            .args(["check", "--root"])
+            .arg(root)
+            .args(["--config", config, "--format", "json"]);
+    } else {
+        command
+            .args(["queues", "--root"])
+            .arg(root)
+            .args(["--format", "json", "check", "--config", config]);
+    }
+    command.output().unwrap()
+}
+
+#[test]
+fn invalid_queue_globs_stop_config_loading() {
+    let typescript = fixture("test-cases/queue-ast-hop/empty-glob-typescript/fixture");
+    let python = fixture("test-cases/queue-ast-hop/empty-glob-python/fixture");
+    for (root, config, line, field, pattern) in [
+        (
+            typescript,
+            "invalid-enqueue.yml",
+            6,
+            "enqueues",
+            "tasks/[*.ts",
+        ),
+        (python, "invalid-worker.yml", 7, "workers", "tasks/[*.py"),
+    ] {
+        for aggregate in [false, true] {
+            let output = run_with_config(&root, config, aggregate);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert_eq!(
+                output.status.code(),
+                Some(2),
+                "aggregate {aggregate}: {stderr}"
+            );
+            assert!(output.stdout.is_empty(), "aggregate {aggregate}: {stderr}");
+            assert!(
+                stderr.contains(&format!("{config}:{line}:")),
+                "aggregate {aggregate}: {stderr}"
+            );
+            assert!(
+                stderr.contains(&format!(
+                    "projects.jobs.queues.{field}[0]: contains invalid glob `{pattern}`"
+                )),
+                "aggregate {aggregate}: {stderr}"
+            );
+        }
+    }
+}
+
 #[test]
 fn queue_globs_match_files_of_every_language() {
     let python = fixture("test-cases/queue-ast-hop/empty-glob-python/fixture");
@@ -158,5 +212,47 @@ fn queue_empty_glob_check_json_snapshot() {
     ] {
         assert_eq!(reports[case]["exitCode"], 0, "{case}: {}", reports[case]);
         assert_eq!(reports[case]["report"]["queues"], serde_json::json!([]));
+    }
+}
+
+fn run(root: &std::path::Path, args: &[&str]) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["--lock-timeout", "0"])
+        .args(args)
+        .args(["--format", "json", "--root"])
+        .arg(root)
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn queue_glob_that_does_not_compile_stops_the_run() {
+    for (name, line, option, glob) in [
+        ("typescript", 9, "workers[1]", "legacy/[*.ts"),
+        ("python", 6, "enqueues[0]", "api/[*.py"),
+    ] {
+        let root = fixture(&format!(
+            "test-cases/queue-ast-hop/invalid-glob-{name}/fixture"
+        ));
+        let expected = format!(
+            ".no-mistakes.yml:{line}: projects.jobs.queues.{option}: contains invalid glob `{glob}`"
+        );
+        for args in [
+            &["check"][..],
+            &["queues", "check"][..],
+            &["queues", "edges"][..],
+        ] {
+            let output = run(&root, args);
+            let stderr = String::from_utf8(output.stderr).unwrap();
+            assert_eq!(output.status.code(), Some(2), "{name} {args:?}: {stderr}");
+            assert!(output.stdout.is_empty(), "{name} {args:?}");
+            assert!(stderr.contains(&expected), "{name} {args:?}: {stderr}");
+        }
+        for args in [&["check"][..], &["queues", "check"][..]] {
+            let args = [args, &["--config", "fixed.yml"][..]].concat();
+            let output = run(&root, &args);
+            let stderr = String::from_utf8(output.stderr).unwrap();
+            assert_eq!(output.status.code(), Some(0), "{name} {args:?}: {stderr}");
+        }
     }
 }

@@ -6,6 +6,13 @@ being treated as queue work.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/queues.md)
 
+## Invalid queue globs
+
+A queue glob that does not compile is invalid configuration. Loading stops the
+command with exit 2 and names the file, line, and option rather than analyzing
+only the remaining valid globs. Every `queues` command exits 2 on an invalid
+configuration.
+
 ## Single-flight sweeps
 
 Two jobs can each run one at a time and still update the same checkpoint

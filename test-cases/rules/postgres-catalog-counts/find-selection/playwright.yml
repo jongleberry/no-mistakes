@@ -1,5 +1,8 @@
 filesystem:
   skipDirectories: [omitted]
+tests:
+  playwright:
+    selectorRoots: ["src"]
 rules:
   - rule: postgres-catalog-counts
     scope: repository

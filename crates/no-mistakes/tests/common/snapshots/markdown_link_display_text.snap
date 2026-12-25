@@ -458,6 +458,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "nested_list": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "docs/index.md",
+          "import": "OLD-INSTALL.md",
+          "line": 4,
+          "message": "docs/index.md: link text \"OLD-INSTALL.md\" does not match target basename \"install.md\"",
+          "rule": "markdown-link-display-text",
+          "sourceLine": "- [OLD-INSTALL.md](install.md)",
+          "target": "install.md"
+        },
+        {
+          "file": "docs/index.md",
+          "import": "OLD-NOTES.md",
+          "line": 9,
+          "message": "docs/index.md: link text \"OLD-NOTES.md\" does not match target basename \"notes.md\"",
+          "rule": "markdown-link-display-text",
+          "sourceLine": "A second paragraph of the item: [OLD-NOTES.md](notes.md).",
+          "target": "notes.md"
+        },
+        {
+          "file": "docs/index.md",
+          "import": "OLD-UPGRADE.md",
+          "line": 6,
+          "message": "docs/index.md: link text \"OLD-UPGRADE.md\" does not match target basename \"upgrade.md\"",
+          "rule": "markdown-link-display-text",
+          "sourceLine": "1. [OLD-UPGRADE.md](upgrade.md)",
+          "target": "upgrade.md"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "non_ascii_offset_line": {
     "exitCode": 1,
     "report": {

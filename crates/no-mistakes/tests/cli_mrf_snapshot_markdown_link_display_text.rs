@@ -30,6 +30,7 @@ fn markdown_link_display_text_json_matches_snapshot() {
         ("angle_destination", "angle"),
         ("links_inside_code", "code"),
         ("indented_code", "indented-code"),
+        ("nested_list", "nested-list"),
         ("html_comment", "html-comment"),
         ("html_comment_inside_code", "html-comment-in-code"),
         ("raw_html_pre_script", "raw-html"),

@@ -51,8 +51,19 @@ fn run(
     sources: &SourceStore,
     deferred: bool,
 ) -> AnalysisDiagnostics {
-    diagnostics_with_files_sources_and_facts(&root(), config, files, sources, None, deferred)
-        .unwrap()
+    let mut plan = crate::codebase::check_facts::CheckFactPlan::default();
+    plan.graph.call_sites = true;
+    let paths = configure_sources(&root(), config, &mut plan).unwrap();
+    let facts = crate::codebase::check_facts::collect_check_facts(&root(), paths, plan);
+    diagnostics_with_files_sources_and_facts(
+        &root(),
+        config,
+        files,
+        sources,
+        Some(&facts),
+        deferred,
+    )
+    .unwrap()
 }
 
 #[test]

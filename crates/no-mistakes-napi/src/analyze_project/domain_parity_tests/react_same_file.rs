@@ -14,6 +14,8 @@ fn react_reports_follow_components_of_the_same_file_both_ways() {
         "element",
         "helper",
         "lazy",
+        "template-dynamic",
+        "template-lazy",
         "wrapped",
     ]
     .map(|page| format!("app/{page}/page.tsx"));
@@ -41,6 +43,8 @@ fn react_reports_follow_components_of_the_same_file_both_ways() {
             "app/element/page.tsx",
             "app/helper/page.tsx",
             "app/lazy/page.tsx",
+            "app/template-dynamic/page.tsx",
+            "app/template-lazy/page.tsx",
             "app/wrapped/page.tsx",
         ]
     );

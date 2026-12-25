@@ -22,12 +22,15 @@ mod create_element;
 mod stands_for;
 
 pub(crate) struct SameFile<'a> {
-    /// The components that the file does not export, in source order.
+    /// The declarations that are not reported components, in source order:
+    /// those the file does not export, and exported aliases such as
+    /// `export const Body = Loader`.
     pub(crate) hidden: Vec<ComponentDef>,
     imports: &'a ImportTable,
     exported: HashMap<String, String>,
-    /// Names that `exported` lacks: a hidden component, or the name of the
-    /// function or class that is the default export.
+    /// The child name for each `hidden` declaration, also one that `exported`
+    /// has, and for the name of the function or class that is the default
+    /// export.
     names: HashMap<String, String>,
     /// The initializer of each declaration, by the declaration's span.
     initializers: HashMap<Span, &'a Expression<'a>>,

@@ -33,6 +33,8 @@ fn a_fetch_behind_a_child_that_is_not_exported_is_found() {
         "element",
         "helper",
         "lazy",
+        "template-dynamic",
+        "template-lazy",
         "wrapped",
     ] {
         let (code, findings, stderr) = check(page);

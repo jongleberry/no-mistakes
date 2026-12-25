@@ -105,10 +105,7 @@ fn imported(expression: &Expression<'_>) -> Option<String> {
     let Expression::ImportExpression(import) = expression.get_inner_expression() else {
         return None;
     };
-    match import.source.get_inner_expression() {
-        Expression::StringLiteral(source) => Some(crate::ast::js_literal(source).into_owned()),
-        _ => None,
-    }
+    no_mistakes_ts_facts::extract::static_import_specifier(&import.source)
 }
 
 /// What a function with one result returns.

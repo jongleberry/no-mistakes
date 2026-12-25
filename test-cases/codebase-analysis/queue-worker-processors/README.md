@@ -27,6 +27,12 @@ Two queues of one file whose processors export jobs of the same names:
 - `unread-queue-name/`: the name of the emails queue cannot be read, so its
   producer reaches nothing, not the SMS processors beside it. `smsQueue` and the
   wrapped `meteredQueue` still reach them.
+- `default-queue/`: the emails queue is created in `export default`, so its
+  producer reaches the emails worker, not the SMS worker beside it.
+
+`registry-member/`: `Object.assign(registry.jobs, sms)` adds a module to a member
+of the registry that the messages worker uses, so that worker is linked to it.
+The emails worker in the same file never uses the registry, so it is not.
 
 ```sh
 no-mistakes dependencies producer.ts --root fixture --format json

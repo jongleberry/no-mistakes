@@ -8,3 +8,11 @@ rules:
       relations:
         - table: posts
           require: ["deleted_at IS NULL"]
+        - table: users
+          require: ['"deletedAt" IS NULL']
+        - table: notes
+          require: ["is_deleted = false"]
+        - table: jobs
+          require: ["is_archived IS FALSE"]
+        - table: drafts
+          require: ["NOT is_hidden"]

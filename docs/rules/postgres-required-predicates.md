@@ -64,11 +64,13 @@ reaches the rows the predicate guards. Table names match as they do for
 `requireColumns`, so `posts` and `public.posts` are one table.
 
 Restores, purges and job claims are right in too many spellings to judge one by
-one. So for a `col IS NULL` or `col IS NOT NULL` entry, an `UPDATE` or `DELETE`
-is reported only when its statement never names the column: not in `SET`,
-`WHERE`, a subquery or a `WITH` item. Naming the column shows that the author
-had those rows in mind. The cost is that a write that names it and still reaches
-the wrong rows passes.
+one. So for an entry that tests a column's null or boolean state (`col IS NULL`,
+`col = false`, `col IS FALSE`, `NOT col`), an `UPDATE` or `DELETE` is reported
+only when its statement never names the column: not in `SET`, `WHERE`, a
+subquery or a `WITH` item. Naming the column shows that the author had those
+rows in mind. The cost is that a write that names it and still reaches the wrong
+rows passes. Any other entry, such as `status = 'ready'`, needs its text in the
+write's own `WHERE` or `JOIN ON`. `ON CONFLICT DO UPDATE` is not checked.
 
 ```sql
 -- Reported: nothing in the statement knows about deleted rows.

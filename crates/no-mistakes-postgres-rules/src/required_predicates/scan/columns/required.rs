@@ -1,6 +1,7 @@
 use super::{table_matches, Occurrence, SchemaCatalog, SqlRelationPredicateFact, SqlSelectFact};
 use crate::required_predicates::scan::sql_finding;
 use crate::required_predicates::CompiledRelation;
+use no_mistakes_postgres_sql::required_column::required_column;
 use no_mistakes_postgres_sql::SqlNullColumn;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
@@ -31,18 +32,6 @@ impl<'a> Read<'a> {
             write_names: write.map(|(_, names)| names.as_ref()),
         }
     }
-}
-
-/// The column of a `col IS NULL` or `col IS NOT NULL` fragment.
-fn null_test_column(needle: &str) -> Option<&str> {
-    let column = needle
-        .strip_suffix(" is not null")
-        .or_else(|| needle.strip_suffix(" is null"))?;
-    let simple = !column.is_empty()
-        && column
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_');
-    simple.then_some(column)
 }
 
 /// The textual `require` fragments of `configured` that `read` does not include.
@@ -104,12 +93,12 @@ pub(in super::super) fn contains_predicate(
     required: &str,
     catalog: Option<&SchemaCatalog>,
 ) -> bool {
-    let needle = normalize(required);
     // A write is reported only when it never names the column: claims, restores
     // and purges are right in too many spellings to judge one by one.
-    if let (Some(names), Some(column)) = (read.write_names, null_test_column(&needle)) {
-        return names.contains(column);
+    if let (Some(names), Some(column)) = (read.write_names, required_column(required)) {
+        return names.contains(&column);
     }
+    let needle = normalize(required);
     if let Some(column) = needle.strip_suffix(" is null").filter(|name| {
         !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
     }) {

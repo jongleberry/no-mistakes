@@ -139,8 +139,12 @@ whitespace-normalized substrings.
 for `requireColumns`: `table: posts` also matches `public.posts` and the
 `posts` table of any other schema.
 
-For a `col IS NULL` or `col IS NOT NULL` entry, an `UPDATE` or `DELETE` is
-reported only when its statement never names the column. Naming it anywhere
+For an entry that tests a column's null or boolean state (`col IS [NOT] NULL`,
+`col = true` or `false`, `col <> true` or `false`, `col IS [NOT] TRUE` or
+`FALSE`, `NOT col`, `col`), an `UPDATE` or `DELETE` is reported only when its
+statement never names the column. A quoted name matches with its case. Any other
+entry, such as `status = 'ready'`, needs its text in the write's own `WHERE` or
+`JOIN ON`. `ON CONFLICT DO UPDATE` is not checked. Naming the column anywhere
 clears the write: `SET`, `WHERE`, `RETURNING`, a subquery, a derived table or a
 `WITH` item. A string or a comment that spells the name does not count. To fix a
 finding, add the predicate; if the write is meant to reach those rows too, say

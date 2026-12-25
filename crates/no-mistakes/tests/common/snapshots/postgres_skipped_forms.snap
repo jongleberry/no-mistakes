@@ -166,6 +166,70 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "posts"
         },
         {
+          "file": "db/queries/spellings.sql",
+          "line": 1,
+          "message": "db/queries/spellings.sql:1: queries against users must include `\"deletedAt\" IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE users SET locked = false WHERE id = $1;",
+          "target": "users"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 2,
+          "message": "db/queries/spellings.sql:2: queries against users must include `\"deletedAt\" IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM users WHERE \"deletedat\" IS NULL AND id = $1;",
+          "target": "users"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 3,
+          "message": "db/queries/spellings.sql:3: queries against notes must include `is_deleted = false`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE notes SET locked = false WHERE id = $1;",
+          "target": "notes"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 4,
+          "message": "db/queries/spellings.sql:4: queries against notes must include `is_deleted = false`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM notes WHERE id = $1;",
+          "target": "notes"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 5,
+          "message": "db/queries/spellings.sql:5: queries against jobs must include `is_archived IS FALSE`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE jobs SET locked = false WHERE id = $1;",
+          "target": "jobs"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 6,
+          "message": "db/queries/spellings.sql:6: queries against jobs must include `is_archived IS FALSE`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM jobs WHERE id = $1;",
+          "target": "jobs"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 7,
+          "message": "db/queries/spellings.sql:7: queries against drafts must include `NOT is_hidden`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE drafts SET locked = false WHERE id = $1;",
+          "target": "drafts"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 8,
+          "message": "db/queries/spellings.sql:8: queries against drafts must include `NOT is_hidden`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM drafts WHERE id = $1;",
+          "target": "drafts"
+        },
+        {
           "file": "db/queries/writes.sql",
           "line": 1,
           "message": "db/queries/writes.sql:1: queries against posts must include `deleted_at IS NULL`",

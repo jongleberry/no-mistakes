@@ -126,16 +126,16 @@ impl ScopeVisitor<'_> {
     /// How a query starts when it is this arm of a choice. An arm that is not read
     /// may be any statement, so the other arms do not stand for it.
     fn arm_start(&self, arm: &Expression<'_>, depth: u8) -> Vec<String> {
-        let traces = &self.call_fragment_state;
+        let state = &self.call_fragment_state;
         let traced = || match unwrap_ts_wrappers(arm) {
             Expression::Identifier(id) => {
                 let key = (self.lookup_scope(&id.name)?, id.name.to_string());
-                whole_starts(&traces.builders.get(&key)?.fragments)
+                whole_starts(&state.builders.get(&key)?.fragments)
             }
             Expression::CallExpression(call) => match unwrap_ts_wrappers(&call.callee) {
                 Expression::Identifier(callee) => {
                     let owner = self.plain_key(&callee.name);
-                    whole_starts(&traces.function_returns.get(&owner)?.fragments)
+                    whole_starts(&state.function_returns.get(&owner)?.fragments)
                 }
                 _ => None,
             },

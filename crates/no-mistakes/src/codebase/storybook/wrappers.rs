@@ -4,11 +4,10 @@ mod calls;
 mod reader;
 mod shape;
 
-use crate::react_traits::analyze::components::is_component_name;
-use calls::{is_list, is_react_wrapper, written};
-use oxc_ast::ast::{
-    Argument, BindingPattern, CallExpression, Declaration, Expression, Program, Statement,
-};
+use crate::fx::FxHashSet;
+use crate::react_traits::analyze::components::{is_component_name, is_react_wrapper_callee};
+use calls::{arguments, is_list, undeclared_ref, written};
+use oxc_ast::ast::{BindingPattern, CallExpression, Declaration, Expression, Program, Statement};
 use reader::Reader;
 pub(crate) use shape::Shape;
 use shape::{Scope, Value};
@@ -70,7 +69,7 @@ fn wrapped<'b, 'a>(
     shape: Shape,
 ) -> Option<WrappedExport> {
     // `memo(Card)` and the other React calls are in the component facts.
-    if is_react_wrapper(call.callee.get_inner_expression())
+    if is_react_wrapper_callee(call.callee.get_inner_expression())
         || is_list(call)
         || !matches!(shape, Shape::Unknown | Shape::Component(0))
     {
@@ -85,52 +84,19 @@ fn wrapped<'b, 'a>(
         component_argument: false,
         undeclared_arguments: Vec::new(),
     };
+    let mut seen = FxHashSet::default();
     let mut call = call;
     let callee = loop {
         export.calls += 1;
-        arguments(reader, scope, call, &mut export);
+        arguments(reader, scope, call, &mut export, &mut seen);
         match call.callee.get_inner_expression() {
             Expression::CallExpression(inner) => call = inner,
             callee => break callee,
         }
     };
     export.wrapper = written(callee);
-    if let Expression::Identifier(id) = callee {
-        let undeclared = scope.find(id.name.as_str()).is_none();
-        export.undeclared = undeclared.then(|| id.name.to_string());
-    }
+    export.undeclared = undeclared_ref(callee, scope);
     Some(export)
-}
-
-fn arguments<'b, 'a>(
-    reader: &Reader,
-    scope: &Scope<'_, 'b, 'a>,
-    call: &'b CallExpression<'a>,
-    export: &mut WrappedExport,
-) {
-    for argument in call.arguments.iter().filter_map(Argument::as_expression) {
-        let value = argument.get_inner_expression();
-        export.component_argument |=
-            reader.read(Value::Expression(value), scope) == Shape::Component(0);
-        match value {
-            Expression::Identifier(id)
-                if is_component_name(id.name.as_str())
-                    && scope.find(id.name.as_str()).is_none() =>
-            {
-                export.undeclared_arguments.push(id.name.to_string());
-            }
-            Expression::StaticMemberExpression(member)
-                if is_component_name(member.property.name.as_str())
-                    && matches!(&member.object, Expression::Identifier(it) if scope.find(it.name.as_str()).is_none()) =>
-            {
-                export.undeclared_arguments.push(written(value));
-            }
-            Expression::CallExpression(inner) if !is_list(inner) => {
-                arguments(reader, scope, inner, export);
-            }
-            _ => {}
-        }
-    }
 }
 
 /// Every exported value with the name that importers use.

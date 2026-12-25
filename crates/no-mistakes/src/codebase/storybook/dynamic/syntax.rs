@@ -1,11 +1,11 @@
 //! The expression shapes around an `import()`.
 
 use crate::codebase::storybook::local_name;
+use crate::fx::FxHashSet;
 use oxc_ast::ast::{
     ArrowFunctionExpression, Expression, ImportDeclarationSpecifier, ImportExpression, Program,
     Statement,
 };
-use std::collections::HashSet;
 
 pub(super) fn import_expression<'e, 'a>(
     expression: &'e Expression<'a>,
@@ -67,7 +67,7 @@ pub(in crate::codebase::storybook) fn callee_text(callee: &Expression<'_>) -> Op
 pub(in crate::codebase::storybook) fn react_callees(
     program: &Program<'_>,
     function: &str,
-) -> HashSet<String> {
+) -> FxHashSet<String> {
     let imports = program.body.iter().filter_map(|statement| match statement {
         Statement::ImportDeclaration(import) if import.source.value == "react" => {
             import.specifiers.as_ref()

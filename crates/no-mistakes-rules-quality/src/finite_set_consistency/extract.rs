@@ -7,7 +7,7 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::input_failure::CheckInputFailure;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use regex::Regex;
-use std::collections::BTreeSet;
+use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 mod call;
@@ -43,6 +43,17 @@ pub fn extract_set_with_sources(
     target_roots: &[PathBuf],
     inputs: &dyn FiniteSetInputs,
 ) -> Result<ExtractedSet> {
+    extract_set_with_sql_cache(root, spec, files, target_roots, inputs, None)
+}
+
+pub(super) fn extract_set_with_sql_cache(
+    root: &Path,
+    spec: &SetSpec,
+    files: &[PathBuf],
+    target_roots: &[PathBuf],
+    inputs: &dyn FiniteSetInputs,
+    mut sql_cache: Option<&mut BTreeMap<PathBuf, sql_enum::SqlEnumFile>>,
+) -> Result<ExtractedSet> {
     inputs.record_extraction();
     let mut extracted = if spec.kind == path::PATH_REGEX_CAPTURE {
         extract_path_regex_set(root, spec, files, target_roots)?
@@ -71,11 +82,18 @@ pub fn extract_set_with_sources(
                 );
                 continue;
             }
-            let source = inputs.read_path(path).map_err(|error| {
-                CheckInputFailure::source(relative_slash_path(root, path), error.to_string())
-            })?;
             if spec.kind == "sql-enum" {
-                let found = sql_enum::extract(&source, &spec.target);
+                let found = if let Some(cache) = sql_cache.as_deref_mut() {
+                    match cache.entry(path.clone()) {
+                        Entry::Occupied(entry) => entry.get().find(&spec.target),
+                        Entry::Vacant(entry) => {
+                            let source = read_source(root, path, inputs)?;
+                            entry.insert(sql_enum::parse(&source)).find(&spec.target)
+                        }
+                    }
+                } else {
+                    sql_enum::extract(&read_source(root, path, inputs)?, &spec.target)
+                };
                 if index == 0 {
                     line = found.line;
                 }
@@ -94,6 +112,7 @@ pub fn extract_set_with_sources(
                 values.extend(found.values);
                 continue;
             }
+            let source = read_source(root, path, inputs)?;
             if index == 0 {
                 line = set_line(spec, &source);
             }
@@ -122,6 +141,16 @@ pub fn extract_set_with_sources(
     };
     apply_prefix_transform(spec, &mut extracted);
     Ok(extracted)
+}
+
+fn read_source(
+    root: &Path,
+    path: &Path,
+    inputs: &dyn FiniteSetInputs,
+) -> Result<std::sync::Arc<str>> {
+    inputs.read_path(path).map_err(|error| {
+        CheckInputFailure::source(relative_slash_path(root, path), error.to_string()).into()
+    })
 }
 
 pub fn resolve_spec_files(root: &Path, file: &str, target_roots: &[PathBuf]) -> Vec<PathBuf> {

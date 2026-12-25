@@ -6,6 +6,7 @@ fn file_has_candidate_specifier(
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 ) -> bool {
     let mut found = false;
+    let mut importer_rule: Option<Option<&SkippedConfigRule>> = None;
     for extracted in module_references(facts) {
         for_each_import_operation(extracted, |imp| {
             if !found
@@ -15,6 +16,7 @@ fn file_has_candidate_specifier(
                     path,
                     in_skipped_dir,
                     Some(workspace),
+                    &mut importer_rule,
                 )
             {
                 found = true;
@@ -31,6 +33,7 @@ fn file_has_candidate_specifier(
                 path,
                 in_skipped_dir,
                 Some(workspace),
+                &mut importer_rule,
             )
     })
 }
@@ -46,12 +49,14 @@ fn skipped_targets(
 ) -> Vec<PathBuf> {
     let in_skipped_dir = path_has_admittable_dir(prefilter.root, path, prefilter.dir_mask);
     let mut targets = Vec::new();
+    let mut importer_rule: Option<Option<&SkippedConfigRule>> = None;
     let mut check = |specifier: &str, kind: ImportKind| {
         if !prefilter.specifier_may_target_skipped(
             specifier,
             path,
             in_skipped_dir,
             Some(probe.workspace),
+            &mut importer_rule,
         ) {
             return;
         }

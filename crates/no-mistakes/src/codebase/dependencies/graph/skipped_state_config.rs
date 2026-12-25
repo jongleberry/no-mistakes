@@ -15,15 +15,15 @@ impl GraphFiles {
         if current.as_ref() == skip_directories && *current_follow == follow_build_output {
             return;
         }
-        if current.as_ref() == skip_directories
-            && *current_follow
-            && !follow_build_output
-            && (self.skipped.candidate_dir_mask & crate::codebase::ts_source::FIXTURES_DIR_BIT) == 0
-        {
+        if current.as_ref() == skip_directories && *current_follow && !follow_build_output {
             *current_follow = false;
             self.skipped.withheld_build_output_mask =
                 self.skipped.candidate_dir_mask & crate::codebase::ts_source::BUILD_OUTPUT_DIR_MASK;
-            self.skipped.candidate_dir_mask = 0;
+            self.skipped.candidate_dir_mask = if self.skipped.fixtures_outside_build_output {
+                crate::codebase::ts_source::FIXTURES_DIR_BIT
+            } else {
+                0
+            };
             self.forget_skipped_resolution();
             return;
         }
@@ -40,6 +40,7 @@ impl GraphFiles {
             *current_follow = follow_build_output;
             self.skipped.candidate_dir_mask = masks.admittable;
             self.skipped.withheld_build_output_mask = masks.withheld_build_output;
+            self.skipped.fixtures_outside_build_output = masks.fixtures_outside_build_output;
             self.forget_skipped_resolution();
         }
     }
@@ -69,3 +70,7 @@ impl GraphFiles {
         }
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "skipped_state_config_tests.rs"]
+mod state_config_tests;

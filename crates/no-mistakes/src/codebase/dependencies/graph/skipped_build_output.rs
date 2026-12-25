@@ -34,29 +34,37 @@ impl GraphFiles {
         &self,
         importers: impl IntoIterator<Item = &'a Path>,
         probe: &OmittedBuildOutputProbe<'_>,
-        with_facts: impl Fn(&Path, &mut dyn FnMut(&TsFileFacts)),
+        with_facts: impl Fn(&Path, &mut dyn FnMut(&TsFileFacts)) + Sync,
     ) -> usize {
         let mask = self.withheld_build_output_mask();
         if mask == 0 {
             return 0;
         }
         let root = self.skipped_root();
-        let prefilter = SkippedPreFilter::new(root, mask, probe.tsconfig, probe.tsconfig_catalog);
+        let prefilter = SkippedPreFilter::new(
+            root,
+            mask,
+            probe.tsconfig,
+            probe.tsconfig_catalog,
+            probe.session,
+        );
         let skip_dirs = self.skipped_skip_directories();
         let matcher = (!skip_dirs.is_empty())
             .then(|| crate::codebase::ts_source::SkipDirMatcher::from_slice(skip_dirs));
         let ordinary_visible = self.ordinary();
         let ordinary_resolver = std::sync::OnceLock::new();
-        let mut count = 0usize;
         let mut seen_importers = BTreeSet::new();
-        for importer in importers {
+        let unique: Vec<&'a Path> = importers
+            .into_iter()
+            .filter(|importer| seen_importers.insert(*importer))
+            .collect();
+        let count_one = |importer: &Path| -> usize {
             if crate::invocation::check_timeout().is_err() {
-                break;
+                return 0;
             }
-            if !seen_importers.insert(importer) {
-                continue;
-            }
+            let mut count = 0usize;
             let mut seen_specifiers = BTreeSet::new();
+            let mut importer_rule: Option<Option<&SkippedConfigRule>> = None;
             with_facts(importer, &mut |facts| {
                 let mut check = |specifier: &str, kind: ImportKind| {
                     if !prefilter.specifier_may_target_skipped(
@@ -64,6 +72,7 @@ impl GraphFiles {
                         importer,
                         false,
                         Some(probe.workspace),
+                        &mut importer_rule,
                     ) {
                         return;
                     }
@@ -117,8 +126,14 @@ impl GraphFiles {
                     }
                 }
             });
+            count
+        };
+        if unique.len() >= 1024 {
+            use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
+            unique.par_iter().map(|importer| count_one(importer)).sum()
+        } else {
+            unique.iter().map(|importer| count_one(importer)).sum()
         }
-        count
     }
 }
 
@@ -163,3 +178,7 @@ fn specifier_targets_withheld_build_output(
         .chain(workspace.named_paths(specifier, importer, conditions))
         .any(|candidate| matches_candidate(&candidate))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "skipped_build_output_tests.rs"]
+mod build_output_tests;

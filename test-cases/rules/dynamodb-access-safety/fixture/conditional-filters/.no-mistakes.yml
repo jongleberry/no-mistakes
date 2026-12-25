@@ -6,4 +6,5 @@ rules:
       warnings: report
       tenantKey:
         attribute: tenantId
+        requiredPrefix: "TENANT#"
         tables: [receipts]

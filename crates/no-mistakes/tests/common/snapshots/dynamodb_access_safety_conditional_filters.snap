@@ -68,6 +68,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "post-read-filtering"
         },
         {
+          "file": "src/items.rs",
+          "line": 31,
+          "message": "DynamoDB item/key on table `receipts` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let put = client.put_item().table_name(\"receipts\").item(\"id\", id);",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/items.rs",
+          "line": 40,
+          "message": "DynamoDB item/key on table `receipts` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let put = client.put_item().table_name(\"receipts\").item(\"id\", id);",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/items.rs",
+          "line": 49,
+          "message": "DynamoDB tenant key `tenantId` = `first` on table `receipts` must start with tenant prefix `TENANT#`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let put = client.put_item().table_name(\"receipts\").item(\"id\", id);",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/items.rs",
+          "line": 59,
+          "message": "DynamoDB tenant key `tenantId` = `second` on table `receipts` must start with tenant prefix `TENANT#`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let put = client.put_item().table_name(\"receipts\").item(\"id\", id);",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/items.rs",
+          "line": 69,
+          "message": "DynamoDB tenant key `tenantId` = `third` on table `receipts` must start with tenant prefix `TENANT#`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let put = client.put_item().table_name(\"receipts\");",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/items.rs",
+          "line": 99,
+          "message": "Cannot verify dynamodb-access-safety: unresolved item or key attributes. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let put = client.put_item().table_name(\"receipts\");",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/spread.ts",
           "line": 12,
           "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",

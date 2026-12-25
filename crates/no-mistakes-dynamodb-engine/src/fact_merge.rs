@@ -76,7 +76,8 @@ fn merge_tx_targets(targets: &mut Vec<DynamoTransactionTarget>, other: &[DynamoT
 }
 
 /// Both facts describe the same operation. A field keeps its value only when
-/// the two paths agree on it.
+/// the two paths agree on it. The caller joins the written attributes, because
+/// each language keeps them in a different way until the operation is sent.
 pub(crate) fn merge_facts(
     ex_fact: &DynamoOperationFact,
     new_fact: &DynamoOperationFact,
@@ -114,7 +115,6 @@ pub(crate) fn merge_facts(
         (Some(a), Some(b)) => Some(a.min(b)),
         _ => None,
     };
-    keep_if_eq(&mut fact.written_attributes, &new_fact.written_attributes);
     if fact.partition_key_literal != new_fact.partition_key_literal {
         fact.partition_key_literal = None;
     }

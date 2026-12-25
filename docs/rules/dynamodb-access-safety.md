@@ -182,6 +182,7 @@ opt-in rule on services and workers that use `@aws-sdk/client-dynamodb`,
 - Duplicate `(TableName, Key)` targets inside one `TransactWriteItems` or `TransactGetItems` call, and statically provable batches exceeding DynamoDB limits (`BatchGetItem` > 100, `BatchWriteItem` > 25, `Transact*` > 100).
 - Discarded `UnprocessedKeys`/`UnprocessedItems`, full-batch retries, and unbounded retry loops.
 - Missing configured `tenantKey` or `ttl` attributes on statically resolved items/keys.
+  A Rust builder that gets an attribute on one path only can write the item without it.
 - Optional advisories (or errors under `warnings: report`) for per-row reads in loops, post-read `.filter()` / `FilterExpression` without a sort-key narrowing condition, immediate retries without backoff, and constant hot partition keys.
 
 A filter runs after DynamoDB reads the items, so it does not reduce what a

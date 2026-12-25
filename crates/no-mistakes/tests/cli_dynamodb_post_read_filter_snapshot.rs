@@ -78,4 +78,26 @@ fn dynamodb_conditional_filters_check_json_snapshot() {
             ("src/values.rs", &[4, 13, 19, 25, 37, 49, 107, 116]),
         ],
     );
+    let items: Vec<_> = reports["report"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["file"] == "src/items.rs")
+        .map(|finding| {
+            let target = finding["target"].as_str().unwrap();
+            (finding["line"].as_u64().unwrap(), target)
+        })
+        .collect();
+    // The other functions of that file write a correct item on every path.
+    assert_eq!(
+        items,
+        [
+            (31, "missing-tenant-key"),
+            (40, "missing-tenant-key"),
+            (49, "missing-tenant-key"),
+            (59, "missing-tenant-key"),
+            (69, "missing-tenant-key"),
+            (99, "unanalyzable"),
+        ]
+    );
 }

@@ -1,9 +1,10 @@
 //! Calls from one helper into another.
 
-use super::super::{CallArg, Expr};
-use super::alias::{may_hold_sql, repeats_builder};
+use super::super::Expr;
+use super::alias::repeats_builder;
 use super::applied::{apply, noted};
 use super::bind::primitive;
+use super::call_arg::call_args;
 use super::val::{Obj, Path, Val};
 use super::{Callee, Machine};
 use crate::embedded::helpers::{FragmentArg, LiteralArg, SiteArg};
@@ -16,6 +17,7 @@ fn site_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
         Val::Null => SiteArg::Null,
         Val::Undef => SiteArg::Undefined,
         Val::Unknown | Val::Num(_) => SiteArg::Scalar,
+        Val::Plain => SiteArg::Plain,
         Val::Hidden(_) => SiteArg::Hidden,
         Val::Free => return None,
         Val::Sql(id) if path.heap[*id].lent => fragment(*id, path)?,
@@ -37,22 +39,21 @@ fn site_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
 }
 
 /// An object with unknown properties; keeps known ones only when one is a
-/// fragment or, in a non-strict run, may be SQL.
+/// fragment or may be SQL.
 fn open_object(props: &[(String, Val)], path: &Path, strict: bool) -> SiteArg {
-    let unread = if strict {
-        SiteArg::Scalar
-    } else {
-        SiteArg::Hidden
-    };
     let known = props
         .iter()
         .map(|(key, value)| {
-            let arg = nested_arg(value, path, strict).unwrap_or(unread.clone());
+            let arg = nested_arg(value, path, strict).unwrap_or(SiteArg::Hidden);
             (key.clone(), arg)
         })
         .collect();
     let object = SiteArg::OpenObject(known);
-    if object.holds_fragment() || !strict && props.iter().any(|(_, value)| may_hold_sql(value)) {
+    if object.holds_fragment()
+        || props
+            .iter()
+            .any(|(_, value)| super::alias::may_hold_sql(value))
+    {
         object
     } else {
         SiteArg::Scalar
@@ -113,7 +114,7 @@ impl Machine<'_> {
                         .callees
                         .keeps_builders(name, &call_args(&values, self.strict)) =>
                 {
-                    out.push((path, Val::Unknown));
+                    out.push((path, Val::Plain));
                 }
                 None => return None,
             }
@@ -157,40 +158,12 @@ impl Machine<'_> {
                 if matches!(callee, Callee::Unresolved) {
                     values.iter().for_each(|value| path.lose(value));
                 }
-                Some(vec![(path, Val::Unknown)])
+                Some(vec![(path, Val::Plain)])
             }
             Callee::Done(outcomes) => outcomes
                 .into_iter()
                 .map(|outcome| apply(path.clone(), values, noted(outcome, mark)))
                 .collect(),
         }
-    }
-}
-
-fn call_args(values: &[Val], strict: bool) -> Vec<CallArg> {
-    values.iter().map(|v| call_arg(v, strict)).collect()
-}
-
-fn call_arg(value: &Val, strict: bool) -> CallArg {
-    match value {
-        Val::Sql(_) => CallArg::Builder,
-        Val::Obj(o) => {
-            let props: Vec<_> = o
-                .props
-                .iter()
-                .map(|(k, v)| (k.clone(), call_arg(v, strict)))
-                .collect();
-            if !o.open && props.iter().all(|(_, v)| *v == CallArg::NoBuilder) {
-                CallArg::NoBuilder
-            } else {
-                CallArg::Object(props, o.open)
-            }
-        }
-        Val::Arr(xs) if xs.iter().all(|v| call_arg(v, strict) == CallArg::NoBuilder) => {
-            CallArg::NoBuilder
-        }
-        Val::Unknown if strict => CallArg::MayHoldBuilder,
-        other if !may_hold_sql(other) => CallArg::NoBuilder,
-        _ => CallArg::MayHoldBuilder,
     }
 }

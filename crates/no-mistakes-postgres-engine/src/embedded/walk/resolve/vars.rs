@@ -1,8 +1,11 @@
-use super::super::super::EmbeddedSqlKind;
-use super::compose::classify_init;
+use super::super::super::{helpers::sentinel, source_positions, EmbeddedSqlKind};
+use super::super::imported::constants::note_fragment_const;
+use super::super::transaction;
+use super::compose::{classify_init, contains_parameter_helper, helper_provenance};
 use super::{for_each_bound_name, BindingState, ScopeVisitor};
+use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{
-    BindingPattern, VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
+    BindingPattern, Expression, VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_span::GetSpan;
 
@@ -46,14 +49,11 @@ pub(super) fn record_declarator(
         }
         return;
     };
-    let line = no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
-        visitor.source,
-        ident.span.start as usize,
-    );
+    let line = byte_offset_to_line(visitor.source, ident.span.start as usize);
     let (sql, kind) = classify_init(init, is_const, visitor);
     // The helper returns its input builder. A stored result still aliases the
     // caller's binding, which may be appended later before execution.
-    let kind = if super::compose::contains_parameter_helper(init, visitor) {
+    let kind = if contains_parameter_helper(init, visitor) {
         EmbeddedSqlKind::Dynamic
     } else {
         kind
@@ -61,11 +61,11 @@ pub(super) fn record_declarator(
     let sql_source_positions = if visitor.head_calls_only {
         Vec::new()
     } else {
-        super::compose::helper_provenance(init, visitor)
+        helper_provenance(init, visitor)
             .filter(|provenance| sql.as_deref() == Some(provenance.sql.as_str()))
             .map(|provenance| provenance.positions)
             .unwrap_or_else(|| {
-                super::super::super::source_positions::for_rendered_expression(
+                source_positions::for_rendered_expression(
                     init,
                     visitor.source,
                     ident.span.start as usize,
@@ -85,13 +85,20 @@ pub(super) fn record_declarator(
         });
     let condition_key = is_const.then(|| visitor.declaration_choice_key(init, ident.span.start));
     let value_identity = (is_const || visitor.scoped.parameters.tracks_identity(ident.span.start))
-        .then(|| super::super::transaction::source_identity(ident.span.start))
+        .then(|| transaction::source_identity(ident.span.start))
         .flatten();
     if let Some(identity) = value_identity {
-        if let Some(literal) = super::super::transaction::literal_identity(init) {
+        if let Some(literal) = transaction::literal_identity(init) {
             visitor.scalar_literals.insert(identity, literal);
         }
     }
+    let is_exec = visitor
+        .scoped
+        .contains_declaration(ident.name.as_str(), declarator.id.span().start);
+    let executor_alias = is_exec
+        .then_some(true)
+        .or_else(|| relative_executor_proof.map(|_| false))
+        .or(is_const.then_some(false));
     let scope_index = if is_var {
         var_scope(visitor, ident.name.as_str())
     } else {
@@ -114,16 +121,7 @@ pub(super) fn record_declarator(
             ident.name.to_string(),
             BindingState {
                 value_identity,
-                executor_alias: if visitor
-                    .scoped
-                    .contains_declaration(ident.name.as_str(), declarator.id.span().start)
-                {
-                    Some(true)
-                } else {
-                    relative_executor_proof
-                        .map(|_| false)
-                        .or(is_const.then_some(false))
-                },
+                executor_alias,
                 builder_identity,
                 builder_effect_revision: 0,
                 condition_key,
@@ -131,9 +129,7 @@ pub(super) fn record_declarator(
                 variants_limit: false,
                 // A bare imported call is not yet known to be SQL, so it must not
                 // make `value.append(...)` look like a builder mutation.
-                sql_builder: sql
-                    .as_deref()
-                    .is_some_and(|text| !super::super::super::helpers::sentinel::is_bare(text))
+                sql_builder: sql.as_deref().is_some_and(|t| !sentinel::is_bare(t))
                     && matches!(
                         kind,
                         EmbeddedSqlKind::ImmutableLocal | EmbeddedSqlKind::Composed
@@ -159,16 +155,11 @@ pub(super) fn record_declarator(
         visitor.note_const_object(ann, init, scope_index, init_name);
         // `list.map(pure).join('sep')` over a closed array is a closed string.
         let joined = matches!(
-            no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(init),
-            oxc_ast::ast::Expression::CallExpression(call) if visitor.closed_join(call).is_some()
+            unwrap_ts_wrappers(init),
+            Expression::CallExpression(call) if visitor.closed_join(call).is_some()
         );
         visitor.note_text_const(init, scope_index, init_name, joined);
-        super::super::imported::constants::note_fragment_const(
-            visitor,
-            init,
-            scope_index,
-            init_name,
-        );
+        note_fragment_const(visitor, init, scope_index, init_name);
     }
 }
 

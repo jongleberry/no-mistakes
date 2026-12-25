@@ -202,6 +202,10 @@ export function logWithContext(statement: SQLStatement, context: Context) {
   logger.debug({ requestId: context.requestId, text: statement.text });
 }
 
+export function logWholeContext(statement: SQLStatement, context: Context) {
+  logger.debug(context, statement.text);
+}
+
 export function logUnion(statement: SQLStatement | string) {
   logger.debug(statement.text);
 }

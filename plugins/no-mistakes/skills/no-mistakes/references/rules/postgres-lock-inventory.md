@@ -223,15 +223,18 @@ that only reads the statement — including calling string/array methods or chai
 on `statement.text`, `statement.sql`, or `statement.values`, keeping them in
 `const` locals or `{ text, values }` destructuring, `await`ing read-only calls,
 `try`/`catch`/`finally` without `throw`, pure callbacks over
-`statement.values`, non-builder context parameters (such as
-`context: Context`), and statement parameters typed as `SQLStatement | string`
+`statement.values`, non-builder context parameters (including optional,
+object, destructured, whole-entry, and defaulted context parameters, across
+all helper shapes including destructured-parameter helpers with branches), and
+statement parameters typed as `SQLStatement | string`
 or `{ text: string }` — or that passes only those plain values to a function or
 logger of its module (`logger.debug(statement.text.trim())`). Any other call
 may append to the statement, so PostgreSQL rules that report unresolved SQL
 report the query, also when it takes no lock. This includes a function from a
 package receiving the statement itself, a method such as
 `logger.info({ statement })`, `statement.strings`, an object with a property or
-a spread, mutating module-level state (such as `queries += 1`), calling a
+a spread that holds a builder, parameter defaults that reference a builder
+(such as `copy = statement`), mutating module-level state (such as `queries += 1`), calling a
 parameter or a method on a non-scalar parameter (`writer.flush(statement.text)`),
 a `try` block with `throw`, a `JSON.stringify` replacer callback, a
 mutating or builder-returning callback, and a call that appends in a callback or

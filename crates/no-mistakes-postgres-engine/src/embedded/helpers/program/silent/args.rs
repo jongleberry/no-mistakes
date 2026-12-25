@@ -1,6 +1,6 @@
 //! Call-site builder shapes for [`super::Reader`].
 
-use crate::embedded::helpers::program::Program;
+use crate::embedded::helpers::program::{Expr, Program, Stmt};
 
 /// Call-site builder status of one argument passed to a helper.
 #[derive(Clone, PartialEq, Eq)]
@@ -29,6 +29,9 @@ pub(super) enum ArgRole {
     MayHoldBuilder,
 }
 
+static NO_BUILDER: CallArg = CallArg::NoBuilder;
+static MAY_HOLD: CallArg = CallArg::MayHoldBuilder;
+
 pub(super) fn binds_param(helper: &Program, name: &str) -> bool {
     helper.params.iter().any(|param| match &param.fields {
         Some(fields) => fields.iter().any(|field| field.name == name),
@@ -36,38 +39,91 @@ pub(super) fn binds_param(helper: &Program, name: &str) -> bool {
     })
 }
 
-pub(super) fn param_arg(helper: &Program, args: &[CallArg], name: &str) -> ArgRole {
+/// Returns the root identifier of a static member chain (`a.b.c` -> `"a"`).
+pub(super) fn member_root(mut expr: &Expr) -> Option<&str> {
+    while let Expr::Member(object, _) = expr {
+        expr = object;
+    }
+    match expr {
+        Expr::Ident(name) => Some(name.as_str()),
+        _ => None,
+    }
+}
+
+/// Resolves the call-site [`ArgRole`] of an identifier or static member chain.
+pub(super) fn expr_arg_role(
+    helper: &Program,
+    args: &[CallArg],
+    mut expr: &Expr,
+    blocked: &dyn Fn(&str) -> bool,
+) -> Option<ArgRole> {
+    let mut keys = Vec::new();
+    while let Expr::Member(object, key) = expr {
+        keys.push(key.as_str());
+        expr = object;
+    }
+    let Expr::Ident(root) = expr else {
+        return None;
+    };
+    if blocked(root.as_str()) {
+        return None;
+    }
+    keys.reverse();
+    let mut current = find_param_arg(helper, args, root.as_str())?;
+    for key in keys {
+        current = step_prop(current, key);
+    }
+    Some(direct_role(current))
+}
+
+fn find_param_arg<'a>(helper: &Program, args: &'a [CallArg], name: &str) -> Option<&'a CallArg> {
     for (index, param) in helper.params.iter().enumerate() {
-        let arg = args.get(index);
+        let arg = args.get(index).unwrap_or(&NO_BUILDER);
         match &param.fields {
-            None if param.name == name => return direct_role(arg),
+            None if param.name == name => return Some(arg),
             Some(fields) => {
                 if let Some(field) = fields.iter().find(|field| field.name == name) {
-                    return field_role(arg, &field.key);
+                    return Some(step_prop(arg, &field.key));
                 }
             }
             None => {}
         }
     }
-    ArgRole::MayHoldBuilder
+    None
 }
 
-fn direct_role(arg: Option<&CallArg>) -> ArgRole {
+fn step_prop<'a>(arg: &'a CallArg, key: &str) -> &'a CallArg {
     match arg {
-        None | Some(CallArg::NoBuilder) => ArgRole::NoBuilder,
-        Some(CallArg::Builder) => ArgRole::Builder,
-        Some(CallArg::Object(..) | CallArg::MayHoldBuilder) => ArgRole::MayHoldBuilder,
-    }
-}
-
-fn field_role(arg: Option<&CallArg>, key: &str) -> ArgRole {
-    match arg {
-        None | Some(CallArg::NoBuilder) => ArgRole::NoBuilder,
-        Some(CallArg::Object(props, open)) => match props.iter().find(|(k, _)| k == key) {
-            Some((_, value)) => direct_role(Some(value)),
-            None if !*open => ArgRole::NoBuilder,
-            None => ArgRole::MayHoldBuilder,
+        CallArg::NoBuilder => &NO_BUILDER,
+        CallArg::Object(props, open) => match props.iter().find(|(k, _)| k == key) {
+            Some((_, value)) => value,
+            None if !*open => &NO_BUILDER,
+            None => &MAY_HOLD,
         },
-        _ => ArgRole::MayHoldBuilder,
+        CallArg::Builder | CallArg::MayHoldBuilder => &MAY_HOLD,
     }
+}
+
+fn direct_role(arg: &CallArg) -> ArgRole {
+    match arg {
+        CallArg::NoBuilder => ArgRole::NoBuilder,
+        CallArg::Builder => ArgRole::Builder,
+        CallArg::Object(..) | CallArg::MayHoldBuilder => ArgRole::MayHoldBuilder,
+    }
+}
+
+pub(super) fn lets(body: &[Stmt], name: &str) -> bool {
+    body.iter().any(|statement| match statement {
+        Stmt::Let(known, _) => known == name,
+        Stmt::Destructure(bindings) => bindings.iter().any(|(known, _)| known == name),
+        Stmt::ForOf(known, _, body) => known == name || lets(body, name),
+        Stmt::If(_, then, otherwise) => lets(then, name) || lets(otherwise, name),
+        Stmt::Try(try_body, catch_param, catch_body, finally_body) => {
+            catch_param.as_deref() == Some(name)
+                || lets(try_body, name)
+                || lets(catch_body, name)
+                || lets(finally_body, name)
+        }
+        _ => false,
+    })
 }

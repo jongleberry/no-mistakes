@@ -117,8 +117,14 @@ impl ScopeVisitor<'_> {
         if is_builder(self, name) {
             return named_fragment(self, name).filter(|_| !self.is_captured(name, position));
         }
+        if self
+            .binding(name)
+            .is_some_and(|b| b.sql_builder || b.builder_identity.is_some())
+        {
+            return None;
+        }
         (self.returned_texts(name).is_empty() && self.held_statements(name).is_none())
-            .then_some(SiteArg::Scalar)
+            .then_some(SiteArg::Plain)
     }
 }
 

@@ -10,6 +10,7 @@ mod alias;
 mod applied;
 mod bind;
 mod call;
+mod call_arg;
 mod columns;
 mod expr;
 mod forms;

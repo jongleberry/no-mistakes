@@ -24,6 +24,7 @@ import {
   logStrings,
   logTextShape,
   logUnion,
+  logWholeContext,
   logWithContext,
   logWithContextAsync,
   mutateInCallback,
@@ -261,7 +262,7 @@ export async function contextWrappers(id: string, context: { requestId: string }
   await logWithContextAsync(statement, context);
   await query(statement); // CLEAN
   const leaked = orderById(id);
-  logWithContext(leaked, { requestId: context.requestId, extra: leaked });
+  logWholeContext(leaked, { requestId: context.requestId, extra: leaked });
   await query(leaked); // GAP
   const called = orderById(id);
   callContextMethod(called, writer);

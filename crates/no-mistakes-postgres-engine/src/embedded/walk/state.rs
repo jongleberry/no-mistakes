@@ -1,7 +1,5 @@
 mod collected;
-use super::super::helpers;
-use super::super::relative::{PendingRelativeCall, PendingRelativeSpan};
-use super::super::scoped_bindings::ScopedExecutors;
+use super::super::{helpers, relative::*, scoped_bindings::ScopedExecutors};
 use super::executors::MemberQueryProof;
 use super::resolve;
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlFragment, EmbeddedSqlKind};
@@ -131,7 +129,9 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) argument_effects: Vec<super::executor_arguments::ArgumentEffect>,
     pub(super) argument_frames: usize,
     pub(super) builder_reference_exemptions: Vec<u32>,
+    /// Inner links of a fluent append chain already applied by its outer call.
     pub(super) consumed_links: FxHashSet<u32>,
+    /// Calls that are a whole expression statement: their value is discarded.
     pub(super) statement_calls: FxHashSet<u32>,
     pub(super) preproof_references: FxHashSet<(u32, String)>,
     pub(super) escaped_forwarded: FxHashSet<(u32, String)>,

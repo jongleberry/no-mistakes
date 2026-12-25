@@ -31,3 +31,27 @@ export function logLocalFromContext(statement: SQLStatement, context: Context) {
   const { requestId } = context;
   logger.debug(requestId, statement.text);
 }
+
+export function logWholeContext(statement: SQLStatement, context: { requestId: string; extra?: unknown }) {
+  logger.debug(context, statement.text);
+}
+
+export function logEntryWhole(entry: { statement: SQLStatement; context: Context }) {
+  logger.debug(entry.context.requestId, entry.statement.text);
+}
+
+export function wrapDefault(statement: SQLStatement, context: Context = { requestId: "none" }) {
+  logger.debug(context.requestId, statement.text);
+}
+
+export function wrapObjDefault({ statement, context = { requestId: "none" } }: { statement: SQLStatement; context?: Context }) {
+  logger.debug(context.requestId, statement.text);
+}
+
+export function badDefault(statement: SQLStatement, copy: unknown = statement) {
+  logger.debug(copy, statement.text);
+}
+
+export function badFieldDefault({ statement, copy = statement }: { statement: SQLStatement; copy?: unknown }) {
+  logger.debug(copy, statement.text);
+}

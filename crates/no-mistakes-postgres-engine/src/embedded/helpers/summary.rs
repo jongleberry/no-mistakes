@@ -68,6 +68,8 @@ pub enum SiteArg {
     Array(Vec<SiteArg>),
     /// An identifier or number. It never contributes SQL text.
     Scalar,
+    /// Call-site value proven not to be or hold a builder.
+    Plain,
     /// A value that is not known and may be a builder of the helper that makes
     /// the call, or hold one. The callee may carry it around, but has no text.
     Hidden,

@@ -26,11 +26,7 @@ impl Program {
 
     fn proven<'a>(&'a self, mut reader: Reader<'a>) -> bool {
         self.frozen_key.is_none()
-            && self.params.iter().all(|param| {
-                let fields = param.fields.iter().flatten();
-                let defaults = fields.map(|field| &field.default).chain([&param.default]);
-                defaults.flatten().all(|value| reader.harmless(value))
-            })
+            && reader.check_defaults(self)
             && self.body.iter().all(|statement| reader.stmt(statement))
     }
 }
@@ -46,6 +42,7 @@ pub(super) struct Reader<'a> {
     pub(super) plain_locals: Vec<&'a str>,
     pub(super) data_locals: Vec<&'a str>,
     pub(super) extra_bound: Vec<&'a str>,
+    pub(super) unsafe_defaults: Vec<&'a str>,
     pub(super) plain_returns: bool,
     args: ArgMode<'a>,
 }
@@ -57,6 +54,7 @@ impl<'a> Reader<'a> {
             plain_locals: Vec::new(),
             data_locals: Vec::new(),
             extra_bound: Vec::new(),
+            unsafe_defaults: Vec::new(),
             plain_returns: false,
             args,
         }
@@ -160,17 +158,18 @@ impl<'a> Reader<'a> {
                     || self.declared(name, |scalar, _| scalar)
                     || (!callable
                         && (self.data_locals.contains(&name.as_str())
-                            || self.arg_role_matches(name, ArgRole::NoBuilder)))
+                            || self.expr_role_matches(value, ArgRole::NoBuilder)))
             }
             // The text and the values of a statement are copies.
-            Expr::Member(object, key) => match &**object {
-                Expr::Ident(name) if matches!(key.as_str(), "text" | "sql" | "values") => {
-                    self.declared(name, |_, builder| builder)
-                        || self.arg_role_matches(name, ArgRole::Builder)
-                        || self.plain_in(object, callable)
-                }
-                object => self.plain_in(object, callable),
-            },
+            Expr::Member(object, key) if matches!(key.as_str(), "text" | "sql" | "values") => {
+                matches!(&**object, Expr::Ident(name) if self.declared(name, |_, builder| builder))
+                    || self.expr_role_matches(object, ArgRole::Builder)
+                    || self.plain_in(object, callable)
+            }
+            Expr::Member(object, _) => {
+                (!callable && self.expr_role_matches(value, ArgRole::NoBuilder))
+                    || self.plain_in(object, callable)
+            }
             Expr::ComputedMember(left, right) => {
                 self.plain_in(left, callable) && self.plain_in(right, false)
             }

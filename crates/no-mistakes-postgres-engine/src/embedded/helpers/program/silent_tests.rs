@@ -71,11 +71,19 @@ fn unread_code_is_not_silent() {
 fn keeps_builders_with_respects_call_site_argument_shapes() {
     use super::CallArg::{Builder, MayHoldBuilder, NoBuilder, Object};
     let facts = load_facts("silent-context.ts");
-    let prog = |name: &str| &facts.exported_programs[name];
+    let prog = |name: &str| {
+        facts
+            .exported_programs
+            .get(name)
+            .unwrap_or_else(|| panic!("missing exported_programs[{name}]"))
+    };
 
     assert!(prog("logWithContext").keeps_builders_with(&[Builder, NoBuilder]));
+    assert!(!prog("logWithContext").keeps_builders_with(&[Builder, Builder]));
     assert!(!prog("logWithContext")
-        .keeps_builders_with(&[Builder, Object(vec![("s".into(), Builder)], false),]));
+        .keeps_builders_with(&[Builder, Object(vec![("requestId".into(), Builder)], false)]));
+    assert!(!prog("logWithContext")
+        .keeps_builders_with(&[Builder, Object(vec![("s".into(), Builder)], true)]));
     assert!(!prog("logWithContext").keeps_builders_with(&[Builder, MayHoldBuilder]));
 
     assert!(prog("logUnion").keeps_builders_with(&[Builder]));
@@ -90,12 +98,42 @@ fn keeps_builders_with_respects_call_site_argument_shapes() {
         false,
     );
     let open_entry = Object(vec![("statement".into(), Builder)], true);
-    assert!(prog("logEntryWithContext").keeps_builders_with(&[closed_entry]));
-    assert!(!prog("logEntryWithContext").keeps_builders_with(&[open_entry]));
+    let leaked_entry = Object(
+        vec![
+            ("statement".into(), Builder),
+            (
+                "context".into(),
+                Object(vec![("requestId".into(), Builder)], false),
+            ),
+        ],
+        false,
+    );
+    assert!(prog("logEntryWithContext").keeps_builders_with(&[closed_entry.clone()]));
+    assert!(!prog("logEntryWithContext").keeps_builders_with(&[open_entry.clone()]));
+    assert!(prog("logEntryWhole").keeps_builders_with(&[closed_entry]));
+    assert!(!prog("logEntryWhole").keeps_builders_with(&[open_entry]));
+    assert!(!prog("logEntryWhole").keeps_builders_with(&[leaked_entry]));
+
+    assert!(prog("logWholeContext").keeps_builders_with(&[Builder, NoBuilder]));
+    assert!(!prog("logWholeContext").keeps_builders_with(&[
+        Builder,
+        Object(
+            vec![("requestId".into(), NoBuilder), ("extra".into(), Builder)],
+            false,
+        ),
+    ]));
+    assert!(prog("wrapDefault").keeps_builders_with(&[Builder]));
+    assert!(prog("wrapObjDefault")
+        .keeps_builders_with(&[Object(vec![("statement".into(), Builder)], false,)]));
+    for unsafe_fn in ["badDefault", "badFieldDefault", "callContextMethod"] {
+        assert!(
+            !facts.exported_programs.contains_key(unsafe_fn),
+            "{unsafe_fn}"
+        );
+        assert!(!facts.silent_functions.contains(unsafe_fn), "{unsafe_fn}");
+    }
 
     assert!(prog("logWithContextAsync").keeps_builders_with(&[Builder, NoBuilder]));
     assert!(!prog("logWithContextAsync").keeps_builders_with(&[Builder, MayHoldBuilder]));
-    assert!(!facts.exported_programs.contains_key("callContextMethod"));
-    assert!(!facts.silent_functions.contains("callContextMethod"));
     assert!(prog("logLocalFromContext").keeps_builders_with(&[Builder, NoBuilder]));
 }

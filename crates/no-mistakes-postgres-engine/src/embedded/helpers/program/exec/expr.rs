@@ -56,7 +56,7 @@ impl Machine<'_> {
                 self.eval_all(&refs, path).map(|paths| {
                     paths
                         .into_iter()
-                        .map(|(path, _)| (path, Val::Unknown))
+                        .map(|(path, _)| (path, Val::Plain))
                         .collect()
                 })
             }
@@ -84,7 +84,7 @@ impl Machine<'_> {
             Expr::Bool(value) => single(path, Val::Bool(*value)),
             Expr::Null => single(path, Val::Null),
             Expr::Undefined => single(path, Val::Undef),
-            Expr::Num => single(path, Val::Unknown),
+            Expr::Num => single(path, Val::Plain),
             Expr::Number(bits) => single(path, Val::Num(*bits)),
             Expr::Ident(name) => {
                 let value = path.lookup(name).cloned().unwrap_or(Val::Free);

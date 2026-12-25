@@ -1,6 +1,6 @@
 //! Scope, binding, callback, and `try` helpers for [`super::Reader`].
 
-use super::args::{binds_param, param_arg, ArgMode, ArgRole};
+use super::args::{binds_param, expr_arg_role, lets, member_root, ArgMode, ArgRole};
 use super::Reader;
 use crate::embedded::helpers::program::{Expr, Program, Stmt};
 
@@ -26,17 +26,14 @@ impl<'a> Reader<'a> {
         if !self.harmless(iterable) {
             return false;
         }
-        let plain_mark = self.plain_locals.len();
-        let data_mark = self.data_locals.len();
-        if self.callable_plain(iterable) {
-            self.plain_locals.push(name);
-        } else if self.plain(iterable) {
-            self.data_locals.push(name);
-        }
-        let ok = body.iter().all(|stmt| self.stmt(stmt));
-        self.plain_locals.truncate(plain_mark);
-        self.data_locals.truncate(data_mark);
-        ok
+        self.with_scope(|r| {
+            if r.callable_plain(iterable) {
+                r.plain_locals.push(name);
+            } else if r.plain(iterable) {
+                r.data_locals.push(name);
+            }
+            body.iter().all(|stmt| r.stmt(stmt))
+        })
     }
 
     pub(super) fn scoped_try(
@@ -54,27 +51,17 @@ impl<'a> Reader<'a> {
     }
 
     pub(super) fn scoped_block(&mut self, body: &'a [Stmt]) -> bool {
-        let plain_mark = self.plain_locals.len();
-        let data_mark = self.data_locals.len();
-        let ok = body.iter().all(|stmt| self.stmt(stmt));
-        self.plain_locals.truncate(plain_mark);
-        self.data_locals.truncate(data_mark);
-        ok
+        self.with_scope(|r| body.iter().all(|stmt| r.stmt(stmt)))
     }
 
     pub(super) fn scoped_catch(&mut self, param: Option<&'a str>, body: &'a [Stmt]) -> bool {
-        let plain_mark = self.plain_locals.len();
-        let data_mark = self.data_locals.len();
-        let bound_mark = self.extra_bound.len();
-        if let Some(name) = param {
-            self.plain_locals.push(name);
-            self.extra_bound.push(name);
-        }
-        let ok = body.iter().all(|stmt| self.stmt(stmt));
-        self.plain_locals.truncate(plain_mark);
-        self.data_locals.truncate(data_mark);
-        self.extra_bound.truncate(bound_mark);
-        ok
+        self.with_scope(|r| {
+            if let Some(name) = param {
+                r.plain_locals.push(name);
+                r.extra_bound.push(name);
+            }
+            body.iter().all(|stmt| r.stmt(stmt))
+        })
     }
 
     pub(super) fn return_ok(&mut self, value: &'a Expr) -> bool {
@@ -91,30 +78,74 @@ impl<'a> Reader<'a> {
         body: &'a [Stmt],
         plain_returns: bool,
     ) -> bool {
-        let plain_mark = self.plain_locals.len();
-        let data_mark = self.data_locals.len();
-        let bound_mark = self.extra_bound.len();
-        let prev = std::mem::replace(&mut self.plain_returns, plain_returns);
-        for param in params {
-            self.plain_locals.push(param.as_str());
-            self.extra_bound.push(param.as_str());
-        }
-        let ok = body.iter().all(|stmt| self.stmt(stmt));
-        self.plain_returns = prev;
-        self.plain_locals.truncate(plain_mark);
-        self.data_locals.truncate(data_mark);
-        self.extra_bound.truncate(bound_mark);
-        ok
+        self.with_scope(|r| {
+            let prev = std::mem::replace(&mut r.plain_returns, plain_returns);
+            for param in params {
+                r.plain_locals.push(param.as_str());
+                r.extra_bound.push(param.as_str());
+            }
+            let ok = body.iter().all(|stmt| r.stmt(stmt));
+            r.plain_returns = prev;
+            ok
+        })
     }
 
-    pub(super) fn arg_role_matches(&self, name: &str, wanted: ArgRole) -> bool {
-        let Some(helper) = self.helper.filter(|helper| !lets(&helper.body, name)) else {
+    fn with_scope<R>(&mut self, body: impl FnOnce(&mut Self) -> R) -> R {
+        let (pm, dm, bm) = (
+            self.plain_locals.len(),
+            self.data_locals.len(),
+            self.extra_bound.len(),
+        );
+        let out = body(self);
+        self.plain_locals.truncate(pm);
+        self.data_locals.truncate(dm);
+        self.extra_bound.truncate(bm);
+        out
+    }
+
+    pub(super) fn check_defaults(&mut self, helper: &'a Program) -> bool {
+        for param in &helper.params {
+            for field in param.fields.iter().flatten() {
+                if !self.check_default(field.name.as_str(), field.default.as_ref()) {
+                    return false;
+                }
+            }
+            if !self.check_default(param.name.as_str(), param.default.as_ref()) {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn check_default(&mut self, name: &'a str, default: Option<&'a Expr>) -> bool {
+        let Some(def) = default else { return true };
+        if !self.harmless(def) {
             return false;
+        }
+        if !self.plain(def) {
+            self.unsafe_defaults.push(name);
+        }
+        true
+    }
+
+    pub(super) fn expr_role_matches(&self, expr: &Expr, wanted: ArgRole) -> bool {
+        let Some(helper) = self.helper else {
+            return false;
+        };
+        let blocked = |name: &str| {
+            lets(&helper.body, name)
+                || self.extra_bound.contains(&name)
+                || self.unsafe_defaults.contains(&name)
         };
         match self.args {
             ArgMode::Strict => false,
-            ArgMode::Potential => binds_param(helper, name),
-            ArgMode::CallSite(args) => param_arg(helper, args, name) == wanted,
+            ArgMode::Potential => member_root(expr).is_some_and(|root| {
+                binds_param(helper, root)
+                    && !blocked(root)
+                    && (wanted != ArgRole::NoBuilder
+                        || !matches!(expr, Expr::Ident(name) if self.declared(name, |_, b| b)))
+            }),
+            ArgMode::CallSite(args) => expr_arg_role(helper, args, expr, &blocked) == Some(wanted),
         }
     }
 
@@ -131,6 +162,9 @@ impl<'a> Reader<'a> {
     }
 
     pub(super) fn declared(&self, name: &str, is: impl Fn(bool, bool) -> bool) -> bool {
+        if self.unsafe_defaults.contains(&name) {
+            return false;
+        }
         let Some(helper) = self.helper.filter(|helper| !lets(&helper.body, name)) else {
             return false;
         };
@@ -141,22 +175,6 @@ impl<'a> Reader<'a> {
             None => param.name == name && is(param.scalar, param.builder),
         })
     }
-}
-
-fn lets(body: &[Stmt], name: &str) -> bool {
-    body.iter().any(|statement| match statement {
-        Stmt::Let(known, _) => known == name,
-        Stmt::Destructure(bindings) => bindings.iter().any(|(known, _)| known == name),
-        Stmt::ForOf(known, _, body) => known == name || lets(body, name),
-        Stmt::If(_, then, otherwise) => lets(then, name) || lets(otherwise, name),
-        Stmt::Try(try_body, catch_param, catch_body, finally_body) => {
-            catch_param.as_deref() == Some(name)
-                || lets(try_body, name)
-                || lets(catch_body, name)
-                || lets(finally_body, name)
-        }
-        _ => false,
-    })
 }
 
 pub(super) fn has_throw(body: &[Stmt]) -> bool {

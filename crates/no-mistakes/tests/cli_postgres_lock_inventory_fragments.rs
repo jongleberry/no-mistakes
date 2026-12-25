@@ -73,6 +73,7 @@ fn a_fragment_given_to_an_imported_helper_is_read() {
         "src/forwarded.mts",
         "src/given.mts",
         "src/given-branches.mts",
+        "src/given-table.mts",
         "src/kept.mts",
         "src/skipped.mts",
         "src/statements.mts",
@@ -87,7 +88,11 @@ fn a_fragment_given_to_an_imported_helper_is_read() {
 fn narrowing_keeps_the_locks_of_the_files_that_stay() {
     let root = fixture("imported-fragments");
     assert_marked(&root, "project.yml", &APPLICATION);
-    assert_marked(&root, "given.yml", &["src/given.mts"]);
+    assert_marked(
+        &root,
+        "given.yml",
+        &["src/given.mts", "src/given-table.mts"],
+    );
     assert_marked(&root, "skipped.yml", &["src/skipped.mts"]);
     let mut files = APPLICATION.to_vec();
     files.push("src/forms.mts");

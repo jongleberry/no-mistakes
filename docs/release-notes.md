@@ -1099,10 +1099,13 @@ findings are held back. See the
   repository that only reads the statement, including chains on `s.text`,
   `s.sql` or `s.values`, `const` locals, `{ text, values }` destructuring,
   `try`/`catch` without `throw`, pure callbacks over `s.values`, non-builder
-  context parameters, and `SQLStatement | string` or `{ text: string }`
-  statement parameters. When only one branch makes the call, both texts are
-  read.
+  context parameters (including optional, object, whole-entry, and defaulted
+  context parameters, across helpers with plain, object, optional, or defaulted
+  parameters and branches), and `SQLStatement | string` or `{ text: string }`
+  statement parameters. Parameter defaults that reference a builder stay
+  unresolved. When only one branch makes the call, both texts are read.
   The saved examples show [each form](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/given.mts)
+  and the [helper and wrapper table](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/given-table.mts)
   and [branches and loops](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/given-branches.mts).
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator

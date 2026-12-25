@@ -73,3 +73,28 @@ export async function readsSpread() {
   await using tx = await beginTransaction();
   await readSpread(tx);
 }
+
+// Built once with a value that is read from another object, and without a spread.
+async function joinBesideMember(query: any, input: any) {
+  const next = { query, actorId: input.actorId };
+  await beginTransaction(next, async (inner: any) => {
+    await inner("SELECT id FROM items WHERE id = $1 FOR UPDATE", [input.id]);
+  });
+}
+
+async function joinOptionMember(options: any, id: string) {
+  const next = { query: options.query, id };
+  await beginTransaction(next, async (inner: any) => {
+    await inner("SELECT id FROM items WHERE id = $1 FOR UPDATE", [id]);
+  });
+}
+
+export async function joinsBesideMember(input: any) {
+  await using tx = await beginTransaction();
+  await joinBesideMember(tx, input);
+}
+
+export async function joinsOptionMember(id: string) {
+  await using tx = await beginTransaction();
+  await joinOptionMember({ query: tx }, id);
+}

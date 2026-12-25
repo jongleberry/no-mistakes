@@ -2,6 +2,7 @@
 
 use super::super::runtime::basename;
 use super::folder::{folder_flag, Folder};
+use super::words::skip_quoted_tail;
 use super::Element;
 
 /// The flags of one runner or wrapper that take the next word.
@@ -136,11 +137,14 @@ pub(super) fn after_runner(name: &str, elements: &[Element], mut index: usize) -
                 }
                 _ => !matches!(next, None | Some(Element::Operator)),
             };
-            index += if skip_value { 2 } else { 1 };
-        } else if word.starts_with('-')
-            || verb
-            || (matches!(name, "env" | "cross-env") && word.contains('='))
-        {
+            index = match (skip_value, next) {
+                (true, Some(Element::Word(val))) => skip_quoted_tail(elements, index + 2, val),
+                (true, _) => index + 2,
+                (false, _) => index + 1,
+            };
+        } else if matches!(name, "env" | "cross-env") && word.contains('=') {
+            index = skip_quoted_tail(elements, index + 1, word);
+        } else if word.starts_with('-') || verb {
             index += 1;
         } else {
             break;

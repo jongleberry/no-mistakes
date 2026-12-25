@@ -250,10 +250,12 @@ A launch anywhere in a file is a `process` edge to the script it starts:
 - In a command string a folder ends at the first shell operator. A folder flag
   behind a wrapper (`cross-env`, `dotenv`, `env`, `npx`, `nice`, `time`,
   `timeout`, or an unlisted `--`-delimited wrapper whose own flags do not take
-  a path-like value) or in a later command after a shell operator is applied to
-  the files that follow it, and reported as `unreadable-launch-folder` when the
-  folder cannot be read. `cd` is not followed; a folder flag in a later command
-  after `cd` is reported as `unreadable-launch-folder`.
+  a path-like value) or in a later command after a shell operator (when no
+  earlier command already names a path-like argument other than `cd` or
+  `pushd`) is applied to the files that follow it, and reported as
+  `unreadable-launch-folder` when the folder cannot be read. `cd` and `pushd`
+  are not followed; a folder flag in a later command after either is reported
+  as `unreadable-launch-folder`.
 - A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
 
 No edge: a script that is not a literal, inline code (`-e`, `-p`, Python `-c`),

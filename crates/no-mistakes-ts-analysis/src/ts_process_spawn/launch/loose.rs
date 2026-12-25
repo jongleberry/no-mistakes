@@ -28,8 +28,9 @@ pub(in super::super) fn shell_launch(
 }
 
 /// The first word naming a file that a runtime would run, with only the flags
-/// of a known runtime interpreted. A folder, `outer` or one a flag names, ends
-/// at the first shell operator: the next command starts where the launch did.
+/// of a package runner, wrapper or known runtime interpreted. A folder, `outer`
+/// or one a flag names, ends at the first shell operator: the next command
+/// starts where the launch did.
 pub(super) fn loose_launch(
     elements: &[Element],
     mut current: Option<Runtime>,
@@ -39,7 +40,7 @@ pub(super) fn loose_launch(
     let mut done = Launch::default();
     let mut launch = Launch::default();
     let (mut index, mut after_flag, mut installing) = (0, false, false);
-    let (mut quote, mut saw_cd, mut command_start) = (None, false, true);
+    let (mut quote, mut saw_cd, mut command_start, mut skip_dir_args) = (None, false, true, false);
     while let Some(element) = elements.get(index) {
         index += 1;
         let word = match element {
@@ -50,9 +51,8 @@ pub(super) fn loose_launch(
                 launch = Launch::default();
                 let (skip, next_outer) = runner_prefix(&elements[index..], is_file);
                 index += skip;
-                (outer, after_flag, installing, quote, command_start) =
-                    (next_outer, false, false, None, true);
-                current = None;
+                (outer, after_flag, installing, quote) = (next_outer, false, false, None);
+                (command_start, skip_dir_args, current) = (true, false, None);
                 continue;
             }
             Element::Unknown if after_flag => {
@@ -63,9 +63,11 @@ pub(super) fn loose_launch(
         };
         let quoted = quote.is_some();
         update_quote(&mut quote, word);
-        if command_start {
-            saw_cd |= word == "cd";
-            command_start = false;
+        if starts_dir_change(word, &mut command_start) {
+            (saw_cd, skip_dir_args) = (true, true);
+        }
+        if skip_dir_args {
+            continue;
         }
         if current.is_some_and(|runtime| is_force(runtime, installing, word)) {
             continue;
@@ -143,7 +145,27 @@ fn mid_command_runner(
         .then(|| after_runner(name, elements, last + 1))
 }
 
-/// A folder flag after `cd` cannot be resolved without following `cd`.
+/// Whether `word` starts a `cd` or `pushd` command, looking past shell
+/// keywords, group openers and leading assignments.
+fn starts_dir_change(word: &str, command_start: &mut bool) -> bool {
+    if !*command_start {
+        return false;
+    }
+    let trimmed = word.trim_start_matches(['(', '{']);
+    if trimmed.is_empty()
+        || word.contains('=')
+        || matches!(
+            trimmed,
+            "then" | "do" | "else" | "elif" | "if" | "while" | "until"
+        )
+    {
+        return false;
+    }
+    *command_start = false;
+    matches!(trimmed, "cd" | "pushd")
+}
+
+/// A folder flag after `cd` or `pushd` cannot be resolved without following it.
 fn finish_command(mut launch: Launch, outer: &Folder, saw_cd: bool) -> Launch {
     if saw_cd && (!matches!(outer, Folder::Same) || !matches!(launch.folder, Folder::Same)) {
         launch.folder = Folder::Unreadable;

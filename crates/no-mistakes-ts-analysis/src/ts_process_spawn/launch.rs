@@ -1,7 +1,7 @@
 //! Which files a command runs, from its words in order.
 
 use super::resolve::looks_like_file_path;
-use super::runtime::{basename, runtime, Runtime};
+use super::runtime::Runtime;
 
 mod flag;
 mod folder;
@@ -14,7 +14,7 @@ mod words;
 use flag::{is_force, read_flag, Flag};
 pub(super) use folder::is_folder_flag;
 use folder::Folder;
-use head::{after_runner, head, Head};
+use head::{head, wrapped_launch, Head};
 use loose::loose_launch;
 pub(super) use loose::shell_launch;
 pub(super) use words::ShellWords;
@@ -96,33 +96,8 @@ impl Launch {
     }
 }
 
-/// `c8 node x.ts` and `bundle exec ruby x.rb`: in a `Bun.spawn` array an
-/// unlisted program in front of a known runtime runs what follows it.
-fn wrapped_launch(
-    elements: &[Element],
-    from: usize,
-    unreadable: Unreadable,
-    is_file: &dyn Fn(&str) -> bool,
-) -> Option<Launch> {
-    if unreadable != Unreadable::KeepLink {
-        return None;
-    }
-    let mut later = elements.iter().enumerate().skip(from);
-    later.find_map(|(index, element)| {
-        let Element::Word(word) = element else {
-            return None;
-        };
-        // A runner that changes the folder is read as a whole.
-        let moves = after_runner(basename(word), elements, index + 1).1;
-        if !matches!(moves, Folder::Same) && runtime(word).is_none() {
-            return Some(argv_launch(&elements[index..], unreadable, is_file));
-        }
-        let rest = &elements[index + 1..];
-        runtime(word).map(|found| runtime_launch(rest, found, basename(word), unreadable, is_file))
-    })
-}
-
-fn runtime_launch(
+/// `argv_launch` helper exposed to `head::wrapped_launch`.
+pub(super) fn runtime_launch(
     elements: &[Element],
     runtime: Runtime,
     name: &str,

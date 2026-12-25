@@ -374,15 +374,33 @@ fn computed_wrapper_value_and_dotenv_cascade_keep_script_and_folder() {
     let string = shell_launch(ShellWords::of(cascade), &is_file);
     assert_eq!(string.script.as_deref(), Some("server.mjs"));
 
-    // A folder flag after `cd` reports `unreadable-launch-folder` instead of linking the wrong folder.
+    // A folder flag after `cd` or `pushd` reports `unreadable-launch-folder`.
     for after_cd in [
         "cd other && env -C app node server.mjs",
+        "cd ./other && env -C app node server.mjs",
+        "cd packages/api && env -C app node server.mjs",
+        "cd \"$ROOT/app\" && env -C app node server.mjs",
         "cd \"$DIR\" && env -C app node server.mjs",
         "cd other && doppler run -- pnpm -C app exec node server.mjs",
+        "pushd other && env -C app node server.mjs",
+        "(cd other && env -C app node server.mjs)",
+        "if true; then cd other; env -C app node server.mjs; fi",
     ] {
         let launch = shell_launch(ShellWords::of(after_cd), &is_file);
         assert_eq!(launch.script, None, "{after_cd}");
-        assert_eq!(launch.unreadable, ["server.mjs"], "{after_cd}");
+        assert_eq!(launch.unreadable.len(), 1, "{after_cd}");
+    }
+
+    // Quoted assignment with a space before a runner keeps the folder flag.
+    for spaced in [
+        "MSG=\"hello world\" pnpm -C app exec node server.mjs",
+        "cross-env MSG=\"hello world\" pnpm -C app exec node server.mjs",
+        "echo ok && MSG=\"hello world\" pnpm -C app exec node server.mjs",
+        "echo ok && cross-env MSG=\"hello world\" pnpm -C app exec node server.mjs",
+    ] {
+        let launch = shell_launch(ShellWords::of(spaced), &is_file);
+        assert_eq!(launch.script.as_deref(), Some("app/server.mjs"), "{spaced}");
+        assert!(launch.unreadable.is_empty(), "{spaced}");
     }
 
     // `spawn` / `execFile` arrays (`Unreadable::Quiet`) behind listed wrappers.
@@ -409,6 +427,18 @@ fn computed_wrapper_value_and_dotenv_cascade_keep_script_and_folder() {
         &quiet_is_file,
     );
     assert_eq!(unknown_quiet.script, None);
+
+    // Appending runtime names after a script never changes an array launch's script.
+    for target in ["node", "bun", "deno", "python", "tsx", "bash"] {
+        let elements = vec![
+            Element::Unknown,
+            Element::Word("build.ts".to_string()),
+            Element::Word("--target".to_string()),
+            Element::Word(target.to_string()),
+        ];
+        let launch = argv_launch(&elements, Unreadable::KeepLink, &|t| t == "build.ts");
+        assert_eq!(launch.script.as_deref(), Some("build.ts"), "{target}");
+    }
 
     // Every runner value flag at the end of a command string does not panic.
     for runner in [

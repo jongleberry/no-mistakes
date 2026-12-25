@@ -1,10 +1,11 @@
 //! Finding the program an argument array runs, behind any package runner.
 
 use super::super::resolve::looks_like_file_path;
-use super::super::runtime::{runtime, Runtime};
+use super::super::runtime::{basename, runtime, Runtime};
 use super::folder::Folder;
 pub(super) use super::runners::{after_runner, is_runner, program};
-use super::Element;
+use super::words::skip_quoted_tail;
+use super::{argv_launch, runtime_launch, Element, Launch, Unreadable};
 
 pub(super) enum Head<'a> {
     /// A known runtime, its name and where its own arguments start.
@@ -58,11 +59,15 @@ pub(super) fn runner_prefix(
     elements: &[Element],
     is_file: &dyn Fn(&str) -> bool,
 ) -> (usize, Folder) {
-    // `NODE_ENV=test uv run …`
-    let assignments = elements.iter().take_while(|element| {
-        matches!(element, Element::Word(word) if word.contains('=') && !word.starts_with('-'))
-    });
-    let (mut index, mut folder) = (assignments.count(), Folder::Same);
+    // `NODE_ENV=test uv run …` and `MSG="hello world" pnpm -C app …`
+    let (mut index, mut folder) = (0, Folder::Same);
+    while let Some(Element::Word(word)) = elements.get(index) {
+        if word.contains('=') && !word.starts_with('-') {
+            index = skip_quoted_tail(elements, index + 1, word);
+        } else {
+            break;
+        }
+    }
     while let Some(Element::Word(word)) = elements.get(index) {
         let (name, last) = program(elements, index, word);
         if !is_runner(name) || (looks_like_file_path(word) && is_file(&folder.path(word))) {
@@ -72,4 +77,40 @@ pub(super) fn runner_prefix(
         (index, folder) = (next, folder.then(own));
     }
     (index, folder)
+}
+
+/// `c8 node x.ts` and `bundle exec ruby x.rb`: in a `Bun.spawn` array an
+/// unlisted program in front of a known runtime runs what follows it.
+pub(super) fn wrapped_launch(
+    elements: &[Element],
+    from: usize,
+    unreadable: Unreadable,
+    is_file: &dyn Fn(&str) -> bool,
+) -> Option<Launch> {
+    if unreadable != Unreadable::KeepLink {
+        return None;
+    }
+    for (index, element) in elements.iter().enumerate().skip(from) {
+        let Element::Word(word) = element else {
+            continue;
+        };
+        // A runner that changes the folder is read as a whole.
+        let moves = after_runner(basename(word), elements, index + 1).1;
+        if !matches!(moves, Folder::Same) && runtime(word).is_none() {
+            return Some(argv_launch(&elements[index..], unreadable, is_file));
+        }
+        if let Some(found) = runtime(word) {
+            return Some(runtime_launch(
+                &elements[index + 1..],
+                found,
+                basename(word),
+                unreadable,
+                is_file,
+            ));
+        }
+        if looks_like_file_path(word) {
+            return None;
+        }
+    }
+    None
 }

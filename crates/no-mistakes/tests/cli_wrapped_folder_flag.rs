@@ -91,9 +91,19 @@ fn wrapped_folder_flags_link_moved_file_and_twins_link_root_file() {
     assert!(linked_paths(&unlisted_unreadable).is_empty());
     assert_eq!(unreadable_diagnostics(&unlisted_unreadable).len(), 1);
 
-    let after_cd = process_deps_json("wrapped-after-cd.mts");
-    assert!(linked_paths(&after_cd).is_empty());
-    assert_eq!(unreadable_diagnostics(&after_cd).len(), 1);
+    for file in [
+        "wrapped-after-cd.mts",
+        "wrapped-cd-path-arg.mts",
+        "wrapped-pushd-after.mts",
+    ] {
+        let after_cd = process_deps_json(file);
+        assert!(linked_paths(&after_cd).is_empty(), "{file}");
+        assert_eq!(unreadable_diagnostics(&after_cd).len(), 1, "{file}");
+    }
+
+    let quoted_env = process_deps_json("wrapped-quoted-env-space.mts");
+    assert_eq!(linked_paths(&quoted_env), vec!["app/server.mjs"]);
+    assert!(unreadable_diagnostics(&quoted_env).is_empty());
 }
 
 #[test]
@@ -102,6 +112,7 @@ fn interpolated_wrapper_values_and_quoted_runners_keep_root_script() {
         "wrapped-timeout-template.mts",
         "wrapped-nice-template.mts",
         "wrapped-concurrently-quoted.mts",
+        "wrapped-bun-target-node.mts",
     ] {
         let deps = process_deps_json(file);
         assert_eq!(linked_paths(&deps), vec!["server.mjs"], "{file}");

@@ -61,8 +61,12 @@ missing `Worker` scripts, and workspace packages whose entry is named in
 - a file behind a symlinked directory or inside a submodule or nested repository;
 - every file outside a Git repository.
 
-A build output left behind after its source was removed or renamed is still on
-disk, so its import is `ignored` there and `unresolved` in a fresh checkout.
+Two real mistakes can produce `ignored` rows instead of failing: a build output
+left behind after its source was removed or renamed is still on disk (so its
+import is `ignored` locally and `unresolved` in a fresh checkout), and a value
+import of a module that only has a declaration, such as `shapes.d.ts`, is
+`ignored` even in a fresh checkout or CI when an ignore rule covers the missing
+`shapes.js`, because it looks the same as a checkout that has not built yet.
 
 For an ignored file that is on disk and should be checked like any other, remove
 it from the ignore rules.

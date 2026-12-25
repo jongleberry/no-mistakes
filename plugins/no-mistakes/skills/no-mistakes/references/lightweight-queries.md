@@ -148,8 +148,9 @@ no-mistakes registry-extension src/plugins/index.ts --format json
 ## `resolve-check <file> [file...]`
 
 Whether every import in the file resolves. Fully local, sub-second. Each import
-is `resolved`, `external` (third-party/builtin/unknown package), or `unresolved`
-(a broken relative, aliased, or recognized workspace import). A
+is `resolved`, `external` (third-party/builtin/unknown package), `ignored` (a
+git-ignored target with rule provenance under `ignoredBy`, which does not fail),
+or `unresolved` (a broken relative, aliased, or recognized workspace import). A
 `new URL("./file", import.meta.url)` row can also be `unknown`, which does not fail. Workspace
 `exports`/`main` targets agree with dependency `workspace` edges; missing or blocked
 subpaths fail closed. Exits non-zero when any are unresolved. Omit `--tsconfig`

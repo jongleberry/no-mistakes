@@ -62,6 +62,7 @@ fn optional_fact_adapter_prepares_postgres_diagnostics_once() {
     .unwrap()
     .unwrap();
     let prepared = |sources| PreparedFilesystemRuleInputs {
+        dependency_graph: None,
         session: None,
         snapshot: &snapshot,
         next_config_resolver: None,

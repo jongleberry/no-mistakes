@@ -43,7 +43,7 @@ impl<'a> ScopeVisitor<'a> {
         self.record_configured_call(call);
         let arguments = self.begin_executor_arguments(call, before);
         let invocation = self.begin_argument_invocation(call);
-        let exemptions = self.begin_safe_builder_arguments(call, &effect.0, None);
+        let exemptions = self.begin_safe_builder_arguments(call, &effect.0, None, &[]);
         walk::walk_call_expression(self, call);
         self.builder_reference_exemptions.truncate(exemptions);
         self.finish_argument_invocation(invocation);

@@ -65,6 +65,3 @@ fn finding(root: &Path, file: &Path, at: (&str, usize), lost: &str) -> RuleFindi
         target: Some(key.to_string()),
     }
 }
-
-#[cfg(test)]
-mod tests;

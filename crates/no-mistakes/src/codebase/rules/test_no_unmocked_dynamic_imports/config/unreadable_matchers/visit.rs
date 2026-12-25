@@ -158,3 +158,6 @@ fn is_readable(key: &str, value: &Expression<'_>) -> bool {
         value => is_pattern(value),
     }
 }
+
+#[cfg(test)]
+mod tests;

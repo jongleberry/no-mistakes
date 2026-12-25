@@ -1,4 +1,4 @@
-use super::visit::{unreadable, Matcher};
+use super::{unreadable, Matcher};
 use std::path::{Path, PathBuf};
 
 fn matchers(source: &str) -> Vec<Matcher> {

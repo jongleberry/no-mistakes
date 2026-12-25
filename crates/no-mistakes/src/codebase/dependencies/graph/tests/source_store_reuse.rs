@@ -153,3 +153,29 @@ fn graph_helpers_require_facts_and_playwright_snapshots() {
         .to_string()
         .contains("Playwright graph plan requires a visible-path snapshot"));
 }
+
+#[test]
+fn unread_markdown_pages_reuse_the_failed_reads_of_the_graph() {
+    let root = crate::codebase::ts_resolver::normalize_path(&fixture("markdown-unread"));
+    let mut files = crate::codebase::ts_source::discover_visible_paths(&root);
+    files.push(root.join("docs/gone.md"));
+    files.push(root.join("src/gone.ts"));
+    let store = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let graph_files = GraphFiles::from_files(files.clone());
+    let interner = crate::codebase::analysis_session::PathInterner::new();
+    let _ = collect_md_edges(&files, &graph_files, &interner, Some(&store));
+    let reads = store.physical_read_count();
+
+    let unread = unread_markdown_pages(files.iter().map(PathBuf::as_path), &store);
+
+    assert_eq!(store.physical_read_count(), reads);
+    let pages = unread.iter().map(|(page, _)| page).collect::<Vec<_>>();
+    assert_eq!(
+        pages,
+        [&root.join("docs/broken.md"), &root.join("docs/gone.md")]
+    );
+    assert!(unread[0]
+        .1
+        .ends_with("it starts as UTF-16 but is not valid UTF-16"));
+    assert!(!unread[1].1.contains("UTF-16"), "{}", unread[1].1);
+}

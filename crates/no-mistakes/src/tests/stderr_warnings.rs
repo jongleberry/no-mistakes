@@ -1,0 +1,17 @@
+use super::Warning;
+
+/// Warnings that explain why a selection is wider than the known links.
+const KINDS: [&str; 3] = [
+    "dotnet-msbuild-fallback",
+    "unreadable-launch-folder",
+    super::unread_markdown::WARNING_TYPE,
+];
+
+/// For the formats that have no field for warnings.
+pub(crate) fn print(warnings: &[Warning]) {
+    for warning in warnings {
+        if KINDS.contains(&warning.r#type.as_str()) {
+            eprintln!("warning: {}: {}", warning.file, warning.message);
+        }
+    }
+}

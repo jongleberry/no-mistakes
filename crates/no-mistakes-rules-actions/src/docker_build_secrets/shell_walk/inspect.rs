@@ -41,6 +41,7 @@ impl<'t> ShellWalker<'_, '_, 't> {
             .map(|(&(text, _), word_node)| WrapperWord {
                 text,
                 dynamic: !variables::is_literal(*word_node, text),
+                may_split: node_may_split(*word_node, text),
             })
             .collect();
         let wrapped = match read_wrappers(&wrapper_words) {
@@ -106,6 +107,18 @@ impl<'t> ShellWalker<'_, '_, 't> {
                 self.invoked,
             );
         }
+    }
+}
+
+fn node_may_split(node: Node<'_>, text: &str) -> bool {
+    !variables::is_literal(node, text) && (text.contains("${{") || unquoted_dynamic(node))
+}
+
+fn unquoted_dynamic(node: Node<'_>) -> bool {
+    match node.kind() {
+        "string" | "raw_string" => false,
+        "concatenation" => node.named_children(&mut node.walk()).any(unquoted_dynamic),
+        _ => true,
     }
 }
 

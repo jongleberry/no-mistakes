@@ -8,6 +8,6 @@ jobs:
       - run: env -a name docker run -p 5434:5432 postgres
       - run: nohup -- docker run -p 5435:5432 postgres
       - run: exec -a name docker run -p 5436:5432 postgres
-      - run: time -o timing.log docker run -p 5437:5432 postgres
+      - run: /usr/bin/time -o timing.log docker run -p 5437:5432 postgres
       - run: sudo --unknown-flag pw docker run -p 5438:5432 postgres
       - run: env -S "docker run -p 5439:5432 postgres"

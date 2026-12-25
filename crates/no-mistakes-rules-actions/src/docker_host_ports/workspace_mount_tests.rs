@@ -198,4 +198,16 @@ fn workspace_opaque_shell_operand_option_forms_are_unknown_or_scanned() {
         workspace_check("sudo --unknown-flag pw $DOCKER run -v $PWD:/work image"),
         (0, 1)
     );
+    assert_eq!(
+        workspace_check("env -u \"$DROP\" docker run -v \"$PWD:/work\" image"),
+        (1, 0)
+    );
+    assert_eq!(
+        workspace_check("sudo -D /tmp sh -c 'docker run -v \"$PWD:/work\" image'"),
+        (0, 1)
+    );
+    assert_eq!(
+        workspace_check("sudo -D /tmp sh -c 'docker run -v \"$GITHUB_WORKSPACE:/work\" image'"),
+        (1, 0)
+    );
 }

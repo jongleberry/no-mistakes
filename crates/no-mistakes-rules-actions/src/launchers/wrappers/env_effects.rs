@@ -9,6 +9,7 @@ use crate::command_lex::words::{split_quoted_words, Whitespace};
 pub(crate) enum EnvEffect {
     Clear,
     Unset(String),
+    Unknown,
     Set {
         name: String,
         word_index: Option<usize>,
@@ -58,12 +59,12 @@ pub(super) fn parse_env_split(
     spec: &Launcher,
     payload: &str,
     dynamic: bool,
-) -> Option<(Vec<String>, Vec<EnvEffect>)> {
+) -> Option<(Option<String>, Vec<EnvEffect>)> {
     if dynamic || payload.contains(['$', '`']) || payload.contains("${{") {
         return None;
     }
     let split = split_quoted_words(payload, Whitespace::Ascii)?;
-    let mut folders = Vec::new();
+    let mut folder = None;
     let mut effects = Vec::new();
     let mut at = 0;
     while let Some(word) = split.get(at) {
@@ -84,14 +85,20 @@ pub(super) fn parse_env_split(
                 if width > 1 && next.is_none() {
                     return None;
                 }
-                if let Some(folder) = spec.folder(word, next.map(String::as_str)) {
-                    folders.push(folder.to_owned());
+                if let Some(dir) = spec.folder(word, next.map(String::as_str)) {
+                    folder = Some(dir.to_owned());
                 }
+                let word_val = WrapperWord {
+                    text: word.as_str(),
+                    dynamic: false,
+                    may_split: false,
+                };
                 let next_word = next.map(|text| WrapperWord {
                     text: text.as_str(),
                     dynamic: false,
+                    may_split: false,
                 });
-                if !push_option_effects("env", word, next_word.as_ref(), &mut effects) {
+                if !push_option_effects("env", &word_val, next_word.as_ref(), &mut effects) {
                     return None;
                 }
                 at += width;
@@ -99,17 +106,18 @@ pub(super) fn parse_env_split(
             Step::Command | Step::Unknown => return None,
         }
     }
-    Some((folders, effects))
+    Some((folder, effects))
 }
 
 /// Record environment clear/unset effects for a recognized wrapper option.
-/// Returns `false` when an `env -u` target is dynamic.
+/// Returns `false` when an `env -u` target may split or contain `${{ }}`.
 pub(super) fn push_option_effects(
     wrapper: &str,
-    text: &str,
+    word: &WrapperWord<'_>,
     next: Option<&WrapperWord<'_>>,
     effects: &mut Vec<EnvEffect>,
 ) -> bool {
+    let text = unquote(word.text);
     if wrapper == "exec" {
         if cluster_has_flag(text, 'c', &['a']) {
             effects.push(EnvEffect::Clear);
@@ -124,27 +132,29 @@ pub(super) fn push_option_effects(
         effects.push(EnvEffect::Clear);
     }
     if let Some(value) = text.strip_prefix("--unset=") {
-        if is_dynamic_text(value) {
-            return false;
-        }
+        return push_unset_value(value, word.may_split, effects);
+    }
+    if let Some(attached) = short_value_arg(text, 'u', &['C', 'a']) {
+        return match attached {
+            Some(value) => push_unset_value(value, word.may_split, effects),
+            None => match next {
+                Some(w) => push_unset_value(unquote(w.text), w.may_split, effects),
+                None => false,
+            },
+        };
+    }
+    true
+}
+
+fn push_unset_value(value: &str, may_split: bool, effects: &mut Vec<EnvEffect>) -> bool {
+    if !is_dynamic_text(value) {
         effects.push(EnvEffect::Unset(unquote(value).to_owned()));
         return true;
     }
-    if let Some(attached) = short_value_arg(text, 'u', &['C', 'a']) {
-        let target = match attached {
-            Some(value) => {
-                if is_dynamic_text(value) {
-                    return false;
-                }
-                value
-            }
-            None => match next {
-                Some(word) if !word.dynamic && !is_dynamic_text(word.text) => word.text,
-                _ => return false,
-            },
-        };
-        effects.push(EnvEffect::Unset(unquote(target).to_owned()));
+    if may_split || value.contains("${{") {
+        return false;
     }
+    effects.push(EnvEffect::Unknown);
     true
 }
 

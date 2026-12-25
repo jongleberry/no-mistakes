@@ -56,7 +56,7 @@ fn command_hits(words: &[Word]) -> (Vec<Hit>, Vec<UnanalyzableHit>) {
             );
         }
         lead::PrefixResult::Unread { .. } => return (Vec::new(), Vec::new()),
-        lead::PrefixResult::Command(index) => index,
+        lead::PrefixResult::Command { index, .. } => index,
     };
     if let Some(operand) = wrappers::shell_operand(words, index) {
         let base = operand.line.saturating_sub(1);

@@ -31,6 +31,10 @@ pub(crate) fn launcher(name: &str) -> Option<Launcher> {
                 "--ignore-environment",
                 "--null",
                 "--debug",
+                "--default-signal",
+                "--ignore-signal",
+                "--block-signal",
+                "--list-signal-handling",
             ],
             &["-u", "-C", "-a", "--unset", "--chdir", "--argv0"],
             true,
@@ -84,6 +88,7 @@ pub(crate) fn launcher(name: &str) -> Option<Launcher> {
             ],
             true,
         ),
+        "bash-time" => (&["-p"], &[], false),
         "time" => (
             &[
                 "-p",

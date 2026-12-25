@@ -8,6 +8,7 @@ fn words<'a>(items: &'a [&'a str]) -> Vec<WrapperWord<'a>> {
         .map(|text| WrapperWord {
             text,
             dynamic: text.contains('$') || text.contains("${{"),
+            may_split: (text.contains('$') && !text.contains('"')) || text.contains("${{"),
         })
         .collect()
 }
@@ -47,7 +48,15 @@ fn skips_common_wrappers_and_collects_env_effects() {
     assert_eq!(wrapped.command_index, 3);
 
     let chained = words(&[
-        "nohup", "exec", "-c", "-a", "alt", "time", "-o", "t.log", "docker",
+        "nohup",
+        "exec",
+        "-c",
+        "-a",
+        "alt",
+        "/usr/bin/time",
+        "-o",
+        "t.log",
+        "docker",
     ]);
     let WrapperOutcome::Command(wrapped) = read_wrappers(&chained) else {
         panic!("expected command");
@@ -128,7 +137,7 @@ fn tracks_env_folders_and_sudo_assignments_before_double_dash() {
         panic!("expected command");
     };
     assert_eq!(wrapped.command_index, 6);
-    assert_eq!(wrapped.folders, vec!["app".to_owned(), "sub".to_owned()]);
+    assert_eq!(wrapped.folders, vec!["sub".to_owned()]);
     assert_eq!(
         wrapped.env_effects,
         vec![EnvEffect::Set {
@@ -136,6 +145,18 @@ fn tracks_env_folders_and_sudo_assignments_before_double_dash() {
             word_index: Some(4),
         }]
     );
+
+    let nested = words(&["env", "-C", "app", "env", "-C", "sub", "docker"]);
+    let WrapperOutcome::Command(wrapped) = read_wrappers(&nested) else {
+        panic!("expected command");
+    };
+    assert_eq!(wrapped.folders, vec!["app".to_owned(), "sub".to_owned()]);
+
+    let override_split = words(&["env", "-S", "-C app", "-C", "sub", "docker"]);
+    let WrapperOutcome::Command(wrapped) = read_wrappers(&override_split) else {
+        panic!("expected command");
+    };
+    assert_eq!(wrapped.folders, vec!["sub".to_owned()]);
 }
 
 #[test]
@@ -230,6 +251,31 @@ fn covers_dynamic_bare_env_split_and_extra_wrappers() {
         panic!("expected command");
     };
     assert_eq!(timed.command_index, 2);
+    let WrapperOutcome::Command(timed_p) = read_wrappers(&words(&["time", "-p", "docker"])) else {
+        panic!("expected command");
+    };
+    assert_eq!(timed_p.command_index, 2);
+    assert_eq!(
+        read_wrappers(&words(&["time", "-o", "t.log", "docker"])),
+        WrapperOutcome::Unread(UnreadWrapper {
+            wrapper: "time",
+            token: "-o",
+            token_index: 1,
+        })
+    );
+    let WrapperOutcome::Command(ext_time) =
+        read_wrappers(&words(&["/usr/bin/time", "-o", "t.log", "docker"]))
+    else {
+        panic!("expected command");
+    };
+    assert_eq!(ext_time.command_index, 3);
+    let WrapperOutcome::Command(quoted_unset) =
+        read_wrappers(&words(&["env", "-u", "\"$DROP\"", "docker"]))
+    else {
+        panic!("expected command");
+    };
+    assert_eq!(quoted_unset.command_index, 3);
+    assert_eq!(quoted_unset.env_effects, vec![EnvEffect::Unknown]);
     for extra in [
         vec!["builtin", "docker"],
         vec!["noglob", "docker"],

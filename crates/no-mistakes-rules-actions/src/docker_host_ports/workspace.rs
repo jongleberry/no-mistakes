@@ -50,8 +50,9 @@ pub(super) fn workspace_hits(script: &str, custom_working_dir: bool) -> Vec<Work
     let mut hits = Vec::new();
     let mut directory_changed = false;
     for command in commands_with_substitutions(&script) {
-        for mut hit in command_hits(&command.words, custom_working_dir) {
-            if directory_changed || custom_working_dir {
+        let (cmd_hits, wrapper_changed_dir) = command_hits(&command.words, custom_working_dir);
+        for mut hit in cmd_hits {
+            if directory_changed || custom_working_dir || wrapper_changed_dir {
                 if let WorkspaceHitKind::MissingUser { spec, source } = &hit.kind {
                     if !fixed_workspace_source(source) {
                         hit = WorkspaceHit::unknown(
@@ -106,9 +107,9 @@ fn compact_github_expressions(script: &str) -> String {
     out
 }
 
-fn command_hits(words: &[Word], custom_working_dir: bool) -> Vec<WorkspaceHit> {
-    let index = match lead::skip_prefix(words) {
-        lead::PrefixResult::NoCommand => return Vec::new(),
+fn command_hits(words: &[Word], custom_working_dir: bool) -> (Vec<WorkspaceHit>, bool) {
+    let (index, changed_dir) = match lead::skip_prefix(words) {
+        lead::PrefixResult::NoCommand => return (Vec::new(), false),
         lead::PrefixResult::Unread {
             wrapper,
             token,
@@ -118,36 +119,43 @@ fn command_hits(words: &[Word], custom_working_dir: bool) -> Vec<WorkspaceHit> {
             if !lead::unread_hides_target(words, token_index, wrapper, token, false)
                 && lead::unread_hides_target(words, token_index, wrapper, token, true)
             {
-                return vec![WorkspaceHit::unknown(
-                    line,
-                    token,
-                    format!(
-                        "uses unread `{wrapper}` wrapper option `{token}`, so a Docker workspace bind mount cannot be ruled out. Write literal wrapper options or invoke Docker directly."
-                    ),
-                )];
+                return (
+                    vec![WorkspaceHit::unknown(
+                        line,
+                        token,
+                        format!(
+                            "uses unread `{wrapper}` wrapper option `{token}`, so a Docker workspace bind mount cannot be ruled out. Write literal wrapper options or invoke Docker directly."
+                        ),
+                    )],
+                    false,
+                );
             }
-            return Vec::new();
+            return (Vec::new(), false);
         }
-        lead::PrefixResult::Command(index) => index,
+        lead::PrefixResult::Command { index, changed_dir } => (index, changed_dir),
     };
     if let Some((line, token)) = opaque_shell_operand(words, index) {
-        return vec![WorkspaceHit::unknown(
-            line,
-            token,
-            "passes a dynamic or unsupported script to a shell or `eval`, so a Docker workspace bind mount cannot be ruled out. Inline the literal command or run it directly.".to_string(),
-        )];
+        return (
+            vec![WorkspaceHit::unknown(
+                line,
+                token,
+                "passes a dynamic or unsupported script to a shell or `eval`, so a Docker workspace bind mount cannot be ruled out. Inline the literal command or run it directly.".to_string(),
+            )],
+            changed_dir,
+        );
     }
     if let Some(operand) = wrappers::shell_operand(words, index) {
         let base = operand.line.saturating_sub(1);
-        return workspace_hits(&operand.text, custom_working_dir)
+        let nested = workspace_hits(&operand.text, custom_working_dir || changed_dir)
             .into_iter()
             .map(|mut hit| {
                 hit.line += base;
                 hit
             })
             .collect();
+        return (nested, changed_dir);
     }
-    docker_hits(words, index).unwrap_or_default()
+    (docker_hits(words, index).unwrap_or_default(), changed_dir)
 }
 
 fn docker_hits(words: &[Word], mut index: usize) -> Option<Vec<WorkspaceHit>> {

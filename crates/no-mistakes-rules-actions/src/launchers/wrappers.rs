@@ -2,15 +2,20 @@
 //! `command`, `builtin`, `noglob`).
 
 mod env_effects;
+mod step;
 
-use super::{launcher, Step};
+use super::{launcher, Launcher};
 pub(crate) use env_effects::{env_assignment_name, env_split_string, EnvEffect};
-use env_effects::{parse_env_split, push_option_effects};
+use step::{
+    can_assign_here, handle_env_split, handle_option, is_unread_dynamic, unread, wrapper_kind,
+    StepResult,
+};
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct WrapperWord<'a> {
     pub(crate) text: &'a str,
     pub(crate) dynamic: bool,
+    pub(crate) may_split: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -52,89 +57,20 @@ pub(crate) fn read_wrappers<'a>(words: &[WrapperWord<'a>]) -> WrapperOutcome<'a>
         let Some(spec) = launcher(name) else {
             break;
         };
-        let (mut at, mut after_double_dash, mut options_done) = (index + 1, false, false);
-        while let Some(word) = words.get(at) {
-            let text = unquote(word.text);
-            let can_assign = allow_assignments
-                && match name {
-                    "sudo" => !after_double_dash,
-                    "env" => true,
-                    _ => !after_double_dash && !options_done,
-                };
-            if can_assign {
-                if let Some(var_name) = env_assignment_name(text) {
-                    options_done |= name == "env";
-                    env_effects.push(EnvEffect::Set {
-                        name: var_name.to_owned(),
-                        word_index: Some(at),
-                    });
-                    at += 1;
-                    continue;
-                }
+        match read_one_wrapper(
+            name,
+            allow_assignments,
+            &spec,
+            words,
+            index,
+            &mut env_effects,
+        ) {
+            Ok((next, folder)) => {
+                folders.extend(folder);
+                index = next;
             }
-            if after_double_dash || options_done {
-                break;
-            }
-            if word.dynamic {
-                if text.starts_with('-') || (words.get(at + 1).is_some() && !text.contains('/')) {
-                    return unread(name, text, at);
-                }
-                break;
-            }
-            if text == "--" {
-                (after_double_dash, options_done) = (true, true);
-                at += 1;
-                continue;
-            }
-            if name == "env" {
-                if let Some((clears, attached)) = env_split_string(text) {
-                    if clears {
-                        env_effects.push(EnvEffect::Clear);
-                    }
-                    let (payload, dynamic, width) = match attached {
-                        Some(val) => (val, false, 1),
-                        None => match words.get(at + 1) {
-                            Some(next) => (unquote(next.text), next.dynamic, 2),
-                            None => {
-                                at += 1;
-                                break;
-                            }
-                        },
-                    };
-                    let Some((split_folders, split_effects)) =
-                        parse_env_split(&spec, payload, dynamic)
-                    else {
-                        return unread(name, text, at);
-                    };
-                    folders.extend(split_folders);
-                    env_effects.extend(split_effects);
-                    at += width;
-                    continue;
-                }
-            }
-            match spec.step(text) {
-                Step::Command => break,
-                Step::Unknown => return unread(name, text, at),
-                Step::Option(width) => {
-                    if name == "command" && is_command_lookup(text) {
-                        return WrapperOutcome::NoCommand;
-                    }
-                    let next = words.get(at + 1).filter(|_| width > 1);
-                    if let Some(folder) = spec.folder(text, next.map(|w| w.text)) {
-                        folders.push(unquote(folder).to_owned());
-                    }
-                    if name == "env" && width > 1 && next.is_none() {
-                        at += 1;
-                        break;
-                    }
-                    if !push_option_effects(name, text, next, &mut env_effects) {
-                        return unread(name, text, at);
-                    }
-                    at = (at + width).min(words.len());
-                }
-            }
+            Err(outcome) => return outcome,
         }
-        index = at;
     }
     WrapperOutcome::Command(WrappedCommand {
         command_index: index,
@@ -143,33 +79,64 @@ pub(crate) fn read_wrappers<'a>(words: &[WrapperWord<'a>]) -> WrapperOutcome<'a>
     })
 }
 
-fn unread<'a>(wrapper: &'static str, token: &'a str, token_index: usize) -> WrapperOutcome<'a> {
-    WrapperOutcome::Unread(UnreadWrapper {
-        wrapper,
-        token,
-        token_index,
-    })
-}
-
-fn wrapper_kind(raw: &str, base: &str) -> Option<(&'static str, bool)> {
-    match base {
-        "env" => Some(("env", true)),
-        "sudo" => Some(("sudo", true)),
-        "nohup" => Some(("nohup", false)),
-        "time" => Some(("time", raw == "time")),
-        _ => match raw {
-            "command" => Some(("command", false)),
-            "builtin" => Some(("builtin", false)),
-            "exec" => Some(("exec", false)),
-            "noglob" => Some(("nohup", false)),
-            _ => None,
-        },
+fn read_one_wrapper<'a>(
+    name: &'static str,
+    allow_assignments: bool,
+    spec: &Launcher,
+    words: &[WrapperWord<'a>],
+    start: usize,
+    env_effects: &mut Vec<EnvEffect>,
+) -> Result<(usize, Option<String>), WrapperOutcome<'a>> {
+    let (mut at, mut after_dd, mut opts_done) = (start + 1, false, false);
+    let mut folder = None;
+    while let Some(word) = words.get(at) {
+        let text = unquote(word.text);
+        if can_assign_here(name, allow_assignments, after_dd, opts_done) {
+            if let Some(var_name) = env_assignment_name(text) {
+                opts_done |= name == "env";
+                env_effects.push(EnvEffect::Set {
+                    name: var_name.to_owned(),
+                    word_index: Some(at),
+                });
+                at += 1;
+                continue;
+            }
+        }
+        if after_dd || opts_done {
+            break;
+        }
+        if word.dynamic {
+            if is_unread_dynamic(text, words.get(at + 1).is_some()) {
+                return Err(WrapperOutcome::Unread(unread(name, text, at)));
+            }
+            break;
+        }
+        if text == "--" {
+            (after_dd, opts_done) = (true, true);
+            at += 1;
+            continue;
+        }
+        let step = if name == "env" && env_split_string(text).is_some() {
+            handle_env_split(name, spec, words, at, text, env_effects)
+        } else {
+            handle_option(name, spec, words, at, word, text, env_effects)
+        };
+        match step {
+            StepResult::Advance(next, new_folder) => {
+                if new_folder.is_some() {
+                    folder = new_folder;
+                }
+                at = next;
+            }
+            StepResult::Break(next) => {
+                at = next;
+                break;
+            }
+            StepResult::NoCommand => return Err(WrapperOutcome::NoCommand),
+            StepResult::Unread(u) => return Err(WrapperOutcome::Unread(u)),
+        }
     }
-}
-
-fn is_command_lookup(text: &str) -> bool {
-    text.strip_prefix('-')
-        .is_some_and(|rest| !rest.starts_with('-') && rest.contains(['v', 'V']))
+    Ok((at, folder))
 }
 
 pub(crate) fn unquote(word: &str) -> &str {

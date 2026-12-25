@@ -1,8 +1,11 @@
 //! `--build-arg NAME` without a value: docker reads `NAME` from the environment
 //! of the command.
 
-use super::ShellVariables;
+use super::super::super::flag_value::is_test_value;
+use super::super::super::shell_args::unquote;
+use super::{is_literal, ShellVariables};
 use crate::launchers::wrappers::EnvEffect;
+use std::collections::BTreeMap;
 use tree_sitter::Node;
 
 impl ShellVariables<'_, '_> {
@@ -19,7 +22,7 @@ impl ShellVariables<'_, '_> {
         let mut holds = if let Some(prefix) = prefix {
             prefix
                 .child_by_field_name("value")
-                .is_some_and(|value| self.carries_secret(value, &assigned))
+                .is_some_and(|value| self.value_holds_secret(name, value, &assigned))
         } else {
             self.holds(name, &assigned)
                 && (self.env.sets(name)
@@ -36,12 +39,26 @@ impl ShellVariables<'_, '_> {
                 } if set == name => {
                     holds = word_index
                         .and_then(|i| self.command_nodes.get(i))
-                        .is_some_and(|&node| self.carries_secret(node, &assigned));
+                        .is_some_and(|&node| self.wrapper_set_holds_secret(name, node, &assigned));
                 }
                 _ => {}
             }
         }
         holds
+    }
+
+    fn wrapper_set_holds_secret(
+        &self,
+        name: &str,
+        node: Node<'_>,
+        assigned: &BTreeMap<&str, bool>,
+    ) -> bool {
+        let text = &self.script[node.byte_range()];
+        let raw_val = text.split_once('=').map_or("", |(_, value)| value);
+        self.carries_secret(node, assigned)
+            || (self.options.matches_secret_name(name)
+                && !is_literal(node, raw_val)
+                && !is_test_value(unquote(raw_val)))
     }
 
     fn names(&self, assignment: Node<'_>, name: &str) -> bool {

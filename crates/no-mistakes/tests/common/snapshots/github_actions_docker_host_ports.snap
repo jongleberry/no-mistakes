@@ -1363,7 +1363,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 11,
           "message": ".github/workflows/ci.yml:11: job `ports` step 6 pins host port `5437` in `5437:5432`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
           "rule": "github-actions-docker-host-ports",
-          "sourceLine": "- run: time -o timing.log docker run -p 5437:5432 postgres",
+          "sourceLine": "- run: /usr/bin/time -o timing.log docker run -p 5437:5432 postgres",
           "target": "ports"
         },
         {

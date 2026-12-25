@@ -15,6 +15,6 @@ jobs:
       - run: sudo TOKEN=$NPM_TOKEN docker build --build-arg TOKEN .
       - run: nohup docker build --build-arg TOKEN=$NPM_TOKEN .
       - run: exec -a name docker build --build-arg TOKEN=$NPM_TOKEN .
-      - run: time -o timing.log docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: /usr/bin/time -o timing.log docker build --build-arg TOKEN=$NPM_TOKEN .
       - run: env --unknown-flag docker build --build-arg TOKEN=$NPM_TOKEN .
       - run: env -S "docker build --build-arg TOKEN=$NPM_TOKEN ."

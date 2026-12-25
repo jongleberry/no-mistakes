@@ -55,6 +55,22 @@ fn reads_direct_and_env_shebangs_with_shared_options() {
         interpreter("#!/usr/bin/env -- FOO=1 bash\n").as_deref(),
         Some("bash")
     );
+    assert_eq!(
+        interpreter("#!/usr/bin/env -S --default-signal sh\n").as_deref(),
+        Some("sh")
+    );
+    assert_eq!(
+        interpreter("#!/usr/bin/env -S --ignore-signal=PIPE bash\n").as_deref(),
+        Some("bash")
+    );
+    assert_eq!(
+        interpreter("#!/usr/bin/env -S FOO.BAR=1 sh\n").as_deref(),
+        Some("sh")
+    );
+    assert_eq!(
+        interpreter("#!/usr/bin/env -S FOO.BAR=/bin/bash python3\n").as_deref(),
+        Some("python3")
+    );
     assert_eq!(interpreter("echo hi\n"), None);
     assert_eq!(interpreter("#!bash\n"), None);
 }

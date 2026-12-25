@@ -8,7 +8,10 @@ const LEADING: &[&str] = &[
 ];
 
 pub(crate) enum PrefixResult<'a> {
-    Command(usize),
+    Command {
+        index: usize,
+        changed_dir: bool,
+    },
     NoCommand,
     Unread {
         wrapper: &'static str,
@@ -24,6 +27,7 @@ pub(crate) fn command_text(text: &str) -> &str {
 
 pub(crate) fn skip_prefix(words: &[Word]) -> PrefixResult<'_> {
     let mut index = 0;
+    let mut changed_dir = false;
     while let Some(word) = words.get(index) {
         let text = command_text(&word.text);
         if text.is_empty() || is_assign(&word.text) || is_assign(text) || LEADING.contains(&text) {
@@ -40,6 +44,7 @@ pub(crate) fn skip_prefix(words: &[Word]) -> PrefixResult<'_> {
                     &w.text
                 },
                 dynamic: w.dynamic,
+                may_split: w.may_split,
             })
             .collect();
         match read_wrappers(&wrapper_words) {
@@ -54,6 +59,7 @@ pub(crate) fn skip_prefix(words: &[Word]) -> PrefixResult<'_> {
                 };
             }
             WrapperOutcome::Command(w) if w.command_index > 0 => {
+                changed_dir |= !w.folders.is_empty();
                 index += w.command_index;
                 continue;
             }
@@ -69,7 +75,7 @@ pub(crate) fn skip_prefix(words: &[Word]) -> PrefixResult<'_> {
         }
         break;
     }
-    PrefixResult::Command(index)
+    PrefixResult::Command { index, changed_dir }
 }
 
 pub(crate) fn unread_hides_target(

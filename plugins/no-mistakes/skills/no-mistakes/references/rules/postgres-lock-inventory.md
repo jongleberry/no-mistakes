@@ -114,7 +114,10 @@ object: `{ ...options, query: other }`. A gap in a copy such as `const quiet = {
 the copy is made. A later spread or computed key that may replace the executor also leaves a gap. Passing a
 transaction to a function imported from
 `importSpecifier` does not by itself add a gap. The rule trusts that library
-boundary and does not inspect the library's implementation. Declare which
+boundary and does not inspect the library's implementation. A copy of an
+options object, `const next = { ...settings }`, is followed into a transaction callback and a
+declared SQL argument in a helper. In the function that opens the transaction it leaves a gap.
+Declare which
 argument of a library function is SQL, as for
 [`postgres-lock-reason`](postgres-lock-reason.md#helpers-that-take-an-executor):
 

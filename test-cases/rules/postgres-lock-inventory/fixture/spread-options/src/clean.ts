@@ -1,4 +1,4 @@
-import { beginTransaction, query, strip } from "@example/db";
+import { beginTransaction, query, strip, note } from "@example/db";
 import { archiveItem, lockItem } from "../lib/items";
 import { lockOutside } from "../lib/replaced";
 
@@ -78,4 +78,35 @@ export async function executor(id: string) {
   await using tx = await beginTransaction();
   const options = { query: tx };
   await query("SELECT id FROM items WHERE id = $1", [id], { ...options, notify: false });
+}
+
+// The library runs its own SQL on a copy it receives.
+export async function givenToLibrary(id: string) {
+  await using tx = await beginTransaction();
+  const settings = { query: tx };
+  const next = { ...settings, notify: false };
+  await note(id, next);
+}
+
+async function joinWithoutLock(id: string, query: any) {
+  const settings = { query };
+  const next = { ...settings, notify: false };
+  await beginTransaction(next, async (inner: any) => {
+    await inner("SELECT id FROM items WHERE id = $1", [id]);
+  });
+}
+
+// `query: null` leaves nothing of the transaction to join.
+async function lockApart(id: string, query: any) {
+  const settings = { query };
+  const next = { ...settings, query: null };
+  await beginTransaction(next, async (inner: any) => {
+    await inner("SELECT id FROM items WHERE id = $1 FOR UPDATE", [id]);
+  });
+}
+
+export async function helpersWithoutLock(id: string) {
+  await using tx = await beginTransaction();
+  await joinWithoutLock(id, tx);
+  await lockApart(id, tx);
 }

@@ -3,6 +3,7 @@
 use super::body::{BodyWalker, ScopeBinding};
 use super::body_alias::resolve_tracked_expr;
 use super::library_built::{built, literal, query_of, Built, Query};
+use super::library_copy::copied;
 use super::model::InventoryEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -38,8 +39,11 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
                     None => resolve_tracked_expr(walker, arg)
                         .map_or(Query::Missing, |found| Query::One(query_of(found))),
                 };
+                // The rules read no SQL behind a copy in the function that opens the
+                // transaction, so there a copy is a gap.
+                let copies = copied(walker, arg);
                 match query {
-                    Query::One(binding) => {
+                    Query::One(binding) if copies.is_empty() || walker.ctx.opened.is_empty() => {
                         visit_options(walker, arg);
                         walker.push_scope();
                         walker.bind_in_scope(id.name.to_string(), ScopeBinding::Tracked(binding));
@@ -61,7 +65,11 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
                             walker.mark_unresolved(binding, call.span);
                         }
                     }
-                    Query::Missing => {}
+                    Query::One(_) | Query::Missing => {
+                        for binding in copies {
+                            walker.mark_unresolved(binding, call.span);
+                        }
+                    }
                 }
             }
         }
@@ -124,6 +132,9 @@ fn record_sql_passed<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<
         .then(|| super::library_sql::helper_origins(walker, call, declared.flatten()?))
         .flatten()
     {
+        if !walker.ctx.opened.is_empty() && walker.mark_copied(call) {
+            return;
+        }
         for origin in origins {
             walker.helper.effects.push(InventoryEffect::DirectSql {
                 origin,
@@ -132,6 +143,7 @@ fn record_sql_passed<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<
         }
         return;
     }
+    walker.mark_copied(call);
     let imports: Vec<_> = if open.possible {
         Vec::new()
     } else {
@@ -143,7 +155,7 @@ fn record_sql_passed<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<
             Argument::SpreadElement(spread) => Some(&spread.argument),
             _ => argument.as_expression(),
         };
-        if let Some(value) = value {
+        if let Some(value) = value.filter(|value| copied(walker, value).is_empty()) {
             executors.extend(walker.executor_values(value));
         }
     }

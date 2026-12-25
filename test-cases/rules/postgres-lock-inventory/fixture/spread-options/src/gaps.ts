@@ -55,3 +55,14 @@ export async function calledPlainField() {
   const options = { query: tx };
   await options.query("SELECT id FROM items FOR UPDATE");
 }
+
+// The helper may be missing, so an optional call is not read.
+async function optionalCall(id: string, query: any) {
+  const options = { query };
+  await archiveItem?.(id, options);
+}
+
+export async function callsOptional(id: string) {
+  await using tx = await beginTransaction();
+  await optionalCall(id, tx);
+}

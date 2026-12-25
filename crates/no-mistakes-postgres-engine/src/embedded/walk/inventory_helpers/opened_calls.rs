@@ -33,7 +33,7 @@ impl ScopeVisitor<'_> {
         }
     }
 
-    // An invocation without a callee or a slot resolves to a gap at its span.
+    // An invocation without a callee or a slot resolves to a gap at `gap`, else at its span.
     pub(super) fn push_opened(
         &mut self,
         span: (u32, u32),

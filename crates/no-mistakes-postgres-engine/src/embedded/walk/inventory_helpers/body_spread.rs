@@ -49,7 +49,7 @@ impl<'a> BodyWalker<'a, '_> {
 
     /// What a spread of `value` sets. A property of an object that may have changed
     /// before the spread no longer proves that another executor is in it.
-    fn spread_fields(&self, value: &Expression<'a>) -> Option<Fields> {
+    pub(super) fn spread_fields(&self, value: &Expression<'a>) -> Option<Fields> {
         let built = built(self, value)?;
         let at = unwrap_ts_wrappers(value).span().start;
         let settled = self.ctx.object_changes.settled_at(built.declared, at);

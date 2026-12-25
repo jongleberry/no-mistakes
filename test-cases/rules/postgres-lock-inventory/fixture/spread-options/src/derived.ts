@@ -100,3 +100,36 @@ export async function nested(id: string, other: any) {
   const options = { query: tx };
   await lockNestedWith(id, { queryOptions: options }, other);
 }
+
+export async function loopValue(id: string, each: any) {
+  await using tx = await beginTransaction();
+  const options = { query: tx };
+  for (each of [await tx.savepoint()]) {
+    await lockItem(id, { ...options, query: each });
+  }
+}
+
+export async function loopKey(id: string, name: any) {
+  await using tx = await beginTransaction();
+  const options = { query: tx };
+  for (name in await tx.savepoint()) {
+    await lockItem(id, { ...options, query: name });
+  }
+}
+
+export async function loopPattern(id: string, part: any) {
+  await using tx = await beginTransaction();
+  const options = { query: tx };
+  for ({ part } of [{ part: await tx.savepoint() }]) {
+    await lockItem(id, { ...options, query: part });
+  }
+}
+
+export async function loopRedeclared(id: string, kept: any) {
+  await using tx = await beginTransaction();
+  const options = { query: tx };
+  for (var kept of [await tx.savepoint()]) {
+    await tx("SELECT 1");
+  }
+  await lockItem(id, { ...options, query: kept });
+}

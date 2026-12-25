@@ -4,8 +4,9 @@ use super::super::resolve::for_each_bound_name;
 use super::super::resolve::functions::reassigned::for_each_assigned_name;
 use crate::fx::FxHashSet;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, AssignmentExpression, BindingPattern, CallExpression, Function,
-    IdentifierReference, Program, VariableDeclaration, VariableDeclarationKind,
+    ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, BindingPattern,
+    CallExpression, Function, IdentifierReference, Program, VariableDeclaration,
+    VariableDeclarationKind,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
@@ -45,6 +46,13 @@ struct Derived<'o> {
 impl<'a> Visit<'a> for Derived<'_> {
     fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
         for declarator in &declaration.declarations {
+            // A `var` writes to the parameter of the same name, in the head of a loop
+            // too, where it has no value of its own.
+            if declaration.kind == VariableDeclarationKind::Var {
+                for_each_bound_name(&declarator.id, &mut |name| {
+                    self.names.insert(name.to_owned());
+                });
+            }
             let Some(init) = &declarator.init else {
                 continue;
             };
@@ -55,10 +63,6 @@ impl<'a> Visit<'a> for Derived<'_> {
                 self.names.extend(sources.iter().cloned());
             }
             for_each_bound_name(&declarator.id, &mut |name| {
-                // A `var` can write to the parameter of the same name.
-                if declaration.kind == VariableDeclarationKind::Var {
-                    self.names.insert(name.to_owned());
-                }
                 self.aliases.push((name.to_owned(), sources.clone()));
             });
         }
@@ -66,13 +70,18 @@ impl<'a> Visit<'a> for Derived<'_> {
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
-        for_each_assigned_name(&assignment.left, &mut |name| {
-            self.names.insert(name.to_owned());
-        });
         self.names.extend(References::of(|scan| {
             scan.visit_expression(&assignment.right);
         }));
         walk::walk_assignment_expression(self, assignment);
+    }
+
+    // Also the head of a loop, `for (other of values)`, which is no assignment.
+    fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
+        for_each_assigned_name(target, &mut |name| {
+            self.names.insert(name.to_owned());
+        });
+        walk::walk_assignment_target(self, target);
     }
 
     // `beginTransaction(outer, async (tx) => ...)`

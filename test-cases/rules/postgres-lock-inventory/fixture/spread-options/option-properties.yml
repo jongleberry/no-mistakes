@@ -8,3 +8,5 @@ rules:
       executorNames: [query]
       executorFactoryNames: [beginTransaction]
       executorOptionProperties: [query]
+      libraryFunctions:
+        - { name: cursorRows, statementArgument: 0 }

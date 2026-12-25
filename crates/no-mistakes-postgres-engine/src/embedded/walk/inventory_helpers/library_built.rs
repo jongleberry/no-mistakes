@@ -5,6 +5,7 @@ use super::body::{BodyWalker, ScopeBinding, TrackedBinding};
 use super::body_alias::resolve_tracked_expr;
 use super::body_proof::Held;
 use super::body_spread::{static_name, Fields};
+use super::library_copy::properties;
 use super::model::ExecutorOrigin;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
@@ -83,18 +84,27 @@ pub(super) enum Query {
 }
 
 impl Literal {
-    pub(super) fn of(walker: &BodyWalker<'_, '_>, object: &ObjectExpression<'_>) -> Self {
-        let properties = object.properties.iter().map(|property| match property {
-            ObjectPropertyKind::ObjectProperty(p) => {
-                let key = p.key.static_name().filter(|_| !p.key.is_computed());
-                let key = key.and_then(|key| key.as_str().map(str::to_owned));
-                Property::Keyed(key, value(walker, &p.value))
-            }
-            ObjectPropertyKind::SpreadProperty(spread) => {
-                Property::Spread(resolve_tracked_expr(walker, &spread.argument))
-            }
-            ObjectPropertyKind::MethodProperty(_) => Property::Keyed(None, Value::Other),
-        });
+    pub(super) fn of<'a>(walker: &BodyWalker<'a, '_>, object: &ObjectExpression<'a>) -> Self {
+        let properties = object
+            .properties
+            .iter()
+            .flat_map(|property| match property {
+                ObjectPropertyKind::ObjectProperty(p) => {
+                    let key = p.key.static_name().filter(|_| !p.key.is_computed());
+                    let key = key.and_then(|key| key.as_str().map(str::to_owned));
+                    vec![Property::Keyed(key, value(walker, &p.value))]
+                }
+                ObjectPropertyKind::SpreadProperty(spread) => {
+                    match walker.spread_fields(&spread.argument) {
+                        Some(fields) => properties(&fields),
+                        None => vec![Property::Spread(resolve_tracked_expr(
+                            walker,
+                            &spread.argument,
+                        ))],
+                    }
+                }
+                ObjectPropertyKind::MethodProperty(_) => vec![Property::Keyed(None, Value::Other)],
+            });
         Self(properties.collect())
     }
 
@@ -168,20 +178,13 @@ pub(super) fn built<'w>(
     }
 }
 
-/// The literal a value is: written here, or a plain one built earlier.
-pub(super) fn literal(walker: &BodyWalker<'_, '_>, value: &Expression<'_>) -> Option<Literal> {
+/// The literal a value is: written here, or built earlier with known properties.
+pub(super) fn literal<'a>(walker: &BodyWalker<'a, '_>, value: &Expression<'a>) -> Option<Literal> {
     if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) {
         return Some(Literal::of(walker, object));
     }
-    let built = built(walker, value).filter(|built| built.plain)?;
-    let fields = built.executors().map(|(key, binding)| {
-        let value = Value::Executor {
-            binding: binding.clone(),
-            member: false,
-        };
-        Property::Keyed(Some(key.clone()), value)
-    });
-    Some(Literal(fields.collect()))
+    let built = built(walker, value)?;
+    Some(Literal(properties(&built.fields)))
 }
 
 /// The `query` of an options parameter passed whole.

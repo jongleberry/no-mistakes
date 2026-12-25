@@ -99,16 +99,18 @@ pub(super) fn loose_launch(
             after_flag = false;
             continue;
         }
-        let word_index = index - 1;
-        if current.is_none() && !after_flag && !quoted && quote.is_none() {
-            let (name, last) = program(elements, word_index, word);
-            let candidate = outer.path(&launch.folder.path(word));
-            if is_runner(name) && !(looks_like_file_path(word) && is_file(&candidate)) {
-                let (next, own) = after_runner(name, elements, last + 1);
-                outer = outer.then(own);
-                index = next;
-                continue;
-            }
+        let eligible = current.is_none() && !after_flag && !quoted && quote.is_none();
+        if let Some((next, own)) = mid_command_runner(
+            elements,
+            index - 1,
+            eligible,
+            &outer,
+            &launch.folder,
+            is_file,
+        ) {
+            outer = outer.then(own);
+            index = next;
+            continue;
         }
         after_flag = false;
         installing |= current == Some(Runtime::Deno) && word == "install";
@@ -122,6 +124,23 @@ pub(super) fn loose_launch(
     }
     done.add(finish_command(launch, &outer, saw_cd));
     done
+}
+
+fn mid_command_runner(
+    elements: &[Element],
+    word_index: usize,
+    eligible: bool,
+    outer: &Folder,
+    folder: &Folder,
+    is_file: &dyn Fn(&str) -> bool,
+) -> Option<(usize, Folder)> {
+    let Some(Element::Word(word)) = eligible.then(|| elements.get(word_index)).flatten() else {
+        return None;
+    };
+    let (name, last) = program(elements, word_index, word);
+    let candidate = outer.path(&folder.path(word));
+    (is_runner(name) && !(looks_like_file_path(word) && is_file(&candidate)))
+        .then(|| after_runner(name, elements, last + 1))
 }
 
 /// A folder flag after `cd` cannot be resolved without following `cd`.

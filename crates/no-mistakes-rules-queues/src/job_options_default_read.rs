@@ -58,9 +58,9 @@ pub(super) fn factory_defaults(
     let named = call.arguments.get(name_index).and_then(read);
     let others = call.arguments.iter().enumerate();
     let beside = others
+        .rev()
         .filter(|(index, _)| *index != name_index)
-        .filter_map(|(_, arg)| read(arg))
-        .last();
+        .find_map(|(_, arg)| read(arg));
     let mut out = named.unwrap_or_default();
     out.absorb(&beside.unwrap_or_default());
     out

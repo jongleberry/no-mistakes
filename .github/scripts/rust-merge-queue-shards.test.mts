@@ -1,9 +1,11 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import fs, { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { once } from "node:events";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test as nodeTest } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 const test = globalThis.test ?? nodeTest;
 import {
   archive,
@@ -45,22 +47,55 @@ function closeWatchdogSignal(signal) {
   rmSync(signal.directory, { recursive: true, force: true });
 }
 
-function runNextestFixture(delay, overrides) {
-  return spawnSync(
-    process.execPath,
-    [
-      "--input-type=module",
-      "-e",
-      `import { runNextest } from "./rust-merge-queue-shards.mts";
-       process.exitCode = await runNextest(["nextest", "run"], process.env, ${delay});`,
-    ],
-    {
-      cwd: import.meta.dirname,
-      encoding: "utf8",
-      timeout: 5000,
-      env: { ...process.env, ...overrides },
+function nextestFixtureArgs(limits) {
+  return [
+    "--input-type=module",
+    "-e",
+    `import { runNextest } from "./rust-merge-queue-shards.mts";
+     process.exitCode = await runNextest(["nextest", "run"], process.env, ${JSON.stringify(limits)});`,
+  ];
+}
+
+function runNextestFixture(limits, overrides) {
+  return spawnSync(process.execPath, nextestFixtureArgs(limits), {
+    cwd: import.meta.dirname,
+    encoding: "utf8",
+    timeout: 15_000,
+    env: { ...process.env, ...overrides },
+  });
+}
+
+function stalledStarts(stalls) {
+  const directory = mkdtempSync(path.join(tmpdir(), "nextest-stalled-"));
+  const starts = path.join(directory, "starts");
+  const lines = (file) => (existsSync(file) ? readFileSync(file, "utf8").trim().split("\n") : []);
+  return {
+    env: {
+      PATH: `${import.meta.dirname}/fixtures/nextest-run-stalled:${process.env.PATH}`,
+      NEXTEST_STARTS: starts,
+      NEXTEST_STALLS: String(stalls),
     },
-  );
+    count: () => lines(starts).length,
+    listings: () => lines(`${starts}.listing`).filter(Boolean).map(Number),
+    remove: () => rmSync(directory, { recursive: true, force: true }),
+  };
+}
+
+function isRunning(pid) {
+  try {
+    return process.kill(pid, 0);
+  } catch (error) {
+    if (error.code === "ESRCH") return false;
+    throw error;
+  }
+}
+
+async function waitFor(condition, what) {
+  const deadline = performance.now() + 10_000;
+  while (!condition()) {
+    if (performance.now() > deadline) throw new Error(`Timed out waiting until ${what}`);
+    await delay(20);
+  }
 }
 
 function assertWatchdogCompleted(result) {
@@ -398,9 +433,15 @@ test("run watchdog reports nested workers once and preserves streams and status"
   const stalled = [path.join(fixtureRoot, "nextest-run")];
   const quick = [path.join(fixtureRoot, "nextest-run-quick"), ...stalled];
   const cases = [
-    { delay: 50, fixtureDirectories: stalled, backtraces: 3, diagnostics: true, usesSignal: true },
     {
-      delay: 60_000,
+      limits: { delayMs: 50 },
+      fixtureDirectories: stalled,
+      backtraces: 3,
+      diagnostics: true,
+      usesSignal: true,
+    },
+    {
+      limits: {},
       fixtureDirectories: quick,
       backtraces: 0,
       diagnostics: false,
@@ -408,8 +449,8 @@ test("run watchdog reports nested workers once and preserves streams and status"
     },
   ];
   try {
-    for (const { delay, fixtureDirectories, backtraces, diagnostics, usesSignal } of cases) {
-      const result = runNextestFixture(delay, {
+    for (const { limits, fixtureDirectories, backtraces, diagnostics, usesSignal } of cases) {
+      const result = runNextestFixture(limits, {
         PATH: [...fixtureDirectories, process.env.PATH].join(path.delimiter),
         NEXTEST_SAMPLE_FIFO: usesSignal ? signal.fifo : "",
       });
@@ -429,16 +470,96 @@ test("run watchdog reports nested workers once and preserves streams and status"
 test("failed diagnostics preserve the test failure", () => {
   const signal = createWatchdogSignal();
   try {
-    const result = runNextestFixture(50, {
-      PATH: `${import.meta.dirname}/fixtures/nextest-run:${process.env.PATH}`,
-      SAMPLE_TREE_MISSING: "yes",
-      NEXTEST_SAMPLE_FIFO: signal.fifo,
-    });
+    const result = runNextestFixture(
+      { delayMs: 50 },
+      {
+        PATH: `${import.meta.dirname}/fixtures/nextest-run:${process.env.PATH}`,
+        SAMPLE_TREE_MISSING: "yes",
+        NEXTEST_SAMPLE_FIFO: signal.fifo,
+      },
+    );
     assertWatchdogCompleted(result);
     assert.equal(result.status, 7, result.stderr);
     assert.match(result.stderr, /nextest process tree unavailable/);
     assert.match(result.stderr, /Incomplete nextest diagnostics/);
   } finally {
     closeWatchdogSignal(signal);
+  }
+});
+
+test("a run that hangs before its first test is stopped with its children and started once more", async () => {
+  const stalled = stalledStarts(1);
+  try {
+    const result = runNextestFixture({ startMs: 2000 }, stalled.env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(stalled.count(), 2);
+    assert.match(result.stderr, /started no test within 2000 ms/);
+    assert.match(result.stderr, /starting it once more\n[^]*Starting 1 test/);
+    const [listing] = stalled.listings();
+    await waitFor(() => !isRunning(listing), "the hung listing process is gone");
+    // The diagnosis reads the real /proc, which only Linux has.
+    if (process.platform === "linux") {
+      assert.match(result.stdout, /Threads of PID \d+: .*no_mistakes --list --format terse/);
+      assert.match(result.stdout, new RegExp(`/proc/${listing}/task/\\d+/wchan:\\w*pipe_write`));
+      assert.match(result.stdout, new RegExp(`/proc/${listing}/task/\\d+/syscall:\\d+ 0x1 `));
+      assert.match(result.stdout, new RegExp(`/proc/${listing}/task/\\d+/stack:.*pipe_write`));
+      assert.doesNotMatch(result.stderr, /unavailable|Incomplete/);
+    }
+  } finally {
+    stalled.remove();
+  }
+});
+
+test("a second hang before the first test fails the shard", () => {
+  const stalled = stalledStarts(2);
+  try {
+    const result = runNextestFixture({ startMs: 1000 }, stalled.env);
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(stalled.count(), 2);
+    assert.match(result.stderr, /hung twice before its first test/);
+  } finally {
+    stalled.remove();
+  }
+});
+
+test("a run that hangs after its first test started is diagnosed and never repeated", () => {
+  const signal = createWatchdogSignal();
+  const starts = path.join(signal.directory, "starts");
+  try {
+    const result = runNextestFixture(
+      { startMs: 2000, delayMs: 2500 },
+      {
+        PATH: `${import.meta.dirname}/fixtures/nextest-run:${process.env.PATH}`,
+        NEXTEST_SAMPLE_FIFO: signal.fifo,
+        NEXTEST_STARTS: starts,
+      },
+    );
+    assertWatchdogCompleted(result);
+    assert.equal(result.status, 7, result.stderr);
+    assert.equal(readFileSync(starts, "utf8"), "start\n");
+    assert.match(result.stderr, /still active; collecting process tree/);
+    assert.doesNotMatch(result.stderr, /started no test/);
+  } finally {
+    closeWatchdogSignal(signal);
+  }
+});
+
+test("a cancelled step stops nextest and its children", async () => {
+  const stalled = stalledStarts(1);
+  const runner = spawn(process.execPath, nextestFixtureArgs({}), {
+    cwd: import.meta.dirname,
+    env: { ...process.env, ...stalled.env },
+    stdio: "ignore",
+  });
+  const exited = once(runner, "exit");
+  try {
+    await waitFor(() => stalled.listings().length === 1, "the listing process runs");
+    runner.kill("SIGTERM");
+    assert.deepEqual(await exited, [null, "SIGTERM"]);
+    const [listing] = stalled.listings();
+    await waitFor(() => !isRunning(listing), "the listing process is gone");
+  } finally {
+    runner.kill("SIGKILL");
+    stalled.remove();
   }
 });

@@ -136,7 +136,7 @@ fn type_demands(
     // A name a member of an annotation needs never changes what the
     // annotation itself asked for.
     let mut members = std::collections::BTreeMap::new();
-    let patterns = flow.identifiers.pattern_types.values();
+    let patterns = flow.identifiers.pattern_types.values().flat_map(|names| names.values());
     // A destructured name is itself a member of the pattern's annotation.
     for shape in patterns.clone() {
         demand(shape, &mut members);

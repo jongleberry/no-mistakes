@@ -18,7 +18,7 @@ impl Bindings<'_> {
         if self.widened_finite_string_flow(file, scope, name, at, &mut seen) {
             return true;
         }
-        if let Some(unbounded) = self.assignment_unbounded(file, scope, name, at, &mut seen) {
+        if let Some(unbounded) = self.assignment_unbounded(file, scope, name, at, &[], &mut seen) {
             return unbounded;
         }
         let Some(binding) = self.value(file, scope, name, at) else {
@@ -85,7 +85,7 @@ impl Bindings<'_> {
                 ..
             } => self.named_unbounded(file, name, scope.unwrap_or(0), *offset, seen),
             ValueExpression::Member(inner, key) => {
-                !self.closed_member(file, value) && self.member_unbounded(file, inner, key, seen)
+                self.member_unbounded(file, inner, &[key.as_str()], seen)
             }
             ValueExpression::Awaited(inner) => self.expr_unbounded(file, inner, seen),
             ValueExpression::Call(start, end) if self.numeric_parameter_bounds_only => {
@@ -123,7 +123,7 @@ impl Bindings<'_> {
         if self.widened_finite_string_flow(file, scope, name, at, seen) {
             return true;
         }
-        if let Some(unbounded) = self.assignment_unbounded(file, scope, name, at, seen) {
+        if let Some(unbounded) = self.assignment_unbounded(file, scope, name, at, &[], seen) {
             return unbounded;
         }
         let Some(binding) = self.value(file, scope, name, at) else {

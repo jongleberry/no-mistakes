@@ -116,7 +116,7 @@ fn repeated_seen_assignment_is_not_an_open_identifier() {
     };
     seen.bindings.insert((scope, name.clone(), completed_at));
     assert_eq!(
-        bindings.assignment_unbounded(&file, scope, name, call.end, &mut seen),
+        bindings.assignment_unbounded(&file, scope, name, call.end, &[], &mut seen),
         Some(false)
     );
 }
@@ -150,4 +150,5 @@ fn row_projection_drops_invalidated_and_not_yet_declared_iterations() {
     let missing = PathBuf::from("missing.ts");
     assert!(!bindings.parameter(&missing, 1, "input"));
     assert!(!bindings.closed_parameter(&missing, 1, "input"));
+    assert!(bindings.rewritten(&missing, 1, "input").is_none());
 }

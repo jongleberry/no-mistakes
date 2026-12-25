@@ -2,7 +2,6 @@
 use super::Proof;
 use crate::codebase::dependencies::extract::{TextOrigin, ValueExpression};
 use crate::fx::FxHashSet;
-use no_mistakes_postgres_rules::no_unbounded_sql_identifier::rewritten::rewritten;
 
 impl Proof<'_, '_> {
     pub(super) fn every<'v>(
@@ -31,7 +30,8 @@ impl Proof<'_, '_> {
     ) -> Option<bool> {
         // A sibling block can declare the same name again. Its own binding wins.
         let binding = self.bindings.value(&self.call.file, scope, name, offset);
-        let local = rewritten(self.flow, scope, name).filter(|local| {
+        let rewritten = self.bindings.rewritten(&self.call.file, scope, name);
+        let local = rewritten.filter(|local| {
             local.declared_at <= offset
                 && binding.is_none_or(|binding| binding.declared_at == local.declared_at)
         })?;

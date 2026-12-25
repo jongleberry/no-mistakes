@@ -4,6 +4,7 @@ use super::{
 };
 use crate::extract::TextOrigin;
 use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, VariableDeclarator};
+use oxc_syntax::operator::AssignmentOperator;
 
 impl ImportCollector {
     pub fn note_identifier_initializer(&mut self, declarator: &VariableDeclarator<'_>) {
@@ -50,7 +51,11 @@ impl ImportCollector {
         &self,
         assignment: &AssignmentExpression<'_>,
     ) -> Option<Box<IdentifierAssignment>> {
-        if !self.collect_identifier_provenance || !assignment.operator.is_assign() {
+        // `a += b` holds `b` too, and `a ||= b` holds either. Neither ends what
+        // `a` held. Arithmetic gives a number, which says nothing here.
+        let keeps =
+            assignment.operator.is_logical() || assignment.operator == AssignmentOperator::Addition;
+        if !self.collect_identifier_provenance || !(keeps || assignment.operator.is_assign()) {
             return None;
         }
         let AssignmentTarget::AssignmentTargetIdentifier(target) = &assignment.left else {
@@ -63,7 +68,8 @@ impl ImportCollector {
         Some(Box::new(IdentifierAssignment {
             completed_at: assignment.span.end,
             owner: self.current_function_id(),
-            unconditional: !self.conditional_execution
+            unconditional: !keeps
+                && !self.conditional_execution
                 && !self.receiver_write_is_conditional
                 && self.replacement_region.is_none(),
             value: self.identifier_assignment_expression(&assignment.right),

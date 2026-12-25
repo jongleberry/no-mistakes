@@ -8,6 +8,9 @@ use crate::fx::FxHashMap;
 pub struct IdentifierRuleFacts {
     /// Locals as an identifier source reads them.
     pub locals: Vec<ValueBinding>,
+    /// What a `let` that statements write again started with. It is a source of
+    /// the local, never a proof of what it holds.
+    pub overwritten: Vec<ValueBinding>,
     /// Shapes of the module's interfaces, apart from `type_shapes`, which the
     /// dependency graph also reads.
     pub interfaces: FxHashMap<String, ValueType>,
@@ -17,7 +20,7 @@ pub struct IdentifierRuleFacts {
     pub interface_exports: Vec<ExportedBinding>,
     /// The annotation of a destructured object parameter, by the scope and name
     /// of each binding it declares.
-    pub pattern_types: FxHashMap<(usize, String), ValueType>,
+    pub pattern_types: FxHashMap<usize, FxHashMap<String, ValueType>>,
     /// Spans of loop statements.
     pub loops: Vec<(u32, u32)>,
 }

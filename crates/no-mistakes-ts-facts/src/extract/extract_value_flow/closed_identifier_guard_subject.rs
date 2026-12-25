@@ -40,7 +40,12 @@ impl ImportCollector {
         place: GuardPlace,
         kind: GuardKind,
     ) {
-        let GuardPlace { context, from, .. } = place;
+        let GuardPlace {
+            context,
+            from,
+            skipped,
+            ..
+        } = place;
         let Some(captured) = self.finite_guard_calls.get(&call) else {
             return;
         };
@@ -67,10 +72,12 @@ impl ImportCollector {
                     && write.name == name
                     && reference::write_overlaps(&write.members, &members)
             });
-            if writes
-                .clone()
-                .any(|write| write.context == context && write.at >= call && write.at < from)
-            {
+            if writes.clone().any(|write| {
+                write.context == context
+                    && write.at >= call
+                    && write.at < from
+                    && !(skipped.0 < write.at && write.at <= skipped.1)
+            }) {
                 return;
             }
             if writes.any(|write| write.context != context) {

@@ -1,7 +1,7 @@
 //! A member whose declared type closes what it can hold: a number or a finite
-//! set of strings. It stays closed when a local copies it.
+//! set of strings.
 use super::super::Bindings;
-use no_mistakes_ts_facts::extract::{ValueExpression, ValueParameter, ValueProjection, ValueType};
+use no_mistakes_ts_facts::extract::{ValueParameter, ValueProjection, ValueType};
 use no_mistakes_ts_facts::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
@@ -9,45 +9,8 @@ use std::path::{Path, PathBuf};
 type Visited = FxHashSet<(PathBuf, String, usize)>;
 
 impl Bindings<'_> {
-    /// Whether `value` reads such a member of a parameter, also through locals
-    /// that hold the parameter or one of its members.
-    pub(super) fn closed_member(&self, file: &Path, value: &ValueExpression) -> bool {
-        if !self.numeric_parameter_bounds_only {
-            return false;
-        }
-        let mut members = Vec::new();
-        let mut value = value;
-        let mut seen = FxHashSet::default();
-        loop {
-            match value {
-                ValueExpression::Member(base, key) => {
-                    members.push(key.as_str());
-                    value = base;
-                }
-                ValueExpression::Named {
-                    name,
-                    scope: Some(scope),
-                    offset,
-                    ..
-                } => match self.value(file, *scope, name, *offset) {
-                    Some(binding)
-                        if self.keeps_value(file, binding) && seen.insert(binding.declared_at) =>
-                    {
-                        value = &binding.value;
-                    }
-                    Some(_) => return false,
-                    None => {
-                        members.reverse();
-                        return !members.is_empty()
-                            && self.closed_parameter_member(file, *scope, name, &members);
-                    }
-                },
-                _ => return false,
-            }
-        }
-    }
-
-    fn closed_parameter_member(
+    /// Whether the member at `members` of a parameter is such a member.
+    pub(super) fn closed_parameter_member(
         &self,
         file: &Path,
         scope: usize,
@@ -89,17 +52,9 @@ impl Bindings<'_> {
     }
 
     fn pattern_type(&self, file: &Path, parameter: &ValueParameter) -> Option<&ValueType> {
-        let binding = (parameter.scope, parameter.name.clone());
         let flow = self.facts.get_ts_facts(file)?.value_flow;
-        flow.identifiers.pattern_types.get(&binding)
-    }
-
-    fn member_written(&self, file: &Path, scope: usize, name: &str) -> bool {
-        self.facts.get_ts_facts(file).is_some_and(|ts| {
-            ts.value_flow.identifier_writes.iter().any(|write| {
-                write.scope == scope && write.name == name && !write.members.is_empty()
-            })
-        })
+        let names = flow.identifiers.pattern_types.get(&parameter.scope)?;
+        names.get(parameter.name.as_str())
     }
 
     /// Whether the member at `path` of `shape` is a number or a finite set of

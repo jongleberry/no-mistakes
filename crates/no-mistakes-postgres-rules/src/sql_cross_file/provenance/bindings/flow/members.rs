@@ -1,24 +1,45 @@
+//! Whether a member read flows from an unbounded source. The whole path travels
+//! through every value the object can be, so the parameter it starts from is
+//! judged by the member that is read, whatever copied the object.
 use super::super::Bindings;
 use super::Seen;
 use no_mistakes_ts_facts::extract::ValueExpression;
 use std::path::Path;
 
 impl Bindings<'_> {
+    /// `value` itself, or its member at `path`.
+    pub(in super::super) fn read_unbounded(
+        &self,
+        file: &Path,
+        value: &ValueExpression,
+        path: &[&str],
+        seen: &mut Seen,
+    ) -> bool {
+        if path.is_empty() {
+            self.expr_unbounded(file, value, seen)
+        } else {
+            self.member_unbounded(file, value, path, seen)
+        }
+    }
+
     pub(super) fn member_unbounded(
         &self,
         file: &Path,
         inner: &ValueExpression,
-        key: &str,
+        path: &[&str],
         seen: &mut Seen,
     ) -> bool {
         match inner {
-            ValueExpression::Object(fields, _) => fields
-                .get(key)
-                .is_some_and(|field| self.expr_unbounded(file, field, seen)),
-            ValueExpression::Awaited(next) => self.member_unbounded(file, next, key, seen),
-            // A member of an unbounded member, as in `req.query.sort`.
-            ValueExpression::Member(base, inner_key) => {
-                self.member_unbounded(file, base, inner_key, seen)
+            ValueExpression::Object(fields, _) => path.split_first().is_some_and(|(key, rest)| {
+                fields
+                    .get(*key)
+                    .is_some_and(|field| self.read_unbounded(file, field, rest, seen))
+            }),
+            ValueExpression::Awaited(next) => self.member_unbounded(file, next, path, seen),
+            ValueExpression::Member(base, key) => {
+                let mut deeper = vec![key.as_str()];
+                deeper.extend_from_slice(path);
+                self.member_unbounded(file, base, &deeper, seen)
             }
             ValueExpression::Named {
                 name,
@@ -27,26 +48,30 @@ impl Bindings<'_> {
                 ..
             } => {
                 let Some(binding) = self.value(file, scope.unwrap_or(0), name, *offset) else {
-                    return self.unbound_root(file, name, *scope, *offset, seen);
+                    return self.unbound_root(file, name, *scope, *offset, path, seen);
                 };
                 let id = (binding.scope, binding.name.clone(), binding.declared_at);
                 if !seen.bindings.insert(id.clone()) {
                     return false;
                 }
-                let found = self.member_unbounded(file, &binding.value, key, seen);
+                let found = self.member_unbounded(file, &binding.value, path, seen);
                 seen.bindings.remove(&id);
                 found
             }
             ValueExpression::Call(start, end) => {
-                self.returned_field_unbounded(file, *start, *end, key, seen)
+                self.returned_field_unbounded(file, *start, *end, path, seen)
             }
             ValueExpression::Either(left, right)
             | ValueExpression::ShortCircuit(_, left, right)
             | ValueExpression::Nullish(left, right)
             | ValueExpression::Default(left, right) => {
-                self.member_unbounded(file, left, key, seen)
-                    || self.member_unbounded(file, right, key, seen)
+                self.member_unbounded(file, left, path, seen)
+                    || self.member_unbounded(file, right, path, seen)
             }
+            // The arms of a ternary.
+            ValueExpression::Derived(parts) => parts
+                .iter()
+                .any(|part| self.member_unbounded(file, part, path, seen)),
             _ => false,
         }
     }
@@ -59,6 +84,7 @@ impl Bindings<'_> {
         name: &str,
         scope: Option<usize>,
         at: u32,
+        path: &[&str],
         seen: &mut Seen,
     ) -> bool {
         // Every parameter, catch binding and loop variable resolves to a scope,
@@ -70,8 +96,13 @@ impl Bindings<'_> {
         // A module-level name is not another function's parameter.
         if scope == 0 {
             return self
-                .assignment_unbounded(file, 0, name, at, seen)
+                .assignment_unbounded(file, 0, name, at, path, seen)
                 .unwrap_or(false);
+        }
+        if self.numeric_parameter_bounds_only
+            && self.closed_parameter_member(file, scope, name, path)
+        {
+            return false;
         }
         // A callback over the elements of a collection gets what the collection
         // holds, so its parameter is as open as that receiver.
@@ -79,7 +110,8 @@ impl Bindings<'_> {
             return self.expr_unbounded(file, receiver, seen)
                 || initial.is_some_and(|initial| self.expr_unbounded(file, initial, seen));
         }
-        self.named_unbounded(file, name, scope, at, seen)
+        self.assignment_unbounded(file, scope, name, at, path, seen)
+            .unwrap_or_else(|| self.parameter_at(file, scope, name, at))
     }
 
     /// The object whose method takes the function that declares the parameter,
@@ -91,38 +123,13 @@ impl Bindings<'_> {
         name: &str,
     ) -> Option<(&ValueExpression, Option<&ValueExpression>)> {
         let parameter = self.scoped_parameters(file, scope, name).first().copied()?;
-        let callback = ValueExpression::Callable(parameter.owner);
-        let calls = &self.facts.get_ts_facts(file)?.value_flow.calls;
-        calls.iter().find_map(|call| {
-            let ValueExpression::Member(receiver, method) = &call.callee else {
-                return None;
-            };
-            if !ELEMENT_METHODS.contains(&method.as_str()) || !call.arguments.contains(&callback) {
-                return None;
-            }
-            let accumulator =
-                parameter.index == 0 && matches!(method.as_str(), "reduce" | "reduceRight");
-            let initial = call.arguments.get(1).filter(|_| accumulator);
-            Some((receiver.as_ref(), initial))
-        })
+        let call = self.element_call(file, parameter.owner)?;
+        let ValueExpression::Member(receiver, method) = &call.callee else {
+            return None;
+        };
+        let accumulator =
+            parameter.index == 0 && matches!(method.as_str(), "reduce" | "reduceRight");
+        let initial = call.arguments.get(1).filter(|_| accumulator);
+        Some((receiver.as_ref(), initial))
     }
 }
-
-/// Methods that call a function with what the receiver holds.
-const ELEMENT_METHODS: &[&str] = &[
-    "every",
-    "filter",
-    "find",
-    "findIndex",
-    "findLast",
-    "findLastIndex",
-    "flatMap",
-    "forEach",
-    "map",
-    "reduce",
-    "reduceRight",
-    "some",
-    "sort",
-    "then",
-    "toSorted",
-];

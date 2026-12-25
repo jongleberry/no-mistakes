@@ -104,20 +104,22 @@ impl ImportCollector {
     /// Runs after the walk, when every write is known.
     pub(in crate::extract) fn finish_identifier_locals(&mut self) {
         let mut locals = std::mem::take(&mut self.value_flow.identifiers.locals);
-        // The first write offset of each name, and whether it has another.
-        // A declaration records one write at its own offset.
+        // The first write offset of each name, whether it has another, and whether
+        // one writes a member. A declaration records one write at its own offset.
         let mut writes = fx_map();
         for write in &self.value_flow.identifier_writes {
             let entry = writes
                 .entry((write.scope, write.name.as_str()))
-                .or_insert((write.at, false));
+                .or_insert((write.at, false, false));
             entry.1 |= entry.0 != write.at;
+            entry.2 |= !write.members.is_empty();
         }
         let mut bindings = fx_map();
         for binding in &self.value_flow.bindings {
             let key = (binding.scope, binding.name.as_str(), binding.declared_at);
             bindings.entry(key).or_insert(binding);
         }
+        let mut overwritten = Vec::new();
         locals.retain_mut(|local| {
             let binding = bindings.get(&(local.scope, local.name.as_str(), local.declared_at));
             if local.immutable {
@@ -126,16 +128,25 @@ impl ImportCollector {
                 return true;
             }
             // A `let` holding a call result already has a binding.
-            binding.is_none()
-                && writes
-                    .get(&(local.scope, local.name.as_str()))
-                    .is_none_or(|&(at, again)| !again && at == local.declared_at)
+            if binding.is_some() {
+                return false;
+            }
+            let written = writes.get(&(local.scope, local.name.as_str()));
+            let Some(&(at, again, member)) = written else {
+                return true;
+            };
+            let kept = !again && at == local.declared_at;
+            if !kept && !member {
+                overwritten.push(local.clone());
+            }
+            kept
         });
         // A guard recorded during the walk found no binding for these locals.
         // The guard's scope names the declaration it checks, so a local of the
         // same name in another block never takes the guard over.
         let mut declared: FxHashMap<_, _> = locals
             .iter()
+            .chain(&overwritten)
             .map(|local| ((local.scope, local.name.as_str()), local.declared_at))
             .collect();
         // A local written again is named by the initializer of its assignments.
@@ -157,6 +168,7 @@ impl ImportCollector {
         }
         drop(declared);
         self.value_flow.identifiers.locals = locals;
+        self.value_flow.identifiers.overwritten = overwritten;
     }
 }
 

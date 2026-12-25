@@ -998,7 +998,10 @@ findings are held back. See the
   value from `process.env` or from a query row is now also followed through `||`
   and through a `let` that is not written again, as in
   `const schema = process.env.SCHEMA || 'public'` or `let row = result.rows[0]`,
-  followed by `FROM ${schema}.users` or `FROM ${row.name}.users`. A
+  followed by `FROM ${schema}.users` or `FROM ${row.name}.users`. A `let` that
+  `+=`, `||=`, `??=`, `&&=`, `++`, destructuring or a `for` head writes again
+  still counts with its first value, and a write in another function counts
+  wherever it stands in the file. A
   check that a later loop undoes is also reported, and so is one that another
   function can undo: it writes the checked value, and a call or an `await` stands
   between the check and the query. A declared type closes a copy only when it

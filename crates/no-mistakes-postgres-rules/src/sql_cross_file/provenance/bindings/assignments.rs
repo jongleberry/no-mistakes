@@ -1,20 +1,32 @@
 use super::flow::Seen;
-use super::{fx_map, AssignmentIndex, Bindings, Facts, Path};
+use super::{fx_map, AssignmentIndex, Bindings, Facts, Path, ValueExpression};
 
 impl Bindings<'_> {
+    /// Whether `name`, or its member at `path`, can hold an unbounded value that
+    /// a statement wrote before `at`, or another function anywhere, because that
+    /// one can run before `at`. `None` when nothing writes the name again.
     pub(super) fn assignment_unbounded(
         &self,
         file: &Path,
         scope: usize,
         name: &str,
         at: u32,
+        path: &[&str],
         seen: &mut Seen,
     ) -> Option<bool> {
         if !self.numeric_parameter_bounds_only {
             return None;
         }
         let assignments = self.assignments.get_or_init(|| prepare(self.facts));
-        let writes = assignments.get(&(file, scope, name))?;
+        let writes = assignments
+            .get(&(file, scope, name))
+            .map_or(&[][..], Vec::as_slice);
+        let overwritten = self
+            .overwritten(file, scope, name)
+            .filter(|local| local.declared_at <= at);
+        if writes.is_empty() && overwritten.is_none() {
+            return None;
+        }
         let end = writes.partition_point(|write| write.completed_at <= at);
         let values = self.values.get(&(file, scope, name));
         let mut binding = values.and_then(|values| {
@@ -24,6 +36,10 @@ impl Bindings<'_> {
                 .and_then(|index| values.get(index))
                 .copied()
         });
+        binding = binding
+            .into_iter()
+            .chain(overwritten)
+            .max_by_key(|binding| binding.declared_at);
         let initial = writes
             .iter()
             .filter_map(|write| write.initial.as_deref())
@@ -37,6 +53,15 @@ impl Bindings<'_> {
         let owner = initial
             .map(|initial| initial.owner)
             .or_else(|| binding.map(|binding| binding.owner));
+        for write in &writes[end..] {
+            let elsewhere = owner.is_some_and(|owner| owner != write.owner);
+            let key = (scope, name.to_string(), write.completed_at);
+            if elsewhere
+                && self.written_unbounded(file, key, &write.value, path, seen) == Some(true)
+            {
+                return Some(true);
+            }
+        }
         let mut found = false;
         for write in writes[..end]
             .iter()
@@ -45,19 +70,16 @@ impl Bindings<'_> {
         {
             found = true;
             let key = (scope, name.to_string(), write.completed_at);
-            if !seen.bindings.insert(key.clone()) {
-                return Some(false);
-            }
-            let unbounded = self.expr_unbounded(file, &write.value, seen);
-            seen.bindings.remove(&key);
-            if unbounded {
-                return Some(true);
+            match self.written_unbounded(file, key, &write.value, path, seen) {
+                Some(false) => {}
+                Some(true) => return Some(true),
+                None => return Some(false),
             }
             if write.unconditional && owner == Some(write.owner) {
                 return Some(false);
             }
         }
-        if !found && initial.is_none() {
+        if !found && initial.is_none() && overwritten.is_none() {
             return None;
         }
         let value = initial
@@ -67,10 +89,23 @@ impl Bindings<'_> {
             return Some(self.parameter_at(file, scope, name, at));
         };
         let key = (scope, name.to_string(), declared_at);
+        self.written_unbounded(file, key, value, path, seen)
+            .or(Some(false))
+    }
+
+    /// One value written to a name. `None` when that write is being judged already.
+    fn written_unbounded(
+        &self,
+        file: &Path,
+        key: (usize, String, u32),
+        value: &ValueExpression,
+        path: &[&str],
+        seen: &mut Seen,
+    ) -> Option<bool> {
         if !seen.bindings.insert(key.clone()) {
-            return Some(false);
+            return None;
         }
-        let unbounded = self.expr_unbounded(file, value, seen);
+        let unbounded = self.read_unbounded(file, value, path, seen);
         seen.bindings.remove(&key);
         Some(unbounded)
     }

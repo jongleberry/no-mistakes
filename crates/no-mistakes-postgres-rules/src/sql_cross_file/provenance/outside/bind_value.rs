@@ -2,7 +2,6 @@
 //! literal or comes from a plain parameter. An env value, a query result and
 //! anything this cannot follow are not.
 use super::super::bindings::Bindings;
-use crate::no_unbounded_sql_identifier::rewritten::rewritten;
 use no_mistakes_ts_facts::extract::{TextOrigin, ValueExpression, ValueFlowFacts};
 use no_mistakes_ts_facts::fx::FxHashSet;
 use std::path::Path;
@@ -55,7 +54,8 @@ impl Walk<'_, '_> {
         let flow = self.flow;
         // A sibling block can declare the same name again. Its own binding wins.
         let binding = self.bindings.value(self.file, scope, name, at);
-        if let Some(local) = rewritten(flow, scope, name).filter(|local| {
+        let rewritten = self.bindings.rewritten(self.file, scope, name);
+        if let Some(local) = rewritten.filter(|local| {
             local.declared_at <= at
                 && binding.is_none_or(|binding| binding.declared_at == local.declared_at)
         }) {

@@ -5,6 +5,7 @@ mod assignments;
 mod closed_types;
 mod flow;
 mod identifier_locals;
+mod name_index;
 mod parameters;
 mod rows;
 pub use closed_types::literal_array;
@@ -25,6 +26,7 @@ pub struct Bindings<'a> {
     assignments: std::sync::OnceLock<AssignmentIndex<'a>>,
     finite_tuples: std::sync::OnceLock<FxHashMap<&'a Path, FxHashSet<&'a str>>>,
     parameters: std::sync::OnceLock<parameters::ParameterIndex<'a>>,
+    names: std::sync::OnceLock<name_index::NameIndex<'a>>,
     calls: FxHashMap<&'a Path, FxHashSet<(u32, u32)>>,
     overwrites: FxHashMap<RowMemberKey<'a>, FxHashSet<(u32, u32)>>,
     iterations: FxHashMap<(&'a Path, usize, &'a str), Vec<&'a ValueBinding>>,
@@ -53,6 +55,7 @@ impl<'a> Bindings<'a> {
             assignments: Default::default(),
             finite_tuples: Default::default(),
             parameters: Default::default(),
+            names: Default::default(),
             iterations: fx_map(),
             identifier_locals: Default::default(),
             overwrites: fx_map(),

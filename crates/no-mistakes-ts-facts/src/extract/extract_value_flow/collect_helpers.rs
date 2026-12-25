@@ -1,6 +1,6 @@
 use super::{
-    fx_map, type_reference_name, Expression, ImportCollector, ValueType, VariableDeclaration,
-    VariableDeclarationKind,
+    fx_map, type_reference_name, BindingPattern, Expression, ImportCollector, ValueType,
+    VariableDeclaration, VariableDeclarationKind,
 };
 
 pub(super) fn direct_arrow(expression: &Expression<'_>) -> bool {
@@ -27,6 +27,12 @@ impl ImportCollector {
         for declarator in &declaration.declarations {
             self.record_value_binding(declarator, immutable);
             self.note_identifier_local(declaration.kind, declarator);
+            // `const { sort } = options` reads a member, as `options.sort` does.
+            if let (BindingPattern::ObjectPattern(_), Some(init)) =
+                (&declarator.id, &declarator.init)
+            {
+                self.mark_member_object_registry(init);
+            }
         }
     }
     pub(super) fn parameter_type_reference(

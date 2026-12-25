@@ -87,9 +87,9 @@ impl ImportCollector {
             return;
         };
         for parameter in &self.value_flow.parameters[first..] {
-            let binding = (parameter.scope, parameter.name.clone());
             let types = &mut self.value_flow.identifiers.pattern_types;
-            types.insert(binding, shape.clone());
+            let names = types.entry(parameter.scope).or_default();
+            names.insert(parameter.name.clone(), shape.clone());
         }
     }
 

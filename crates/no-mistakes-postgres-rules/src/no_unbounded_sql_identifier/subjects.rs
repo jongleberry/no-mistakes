@@ -19,9 +19,13 @@ pub fn guard_subject_holds(
             // identify the declaration.
             None => {
                 scope == guard_scope
-                    && flow.identifier_writes.iter().any(|write| {
+                    && (flow.identifier_writes.iter().any(|write| {
                         write.scope == scope && write.name == name && write.assigned.is_some()
-                    })
+                    }) || flow
+                        .identifiers
+                        .overwritten
+                        .iter()
+                        .any(|local| local.scope == scope && local.name == name))
             }
         },
         Some(GuardSubject::Parameter {

@@ -79,7 +79,9 @@ At max effort this also holds for a member of a function
 parameter at any depth (`const column = options.sort`, `req.query.sort`), for
 `??` and `||` fallbacks, and for a `let` that no statement writes again, which is
 read like a `const`. Check the local or the member before the copy
-(`if (!ALLOWED.includes(options.sort)) throw`) to prove it.
+(`if (!ALLOWED.includes(options.sort)) throw`) to prove it. The check of a member
+holds for `const { sort } = options` too, but not after the whole object is passed
+to a function, which can write it.
 
 A local that is written again is proven when its initializer and every write to
 it, anywhere in the file, are proven, each where it stands. A missing initializer
@@ -94,8 +96,21 @@ if (!ALLOWED.includes(chosen)) chosen = "name"; // reported: the initializer is 
 ```
 
 Write `const chosen = ALLOWED.includes(options.sort) ? options.sort : "name"`
-instead. A write that records no value (`+=`, `++`, destructuring,
-`for (name of ...)`) proves nothing.
+instead. `+=`, `||=`, `??=` and `&&=` add their right side to what the local can
+hold, so that side has to be proven too. A write that records no value (`++`,
+destructuring, `for (name of ...)`) proves nothing. After any of these writes the
+initializer still counts:
+
+```ts
+let order = ALLOWED.includes(options.sort) ? options.sort : "name";
+if (options.desc) order += " DESC"; // proven
+
+let open = options.sort;
+open ||= "name"; // reported: the initializer is not proven
+```
+
+A write in another function counts wherever it stands in the file, because that
+function can run before the query.
 
 A member that any statement in the function writes keeps no member check, also
 when the check is repeated in every iteration of a loop. Copy the member first
@@ -111,7 +126,10 @@ reported. Copy the value into a `const` and check the copy.
 A copied member is bounded when the parameter's declared type closes it: a number,
 a union of string literals, `(typeof LIST)[number]`, or an alias of one, at any
 depth, also on an optional member and also joined with `null` or `undefined`
-(`'asc' | 'desc' | null`), with or without a `??` or `||` fallback. Inline object types, type aliases and
+(`'asc' | 'desc' | null`), with or without a `??` or `||` fallback. The object can
+be copied first, also with `??`, `||`, a ternary or a destructuring default
+(`const page = options.page ?? { sort: "name" }; page.sort`): the member is
+bounded when it is on every side. Inline object types, type aliases and
 module-level interfaces are read, imported ones too. A member is not closed when
 the type does not declare it itself (`extends`), when the interface is declared
 twice or has type parameters, when the type is `Readonly<...>`, `Pick<...>`, an
@@ -364,7 +382,10 @@ the others.
 A local stays unknown when its value is `a && b`, when `||` sits inside another
 expression (`` `${a || b}` `` or `flag ? a || b : c`), when it is declared with
 `var`, or when it is array-destructured. So does a `let` object with an assigned
-member (`let copy = options; copy.page = 1; copy.sort`).
+member (`let copy = options; copy.page = 1; copy.sort`), a value read through an
+optional chain (`options.page?.sort`) and a member of a spread copy
+(`const page = { ...options }; page.sort`), and the element of a
+`for (const column of columns)` loop.
 
 Unresolved imports, invalidated aliases, and cyclic alias chains remain unknown
 unless another existing source proof applies. Unknown is not a validation

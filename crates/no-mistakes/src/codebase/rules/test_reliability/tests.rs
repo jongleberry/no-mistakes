@@ -210,6 +210,60 @@ fn imported_project_lists_parse_each_module_once() {
 
     // 3. Unrelated exporting modules must not trigger semantic builds.
     assert_unrelated_exports_skip_semantic_builds(&root, &config);
+    // 4. Barrel mutation shapes and CommonJS project-list exports stay covered.
+    assert_barrel_mutation_and_commonjs_facts(&root);
+}
+
+fn assert_barrel_mutation_and_commonjs_facts(root: &std::path::Path) {
+    let barrels = [
+        "mutations/barrel-assign.ts",
+        "mutations/barrel-object-assign.ts",
+        "mutations/barrel-delete.ts",
+        "mutations/barrel-update.ts",
+    ]
+    .map(|rel| crate::codebase::ts_resolver::normalize_path(&root.join(rel)));
+    let cjs = crate::codebase::ts_resolver::normalize_path(&root.join("mutations/commonjs-export.cjs"));
+    let mut tracked = barrels.to_vec();
+    tracked.push(cjs.clone());
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, &tracked);
+    let sources = snapshot.source_store_for(root);
+    let plan = CheckFactPlan {
+        test_reliability_project_lists: true,
+        ..CheckFactPlan::default()
+    };
+    let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+        root,
+        tracked.clone(),
+        tracked,
+        plan,
+        None,
+        sources,
+    );
+    for path in &barrels {
+        let lists = facts
+            .ts
+            .get(path)
+            .and_then(|f| f.exported_project_lists.as_ref())
+            .unwrap_or_else(|| panic!("expected exported_project_lists for {path:?}"));
+        assert!(
+            lists
+                .changed_imports
+                .iter()
+                .any(|c| c.name.as_ref() == "unmodifiedProjects"),
+            "{path:?}: {:?}",
+            lists.changed_imports.iter().map(|c| &c.name).collect::<Vec<_>>()
+        );
+    }
+    let cjs_lists = facts
+        .ts
+        .get(&cjs)
+        .and_then(|f| f.exported_project_lists.as_ref())
+        .expect("expected exported_project_lists for commonjs-export.cjs");
+    let alias = cjs_lists
+        .aliases
+        .get("default")
+        .expect("expected default alias for commonjs-export.cjs");
+    assert_eq!(alias.name.as_ref(), "billingProjects");
 }
 
 fn assert_unrelated_exports_skip_semantic_builds(

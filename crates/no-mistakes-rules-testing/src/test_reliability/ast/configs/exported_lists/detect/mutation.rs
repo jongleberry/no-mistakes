@@ -1,6 +1,7 @@
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    AssignmentExpression, CallExpression, Expression, Program, UnaryExpression, UpdateExpression,
+    AssignmentExpression, CallExpression, Expression, MemberExpression, Program, UnaryExpression,
+    UpdateExpression,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::operator::UnaryOperator;
@@ -38,15 +39,22 @@ fn root_ident<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
     }
 }
 
-fn root_member_ident<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
-    let cur = unwrap_ts_wrappers(expr);
-    cur.as_member_expression()
-        .and_then(|member| root_ident(member.object()))
-}
-
 struct MutationGate<'a, 'b> {
     names: &'a FxHashSet<&'b str>,
     found: bool,
+}
+
+impl MutationGate<'_, '_> {
+    fn mark_member(&mut self, member: Option<&MemberExpression<'_>>) -> bool {
+        if member
+            .and_then(|m| root_ident(m.object()))
+            .is_some_and(|id| self.names.contains(id))
+        {
+            self.found = true;
+            return true;
+        }
+        false
+    }
 }
 
 impl<'a> Visit<'a> for MutationGate<'_, '_> {
@@ -56,9 +64,9 @@ impl<'a> Visit<'a> for MutationGate<'_, '_> {
         }
         if let Some(member) = call.callee.as_member_expression() {
             if let Some(name) = member.static_property_name() {
-                let mutating_call = name.as_str().is_some_and(|n| CHANGING.contains(&n))
-                    && root_ident(member.object()).is_some_and(|id| self.names.contains(id));
-                let object_assign = name.as_str() == Some("assign")
+                let mutating = name.as_str().is_some_and(|n| CHANGING.contains(&n))
+                    && self.mark_member(Some(member));
+                let assign = name.as_str() == Some("assign")
                     && matches!(unwrap_ts_wrappers(member.object()), Expression::Identifier(id) if id.name == "Object")
                     && call
                         .arguments
@@ -66,7 +74,7 @@ impl<'a> Visit<'a> for MutationGate<'_, '_> {
                         .and_then(|a| a.as_expression())
                         .and_then(root_ident)
                         .is_some_and(|id| self.names.contains(id));
-                if mutating_call || object_assign {
+                if mutating || assign {
                     self.found = true;
                     return;
                 }
@@ -76,37 +84,22 @@ impl<'a> Visit<'a> for MutationGate<'_, '_> {
     }
 
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
-        if !self.found {
-            if let Some(member) = expr.left.as_member_expression() {
-                if root_ident(member.object()).is_some_and(|id| self.names.contains(id)) {
-                    self.found = true;
-                    return;
-                }
-            }
+        if !self.found && !self.mark_member(expr.left.as_member_expression()) {
             walk::walk_assignment_expression(self, expr);
         }
     }
 
     fn visit_update_expression(&mut self, expr: &UpdateExpression<'a>) {
-        if !self.found {
-            if let Some(member) = expr.argument.as_member_expression() {
-                if root_ident(member.object()).is_some_and(|id| self.names.contains(id)) {
-                    self.found = true;
-                    return;
-                }
-            }
+        if !self.found && !self.mark_member(expr.argument.as_member_expression()) {
             walk::walk_update_expression(self, expr);
         }
     }
 
     fn visit_unary_expression(&mut self, expr: &UnaryExpression<'a>) {
-        if !self.found {
-            if expr.operator == UnaryOperator::Delete
-                && root_member_ident(&expr.argument).is_some_and(|id| self.names.contains(id))
-            {
-                self.found = true;
-                return;
-            }
+        let member = (expr.operator == UnaryOperator::Delete)
+            .then(|| unwrap_ts_wrappers(&expr.argument).as_member_expression())
+            .flatten();
+        if !self.found && !self.mark_member(member) {
             walk::walk_unary_expression(self, expr);
         }
     }

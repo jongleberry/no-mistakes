@@ -100,6 +100,7 @@ pub(super) fn graph(
     opts: &Options,
     active_names: &HashSet<&str>,
     permanent: &HashMap<&str, usize>,
+    never_downloaded: &HashSet<String>,
     complete: bool,
 ) {
     if !opts.scoped_prefixes.is_empty() {
@@ -109,6 +110,7 @@ pub(super) fn graph(
                 .iter()
                 .any(|prefix| name.starts_with(prefix))
                 && !permanent.contains_key(name)
+                && !never_downloaded.contains(*name)
             {
                 push(
                     issues,
@@ -123,7 +125,7 @@ pub(super) fn graph(
         if complete && !active_names.contains(name) {
             push(
                 issues,
-                FileKind::Config("permanentPackages", *index),
+                FileKind::Config("permanentPackages", (*index).into()),
                 name,
                 "is registered but absent from package manifests and the lockfile; remove the entry",
             );

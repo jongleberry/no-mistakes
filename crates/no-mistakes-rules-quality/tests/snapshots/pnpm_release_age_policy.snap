@@ -450,18 +450,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/duplicate-selectors.yml",
-          "line": 13,
+          "line": 10,
           "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/duplicate-selectors.yml: \"demo-temporary-package@9.9.9\" duplicates another temporary selector",
           "rule": "pnpm-release-age-policy",
-          "sourceLine": "- selectors:",
+          "sourceLine": "- demo-temporary-package@9.9.9",
           "target": "demo-temporary-package@9.9.9"
         },
         {
           "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/duplicate-selectors.yml",
-          "line": 9,
+          "line": 14,
           "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/duplicate-selectors.yml: \"demo-temporary-package@9.9.9\" duplicates another temporary selector",
           "rule": "pnpm-release-age-policy",
-          "sourceLine": "- selectors:",
+          "sourceLine": "- demo-temporary-package@9.9.9",
           "target": "demo-temporary-package@9.9.9"
         },
         {
@@ -688,14 +688,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
           "line": 10,
-          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"demo-temporary-package@^9.9.9\" must be an exact package@version selector",
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"temporaryGroups\" eligibleForRemovalAt must be canonical YYYY-MM-DDTHH:mm:ssZ",
           "rule": "pnpm-release-age-policy",
           "sourceLine": "- selectors:",
+          "target": "temporaryGroups"
+        },
+        {
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
+          "line": 11,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"demo-temporary-package@^9.9.9\" must be an exact package@version selector",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "- 'demo-temporary-package@^9.9.9'",
           "target": "demo-temporary-package@^9.9.9"
         },
         {
           "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
-          "line": 10,
+          "line": 14,
           "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"temporaryGroups\" eligibleForRemovalAt must be canonical YYYY-MM-DDTHH:mm:ssZ",
           "rule": "pnpm-release-age-policy",
           "sourceLine": "- selectors:",
@@ -703,19 +711,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
-          "line": 14,
+          "line": 15,
           "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"demo-temporary-package@9.9.9\" duplicates another temporary selector",
           "rule": "pnpm-release-age-policy",
-          "sourceLine": "- selectors:",
+          "sourceLine": "- demo-temporary-package@9.9.9",
           "target": "demo-temporary-package@9.9.9"
-        },
-        {
-          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
-          "line": 14,
-          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"temporaryGroups\" eligibleForRemovalAt must be canonical YYYY-MM-DDTHH:mm:ssZ",
-          "rule": "pnpm-release-age-policy",
-          "sourceLine": "- selectors:",
-          "target": "temporaryGroups"
         },
         {
           "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
@@ -908,6 +908,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "local_dependencies": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "pnpm-lock.yaml",
+          "line": 1,
+          "message": "pnpm-lock.yaml: \"@acme/mixed\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "lockfileVersion: '9.0'",
+          "target": "@acme/mixed"
+        },
+        {
+          "file": "pnpm-lock.yaml",
+          "line": 1,
+          "message": "pnpm-lock.yaml: \"@acme/published\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "lockfileVersion: '9.0'",
+          "target": "@acme/published"
+        },
+        {
+          "file": "pnpm-lock.yaml",
+          "line": 1,
+          "message": "pnpm-lock.yaml: \"@acme/registry\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "lockfileVersion: '9.0'",
+          "target": "@acme/registry"
+        },
+        {
+          "file": "pnpm-lock.yaml",
+          "line": 1,
+          "message": "pnpm-lock.yaml: \"@acme/transitive\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "lockfileVersion: '9.0'",
+          "target": "@acme/transitive"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "malformed_workspace": {
     "exitCode": 1,
     "report": {
@@ -1074,6 +1127,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ]
         }
       ],
+      "warnings": []
+    }
+  },
+  "scoped_prefixes_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "pnpm-lock.yaml",
+          "line": 1,
+          "message": "pnpm-lock.yaml: \"@acme/core\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "target": "@acme/core"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scoped_prefixes_only_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

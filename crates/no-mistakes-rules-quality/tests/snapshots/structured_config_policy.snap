@@ -722,7 +722,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "drift/.oxlintrc.json",
           "line": 1,
-          "message": "drift/.oxlintrc.json: config value `plugins` must equal `plugins` from `.oxlintrc.json`",
+          "message": "drift/.oxlintrc.json: config value `plugins` on line 3 must equal `plugins` from `.oxlintrc.json`",
           "rule": "structured-config-policy",
           "sourceLine": "{",
           "target": "plugins"

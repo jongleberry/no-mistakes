@@ -6,7 +6,8 @@ type gate interface {
 	Acquire(ctx context.Context) error
 }
 
-// Each function here is quiet: its own pool is a gate and hides the package variable.
+// Calls on a hidden pool, which is a gate, are quiet. AfterRange alone is reported: it takes two
+// connections from the package variable after its loop.
 
 func Range(ctx context.Context, gates []gate) {
 	for _, pool := range gates {

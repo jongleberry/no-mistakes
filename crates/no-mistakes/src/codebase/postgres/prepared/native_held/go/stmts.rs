@@ -58,7 +58,7 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr
             if let Some(rhs) = node.child_by_field_name("right") {
                 extract_expr_effects(rhs, ctx, out);
             }
-            hide_all(declared_names(node, ctx), node, out);
+            hide_all(declared_names(node, ctx), node, false, out);
         }
         "statement_list" => out.extend(extract_block(node, ctx)),
         "block" => out.push(scope(extract_block(node, ctx))),
@@ -152,7 +152,7 @@ fn extract_for(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
                 if let Some(right) = child.child_by_field_name("right") {
                     extract_expr_effects(right, ctx, &mut stmts);
                 }
-                hide_all(declared_names(child, ctx), child, &mut range_names);
+                hide_all(declared_names(child, ctx), child, true, &mut range_names);
             }
             "block" => {}
             _ => extract_expr_effects(child, ctx, &mut cond_stmts),

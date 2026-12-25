@@ -74,26 +74,24 @@ impl SymbolIndex {
     }
 
     pub(crate) fn build_from_facts_workspace_resolution_cache_and_session(
-        tsconfig: &TsConfig,
-        tsconfig_catalog: Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
-        graph_files: &GraphFiles,
+        glob_inputs: GlobMatchInputs<'_>,
         facts: &dyn TsFactLookup,
         workspaces: SymbolIndexWorkspaceProjections<'_>,
         import_resolution_cache: Option<&crate::codebase::ts_resolver::ImportResolutionCache>,
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
         let resolver = GraphImportResolver::new(
-            tsconfig,
-            tsconfig_catalog,
-            graph_files,
+            glob_inputs.tsconfig,
+            glob_inputs.tsconfig_catalog,
+            glob_inputs.graph_files,
             None,
             import_resolution_cache,
             session,
         );
         session.record_work("symbol_index.builds", 1);
         Self::build_index(
+            &glob_inputs,
             &resolver,
-            graph_files,
             facts,
             workspaces.workspace,
             workspaces.created_require,
@@ -113,9 +111,7 @@ impl SymbolIndex {
         );
         let workspace = dataset.workspace();
         Self::build_from_facts_workspace_resolution_cache_and_session(
-            tsconfig,
-            None,
-            graph_files,
+            GlobMatchInputs::new(root, tsconfig, None, graph_files),
             facts,
             SymbolIndexWorkspaceProjections {
                 workspace: &workspace,

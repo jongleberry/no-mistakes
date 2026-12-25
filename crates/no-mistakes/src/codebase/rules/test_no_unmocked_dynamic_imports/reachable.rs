@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod deferred;
+mod named_roots;
+pub(super) use named_roots::named_roots;
 #[cfg(test)]
 pub(super) mod test_api;
 
@@ -38,6 +40,8 @@ pub(super) struct ReachableContext<'a> {
     pub(super) file_universe: Option<&'a crate::fx::PathSet>,
     pub(super) shared: Option<&'a CheckFactMap>,
     pub(super) file_cache: Option<&'a DashMap<PathBuf, Arc<CachedFileFacts>>>,
+    /// See [`named_roots`].
+    pub(super) named_roots: &'a [PathBuf],
 }
 
 pub(super) fn get_or_cache_file(
@@ -61,22 +65,13 @@ pub(super) fn get_or_cache_file(
     Ok(Arc::new(CachedFileFacts { source, facts }))
 }
 
-fn is_under_skipped_dir(root: &Path, config: &NoMistakesConfig, file: &Path) -> bool {
-    file.strip_prefix(root).ok().is_some_and(|rel| {
-        if config
-            .filesystem
-            .skip_directories
-            .iter()
-            .map(Path::new)
-            .any(|skip| rel == skip || rel.starts_with(skip))
-        {
-            return true;
-        }
-        rel.components().any(|component| {
-            component
-                .as_os_str()
-                .to_str()
-                .is_some_and(|name| crate::codebase::ts_source::SKIP_DIRS.contains(&name))
-        })
-    })
+fn is_under_skipped_dir(ctx: &ReachableContext<'_>, file: &Path) -> bool {
+    let skip = crate::codebase::rules::skip_dir_set(ctx.config);
+    crate::codebase::ts_source::is_under_skipped_dir(ctx.root, file, &skip)
+        && !crate::codebase::rules::file_allowed_by_roots_and_skip(
+            ctx.root,
+            &skip,
+            file,
+            ctx.named_roots,
+        )
 }

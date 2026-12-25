@@ -90,7 +90,11 @@ fn test_impact(
     let files = ordinary_reverse.graph_files.indexable();
     let mut diagnostics =
         super::diagnostics::QueryDiagnostics::from_prepared(files, &facts, &target.root);
-    diagnostics.record_computed_loads(files, &facts, &target.abs_file, &target.root);
+    diagnostics.record_computed_loads(
+        &ordinary_reverse.glob_inputs(target),
+        &facts,
+        &target.abs_file,
+    );
     Ok((
         TestImpact {
             count: tests.len(),

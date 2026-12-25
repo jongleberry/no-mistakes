@@ -75,8 +75,11 @@ use that passes a button, link, component, spread, or unknown expression is
 
 The component keeps an advisory on its own `{children}` when it is handed on in
 a form whose renders are not followed, such as `observer(Button)`,
-`dynamic(() => import("./button"))` or `<Slot as={Button} />`, so those uses do
-not pass unnoticed.
+`dynamic(() => import("./button"))` or `<Slot as={Button} />`, when a use with
+content imports through an unresolved or ambiguous target (such as a compiled
+workspace package subpath export), or when a use with content sits in a file not
+selected by the rule (such as a `.js` page or a file outside `include`), so
+those uses do not pass unnoticed.
 
 Conditional values are read one branch at a time: `a ? b : c`, `a && b` (only
 `b` can render a control), `a || b` and `a ?? b` pass when every branch does.

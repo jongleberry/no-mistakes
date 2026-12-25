@@ -1559,5 +1559,71 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "unselected_uses": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "ui/js-button.jsx",
+          "line": 2,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "ui/outside-button.jsx",
+          "line": 2,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "workspace_subpath": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "packages/ui/src/action-button.tsx",
+          "line": 2,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

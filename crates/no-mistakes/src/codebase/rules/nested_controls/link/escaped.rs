@@ -1,12 +1,16 @@
 //! Components handed on in a form whose renders are not followed.
 
 use super::{Key, Link};
-use crate::codebase::rules::nested_controls::extract::Target;
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::dependencies::graph::DepGraph;
+use crate::codebase::rules::nested_controls::extract::{FileControls, Target};
 use crate::fx::FxHashSet;
+use std::cell::{OnceCell, RefCell};
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
-struct Found {
+pub(super) struct Found {
     keys: FxHashSet<Key>,
     pending: Vec<Key>,
     modules: FxHashSet<PathBuf>,
@@ -15,7 +19,7 @@ struct Found {
 }
 
 impl Found {
-    fn add(&mut self, key: Option<Key>) {
+    pub(super) fn add(&mut self, key: Option<Key>) {
         if let Some(key) = key {
             if self.keys.insert(key.clone()) {
                 self.pending.push(key);
@@ -24,21 +28,53 @@ impl Found {
     }
 }
 
-impl Link<'_> {
+impl<'a> Link<'a> {
+    pub(in super::super) fn new(
+        facts: &'a CheckFactMap,
+        graph: Option<&'a DepGraph>,
+        scope: Option<(&'a Path, Option<&'a AnalysisSession>, FxHashSet<PathBuf>)>,
+    ) -> Self {
+        let (root, session, selected) = match scope {
+            Some((root, session, selected)) => (Some(root), session, Some(selected)),
+            None => (None, None, None),
+        };
+        Self {
+            facts,
+            graph,
+            root,
+            session,
+            selected,
+            escaped: OnceCell::new(),
+            exported: RefCell::default(),
+        }
+    }
+
     /// Gathered once per check, and only if a component could lose its advisory.
     pub(in super::super) fn escaped(&self) -> &FxHashSet<Key> {
         self.escaped.get_or_init(|| {
             let mut found = Found::default();
-            for path in self.facts.ts.keys() {
-                let Some(file) = self.file(path) else {
-                    continue;
-                };
-                for target in &file.values {
-                    self.value(path, target, &mut found);
+            let mut unresolved_names = FxHashSet::default();
+            for (path, file_facts) in &self.facts.ts {
+                if let Some(file) = self.file(path) {
+                    self.collect_file_escapes(path, file, &mut found, &mut unresolved_names);
+                } else if !self.is_selected(path) {
+                    self.collect_unselected_without_facts(
+                        path,
+                        file_facts,
+                        &mut found,
+                        &mut unresolved_names,
+                    );
                 }
-                for specifier in &file.loaded {
-                    if let Some(module) = self.resolve(path, specifier) {
-                        self.module(&module, &mut found);
+            }
+            if !unresolved_names.is_empty() {
+                for module_path in self.facts.ts.keys() {
+                    let Some(facts) = self.file(module_path) else {
+                        continue;
+                    };
+                    for name in &unresolved_names {
+                        if facts.exports.contains_key(name) {
+                            found.add(self.export(module_path, name, &mut FxHashSet::default()));
+                        }
                     }
                 }
             }
@@ -52,6 +88,34 @@ impl Link<'_> {
             }
             found.keys
         })
+    }
+
+    pub(super) fn collect_file_escapes(
+        &self,
+        path: &Path,
+        file: &FileControls,
+        found: &mut Found,
+        unresolved_names: &mut FxHashSet<String>,
+    ) {
+        for target in &file.values {
+            self.value(path, target, found);
+            if let Some(name) = self.unresolved_name(path, target) {
+                unresolved_names.insert(name);
+            }
+        }
+        for specifier in &file.loaded {
+            if let Some(module) = self.resolve(path, specifier) {
+                self.module(&module, found);
+            }
+        }
+        for used in file.uses.iter().filter(|u| !u.items.is_empty()) {
+            if !self.is_selected(path) {
+                found.add(self.target(path, &used.target));
+            }
+            if let Some(name) = self.unresolved_name(path, &used.target) {
+                unresolved_names.insert(name);
+            }
+        }
     }
 
     fn value(&self, path: &Path, target: &Target, found: &mut Found) {
@@ -75,7 +139,7 @@ impl Link<'_> {
     }
 
     /// Every component `file` exports.
-    fn module(&self, file: &Path, found: &mut Found) {
+    pub(super) fn module(&self, file: &Path, found: &mut Found) {
         if !found.modules.insert(file.to_path_buf()) {
             return;
         }

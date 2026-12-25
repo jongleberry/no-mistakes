@@ -58,6 +58,16 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "configs", "possible-controls.yml"),
             ),
             (
+                "workspace_subpath",
+                rules_path(RULE, "workspace-subpath", "."),
+                rules_path(RULE, "configs", "workspace-subpath.yml"),
+            ),
+            (
+                "unselected_uses",
+                rules_path(RULE, "unselected-uses", "."),
+                rules_path(RULE, "configs", "ui-only.yml"),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),

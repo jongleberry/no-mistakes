@@ -91,8 +91,8 @@ pub fn check_with_files(
             None,
             Arc::clone(&sources),
         );
-    let link = Link::new(&facts, None);
-    Ok(diagnostics_prepared(root, config, files, Some(&link), &sources, None, false)?.findings)
+    Ok(diagnostics_prepared(root, config, files, (Some(&facts), None), &sources, None, false)?
+        .findings)
 }
 
 pub(crate) fn check_prepared(
@@ -103,9 +103,8 @@ pub(crate) fn check_prepared(
     sources: &SourceStore,
     session: Option<&AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
-    let link = facts.map(|facts| Link::new(facts, None));
     let diagnostics =
-        diagnostics_prepared(root, config, files, link.as_ref(), sources, session, true)?;
+        diagnostics_prepared(root, config, files, (facts, None), sources, session, true)?;
     Ok(diagnostics.findings)
 }
 
@@ -129,12 +128,11 @@ pub fn diagnostics_with_graph(
     session: Option<&AnalysisSession>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    let link = facts.map(|facts| Link::new(facts, graph));
     diagnostics_prepared(
         root,
         config,
         files,
-        link.as_ref(),
+        (facts, graph),
         sources,
         session,
         defer_suppression,
@@ -145,16 +143,31 @@ fn diagnostics_prepared(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
-    link: Option<&Link<'_>>,
+    (facts, graph): (Option<&CheckFactMap>, Option<&DepGraph>),
     sources: &SourceStore,
     session: Option<&AnalysisSession>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
     let mut diagnostics = AnalysisDiagnostics::default();
+    let mut runs = Vec::new();
+    let mut all_selected = crate::fx::FxHashSet::default();
     for rule in config.rule_applications(RULE_ID) {
         let policy = resolve_unanalyzable(config, rule)?;
-        for path in selected_files(root, config, rule, files, sources)? {
-            let result = check_file(root, &path, link, sources, rule.message.as_deref(), policy);
+        let selected = selected_files(root, config, rule, files, sources)?;
+        all_selected.extend(selected.iter().cloned());
+        runs.push((rule, policy, selected));
+    }
+    let link = facts.map(|facts| Link::new(facts, graph, Some((root, session, all_selected))));
+    for (rule, policy, selected) in runs {
+        for path in selected {
+            let result = check_file(
+                root,
+                &path,
+                link.as_ref(),
+                sources,
+                rule.message.as_deref(),
+                policy,
+            );
             if let Some(session) = session {
                 if let Some(chunk) = session.capture_check_result(RULE_ID, result)? {
                     diagnostics.append(chunk);

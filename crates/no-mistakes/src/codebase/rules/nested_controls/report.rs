@@ -44,9 +44,10 @@ fn unfollowed(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location
         .filter(|(_, component)| !component.unfollowed.is_empty());
     let lost = placed.filter(|(name, _)| {
         let exported = !link.has_graph()
-            && file.exports.values().any(|export| {
-                matches!(export, super::extract::Export::Local(local) if local == *name)
-            });
+            && file
+                .exports
+                .keys()
+                .any(|export_name| link.export_resolves_to(path, export_name, name));
         exported
             || link
                 .escaped()

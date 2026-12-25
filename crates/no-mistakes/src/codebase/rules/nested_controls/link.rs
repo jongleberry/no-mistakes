@@ -2,15 +2,16 @@
 
 mod escaped;
 mod slot;
+mod unresolved;
 
 pub(super) use slot::Slot;
 
 use slot::Placements;
 
 use super::extract::{Component, Export, FileControls, Target};
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::extract::ImportKind;
-use crate::codebase::dependencies::graph::{DepGraph, ImportTarget};
+use crate::codebase::dependencies::graph::DepGraph;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::cell::{OnceCell, RefCell};
 use std::path::{Path, PathBuf};
@@ -21,21 +22,15 @@ pub(super) struct Link<'a> {
     facts: &'a CheckFactMap,
     /// Without it only components of the same file are followed.
     graph: Option<&'a DepGraph>,
+    root: Option<&'a Path>,
+    session: Option<&'a AnalysisSession>,
+    selected: Option<FxHashSet<PathBuf>>,
     escaped: OnceCell<FxHashSet<Key>>,
     /// What each `(module, export)` means: barrel files are walked once.
     exported: RefCell<FxHashMap<Key, Option<Key>>>,
 }
 
 impl<'a> Link<'a> {
-    pub(super) fn new(facts: &'a CheckFactMap, graph: Option<&'a DepGraph>) -> Self {
-        Self {
-            facts,
-            graph,
-            escaped: OnceCell::new(),
-            exported: RefCell::default(),
-        }
-    }
-
     pub(super) fn facts(&self) -> &'a CheckFactMap {
         self.facts
     }
@@ -176,17 +171,5 @@ impl<'a> Link<'a> {
         } else {
             self.namespace(&module, imported, seen)
         }
-    }
-
-    fn resolve(&self, file: &Path, specifier: &str) -> Option<PathBuf> {
-        let graph = self.graph?;
-        [ImportKind::Static, ImportKind::Dynamic, ImportKind::Require]
-            .into_iter()
-            .find_map(
-                |kind| match graph.import_target_for_kind(file, specifier, kind) {
-                    Some(ImportTarget::File(path)) => Some(path.clone()),
-                    _ => None,
-                },
-            )
     }
 }

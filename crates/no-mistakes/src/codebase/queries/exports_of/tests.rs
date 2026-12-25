@@ -248,16 +248,8 @@ fn fatal_parse_error_is_not_recovered_as_an_export() {
             Err(error) => format!("{error:#}"),
             Ok(_) => panic!("fatal parser failure must not yield exports"),
         };
-        assert!(error.contains("extracting symbols from"), "{error}");
-        if no_importers {
-            // Direct extraction rejects OXC parser panics with its stable
-            // symbol-extraction error. Reverse facts preserve the diagnostic
-            // but mark it fatal for the same outcome.
-            assert!(
-                error.contains("failed to parse TypeScript source"),
-                "{error}"
-            );
-        }
+        assert!(error.starts_with("target.ts:"), "{error}");
+        assert!(error.contains(": syntax error: "), "{error}");
     }
 }
 

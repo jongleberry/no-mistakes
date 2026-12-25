@@ -133,7 +133,10 @@ fn apply(
             op.index_name_uncertain = op.index_name.known().is_none();
         }
         "KeyConditionExpression" => op.key_condition_expression = string(),
-        "FilterExpression" => op.filter_expression = string(),
+        "FilterExpression" => {
+            op.filter_expression = string();
+            op.filter_expression_present = value.kind() != "nil";
+        }
         "Limit" if helper == Some("Int32") => {
             if let Some(limit) = inner.and_then(|n| text(n, source).parse().ok()) {
                 op.limit = StaticValue::Known(limit);

@@ -1,17 +1,20 @@
 //! Choices that the code names: local functions, imports and globals.
 use super::super::super::config::{exempt, sink};
 use super::super::resolve_member::resolve_exported_value;
-use super::super::{exact_local_callable, is_reassigned_local, local_callable_node};
+use super::super::{exact_local_callable, local_callable_node};
 use super::import::{import_of, import_value, Import};
 use super::judge::{judge_value, push_node, Origin};
-use super::{bound::bound_value, passed, Choices, TableScope};
+use super::member::MemberMode;
+use super::{bound::declared_value, passed, Choices, TableScope};
 use crate::codebase::dependencies::extract::{ImportKind, ValueExpression};
+use crate::codebase::dependencies::graph::ImportTarget;
 
 pub(super) fn judge_named(
     scope: &TableScope<'_>,
     origin: Origin<'_>,
     name: &str,
     binding: Option<usize>,
+    mode: MemberMode,
     out: &mut Choices,
 ) {
     if exempt(scope.effect, name) {
@@ -39,10 +42,10 @@ pub(super) fn judge_named(
         offset: 0,
         context: None,
     };
-    if passed::record(scope, origin, &own, out) {
+    if passed::record(scope, origin, &own, mode, out) {
         return;
     }
-    if is_reassigned_local(origin.ts, name, binding) {
+    if super::changed::is_changed(scope, origin, name, binding) {
         out.unread = true;
         return;
     }
@@ -53,8 +56,8 @@ pub(super) fn judge_named(
         }
         return;
     }
-    match bound_value(origin, name, binding).zip(origin.deeper()) {
-        Some((value, origin)) => judge_value(scope, origin, value, out),
+    match declared_value(scope, origin, name, binding).zip(origin.deeper()) {
+        Some((value, origin)) => judge_value(scope, origin, value, mode, out),
         None => out.unread = true,
     }
 }
@@ -67,7 +70,7 @@ pub(super) fn judge_import_member(
     key: &str,
     out: &mut Choices,
 ) -> bool {
-    let Some(object) = import_value(origin, table) else {
+    let Some(object) = import_value(scope, origin, table) else {
         return false;
     };
     let whole = object.export.is_none();
@@ -114,9 +117,14 @@ fn judge_import(
         out.sink.get_or_insert_with(|| label.to_string());
         return;
     }
-    // The name of a package export is known, and it is no configured sink.
-    let Some(file) = import.file(scope, origin.file) else {
-        return;
+    let file = match import.target(scope, origin.file) {
+        // The name of a package export is known, and it is no configured sink.
+        Some(ImportTarget::External) => return,
+        Some(ImportTarget::File(file)) => file.as_path(),
+        _ => {
+            out.unread = true;
+            return;
+        }
     };
     let export = export_of(import);
     let nodes = scope.graph.resolve_exported_callable_root(file, export);
@@ -132,7 +140,7 @@ fn judge_import(
         return;
     };
     match origin.in_file(scope, &file) {
-        Some(origin) => judge_named(scope, origin, &local, Some(0), out),
+        Some(origin) => judge_named(scope, origin, &local, Some(0), MemberMode::TableValue, out),
         None => out.unread = true,
     }
 }

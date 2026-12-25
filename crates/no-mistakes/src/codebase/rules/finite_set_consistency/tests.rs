@@ -1,3 +1,4 @@
+use super::test_support::check_prepared;
 use super::*;
 use crate::config::v2::{
     schema::{Project, RuleDef, RuleScope},
@@ -37,7 +38,7 @@ fn compares_extracted_string_sets() {
         root.join("src/types.ts"),
         root.join("schema.sql"),
     ];
-    let findings = check_with_files(
+    let findings = check_prepared(
         &root,
         &config(
             r#"
@@ -105,7 +106,7 @@ comparisons:
     config.rules[0].scope = None;
     config.rules[0].projects = vec!["app".to_string()];
 
-    let findings = check_with_files(&root, &config, &files).unwrap();
+    let findings = check_prepared(&root, &config, &files).unwrap();
 
     assert!(findings.is_empty(), "unexpected findings: {findings:?}");
 }
@@ -151,7 +152,7 @@ comparisons:
     config.rules[0].scope = None;
     config.rules[0].projects = vec!["app".to_string(), "admin".to_string()];
 
-    let findings = check_with_files(&root, &config, &files).unwrap();
+    let findings = check_prepared(&root, &config, &files).unwrap();
 
     assert!(findings.is_empty(), "unexpected findings: {findings:?}");
 }

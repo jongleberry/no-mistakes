@@ -1,21 +1,106 @@
-use super::super::adjacency::{into_adjacency_map, push_ordinal};
-use super::super::{CanonicalEdge, EdgeIndex};
+use super::super::{EdgeIndex, IndexedEdge};
+use super::intern_node;
 use crate::fx::FxHashMap;
+use rayon::prelude::*;
 use std::cmp::Ordering;
 use std::hash::Hash;
 
 impl<Node, Kind> EdgeIndex<Node, Kind>
 where
-    Node: Clone + Eq + Hash + Ord,
-    Kind: Clone + Eq + Hash + Ord,
+    Node: Clone + Eq + Hash + Ord + Sync,
+    Kind: Clone + Eq + Hash + Ord + Sync,
 {
-    /// Build from adjacency that has already been sorted and deduplicated.
+    /// Build directly from a normalized (sorted + deduplicated) forward map
+    /// without ever constructing a build-time reverse map.
     ///
-    /// Flattening each normalized source adjacency in sorted source order is
-    /// equivalent to globally sorting the resulting edges by `(from, to,
-    /// kind)`, but avoids materializing and sorting one repository-wide edge
-    /// vector. Empty forward nodes and reverse-only targets remain in their
-    /// respective maps unchanged.
+    /// Source nodes are sorted once by `source_key`, edges are emitted in one
+    /// linear pass, forward and reverse CSR ordinals are then scattered from
+    /// out- and in-degrees, and each reverse slice is sorted in parallel.
+    pub(crate) fn from_normalized_forward_map_by_cached_source_key<K: Ord>(
+        mut forward: FxHashMap<Node, Vec<(Node, Kind)>>,
+        mut source_key: impl FnMut(&Node) -> K,
+        sort_reverse: impl Fn(&[Node], &[IndexedEdge<Kind>], &mut [u32]) + Sync,
+    ) -> Self {
+        let mut sources: Vec<(K, Node)> =
+            crate::perf_trace::trace("graph.canonical_flatten", || {
+                let mut list: Vec<(K, Node)> = forward
+                    .keys()
+                    .map(|node| (source_key(node), node.clone()))
+                    .collect();
+                list.sort_by(|left, right| left.0.cmp(&right.0).then_with(|| left.1.cmp(&right.1)));
+                list
+            });
+
+        let mut nodes = Vec::with_capacity(forward.len());
+        let mut node_ids = crate::fx::fx_map_with_capacity(forward.len());
+        let mut has_forward = Vec::with_capacity(forward.len());
+        let mut has_reverse = Vec::with_capacity(forward.len());
+        let edge_capacity: usize = forward.values().map(Vec::len).sum();
+        let mut edges = Vec::with_capacity(edge_capacity);
+
+        crate::perf_trace::trace("graph.ordinal_construction", || {
+            for (_, from) in sources.drain(..) {
+                let adjacent = forward.remove(&from).unwrap_or_default();
+                let from_id = intern_node(
+                    &mut nodes,
+                    &mut node_ids,
+                    &mut has_forward,
+                    &mut has_reverse,
+                    from,
+                );
+                has_forward[from_id as usize] = true;
+                for (to, kind) in adjacent {
+                    let to_id = intern_node(
+                        &mut nodes,
+                        &mut node_ids,
+                        &mut has_forward,
+                        &mut has_reverse,
+                        to,
+                    );
+                    has_reverse[to_id as usize] = true;
+                    edges.push(IndexedEdge {
+                        from: from_id,
+                        to: to_id,
+                        kind,
+                    });
+                }
+            }
+        });
+        drop(forward);
+
+        let node_count = nodes.len();
+        let (forward_offsets, forward_ordinals, reverse_offsets, mut reverse_ordinals) =
+            super::rebuild_csr(node_count, &edges);
+
+        crate::perf_trace::trace("graph.reverse_adjacency_normalization", || {
+            let mut slices = Vec::with_capacity(node_count);
+            let mut rest = reverse_ordinals.as_mut_slice();
+            for window in reverse_offsets.windows(2) {
+                let len = (window[1] - window[0]) as usize;
+                let (head, tail) = rest.split_at_mut(len);
+                if len > 1 {
+                    slices.push(head);
+                }
+                rest = tail;
+            }
+            slices
+                .into_par_iter()
+                .for_each(|slice| sort_reverse(&nodes, &edges, slice));
+        });
+
+        Self {
+            nodes,
+            node_ids,
+            has_forward,
+            has_reverse,
+            edges,
+            forward_offsets,
+            forward_ordinals,
+            reverse_offsets,
+            reverse_ordinals,
+        }
+    }
+
     #[cfg_attr(
         not(any(test, feature = "test-instrumentation")),
         expect(
@@ -23,64 +108,29 @@ where
             reason = "Tests compare comparator and cached-key flattening."
         )
     )]
-    pub(crate) fn from_normalized_adjacency_maps_by_source(
+    pub(crate) fn from_normalized_forward_map_by_source(
         forward: FxHashMap<Node, Vec<(Node, Kind)>>,
-        reverse: FxHashMap<Node, Vec<(Node, Kind)>>,
         mut compare_sources: impl FnMut(&Node, &Node) -> Ordering,
     ) -> Self {
-        Self::from_normalized_adjacency_maps_with_sorted_sources(forward, reverse, |sources| {
-            sources.sort_by(|left, right| compare_sources(left, right));
-        })
-    }
-
-    /// Same flatten as [`Self::from_normalized_adjacency_maps_by_source`], with
-    /// sources ordered by a cached key instead of a comparator.
-    pub(crate) fn from_normalized_adjacency_maps_by_cached_source_key<K: Ord>(
-        forward: FxHashMap<Node, Vec<(Node, Kind)>>,
-        reverse: FxHashMap<Node, Vec<(Node, Kind)>>,
-        mut source_key: impl FnMut(&Node) -> K,
-    ) -> Self {
-        Self::from_normalized_adjacency_maps_with_sorted_sources(forward, reverse, |sources| {
-            sources.sort_by_cached_key(|node| source_key(*node));
-        })
-    }
-
-    fn from_normalized_adjacency_maps_with_sorted_sources(
-        forward: FxHashMap<Node, Vec<(Node, Kind)>>,
-        reverse: FxHashMap<Node, Vec<(Node, Kind)>>,
-        sort_sources: impl FnOnce(&mut Vec<&Node>),
-    ) -> Self {
-        #[cfg(debug_assertions)]
-        super::assert_adjacency_maps_are_consistent(&forward, &reverse);
-
-        let mut forward = into_adjacency_map(forward);
-        let mut reverse = into_adjacency_map(reverse);
-
-        let edges =
-            crate::perf_trace::trace("graph.canonical_flatten", || {
-                let mut sources = forward.keys().collect::<Vec<_>>();
-                sort_sources(&mut sources);
-                let edge_capacity = forward.values().map(|adj| adj.neighbors.len()).sum();
-                let mut edges = Vec::with_capacity(edge_capacity);
-                for from in sources {
-                    edges.extend(forward[from].neighbors.iter().map(|(to, kind)| {
-                        CanonicalEdge::new(from.clone(), to.clone(), kind.clone())
-                    }));
-                }
-                edges
-            });
-
-        crate::perf_trace::trace("graph.ordinal_construction", || {
-            for (ordinal, edge) in edges.iter().enumerate() {
-                push_ordinal(&mut forward, &edge.from, ordinal);
-                push_ordinal(&mut reverse, &edge.to, ordinal);
-            }
-        });
-
-        Self {
-            edges,
+        let mut sources = forward.keys().cloned().collect::<Vec<_>>();
+        sources.sort_by(|left, right| compare_sources(left, right));
+        let rank: FxHashMap<Node, usize> = sources
+            .into_iter()
+            .enumerate()
+            .map(|(i, n)| (n, i))
+            .collect();
+        Self::from_normalized_forward_map_by_cached_source_key(
             forward,
-            reverse,
-        }
+            |node| rank[node],
+            |nodes, edges, slice| {
+                slice.sort_by(|&a, &b| {
+                    let ea = &edges[a as usize];
+                    let eb = &edges[b as usize];
+                    nodes[ea.from as usize]
+                        .cmp(&nodes[eb.from as usize])
+                        .then_with(|| ea.kind.cmp(&eb.kind))
+                });
+            },
+        )
     }
 }

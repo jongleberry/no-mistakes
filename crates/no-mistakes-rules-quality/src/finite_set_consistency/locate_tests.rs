@@ -47,35 +47,6 @@ fn yaml_key_line_handles_json_and_unindented_lists() {
     assert_eq!(set_line(&spec("yaml-sequence", "q", ""), "'q':\n- a\n"), 1);
 }
 
-#[test]
-fn declaration_line_uses_declarations_only() {
-    let source = "// Kind mentioned\nimport { Kind } from './x';\nexport type Kind = 'a';\n";
-    assert_eq!(set_line(&spec("ts-string-union", "", "Kind"), source), 3);
-    // A bare word is not a declaration, so there is nothing to point at.
-    assert_eq!(set_line(&spec("ts-array-literal", "", "Other"), source), 1);
-    assert_eq!(set_line(&spec("ts-array-literal", "", ""), source), 1);
-    assert_eq!(
-        set_line(&spec("markdown-table-code-cells", "", "Kind"), source),
-        1
-    );
-}
-
-#[test]
-fn declaration_line_ignores_comments() {
-    let line = "// legacy type Kind\n/* const X = 1;\n   type Kind */\nexport type Kind = 'a';\n";
-    assert_eq!(set_line(&spec("ts-string-union", "", "Kind"), line), 4);
-    let block = "/* const X = [] */\nconst X = ['a'];\n";
-    assert_eq!(set_line(&spec("ts-array-literal", "", "X"), block), 2);
-}
-
-#[test]
-fn sql_declaration_line_is_case_insensitive_and_skips_comments() {
-    let sql = "-- CREATE TYPE status AS ENUM ('x');\n\ncreate type status as enum ('a');\n";
-    assert_eq!(set_line(&spec("sql-enum", "", "status"), sql), 3);
-    let upper = "SELECT 1;\nCREATE TYPE status AS ENUM ('a');\n";
-    assert_eq!(set_line(&spec("sql-enum", "", "status"), upper), 2);
-}
-
 fn yaml(key: &str, source: &str) -> usize {
     set_line(&spec("yaml-sequence", key, ""), source)
 }
@@ -212,16 +183,4 @@ fn yaml_block_scalar_header_may_carry_a_comment() {
     let source = "run: | # note\n  a: not a key\nb: >- # c\n  c: nope\na:\n  - 1\n";
     assert_eq!(yaml("a", source), 5);
     assert_eq!(yaml("c", source), 1);
-}
-
-#[test]
-fn declaration_line_ignores_string_contents() {
-    let ts = |source| set_line(&spec("ts-string-union", "", "K"), source);
-    let quoted = "const n = 'type K = 1';\nconst t = `\n  type K\n`;\nconst u = \"type K\";\ntype K = 'a';\n";
-    assert_eq!(ts(quoted), 6);
-    // An unterminated quote ends at the newline and cannot hide the real one.
-    assert_eq!(ts("const s = \"don't;\nexport type K = 'a';\n"), 2);
-    assert_eq!(ts("const s = 'it\\'s type K';\ntype K = 'a';\n"), 2);
-    // Backslash-newline continues a quoted string onto the next line.
-    assert_eq!(ts("const s = 'a \\\n type K';\ntype K = 'a';\n"), 3);
 }

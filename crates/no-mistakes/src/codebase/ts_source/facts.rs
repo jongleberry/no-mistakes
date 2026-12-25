@@ -1,16 +1,25 @@
 use crate::codebase::dependencies::extract::{
-    CallableId, ExportedBinding, ExtractedImport, FunctionCall, ImportedBinding, InvocationKind,
-    UnknownCall, UnreachableCallRange,
+    CallableAlias, CallableId, ExportedBinding, ExtractedImport, FunctionCall, ImportedBinding,
+    InvocationKind, NamespaceFacts, PerItemCall, PerItemTableCalls, ReceiverDispatch, UnknownCall,
+    UnreachableCallRange, ValueFlowFacts,
 };
 use crate::codebase::ts_http_calls::HttpCall;
 use crate::codebase::ts_process_spawn::{LaunchGap, SpawnEdge};
 use crate::codebase::ts_resources::{ResourceCall, ResourceDiagnostic};
 use crate::codebase::ts_routes::refs::{RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef};
 use crate::codebase::ts_symbols::FileSymbols;
+use crate::fx::{FxHashMap, FxHashSet};
 #[doc(hidden)]
 pub use no_mistakes_ts_analysis::ancestry;
 use std::sync::{atomic::AtomicU64, Arc};
 mod cache_types;
+mod call_demand;
+mod call_demand_injected;
+mod demand_vec;
+pub(crate) use call_demand::{
+    classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver, VitestReceiverRef,
+};
+pub use demand_vec::DemandVec;
 pub(crate) mod literal_sets;
 pub(crate) mod sql_relations;
 pub mod static_calls;
@@ -51,10 +60,10 @@ pub use domain::{
 pub struct TsFileFacts {
     pub(crate) literal_sets: Option<Arc<literal_sets::Sets>>,
     /// Call start offsets whose receiver is a provable built-in value.
-    pub builtin_receiver_calls: crate::fx::FxHashSet<u32>,
+    pub builtin_receiver_calls: FxHashSet<u32>,
     /// Exact callback positions proved by the receiver's built-in family.
-    pub builtin_callback_calls: crate::fx::FxHashMap<(u32, u32), Option<&'static [usize]>>,
-    pub known_nonbuiltin_receiver_calls: crate::fx::FxHashSet<(u32, u32)>,
+    pub builtin_callback_calls: FxHashMap<(u32, u32), Option<&'static [usize]>>,
+    pub known_nonbuiltin_receiver_calls: FxHashSet<(u32, u32)>,
     pub module_bindings: Option<Arc<super::module_facts::TypeScriptModuleFacts>>,
     pub module_reads: Vec<super::module_facts::ModuleRead>,
     /// A source read or collector failure. Consumers that need a complete answer
@@ -82,12 +91,13 @@ pub struct TsFileFacts {
     pub eager_require_specifiers: Vec<String>,
     pub imported_bindings: Vec<ImportedBinding>,
     pub exported_bindings: Vec<ExportedBinding>,
-    pub value_flow: crate::codebase::dependencies::extract::ValueFlowFacts,
-    pub callable_aliases: Vec<crate::codebase::dependencies::extract::CallableAlias>,
+    pub value_flow: ValueFlowFacts,
+    pub callable_aliases: Vec<CallableAlias>,
     pub star_reexport_specifiers: Vec<String>,
-    pub per_item_calls: Vec<crate::codebase::dependencies::extract::PerItemCall>,
-    pub table_calls: crate::codebase::dependencies::extract::PerItemTableCalls,
-    pub function_calls: Vec<FunctionCall>,
+    pub per_item_calls: Vec<PerItemCall>,
+    pub table_calls: PerItemTableCalls,
+    pub function_calls: DemandVec<FunctionCall>,
+    pub(crate) call_demand: call_demand::CallDemandState,
     /// Sorted, disjoint dead ranges per exact callable; syntactic graph output stays unchanged.
     pub unreachable_call_ranges: Vec<UnreachableCallRange>,
     pub import_inactive_call_ranges: Vec<(u32, u32)>,
@@ -96,7 +106,7 @@ pub struct TsFileFacts {
     pub call_owners: Vec<CallOwnerFact>,
     pub resource_calls: Vec<ResourceCall>,
     pub resource_diagnostics: Vec<ResourceDiagnostic>,
-    pub symbol_references: Vec<FunctionCall>,
+    pub symbol_references: DemandVec<FunctionCall>,
     /// Sorted indices of type-only entries in symbol_references.
     pub erased_references: Vec<usize>,
     pub exported_functions: Vec<String>,
@@ -116,7 +126,7 @@ pub struct TsFileFacts {
     #[doc(hidden)]
     pub ancestry: ancestry::AncestryFacts,
     pub abstract_classes: Vec<CallableId>,
-    pub receiver_dispatch: crate::codebase::dependencies::extract::ReceiverDispatch,
+    pub receiver_dispatch: ReceiverDispatch,
     pub private_instance_methods: Vec<CallableId>,
     pub initialized_fields: Vec<(CallableId, String)>,
     pub instance_members: Vec<(CallableId, (CallableId, InvocationKind))>,
@@ -124,7 +134,7 @@ pub struct TsFileFacts {
     /// One-based declaration line of each class with a static or dynamic base.
     pub class_declaration_lines: Vec<(CallableId, u32)>,
     /// Namespace declarations, the uses of their names, and ambient classes.
-    pub namespaces: crate::codebase::dependencies::extract::NamespaceFacts,
+    pub namespaces: NamespaceFacts,
     pub has_unknown_top_level_call: bool,
     pub is_pure_reexport_module: bool,
     pub(crate) inert_module_body: bool,

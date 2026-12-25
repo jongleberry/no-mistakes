@@ -99,6 +99,8 @@ pub(super) fn merge_local_builder(
         &new_fact.key_condition_expression,
     );
     keep_if_eq(&mut fact.filter_expression, &new_fact.filter_expression);
+    // A filter that one branch adds may be sent.
+    fact.filter_expression_present |= new_fact.filter_expression_present;
     fact.expression_attribute_names
         .retain(|k, v| new_fact.expression_attribute_names.get(k) == Some(v));
     fact.expression_attribute_names_uncertain |= new_fact.expression_attribute_names_uncertain

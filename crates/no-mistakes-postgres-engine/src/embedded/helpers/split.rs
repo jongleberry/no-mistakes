@@ -55,6 +55,7 @@ pub fn plain(sql: String, marker: Marker) -> RecoveredSql {
             sql_column: 1,
             source_line: line,
             source_path: path,
+            inserted: false,
         }],
     }
 }
@@ -90,6 +91,11 @@ fn piece(recovered: &RecoveredSql, range: &Range<usize>) -> RecoveredSql {
     let from = coordinate(&recovered.sql, range.start);
     let to = coordinate(&recovered.sql, range.end);
     let (line, path) = origin_at(&recovered.positions, recovered.line, from);
+    let governing = recovered
+        .positions
+        .iter()
+        .rfind(|position| (position.sql_line, position.sql_column) <= from)
+        .is_some_and(|position| position.inserted);
     let mut positions: Vec<EmbeddedSqlSourcePosition> = recovered
         .positions
         .iter()
@@ -106,6 +112,7 @@ fn piece(recovered: &RecoveredSql, range: &Range<usize>) -> RecoveredSql {
             },
             source_line: position.source_line,
             source_path: position.source_path.clone(),
+            inserted: position.inserted,
         })
         .collect();
     if positions
@@ -119,6 +126,7 @@ fn piece(recovered: &RecoveredSql, range: &Range<usize>) -> RecoveredSql {
                 sql_column: 1,
                 source_line: line,
                 source_path: path,
+                inserted: governing,
             },
         );
     }
@@ -152,6 +160,7 @@ pub fn with_origin_entry(mut recovered: RecoveredSql) -> RecoveredSql {
                 sql_column: 1,
                 source_line: recovered.line,
                 source_path: None,
+                inserted: false,
             },
         );
     }

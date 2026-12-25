@@ -37,6 +37,14 @@ mod pool_ctor_tests;
 mod helpers_tests;
 
 #[cfg(test)]
+#[path = "held_client/factory_calls_tests.rs"]
+mod factory_calls_tests;
+
+#[cfg(test)]
+#[path = "held_client/entry_map_tests.rs"]
+mod entry_map_tests;
+
+#[cfg(test)]
 #[path = "held_client/pool_use_tests.rs"]
 mod pool_use_tests;
 
@@ -64,7 +72,7 @@ mod factory_options_tests;
 #[path = "held_client/factory_holds_tests.rs"]
 mod factory_holds_tests;
 
-pub use factory_calls::FactoryCalls;
+pub use factory_calls::EntryCalls;
 
 use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;

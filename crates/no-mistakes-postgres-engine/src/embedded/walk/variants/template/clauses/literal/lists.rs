@@ -54,6 +54,8 @@ impl ScopeVisitor<'_> {
         separator: &str,
         site: Option<u32>,
     ) -> Option<Vec<Recovered>> {
+        // No finding reads this line: `joined` places the list's whole text,
+        // separators included, on the line of the `join`.
         let mut between = Recovered::empty(1);
         between.sql = separator.to_owned();
         between.origins = vec![0; separator.len()];

@@ -2,6 +2,7 @@ mod catalog;
 mod compare;
 mod embedded;
 mod helpers;
+mod places;
 pub mod reasons;
 mod report;
 mod sql;
@@ -12,9 +13,10 @@ mod types;
 pub use compare::{baseline_site_identity, compare_baseline};
 pub use embedded::{hands_off_to_followed_helper, record_embedded_calls, Positions};
 pub use helpers::LockHelperNames;
+pub use places::places;
 pub use report::build_report;
-pub use sql::record_sql_statement;
 use sql::sql_helper;
+pub use sql::{helper_site, record_sql_statement};
 pub use types::*;
 
 #[derive(Default)]
@@ -133,6 +135,10 @@ pub(super) fn split_sql_statements(
 pub struct Occurrence {
     pub line: usize,
     pub column: usize,
+    /// From [`places`]: tells locks in inserted text apart when they share
+    /// `column`, their byte offset, and sorts them in the order of the SQL.
+    /// 0 elsewhere.
+    pub inserted_row: usize,
     pub category: String,
     pub fingerprint: String,
     pub legacy_fingerprint: Option<String>,

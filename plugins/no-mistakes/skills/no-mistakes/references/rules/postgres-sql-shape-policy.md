@@ -264,7 +264,7 @@ The rule can recover complete PostgreSQL utility commands without a statement AS
 
 - Inputs this rule cannot prove: executor calls whose SQL has no complete recovered alternative or exceeds the 16-alternative cap (for example `query(buildSql(filters))` with an unrecoverable helper), and SQL, embedded or in a `sqlInclude` file, that fails to parse. They follow `options.unanalyzable`:
   - `report` (default): fails as a finding, e.g. `executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore`. SQL that was read but does not parse gets `builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore` in a builder, `loop-appended SQL could not be parsed on its own for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore` in a loop append, and `SQL could not be analyzed for shape policy` elsewhere.
-  - `advise`: a non-failing advisory `{file}:{line}: postgres-sql-shape-policy has unresolved SQL for {checks}: {reasons}` (for example `opaque-sql-tail` or `invalid-sql`). Native SQL parse failures use the residual reason `SQL could not be analyzed`, not `SQL could not be analyzed for shape policy`.
+  - `advise`: a non-failing advisory explaining what could not be read and how to fix it (using the rule's own sentences for unrecoverable or unparseable SQL, including native SQL parse failures). Raw residual reason codes remain in `sqlVerdicts[].residualReasons` when `--include-sql-verdicts` is passed.
   - `ignore`: omitted.
 
   Definite violations remain findings under every policy. The legacy `unanalyzableSql: fail` spelling means `report`; `advise` and `ignore` keep their names.

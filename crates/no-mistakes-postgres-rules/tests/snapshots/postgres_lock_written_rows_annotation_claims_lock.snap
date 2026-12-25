@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/helper.ts",
           "line": 5,
-          "message": "src/helper.ts:5: postgres-lock-written-rows-only application #0 reports an advisory violation for annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "message": "src/helper.ts:5: the query name claims a lock but the statement does not take one; rename the query or its annotation",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"SELECT id FROM parents WHERE id = $1\", [id]);",
           "target": "annotation-claims-lock"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 16,
-          "message": "src/query.ts:16: postgres-lock-written-rows-only application #0 reports an advisory violation for annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "message": "src/query.ts:16: the query name claims a lock but the statement does not take one; rename the query or its annotation",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "return query(\"SELECT id FROM projects WHERE id = $1\");",
           "target": "annotation-claims-lock"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 27,
-          "message": "src/query.ts:27: postgres-lock-written-rows-only application #0 reports an advisory violation for annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "message": "src/query.ts:27: the query name claims a lock but the statement does not take one; rename the query or its annotation",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(process.env.UPDATED ? \"/* lockPair */ SELECT 1\" : \"/* lockPair */ SELECT 2\");",
           "target": "annotation-claims-lock"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 33,
-          "message": "src/query.ts:33: postgres-lock-written-rows-only application #0 reports an advisory violation for annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "message": "src/query.ts:33: the query name claims a lock but the statement does not take one; rename the query or its annotation",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "return query(\"SELECT id FROM records WHERE id = 1\");",
           "target": "annotation-claims-lock"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 38,
-          "message": "src/query.ts:38: postgres-lock-written-rows-only application #0 reports an advisory violation for annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "message": "src/query.ts:38: the query name claims a lock but the statement does not take one; rename the query or its annotation",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "return query(\"SELECT id FROM records WHERE id = 2\");",
           "target": "annotation-claims-lock"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 44,
-          "message": "src/query.ts:44: postgres-lock-written-rows-only application #0 reports an advisory violation for annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "message": "src/query.ts:44: the query name claims a lock but the statement does not take one; rename the query or its annotation",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await lockQuery(\"SELECT id FROM parents WHERE id = $1\");",
           "target": "annotation-claims-lock"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
-          "message": "src/query.ts:5: postgres-lock-written-rows-only application #0 reports an advisory violation for annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "message": "src/query.ts:5: the query name claims a lock but the statement does not take one; rename the query or its annotation",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"/* lockParent */ SELECT id FROM parents WHERE id = $1\");",
           "target": "annotation-claims-lock"
@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 6,
-          "message": "src/query.ts:6: postgres-lock-written-rows-only application #0 reports an advisory violation for annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "message": "src/query.ts:6: the query name claims a lock but the statement does not take one; rename the query or its annotation",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"/* SQLLockProject */ SELECT 1\");",
           "target": "annotation-claims-lock"
@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 69,
-          "message": "src/query.ts:69: postgres-lock-written-rows-only application #0 reports an advisory violation for annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "message": "src/query.ts:69: the query name claims a lock but the statement does not take one; rename the query or its annotation",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "return query(\"SELECT 2\");",
           "target": "annotation-claims-lock"
@@ -81,7 +81,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 73,
-          "message": "src/query.ts:73: postgres-lock-written-rows-only application #0 reports an advisory violation for annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "message": "src/query.ts:73: the query name claims a lock but the statement does not take one; rename the query or its annotation",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"/* lockUnusedCte */ WITH unused AS (SELECT pg_advisory_xact_lock(1)) SELECT 1\");",
           "target": "annotation-claims-lock"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 74,
-          "message": "src/query.ts:74: postgres-lock-written-rows-only application #0 reports an advisory violation for annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "message": "src/query.ts:74: the query name claims a lock but the statement does not take one; rename the query or its annotation",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"/* lockPrepared */ PREPARE p AS SELECT pg_advisory_xact_lock(1)\");",
           "target": "annotation-claims-lock"
@@ -97,7 +97,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 79,
-          "message": "src/query.ts:79: postgres-lock-written-rows-only application #0 reports an advisory violation for annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "message": "src/query.ts:79: the query name claims a lock but the statement does not take one; rename the query or its annotation",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "return tx[`query`](\"SELECT 1\");",
           "target": "annotation-claims-lock"
@@ -105,7 +105,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 98,
-          "message": "src/query.ts:98: postgres-lock-written-rows-only application #0 reports an advisory violation for annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation; helper readHelper runs at line 21",
+          "message": "src/query.ts:98: the query name claims a lock but the statement does not take one; rename the query or its annotation; helper readHelper runs at line 21",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await readHelper(tx.query, id);",
           "target": "annotation-claims-lock"

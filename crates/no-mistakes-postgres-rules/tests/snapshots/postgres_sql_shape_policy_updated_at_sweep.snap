@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sweeps/jobs.sql",
           "line": 29,
-          "message": "sweeps/jobs.sql:29: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not analyze BEFORE UPDATE trigger `missing_fn_check_touch` on missing_fn_check (function missing from the schema catalog, not PL/pgSQL, body not parseable, or it writes NEW in a form this check cannot read), so it is unknown whether it maintains `updated_at`.",
+          "message": "sweeps/jobs.sql:29: Could not analyze BEFORE UPDATE trigger `missing_fn_check_touch` on missing_fn_check (function missing from the schema catalog, not PL/pgSQL, body not parseable, or it writes NEW in a form this check cannot read), so it is unknown whether it maintains `updated_at`.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM missing_fn_check WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;",
           "target": "updated-at-sweep"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sweeps/jobs.sql",
           "line": 32,
-          "message": "sweeps/jobs.sql:32: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not analyze BEFORE UPDATE trigger `unparseable_fn_check_touch` on unparseable_fn_check (function missing from the schema catalog, not PL/pgSQL, body not parseable, or it writes NEW in a form this check cannot read), so it is unknown whether it maintains `updated_at`.",
+          "message": "sweeps/jobs.sql:32: Could not analyze BEFORE UPDATE trigger `unparseable_fn_check_touch` on unparseable_fn_check (function missing from the schema catalog, not PL/pgSQL, body not parseable, or it writes NEW in a form this check cannot read), so it is unknown whether it maintains `updated_at`.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM unparseable_fn_check WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;",
           "target": "updated-at-sweep"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sweeps/jobs.sql",
           "line": 35,
-          "message": "sweeps/jobs.sql:35: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not analyze BEFORE UPDATE trigger `whole_row_check_touch` on whole_row_check (function missing from the schema catalog, not PL/pgSQL, body not parseable, or it writes NEW in a form this check cannot read), so it is unknown whether it maintains `updated_at`.",
+          "message": "sweeps/jobs.sql:35: Could not analyze BEFORE UPDATE trigger `whole_row_check_touch` on whole_row_check (function missing from the schema catalog, not PL/pgSQL, body not parseable, or it writes NEW in a form this check cannot read), so it is unknown whether it maintains `updated_at`.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM whole_row_check WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;",
           "target": "updated-at-sweep"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sweeps/jobs.sql",
           "line": 45,
-          "message": "sweeps/jobs.sql:45: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not resolve relation unknown_table in the schema catalog.",
+          "message": "sweeps/jobs.sql:45: Could not resolve relation unknown_table in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM unknown_table WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;",
           "target": "updated-at-sweep"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sweeps/jobs.sql",
           "line": 48,
-          "message": "sweeps/jobs.sql:48: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not read how this sweep on orders uses `updated_at` (wrapped in a function, cast, or arithmetic), and trigger `orders_touch_updated_at` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`updated_at > $1`) so the check can judge it.",
+          "message": "sweeps/jobs.sql:48: Could not read how this sweep on orders uses `updated_at` (wrapped in a function, cast, or arithmetic), and trigger `orders_touch_updated_at` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`updated_at > $1`) so the check can judge it.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM orders WHERE coalesce(updated_at, now()) > $1 LIMIT $2;",
           "target": "updated-at-sweep"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sweeps/jobs.sql",
           "line": 51,
-          "message": "sweeps/jobs.sql:51: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not read how this sweep on events uses `updated_at` (wrapped in a function, cast, or arithmetic), and trigger `events_moddatetime` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`updated_at > $1`) so the check can judge it.",
+          "message": "sweeps/jobs.sql:51: Could not read how this sweep on events uses `updated_at` (wrapped in a function, cast, or arithmetic), and trigger `events_moddatetime` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`updated_at > $1`) so the check can judge it.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM events WHERE updated_at::date >= $1 LIMIT $2;",
           "target": "updated-at-sweep"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sweeps/jobs.sql",
           "line": 54,
-          "message": "sweeps/jobs.sql:54: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not read how this sweep on orders uses `updated_at` (wrapped in a function, cast, or arithmetic), and trigger `orders_touch_updated_at` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`updated_at > $1`) so the check can judge it.",
+          "message": "sweeps/jobs.sql:54: Could not read how this sweep on orders uses `updated_at` (wrapped in a function, cast, or arithmetic), and trigger `orders_touch_updated_at` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`updated_at > $1`) so the check can judge it.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM orders WHERE status = 'open' ORDER BY greatest(updated_at, now()) LIMIT $1;",
           "target": "updated-at-sweep"
@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sweeps/jobs.sql",
           "line": 60,
-          "message": "sweeps/jobs.sql:60: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not read how this sweep on events uses `updated_at` (wrapped in a function, cast, or arithmetic), and trigger `events_moddatetime` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`updated_at > $1`) so the check can judge it.",
+          "message": "sweeps/jobs.sql:60: Could not read how this sweep on events uses `updated_at` (wrapped in a function, cast, or arithmetic), and trigger `events_moddatetime` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`updated_at > $1`) so the check can judge it.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id, updated_at::date AS day FROM events WHERE status = 'open' ORDER BY day LIMIT $1;",
           "target": "updated-at-sweep"

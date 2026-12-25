@@ -220,7 +220,7 @@ fn react_usages_reads_js_files_with_jsx_and_names_a_broken_one() {
     );
     assert_eq!(report["incompleteFiles"].as_array().unwrap().len(), 1);
     assert_eq!(report["incompleteFiles"][0]["file"], "src/BrokenPage.js");
-    assert!(stderr.contains("warning: src/BrokenPage.js: "), "{stderr}");
+    assert!(stderr.contains("warning: src/BrokenPage.js:"), "{stderr}");
 
     let (report, _) = usages(&["--scan", "src/*.mjs"]);
     assert_eq!(report["callsites"][0]["file"], "src/ModulePage.mjs");
@@ -259,7 +259,7 @@ fn react_usages_names_a_target_it_cannot_parse_and_a_dangling_link() {
     let unread = &report["incompleteFiles"][0];
     assert_eq!(unread["file"], "lib/Broken.tsx");
     assert_eq!(unread["reason"], "parse-error");
-    assert!(stderr.contains("warning: lib/Broken.tsx: "), "{stderr}");
+    assert!(stderr.contains("warning: lib/Broken.tsx:"), "{stderr}");
 
     // Without prop types, nothing in the answer depends on the target's text.
     let (report, _) = usages("src/UsesBroken.tsx", "tests");

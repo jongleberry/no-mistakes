@@ -104,7 +104,7 @@ fn postgres_uuid_outer_unnest_policy_check_json_snapshot() {
             assert!(advice.iter().all(|finding| finding["message"]
                 .as_str()
                 .unwrap()
-                .contains("outer-join-residual-filter")));
+                .contains("outer-join filter could not be proven indexable")));
             if fails {
                 assert!(!rules.is_empty(), "{mode}/{effort}: {report}");
                 assert!(rules

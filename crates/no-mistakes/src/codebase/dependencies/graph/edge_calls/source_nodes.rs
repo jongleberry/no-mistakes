@@ -13,7 +13,7 @@ impl DepGraph {
         if traversal != CallTraversal::Transitive || cap <= 1 || nodes.is_empty() {
             return nodes;
         }
-        let edges = self.traversal_edges().forward();
+        let edges = self.traversal_edges();
         let mut queue = nodes
             .iter()
             .cloned()
@@ -26,10 +26,10 @@ impl DepGraph {
                 continue;
             }
             expanded += 1;
-            let Some(neighbors) = edges.get(&node) else {
+            let Some(neighbors) = edges.forward_neighbors(&node) else {
                 continue;
             };
-            for (neighbor, kind) in &neighbors.neighbors {
+            for (neighbor, kind) in neighbors {
                 if *kind == EdgeKind::Call && nodes.insert(neighbor.clone()) {
                     queue.push_back((neighbor.clone(), depth + 1));
                 }

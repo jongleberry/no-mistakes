@@ -1,0 +1,8 @@
+tests:
+  vitest:
+    configs: vitest.preset-projects-spread-read.config.ts
+rules:
+  - rule: vitest-project-mapping
+    scope: repository
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

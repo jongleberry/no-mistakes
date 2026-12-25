@@ -20,6 +20,9 @@ impl ImportCollector {
         if declaration.kind == VariableDeclarationKind::Const {
             let source = self.value_expression(right);
             for declarator in &declaration.declarations {
+                if self.collects_table_calls() {
+                    self.record_table_loop_pattern(&declarator.id);
+                }
                 for name in binding_names(&declarator.id) {
                     let scope = self
                         .callee_binding_scope(&name)

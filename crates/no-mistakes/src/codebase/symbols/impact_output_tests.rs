@@ -28,7 +28,7 @@ fn export_location_errors_include_file_context() {
         crate::codebase::ts_source::facts::TsFactPlan::imports_and_symbols(),
     ));
     let parse_err = export_location(&facts, &invalid, root, "parseDate", false).unwrap_err();
-    assert!(format!("{parse_err:#}").contains("extracting symbols from"));
+    assert!(format!("{parse_err:#}").contains(": syntax error: "));
 }
 
 #[test]

@@ -17,6 +17,7 @@ pub(super) fn is_incomplete(project: &Options) -> bool {
         || project.incomplete_projects
         || project.hidden_fields
         || project.misses_tests()
+        || project.unread_exclude
 }
 
 /// Drops the entries that were not read and tells whether every entry was. When another

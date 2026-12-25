@@ -70,6 +70,13 @@ fn print_contracts_covers_each_format() {
         routes: vec![],
         client_refs: vec![],
         mismatches: vec![],
+        unjudged: vec![no_mistakes::server_routes::UnjudgedContractRef {
+            file: "web/options.ts".into(),
+            line: 2,
+            route: "/api/orders".into(),
+            query_params: vec!["page".into()],
+            reason: "unknown-fetch-method".into(),
+        }],
     };
     for format in [
         Format::Json,

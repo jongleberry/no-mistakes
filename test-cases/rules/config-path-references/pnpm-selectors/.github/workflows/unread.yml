@@ -12,6 +12,7 @@ jobs:
       - run: pnpm $FLAGS --filter '{./apps/gone}' build
       - run: pnpm $(cat .pnpm-flags) --filter ./apps/gone build
       - run: pnpm `cat .pnpm-flags` --filter ./apps/gone build
+      - run: pnpm --filter "./apps/$(pick)" build
   other_folder:
     runs-on: ubuntu-latest
     steps:

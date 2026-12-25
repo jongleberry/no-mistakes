@@ -105,3 +105,17 @@ pub(super) fn repro_command(
         root_str.replace('\'', "'\\''")
     )
 }
+
+/// Whether the rule follows Markdown links and reached a page that it could not
+/// read. Such a page can use any allowed file.
+pub(super) fn reaches_unread_markdown(
+    allowed: Option<&std::collections::HashSet<EdgeKind>>,
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    reached_files: &crate::fx::PathSet,
+) -> bool {
+    allowed.is_none_or(|kinds| kinds.contains(&EdgeKind::MarkdownLink))
+        && sources.is_some_and(|sources| {
+            let pages = reached_files.iter().map(std::path::PathBuf::as_path);
+            !crate::codebase::dependencies::graph::unread_markdown_pages(pages, sources).is_empty()
+        })
+}

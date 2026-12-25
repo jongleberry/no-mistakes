@@ -74,11 +74,13 @@ pub(super) fn prepare_inner(
         &visible_files,
     )?);
     setup_data.extend(targets.playwright_setup_data()?);
+    // A test that a config only can own is not judged, so its patterns add none.
     let adds_candidates = |data: &&ConfigSetupData| {
-        data.workspace
-            || data.explicit_project
-            || data.runner == super::discovery::Runner::Vitest
-            || data.runner == super::discovery::Runner::Playwright
+        !data.unproven
+            && (data.workspace
+                || data.explicit_project
+                || data.runner == super::discovery::Runner::Vitest
+                || data.runner == super::discovery::Runner::Playwright)
     };
     let candidates = setup_data
         .iter()

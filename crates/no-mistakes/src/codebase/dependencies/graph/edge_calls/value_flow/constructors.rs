@@ -14,7 +14,7 @@ pub(in super::super) fn collect_constructors(
         .collect();
     pass.class_ids.push((resolution.path.to_path_buf(), ids));
     for call in file
-        .function_calls
+        .function_calls()
         .iter()
         .filter(|call| class_base_owner(call).is_some())
     {

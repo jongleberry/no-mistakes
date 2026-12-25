@@ -19,7 +19,7 @@ fn scan_helpers_cover_filter_and_parse_edges() {
         &[invalid_root.join("src/broken.ts")],
     )
     .unwrap_err();
-    assert!(format!("{error:#}").contains("extracting symbols from"));
+    assert!(format!("{error:#}").contains(": syntax error: "));
     let disabled_invalid =
         scan::test_support::collect_source_files(&root, &[root.join("src/disabled-invalid.ts")])
             .unwrap();

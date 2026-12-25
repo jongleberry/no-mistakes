@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "index-evidence.sql",
           "line": 15,
-          "message": "index-evidence.sql:15: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
+          "message": "index-evidence.sql:15: a table's runtime index inventory is missing from the schema catalog; supply a complete schemaCatalogPath snapshot including indexes",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "ON b.reading_id = COALESCE(a.reading_id, md5(b.sensor_number::text)::uuid)",
           "target": "uuid-predicates"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "index-evidence.sql",
           "line": 4,
-          "message": "index-evidence.sql:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "index-evidence.sql:4: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "WHERE lower(r.reading_id::text || sensor_number::text) = $1;",
           "target": "uuid-predicates"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "index-evidence.sql",
           "line": 9,
-          "message": "index-evidence.sql:9: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
+          "message": "index-evidence.sql:9: a table's runtime index inventory is missing from the schema catalog; supply a complete schemaCatalogPath snapshot including indexes",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "ON b.reading_id = COALESCE(a.reading_id, $1::uuid);",
           "target": "uuid-predicates"
@@ -54,7 +54,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.sql",
           "line": 2,
-          "message": "queries.sql:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
+          "message": "queries.sql:2: a table's runtime index inventory is missing from the schema catalog; supply a complete schemaCatalogPath snapshot including indexes",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT reading_id FROM public.sensor_readings_202601 WHERE reading_id::text = $1;",
           "target": "uuid-predicates"
@@ -62,7 +62,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.sql",
           "line": 3,
-          "message": "queries.sql:3: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "queries.sql:3: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT sensor_number FROM public.unlisted_readings_202601 WHERE sensor_number::text = $1;",
           "target": "uuid-predicates"
@@ -100,7 +100,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.sql",
           "line": 2,
-          "message": "queries.sql:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
+          "message": "queries.sql:2: a table's runtime index inventory is missing from the schema catalog; supply a complete schemaCatalogPath snapshot including indexes",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT reading_id FROM public.sensor_readings_202601 WHERE reading_id::text = $1;",
           "target": "uuid-predicates"
@@ -108,7 +108,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.sql",
           "line": 3,
-          "message": "queries.sql:3: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "queries.sql:3: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT sensor_number FROM public.unlisted_readings_202601 WHERE sensor_number::text = $1;",
           "target": "uuid-predicates"
@@ -247,7 +247,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sibling.sql",
           "line": 4,
-          "message": "sibling.sql:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
+          "message": "sibling.sql:4: a table's runtime index inventory is missing from the schema catalog; supply a complete schemaCatalogPath snapshot including indexes",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "ON b.reading_id = COALESCE(a.reading_id, md5(b.sensor_number::text)::uuid)",
           "target": "uuid-predicates"

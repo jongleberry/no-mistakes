@@ -220,7 +220,7 @@ fn independent_call_site_demand_survives_argument_scope() {
     for (path, scoped) in &scoped.ts {
         let control = control.ts.get(path).unwrap();
         assert_eq!(scoped.ts.call_sites, control.ts.call_sites);
-        assert_eq!(scoped.ts.function_calls, control.ts.function_calls);
+        assert_eq!(scoped.ts.function_calls(), control.ts.function_calls());
         if scoped.ts.parse_error.is_none() {
             assert!(scoped.ts.module_bindings.is_some());
             assert!(control.ts.module_bindings.is_some());

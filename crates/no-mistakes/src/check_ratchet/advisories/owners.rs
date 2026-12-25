@@ -13,6 +13,7 @@ impl SqlFingerprints {
         (rule, file, line, message): (&str, &str, usize, &str),
         (target, import): (Option<&str>, Option<&str>),
         span: Option<(u32, u32)>,
+        legacy_message: Option<&str>,
     ) -> Option<SqlDigest> {
         if !rule.starts_with("postgres-") {
             return None;
@@ -36,12 +37,18 @@ impl SqlFingerprints {
         {
             self.3.record(file, &statement, &current);
         }
-        let legacy = vec![legacy::statement_fingerprint(
+        let mut legacy = vec![legacy::statement_fingerprint(
             &statement,
             file,
             Some(line),
             message,
         )];
+        if let Some(old) = legacy_message {
+            let old_fp = legacy::statement_fingerprint(&statement, file, Some(line), old);
+            if !legacy.contains(&old_fp) {
+                legacy.push(old_fp);
+            }
+        }
         Some((current, legacy))
     }
 

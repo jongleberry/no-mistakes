@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "lateral-local-self-control.sql",
           "line": 3,
-          "message": "lateral-local-self-control.sql:3: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from number_kinds; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "message": "lateral-local-self-control.sql:3: subquery can build an unbounded candidate pool from number_kinds; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT number_kinds.label FROM number_kinds",
           "target": "materialized-body"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "lateral-missing-composite-half.sql",
           "line": 3,
-          "message": "lateral-missing-composite-half.sql:3: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "message": "lateral-missing-composite-half.sql:3: subquery can build an unbounded candidate pool from activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT x.state FROM placements p",
           "target": "materialized-body"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "lateral-missing-composite-half.sql",
           "line": 5,
-          "message": "lateral-missing-composite-half.sql:5: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "message": "lateral-missing-composite-half.sql:5: subquery can build an unbounded candidate pool from activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT recorded.state FROM activations recorded",
           "target": "materialized-body"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "lateral-nonunique-control.sql",
           "line": 3,
-          "message": "lateral-nonunique-control.sql:3: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from activation_events; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "message": "lateral-nonunique-control.sql:3: subquery can build an unbounded candidate pool from activation_events; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT x.state FROM placements p",
           "target": "materialized-body"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "lateral-nonunique-control.sql",
           "line": 5,
-          "message": "lateral-nonunique-control.sql:5: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from activation_events; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "message": "lateral-nonunique-control.sql:5: subquery can build an unbounded candidate pool from activation_events; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT recorded.state FROM activation_events recorded",
           "target": "materialized-body"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "lateral-shadowed-enclosing-alias.sql",
           "line": 3,
-          "message": "lateral-shadowed-enclosing-alias.sql:3: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body; subquery can build an unbounded candidate pool from number_kinds; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "message": "lateral-shadowed-enclosing-alias.sql:3: subquery can build an unbounded candidate pool from activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body; subquery can build an unbounded candidate pool from number_kinds; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT x.state FROM placements p",
           "target": "materialized-body"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "lateral-shadowed-enclosing-alias.sql",
           "line": 5,
-          "message": "lateral-shadowed-enclosing-alias.sql:5: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body; subquery can build an unbounded candidate pool from number_kinds; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "message": "lateral-shadowed-enclosing-alias.sql:5: subquery can build an unbounded candidate pool from activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body; subquery can build an unbounded candidate pool from number_kinds; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT recorded.state FROM activations recorded",
           "target": "materialized-body"
@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "nonlateral-sibling-control.sql",
           "line": 3,
-          "message": "nonlateral-sibling-control.sql:3: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "message": "nonlateral-sibling-control.sql:3: subquery can build an unbounded candidate pool from activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT x.state FROM placements p",
           "target": "materialized-body"
@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "nonlateral-sibling-control.sql",
           "line": 5,
-          "message": "nonlateral-sibling-control.sql:5: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "message": "nonlateral-sibling-control.sql:5: subquery can build an unbounded candidate pool from activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT recorded.state FROM activations recorded",
           "target": "materialized-body"

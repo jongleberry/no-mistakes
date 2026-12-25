@@ -24,11 +24,13 @@ planEvidence:
         line: 1,
         kinds: BTreeSet::from([SqlQueryComplexity::Distinct]),
         plan_scenario: None,
+        statement_hash: String::new(),
     });
     file.complex_queries.push(SqlComplexQuery {
         line: 2,
         kinds: BTreeSet::from([SqlQueryComplexity::Distinct]),
         plan_scenario: Some("missing".to_string()),
+        statement_hash: String::new(),
     });
     let mut opaque = file.clone();
     opaque.query_marker_tokens_unavailable = true;
@@ -36,6 +38,7 @@ planEvidence:
         line: 4,
         kinds: BTreeSet::from([SqlQueryComplexity::Distinct]),
         plan_scenario: None,
+        statement_hash: String::new(),
     }];
     let (findings, directory) =
         plan_evidence::collect(root, &[&file, &opaque], &dot, |_| false).unwrap();
@@ -66,6 +69,7 @@ planEvidence:
         line: 5,
         kinds: BTreeSet::from([SqlQueryComplexity::Distinct]),
         plan_scenario: Some("edges".to_string()),
+        statement_hash: String::new(),
     });
     let (saved_findings, _) = plan_evidence::collect(root, &[&present], &saved, |_| true).unwrap();
     assert!(saved_findings.is_empty());

@@ -17,7 +17,7 @@ impl Facts for CheckFactMap {
             imports: &ts.imports,
             imported_bindings: &ts.imported_bindings,
             exported_bindings: &ts.exported_bindings,
-            function_calls: &ts.function_calls,
+            function_calls: ts.function_calls(),
             callable_bindings: &ts.callable_bindings,
             callable_scope_ids: &ts.callable_scope_ids,
             star_reexport_specifiers: &ts.star_reexport_specifiers,

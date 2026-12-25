@@ -1,3 +1,5 @@
+<!-- cspell:ignore psycopg -->
+
 # `postgres-no-offset`
 
 ## Why and when
@@ -8,12 +10,21 @@ less stable as rows are inserted or deleted between requests.
 ## What it catches/requires
 
 `TABLE posts OFFSET 10` is an executed query with an OFFSET clause and is
-reported at the OFFSET keyword, just like a SELECT query.
+reported at the OFFSET keyword, just like a SELECT query. Text that a local
+constant or a named import puts into a template has no line of its own there, so
+it is reported at the hole that inserts it: the finding points at the statement,
+and the lines after the hole stay where they are written. A member of a namespace
+import and SQL from an imported helper are reported where they are written. A
+`sql`-tagged constant that is appended conditionally is reported on the append
+line, and a plain one where its declaration writes the text.
 
 Executed, statically recoverable PostgreSQL SQL must not contain `OFFSET`.
 `.sql` files are checked only when `sqlInclude` matches them. Interpolated
 offsets are checked after placeholder normalization; prose is ignored.
-Unparseable statements are skipped while recoverable siblings remain checked. `OFFSET 0` asks for a `MATERIALIZED` CTE. Any other offset
+Unparseable statements are skipped while recoverable siblings remain checked.
+A Python query with bind arguments is the exception: when it does not parse with
+parameters in place of its markers, the driver may still run it, so it counts as
+unanalyzable. Psycopg 2 does run `name IS %s` and `id IN%s`. `OFFSET 0` asks for a `MATERIALIZED` CTE. Any other offset
 asks for cursor pagination, `LIMIT + 1`, `COUNT`, `EXISTS`, or `ROW_NUMBER()`.
 
 ### Unanalyzable SQL

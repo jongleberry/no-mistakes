@@ -32,14 +32,3 @@ pub(super) fn direct_export(file: &FileFacts, imported: &str, want: Want<'_>) ->
             .or_else(|| file.queue_exports.get(imported).cloned()),
     }
 }
-
-pub(super) fn imported_local<'a>(
-    file: &'a FileFacts,
-    name: &'a str,
-    want: Want<'_>,
-) -> Option<&'a str> {
-    if stable_query(want) {
-        return file.enqueue_export_aliases.get(name).map(String::as_str);
-    }
-    Some(name)
-}

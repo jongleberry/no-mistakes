@@ -4,16 +4,9 @@ use crate::facts::StaticValue;
 use ruff_python_ast::{Expr, ExprCall, Operator};
 use std::collections::BTreeMap;
 
+/// Any value but a provable `None` can send a filter.
 pub(super) fn is_filter_present(expr: &Expr, scope: &Scope) -> bool {
-    match expr {
-        Expr::NoneLiteral(_) => false,
-        Expr::FString(_) => true,
-        _ => match bindings::resolve_expr(expr, scope) {
-            Some(Binding::Condition) => true,
-            Some(Binding::Uncertain(u)) => u.condition,
-            _ => false,
-        },
-    }
+    bindings::resolve_expr(expr, scope) != Some(Binding::NoneValue)
 }
 
 pub(super) fn is_max_items_capped(call: &ExprCall) -> bool {

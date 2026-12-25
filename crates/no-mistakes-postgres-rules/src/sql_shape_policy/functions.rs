@@ -13,12 +13,12 @@ pub struct BannedFunctionCall {
     functions: Vec<FunctionEntry>,
 }
 
-#[derive(Deserialize)]
-#[serde(untagged)]
 enum FunctionEntry {
     Name(String),
     Scoped(FunctionOptions),
 }
+
+no_mistakes_rule_kernel::option_shapes!(FunctionEntry, "a function name or a mapping with `name`, `clauses` and `hint`", string => Name, mapping => Scoped);
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]

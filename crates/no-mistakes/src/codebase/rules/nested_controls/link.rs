@@ -12,9 +12,11 @@ use super::extract::{Component, Export, FileControls, Target};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::DepGraph;
+use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::cell::{OnceCell, RefCell};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 type Key = (PathBuf, String);
 
@@ -24,6 +26,7 @@ pub(super) struct Link<'a> {
     graph: Option<&'a DepGraph>,
     root: Option<&'a Path>,
     session: Option<&'a AnalysisSession>,
+    workspace: Option<Arc<IndexedWorkspaceMap>>,
     selected: Option<FxHashSet<PathBuf>>,
     escaped: OnceCell<FxHashSet<Key>>,
     /// What each `(module, export)` means: barrel files are walked once.

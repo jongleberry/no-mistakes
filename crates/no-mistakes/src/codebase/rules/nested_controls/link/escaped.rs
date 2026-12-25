@@ -38,11 +38,15 @@ impl<'a> Link<'a> {
             Some((root, session, selected)) => (Some(root), session, Some(selected)),
             None => (None, None, None),
         };
+        let workspace = root
+            .zip(session)
+            .map(|(root, session)| session.workspace(root));
         Self {
             facts,
             graph,
             root,
             session,
+            workspace,
             selected,
             escaped: OnceCell::new(),
             exported: RefCell::default(),

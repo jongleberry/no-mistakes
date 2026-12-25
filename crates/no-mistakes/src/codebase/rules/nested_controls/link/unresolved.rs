@@ -7,6 +7,7 @@ use crate::codebase::dependencies::extract::{ImportKind, ImportedBindingKind};
 use crate::codebase::dependencies::graph::ImportTarget;
 use crate::codebase::rules::nested_controls::extract::{Export, Target};
 use crate::codebase::ts_source::facts::TsFileFacts;
+use crate::codebase::workspace_resolution::WorkspaceLoadKind;
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -15,12 +16,6 @@ pub(super) enum Resolve {
     File(PathBuf),
     Unresolved,
     External,
-}
-
-fn is_non_package_alias(specifier: &str) -> bool {
-    ["@/", "@@/", "~/", "~~/"]
-        .iter()
-        .any(|prefix| specifier.starts_with(prefix))
 }
 
 impl Resolve {
@@ -49,6 +44,7 @@ impl Link<'_> {
         };
         let mut unresolved = false;
         let mut seen = false;
+        let mut load = WorkspaceLoadKind::Import;
         for kind in [ImportKind::Static, ImportKind::Dynamic, ImportKind::Require] {
             match graph.import_target_for_kind(file, specifier, kind) {
                 Some(ImportTarget::File(path)) => return Resolve::File(path.clone()),
@@ -56,11 +52,18 @@ impl Link<'_> {
                     seen = true;
                     unresolved = true;
                 }
-                Some(ImportTarget::External) => seen = true,
+                Some(ImportTarget::External) => {
+                    seen = true;
+                    load = WorkspaceLoadKind::from(kind);
+                }
                 None => {}
             }
         }
-        if unresolved || (!seen && self.file(file).is_none()) || is_non_package_alias(specifier) {
+        let undeclared = self
+            .workspace
+            .as_deref()
+            .is_some_and(|workspace| workspace.specifier_is_undeclared(specifier, file, load));
+        if unresolved || (!seen && self.file(file).is_none()) || undeclared {
             Resolve::Unresolved
         } else {
             Resolve::External

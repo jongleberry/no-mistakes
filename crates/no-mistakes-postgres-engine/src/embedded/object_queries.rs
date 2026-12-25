@@ -10,11 +10,21 @@ use crate::embedded::{
 mod uses;
 pub(super) use uses::{collect as collect_uses, Held};
 
+/// One way a query can be written, with a marker for each part that is not read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QueryStart {
+    pub sql: String,
+    /// More text may follow.
+    pub open: bool,
+}
+
 /// One text the query can be, read as the argument of its own call.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QueryArm {
     pub call: EmbeddedSqlCall,
     pub fragments: Vec<CallSqlFragment>,
+    /// Every way the text can be written, where the other fields do not say it.
+    pub starts: Vec<QueryStart>,
     /// Lines of the imported-helper calls that completed the text.
     pub lines: Vec<u32>,
 }
@@ -62,6 +72,11 @@ impl ObjectQuery {
             variants: text.variants,
             ..call.clone()
         }
+    }
+
+    /// Whether other code may have added to the text of a named object.
+    pub fn may_grow(&self) -> bool {
+        self.start_only
     }
 }
 
@@ -117,9 +132,14 @@ impl EmbeddedSqlFileFacts {
         let Some(query) = self.object_queries.get_mut(&span) else {
             return;
         };
+        let mut starts = std::mem::take(&mut query.arms[arm].starts);
+        if !completed.is_unanalyzable() {
+            starts.clear();
+        }
         query.arms[arm] = QueryArm {
             call: completed,
             fragments: Vec::new(),
+            starts,
             lines,
         };
         let index = self.call_spans.iter().position(|found| *found == span);

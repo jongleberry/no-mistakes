@@ -269,18 +269,24 @@ templates, numbers, booleans or `null`. Put the `lock-reason:` comment above the
 call. Inside a helper, only a string or template written at the call is read;
 SQL given by the name of a constant keeps the advisory, so write it in the call.
 
-Inside a helper, an object built once is followed like the inline form:
-`const next = { ...options, query }`, `options ?? {}`, `options || {}` and
-`{ query, client: query.client }`, the last only when `query` is a parameter of
-its own. A built object is judged like the same literal written at the call,
-with one addition: given to the transaction function (one of
-`executorFactoryNames`) with a missing or unread callback, it is reported as
-not resolved. A later `query` wins over an earlier spread, and where two or more
-properties can supply `query`, as in `{ ...defaults, ...options }`, it is not
-resolved. Where the transaction opens, only a declared library function reads a
-built object. A built object that also holds `null`, a call, an array, a property of
-a local value, or a spread of something that is not a parameter (`{ ...DEFAULTS,
-query }`) keeps its advisory.
+Inside a helper, `options ?? {}` and `options || {}` are read as `options`, and
+`{ query, client: query.client }` written at the call is followed when `query` is
+a parameter of its own.
+
+An object built once by a `const` is followed into the library (the transaction
+function, or a declared function) only in its plain form: an object literal that
+holds the transaction by name and, besides it, only strings, numbers and
+booleans. Every other form is judged where the object is built, so write the
+object at the call to have it followed. Not plain: a spread
+(`{ ...options, query }`), another built object inside it, a property value
+(`{ query: options.query }`), `null` and a template literal. A plain object
+given to the transaction function (one of `executorFactoryNames`, imported by
+name) with a missing or unread callback is reported as not resolved.
+
+In the options written at the call of the transaction function, a later `query`
+wins over an earlier spread, and where two or more properties can supply
+`query`, as in `{ ...defaults, ...options }`, it is not resolved. A rest that
+took `query` out, as in `{ query, ...rest }`, does not supply it.
 
 These uses of a transaction raise nothing: any argument of `assert` or `ok`
 imported from `node:assert`, `assert` or `http-assert`; the first argument of
@@ -330,6 +336,17 @@ What is still not seen:
 - SQL given to a library function that is not listed in `libraryFunctions`, or
   through a namespace such as `db.cursorRows(...)`. A helper keeps its advisory;
   at the call that opens the transaction nothing is read.
+- At the call that opens the transaction, declared SQL beside a value that is
+  neither the transaction nor a literal, as in
+  `cursorRows(sql, { query, batchSize: size })`, beside an object with a spread,
+  or beside a built object that is not plain.
+- At the call that opens the transaction, declared SQL that cannot be read at
+  all, as in `cursorRows(buildClaimSql(), { query })`.
+- Inside a helper, declared SQL given by the name of a constant. The advisory
+  stays.
+- A plain object built by a `const` that is returned by one of its members
+  (`return next.query`), put inside another object, or given to the transaction
+  function through a namespace (`db.transaction(next, runClaim)`).
 - A lock run through `const run = options.query` with no caller that passes a
   transaction. Give the parameter a destructured `{ query }` to have it read.
 - A local helper that runs SQL it receives as a parameter keeps its advisory

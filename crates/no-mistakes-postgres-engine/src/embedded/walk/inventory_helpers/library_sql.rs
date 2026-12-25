@@ -1,8 +1,8 @@
-//! A library function declared to take SQL, given that and, besides it, only
-//! the transaction: the SQL is judged like the SQL of an executor call.
+//! A library function declared to take SQL, given that and, besides it, only the
+//! transaction and literals: the SQL is judged like the SQL of an executor call.
 
 use super::body::BodyWalker;
-use super::library_built::{literal, value as single, Literal, Property, Value};
+use super::library_built::{is_literal, literal, value as single, Literal, Property, Value};
 use super::model::ExecutorOrigin;
 use crate::embedded::walk::{resolve, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -35,19 +35,6 @@ fn other_values<'a, 'b>(
     Some(out)
 }
 
-/// Text beside the statement is a key or a label: the library runs one
-/// statement, and the configuration says which.
-fn is_literal(value: &Expression<'_>) -> bool {
-    matches!(
-        value,
-        Expression::NumericLiteral(_)
-            | Expression::BooleanLiteral(_)
-            | Expression::NullLiteral(_)
-            | Expression::StringLiteral(_)
-            | Expression::TemplateLiteral(_)
-    )
-}
-
 /// Inside a helper: the transaction the library runs the SQL on. Only SQL
 /// written at the call is read: a name, a call or an object may be anything.
 pub(super) fn helper_origins(
@@ -75,7 +62,7 @@ pub(super) fn helper_origins(
                 .into_iter()
                 .map(|property| match property {
                     Property::Keyed(_, value) => Some(value),
-                    Property::Spread(..) => None,
+                    Property::Spread(_) => None,
                 })
                 .collect::<Option<Vec<_>>>()?,
             None => vec![single(walker, argument)],
@@ -131,11 +118,15 @@ impl ScopeVisitor<'_> {
             let ObjectPropertyKind::ObjectProperty(property) = property else {
                 return;
             };
-            let value = unwrap_ts_wrappers(&property.value);
-            if self.is_transaction_value(value) {
-                transaction = true;
-            } else if !is_literal(value) {
-                return;
+            // Plain only: the transaction's own name, or text, a number or a boolean.
+            match unwrap_ts_wrappers(&property.value) {
+                value @ Expression::Identifier(_) if self.proven_executor(value) => {
+                    transaction = true;
+                }
+                Expression::StringLiteral(_)
+                | Expression::NumericLiteral(_)
+                | Expression::BooleanLiteral(_) => {}
+                _ => return,
             }
         }
         if let Some(held) = self.literal_objects.held.get_mut(scope_index) {

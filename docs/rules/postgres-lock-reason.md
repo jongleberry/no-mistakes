@@ -222,9 +222,19 @@ What is still not seen:
 - A local helper that runs SQL it receives as a parameter keeps its advisory
   inside the helper only, not at the caller that wrote the SQL.
 - SQL passed to a library function as a parameter or a property of one.
-- Where the transaction opens, an object built by a `const` and given to a
-  function that is not declared, which the same object written at the call
-  reports.
+- At the call that opens the transaction: declared SQL beside a value that is
+  neither the transaction nor a literal, as in
+  `cursorRows(sql, { query, batchSize: size })`, beside an object with a spread,
+  or beside a built object that is not plain; declared SQL that cannot be read at
+  all; and a function called through a namespace.
+- Inside a helper, declared SQL given by the name of a constant.
+- An object built by a `const` is followed into the library only in its plain
+  form: the transaction by name and, besides it, strings, numbers and booleans.
+  A spread, another built object, a property value, `null` and a template literal
+  are judged where the object is built.
+- A plain object built by a `const` that is returned by one of its members
+  (`return next.query`), put inside another object, or given to the transaction
+  function through a namespace (`db.transaction(next, runClaim)`).
 - A callback given to a library function is judged by what it runs, not by text
   it returns.
 - A rest parameter, `arguments` or `this` used other than by spread.

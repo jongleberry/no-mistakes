@@ -51,34 +51,6 @@ async function classic(query: TransactionQuery) {
   })
 }
 
-async function added(options: Options, query: TransactionQuery) {
-  // inline: { ...options, query }
-  await transaction({ ...options, query }, async (inner) => {
-    await inner('SELECT id FROM jobs FOR UPDATE')
-  })
-}
-
-async function spread(options: Options, query: TransactionQuery) {
-  // inline: { ...options }
-  await transaction({ ...options }, async (inner) => {
-    await inner('SELECT id FROM jobs FOR UPDATE')
-  })
-}
-
-async function twoSpreads(defaults: Options, options: Options, query: TransactionQuery) {
-  // inline: { ...defaults, ...options }
-  await transaction({ ...defaults, ...options }, async (inner) => {
-    await inner('SELECT id FROM jobs FOR UPDATE')
-  })
-}
-
-async function spreadAfter(defaults: Options, query: TransactionQuery) {
-  // inline: { query, ...defaults }
-  await transaction({ query, ...defaults }, async (inner) => {
-    await inner('SELECT id FROM jobs FOR UPDATE')
-  })
-}
-
 async function written(query: TransactionQuery) {
   // inline: { query }
   await writeLeaf({ query })
@@ -92,21 +64,6 @@ async function bare(query: TransactionQuery) {
 async function unread(query: TransactionQuery) {
   // inline: { query }
   await unreadLeaf({ query })
-}
-
-async function afterSpread(rest: string[], query: TransactionQuery) {
-  // inline: { query }
-  await writeLeaf(...rest, { query })
-}
-
-async function relabelled(query: TransactionQuery) {
-  // inline: { query }
-  await writeLeaf({ query, label: 'claim' })
-}
-
-async function overridden(query: TransactionQuery) {
-  // inline: { query }
-  await transaction({ query, query: outside() }, async (inner) => { await inner('SELECT id FROM jobs FOR UPDATE') })
 }
 
 export async function keyCall() {
@@ -149,26 +106,6 @@ export async function classicCall() {
   await classic(query)
 }
 
-export async function addedCall() {
-  await using query = await beginTransaction()
-  await added({ query }, query)
-}
-
-export async function spreadCall() {
-  await using query = await beginTransaction()
-  await spread({ query }, query)
-}
-
-export async function twoSpreadsCall() {
-  await using query = await beginTransaction()
-  await twoSpreads({}, { query }, query)
-}
-
-export async function spreadAfterCall() {
-  await using query = await beginTransaction()
-  await spreadAfter({ query }, query)
-}
-
 export async function writtenCall() {
   await using query = await beginTransaction()
   await written(query)
@@ -182,21 +119,6 @@ export async function bareCall() {
 export async function unreadCall() {
   await using query = await beginTransaction()
   await unread(query)
-}
-
-export async function afterSpreadCall() {
-  await using query = await beginTransaction()
-  await afterSpread([], query)
-}
-
-export async function relabelledCall() {
-  await using query = await beginTransaction()
-  await relabelled(query)
-}
-
-export async function overriddenCall() {
-  await using query = await beginTransaction()
-  await overridden(query)
 }
 
 export async function openedLocked() {

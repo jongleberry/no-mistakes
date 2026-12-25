@@ -1,5 +1,5 @@
-// An object built once that holds the transaction is followed like the inline
-// form. The first forms are each here three times: with a helper that is quiet,
+// An object built once that holds the transaction. A plain one is followed into
+// the library; one with a spread is judged as before. The first forms are each
 // with one whose lock has no reason, and with one whose lock no check reads.
 import { beginTransaction, transaction, type TransactionQuery } from '@app/db'
 import { bareLeaf, unreadLeaf, writeLeaf } from './built-leaves.mts'
@@ -50,7 +50,7 @@ async function changed(options: Options, query: TransactionQuery) {
 
 export async function quiet() {
   await using query = await beginTransaction()
-  await copied({}, query)
+  await copied({}, query) // reported: a spread
 }
 export async function quietOrEmpty() {
   await using query = await beginTransaction()
@@ -62,7 +62,7 @@ export async function quietWithClient() {
 }
 export async function bare() {
   await using query = await beginTransaction()
-  await copiedBare({}, query)
+  await copiedBare({}, query) // reported: a spread
 }
 export async function bareOrEmpty() {
   await using query = await beginTransaction()
@@ -118,7 +118,7 @@ async function spreadBare(options: Options) {
 
 export async function joinedCall() {
   await using query = await beginTransaction()
-  await joined({}, query)
+  await joined({}, query) // reported: a spread
 }
 export async function joinedBareCall() {
   await using query = await beginTransaction()
@@ -207,7 +207,7 @@ export async function destructuredCall() {
 }
 export async function relabelledCall() {
   await using query = await beginTransaction()
-  await relabelled({}, query)
+  await relabelled({}, query) // reported: a spread
 }
 export async function aloneCall() {
   await using query = await beginTransaction()

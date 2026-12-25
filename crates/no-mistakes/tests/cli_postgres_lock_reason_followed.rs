@@ -75,11 +75,15 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
             assert_eq!(lines("src/helper-arguments.mts"), [] as [u64; 0]);
 
             // A bare lock is reported where it is written (10); a call keeps its
-            // advisory only where no check reads the lock (the calls from 77 on).
+            // advisory where no check reads the lock (the calls from 77 on), and an
+            // object with a spread keeps it as before (53, 65, 121, 210).
             assert_eq!(lines("src/built-leaves.mts"), [10]);
             assert_eq!(
                 lines("src/built-once.mts"),
-                [77, 81, 85, 89, 125, 129, 133, 152, 156, 202, 206, 214, 218, 222, 226]
+                [
+                    53, 65, 77, 81, 85, 89, 121, 125, 129, 133, 152, 156, 202, 206, 210, 214, 218,
+                    222, 226
+                ]
             );
             // Nothing proves what receives the value, or keeps it as a value.
             assert_eq!(lines("src/value-only.mts"), [83, 87, 91, 95, 99, 103]);
@@ -103,7 +107,13 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
             inventory.sort_unstable();
             assert_eq!(inventory, [14, 18, 21, 54, 59, 84, 163, 171, 180, 184]);
 
-            // A built object is judged like the same literal written inline.
+            // Every form here is judged as before plain objects were followed: a
+            // spread keeps its advisory; the namespace call, the returned member
+            // and the nested object (66, 76, 81) and the rest cases stay quiet.
+            assert_eq!(lines("src/built-as-before.mts"), [51, 56, 61, 71]);
+            assert_eq!(lines("src/spread-options.mts"), [26, 31, 36]);
+
+            // A plain built object is judged like the same literal written inline.
             for (case, section) in [
                 ("report", "rules"),
                 ("advise", "advisories"),
@@ -121,10 +131,6 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
                     lines
                 };
                 assert_eq!(found("src/built.mts"), found("src/inline.mts"), "{case}");
-                // Two spreads can each supply `query`: neither form is quiet.
-                if case == "report" {
-                    assert!(found("src/built.mts").contains(&164));
-                }
             }
         },
     );

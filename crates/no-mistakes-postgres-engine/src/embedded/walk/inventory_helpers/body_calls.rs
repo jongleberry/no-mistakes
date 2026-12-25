@@ -88,10 +88,9 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
             ) {
                 continue;
             }
-        }
-        if let Some(literal) = super::library_built::built(walker, expr) {
-            super::body_options::forward_held(walker, &literal, index, saw_spread, call, &callee);
-            continue;
+            if super::body_options::forward_built(walker, expr, index, call, &callee) {
+                continue;
+            }
         }
         if let Some(tracked) = resolve_tracked_expr(walker, expr) {
             if !saw_spread && !call.optional {

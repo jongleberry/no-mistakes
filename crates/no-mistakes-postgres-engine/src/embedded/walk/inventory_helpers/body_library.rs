@@ -2,7 +2,7 @@
 
 use super::body::{BodyWalker, ScopeBinding};
 use super::body_alias::resolve_tracked_expr;
-use super::library_built::{built_executors, literal, query_of, Query};
+use super::library_built::{built, literal, query_of, Query};
 use super::model::InventoryEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -73,8 +73,9 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
     for arg in &call.arguments {
         if let Some(expr) = arg.as_expression() {
             if unread {
-                for origin in built_executors(walker, expr) {
-                    walker.mark_unresolved(origin, call.span);
+                let fields = built(walker, expr).map(|built| built.fields.clone());
+                for (_, binding) in fields.unwrap_or_default() {
+                    walker.mark_unresolved(binding.origin, call.span);
                 }
             }
             walker.visit_quiet(expr);
@@ -99,7 +100,8 @@ fn visit_options<'a>(walker: &mut BodyWalker<'a, '_>, options: &Expression<'a>) 
 }
 
 // SQL the library runs on this executor: judged when the configuration declares
-// its argument and it is written at the call, otherwise recorded as unread.
+// its argument, it is written at the call and every other value is an executor or
+// a literal; otherwise recorded as unread.
 fn record_sql_passed<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
     let declared = match unwrap_ts_wrappers(&call.callee) {
         Expression::Identifier(id) => walker.ctx.library_statements.get(id.name.as_str()).copied(),

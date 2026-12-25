@@ -35,7 +35,7 @@ pub(super) enum ScopeBinding {
     LocalFn(u32),
     Imported(super::HelperCallee),
     /// An object built once that holds executors.
-    Options(super::library_built::Literal),
+    Options(super::library_built::Built),
     Statement(Option<(ExecutorOrigin, (u32, u32))>),
     Unknown,
 }

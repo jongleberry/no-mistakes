@@ -1147,18 +1147,26 @@ findings are held back. See the
   about it. Without the option nothing given to a library function is read, and
   a key or a label is never read, whatever its text.
 
-  Both rules also follow an object built once that holds the transaction,
-  without `libraryFunctions` too. A lock reached through such an object can now
-  be reported, and a saved baseline can gain a lock site: add the reason, or
-  review the site and accept it with `--write-baseline --allow-growth`. A
-  `function` callback of a library function is now read like an arrow, and so
+  Both rules also follow a plain object built once into the library, without
+  `libraryFunctions` too: a `const` holding the transaction by name and, besides
+  it, only strings, numbers and booleans, given to the transaction function. A
+  lock reached through it can now be reported, and a saved baseline can gain a
+  lock site: add the reason, or review the site and accept it with
+  `--write-baseline --allow-growth`. Such an object given to the transaction
+  function with a missing or unread callback, as in
+  `transaction(next, runClaim)`, gives an incomplete inventory and an advisory.
+
+  A helper that calls `transaction(options ?? {}, ...)` or
+  `transaction(options || {}, ...)` is now followed, so its lock can be reported.
+  A `function` callback of a library function is now read like an arrow, and so
   is the `query` of a parameter spread into the options, so both can report a
   lock that was silent. Two or more properties that can supply `query`, such as
   `{ ...defaults, ...options }`, give an incomplete inventory and an advisory.
-  So does a built object given to the transaction function with a missing or
-  unread callback, as in `transaction(next, runClaim)`. They report less where `assert` from a package, a `Map` or `Set` key and a thrown
-  error no longer count as uses that can lock. Remove a disable comment that is
-  now unused, and prune stale baseline allowances with `--write-baseline`.
+
+  Both rules report less where `assert` from a package, a `Map` or `Set` key and
+  a thrown error no longer count as uses that can lock. Remove a disable comment
+  that is now unused, and prune stale baseline allowances with
+  `--write-baseline`.
 
 - [`test-no-retries`](rules/test-no-retries.md) now reads a Vitest `retry`
   written through `each`, `for`, `skipIf`, `runIf`, `extend`, `suite` or a local

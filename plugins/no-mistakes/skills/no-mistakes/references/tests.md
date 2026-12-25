@@ -364,7 +364,8 @@ projects" with the config and line, and `check` lists the config under
   another parameter;
 - a spread or computed key that is not read and can set one of those fields. In
   `{ ...packageConfig, test: { ... } }` that field is `root`; a `root` written
-  after the spread settles it;
+  after the spread settles it. Vitest gives this `root` to an inline entry of
+  `projects` without its own, so such an entry is reported too, unless it sets `root`;
 - an `include` list that spreads an unread list. `...configDefaults.include` from
   `vitest/config` and spreads of local or imported static lists are read;
 - a `root` other than a literal, `__dirname`, or a path below the config's own
@@ -414,9 +415,11 @@ if the config's own folder were the root, and it is reported. A parameter in ano
 `test.env` or `test.retry`, changes nothing, also inside an entry of `projects`.
 An `exclude` entry that is not
 read, such as a list from a package, only keeps the selection broader. An `exclude`
-list that a later statement changes, in the config or in the module that exports it,
+list that a later statement changes, in the config or in the module that exports the list,
 is reported: `const excluded = ['a/**']; excluded.push('b/**')`. The plan
 does not apply that list, and rules judge no test of the project.
+A change is not seen when another module exports an object that holds the list, as in
+`export const shared = { exclude: [...excluded] }`.
 
 For `tests plan`, a fallback caused by an unresolved runner declaration prints
 its location, expression, and a static rewrite on stderr and in

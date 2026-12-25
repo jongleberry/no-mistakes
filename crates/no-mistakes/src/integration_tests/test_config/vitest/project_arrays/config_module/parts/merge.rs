@@ -16,7 +16,7 @@ impl Config {
         base.name = next.name.or(base.name.take());
         if next.root.is_some() || next.unread_root {
             // A part that only can set `root` leaves the earlier one as the guess.
-            if next.root.is_some() || !(partial || next.hidden_fields) {
+            if next.root.is_some() || !(partial || next.hidden_root) {
                 base.root = next.root;
             }
             base.unread_root = next.unread_root;
@@ -36,6 +36,7 @@ impl Config {
         base.incomplete_projects |= next.incomplete_projects;
         base.proven_only |= next.proven_only;
         base.hidden_fields |= next.hidden_fields;
+        base.hidden_root |= next.hidden_root;
         base.replaced_fields |= next.replaced_fields;
     }
 }

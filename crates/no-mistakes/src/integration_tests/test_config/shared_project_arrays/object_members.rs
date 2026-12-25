@@ -2,9 +2,10 @@ use super::{
     imported_reexport, named_export_object, sourced_reexport, top_level_function_bodies, Context,
     ExprMap, ImportBinding,
 };
+use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared;
 use anyhow::Result;
-use oxc_ast::ast::{Expression, ObjectExpression, Program};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -59,12 +60,42 @@ pub(in crate::integration_tests::test_config) fn namespace_member_options<T>(
     let Some(expression) =
         shared::property_expression_deep(object, member.property.name.as_str(), &ctx.bindings)
     else {
-        return Ok(None);
+        return imported_spread_member_options(object, member.property.name.as_str(), ctx, ops);
     };
     let Some(object) = (ops.expression_object)(expression, &ctx.bindings) else {
         return Ok(None);
     };
     (ops.project_options)(object, ctx).map(Some)
+}
+
+/// Reads `groups.unit` for `const groups = { ...imported }`. The last spread wins.
+fn imported_spread_member_options<T>(
+    object: &ObjectExpression<'_>,
+    member: &str,
+    ctx: &mut Context<'_, '_>,
+    ops: &ObjectMemberOps<T>,
+) -> Result<Option<T>> {
+    let mut found = None;
+    for property in &object.properties {
+        let ObjectPropertyKind::SpreadProperty(spread) = property else {
+            continue;
+        };
+        let Expression::Identifier(identifier) = unwrap_ts_wrappers(&spread.argument) else {
+            continue;
+        };
+        let Some(import) = ctx.imports.get(identifier.name.as_str()).cloned() else {
+            continue;
+        };
+        let options = if import.imported == "*" {
+            let imported = member.to_string();
+            let source = import.source;
+            (ops.imported_options)(&ImportBinding { source, imported }, ctx)?
+        } else {
+            imported_member_options(&import, member, ctx.path, ctx, ops)?
+        };
+        found = options.or(found);
+    }
+    Ok(found)
 }
 
 fn imported_member_options<T>(

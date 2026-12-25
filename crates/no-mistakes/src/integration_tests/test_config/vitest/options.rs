@@ -37,6 +37,8 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) incomplete_projects: bool,
     /// An unread spread can hold fields that select tests.
     pub(in crate::integration_tests::test_config) hidden_fields: bool,
+    /// An unread spread can hold a `root`, which moves every pattern.
+    pub(in crate::integration_tests::test_config) hidden_root: bool,
     /// An unread spread can replace such a field that was read before it.
     pub(in crate::integration_tests::test_config) replaced_fields: bool,
     /// `include` spreads a list that was not read, so it can match more tests.
@@ -60,14 +62,20 @@ impl Options {
         self.unread_include || self.unread_root
     }
 
-    /// Whether a project of this config takes over a field that was not read.
+    /// Whether an unread spread can set `root`, or replace the one that was read.
+    pub(in crate::integration_tests::test_config) fn can_hide_root(&self) -> bool {
+        self.hidden_root && (self.root.is_none() || self.replaced_fields)
+    }
+
+    /// Whether a project of this config takes over a field that was not read. Vitest
+    /// gives the `root` of the config to an inline project without one.
     pub(in crate::integration_tests::test_config) fn passes_unread_to(
         &self,
         project: &Self,
     ) -> bool {
         !project.standalone_config
             && ((self.unread_include && project.include.is_none())
-                || (self.unread_root && project.root.is_none())
+                || ((self.unread_root || self.can_hide_root()) && project.root.is_none())
                 || self.unread_exclude)
     }
 

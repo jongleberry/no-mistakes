@@ -1,6 +1,5 @@
-//! Collects the names that decide which tests a config owns. A name that only
-//! another field reads, such as `env`, `retry` or `reporters`, is left out at
-//! every depth, because it cannot change that.
+//! Collects the names that decide which tests a config owns. A name that only another
+//! field reads, such as `env` or `reporters`, is left out at every depth.
 use super::super::calls;
 use super::effects::{fields::is_exclude_list, mentioned};
 use super::objects::spread_keys::{may_set, ROOT_KEYS, TEST_KEYS};

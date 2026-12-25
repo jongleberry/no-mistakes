@@ -344,6 +344,55 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "exclude-written-workspace": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "workspace/vitest.workspace.ts",
+          "message": "workspace/vitest.workspace.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "workspace/vitest.workspace.ts",
+          "message": "workspace/vitest.workspace.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "client/src/cart.test.ts",
+          "line": 1,
+          "message": "client/src/cart.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        },
+        {
+          "file": "tests/e2e/checkout.spec.ts",
+          "line": 1,
+          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from '@playwright/test'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "include-written-imported": {
     "exitCode": 1,
     "report": {
@@ -691,6 +740,192 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "name": "testing-rules",
           "rules": [
             "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "spread-include-projects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "client/src/cart.test.ts",
+          "line": 1,
+          "message": "client/src/cart.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        },
+        {
+          "file": "src/private/token.test.ts",
+          "import": "./token",
+          "line": 4,
+          "message": "dynamic import dependency `src/private/token.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./token')).toBeDefined()",
+          "target": "src/private/token.ts"
+        },
+        {
+          "file": "tests/e2e/checkout.spec.ts",
+          "line": 1,
+          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from '@playwright/test'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports",
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "spread-root-projects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.spread-root-projects.config.ts",
+          "message": "vitest.spread-root-projects.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.spread-root-projects.config.ts",
+          "message": "vitest.spread-root-projects.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/private/token.test.ts",
+          "import": "./token",
+          "line": 4,
+          "message": "dynamic import dependency `src/private/token.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./token')).toBeDefined()",
+          "target": "src/private/token.ts"
+        },
+        {
+          "file": "tests/e2e/checkout.spec.ts",
+          "line": 1,
+          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from '@playwright/test'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports",
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "spread-root-projects-merge": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.spread-root-projects-merge.config.ts",
+          "message": "vitest.spread-root-projects-merge.config.ts:4: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.spread-root-projects-merge.config.ts",
+          "message": "vitest.spread-root-projects-merge.config.ts:4: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/private/token.test.ts",
+          "import": "./token",
+          "line": 4,
+          "message": "dynamic import dependency `src/private/token.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./token')).toBeDefined()",
+          "target": "src/private/token.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "spread-root-projects-read": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "client/src/cart.test.ts",
+          "line": 1,
+          "message": "client/src/cart.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        },
+        {
+          "file": "src/private/token.test.ts",
+          "import": "./token",
+          "line": 4,
+          "message": "dynamic import dependency `src/private/token.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./token')).toBeDefined()",
+          "target": "src/private/token.ts"
+        },
+        {
+          "file": "tests/e2e/checkout.spec.ts",
+          "line": 1,
+          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from '@playwright/test'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports",
+            "vitest-project-mapping"
           ]
         }
       ],

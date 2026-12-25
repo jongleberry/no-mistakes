@@ -52,5 +52,6 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
     base.incomplete_projects |= next.incomplete_projects;
     base.proven_only |= next.proven_only;
     base.hidden_fields |= next.hidden_fields;
+    base.hidden_root |= next.hidden_root;
     base.replaced_fields |= next.replaced_fields;
 }

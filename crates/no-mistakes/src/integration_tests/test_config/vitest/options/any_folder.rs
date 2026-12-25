@@ -5,11 +5,12 @@ impl Options {
     /// The patterns below every folder, for a config whose `root` can be any folder.
     /// For a `root` that is proven, there are none.
     pub(in crate::integration_tests::test_config::vitest) fn any_folder(&self) -> AnyFolder {
-        if !self.unread_root && !self.can_hide(self.root.is_none()) {
+        if !self.unread_root && !self.can_hide_root() {
             return AnyFolder::default();
         }
+        let replaced = self.hidden_fields && self.replaced_fields;
         let mut include = self.include.clone().unwrap_or_default();
-        if self.unread_include || self.can_hide(false) || self.include.is_none() {
+        if self.unread_include || replaced || self.include.is_none() {
             include.extend(default_include());
         }
         let mut include = include
@@ -26,11 +27,6 @@ impl Options {
             include,
             exclude: exclude.cloned().collect(),
         }
-    }
-
-    /// Whether an unread spread can set a field that is `missing`, or replace it.
-    fn can_hide(&self, missing: bool) -> bool {
-        self.hidden_fields && (missing || self.replaced_fields)
     }
 }
 

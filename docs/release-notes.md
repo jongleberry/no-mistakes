@@ -381,7 +381,11 @@ With no change to the repository's configuration:
 - `tests plan vitest` can select more tests: when a part of a config that can add
   tests is not read, the tests that Vitest's default `include` matches stay planned.
   When `root` is not read, also through a base from a package, that includes tests in
-  any folder that no project matches.
+  any folder that no project matches. Rules do not report such a test as unmapped, and
+  with an unread base they judge no test of the config.
+- `check` can list a config under `incomplete` when it spreads a config from a package
+  next to inline `projects`, because Vitest gives its `root` to an entry without one.
+  Set `root` in each entry, or after the spread.
 - `check` can list a config under `incomplete` because a statement changes a list
   that its `exclude` uses, such as `excluded.push('src/private/**')`. Rules then
   report nothing for the tests of that project. Write the list once, with every

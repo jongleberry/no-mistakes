@@ -109,6 +109,8 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
                         options.incomplete_projects |= unresolved.is_some() || getter_spread;
                         if spread_keys::hides_fields(object, index, spread, ctx) {
                             options.hidden_fields = true;
+                            options.hidden_root |=
+                                spread_keys::hides_root(object, index, spread, ctx);
                             options.replaced_fields |=
                                 spread_keys::replaces_fields(object, index, ctx);
                         }

@@ -87,12 +87,15 @@ impl Config {
             && (options.include.is_none() || options.replaced_fields)
     }
 
-    /// Whether an unread spread in this part can hold a `root` of its own.
-    fn hides_root(&self) -> bool {
-        let options = &self.options;
-        self.gap.is_some()
-            && options.hidden_fields
-            && (options.root.is_none() || options.replaced_fields)
+    /// The `root` of one part also moves the inline projects of the other parts.
+    fn settle_projects(&mut self, offset: u32) {
+        let entries = &self.projects.options;
+        if entries
+            .iter()
+            .any(|entry| self.options.passes_unread_to(entry))
+        {
+            self.gap.get_or_insert(offset);
+        }
     }
 }
 
@@ -144,7 +147,7 @@ pub(super) fn read_merge(
             None => Config::unread(argument.span()),
         };
         next.options.unread_include |= next.hides_patterns();
-        next.options.unread_root |= next.hides_root();
+        next.options.unread_root |= next.options.can_hide_root();
         match &mut merged {
             Some(base) => base.merge(next),
             None => merged = Some(next),
@@ -152,6 +155,7 @@ pub(super) fn read_merge(
         scope.lenient = true;
     }
     let mut config = merged.unwrap_or_else(|| Config::unread(call.span));
+    config.settle_projects(call.span.start);
     if !proved || config.partial {
         obscure_deadlines(&mut config.options, call.span, ctx);
     }

@@ -79,6 +79,14 @@ src/private/token.ts: fallback=true
   test-config-fallback vitest.exclude-written-projects.config.ts:8
 vitest.setup.ts: fallback=true
   test-config-fallback vitest.exclude-written-projects.config.ts:8
+## exclude-written-workspace
+client/src/cart.ts: fallback=true
+  test-config-fallback workspace/vitest.workspace.ts:6
+src/private/token.ts: fallback=true
+  --workspace workspace/vitest.workspace.ts --project unit src/private/token.test.ts
+  test-config-fallback workspace/vitest.workspace.ts:6
+vitest.setup.ts: fallback=true
+  test-config-fallback workspace/vitest.workspace.ts:6
 ## include-written-imported
 client/src/cart.ts: fallback=true
   --config vitest.include-written-imported.config.ts client/src/cart.test.ts
@@ -181,4 +189,35 @@ client/src/cart.ts: fallback=false
   --config tools/vitest/vitest.root-outside-read.config.ts tests/e2e/checkout.spec.ts
 src/private/token.ts: fallback=false
   --config tools/vitest/vitest.root-outside-read.config.ts src/private/token.test.ts
+vitest.setup.ts: fallback=false
+## spread-include-projects
+client/src/cart.ts: fallback=false
+src/private/token.ts: fallback=false
+  --config vitest.spread-include-projects.config.ts --project unit src/private/token.test.ts
+vitest.setup.ts: fallback=false
+## spread-root-projects
+client/src/cart.ts: fallback=true
+  --config vitest.spread-root-projects.config.ts --project unit client/src/cart.test.ts
+  test-config-fallback vitest.spread-root-projects.config.ts:6
+src/private/token.ts: fallback=true
+  --config vitest.spread-root-projects.config.ts --project unit src/private/token.test.ts
+  test-config-fallback vitest.spread-root-projects.config.ts:6
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.spread-root-projects.config.ts:6
+## spread-root-projects-merge
+client/src/cart.ts: fallback=true
+  --config vitest.spread-root-projects-merge.config.ts --project checks client/checks/cart.check.ts
+  --config vitest.spread-root-projects-merge.config.ts --project checks client/src/cart.test.ts
+  --config vitest.spread-root-projects-merge.config.ts --project checks tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.spread-root-projects-merge.config.ts:4
+src/private/token.ts: fallback=true
+  --config vitest.spread-root-projects-merge.config.ts --project checks src/private/token.test.ts
+  --config vitest.spread-root-projects-merge.config.ts --project unit src/private/token.test.ts
+  test-config-fallback vitest.spread-root-projects-merge.config.ts:4
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.spread-root-projects-merge.config.ts:4
+## spread-root-projects-read
+client/src/cart.ts: fallback=false
+src/private/token.ts: fallback=false
+  --config vitest.spread-root-projects-read.config.ts --project unit src/private/token.test.ts
 vitest.setup.ts: fallback=false

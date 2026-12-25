@@ -32,6 +32,7 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
         });
     Options {
         hidden_fields: root.hidden_fields || project.hidden_fields,
+        hidden_root: project.hidden_root || (root.can_hide_root() && project.root.is_none()),
         replaced_fields: root.replaced_fields || project.replaced_fields,
         unread_include: project.unread_include
             || (root.unread_include && project.include.is_none()),

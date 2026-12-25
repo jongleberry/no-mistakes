@@ -98,7 +98,12 @@ pub(super) fn workspace_options(
     resolver: &dyn ImportResolution,
 ) -> Result<(Vec<Options>, bool)> {
     with_program_ctx(program, source, path, resolver, |ctx| {
-        exports::workspace_default_options(program, ctx).map(finish_project_options)
+        let mut projects = exports::workspace_default_options(program, ctx)?;
+        let changed = config_module::changed_names(program, ctx);
+        for project in &mut projects {
+            project.settle_exclude(path, |name| changed.contains(name));
+        }
+        Ok(finish_project_options(projects))
     })
 }
 

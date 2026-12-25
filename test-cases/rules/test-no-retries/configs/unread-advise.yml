@@ -1,11 +1,17 @@
 tests:
   playwright:
     configs:
+      - playwright/changed-count.config.ts
+      - playwright/changed-list.config.ts
       - playwright/factory-clean.config.ts
+      - playwright/factory-parameter.config.ts
       - playwright/factory-unread.config.ts
       - playwright/function.config.ts
+      - playwright/helper-arguments-clean.config.ts
+      - playwright/helper-arguments.config.ts
       - playwright/imported-clean.config.ts
       - playwright/imported.config.ts
+      - playwright/list-methods.config.ts
       - playwright/project-exempt-clean.config.ts
       - playwright/projects-choice-clean.config.ts
       - playwright/projects-choice.config.ts
@@ -13,19 +19,32 @@ tests:
       - playwright/suppressed-clean.config.ts
   vitest:
     configs:
+      - vitest/assigned.config.ts
+      - vitest/base-member-clean.config.ts
+      - vitest/base-member.config.ts
       - vitest/base.config.ts
       - vitest/call-clean.config.ts
       - vitest/call.config.ts
       - vitest/callback-clean.config.ts
       - vitest/callback.config.ts
+      - vitest/changed-clean.config.ts
+      - vitest/changed.config.ts
+      - vitest/computed-path.config.ts
+      - vitest/helper-returns-clean.config.ts
+      - vitest/helper-forms.config.ts
+      - vitest/helper-returns.config.ts
+      - vitest/let.config.ts
       - vitest/loop-clean.config.ts
       - vitest/loop.config.ts
+      - vitest/member.config.ts
       - vitest/no-export.config.ts
       - vitest/on-base-clean.config.ts
       - vitest/projects-choice-clean.config.ts
       - vitest/projects-choice.config.ts
       - vitest/projects-doubled.config.ts
       - vitest/projects-unread.config.ts
+      - vitest/returns-itself.config.ts
+      - vitest/shared-base.config.ts
       - vitest/spread-choice-clean.config.ts
       - vitest/spread-choice.config.ts
       - vitest/spread-last.config.ts
@@ -40,7 +59,7 @@ rules:
   - rule: test-no-retries
     scope: repository
     options:
-      files: [config/factories.ts]
+      files: [config/factories.ts, config/retries.ts]
       unanalyzable: advise
       allowlist:
         - project: remote-grid

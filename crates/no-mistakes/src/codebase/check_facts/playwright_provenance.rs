@@ -18,14 +18,12 @@ pub(super) fn project(
     plan: &CheckFactPlan,
     facts: &mut FileIdMap<CheckFileFacts>,
 ) {
-    config_imports::project(session, root, sources, plan, facts);
-    if !plan.playwright_fixture_support {
-        return;
-    }
+    let configs = config_imports::importers(plan, facts);
     let spec_files = || {
-        plan.test_reliability_paths
-            .iter()
-            .filter_map(|(path, demand)| demand.includes_playwright_tests().then_some(path))
+        let paths = plan.test_reliability_paths.iter();
+        paths.filter_map(|(path, demand)| {
+            (plan.playwright_fixture_support && demand.includes_playwright_tests()).then_some(path)
+        })
     };
     let pending = spec_files()
         .filter_map(|path| Some((path, facts.get(path)?)))
@@ -50,10 +48,14 @@ pub(super) fn project(
             })
         })
         .collect::<FxHashSet<_>>();
-    if pending.is_empty() {
+    if configs.is_empty() && pending.is_empty() {
         return;
     }
     resolver::with(session, root, sources, plan, |resolver, visible| {
+        config_imports::resolve(resolver, &configs, facts);
+        if pending.is_empty() {
+            return;
+        }
         let support_plan = CheckFactPlan {
             playwright_fixture_support: true,
             postgres_importer_evidence: plan.needs_sql_importers(),

@@ -3,7 +3,7 @@ use super::combinations::Configs;
 use super::layers::{Config, Layer, Source};
 use super::unread::Unread;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, StaticMemberExpression};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 use oxc_syntax::operator::LogicalOperator;
 
@@ -36,14 +36,14 @@ impl<'ast> Collector<'_, 'ast> {
                 });
                 Configs::merged(read.collect())
             }
-            Expression::CallExpression(call) => self
-                .called_configs(call, runner)
-                .unwrap_or_else(|| Configs::unread(expression)),
+            Expression::CallExpression(call) => match self.called_value(call) {
+                Some(value) => self.once(value, runner, Configs::unread(expression), || {
+                    self.configs(value, runner)
+                }),
+                None => Configs::unread(expression),
+            },
             Expression::AwaitExpression(awaited) => self.configs(&awaited.argument, runner),
             value if self.sets_nothing(value) || self.is_runner_default(value) => Configs::empty(),
-            Expression::StaticMemberExpression(member) => self
-                .member_configs(member, runner)
-                .unwrap_or_else(|| Configs::unread(expression)),
             // Only Vite and Vitest call an exported function.
             _ => match self.local_function(expression) {
                 Some(function) if runner == Runner::Vitest => {
@@ -52,25 +52,6 @@ impl<'ast> Collector<'_, 'ast> {
                 _ => Configs::unread(expression),
             },
         }
-    }
-
-    /// `shared.test`, where this file shows all of `shared`.
-    fn member_configs(
-        &self,
-        member: &'ast StaticMemberExpression<'ast>,
-        runner: Runner,
-    ) -> Option<Configs<'ast>> {
-        if !self.read_constants.step() {
-            return None;
-        }
-        let objects = self.configs(&member.object, runner);
-        let name = member.property.name.as_str();
-        let mut layers = objects.0.iter().flat_map(|config| &config.layers);
-        let read = !layers.any(|layer| matches!(layer.source, Source::Unread(_)));
-        read.then(|| {
-            let objects = objects.0.iter();
-            Configs::either(objects.map(|object| self.nested(object, name, runner)))
-        })
     }
 
     /// `undefined`, `null` and `false`, as in `ci ? { retry: 2 } : undefined`.
@@ -118,6 +99,10 @@ impl<'ast> Collector<'_, 'ast> {
         id: u32,
         runner: Runner,
     ) -> Configs<'ast> {
+        // A function that is not called has no entries to spread.
+        if self.local_function(argument).is_some() {
+            return Configs::empty();
+        }
         let mut configs = self.configs(argument, runner);
         for config in &mut configs.0 {
             let mut pairs = config.layers.windows(2);

@@ -3,15 +3,14 @@ use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, Program};
 
+mod changes;
 mod choices;
 mod combinations;
 mod constants;
-mod counts;
 mod exports;
 mod functions;
 mod layers;
 mod origins;
-mod parameters;
 mod project_list;
 mod projects;
 mod read;
@@ -108,7 +107,7 @@ impl<'ast> Collector<'_, 'ast> {
             _ => "Playwright retries",
         };
         let value = setting.property.value;
-        let count = value.and_then(|value| self.count(value, runner));
+        let count = value.and_then(|value| self.count(value));
         let shape = if setting.certain {
             Shape::Retry(target, count)
         } else {

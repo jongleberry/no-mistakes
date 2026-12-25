@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-const shared = { test: { retry: 2 } };
-const config = shared;
+const shared = { retry: 2 };
+const test = shared;
 
-export default defineConfig({ test: config.test });
+export default defineConfig({ test });

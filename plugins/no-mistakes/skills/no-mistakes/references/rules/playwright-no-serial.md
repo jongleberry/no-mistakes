@@ -73,8 +73,9 @@ The rule reads configuration objects exported directly or via a local
 constant, and every argument of `defineConfig`. As in Playwright, a later
 argument wins, and projects with the same name are one project. An argument that
 the rule cannot read, such as an imported base, is skipped, so its settings need
-a separate review. [`test-no-retries`](test-no-retries.md#parts-that-cannot-be-read)
-reports such an argument. A conditional between two configs, two `projects` lists
+a separate review. [`test-no-retries`](test-no-retries.md#parts-that-cannot-be-read),
+when enabled, reports such an argument only if it may still set the retry count.
+A conditional between two configs, two `projects` lists
 or two spread objects is a choice: the rule
 reports a serial setting that applies in at least one branch, so clear it in
 every branch or in a later argument. Conditions with the same text count as one

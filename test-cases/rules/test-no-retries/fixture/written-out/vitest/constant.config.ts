@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-let retry = 0;
-let test = { retry };
+const retry = 2;
+const test = { retry };
 
 export default defineConfig({ test });

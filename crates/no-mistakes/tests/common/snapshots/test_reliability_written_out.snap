@@ -44,70 +44,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "Playwright retries"
         },
         {
-          "file": "playwright/concat-spread.config.ts",
-          "line": 6,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
-          "rule": "test-no-retries",
-          "sourceLine": "export default defineConfig({ projects: desktop.concat(...lists) });",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "playwright/count-circle.config.ts",
-          "line": 5,
-          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "name === \"orders\" ? { name, retries } : inner(name, retries);",
-          "target": "Playwright retries"
-        },
-        {
-          "file": "playwright/count-circle.config.ts",
-          "line": 5,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
-          "rule": "test-no-retries",
-          "sourceLine": "name === \"orders\" ? { name, retries } : inner(name, retries);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "playwright/count-circle.config.ts",
-          "line": 7,
-          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "name === \"invoices\" ? { name, retries } : outer(name, retries);",
-          "target": "Playwright retries"
-        },
-        {
-          "file": "playwright/count-circle.config.ts",
-          "line": 7,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
-          "rule": "test-no-retries",
-          "sourceLine": "name === \"invoices\" ? { name, retries } : outer(name, retries);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "playwright/count-destructured.config.ts",
-          "line": 6,
-          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "projects: suites.map(({ name, attempts = 0, ...rest }) => ({ name, retries: attempts, ...rest })),",
-          "target": "Playwright retries"
-        },
-        {
-          "file": "playwright/count-member.config.ts",
-          "line": 6,
-          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "projects: suites.map((suite) => ({ name: suite.name, retries: suite.retries })),",
-          "target": "Playwright retries"
-        },
-        {
-          "file": "playwright/count-parameter.config.ts",
-          "line": 3,
-          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "const suite = (name: string, retries = 0) => ({ name, retries });",
-          "target": "Playwright retries"
-        },
-        {
           "file": "playwright/local-factory.config.ts",
           "line": 4,
           "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
@@ -116,35 +52,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "Playwright retries"
         },
         {
-          "file": "playwright/mapped-objects.config.ts",
-          "line": 3,
-          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "const suites = [{ name: \"orders\" }, { name: \"invoices\", retries: 2 }];",
-          "target": "Playwright retries"
-        },
-        {
-          "file": "playwright/mapped-projects.config.ts",
-          "line": 9,
-          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "retries: 2,",
-          "target": "Playwright retries"
-        },
-        {
           "file": "playwright/playwright-test.config.ts",
           "line": 3,
           "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ retries: 2 });",
-          "target": "Playwright retries"
-        },
-        {
-          "file": "playwright/project-helper.config.ts",
-          "line": 8,
-          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "projects: [suite(\"orders\"), suite(\"invoices\", { retries: 2 }), suite(\"refunds\", { retries: 0 })],",
           "target": "Playwright retries"
         },
         {
@@ -172,27 +84,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "Playwright retries"
         },
         {
-          "file": "playwright/self-list.config.ts",
-          "line": 4,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
-          "rule": "test-no-retries",
-          "sourceLine": "const all = all.filter(Boolean);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "playwright/spread-arguments.config.ts",
-          "line": 7,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
-          "rule": "test-no-retries",
-          "sourceLine": "export default defineConfig({ projects: [suite(\"orders\"), suite(...invoices)] });",
-          "target": "unanalyzable"
-        },
-        {
           "file": "vitest/alias.config.ts",
           "line": 3,
           "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
-          "sourceLine": "const shared = { test: { retry: 2 } };",
+          "sourceLine": "const shared = { retry: 2 };",
           "target": "Vitest test.retry"
         },
         {
@@ -212,35 +108,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "Vitest test.retry"
         },
         {
+          "file": "vitest/constant.config.ts",
+          "line": 4,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const test = { retry };",
+          "target": "Vitest test.retry"
+        },
+        {
           "file": "vitest/declared-callback.config.ts",
           "line": 10,
           "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
-          "sourceLine": "return { mode, test: { retry: 2 } };",
-          "target": "Vitest test.retry"
-        },
-        {
-          "file": "vitest/let-changed.config.ts",
-          "line": 7,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
-          "rule": "test-no-retries",
-          "sourceLine": "export default defineConfig({ test });",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "vitest/let.config.ts",
-          "line": 4,
-          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "let test = { retry };",
-          "target": "Vitest test.retry"
-        },
-        {
-          "file": "vitest/local-wrapper.config.ts",
-          "line": 5,
-          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "export default withDefaults({ test: { retry: 2 } });",
+          "sourceLine": "return { test: { retry: 2 } };",
           "target": "Vitest test.retry"
         },
         {
@@ -268,17 +148,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "Vitest test.retry"
         },
         {
-          "file": "vitest/recursive.config.ts",
-          "line": 4,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
-          "rule": "test-no-retries",
-          "sourceLine": "return depth > 0 ? nested(depth - 1) : { test: { retry: 0 } };",
-          "target": "unanalyzable"
-        },
-        {
           "file": "vitest/reexported.config.ts",
           "line": 1,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
           "rule": "test-no-retries",
           "sourceLine": "export { shared as default } from \"../src/shared\";",
           "target": "unanalyzable"

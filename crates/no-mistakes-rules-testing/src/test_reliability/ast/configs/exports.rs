@@ -6,8 +6,8 @@ use super::unread::{Place, Unread};
 use no_mistakes_ts_facts::ast::module_export_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    AssignmentTarget, ExportDefaultDeclarationKind, ExportSpecifier, Expression, ModuleExportName,
-    Program, Statement,
+    AssignmentTarget, ExportDefaultDeclarationKind, ExportSpecifier, Expression,
+    IdentifierReference, ModuleExportName, Program, Statement,
 };
 use oxc_span::Span;
 use oxc_syntax::operator::AssignmentOperator;
@@ -15,10 +15,12 @@ use oxc_syntax::operator::AssignmentOperator;
 /// What a config file exports.
 pub(super) enum Export<'ast> {
     Value(&'ast Expression<'ast>),
+    /// `config` in `export { config as default }`.
+    Name(&'ast IdentifierReference<'ast>),
     /// `export default function ({ mode }) { ... }`, which is a declaration.
     Callback(LocalFunction<'ast>),
-    /// An import that is exported again.
-    Unread(Unread<'ast>),
+    /// `export { default } from "./base"`.
+    Module(Unread<'ast>),
 }
 
 impl<'ast> Collector<'_, 'ast> {
@@ -37,29 +39,21 @@ impl<'ast> Collector<'_, 'ast> {
                 Statement::TSExportAssignment(export) => Some(Export::Value(&export.expression)),
                 Statement::ExportNamedDeclaration(export) => {
                     let specifier = default_specifier(&export.specifiers)?;
-                    self.named_export(specifier)
+                    match &specifier.local {
+                        ModuleExportName::IdentifierReference(name) => Some(Export::Name(name)),
+                        _ => None,
+                    }
                 }
                 Statement::ExportFromDeclaration(export) => {
                     let specifier = default_specifier(&export.specifiers)?;
                     let place = Place::Module(&export.source, &specifier.local);
-                    Some(Export::Unread(Unread::new(specifier.span, place)))
+                    Some(Export::Module(Unread::new(specifier.span, place)))
                 }
                 Statement::ExpressionStatement(statement) => self
                     .commonjs_export(&statement.expression)
                     .map(Export::Value),
                 _ => None,
             })
-    }
-
-    /// `config` in `export { config as default }`.
-    fn named_export(&self, specifier: &'ast ExportSpecifier<'ast>) -> Option<Export<'ast>> {
-        let ModuleExportName::IdentifierReference(name) = &specifier.local else {
-            return None;
-        };
-        let value = self.initializer(name).map(Export::Value);
-        let function = || self.declared_function(name).map(Export::Callback);
-        let unread = || Export::Unread(Unread::new(name.span, Place::Name(name)));
-        Some(value.or_else(function).unwrap_or_else(unread))
     }
 
     pub(super) fn exported_configs(
@@ -69,13 +63,25 @@ impl<'ast> Collector<'_, 'ast> {
     ) -> Configs<'ast> {
         match export {
             Some(Export::Value(expression)) => self.configs(expression, runner),
-            Some(Export::Callback(function)) if runner == Runner::Vitest => {
-                self.returned_configs(*function, runner)
-            }
-            Some(Export::Callback(function)) => Configs::unread_part(Unread::at(function.span())),
-            Some(Export::Unread(unread)) => Configs::unread_part(*unread),
+            Some(Export::Name(name)) => self
+                .constant_configs(name, runner)
+                .or_else(|| {
+                    let function = self.named_function(name)?;
+                    Some(self.callback_configs(function, runner))
+                })
+                .unwrap_or_else(|| Configs::unread_part(Unread::new(name.span, Place::Name(name)))),
+            Some(Export::Callback(function)) => self.callback_configs(*function, runner),
+            Some(Export::Module(unread)) => Configs::unread_part(*unread),
             None => Configs::unread_part(Unread::at(Span::default())),
         }
+    }
+
+    /// Only Vite and Vitest call an exported function.
+    fn callback_configs(&self, function: LocalFunction<'ast>, runner: Runner) -> Configs<'ast> {
+        if runner == Runner::Vitest {
+            return self.returned_configs(function, runner);
+        }
+        Configs::unread_part(Unread::at(function.span()))
     }
 
     /// The projects of a Vitest workspace file, which exports a list.

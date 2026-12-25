@@ -40,6 +40,8 @@ pub struct SettingsImport {
     pub import: playwright_provenance::ImportRef,
     /// The configuration takes what the import returns.
     pub called: bool,
+    /// What it reads from the export: `test` for `base.test`.
+    pub members: Vec<String>,
     /// The module, once the request's import resolver has found it.
     pub module: Option<PathBuf>,
 }

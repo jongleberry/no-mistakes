@@ -48,6 +48,20 @@ impl<'ast> Configs<'ast> {
             certain: true,
         })
     }
+
+    /// These configurations after a change at `span` that may set anything. It
+    /// belongs to the object that it changes.
+    pub(super) fn changed(mut self, span: Span) -> Self {
+        for config in &mut self.0 {
+            let object = config.layers.last().map(|layer| layer.object);
+            config.layers.push(Layer {
+                source: Source::Unread(Unread::at(span)),
+                object: object.unwrap_or(span.start),
+                certain: true,
+            });
+        }
+        self
+    }
 }
 
 impl<'ast> Collector<'_, 'ast> {
@@ -76,6 +90,7 @@ impl<'ast> Collector<'_, 'ast> {
                 return Some(SettingsImport {
                     import: ImportRef::new(&js_literal(module), &module_export_name(name)),
                     called,
+                    members: Vec::new(),
                     module: None,
                 });
             }
@@ -93,9 +108,11 @@ impl<'ast> Collector<'_, 'ast> {
             return None;
         }
         let name = origin.names.first().map_or("default", String::as_str);
+        let members = origin.names.iter().skip(1).cloned().collect();
         Some(SettingsImport {
             import: ImportRef::new(&origin.module, name),
             called,
+            members,
             module: None,
         })
     }

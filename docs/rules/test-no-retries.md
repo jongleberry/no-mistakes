@@ -61,9 +61,11 @@ show, such as `export default makeConfig()` or `{ test: testOptions }`, may set
 retries out of sight. A clean result would then claim more than the rule knows,
 so it reports that part as `unanalyzable` until the config sets the count itself.
 The `unanalyzable` option decides what such a part does: `advise` lists it
-without failing the check. A config that is written out in its file stays quiet,
-as the [forms that are read](../../test-cases/rules/test-no-retries/fixture/written-out)
-show.
+without failing the check. The rule reads only what a reader sees at once, such as
+an object literal, a `const` or a spread of one, as the
+[forms that are read](../../test-cases/rules/test-no-retries/fixture/written-out)
+show. It does not work out what a helper with parameters or a `map` returns: a
+wrong guess would let a retry count pass as clean.
 The [saved example](../../test-cases/rules/test-no-retries/fixture/unread) shows
 each form next to one that is clean. If it cannot establish whether a receiver
 is a Playwright test, the report can mark the analysis incomplete.

@@ -93,12 +93,11 @@ and `//` in TypeScript or JavaScript.
 
 ## Limits
 
-The rule reads configuration objects exported directly or via a local
-variable that is set once, every argument of `defineConfig` and Vitest's
-`mergeConfig`, and every `return` of a Vitest configuration callback. ES imports
-and `require` both work. It follows what the same file declares: functions and
-their arguments, `shared.test`, and project lists built with `map`, `flatMap`,
-`filter`, `slice`, `flat`, `sort`, `reverse` or `concat`. `defineConfig` may come
+The rule reads what a reader sees at once: configuration objects exported
+directly or via a local `const`, every argument of `defineConfig` and Vitest's
+`mergeConfig`, every `return` of a Vitest configuration callback, and a call of a
+function in the same file that takes no parameters and is one `return`. ES imports
+and `require` both work. `defineConfig` may come
 from `vitest/config`, `vite`, `vite-plus`, `@playwright/test`, `playwright/test`,
 `@playwright/experimental-ct-*` or `next/experimental/testmode/playwright`. The
 same holds for the config functions of `@nuxt/test-utils/config`,
@@ -133,7 +132,17 @@ the config sets the count:
 | Callback that returns one | `defineConfig(() => shared)` |
 | Config passed to an imported wrapper | `withDefaults({ ... })`, also from a package that is not named above |
 | `test` block or `projects` from elsewhere | `{ test: testOptions }`, `projects: [...sharedProjects]` |
+| Computed project path | `projects: [path.resolve(__dirname, "apps/web")]` |
 | No default export | `export const config = { ... }` |
+| Function of the file with parameters, or with more than one `return` | `suite("orders", 2)`, `...overrides()` |
+| List built by a method | `browsers.map(...)`, `desktop.concat(phones)`, `projects.filter(Boolean)` |
+| Member of a local object | `{ test: shared.test }` |
+| Variable that is not a `const` | `let test = { retry: 0 }` |
+| `const` object or list that the file changes | `config.workers = 4`, `projects.push(...)`, `Object.assign(config, ...)` |
+
+A literal string in `projects` is quiet: it names another config file. A count
+that stands beside an unread part is still reported. The rule does not see a
+change that another function or a second name makes, as in `tune(config)`.
 
 To fix one, do the first that applies:
 
@@ -144,7 +153,11 @@ To fix one, do the first that applies:
 3. For a Playwright factory, name its module in `options.files`.
 4. For a config that another config extends, list the base in
    `tests.vitest.configs` or `tests.playwright.configs`. The rule then judges its
-   default export there, and stays quiet where it is imported.
+   default export there, and stays quiet where `base`, `base.test` or
+   `base.projects` is used. Another member, such as `base.ci`, stays unread.
+   The list replaces the default discovery, so name every runner config in it as
+   well as the base: a config that is left out is no longer checked. The lists
+   are shared `tests` settings, so other features use them too.
 5. Accept it with an `allowlist` entry, a disable comment, or
    `unanalyzable: advise`.
 

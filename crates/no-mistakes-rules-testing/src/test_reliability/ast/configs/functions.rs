@@ -4,8 +4,8 @@ use super::returns::{collect_returns, Returned};
 use super::unread::Unread;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, CallExpression, Expression, FormalParameters, Function, FunctionBody,
-    IdentifierReference,
+    ArrowFunctionExpression, CallExpression, Expression, Function, FunctionBody,
+    IdentifierReference, Statement,
 };
 use oxc_ast::AstKind;
 use oxc_span::Span;
@@ -25,17 +25,30 @@ impl<'ast> LocalFunction<'ast> {
         }
     }
 
-    pub(super) fn params(self) -> &'ast FormalParameters<'ast> {
-        match self {
-            Self::Arrow(arrow) => &arrow.params,
-            Self::Function(function) => &function.params,
-        }
-    }
-
     fn body(self) -> Option<&'ast FunctionBody<'ast>> {
         match self {
             Self::Arrow(arrow) => arrow.get_function_body(),
             Self::Function(function) => function.body.as_deref(),
+        }
+    }
+
+    /// The value of a function without parameters that does nothing but return it.
+    fn only_value(self) -> Option<&'ast Expression<'ast>> {
+        let opaque = match self {
+            Self::Arrow(arrow) => arrow.params.has_parameter(),
+            Self::Function(function) => function.params.has_parameter() || function.generator,
+        };
+        if opaque {
+            return None;
+        }
+        if let Self::Arrow(arrow) = self {
+            if let Some(value) = arrow.get_expression() {
+                return Some(value);
+            }
+        }
+        match self.body()?.statements.as_slice() {
+            [Statement::ReturnStatement(only)] => only.argument.as_ref(),
+            _ => None,
         }
     }
 }
@@ -58,24 +71,17 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         name: &IdentifierReference<'ast>,
     ) -> Option<LocalFunction<'ast>> {
-        match self.initializer(name) {
+        match self.bindings.constant_initializer(name) {
             Some(value) => self.local_function(value),
             None => self.declared_function(name),
         }
     }
 
-    pub(super) fn declared_function(
-        &self,
-        name: &IdentifierReference<'ast>,
-    ) -> Option<LocalFunction<'ast>> {
-        let scope = self.bindings.semantic.scoping();
+    fn declared_function(&self, name: &IdentifierReference<'ast>) -> Option<LocalFunction<'ast>> {
+        let semantic = self.bindings.semantic;
+        let scope = semantic.scoping();
         let symbol = self.bindings.symbol(name)?;
-        match self
-            .bindings
-            .semantic
-            .nodes()
-            .kind(scope.symbol_declaration(symbol))
-        {
+        match semantic.nodes().kind(scope.symbol_declaration(symbol)) {
             AstKind::Function(function) if !scope.symbol_is_mutated(symbol) => {
                 Some(LocalFunction::Function(function))
             }
@@ -83,73 +89,50 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    /// Every value that `function` returns.
-    pub(super) fn returned(&self, function: LocalFunction<'ast>) -> Vec<Returned<'ast>> {
-        if let LocalFunction::Arrow(arrow) = function {
-            if let Some(value) = arrow.get_expression() {
-                return vec![Returned {
-                    value,
-                    path: Vec::new(),
-                }];
-            }
-        }
-        function.body().map_or_else(Vec::new, |body| {
-            collect_returns(body, self.bindings.semantic.nodes())
-        })
+    /// What `call` returns when a reader sees it at once: a function of this
+    /// file that takes nothing and is one `return`. Any other call is unread.
+    pub(super) fn called_value(
+        &self,
+        call: &'ast CallExpression<'ast>,
+    ) -> Option<&'ast Expression<'ast>> {
+        let function = self.local_function(&call.callee)?;
+        call.arguments.is_empty().then(|| function.only_value())?
     }
 
-    /// The configurations of every `return` of a function.
+    /// The configurations of every `return` of a callback or a factory. Only the
+    /// runner calls the first, so nothing is known about the parameters.
     pub(in super::super) fn returned_configs(
         &self,
         function: LocalFunction<'ast>,
         runner: Runner,
     ) -> Configs<'ast> {
-        let returned = self.returned(function);
+        let returned = match function {
+            LocalFunction::Arrow(arrow) => arrow.get_expression().map(|value| {
+                vec![Returned {
+                    value,
+                    path: Vec::new(),
+                }]
+            }),
+            LocalFunction::Function(_) => None,
+        };
+        let body = || function.body().map(collect_returns).unwrap_or_default();
+        let returned = returned.unwrap_or_else(body);
+        let unread = Configs::unread_part(Unread::at(function.span()));
         if returned.is_empty() {
-            return Configs::unread_part(Unread::at(function.span()));
+            return unread;
         }
-        Configs::either(returned.into_iter().map(|returned| {
-            let path = returned.path.into_iter();
-            path.fold(
-                self.configs(returned.value, runner),
-                |configs, (test, taken)| configs.when(test, taken),
-            )
-        }))
-    }
-
-    /// What a call of a function in this file returns.
-    pub(super) fn called_configs(
-        &self,
-        call: &'ast CallExpression<'ast>,
-        runner: Runner,
-    ) -> Option<Configs<'ast>> {
-        let function = self.local_function(&call.callee)?;
-        self.in_call(function, Some(call), runner, || {
-            self.returned_configs(function, runner)
-        })
-    }
-
-    /// Runs `read` with the parameters of `function` bound to what `call`
-    /// passes. None when the function calls itself or is one call too
-    /// many.
-    pub(super) fn in_call<T>(
-        &self,
-        function: LocalFunction<'ast>,
-        call: Option<&'ast CallExpression<'ast>>,
-        runner: Runner,
-        read: impl FnOnce() -> T,
-    ) -> Option<T> {
-        let known = &self.read_constants;
-        let id = function.span().start;
-        if !known.step() || known.active.borrow().contains(&id) {
-            return None;
+        let read = || {
+            Configs::either(returned.into_iter().map(|returned| {
+                let path = returned.path.into_iter();
+                path.fold(
+                    self.configs(returned.value, runner),
+                    |configs, (test, taken)| configs.when(test, taken),
+                )
+            }))
+        };
+        match function {
+            LocalFunction::Arrow(arrow) => self.once(arrow, runner, unread, read),
+            LocalFunction::Function(function) => self.once(function, runner, unread, read),
         }
-        if let Some(call) = call {
-            self.bind_arguments(function, call, runner);
-        }
-        known.active.borrow_mut().push(id);
-        let result = read();
-        known.active.borrow_mut().pop();
-        Some(result)
     }
 }

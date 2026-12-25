@@ -49,7 +49,14 @@ impl Unread<'_> {
             demand.playwright_config
         };
         if config && settings.import.name.as_ref() == "default" {
-            return true;
+            // Only what the source run reads is judged there: not `base.ci`.
+            let members: Vec<_> = settings.members.iter().map(String::as_str).collect();
+            return match members.as_slice() {
+                [] => true,
+                ["test"] | ["test", "projects"] => vitest,
+                ["projects"] => !vitest,
+                _ => false,
+            };
         }
         let module = settings.module.as_ref();
         let facts = module.and_then(|module| self.facts?.ts.get(module));

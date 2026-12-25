@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-let retry = 2;
-let test = { retry };
+let test = { retry: 0 };
+if (process.env.CI) test = { retry: 2 };
 
 export default defineConfig({ test });

@@ -14,6 +14,7 @@ mod handoff_requests;
 mod handoff_timing;
 mod handoff_uses;
 mod handoffs;
+mod literal_calls;
 mod names;
 mod nil_checks;
 mod package;

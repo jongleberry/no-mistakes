@@ -2615,6 +2615,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "driver/valued.go",
+          "import": "c.pool.Exec",
+          "line": 280,
+          "message": "Could not prove pool identity for `c.pool.Exec` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = c.pool.Exec(ctx, \"SELECT 1\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "cache.pool.Acquire",
+          "line": 242,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := cache.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
           "import": "copyNew",
           "line": 162,
           "message": "Could not prove pool identity for `copyNew` while holding a pgxpool connection",
@@ -2669,6 +2687,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "driver/valued.go",
+          "import": "pool.Acquire",
+          "line": 248,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "pool.Exec",
+          "line": 261,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = pool.Exec(ctx, \"SELECT 1\")",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
           "import": "query",
           "line": 167,
           "message": "Could not prove pool identity for `query` while holding a pgxpool connection",
@@ -2684,6 +2720,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "queryNew(ctx)",
           "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 220,
+          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 221,
+          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 226,
+          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 227,
+          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 236,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
         },
         {
           "file": "driver/valued.go",

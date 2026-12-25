@@ -5,7 +5,7 @@ use super::body::{BodyWalker, ScopeBinding, TrackedBinding};
 use super::body_alias::resolve_tracked_expr;
 use super::body_proof::Held;
 use super::body_spread::{static_name, Fields};
-use super::library_copy::properties;
+use super::library_copy::{properties, written};
 use super::model::ExecutorOrigin;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
@@ -94,7 +94,7 @@ impl Literal {
                 ObjectPropertyKind::ObjectProperty(p) => {
                     let key = p.key.static_name().filter(|_| !p.key.is_computed());
                     let key = key.and_then(|key| key.as_str().map(str::to_owned));
-                    vec![Property::Keyed(key, value(walker, &p.value))]
+                    vec![written(walker, key, &p.value)]
                 }
                 ObjectPropertyKind::SpreadProperty(spread) => {
                     match walker.spread_fields(&spread.argument) {
@@ -115,12 +115,15 @@ impl Literal {
         let mut found = Vec::new();
         for property in self.0.iter().rev() {
             match property {
-                Property::Keyed(Some(key), value) if key == "query" => {
-                    if let Value::Executor { binding, .. } = value {
+                Property::Keyed(Some(key), value) if key == "query" => match value {
+                    Value::Executor { binding, .. } => {
                         found.push(binding.clone());
+                        break;
                     }
-                    break;
-                }
+                    Value::Literal => break,
+                    // It may be made from the transaction that stands before it.
+                    Value::Other => {}
+                },
                 // A rest that took `query` out cannot put it back.
                 Property::Spread(Some(binding))
                     if !matches!(&binding.origin, ExecutorOrigin::Rest(_, taken)

@@ -19,7 +19,7 @@ Not followed, so check these by hand or rewrite them as an imported element:
 
 A finding can come from a child that is not exported. The `fetch` can be in the same file or in an imported one.
 
-Components may be in `.tsx`, `.ts`, `.jsx`, `.js`, `.mjs` and `.cjs` files, with JSX in the last three too. A file that cannot be read or parsed gives no finding. Aggregate `check` lists it in `incomplete`, and `react check` names it on stderr and exits with 2 when a target without a violation is, or renders, that file. Fix the named file, or exclude it from the frontend tree.
+Components may be in `.tsx`, `.ts`, `.jsx`, `.js`, `.mjs` and `.cjs` files, with JSX in the last three too. A file that cannot be read or parsed gives no finding. Aggregate `check` lists it in `incomplete`, and `react check` names it on stderr and exits with 2 when that file is a target, or when a component without a violation renders a component from it. A broken file behind a child that is not followed is not named, and the check can pass. Fix the named file, or exclude it from the frontend tree.
 
 ## What it catches
 

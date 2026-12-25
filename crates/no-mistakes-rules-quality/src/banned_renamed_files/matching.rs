@@ -30,17 +30,26 @@ pub fn compile_basenames(opts: &Options) -> Result<Vec<CompiledBasename<'_>>> {
 
 /// Does `file_name` match this banned entry? Precedence: explicit `pattern` regex wins;
 /// otherwise `matchCompoundExtensions` allows multi-part suffixes; otherwise exact stem.
-pub(crate) fn matches(file_name: &str, compiled: &CompiledBasename, extensions: &[String]) -> bool {
+/// Without any `extensions` list, every extension matches, and so does none.
+pub(crate) fn matches(
+    file_name: &str,
+    compiled: &CompiledBasename,
+    extensions: Option<&[String]>,
+) -> bool {
     if let Some(regex) = &compiled.regex {
         return regex.is_match(file_name);
     }
 
+    let name = compiled.def.name.as_str();
     let (stem, ext) = split_stem_ext(file_name);
-    if !extensions.iter().any(|e| e.strip_prefix('.') == Some(ext)) {
-        return false;
+    match extensions {
+        Some(extensions) if !extensions.iter().any(|e| e.strip_prefix('.') == Some(ext)) => {
+            return false;
+        }
+        None if file_name == name => return true,
+        _ => {}
     }
 
-    let name = compiled.def.name.as_str();
     if compiled.def.match_compound_extensions {
         // `<name>` followed by a `.` and at least one more segment.
         stem == name

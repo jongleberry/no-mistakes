@@ -3,6 +3,7 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::SchemaCatalog;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use std::path::Path;
 
 mod offline;
@@ -44,8 +45,12 @@ pub(super) fn locate_catalog_rule_findings(
 ) -> Result<Vec<RuleFinding>> {
     if catalog.from_migrations() && uses_migration_objects(&rule.rule) {
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-        findings
-            .retain(|finding| finding.file == path || filter.is_match(Path::new(&finding.file)));
+        let config_file = super::config_diagnostic::config_file(root, config, rule);
+        findings.retain(|finding| {
+            finding.file == path
+                || finding.file == config_file
+                || filter.is_match(Path::new(&finding.file))
+        });
     }
     locate_shape_findings(root, config, rule, catalog, path, findings)
 }
@@ -60,6 +65,16 @@ pub(super) fn locate_shape_findings(
 ) -> Result<Vec<RuleFinding>> {
     if catalog.migration_anchor().is_some() {
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
+        let config_file = super::config_diagnostic::config_file(root, config, rule);
+        // An entry is out of scope when the migration that defines its object is.
+        findings.retain(|finding| {
+            finding.file != config_file
+                || finding
+                    .target
+                    .as_deref()
+                    .and_then(|object| catalog.migration_object_location(object))
+                    .is_none_or(|origin| filter.is_match(Path::new(&origin.file)))
+        });
         catalog.locate_shape_findings(&mut findings, path, |file| filter.is_match(Path::new(file)));
     }
     Ok(findings)
@@ -69,7 +84,7 @@ pub(crate) fn run_audited_catalog_rule<C>(
     context: super::PreparedRuleContext<'_>,
     rule_id: &str,
     option: &str,
-    compile: impl Fn(&RuleDef) -> Result<(String, C, Vec<String>)>,
+    compile: impl Fn(&RuleDef, ConfigEntries) -> Result<(String, C, Vec<String>)>,
     scan: impl Fn(&SchemaCatalog, &C, &str, &super::allow_audit::AllowUsage) -> Vec<RuleFinding>,
 ) -> Result<Vec<RuleFinding>> {
     run_catalog_rule(
@@ -78,7 +93,13 @@ pub(crate) fn run_audited_catalog_rule<C>(
         context.facts,
         rule_id,
         |rule| {
-            let (path, compiled, selectors) = compile(rule)?;
+            let entries = super::config_diagnostic::config_entries(
+                context.root,
+                context.config,
+                context.sources,
+                rule,
+            );
+            let (path, compiled, selectors) = compile(rule, entries)?;
             let audit = super::allow_audit::AllowAudit::new(
                 context.root,
                 context.config,

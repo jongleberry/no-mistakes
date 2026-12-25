@@ -71,8 +71,9 @@ fn device_descriptors_keep_the_browser_settings_they_cannot_hold() {
         ("whole-registry", UNKNOWN),
         ("descriptor-field", UNKNOWN),
         ("factory", UNKNOWN),
-        ("factory-value", UNKNOWN),
-        ("computed-key", UNKNOWN),
+        ("factory-value", ROOT),
+        ("computed-key", ROOT),
+        ("computed-spread-key", UNKNOWN),
     ];
     assert_settings(&standalone("forms.config.ts"), &forms);
     assert_settings(&loaded("shared.config.ts"), &forms);

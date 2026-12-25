@@ -10,6 +10,8 @@ mod check_json_snapshot;
 mod ci_complexity_gate;
 #[path = "ci_coverage_patch_gate.rs"]
 mod ci_coverage_patch_gate;
+#[path = "cli_check_documented_suppressions.rs"]
+mod cli_check_documented_suppressions;
 #[path = "docs_coverage.rs"]
 mod docs_coverage;
 #[path = "docs_printed_configs.rs"]

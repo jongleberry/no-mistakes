@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 100,
-          "message": "sites.ts:100: executed SQL is not statically recoverable for bounded statements",
+          "message": "sites.ts:100: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT t.id FROM ids t WHERE t.id = ANY($1) AND ${wideTail} ORDER BY t.id LIMIT 10 OFFSET 1`, [[id]])",
           "target": "unanalyzable"
@@ -54,7 +54,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 137,
-          "message": "sites.ts:137: executed SQL is not statically recoverable for bounded statements",
+          "message": "sites.ts:137: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10",
           "target": "unanalyzable"
@@ -94,7 +94,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 157,
-          "message": "sites.ts:157: executed SQL is not statically recoverable for bounded statements",
+          "message": "sites.ts:157: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT old.id FROM ${second.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10",
           "target": "unanalyzable"
@@ -206,7 +206,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 188,
-          "message": "sites.ts:188: executed SQL is not statically recoverable for bounded statements",
+          "message": "sites.ts:188: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT t.id FROM ${THROWN_FROM} t ORDER BY t.id LIMIT 10 OFFSET 1`)",
           "target": "unanalyzable"
@@ -214,7 +214,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 194,
-          "message": "sites.ts:194: executed SQL is not statically recoverable for bounded statements",
+          "message": "sites.ts:194: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10",
           "target": "unanalyzable"
@@ -374,7 +374,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 80,
-          "message": "sites.ts:80: executed SQL is not statically recoverable for bounded statements",
+          "message": "sites.ts:80: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT old.id FROM ${table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10",
           "target": "unanalyzable"
@@ -406,7 +406,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 91,
-          "message": "sites.ts:91: executed SQL is not statically recoverable for bounded statements",
+          "message": "sites.ts:91: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT t.id FROM ids t WHERE t.id = ANY($1) AND ${IMPURE} ORDER BY t.id LIMIT 10 OFFSET 1`, [[id]])",
           "target": "unanalyzable"

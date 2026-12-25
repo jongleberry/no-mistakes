@@ -1,0 +1,6 @@
+rules:
+  - rule: csp-allowed-origins
+    scope: repository
+    include: [src/icons.tsx]
+    options:
+      cspFiles: [src/headers.ts]

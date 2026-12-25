@@ -8,6 +8,7 @@ use super::holds::{active_client_names, active_holds, HeldCallback, ResolvedChec
 use super::local_sites::{callback_runs, guard_suppresses, CallbackRun};
 use super::local_sites_guards::Effect;
 use super::model::{ArgExpr, CallSite, FileId, PoolId};
+use super::pool_use::Reach;
 use super::pools::PoolResolver;
 use super::summaries::SummaryIndex;
 use super::{TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
@@ -101,11 +102,13 @@ impl Holder<'_> {
                 )
         };
         let mut hits = Vec::new();
+        let reach = Reach::callback(self.file, run.target, site, run.mapper);
         let (_, held_pools) = active_holds(site, self.callbacks, self.checkouts);
         if held_pools.iter().any(|&pool| {
             started_pools.contains(&pool)
-                && effects.queried_pools.contains(&pool)
-                && !guarded(Effect::Pool(pool), Some(pool))
+                && effects
+                    .queries(pools, reach, pool)
+                    .any(|queried| !guarded(Effect::Pool(queried), Some(pool)))
         }) {
             hits.push((TARGET_HELD_POOL_QUERY, MSG_MAPPER_POOL));
         }

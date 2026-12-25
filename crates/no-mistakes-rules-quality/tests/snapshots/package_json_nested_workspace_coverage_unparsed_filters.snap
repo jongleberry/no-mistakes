@@ -1,0 +1,79 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "exclude": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "exclude-child": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "apps/admin/package.json",
+          "line": 4,
+          "message": "apps/admin/package.json: unused nested workspace entries: ../../packages/money",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "\"workspaces\": [\"../../packages/money\"]",
+          "target": "unused nested workspace entries: ../../packages/money"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "apps/admin/package.json",
+          "line": 4,
+          "message": "apps/admin/package.json: unused nested workspace entries: ../../packages/money",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "\"workspaces\": [\"../../packages/money\"]",
+          "target": "unused nested workspace entries: ../../packages/money"
+        },
+        {
+          "file": "apps/admin/portal/package.json",
+          "line": 2,
+          "message": "apps/admin/portal/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: key must be a string at line 2 column 3. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "// A comment makes this manifest impossible to parse.",
+          "target": "unparsed manifest"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project-exclude": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

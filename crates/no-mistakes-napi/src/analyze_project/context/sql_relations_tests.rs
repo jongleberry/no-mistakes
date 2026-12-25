@@ -63,6 +63,29 @@ fn the_report_matches_the_standalone_query_alone_and_in_a_batch() {
 }
 
 #[test]
+fn a_split_statement_keeps_its_relation_beside_what_is_not_read() {
+    let result = standalone();
+    let row = |line: u32, key: &str, value: &str| {
+        let mut row = json!({ "file": "src/appends.ts", "line": line });
+        row[key] = json!(value);
+        row
+    };
+    let mut relation = row(57, "relation", "items");
+    relation["access"] = json!("read");
+    let relations = result["relations"].as_array().unwrap();
+    assert!(relations.contains(&relation), "{relations:#?}");
+    let unresolved = result["unresolved"].as_array().unwrap();
+    for (line, reason) in [
+        (57, "unparsed-template"),
+        (58, "unread-append"),
+        (59, "unparsed-template"),
+    ] {
+        let gap = row(line, "reason", reason);
+        assert!(unresolved.contains(&gap), "{gap} in {unresolved:#?}");
+    }
+}
+
+#[test]
 fn a_batch_parses_each_named_file_once() {
     // Its own copy, so that no other test's parses are counted.
     let fixture = no_mistakes::test_support::materialize_saved_fixture(&root());

@@ -17,7 +17,7 @@ fn opts_regex(pattern: &str) -> Options {
             ..Default::default()
         }],
         // extensions intentionally narrow — regex entries ignore the extension filter.
-        extensions: vec![".ts".to_string()],
+        extensions: Some(vec![".ts".to_string()]),
     }
 }
 
@@ -47,7 +47,7 @@ fn file_with_no_name_component_returns_empty() {
             message: "rename it".to_string(),
             ..Default::default()
         }],
-        extensions: vec![".ts".to_string()],
+        extensions: Some(vec![".ts".to_string()]),
     };
     // Pass the root dir itself — has no file_name in the sense of "middleware"
     let findings = check_file(root, root, &opts, &compiled(&opts));
@@ -68,7 +68,7 @@ fn path_with_no_file_name_returns_empty() {
             message: "rename it".to_string(),
             ..Default::default()
         }],
-        extensions: vec![".ts".to_string()],
+        extensions: Some(vec![".ts".to_string()]),
     };
     // Use the filesystem root — file_name() is None for paths ending in "/"
     let findings = check_file(std::path::Path::new("/"), root, &opts, &compiled(&opts));

@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "policies/example.tf.json",
           "line": 1,
-          "message": "Cannot statically verify Terraform JSON file (.tf.json) for IAM resource wildcards. Rewrite the IAM policy in native HCL (.tf) with literal resource ARNs, or exclude this file if reviewed separately.",
+          "message": "Cannot statically verify Terraform or OpenTofu JSON file (.tf.json, .tofu.json) for IAM resource wildcards. Rewrite the IAM policy in native HCL (.tf, .tofu) with literal resource ARNs, or exclude this file if reviewed separately.",
           "rule": "terraform-iam-no-undocumented-wildcards",
           "sourceLine": "{",
           "target": "unanalyzable"
@@ -232,7 +232,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "policies/example.tf.json",
           "line": 1,
-          "message": "Cannot statically verify Terraform JSON file (.tf.json) for IAM resource wildcards. Rewrite the IAM policy in native HCL (.tf) with literal resource ARNs, or exclude this file if reviewed separately.",
+          "message": "Cannot statically verify Terraform or OpenTofu JSON file (.tf.json, .tofu.json) for IAM resource wildcards. Rewrite the IAM policy in native HCL (.tf, .tofu) with literal resource ARNs, or exclude this file if reviewed separately.",
           "rule": "terraform-iam-no-undocumented-wildcards",
           "sourceLine": "{",
           "target": "unanalyzable"
@@ -518,6 +518,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "terraform-iam-no-undocumented-wildcards",
           "sourceLine": "policy = data.aws_iam_policy_document.counted[0][0].json",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "terraform-iam-no-undocumented-wildcards"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "opentofu": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "opentofu/example.tofu.json",
+          "line": 1,
+          "message": "Cannot statically verify Terraform or OpenTofu JSON file (.tf.json, .tofu.json) for IAM resource wildcards. Rewrite the IAM policy in native HCL (.tf, .tofu) with literal resource ARNs, or exclude this file if reviewed separately.",
+          "rule": "terraform-iam-no-undocumented-wildcards",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opentofu/receipt.tofu",
+          "line": 4,
+          "message": "Replace the IAM resource wildcard with explicit resource ARNs. If this action requires a wildcard, add a suppression with the reason beside the resources attribute.",
+          "rule": "terraform-iam-no-undocumented-wildcards",
+          "sourceLine": "resources = [\"*\"]"
         }
       ],
       "skills": [

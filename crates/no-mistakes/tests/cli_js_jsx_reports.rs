@@ -109,19 +109,20 @@ fn react_analyze_reads_js_with_jsx_and_names_the_broken_child() {
 }
 
 #[test]
-fn react_check_prints_findings_and_exits_2_only_for_an_unread_target() {
+fn react_check_prints_findings_and_exits_2_when_a_target_is_not_judged() {
     let check = |target| run("react", &["check", target, "--assert-no-fetch"]);
 
     let (code, findings, stderr) = check("app/**/page.tsx");
-    assert_eq!(code, Some(1));
+    assert_eq!(code, Some(2));
     assert_eq!(
         field(&findings, "file"),
         ["app/menu/page.tsx", "app/other/page.tsx"]
     );
     assert!(stderr.contains("warning: ui/Broken.js: "), "{stderr}");
 
-    let (code, _, stderr) = check("app/broken/page.tsx");
-    assert_eq!(code, Some(0));
+    let (code, findings, stderr) = check("app/broken/page.tsx");
+    assert_eq!(code, Some(2));
+    assert!(findings.is_null());
     assert!(stderr.contains("warning: ui/Broken.js: "), "{stderr}");
 
     let (code, findings, stderr) = check("ui/*.js");
@@ -132,6 +133,32 @@ fn react_check_prints_findings_and_exits_2_only_for_an_unread_target() {
     let (code, findings, _) = check("ui/Broken.js");
     assert_eq!(code, Some(2));
     assert!(findings.is_null());
+}
+
+/// A page that renders an unread file is judged only by a `fetch` of its own.
+#[test]
+fn react_check_exits_2_for_an_unread_child_unless_the_target_already_fails() {
+    for (target, exit, findings) in [
+        ("app/child/page.tsx", 2, 0),
+        ("app/grandchild/page.tsx", 2, 0),
+        ("app/own/page.tsx", 1, 1),
+        ("app/plain/page.tsx", 0, 0),
+        ("app/{own,child}/page.tsx", 2, 1),
+    ] {
+        let args = ["check", target, "--assert-no-fetch"];
+        let (code, found, stderr) = run_in("react-unread-child", "react", &args);
+        assert_eq!(code, Some(exit), "{target}: {stderr}");
+        let found = found.as_array().map_or(0, Vec::len);
+        assert_eq!(found, findings, "{target}");
+        let named = stderr.contains("warning: ui/Broken.tsx: ");
+        assert_eq!(named, target != "app/plain/page.tsx", "{target}: {stderr}");
+    }
+    let (code, _, stderr) = run_in(
+        "react-unread-child",
+        "react",
+        &["check", "app/child/page.tsx"],
+    );
+    assert_eq!((code, stderr.as_str()), (Some(0), ""), "the check is off");
 }
 
 /// An unread file may import the target, so the error does not say only that

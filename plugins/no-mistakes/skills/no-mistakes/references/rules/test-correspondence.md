@@ -40,7 +40,7 @@ different module or only reference sources in another crate or package.
 | Ruby | `foo_spec.rb` under `spec/`, or `foo_test.rb` or `test_foo.rb` beside the source or under `test/`. |
 | PHP | `FooTest.php` beside the source or under `tests/`. |
 | Java | `FooTest.java` or `FooTests.java` in `src/test/java/`, mirroring `src/main/java/`. |
-| Kotlin | `FooTest.kt` or `FooTests.kt` in JVM or common test source sets for multiple platforms. |
+| Kotlin | `FooTest.kt` or `FooTests.kt` in `src/test/kotlin`, `src/jvmTest/kotlin` or `src/commonTest/kotlin`, mirroring `src/main/kotlin`, `src/jvmMain/kotlin` or `src/commonMain/kotlin`. |
 | Elixir | `foo_test.exs` under `test/`, mirroring `lib/`. |
 | Dart | `foo_test.dart` under `test/`, mirroring `lib/`. |
 | Swift | `FooTests.swift` or `FooTest.swift` in `Tests/<target>Tests/`, matching `Sources/<target>/`. |
@@ -253,9 +253,12 @@ text but not the id):
 | `foreign-subject` | test subject lives in another package; move the test to `<package>` |
 | `subject-parse-failure` | could not analyze test subject: `<reason>` |
 | `test-location` | test has no corresponding source in its expected location |
-| `source-location` | source has no corresponding test |
+| `source-location` | source has no corresponding test; add one, for example `<path>` |
 | `manifest-parse-failure` | could not parse Cargo.toml, so its crate is not checked |
 | `source-parse-failure` | could not parse Rust test correspondence source |
+
+For Java and Kotlin, the example of `source-location` is in the test directory
+of the same source set, such as `src/jvmTest/kotlin` for `src/jvmMain/kotlin`.
 
 The `subject-parse-failure`, `manifest-parse-failure`, and `source-parse-failure`
 findings carry the target `unanalyzable`, and matching compares targets exactly,
@@ -328,9 +331,9 @@ rejects any added entries.
 
 ## Suppression
 
-Use `// no-mistakes-disable-file test-correspondence` for an intentional
-file-level exception or `// no-mistakes-disable-next-line test-correspondence`
-immediately before the reported line.
+Findings are about a whole file and are on its line 1. Use
+`// no-mistakes-disable-file test-correspondence` at the top of that file for an
+intentional exception.
 
 ## Analysis
 

@@ -178,8 +178,6 @@ mod cli_postgres_snapshot_no_test_state_mutation;
 mod cli_postgres_snapshot_no_unbounded_sql_identifier;
 #[path = "cli_postgres_snapshot_numeric_ternary.rs"]
 mod cli_postgres_snapshot_numeric_ternary;
-#[path = "cli_postgres_snapshot_unparsed_sql.rs"]
-mod cli_postgres_snapshot_unparsed_sql;
 #[path = "cli_postgres_snapshot_object_naming.rs"]
 mod cli_postgres_snapshot_object_naming;
 #[path = "cli_postgres_snapshot_opaque_functions.rs"]

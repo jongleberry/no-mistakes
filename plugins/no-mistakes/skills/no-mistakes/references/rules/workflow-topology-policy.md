@@ -364,6 +364,7 @@ a path in a script. See the
 
 - Parsed topology findings are ordinary findings. An unprovable secret reference is an ordinary finding only when `secretInventory.reportUnused` is true; otherwise it is omitted.
 - When `requireExplicitWorkflowCallBindings` is `true`, calls whose contract or bindings cannot be verified statically (remote reusable workflows, missing or non-callable local targets, malformed workflow YAML, non-mapping `secrets`/`with` values, non-scalar binding values, or case-colliding keys) are routed through `options.unanalyzable` (`advise` by default; `report` turns them into failing findings; `ignore` omits them). Line, next-line, and file suppressions apply to both findings and advisories.
+- When `forbidReusableWorkflowConcurrency` is `true`, a workflow that cannot be parsed follows `options.unanalyzable` too. Unset or `report` fails the check, `advise` lists an advisory, and `ignore` omits it. With several applications, the strictest setting wins.
 
 ## Suppression
 
@@ -396,10 +397,10 @@ anchors and aliases under YAML 1.2. Use an alias for a whole mapping or
 write explicit keys in workflows that GitHub runs.
 
 When `forbidReusableWorkflowConcurrency` is `true`, every malformed-workflow
-diagnostic is reported as a check failure, even for a file that is not a
-`workflow_call` workflow. A file that cannot be parsed cannot be shown to be
-non-reusable, so this over-inclusion is intended: it favors recall over a
-missed reusable workflow. Repair the YAML, or exclude the file from
+diagnostic follows `options.unanalyzable`, even for a file that is not a
+`workflow_call` workflow, because a file that cannot be parsed cannot be shown
+to be non-reusable. Unset or `report` fails the check, `advise` lists an
+advisory, and `ignore` omits it. Repair the YAML, or exclude the file from
 `ci.workflowDirs`, to clear it. A file with more than one YAML document is
 malformed in this sense, so its concurrency is not read.
 

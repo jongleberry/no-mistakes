@@ -45,6 +45,33 @@ there is nothing to report, and `tests why --format json` prints `{}`. A script
 that read empty output or the `No path found` sentence as "nothing" must parse
 the empty value.
 
+### Six rules report what they cannot judge through `unanalyzable`
+
+One input that passed without a word now fails `check` under the default
+`unanalyzable: report`:
+
+- [`csharp-no-async-void-delegate`](rules/csharp-no-async-void-delegate.md): a
+  selected file that cannot be read. Restore read access, or add it to `allow`.
+
+Five rules now obey `unanalyzable` where they failed under every value. With
+`advise` or `ignore`, set on the rule or for the repository, these no longer
+fail `check`:
+
+- [`declared-payload-compatibility`](rules/declared-payload-compatibility.md):
+  a schema form it cannot compare, at either effort. This includes an invalid
+  value of a keyword it does not read, such as `maxLength`.
+- [`forbidden-calls`](rules/forbidden-calls.md): an unknown call or unknown
+  argument.
+- [`nextjs-redirect-destinations`](rules/nextjs-redirect-destinations.md):
+  incomplete extraction and an unresolved delegated config, at `max` effort.
+- [`postgres-sql-fragment-escape`](rules/postgres-sql-fragment-escape.md):
+  `incomplete` entries, such as an unresolved import.
+- [`workflow-topology-policy`](rules/workflow-topology-policy.md): a workflow
+  that cannot be parsed, with `forbidReusableWorkflowConcurrency`.
+
+`declared-payload-compatibility` also loads both documents before it judges
+either schema, so a broken consumer is reported before an unsupported producer.
+
 ### React, fetch and Playwright reports name a file they cannot read
 
 `fetches`, `react analyze`, `react check` and the fetch rows of the Playwright

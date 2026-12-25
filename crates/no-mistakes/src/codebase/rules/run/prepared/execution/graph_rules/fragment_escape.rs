@@ -6,6 +6,7 @@ pub(super) fn collect(
     request: &GraphRuleRequest<'_>,
     session: Option<&AnalysisSession>,
     findings: &mut Vec<RuleFinding>,
+    advisories: &mut Vec<RuleFinding>,
 ) -> Result<()> {
     let config = request.config;
     let shared = request.shared;
@@ -48,6 +49,7 @@ pub(super) fn collect(
                     anyhow::bail!("{}: {}", gap.consumer, gap.message);
                 }
                 findings.extend(report.findings);
+                advisories.extend(report.advisories);
                 Ok(())
             })();
             if let Some(session) = session {

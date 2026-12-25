@@ -4,8 +4,10 @@ use super::RULE_ID;
 use crate::codebase::dependencies::graph::{DepGraph, KnownCallTargetRef, ResolvedCallSite};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::RuleDef;
-use std::collections::BTreeMap;
 use std::path::Path;
+
+mod occurrences;
+pub(in crate::codebase::rules::forbidden_calls) use occurrences::finish;
 
 pub(super) fn finding_for_site_with_arguments(
     root: &Path,
@@ -56,6 +58,8 @@ fn target_label(
     arguments: Option<&crate::codebase::ts_source::module_facts::arguments::ArgumentValues>,
     graph: Option<&DepGraph>,
 ) -> Option<String> {
+    // A later certain match beats an unknown one, which `unanalyzable` may drop.
+    let mut unknown = None;
     for target in targets {
         if !target_matches(root, target, site, graph) {
             continue;
@@ -66,10 +70,13 @@ fn target_label(
         match super::arguments::matches(conditions, arguments) {
             super::arguments::Match::Yes => return Some(describe_target(target)),
             super::arguments::Match::Unknown if unknown_arguments == &UnknownArguments::Finding => {
-                return Some(format!("unknown arguments for {}", describe_target(target)));
+                unknown.get_or_insert(target);
             }
             _ => {}
         }
+    }
+    if let Some(target) = unknown {
+        return Some(format!("unknown arguments for {}", describe_target(target)));
     }
     ((site.has_unknown_target() || graph.is_some_and(|g| g.opaque_external_member_call(site) || unresolved_import(g, site, targets)))
         && unknown_calls == &UnknownCalls::Finding)
@@ -168,32 +175,4 @@ fn describe_target(selector: &Target) -> String {
             selector.function.file, selector.function.symbol
         ),
     }
-}
-
-pub(super) fn finish(findings: Vec<(u32, RuleFinding)>) -> Vec<RuleFinding> {
-    let mut totals = BTreeMap::new();
-    for (_, finding) in &findings {
-        *totals.entry(finding.clone()).or_insert(0usize) += 1;
-    }
-    let mut seen = BTreeMap::new();
-    let mut findings = findings
-        .into_iter()
-        .map(|(_, mut finding)| {
-            if totals.get(&finding).copied().unwrap_or_default() > 1 {
-                let occurrence = seen.entry(finding.clone()).or_insert(0usize);
-                *occurrence += 1;
-                finding.message = format!("{} (occurrence {})", finding.message, occurrence);
-            }
-            finding
-        })
-        .collect::<Vec<_>>();
-    findings.sort_by(|left, right| {
-        (&left.file, left.line, &left.message, &left.target).cmp(&(
-            &right.file,
-            right.line,
-            &right.message,
-            &right.target,
-        ))
-    });
-    findings
 }

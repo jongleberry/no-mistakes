@@ -58,9 +58,8 @@ pub(super) fn collect(
             || session.is_none_or(|session| session.check_consumer_ready(consumer))
         {
             let result = (|| -> Result<()> {
-                findings.extend(crate::perf_trace::rule(
-                    "analysis.rules.forbidden-calls",
-                    || {
+                let diagnostics =
+                    crate::perf_trace::rule("analysis.rules.forbidden-calls", || {
                         forbidden_calls::check_with_graph(
                             root,
                             config,
@@ -70,8 +69,9 @@ pub(super) fn collect(
                             shared.graph_file_universe(),
                             Some(shared),
                         )
-                    },
-                )?);
+                    })?;
+                findings.extend(diagnostics.findings);
+                advisories.extend(diagnostics.advisories);
 
                 Ok(())
             })();

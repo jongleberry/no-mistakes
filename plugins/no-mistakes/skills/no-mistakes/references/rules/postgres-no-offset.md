@@ -248,8 +248,7 @@ when a whole file is an intentional exception.
 
 ### Unanalyzable inputs
 
-Following recall over precision (how analysis
-works), inputs this rule cannot prove are
+Inputs this rule cannot prove are
 never treated as clean; they follow `options.unanalyzable`.
 
 - At max: executor calls whose SQL has no complete recovered alternative or

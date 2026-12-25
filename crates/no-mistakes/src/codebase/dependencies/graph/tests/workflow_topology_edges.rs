@@ -353,28 +353,41 @@ fn workflow_command_parsing_is_literal_and_conservative() {
     assert!(is_environment_assignment("_NAME=value"));
     assert!(!is_environment_assignment("9NAME=value"));
     assert_eq!(
-        interpreter_script(&["node".into(), "--".into(), "script.mjs".into()]),
-        Some("script.mjs")
-    );
-    assert_eq!(interpreter_script(&["node".into(), "--check".into()]), None);
-    assert_eq!(
-        interpreter_script(&[
-            "node".into(),
-            "--enable-source-maps".into(),
-            "script.mjs".into()
-        ]),
+        interpreter_targets(&["node".into(), "--".into(), "script.mjs".into()], &|_| {
+            false
+        })
+        .0,
         Some("script.mjs")
     );
     assert_eq!(
-        interpreter_script(&["deno".into(), "run".into(), "script.ts".into()]),
-        Some("script.ts")
-    );
-    assert_eq!(
-        interpreter_script(&["deno".into(), "script.ts".into()]),
+        interpreter_targets(&["node".into(), "--check".into()], &|_| false).0,
         None
     );
     assert_eq!(
-        interpreter_script(&["python".into(), "-m".into(), "module".into()]),
+        interpreter_targets(
+            &[
+                "node".into(),
+                "--enable-source-maps".into(),
+                "script.mjs".into()
+            ],
+            &|_| false
+        )
+        .0,
+        Some("script.mjs")
+    );
+    assert_eq!(
+        interpreter_targets(&["deno".into(), "run".into(), "script.ts".into()], &|_| {
+            false
+        })
+        .0,
+        Some("script.ts")
+    );
+    assert_eq!(
+        interpreter_targets(&["deno".into(), "script.ts".into()], &|_| false).0,
+        None
+    );
+    assert_eq!(
+        interpreter_targets(&["python".into(), "-m".into(), "module".into()], &|_| false).0,
         None
     );
     assert_eq!(

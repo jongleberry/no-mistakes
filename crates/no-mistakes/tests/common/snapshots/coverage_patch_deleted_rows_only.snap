@@ -1,0 +1,63 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "config": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "import": "coverage-patch",
+          "line": 4,
+          "message": "stale coverage-patch baselineFile entry `src/refund.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{ \"file\": \"src/refund.ts\", \"symbol\": \"uncovered-lines\", \"max\": 1 },",
+          "target": "src/refund.ts#uncovered-lines"
+        },
+        {
+          "file": "baseline.json",
+          "import": "coverage-patch",
+          "line": 5,
+          "message": "stale coverage-patch baselineFile entry `src/routes/[id]/page.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{ \"file\": \"src/routes/[id]/page.ts\", \"symbol\": \"uncovered-lines\", \"max\": 1 },",
+          "target": "src/routes/[id]/page.ts#uncovered-lines"
+        },
+        {
+          "file": "config.yml",
+          "import": "coverage-patch",
+          "line": 12,
+          "message": "stale coverage-patch exceptions entry `src/invoice.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- { file: src/invoice.ts, symbol: uncovered-lines, max: 1 }",
+          "target": "src/invoice.ts#uncovered-lines"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing-baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "read coverage-patch baseline `renamed-baseline.json`: <io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

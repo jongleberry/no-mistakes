@@ -145,6 +145,10 @@ pub(super) fn build_dep_graph(
             .map_err(|error| format!("{error:#}"))
         };
         let mut graph = build(swift_seeds.as_ref())?;
+        let changed = request.changed_files.iter();
+        let inputs = changed.chain(&request.collected.deleted);
+        let files = graph_files.iter_visible().chain(inputs);
+        graph.link_unreadable_launches(files.map(PathBuf::as_path));
         if request.graph_plan.vitest_barrel_runtime
             && request.prepared_test_projects.plain_vitest_json
         {

@@ -2,26 +2,33 @@
 
 ## Breaking
 
-### React, fetch and Playwright reports can fail on a file that does not parse
+### React, fetch and Playwright reports name a file they cannot read
 
-`fetches`, `react analyze`, `react check`, the Playwright route index and the
-React results of `check` now follow imports through tsconfig `paths`, `baseUrl`
-and workspace package names. A file reached that way which does not parse now
-fails the command, where it was ignored before. Fix the file named in the error.
+`fetches`, `react analyze`, `react check` and the fetch rows of the Playwright
+commands now read `.js`, `.mjs` and `.cjs` files that contain JSX. A file that
+cannot be read or parsed no longer ends a report, apart from the cases below. It
+was skipped without a word when a page or component imported it, and ended the
+command when it was a target.
 
-- **Exit 2 where it was 0:** `fetches`, `playwright check`, `playwright edges`,
-  `playwright tests` and `playwright related`. The same applies to `fetches()`,
-  `playwrightCheck()`, `playwrightEdges()`, `playwrightTests()`,
-  `playwrightRelated()` and their `analyzeProject()` reports.
-- **Exit 1 where it was 0:** `check` with the `playwright-coverage`,
-  `playwright-unique-test-ids`, `playwright-unique-html-ids` or
-  `playwright-prefer-test-id-locators` rule. It reports Playwright as
-  incomplete.
-- `react analyze`, `react check`, `reactAnalyze()` and `reactCheck()` also fail
-  on a file that does not parse two or more components below an explicit target.
-- `react usages`, `reactUsages()` and its `analyzeProject()` report now fail on
-  a scanned file, or a barrel that an import reaches, which cannot be read or
-  parsed. They left such a file out before, with its callers.
+- `fetches`, `playwright check`, `edges`, `related` and `tests`, and their Node
+  calls, name the file in the new `incompleteFiles`. The CLI also warns on stderr.
+- `react analyze` and `react check` name it on stderr. `reactAnalyze()` and
+  `reactCheck()` still return arrays; `includeDiagnostics: true` returns an
+  object with `incompleteFiles`.
+- **Exit 0 where it was 2:** `fetches` and `react analyze`, when a page or a
+  target does not parse. Read `incompleteFiles` or stderr if your script relied on
+  that failure.
+- **Still exit 2:** the Playwright commands, for a file that does not parse under
+  the selector roots, or anywhere behind a route when a test uses a text locator
+  that matches app text (`getByText("Save")`). JSX in a `.js` file counts as that.
+  `check` with a Playwright rule is then incomplete and exits 1.
+- `react check` still exits 2 when a target does not parse, and now also prints
+  the violations of the other files. `reactCheck()` still rejects.
+- `react check` can exit 0 when only a component that a target renders does not
+  parse. A warning on stderr names it. `reactCheck()` then returns the violations
+  it found, which can be none.
+- **More findings:** `react check --assert-no-fetch` and the `assert-no-fetch`
+  rule can report components in `.js` files, and calls behind them.
 
 ### Node React calls use `tsconfig` and reject a missing or invalid file
 
@@ -31,7 +38,15 @@ an existing, valid tsconfig, or remove the option.
 
 ### Imports through aliases and packages can change results
 
-`react usages` lists callsites, stories and tests it missed before.
+`react usages` lists callsites, stories and tests it missed before. It also reads
+`.js` files that contain JSX, which it left out without a word. A file that
+cannot be read or parsed, the target included, is named in the new
+`incompleteFiles`, and on stderr by the CLI.
+
+`react usages`, `react analyze`, `react check` and the `assert-no-fetch` rule now
+also take `.mjs` and `.cjs` files, by default and in a glob or path you pass.
+Before, no such file was ever scanned.
+
 `react check --assert-no-fetch` and the `assert-no-fetch` rule follow aliased
 and packaged components, so they can report new violations. `fetches` lists
 more calls. `./Button.client` is no longer read as `Button.tsx`, so
@@ -62,6 +77,14 @@ When it is written inside the call of a `Worker` or `SharedWorker` constructor
 and the script does not exist, the URL is `unresolved` and the command exits 1
 where it exited 0. `resolveCheck()` and the `resolveCheckDependencies` report
 return `allResolve: false`. Correct the path or restore the script.
+
+Only a path that starts with `./` or `../` can fail. Any other path, such as
+`@/workers/resize.worker.ts` or `package/worker.js`, names a file beside the
+module first, and then a tsconfig alias, a `baseUrl` path or a workspace package.
+When none of them has the file, the URL is `unknown`: a file of an installed
+package is not part of the project, and an alias of the bundler config is not
+read. The dependency graph follows the same paths, so `dependents` and test plans
+can list more files.
 
 Any other missing URL target is `unknown` and does not fail. That includes a
 worker URL that is stored first, as in
@@ -199,6 +222,9 @@ work where it stands, in places it could not read before. `check` can then exit
   finding that a comment now hides, an unused-comment report for a comment that
   now works, or an "unknown rule" report for an `eslint-plugin-no-mistakes`
   rule, whose comments ESLint owns.
+- In a comma-separated list, each name after the first now gets its own result when
+  neither tool has it or only `check` has it. Before, a list had one result, for
+  its first name.
 - With `reportUnusedDisableDirectives: ignore`, `check` still reports a
   misspelled rule name in a comment that it could not read before. This is an
   advisory, so it fails only with `baselineRatchet`.
@@ -445,9 +471,10 @@ archive or a container image, run `check` on a full copy and keep the row. Two
 
 `baselineRatchet` rows written by an earlier version stay valid. Run
 `no-mistakes check --write-baseline` once, and commit the reviewed file, so that
-a row notices when the SQL in a variable changes, or when a finding about a whole
-file is about something else. For example, a refreshed row for an unapproved Cargo
-dependency on `mail` no longer covers one on `queue`. This also holds for the job
+a row notices when the SQL in a variable changes, also behind a `const` alias at
+low effort, or when a finding about a whole file is about something else. For
+example, a refreshed row for an unapproved Cargo dependency on `mail` no longer
+covers one on `queue`. This also holds for the job
 edges, secrets and events of `workflow-topology-policy` and the entries of
 `package-json-nested-workspace-coverage`, whose findings now have a `target`. An
 earlier version does not read the new rows, so
@@ -494,8 +521,7 @@ exits 2. A plan reports these gaps:
 
 ### A repeated name no longer links two Rust or Go packages
 
-[`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited
-0. This affects repositories with several Rust or Go packages that repeat a
+[`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited 0. This affects repositories with several Rust or Go packages that repeat a
 name. A shared name no longer links two packages that cannot use each other, so
 an export that only such a link kept alive is now reported. A few forms that use
 a name are not read, such as an `include!` inside a `macro_rules!` body, and can
@@ -504,8 +530,29 @@ make a used export look dead.
 When you upgrade: remove the export. Keep it when its use is one of the forms
 that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
+### A conditionally removed .NET file is unanalyzable with several target frameworks
+
+[`production-exports-only-used-by-tests`](rules/production-exports-only-used-by-tests.md)
+can now make `check` exit 1 where it exited 0. This affects repositories that
+run the rule with the .NET SDK installed, on a project with `TargetFrameworks`
+and a `<Compile Remove>` under a condition. The rule cannot tell whether the
+file is built, so it reports the file as unanalyzable, as it already did without
+the SDK. While such a file is there, the rule holds back its other findings for
+that project and for the public exports of the projects it references.
+
+When you upgrade: make the removal unconditional, or set the rule's
+`unanalyzable` option to `advise` or `ignore`. With `ignore`, nothing says that
+findings are held back. See the
+[saved example](../fixtures/test-plan/dotnet-uncertain-members/removed).
+
 ## Checks that can start reporting
 
+- [`postgres-redundant-index`](rules/postgres-redundant-index.md) now reports a
+  redundant index whose covering `UNIQUE` or `PRIMARY KEY` constraint is
+  created in the same file after a `DROP TABLE` of that table. The implicit
+  index compared as if it were written at the start of the file, so the earlier
+  drop removed it and the finding was lost; a passing check can now exit 1. A
+  `DROP TABLE` after the create still removes it.
 - [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
   (`postgres-explain-write-rollback`) and
   [JSON relation ids](rules/postgres-json-relation-ids.md)
@@ -528,6 +575,16 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   and a `.sql` script with one now is too. The rule also stops reporting a
   script that cannot be split into tokens and never mentions the word, and a
   plan without `ANALYZE` that has an unknown part or cannot be parsed.
+- [`coverage-patch`](rules/coverage-patch.md) reports a `baselineFile` row whose
+  file was deleted as `unused-allow-entry`. This row, and an inline `exceptions`
+  entry for a deleted file, is now also reported when the diff adds no line, as in
+  a pull request that only deletes files. Delete the row, or correct its path. It
+  fails with `reportUnusedAllowEntries: report`, and with `baselineRatchet` until
+  the advisory is in its baseline. The rule reads `baselineFile` in such a run too,
+  so a missing or malformed one fails the check there as well. An inline exception
+  for a file that a sparse checkout leaves out is no longer reported. The
+  [saved example](../test-cases/rules/coverage-patch/fixture/deleted-rows/base) has
+  a row of each kind.
 - [`container-image-policy`](rules/container-image-policy.md) can newly report
   more images, so `check` can go from exit 0 to exit 1:
   - The default BuildKit image, `moby/buildkit:buildx-stable-1`, of a plain
@@ -616,6 +673,33 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
   is now reported as an advisory too, and fails the check with
   `reportUnusedAllowEntries: report`.
+- [Queue checks](cli/queues-check.md) now see a BullMQ queue that a class
+  holds in a field, as in `this.queue.add("send", {})`. They also read a worker
+  declared as a class: `extends Worker` and a NestJS `@Processor`. A `const` or
+  field that holds a default import or a namespace member of a queue module is
+  followed too.
+  An `unmatched-producer` for a job that such a worker class handles goes away.
+  In a file with a `new bullmq.Worker(...)` on a namespace import, the jobs a
+  named processor handles now belong to the right worker. Wrong `unmatched-*`
+  findings on that file go away, and a missing worker can be reported.
+  `queues check` and `check` can exit 1 where they previously exited 0, with no
+  new configuration: `unmatched-producer`, `invalid-job-id`, `debounce-ttl`,
+  `mixed-priority`, `queue-cycle`, `self-dedup-enqueue` and
+  `shared-queue-rate-limit` can now appear. `unmatched-producer` also appears
+  for a job name that a class's `process` method does not dispatch. An
+  `unmatched-worker` finding can turn into
+  `unmatched-worker-unresolved-producers`. Class workers, and workers whose
+  queue only a class field declares, are not judged as unused. `queues edges` and
+  the `queues` report lists can now contain worker classes. `tests plan` and
+  `dependents` do not follow them yet.
+  With their configuration, `unbounded-job-retention`, `missing-job-option` and
+  `single-flight-ordering` can also fail for these queues, and
+  `job-state-as-record` adds advisories. `defaultJobOptions` is checked
+  wherever a queue is constructed.
+  When you upgrade, add the missing worker for a reported job that really has
+  none. If only a test enqueues it, declare that file in a `tests.*` scope. For
+  a retention or required-option finding, set the key on the call or in the
+  queue's `defaultJobOptions`.
 - Test globs with a leading `./` now match. A rule limited to a runner project
   whose `include` starts with `./` judged no files, and can now report.
   In the
@@ -686,7 +770,10 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `scripts/instrument.mjs` is now reported. Add such a file to the path filter
   that the finding names. The `unused` check of `github-actions-env-policy`
   reads preloaded files too, so a variable that only such a file reads is no
-  longer reported. The graph has more `process` edges, so a test plan can
+  longer reported. A preload given as a variable
+  (`node --import "$HOOK" run.ts`) can newly give `unanalyzable`. For `unused`,
+  such a preload, or one with an absolute path, hides the scope, so a variable
+  reported as unused before may no longer be. The graph has more `process` edges, so a test plan can
   select more tests and give more `process-spawn` warnings. Some edges go away:
   those to files of another program in a `Bun.spawn` array (`git add x.mjs`),
   behind a wrapper with no runtime after it (`timeout 10 ./x.sh`), after
@@ -699,7 +786,22 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 - [Forbidden dependencies](rules/forbidden-dependencies.md) follows `process`
   edges when `relationships` is omitted, so it can now fail on a file that a
   program is started with, for example `spawn("node", ["server/job.mjs"])`.
-  Removed `process` edges can also make a finding go away.
+  Removed `process` edges can also make a finding go away. It can also newly
+  fail from a workflow `run` step, on a script or preloaded file behind a flag,
+  as in `node --import ./scripts/hook.mjs scripts/run.mjs`. The value of a flag
+  such as `--env-file .env` is no longer a `workflow-run` edge. A `deno run`
+  step also links its script behind flags such as `--config deno.json`, and
+  `pnpm -C app run build` or `yarn --cwd app build` now follows the script of
+  that folder.
+- A flag that changes the folder (`uv --directory`, `env -C`, `pnpm -C` or
+  `--dir`, `yarn --cwd`, `bunx --cwd`, `bun --cwd`) now moves the `process`
+  edge to the file in that folder, so a check or test plan sees that file
+  instead of one with the same name where the launch started. A folder that
+  cannot be read, or an absolute one, gives no edge. `dependencies` and
+  `dependents` report it as `unreadable-launch-folder` where it can change the
+  answer. Test planning still selects the tests behind such a launch for every
+  file it could name, with `unreadable-launch` in `via`, and `tests plan` and
+  `impacted-checks` warn when a changed file could be that file.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in Go
   can now report a second checkout or an external call when the pool is a struct
   field or package variable from another file of the package, or a field of a
@@ -719,7 +821,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `relationships` follows all of them; an entry with `relationships` follows the
   ones that it lists:
   - `resource`: a literal `new URL("./file", import.meta.url)`, also when nothing
-    calls the function that holds it.
+    calls the function that holds it. The path can also name a tsconfig alias, a
+    `baseUrl` path or a workspace package, as in
+    `new URL("@/workers/resize.worker.ts", import.meta.url)`.
   - `import` or `import-require`: a literal `require()` in a callback, a class
     method or a function that nothing calls, and `import x = require("./file")`,
     also at the top level of a module.
@@ -1096,6 +1200,15 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   - An imported table name or helper after `FROM` reports `dynamic-relation`.
     Before, an internal marker could be returned as a relation or qualifier, or
     as part of one.
+
+## New options
+
+- [`postgres-relational-storage`](rules/postgres-relational-storage.md#generated-members)
+  has `checkGeneratedCompositePrimaryKeys`, which is off by default. With it, a
+  composite primary key member needs a foreign key also when its default
+  generates a UUID. It needs `checkCompositePrimaryKeys: true`.
+  A row's own generated id, such as `id` in `(id, created_at)`, is reported too,
+  so list it in `compositePrimaryKeys` with a reason.
 
 ## Test plans
 

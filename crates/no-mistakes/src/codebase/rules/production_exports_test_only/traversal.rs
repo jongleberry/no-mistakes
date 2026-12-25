@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 pub(super) struct Consumers {
     pub(super) files: BTreeSet<PathBuf>,
     pub(super) unknown: BTreeSet<(PathBuf, NodeId)>,
+    /// Files that load the whole module through `import.meta.glob`.
+    pub(super) globs: BTreeSet<PathBuf>,
     /// Importers reaching the export only through type-only references.
     pub(super) typed: BTreeSet<(PathBuf, NodeId)>,
 }
@@ -71,6 +73,9 @@ pub(super) fn consumers(graph: &DepGraph, file: &Path, name: &str) -> Consumers 
                         .insert((path.to_path_buf(), NodeId::file(file)));
                 }
             }
+        }
+        if !typed {
+            result.globs.extend(graph.glob_readers(&node).cloned());
         }
         let Some(edges) = graph.dependents_of_node(&node) else {
             continue;
@@ -141,6 +146,8 @@ pub(super) fn incomplete_sources(
         }
         push_module_selector_gaps(file, ts, graph, &mut incomplete);
     }
+    let globs = graph.unknown_glob_loads().iter();
+    incomplete.extend(globs.map(|(file, line, reason)| (file.clone(), *line, (*reason).into())));
     incomplete
 }
 

@@ -1,0 +1,131 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "aliased": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "loads": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/badges/sale.ts",
+          "line": 2,
+          "message": "production export `badge` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const badge = \"Sale\";",
+          "target": "badge"
+        },
+        {
+          "file": "src/features/cart/cart.ts",
+          "line": 4,
+          "message": "production export `clearItems` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const clearItems = () => [];",
+          "target": "clearItems"
+        },
+        {
+          "file": "src/locales/en.ts",
+          "line": 4,
+          "message": "production export `missingMessage` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const missingMessage = \"Missing message\";",
+          "target": "missingMessage"
+        },
+        {
+          "file": "src/pages/orders.ts",
+          "line": 4,
+          "message": "production export `OrderRow` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export type OrderRow = { id: string };",
+          "target": "OrderRow"
+        },
+        {
+          "file": "src/receipts.ts",
+          "line": 2,
+          "message": "production export `receiptTitle` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const receiptTitle = \"Receipts\";",
+          "target": "receiptTitle"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/alias.ts",
+          "line": 1,
+          "message": "cannot analyze production export importers: Runtime-resolved import.meta.glob alias that no tsconfig `paths` entry names (add it there); exports reached through it are unknown; suppress this line with // no-mistakes-disable-line production-exports-only-used-by-tests -- runtime-resolved import boundary",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const pages = import.meta.glob(\"@pages/*.ts\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/computed.ts",
+          "line": 3,
+          "message": "cannot analyze production export importers: Runtime-resolved import.meta.glob; exports reached through it are unknown; suppress this line with // no-mistakes-disable-line production-exports-only-used-by-tests -- runtime-resolved import boundary",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const pages = import.meta.glob(`./${folder}/*.ts`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/excluded.ts",
+          "line": 2,
+          "message": "cannot analyze production export importers: Runtime-resolved import.meta.glob alias that no tsconfig `paths` entry names (add it there); exports reached through it are unknown; suppress this line with // no-mistakes-disable-line production-exports-only-used-by-tests -- runtime-resolved import boundary",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const pages = import.meta.glob([\"./pages/*.ts\", \"!@pages/draft.ts\"]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/rooted.ts",
+          "line": 1,
+          "message": "cannot analyze production export importers: Runtime-resolved import.meta.glob; exports reached through it are unknown; suppress this line with // no-mistakes-disable-line production-exports-only-used-by-tests -- runtime-resolved import boundary",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const pages = import.meta.glob(\"**/pages/*.ts\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

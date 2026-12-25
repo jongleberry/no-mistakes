@@ -1222,6 +1222,18 @@ findings are held back. See the
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
 
+- [`production-exports-only-used-by-tests`](rules/production-exports-only-used-by-tests.md)
+  now reads `import.meta.glob`. Fewer findings: an export that production loads
+  only through a glob is no longer reported. New findings, so `check` can exit 1
+  where it exited 0:
+  - a glob in production code that may load a JS/TS file but cannot be read, or
+    whose alias no tsconfig `paths` entry names, is unanalyzable. Add the alias to
+    `paths`, use a literal pattern, or set `unanalyzable`;
+  - an export whose only user is a glob in a test with `{ import: "name" }`.
+
+  Saved [examples](../test-cases/rules/production-exports-only-used-by-tests/fixture/import-meta-glob)
+  show each form.
+
 ## Comments that are now read
 
 - [`postgres-lock-reason`](rules/postgres-lock-reason.md) reads a reason above

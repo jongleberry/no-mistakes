@@ -21,13 +21,19 @@ filesystem root, so it is a computed import; the other patterns of the call keep
 their edges. Inline object spreads in the options apply in property order, as in
 JavaScript; spreading `null` or `undefined` adds nothing, and `!0` / `!1` are
 booleans. A pattern or `base` that needs a tsconfig alias is an ordinary import
-when a `paths` entry names it. When none does, `resolve-check` and
-`no-cross-package-relative-imports` are the only readers that report it as an
-unknown import (`resolve-check` lists it as unresolved, and
-`no-cross-package-relative-imports` treats it as computed; other rules and
-readers of computed imports do not report it): an unresolvable positive pattern
+when a `paths` entry names it. When none does, an unresolvable positive pattern
 adds no edges (the other patterns keep theirs), and an unresolvable exclusion or
-`base` removes every edge of the call, since it may exclude any match.
+`base` removes every edge of the call, since it may exclude any match. These
+readers say so; the others do not report it:
+
+- `resolve-check` lists it as unresolved.
+- `dead-exports`, `exports-of`, `importers` and `call-sites` set `partial: true`
+  and list the file with the reason `unresolved-glob`, when the glob may match
+  the queried file.
+- `no-cross-package-relative-imports` treats it as computed.
+- `production-exports-only-used-by-tests` reports it as unanalyzable, when it may
+  match a JS/TS file and production can load the file with the call.
+
 A computed pattern, an extglob group (`?(`, `*(`, `+(`, `@(`, `!(`; plain
 parentheses such as a `(marketing)` route group stay literal), a brace group that
 cannot be expanded exactly (a range such as `{1..3}`, an unclosed brace, more

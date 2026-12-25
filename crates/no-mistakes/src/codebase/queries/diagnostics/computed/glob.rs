@@ -2,6 +2,7 @@
 //! a file. Only a proof that they cannot leaves the file out.
 
 use crate::codebase::dependencies::extract::ComputedGlob;
+use crate::codebase::dependencies::graph::literal_glob_extension;
 use std::path::Path;
 
 pub(super) fn may_match(glob: &ComputedGlob, target: &Path) -> bool {
@@ -21,14 +22,9 @@ pub(super) fn may_match(glob: &ComputedGlob, target: &Path) -> bool {
 
 /// A pattern that ends in a literal extension matches only that extension.
 fn extension_allows(pattern: &str, target: &Path) -> bool {
-    let name = pattern.rsplit_once('/').map_or(pattern, |(_, name)| name);
-    let Some((_, extension)) = name.rsplit_once('.') else {
-        return true;
-    };
-    if extension.is_empty() || !extension.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
-        return true;
-    }
-    target
-        .extension()
-        .is_some_and(|actual| actual.as_encoded_bytes() == extension.as_bytes())
+    literal_glob_extension(pattern).is_none_or(|extension| {
+        target
+            .extension()
+            .is_some_and(|actual| actual.as_encoded_bytes() == extension.as_bytes())
+    })
 }

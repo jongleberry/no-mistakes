@@ -18,11 +18,13 @@ struct SelectorImportSites {
     inert_modules: Option<FxHashSet<FileNode>>,
     /// Edges from `collect_module_read_edges`, for traversals that leave them out.
     module_read_edges: FxHashSet<Edge>,
+    glob_loads: GlobLoads,
 }
 
 impl SelectorImportSites {
     fn extend(&mut self, other: Self) {
         self.module_read_edges.extend(other.module_read_edges);
+        self.glob_loads.extend(other.glob_loads);
         self.unknown_sites.extend(other.unknown_sites);
         self.unknown_symbol_targets
             .extend(other.unknown_symbol_targets);
@@ -89,24 +91,6 @@ fn push_selector_site(
         .entry((inputs.path.to_path_buf(), target))
         .or_default()
         .push(site);
-}
-
-fn collect_reexport_selector_sites(
-    inputs: &ExportEdgeInputs<'_>,
-    edges: &mut Vec<Edge>,
-    sites: &mut SelectorImportSites,
-) {
-    for export in &inputs.symbols.exports {
-        if let ExportKind::ReExport { source, .. } = &export.kind {
-            let load = WorkspaceLoadKind::from(export.import_kind());
-            if selector_target(inputs, source, load).is_none() {
-                selector_unknown(
-                    inputs, source, export.line as usize, "unresolved re-export selector", load,
-                    edges, sites,
-                );
-            }
-        }
-    }
 }
 
 fn relay_selector_site_index(

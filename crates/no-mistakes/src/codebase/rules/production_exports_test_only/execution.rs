@@ -92,7 +92,8 @@ pub(crate) fn check_with_graph_and_session(
                         let mut consumers = traversal::consumers(graph, file, name);
                         let undetermined =
                             consumers.settle(&export.kind, |file| options.test(file));
-                        if consumers.files.iter().any(|file| !options.test(file)) {
+                        let mut loaded = consumers.files.iter().chain(&consumers.globs);
+                        if loaded.any(|file| !options.test(file)) {
                             continue;
                         }
                         if bases.extends_class(ts, file, export) {

@@ -66,7 +66,6 @@ pub(super) fn namespace_origin<'a, R: ImportResolverFacade>(
     }
     ExportOrigin {
         file: file.rel.clone(),
-        line: 0,
         name: "*".to_string(),
         bucket: ExportBucket::Value,
         suppressed: false,

@@ -2,7 +2,7 @@ use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::playwright_hooks::{GraphImports, PlaywrightNavigations, UnreadNavigation};
 use crate::playwright::analysis::{
     context::{DiscoveredTestFile, TestAnalysisContext},
-    test_occurrence_edges::reached_route_edges,
+    test_occurrence_edges::{reached_route_edges, reached_setting_uses},
     types::Edge,
 };
 use crate::playwright::routes::Route;
@@ -58,11 +58,14 @@ impl Navigations<'_> {
                 let base_urls = test_file.base_urls();
                 let opened: Vec<_> = urls
                     .iter()
-                    .filter_map(|url| normalize_url(url, &base_urls))
+                    .filter_map(|url| {
+                        normalize_url(url, &base_urls).or_else(|| test_file.unread_origin_path(url))
+                    })
                     .map(|url| (test_file.path.clone(), url))
                     .collect();
+                let uses = reached_setting_uses(test_file, self.context, &found.absolute);
                 let edges = reached_route_edges(test_file, self.context, urls);
-                (edges, opened, found)
+                (edges, opened, uses, found)
             })
             .collect();
         let mut edges = Vec::new();
@@ -72,9 +75,10 @@ impl Navigations<'_> {
         });
         // Many specs open the same pattern.
         let mut unlinked = HashMap::new();
-        for (test_file, (reached, opened, found)) in test_files.iter().zip(reached) {
+        for (test_file, (reached, opened, uses, found)) in test_files.iter().zip(reached) {
             edges.extend(reached);
             navigations.opened.extend(opened);
+            navigations.browser_setting_uses.extend(uses);
             let mut add = |file, line, pages: &Arc<Vec<PathBuf>>| {
                 navigations.unread.push(UnreadNavigation {
                     spec: test_file.path.clone(),

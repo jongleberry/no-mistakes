@@ -1,4 +1,5 @@
 use crate::codebase::dependencies::graph::Edge;
+use no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingUse;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -15,6 +16,8 @@ pub(crate) struct PlaywrightNavigations {
     pub(crate) unread: Vec<UnreadNavigation>,
     /// Each spec with a URL it opens, also one that no page answers any more.
     pub(crate) opened: Vec<(PathBuf, String)>,
+    /// The URLs that match nothing because `baseURL` could not be read.
+    pub(crate) browser_setting_uses: Vec<BrowserSettingUse>,
 }
 
 impl PlaywrightNavigations {
@@ -40,6 +43,7 @@ impl PlaywrightNavigations {
     pub(crate) fn extend(&mut self, other: Self) {
         self.unread.extend(other.unread);
         self.opened.extend(other.opened);
+        self.browser_setting_uses.extend(other.browser_setting_uses);
     }
 
     pub(crate) fn sort(&mut self) {

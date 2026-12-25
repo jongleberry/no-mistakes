@@ -46,6 +46,7 @@ pub(super) fn check_selection_with_facts(
             settings,
             test_policy,
             unique_policy,
+            false,
             facts,
             (snapshot, session),
         )

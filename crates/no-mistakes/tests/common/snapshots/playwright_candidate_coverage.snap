@@ -69,10 +69,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "app/returns/page.tsx",
-          "line": 1,
+          "line": 3,
           "message": "Playwright coverage for selector [data-testid=\"returns\"] is uncertain because test selection could not be confirmed for tests/returns.spec.ts",
           "rule": "playwright-coverage",
-          "sourceLine": "export default async function Returns() {",
+          "sourceLine": "return <main data-testid=\"returns\">Returns</main>;",
           "target": "data-testid=returns"
         }
       ],

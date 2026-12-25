@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "reader.ts",
           "import": "copy.map",
           "line": 8,
-          "message": "forbidden call (application #1): unknown call",
+          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "copy.map(function(this: Reader) { this.load() }, new Reader())",
           "target": "unknown call"
@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "reader.ts",
           "import": "rows.forEach",
           "line": 4,
-          "message": "forbidden call (application #1): unknown call",
+          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "rows.forEach(function(this: Reader) { this.load() }, new Reader())",
           "target": "unknown call"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "reader.ts",
           "import": "this.load",
           "line": 4,
-          "message": "forbidden call (application #1): repository function `reader.ts#Reader/load`",
+          "message": "forbidden call (application #1): repository function `reader.ts#Reader/load`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "rows.forEach(function(this: Reader) { this.load() }, new Reader())",
           "target": "repository function `reader.ts#Reader/load`"
@@ -42,7 +42,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "reader.ts",
           "import": "this.load",
           "line": 8,
-          "message": "forbidden call (application #1): repository function `reader.ts#Reader/load`",
+          "message": "forbidden call (application #1): repository function `reader.ts#Reader/load`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "copy.map(function(this: Reader) { this.load() }, new Reader())",
           "target": "repository function `reader.ts#Reader/load`"
@@ -803,7 +803,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "reader.ts",
           "import": "copy.map",
           "line": 8,
-          "message": "forbidden call (application #1): unknown call",
+          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "copy.map(function(this: Reader) { this.load() }, new Reader())",
           "target": "unknown call"
@@ -812,7 +812,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "reader.ts",
           "import": "rows.forEach",
           "line": 4,
-          "message": "forbidden call (application #1): unknown call",
+          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "rows.forEach(function(this: Reader) { this.load() }, new Reader())",
           "target": "unknown call"
@@ -821,7 +821,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "reader.ts",
           "import": "this.load",
           "line": 4,
-          "message": "forbidden call (application #1): repository function `reader.ts#Reader/load`",
+          "message": "forbidden call (application #1): repository function `reader.ts#Reader/load`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "rows.forEach(function(this: Reader) { this.load() }, new Reader())",
           "target": "repository function `reader.ts#Reader/load`"
@@ -839,7 +839,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "reader.ts",
           "import": "this.load",
           "line": 8,
-          "message": "forbidden call (application #1): repository function `reader.ts#Reader/load`",
+          "message": "forbidden call (application #1): repository function `reader.ts#Reader/load`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "copy.map(function(this: Reader) { this.load() }, new Reader())",
           "target": "repository function `reader.ts#Reader/load`"

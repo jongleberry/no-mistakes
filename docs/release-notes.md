@@ -1415,12 +1415,19 @@ findings are held back. See the
 
 ## Migration notes
 
-- `fetches` lists each call site once on a route, however many imported modules
-  lead to it. Two calls written in source are both listed, including two calls
-  to the same path. A cycle lists each side once. `totalApiCalls` and
-  `duplicateApiCalls` can be lower where one call site was listed again for
-  each module that reaches it, and a route can list a call that route order
-  left out. The JSON fields and the exit code stay the same.
+- `fetches` lists each call site once for each side it runs on, however many
+  imported modules lead to it. A `"use client"` component or a `"use server"`
+  action runs on one side, so a page and a client component that both import it
+  list that call once. A module with no directive runs on both sides, so that
+  call stays listed twice, once for each side. Two calls written in source stay
+  two, including two calls to the same path. A cycle lists each file once. The
+  order in which routes are analyzed does not change the list. `fetches` drops
+  the other repeated copies, so `totalApiCalls` and `duplicateApiCalls` can be
+  lower, and, like the Playwright coverage, it gains calls that the order of
+  the routes had dropped. That coverage uses the same walk, so
+  `coveredFetchApis`, `uncoveredFetchApis`, and fetch edges can grow by those
+  recovered calls. No rule exit code reads these lists. The JSON fields stay
+  the same.
 - [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) no longer
   reports a lookup by a list of lower-case keys that a unique index covers, such as
   `LOWER(handle) = ANY($1)` or `id = ANY($1) OR LOWER(handle) = $2`. A unique column

@@ -16,9 +16,13 @@ reported as `GET`.
 
 A page's fetches include those of the modules it imports and renders or calls. A
 module is followed whole: importing one helper lists every call the module can
-reach through `import` statements. A route lists each call site once, however
-many imported modules lead to it. Two calls written in one file are both listed.
-The same modules read in another order list the same call sites. Barrel files
+reach through `import` statements. A route lists each call site once for each
+side it runs on, however many imported modules lead to it. A `"use client"` or
+`"use server"` file runs on one side, so a page and a client component that
+both import it list that call once. A file with no directive runs on the server
+and in a client component, so that call is listed twice, once for each side.
+Two calls written in one file are both listed. The order in which routes are
+analyzed does not change the list. Barrel files
 (`export ... from`) are not followed: a call behind a component imported through
 one is not listed, so an empty result does not show that the page makes no call.
 Imports resolve as they do for `dependencies` and `dependents`: relative paths,

@@ -25,6 +25,14 @@ fn analyze_file_inner(
         inherited_is_route_handler,
     );
     if let Some(cached_file) = cache.files.get(&cache_key).cloned() {
+        if !resolved_side_is_new(
+            visited,
+            &abs_path,
+            cached_file.is_client,
+            (inherited_is_client, inherited_is_route_handler),
+        ) {
+            return Ok(cached_file.is_client);
+        }
         // Own calls only. Imports are walked per route, so one call site is counted once.
         fetches.extend(cached_file.fetches);
         let imports = cache.imports.get(&abs_path).cloned().unwrap_or_default();
@@ -76,9 +84,18 @@ fn analyze_file_inner(
     };
     cache.files.insert(cache_key, cached.clone());
     if cached.is_client != inherited_is_client {
-        cache
-            .files
-            .insert((abs_path, is_client, inherited_is_route_handler), cached);
+        cache.files.insert(
+            (abs_path.clone(), is_client, inherited_is_route_handler),
+            cached,
+        );
+    }
+    if !resolved_side_is_new(
+        visited,
+        &abs_path,
+        is_client,
+        (inherited_is_client, inherited_is_route_handler),
+    ) {
+        return Ok(is_client);
     }
     fetches.extend(own_fetches);
     for import in imports {

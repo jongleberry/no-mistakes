@@ -1,5 +1,5 @@
 use super::super::super::cli::Cli;
-use super::super::super::report::types::FinalReport;
+use super::super::super::report::types::{FetchSide, FinalReport};
 use super::super::app_routes::{analyze_routes, AnalyzeRoutesContext};
 use super::super::cache::Cache;
 use super::run_with_base_root;
@@ -15,29 +15,51 @@ fn fixture() -> PathBuf {
         .join("../../test-cases/nextjs-fetches/shared-call-sites/fixture")
 }
 
-fn call_line(path: &str, file: &str, line: usize) -> String {
-    format!("{path} {file}:{line}")
+fn call_line(path: &str, file: &str, line: usize, side: &str) -> String {
+    format!("{path} {file}:{line} {side}")
+}
+
+fn side_name(side: &FetchSide) -> &'static str {
+    match side {
+        FetchSide::Client => "client",
+        FetchSide::Server => "server",
+    }
 }
 
 fn routes() -> Vec<&'static str> {
-    "/1-way /2-way /3-way /a /all-ways /b /c /cycle-left /cycle-right /twice-a /twice-b /twice-both"
+    "/1-way /2-way /3-way /a /all-ways /b /bound-action /bound-once /bound-sides /bound-twice /c /cycle-left /cycle-right /twice-a /twice-b /twice-both"
         .split_whitespace()
         .collect()
 }
 
 fn expected_calls(route: &str) -> Vec<String> {
     match route {
-        "/a" | "/b" | "/c" => vec![call_line("/api/panel", "src/shared/Panel.tsx", 2)],
+        "/a" | "/b" | "/c" => vec![call_line("/api/panel", "src/shared/Panel.tsx", 2, "server")],
         "/1-way" | "/2-way" | "/3-way" | "/all-ways" => {
-            vec![call_line("/api/ways", "src/ways/Shared.tsx", 2)]
+            vec![call_line("/api/ways", "src/ways/Shared.tsx", 2, "server")]
         }
+        "/bound-action" => vec![call_line("/api/save", "src/bound/actions.ts", 4, "server")],
+        "/bound-once" => vec![call_line(
+            "/api/search",
+            "src/bound/Search.tsx",
+            4,
+            "client",
+        )],
+        "/bound-sides" => vec![
+            call_line("/api/user", "src/bound/user.ts", 2, "client"),
+            call_line("/api/user", "src/bound/user.ts", 2, "server"),
+        ],
+        "/bound-twice" => vec![
+            call_line("/api/pair-one", "src/bound/Pair.tsx", 4, "client"),
+            call_line("/api/pair-two", "src/bound/Pair.tsx", 5, "client"),
+        ],
         "/cycle-left" | "/cycle-right" => vec![
-            call_line("/api/cycle-left", "src/cycle/Left.tsx", 4),
-            call_line("/api/cycle-right", "src/cycle/Right.tsx", 4),
+            call_line("/api/cycle-left", "src/cycle/Left.tsx", 4, "server"),
+            call_line("/api/cycle-right", "src/cycle/Right.tsx", 4, "server"),
         ],
         "/twice-a" | "/twice-b" | "/twice-both" => vec![
-            call_line("/api/twice", "src/twice/Caller.tsx", 2),
-            call_line("/api/twice", "src/twice/Caller.tsx", 3),
+            call_line("/api/twice", "src/twice/Caller.tsx", 2, "server"),
+            call_line("/api/twice", "src/twice/Caller.tsx", 3, "server"),
         ],
         _ => panic!("unexpected route {route}"),
     }
@@ -58,7 +80,7 @@ fn index_report(report: &FinalReport) -> BTreeMap<String, Vec<String>> {
             let calls = route
                 .api_calls
                 .iter()
-                .map(|call| call_line(&call.path, &call.file, call.line))
+                .map(|call| call_line(&call.path, &call.file, call.line, side_name(&call.side)))
                 .collect();
             (route.route.clone(), calls)
         })
@@ -117,7 +139,7 @@ fn routed_calls(root: &Path, reverse: bool) -> BTreeMap<String, Vec<String>> {
             let calls = route
                 .api_calls
                 .into_iter()
-                .map(|call| call_line(&call.path, &call.file, call.line))
+                .map(|call| call_line(&call.path, &call.file, call.line, side_name(&call.side)))
                 .collect();
             (route.route, calls)
         })
@@ -149,7 +171,7 @@ fn page_calls(root: &Path, pages: &[&str]) -> BTreeMap<String, Vec<String>> {
             .to_string();
         let mut calls: Vec<String> = fetches
             .iter()
-            .map(|call| call_line(&call.path, &call.file, call.line))
+            .map(|call| call_line(&call.path, &call.file, call.line, side_name(&call.side)))
             .collect();
         calls.sort();
         listed.insert(route, calls);

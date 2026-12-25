@@ -12,6 +12,19 @@ use oxc_ast_visit::Visit;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+/// The visit set starts with the importer's side. A `"use client"` or
+/// `"use server"` file runs on one side, so a second arrival there adds nothing.
+fn resolved_side_is_new(
+    visited: &mut HashSet<(PathBuf, bool, bool)>,
+    path: &Path,
+    is_client: bool,
+    inherited: (bool, bool),
+) -> bool {
+    let (inherited_is_client, is_route_handler) = inherited;
+    is_client == inherited_is_client
+        || visited.insert((path.to_path_buf(), is_client, is_route_handler))
+}
+
 pub fn analyze_file(
     path: &Path,
     root: &Path,
@@ -71,6 +84,14 @@ pub(crate) fn analyze_file_from_visible_with_facts(
         return Ok(false);
     }
     if let Some(cached_file) = cache.files.get(&visit_key).cloned() {
+        if !resolved_side_is_new(
+            visited,
+            &abs_path,
+            cached_file.is_client,
+            (inherited_is_client, inherited_is_route_handler),
+        ) {
+            return Ok(cached_file.is_client);
+        }
         // Own calls only. Imports are walked per route, so one call site is counted once.
         fetches.extend(cached_file.fetches);
         let imports = cache.imports.get(&abs_path).cloned().unwrap_or_default();
@@ -120,9 +141,18 @@ pub(crate) fn analyze_file_from_visible_with_facts(
     };
     cache.files.insert(visit_key, cached.clone());
     if cached.is_client != inherited_is_client {
-        cache
-            .files
-            .insert((abs_path, is_client, inherited_is_route_handler), cached);
+        cache.files.insert(
+            (abs_path.clone(), is_client, inherited_is_route_handler),
+            cached,
+        );
+    }
+    if !resolved_side_is_new(
+        visited,
+        &abs_path,
+        is_client,
+        (inherited_is_client, inherited_is_route_handler),
+    ) {
+        return Ok(is_client);
     }
     fetches.extend(own_fetches);
     for import in imports {

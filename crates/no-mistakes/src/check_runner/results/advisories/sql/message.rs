@@ -83,6 +83,9 @@ fn translate_reason(rule: &str, reason: SqlResidualReason) -> &'static str {
         SqlResidualReason::InvalidSql => {
             rule_text::unparsed_sql(rule).unwrap_or_else(|| reason.explanation())
         }
+        SqlResidualReason::UnknownRelation if rule == "postgres-bounded-statements" => {
+            "the row count of a referenced table or view is unknown; add it to the schema catalog if it is missing, set viewBounds for a view, or set unanalyzableSql: ignore"
+        }
         _ => reason.explanation(),
     }
 }

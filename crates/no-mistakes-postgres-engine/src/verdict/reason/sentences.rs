@@ -18,19 +18,19 @@ pub(super) const fn explanation(reason: SqlResidualReason) -> &'static str {
             "prepared SQL facts were not available for this statement; pass a static SQL literal or trusted tagged template, or set unanalyzableSql: ignore"
         }
         SqlResidualReason::UnknownSchemaTable => {
-            "the target table is missing from the schema catalog or migration files; add its definition to schemaCatalogPath or sqlInclude, or set unanalyzableSql: ignore"
+            "the target table is missing from the schema catalog or migration files; add its definition to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore"
         }
         SqlResidualReason::UnknownEnabledSubcheck => {
             "an enabled replay-safety check could not be matched to this statement; review the rule configuration or set unanalyzableSql: ignore"
         }
         SqlResidualReason::UnresolvedReplaySafety => {
-            "replay safety could not be proven from the available schema and trigger facts; add the missing table and trigger definitions to schemaCatalogPath or sqlInclude, or set unanalyzableSql: ignore"
+            "replay safety could not be proven statically from the statement and available schema facts; simplify the INSERT/ON CONFLICT expression or add any missing table and trigger definitions to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore"
         }
         SqlResidualReason::MissingRelationCatalog => {
-            "no schema catalog was supplied to verify relation columns or keys; set schemaCatalogPath or sqlInclude, or set unanalyzableSql: ignore"
+            "no schema catalog was supplied to verify relation columns or keys; set schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore"
         }
         SqlResidualReason::UnknownRelation => {
-            "a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or sqlInclude, or set unanalyzableSql: ignore"
+            "a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore"
         }
         SqlResidualReason::UnknownRelationOwner => {
             "the owning table of a referenced column could not be determined; qualify the column with its table or alias, or provide the full schema catalog"

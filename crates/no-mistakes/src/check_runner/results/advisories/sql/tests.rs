@@ -354,6 +354,12 @@ fn formats_application_labels_with_one_based_indices_only_when_repeated() {
 
 #[test]
 fn translates_rule_wording_placeholders_and_prose_prefixes() {
+    let format_one = |rule: &str, reasons: &[&str]| {
+        let mut r = row();
+        r.rule = rule.into();
+        r.residual_reasons = reasons.iter().map(|s| (*s).into()).collect();
+        message::format_advisory(&r, &[&r], 2, false, false)
+    };
     for rule in [
         "postgres-no-offset",
         "postgres-idempotent-insert",
@@ -371,28 +377,22 @@ fn translates_rule_wording_placeholders_and_prose_prefixes() {
         "postgres-no-transformed-uuid-predicates",
         "postgres-other",
     ] {
-        let mut opaque = row();
-        opaque.rule = rule.into();
-        opaque.residual_reasons = vec!["opaque-sql-tail".into(), "unresolved-sql-fragment".into()];
-        let text = message::format_advisory(&opaque, &[&opaque], 2, false, false);
+        let text = format_one(rule, &["opaque-sql-tail", "unresolved-sql-fragment"]);
         assert!(!text.contains("opaque-sql-tail"), "{rule}: {text}");
         assert!(!text.contains("unresolved-sql-fragment"), "{rule}: {text}");
-        let mut invalid = row();
-        invalid.rule = rule.into();
-        invalid.residual_reasons = vec!["invalid-sql".into()];
-        let inv_text = message::format_advisory(&invalid, &[&invalid], 2, false, false);
+        let inv_text = format_one(rule, &["invalid-sql"]);
         assert!(!inv_text.contains("invalid-sql"), "{rule}: {inv_text}");
     }
-    let mut native = row();
-    native.rule = "postgres-sql-shape-policy".into();
-    native.residual_reasons = vec![
-        "SQL could not be analyzed".into(),
-        "unknown-relation-width: SELECT * spans 1 to 2".into(),
-        "unknown-row-wildcard: expand explicit columns".into(),
-        "First sentence.".into(),
-        "SQL is unanalyzable at effort low; pass a literal".into(),
-    ];
-    let text = message::format_advisory(&native, &[&native], 1, false, false);
+    let text = format_one(
+        "postgres-sql-shape-policy",
+        &[
+            "SQL could not be analyzed",
+            "unknown-relation-width: SELECT * spans 1 to 2",
+            "unknown-row-wildcard: expand explicit columns",
+            "First sentence.",
+            "SQL is unanalyzable at effort low; pass a literal",
+        ],
+    );
     assert!(
         text.contains("SQL could not be parsed for shape policy"),
         "{text}"
@@ -407,11 +407,20 @@ fn translates_rule_wording_placeholders_and_prose_prefixes() {
         "{text}"
     );
 
-    let mut truncated = row();
-    truncated.residual_reasons = vec!["sql-variants-truncated".into()];
     assert!(
-        message::format_advisory(&truncated, &[&truncated], 1, false, false)
+        format_one("postgres-no-offset", &["sql-variants-truncated"])
             .contains("per-site exploration limit")
+    );
+    let bounded_text = format_one("postgres-bounded-statements", &["unknown-relation"]);
+    assert!(
+        bounded_text.contains("viewBounds")
+            && !bounded_text.contains("missing from the schema catalog"),
+        "{bounded_text}"
+    );
+    let explicit_text = format_one("postgres-explicit-columns", &["unknown-relation"]);
+    assert!(
+        explicit_text.contains("postgresCatalog.sqlInclude"),
+        "{explicit_text}"
     );
 
     assert_eq!(

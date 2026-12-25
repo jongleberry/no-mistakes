@@ -2,6 +2,9 @@
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::Token;
 
+mod value;
+use value::asks_for_value;
+
 /// Where a search for a clause ended.
 pub(super) enum Stop {
     At(Keyword),
@@ -10,14 +13,25 @@ pub(super) enum Stop {
     Unread,
 }
 
+#[derive(Clone)]
 pub(super) struct Cursor<'a> {
     tokens: &'a [Token],
     at: usize,
+    pass_unread: bool,
 }
 
 impl<'a> Cursor<'a> {
     pub(super) fn new(tokens: &'a [Token]) -> Self {
-        Self { tokens, at: 0 }
+        Self {
+            tokens,
+            at: 0,
+            pass_unread: false,
+        }
+    }
+
+    /// Goes on behind an unread part, to look only for what is written out.
+    pub(super) fn pass_unread(&mut self, pass: bool) {
+        self.pass_unread = pass;
     }
 
     fn peek(&self) -> Option<&'a Token> {
@@ -58,19 +72,21 @@ impl<'a> Cursor<'a> {
 
     /// The tokens in a `(…)` that starts here.
     pub(super) fn group(&mut self) -> Option<&'a [Token]> {
-        if self.peek() != Some(&Token::LParen) {
-            return None;
-        }
+        (self.peek() == Some(&Token::LParen)).then(|| self.enclosed())?
+    }
+
+    /// The tokens up to the bracket that closes the one here.
+    fn enclosed(&mut self) -> Option<&'a [Token]> {
         let start = self.at + 1;
         let mut depth = 0_usize;
         for (index, token) in self.tokens.iter().enumerate().skip(self.at) {
             match token {
-                Token::LParen => depth += 1,
-                Token::RParen if depth == 1 => {
+                Token::LParen | Token::LBracket => depth += 1,
+                Token::RParen | Token::RBracket if depth == 1 => {
                     self.at = index + 1;
                     return Some(&self.tokens[start..index]);
                 }
-                Token::RParen => depth -= 1,
+                Token::RParen | Token::RBracket => depth -= 1,
                 _ => {}
             }
         }
@@ -111,13 +127,13 @@ impl<'a> Cursor<'a> {
 
     fn skip(&mut self, open: bool, mut stop: impl FnMut(&Token) -> Option<Keyword>) -> Stop {
         while let Some(token) = self.peek() {
-            if *token == Token::LParen {
-                if self.group().is_none() {
+            if matches!(token, Token::LParen | Token::LBracket) {
+                if self.enclosed().is_none() {
                     return Stop::Unread;
                 }
                 continue;
             }
-            if is_marker(token) && !self.at_value() {
+            if is_marker(token) && !self.pass_unread && !self.at_value() {
                 return Stop::Unread;
             }
             self.at += 1;
@@ -135,42 +151,7 @@ impl<'a> Cursor<'a> {
     /// Whether the token before asks for a value. An unread part there is one,
     /// and an unread part anywhere else may be the next clause.
     fn at_value(&self) -> bool {
-        let Some(before) = self.at.checked_sub(1).and_then(|at| self.tokens.get(at)) else {
-            return false;
-        };
-        match before {
-            Token::Eq | Token::Neq | Token::Lt | Token::Gt | Token::LtEq | Token::GtEq => true,
-            Token::Plus | Token::Minus | Token::Div | Token::StringConcat | Token::Comma => true,
-            token => keyword(token).is_some_and(|word| {
-                use Keyword as K;
-                matches!(
-                    word,
-                    K::WHERE
-                        | K::AND
-                        | K::OR
-                        | K::NOT
-                        | K::VALUES
-                        | K::SELECT
-                        | K::FROM
-                        | K::JOIN
-                        | K::ON
-                        | K::BY
-                        | K::LIMIT
-                        | K::OFFSET
-                        | K::IN
-                        | K::LIKE
-                        | K::ILIKE
-                        | K::IS
-                        | K::USING
-                        | K::WHEN
-                        | K::THEN
-                        | K::ELSE
-                        | K::CASE
-                        | K::HAVING
-                        | K::BETWEEN
-                )
-            }),
-        }
+        self.tokens.get(..self.at).is_some_and(asks_for_value)
     }
 }
 
@@ -186,7 +167,7 @@ pub(super) fn is_name(token: &Token) -> bool {
 }
 
 /// A marker can also be a part of a name, as in `events_${year}`.
-fn is_marker(token: &Token) -> bool {
+pub(super) fn is_marker(token: &Token) -> bool {
     match token {
         Token::Word(word) => {
             word.value.contains("sql_placeholder_")

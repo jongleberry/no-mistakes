@@ -72,6 +72,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/advised.mts",
+          "line": 37,
+          "message": "src/advised.mts:37: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query([\"SET LOCAL statement_timeout = 0\", statementFor(id)].join(\"; \"));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/advised.mts",
+          "line": 38,
+          "message": "src/advised.mts:38: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(`SET LOCAL statement_timeout = 0; ${statementFor(id)}`.trim());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/advised.mts",
+          "line": 46,
+          "message": "src/advised.mts:46: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(remove ? `DELETE FROM jobs WHERE ${filterFor(id)}` : jobsPlan(id));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/advised.mts",
           "line": 5,
           "message": "src/advised.mts:5: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
           "rule": "postgres-explain-write-rollback",

@@ -479,8 +479,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   EXPLAIN rule stays quiet when the known start is another statement, and the
   JSON rule when the unread part cannot put JSON into a column. It takes the
   column types from the schema catalog, so set `postgresCatalog.sqlInclude`
-  before you judge its advisories. When a `const` holds a ternary, both rules
-  judge the start of each arm. Both rules now also check a
+  before you judge its advisories. Both rules judge
+  the start of each arm of a ternary, `||` or `??`, and an arm that is not read
+  counts as unknown. Both rules now also check a
   `{ text, values }` query like the same text passed plainly, so an identifier
   or a plan in one can be a new finding. The saved
   [EXPLAIN](../test-cases/rules/postgres-explain-write-rollback/fixture/unread/src/use.mts)

@@ -7,6 +7,8 @@ use sqlparser::tokenizer::{Token, Tokenizer};
 
 mod cursor;
 use cursor::{Cursor, Stop};
+mod target;
+use target::Target;
 
 /// False only when no statement in `known` can write a JSON column, whatever its
 /// unread values are. `open` says that more text may follow.
@@ -44,11 +46,7 @@ fn write_may(cursor: &mut Cursor<'_>, open: bool, columns: &JsonColumns<'_>) -> 
         Some(Keyword::WITH) => with_may(cursor, open, columns),
         Some(Keyword::INSERT) => insert_may(cursor, open, columns),
         Some(Keyword::UPDATE) => update_may(cursor, open, columns),
-        Some(Keyword::MERGE) => {
-            cursor.eat(Keyword::INTO);
-            cursor.eat(Keyword::ONLY);
-            !(cursor.name()).is_some_and(|table| columns.table_has_none(&table))
-        }
+        Some(Keyword::MERGE) => merge_may(cursor, open, columns),
         _ => true,
     }
 }
@@ -82,7 +80,7 @@ fn insert_may(cursor: &mut Cursor<'_>, open: bool, columns: &JsonColumns<'_>) ->
     if !cursor.eat(Keyword::INTO) {
         return true;
     }
-    let Some(table) = cursor.name() else {
+    let Some(table) = Target::read(cursor, columns) else {
         return true;
     };
     if cursor.eat(Keyword::AS) && cursor.name().is_none() {
@@ -93,67 +91,54 @@ fn insert_may(cursor: &mut Cursor<'_>, open: bool, columns: &JsonColumns<'_>) ->
     if cursor.eat(Keyword::WITH) && with_may(cursor, false, columns) {
         return true;
     }
-    if columns.table_has_none(&table) {
-        return false;
-    }
-    if list.is_none_or(|list| any_may_hold(list, &table, columns)) {
+    if list.map_or(table.json, |list| table.may_hold(list)) {
         return true;
     }
     // `ON CONFLICT … DO UPDATE SET` writes columns of its own.
+    cursor.pass_unread(!table.json);
     match cursor.skip_to(&[Keyword::CONFLICT, Keyword::RETURNING], open) {
-        Stop::Unread => return true,
+        Stop::Unread => return table.json,
         Stop::At(Keyword::CONFLICT) => {}
         _ => return false,
     }
     match cursor.skip_to(&[Keyword::SET, Keyword::NOTHING], open) {
-        Stop::At(Keyword::SET) => assignments_may(cursor, open, &table, columns),
+        Stop::At(Keyword::SET) => table.assignments_may(cursor, open),
         Stop::At(_) => false,
-        _ => true,
+        _ => table.json,
     }
 }
 
 fn update_may(cursor: &mut Cursor<'_>, open: bool, columns: &JsonColumns<'_>) -> bool {
     cursor.eat(Keyword::ONLY);
-    let Some(table) = cursor.name() else {
+    let Some(table) = Target::read(cursor, columns) else {
         return true;
     };
-    if columns.table_has_none(&table) {
-        return false;
-    }
+    cursor.pass_unread(!table.json);
     match cursor.skip_to(&[Keyword::SET], open) {
-        Stop::At(_) => assignments_may(cursor, open, &table, columns),
-        _ => true,
+        Stop::At(_) => table.assignments_may(cursor, open),
+        _ => table.json,
     }
 }
 
-/// The assignments after `SET`, up to the clause that ends them.
-fn assignments_may(
-    cursor: &mut Cursor<'_>,
-    open: bool,
-    table: &str,
-    columns: &JsonColumns<'_>,
-) -> bool {
+/// Only a `MERGE` into a table without a JSON column is read.
+fn merge_may(cursor: &mut Cursor<'_>, open: bool, columns: &JsonColumns<'_>) -> bool {
+    cursor.eat(Keyword::INTO);
+    cursor.eat(Keyword::ONLY);
+    let Some(table) = Target::read(cursor, columns).filter(|table| !table.json) else {
+        return true;
+    };
+    cursor.pass_unread(true);
     loop {
-        let target = cursor.group().unwrap_or_else(|| cursor.until_equals());
-        if any_may_hold(target, table, columns) || !cursor.eat_token(&Token::Eq) {
+        // An action does not end the search for the next one.
+        let may = match cursor.skip_to(&[Keyword::SET, Keyword::INSERT], open) {
+            Stop::At(Keyword::SET) => table.assignments_may(&mut cursor.clone(), open),
+            Stop::At(_) => (cursor.group()).is_some_and(|list| table.may_hold(list)),
+            _ => return false,
+        };
+        if may {
             return true;
         }
-        match cursor.skip_value(open) {
-            Stop::Unread => return true,
-            Stop::At(Keyword::SET) => {}
-            _ => return false,
-        }
     }
-}
-
-/// Whether one of the comma-separated names may be a JSON column.
-fn any_may_hold(names: &[Token], table: &str, columns: &JsonColumns<'_>) -> bool {
-    names
-        .split(|token| *token == Token::Comma)
-        .any(|name| match name {
-            [column] if cursor::is_name(column) => columns.may_hold(table, &column.to_string()),
-            _ => true,
-        })
 }
 
 #[cfg(test)]

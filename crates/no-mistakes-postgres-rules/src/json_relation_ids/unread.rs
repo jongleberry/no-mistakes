@@ -86,12 +86,42 @@ fn may_continue(call: &EmbeddedSqlCall, embedded: &EmbeddedSqlFileFacts, span: (
         || pieces.any(|piece| !written_in(piece, span))
 }
 
+/// Whether an appended piece ends the statement and starts one that may write JSON.
+fn appends_json_write(
+    embedded: &EmbeddedSqlFileFacts,
+    span: (u32, u32),
+    columns: &JsonColumns<'_>,
+) -> bool {
+    let arms = (embedded.object_queries.get(&span).into_iter()).flat_map(|query| &query.arms);
+    let shared = embedded.call_fragments.get(&span).into_iter();
+    let mut lists = shared.chain(arms.map(|arm| &arm.fragments));
+    lists.any(|pieces| {
+        let appended =
+            |piece: &CallSqlFragment| piece.append_site.is_some() || piece.deferred_append;
+        let mut after = pieces.iter().filter(|piece| appended(piece)).peekable();
+        while let Some(piece) = after.next() {
+            let Some((_, rest)) = piece.sql.split_once(';') else {
+                continue;
+            };
+            // A `;` at the end starts a statement only when another piece follows.
+            let more = after.peek().is_some();
+            if (more || !rest.trim().is_empty()) && may_write_json(rest, true, columns) {
+                return true;
+            }
+        }
+        false
+    })
+}
+
 fn may_hold_json_write(
     call: &EmbeddedSqlCall,
     embedded: &EmbeddedSqlFileFacts,
     span: (u32, u32),
     columns: &JsonColumns<'_>,
 ) -> bool {
+    if appends_json_write(embedded, span, columns) {
+        return true;
+    }
     if let Some(text) = whole_text(call, embedded, span) {
         return may_write_json(text, false, columns);
     }

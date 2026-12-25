@@ -32,3 +32,16 @@ export async function shadowed(id: string, remove: boolean) {
   await Promise.all([id].map((statement) => query(statement)));
   return statement;
 }
+
+export async function joinedStatements(id: string) {
+  await query(["SET LOCAL statement_timeout = 0", statementFor(id)].join("; "));
+  await query(`SET LOCAL statement_timeout = 0; ${statementFor(id)}`.trim());
+}
+
+function jobsPlan(id: string) {
+  return pick(id).text;
+}
+
+export async function choiceWithAnUnreadArm(id: string, remove: boolean) {
+  await query(remove ? `DELETE FROM jobs WHERE ${filterFor(id)}` : jobsPlan(id));
+}

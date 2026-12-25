@@ -46,6 +46,11 @@ fn a_write_without_a_json_column_is_quiet() {
         "WITH a AS (SELECT ?), b(id) AS NOT MATERIALIZED (UPDATE articles SET ? RETURNING id) \
          SELECT * FROM b WHERE ?",
         "INSERT INTO articles (id) WITH a AS (SELECT ?) SELECT id FROM a",
+        "UPDATE articles SET ? FROM a, b WHERE a.id = 1",
+        "INSERT INTO articles (id, ?) VALUES ? ON CONFLICT (id) DO UPDATE SET title = ?",
+        "MERGE INTO articles USING ? ON ? WHEN MATCHED THEN UPDATE SET title = ?, id = 2 \
+         WHEN NOT MATCHED THEN INSERT (id, title) VALUES (?)",
+        "UPDATE events SET id = id * ?, name = ARRAY[1, ?] WHERE at > now() - INTERVAL ?",
     ];
     check(&closed, false, false);
     check(&["UPDATE events SET name = ? WHERE id = 1"], true, false);
@@ -76,6 +81,17 @@ fn a_write_that_may_reach_a_json_column_advises() {
         "UPDATE events SET details = ?",
         "UPDATE events SET details.id = ?",
         "UPDATE events SET missing = ?",
+        // The catalog may not have every migration.
+        "UPDATE articles SET missing = ?",
+        "UPDATE articles SET ?, missing = 1",
+        "UPDATE articles SET (id, missing) = (SELECT ?)",
+        "UPDATE articles SET missing.id = ?",
+        "INSERT INTO articles (id, missing) VALUES (?)",
+        "INSERT INTO articles (id) VALUES ? ON CONFLICT (id) DO UPDATE SET missing = 1",
+        "MERGE INTO articles USING ? ON ? WHEN MATCHED THEN UPDATE SET missing = 1",
+        "MERGE INTO articles USING ? ON ? WHEN MATCHED THEN UPDATE SET title = 'a' \
+         WHEN NOT MATCHED THEN INSERT (id, missing) VALUES (1, 2)",
+        "INSERT INTO events (id) SELECT * ?",
         "UPDATE events SET (id, payload) = (SELECT ?)",
         "INSERT ? VALUES (1)",
         "INSERT INTO ? (id) VALUES (1)",
@@ -132,7 +148,7 @@ fn migrations_say_which_columns_are_json() {
         let columns = JsonColumns::new(Some(&catalog));
         assert!(columns.table_has_none("articles"), "{schema:?}");
         // An enum cannot hold JSON.
-        assert!(columns.table_has_none("public.invitations"), "{schema:?}");
+        assert!(columns.table_has_none("public.bookings"), "{schema:?}");
         assert!(!columns.table_has_none("events"), "{schema:?}");
         assert!(!columns.table_has_none("audit.articles"), "{schema:?}");
         assert!(!columns.may_hold("events", "Account_ID"), "{schema:?}");

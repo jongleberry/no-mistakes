@@ -106,6 +106,8 @@ resolved)". It is raised only when the unread part could put JSON into a column.
 | `` query(`UPDATE ${table} SET title = 'x'`) `` | yes, the table is unknown |
 | `` query(`UPDATE events SET id = 1, ${more}`) ``, `` query(`INSERT INTO events (${columns}) …`) `` | yes, a written column is unknown |
 | `` query(`UPDATE events SET payload = ${value}`) `` | yes, the column is JSON |
+| `` query(`UPDATE articles SET meta = ${value}`) ``, where the catalog has no `meta` | yes, a migration outside `sqlInclude` may add it as JSON |
+| `query(["SET …", write].join("; "))`, `` q += `; ${write}` `` | yes, a statement after `;` may write |
 | `` query(`INSERT INTO events (id) VALUES (1) ${tail}`) `` | yes, the rest may be `ON CONFLICT … DO UPDATE SET payload = …` |
 | `` query(`WITH ${items} SELECT id FROM articles`) `` | yes, an item of the `WITH` may write |
 | `` query(`EXPLAIN ANALYZE UPDATE articles SET title = ${title}`) `` | yes, an `EXPLAIN` or `PREPARE` around a write is not looked into |
@@ -119,8 +121,9 @@ the column or its type is not known in it, a write counts as one that may hold
 JSON; so does a domain or a composite type. Set `postgresCatalog.sqlInclude` to
 quiet these. A table name without a schema means the only table with that name;
 when two schemas have one, set `postgresCatalog.schema`. An unread part in the
-place of a value counts as a value. When a `const` holds a ternary, each arm is
-judged, and one that may write JSON is enough.
+place of a value counts as a value. Each arm of a ternary, `||` or `??` and each
+`return` of a local function is judged. One that may write JSON, or that is not
+read, is enough.
 
 A `{ text, values }` query is read like the same text passed plainly: a literal,
 a variable built with `+=`, a member of a constant record, or a declared object,

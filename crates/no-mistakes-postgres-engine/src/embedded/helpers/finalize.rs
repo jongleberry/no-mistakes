@@ -27,7 +27,7 @@ pub(crate) fn finalize(
     let mut pending = Vec::new();
     let mut note_starts = |call: &EmbeddedSqlCall, span: (u32, u32)| {
         if let Some(starts) = every_start(call, sites) {
-            walked.query_starts.insert(span, starts);
+            walked.query_starts.entry(span).or_default().extend(starts);
         }
     };
     for (call, span) in walked.calls.iter_mut().zip(walked.call_spans) {

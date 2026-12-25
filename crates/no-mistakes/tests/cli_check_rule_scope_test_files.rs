@@ -216,6 +216,10 @@ fn check_json_snapshot_jest_setup_forms_are_read_or_their_config_is_reported() {
         "filter-ignore",
         "object-assign-root-dir",
         "extglob-matcher",
+        "spread-nested-root-dir",
+        "spread-root-dir",
+        "merge-root-dir",
+        "object-assign-override-root-dir",
     ]
     .map(|name| (name, format!("{name}.yml")));
     let mut cases = configs
@@ -235,6 +239,11 @@ fn check_json_snapshot_jest_setup_forms_are_read_or_their_config_is_reported() {
     cases.push((
         "unsupported-test-match",
         "jest-unsupported-test-match",
+        ".no-mistakes.yml",
+    ));
+    cases.push((
+        "negated-override",
+        "jest-negated-override",
         ".no-mistakes.yml",
     ));
     assert_configs("jest_setup_forms", &cases);

@@ -109,6 +109,7 @@ fn read_matchers(
         for patterns in &mut written_matches {
             union::filter_supported_patterns(ctx, root_dir, lines, patterns, &mut unread);
         }
+        union::drop_negation_only_groups(&mut written_matches, test_regex.as_deref());
     }
     if !unread.is_empty()
         && written_matches.is_empty()

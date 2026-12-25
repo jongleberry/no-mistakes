@@ -11,6 +11,25 @@ use anyhow::Result;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+fn is_negated(pattern: &String) -> bool {
+    pattern.starts_with('!') && !pattern.starts_with("!(")
+}
+
+/// Drops negation-only `testMatch` override lists when another object or
+/// `testRegex` supplies a positive matcher, so the override cannot widen to `**/*`.
+pub(super) fn drop_negation_only_groups(
+    groups: &mut Vec<Vec<String>>,
+    test_regex: Option<&[String]>,
+) {
+    let has_positive = test_regex.is_some_and(|list| !list.is_empty())
+        || groups
+            .iter()
+            .any(|patterns| patterns.iter().any(|pattern| !is_negated(pattern)));
+    if has_positive {
+        groups.retain(|patterns| !patterns.is_empty() && !patterns.iter().all(is_negated));
+    }
+}
+
 pub(super) fn filter_supported_patterns(
     ctx: &MaterializeContext<'_>,
     root_dir: &Path,
@@ -18,7 +37,6 @@ pub(super) fn filter_supported_patterns(
     patterns: &mut Vec<String>,
     unread: &mut Vec<UnreadJestOption>,
 ) {
-    let is_negated = |pattern: &String| pattern.starts_with('!') && !pattern.starts_with("!(");
     for pattern in patterns.iter_mut() {
         *pattern = normalize_pattern(pattern);
     }

@@ -103,17 +103,14 @@ struct Written<'n, 'b> {
     options: JestRawOptions,
     /// The first `rootDir` that is another folder than that of the config.
     root_dir_line: Option<u32>,
-    /// Objects with rule options and no `rootDir` or spread (which may supply one).
+    /// Objects with rule options and no `rootDir` (directly or via a spread that may set one).
     lacking_spans: Vec<u32>,
     result: Result<()>,
 }
 
 impl<'a> Visit<'a> for Written<'_, '_> {
     fn visit_object_expression(&mut self, object: &ObjectExpression<'a>) {
-        let has_spread = object
-            .properties
-            .iter()
-            .any(|property| property.is_spread());
+        let spread_has_root_dir = merged::spread_may_set_root_dir(object, self.bindings);
         let keys = object
             .properties
             .iter()
@@ -121,7 +118,7 @@ impl<'a> Visit<'a> for Written<'_, '_> {
             .filter_map(|property| shared::property_key_name(&property.key))
             .filter(|key| KEYS.contains(&key.as_str()))
             .collect::<Vec<_>>();
-        if !has_spread && !keys.is_empty() && keys.iter().all(|key| key != "rootDir") {
+        if !spread_has_root_dir && !keys.is_empty() && keys.iter().all(|key| key != "rootDir") {
             self.lacking_spans.push(object.span.start);
         }
         walk::walk_object_expression(self, object);

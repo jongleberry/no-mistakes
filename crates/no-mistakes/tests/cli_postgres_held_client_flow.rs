@@ -261,3 +261,37 @@ fn postgres_held_client_class_field_pools_json_matches_snapshot() {
         "{reports}"
     );
 }
+
+#[test]
+fn postgres_held_client_rust_scopes_json_matches_snapshot() {
+    let reports = single_case("rust_scopes");
+    let findings = reports["rust_scopes"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let mut rows: Vec<_> = findings
+        .iter()
+        .map(|finding| {
+            (
+                finding["line"].as_u64().unwrap(),
+                finding["target"].as_str().unwrap(),
+                finding["import"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    rows.sort_unstable();
+    assert_eq!(
+        rows,
+        [
+            (8, "held-pool-query", "acquire"),
+            (24, "held-pool-query", "acquire"),
+            (46, "unanalyzable", "service.pool"),
+            (47, "unanalyzable", "service.pool"),
+            (51, "unanalyzable", "service.pool()"),
+            (52, "unanalyzable", "service.pool()"),
+            (79, "unanalyzable", "open()"),
+            (80, "unanalyzable", "open()"),
+            (105, "held-pool-query", "Self::acquires"),
+            (106, "held-pool-query", "Worker::acquires"),
+        ]
+    );
+}

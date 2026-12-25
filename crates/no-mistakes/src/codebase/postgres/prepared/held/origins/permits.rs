@@ -1,12 +1,13 @@
 //! Recognize Tokio permits only with type evidence from this file.
 use super::{BTreeMap, BTreeSet, Expr, Item, Type, UseTree};
 use crate::codebase::postgres::prepared::held::{imports::deref, unparen};
-use syn::{GenericArgument, Member, PathArguments};
+use syn::{GenericArgument, ImplItem, Member, PathArguments, ReturnType};
 
 #[derive(Default, Clone)]
 pub(super) struct Permits {
     imports: BTreeMap<String, String>,
     fields: BTreeMap<String, BTreeSet<String>>,
+    methods: BTreeMap<String, BTreeSet<String>>,
     receivers: BTreeMap<String, String>,
 }
 
@@ -14,14 +15,14 @@ const SEMAPHORE: &str = "tokio::sync::Semaphore";
 const ARC: &str = "std::sync::Arc";
 
 impl Permits {
-    pub(super) fn new(file: &syn::File) -> Self {
+    pub(super) fn new(items: &[Item]) -> Self {
         let mut index = Self::default();
-        for item in &file.items {
+        for item in items {
             if let Item::Use(u) = item {
                 index.import(&u.tree, "");
             }
         }
-        for item in &file.items {
+        for item in items {
             let Item::Struct(s) = item else { continue };
             for field in &s.fields {
                 if let Some(name) = &field.ident {
@@ -32,6 +33,32 @@ impl Permits {
                             .or_default()
                             .insert(name.to_string());
                     }
+                }
+            }
+        }
+        for item in items {
+            let Item::Impl(implementation) = item else {
+                continue;
+            };
+            let Type::Path(owner) = deref(&implementation.self_ty) else {
+                continue;
+            };
+            let Some(owner) = owner.path.get_ident().map(ToString::to_string) else {
+                continue;
+            };
+            for child in &implementation.items {
+                let ImplItem::Fn(method) = child else {
+                    continue;
+                };
+                let ReturnType::Type(_, output) = &method.sig.output else {
+                    continue;
+                };
+                if index.is_semaphore(output) {
+                    index
+                        .methods
+                        .entry(owner.clone())
+                        .or_default()
+                        .insert(method.sig.ident.to_string());
                 }
             }
         }
@@ -109,6 +136,15 @@ impl Permits {
             }
             Expr::MethodCall(m) if m.method == "clone" && m.args.is_empty() => {
                 self.initializer(&m.receiver)
+            }
+            Expr::MethodCall(m) if m.args.is_empty() => {
+                let Some(base) = super::super::owned(&m.receiver) else {
+                    return false;
+                };
+                self.receivers
+                    .get(&base)
+                    .and_then(|ty| self.methods.get(ty))
+                    .is_some_and(|methods| methods.contains(&m.method.to_string()))
             }
             Expr::Field(field) => {
                 let Member::Named(member) = &field.member else {

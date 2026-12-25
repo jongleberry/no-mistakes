@@ -8,9 +8,9 @@ impl Origins {
         (direct, inner)
     }
 
-    pub(in super::super) fn scoped(&self, function: &syn::ItemFn) -> Self {
+    pub(in super::super) fn scoped(&self, sig: &syn::Signature) -> Self {
         let mut scoped = self.clone();
-        for arg in &function.sig.inputs {
+        for arg in &sig.inputs {
             let syn::FnArg::Typed(arg) = arg else {
                 continue;
             };

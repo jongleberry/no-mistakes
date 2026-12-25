@@ -88,3 +88,67 @@ fn held_client_method_factory_and_reassignment() {
         ]
     );
 }
+
+#[test]
+fn held_client_rust_impl_nested_and_receiver_shapes() {
+    use super::SiteKind;
+
+    let (root, _) = fixture("rust-scopes");
+    let source = std::fs::read_to_string(root.join("src/lib.rs")).unwrap();
+    let sites = super::collect(&syn::parse_file(&source).unwrap());
+    assert_eq!(
+        sites,
+        [
+            Site {
+                line: 8,
+                callee: "acquire".into(),
+                kind: SiteKind::HeldPoolQuery,
+            },
+            Site {
+                line: 24,
+                callee: "acquire".into(),
+                kind: SiteKind::HeldPoolQuery,
+            },
+            Site {
+                line: 46,
+                callee: "service.pool".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 47,
+                callee: "service.pool".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 51,
+                callee: "service.pool()".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 52,
+                callee: "service.pool()".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 79,
+                callee: "open()".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 80,
+                callee: "open()".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 105,
+                callee: "Self::acquires".into(),
+                kind: SiteKind::HeldPoolQuery,
+            },
+            Site {
+                line: 106,
+                callee: "Worker::acquires".into(),
+                kind: SiteKind::HeldPoolQuery,
+            },
+        ]
+    );
+}

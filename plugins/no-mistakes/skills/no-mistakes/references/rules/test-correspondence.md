@@ -257,6 +257,9 @@ text but not the id):
 | `manifest-parse-failure` | could not parse Cargo.toml, so its crate is not checked |
 | `source-parse-failure` | could not parse Rust test correspondence source |
 
+For Java and Kotlin, the example of `source-location` is in the test directory
+of the same source set, such as `src/jvmTest/kotlin` for `src/jvmMain/kotlin`.
+
 The `subject-parse-failure`, `manifest-parse-failure`, and `source-parse-failure`
 findings carry the target `unanalyzable`, and matching compares targets exactly,
 so their rows need `"target": "unanalyzable"`. Keying rows by `check`

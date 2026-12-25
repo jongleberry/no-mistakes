@@ -4,7 +4,7 @@ baselineRatchet: lock-ordering-baseline.json
 rules:
   - rule: postgres-lock-ordering
     scope: repository
-    include: [for-update-ternary.test.ts, schema.json]
+    include: [for-update-ternary.test.ts, lock-ordering-cases.test.ts, schema.json]
     options:
       importSpecifier: "@example/db"
       executorNames: [query]

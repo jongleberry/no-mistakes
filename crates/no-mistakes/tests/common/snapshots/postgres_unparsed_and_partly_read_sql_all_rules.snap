@@ -171,6 +171,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-inventory",
           "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
           "target": "unanalyzable"
+        },
+        {
+          "file": "lock-ordering-cases.test.ts",
+          "line": 13,
+          "message": "lock-ordering-cases.test.ts:13: keep FOR UPDATE SQL parseable so lock ordering can be checked, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": ": `SELECT id FROM accounts WHERE id = 'x' FOR UPDATE; SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`,",
+          "target": "unparseable"
+        },
+        {
+          "file": "lock-ordering-cases.test.ts",
+          "line": 21,
+          "message": "lock-ordering-cases.test.ts:21: keep FOR UPDATE SQL parseable so lock ordering can be checked, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": ": `SELECT id FROM accounts WHERE id IN ('a', 'b') FOR UPDATE; SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`,",
+          "target": "unparseable"
+        },
+        {
+          "file": "lock-ordering-cases.test.ts",
+          "line": 21,
+          "message": "lock-ordering-cases.test.ts:21: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": ": `SELECT id FROM accounts WHERE id IN ('a', 'b') FOR UPDATE; SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`,",
+          "target": "lock-ordering"
         }
       ],
       "skills": [
@@ -213,7 +237,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "unanalyzable": {
             "baselined": 0,
             "exempted": 0,
-            "new": 1,
+            "new": 5,
             "stale": 0
           }
         },
@@ -225,6 +249,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "kind": "unanalyzable",
             "line": 9,
             "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)"
+          },
+          {
+            "file": "lock-ordering-cases.test.ts",
+            "fingerprint": "2306e8e0d7202b75604ea69b795583f3",
+            "kind": "unanalyzable",
+            "line": 26,
+            "sourceLine": "await query("
+          },
+          {
+            "file": "lock-ordering-cases.test.ts",
+            "fingerprint": "5eef013d5eac66128c62deeefb02bc3c",
+            "kind": "unanalyzable",
+            "line": 10,
+            "sourceLine": "await query("
+          },
+          {
+            "file": "lock-ordering-cases.test.ts",
+            "fingerprint": "6cfc1104c90059a1bb61835f3ea0197c",
+            "kind": "unanalyzable",
+            "line": 31,
+            "sourceLine": "await query("
+          },
+          {
+            "file": "lock-ordering-cases.test.ts",
+            "fingerprint": "9d0288f9e960d8520131eebaf9a3da95",
+            "kind": "unanalyzable",
+            "line": 18,
+            "sourceLine": "await query("
           }
         ],
         "stale": []
@@ -233,7 +285,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "lock-ordering-cases.test.ts",
+          "line": 21,
+          "message": "lock-ordering-cases.test.ts:21: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": ": `SELECT id FROM accounts WHERE id IN ('a', 'b') FOR UPDATE; SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`,",
+          "target": "lock-ordering"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

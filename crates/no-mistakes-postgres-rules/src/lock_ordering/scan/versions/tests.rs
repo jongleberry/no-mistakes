@@ -5,7 +5,7 @@ use no_mistakes_postgres_engine::{EmbeddedSqlCall, SqlStatementFileFacts};
 use no_mistakes_postgres_sql::LockingSelectMetadata;
 
 #[test]
-fn poisoned_member_for_update_variant_reports_unparseable_only_without_directive_or_lock() {
+fn poisoned_member_for_update_variant_uses_dropped_parse_failure_flag() {
     let opts = compile_options(&Options::default()).unwrap();
     let call = EmbeddedSqlCall {
         line: 9,
@@ -13,7 +13,8 @@ fn poisoned_member_for_update_variant_reports_unparseable_only_without_directive
         poisoned_member: true,
         ..Default::default()
     };
-    let empty_stmt = SqlStatementFileFacts {
+    let dropped_stmt = SqlStatementFileFacts {
+        opaque_prefix_parse_failed: true,
         variant_locations: Some(SqlVariantLocations::default()),
         ..Default::default()
     };
@@ -23,7 +24,7 @@ fn poisoned_member_for_update_variant_reports_unparseable_only_without_directive
     prepared_findings(
         "src/q.ts",
         (&call, false),
-        &empty_stmt,
+        &dropped_stmt,
         &opts,
         None,
         |_, finding| emitted.push(finding),
@@ -38,7 +39,7 @@ fn poisoned_member_for_update_variant_reports_unparseable_only_without_directive
     prepared_findings(
         "src/q.ts",
         (&call, true),
-        &empty_stmt,
+        &dropped_stmt,
         &opts,
         None,
         |_, finding| waived_emitted.push(finding),
@@ -48,6 +49,7 @@ fn poisoned_member_for_update_variant_reports_unparseable_only_without_directive
     assert!(waived_emitted.is_empty());
 
     let locked_stmt = SqlStatementFileFacts {
+        opaque_prefix_parse_failed: true,
         variant_locations: Some(SqlVariantLocations {
             locking: vec![LockingSelectMetadata {
                 has_multi_row_predicate: true,
@@ -76,7 +78,43 @@ fn poisoned_member_for_update_variant_reports_unparseable_only_without_directive
         |_, finding| locked_emitted.push(finding),
         &mut locked_unparseable,
     );
-    assert!(!locked_unparseable);
-    assert_eq!(locked_emitted.len(), 1);
-    assert_eq!(locked_emitted[0].target.as_deref(), Some("lock-ordering"));
+    assert!(locked_unparseable);
+    assert_eq!(locked_emitted.len(), 2);
+    assert!(locked_emitted
+        .iter()
+        .any(|f| f.target.as_deref() == Some(UNPARSEABLE_TARGET)));
+    assert!(locked_emitted
+        .iter()
+        .any(|f| f.target.as_deref() == Some("lock-ordering")));
+
+    let clean_stmt = SqlStatementFileFacts {
+        opaque_prefix_parse_failed: false,
+        parse_failed: false,
+        variant_locations: Some(SqlVariantLocations::default()),
+        ..Default::default()
+    };
+    for sql in [
+        "SELECT id FROM accounts WHERE note = 'waiting for update' AND id = sql_placeholder_1",
+        "SELECT id FROM accounts /* waiting for update */ WHERE id = sql_placeholder_1",
+    ] {
+        let clean_call = EmbeddedSqlCall {
+            line: 12,
+            sql_text: Some(sql.to_string()),
+            poisoned_member: true,
+            ..Default::default()
+        };
+        let mut clean_unparseable = false;
+        let mut clean_emitted = Vec::new();
+        prepared_findings(
+            "src/q.ts",
+            (&clean_call, false),
+            &clean_stmt,
+            &opts,
+            None,
+            |_, finding| clean_emitted.push(finding),
+            &mut clean_unparseable,
+        );
+        assert!(!clean_unparseable, "{sql}");
+        assert!(clean_emitted.is_empty(), "{sql}: {clean_emitted:?}");
+    }
 }

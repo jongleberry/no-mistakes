@@ -18,13 +18,10 @@ pub fn prepared_findings(
     if super::super::directive::has_safe_variant_directive(waived, sql, &opts.safe_directive) {
         return;
     }
-    let missing_lock = statement.parse_failed
-        || (call.poisoned_member
-            && statement
-                .variant_locations
-                .as_ref()
-                .is_some_and(|locations| locations.locking.is_empty()));
-    if missing_lock && super::super::directive::contains_for_update(sql) {
+    let has_for_update = super::super::directive::contains_for_update(sql);
+    if (statement.parse_failed || (call.poisoned_member && statement.opaque_prefix_parse_failed))
+        && has_for_update
+    {
         *unparseable = true;
         emit(
             SqlFactSite::Origin,
@@ -35,7 +32,9 @@ pub fn prepared_findings(
                 super::UNPARSEABLE_TARGET,
             ),
         );
-        return;
+        if statement.parse_failed {
+            return;
+        }
     }
     let locations = statement
         .variant_locations

@@ -857,19 +857,6 @@ findings are held back. See the
   saved examples show both sides for
   [skips](../test-cases/rules/test-no-skips/xctest-bases/Tests) and
   [repeated bodies](../test-cases/rules/test-no-duplicate-bodies/xctest-bases/Tests).
-- [`query-reached-per-item`](rules/query-reached-per-item.md) now reports a
-  per-item call through a table that is indexed at run time, such as
-  `for (const id of ids) await loaders[kind](id)`. It was dropped without a
-  message. The rule reads `loaders` and reports the call through
-  `options.unanalyzable` when a member reaches a configured sink or cannot be
-  read, so a passing check can now exit 1. Loops over a finite list, chunk loops,
-  keyset pages, tables whose members are all clean and objects of a package that
-  no effect names, such as `const app = express()`, stay quiet. Call the
-  function by name or batch the call. To accept one, add an `allow` entry with
-  `callee: loaders[kind]`, or list a batch helper in `batchFunctions`. Set
-  `unanalyzable: ignore` to turn these reports off. The
-  [saved example](../test-cases/rules/query-reached-per-item/table-calls/policy/src/reported.ts)
-  shows each reported form.
 - [`postgres-redundant-index`](rules/postgres-redundant-index.md) now compares
   table, schema, column and index names the way PostgreSQL reads them: a
   quoted name as written, an unquoted name in lower case. Indexes on `Folded`

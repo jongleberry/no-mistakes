@@ -20,6 +20,12 @@ pub struct PerItemTableCalls {
     /// a table is a `Scalar` here, so it is no possible function, and `new X()`
     /// is a `Call`.
     pub known_values: FxHashMap<(usize, String), ValueExpression>,
+    /// The module that each `require(..)` loads, by the place of the call.
+    pub required: FxHashMap<(u32, u32), String>,
+    /// The module of each `import name = require(..)`, by name.
+    pub import_equals: FxHashMap<String, String>,
+    /// Where an assignment writes data that holds no function.
+    pub data_writes: FxHashSet<u32>,
 }
 
 #[derive(Default)]
@@ -86,6 +92,7 @@ impl ImportCollector {
         if !self.collects_table_calls() {
             return;
         }
+        self.record_table_require(call);
         let caller_id = self.current_function_id();
         let offset = call.span.start;
         let Some(construct) = self

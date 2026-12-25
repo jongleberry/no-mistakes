@@ -1,10 +1,10 @@
 //! The members of a table, or `None` when some of them cannot be listed.
-use super::super::is_reassigned_local;
 use super::super::resolve_member::has_receiver_mutation;
 use super::bound::{bound_value, frozen_object, grows};
+use super::changed::is_changed;
+use super::import::{import_of, import_value, required};
 use super::judge::Origin;
 use super::module::imported;
-use super::named::import_of;
 use super::TableScope;
 use crate::codebase::dependencies::extract::ValueExpression;
 
@@ -43,6 +43,9 @@ pub(super) fn members<'a>(
             Some(found)
         }
         ValueExpression::Member(base, key) => {
+            if let Some(module) = import_value(origin, base).filter(|it| it.export.is_none()) {
+                return imported(scope, origin, &module.member(key));
+            }
             let mut found = Vec::new();
             let mut known = false;
             for member in members(scope, origin, base)? {
@@ -69,16 +72,17 @@ pub(super) fn members<'a>(
             Some(found)
         }
         ValueExpression::Null | ValueExpression::Undefined => Some(Vec::new()),
-        ValueExpression::Call(start, end) => {
-            members(scope, origin, frozen_object(origin, *start, *end)?)
-        }
+        ValueExpression::Call(start, end) => match required(origin, *start, *end) {
+            Some(module) => imported(scope, origin, &module),
+            None => members(scope, origin, frozen_object(origin, *start, *end)?),
+        },
         ValueExpression::Named {
             name,
             scope: binding,
             ..
         } => match import_of(origin, name, *binding) {
             Some(_) if has_receiver_mutation(origin.ts, name, Some(0)) => None,
-            Some(import) => imported(scope, origin, import),
+            Some(import) => imported(scope, origin, &import),
             None => local(scope, origin, name, (*binding)?),
         },
         _ => None,
@@ -121,17 +125,4 @@ pub(super) fn local<'a>(
         return None;
     }
     members(scope, origin, bound_value(origin, name, binding)?)
-}
-
-/// Some code writes to the binding or to a member of its value.
-pub(super) fn is_changed(
-    scope: &TableScope<'_>,
-    origin: Origin<'_>,
-    name: &str,
-    binding: usize,
-) -> bool {
-    let exported = &scope.index.mutated_exported_objects;
-    (binding == 0 && exported.contains(&(origin.file.to_path_buf(), name.to_string())))
-        || is_reassigned_local(origin.ts, name, binding)
-        || has_receiver_mutation(origin.ts, name, Some(binding))
 }

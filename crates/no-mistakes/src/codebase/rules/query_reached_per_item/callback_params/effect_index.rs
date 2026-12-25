@@ -102,7 +102,7 @@ impl EffectParamIndex<'_> {
                 sinks,
                 effect,
                 excluded,
-                mutated_exported_objects: &self.shared.mutated_exported_objects,
+                mutated_exported_objects: &self.shared.mutated_exports.changed,
                 depth: 0,
                 await_result: false,
             };

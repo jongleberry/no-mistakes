@@ -5,6 +5,8 @@
 use super::super::super::config::{exempt, sink};
 use super::super::super::NodeId;
 use super::super::{local_callable_node, usable_ts};
+use super::import::required;
+use super::member::judge_member;
 use super::{foreign, named, read, Choices, TableScope};
 use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
@@ -84,8 +86,11 @@ pub(super) fn judge_value(
         | ValueExpression::Object(..)
         | ValueExpression::OpenObject(..)
         | ValueExpression::Array(..) => {}
-        ValueExpression::Call(..)
-        | ValueExpression::Super(_)
+        ValueExpression::Call(start, end) => match required(origin, *start, *end) {
+            Some(import) => named::judge_module(scope, origin, import, out),
+            None => out.unread = true,
+        },
+        ValueExpression::Super(_)
         | ValueExpression::Derived(_)
         | ValueExpression::Unknown => out.unread = true,
     }
@@ -116,31 +121,6 @@ fn judge_field(
         return;
     }
     judge_value(scope, origin, value, out);
-}
-
-fn judge_member(
-    scope: &TableScope<'_>,
-    origin: Origin<'_>,
-    table: &ValueExpression,
-    key: &str,
-    out: &mut Choices,
-) {
-    if exempt(scope.effect, key) {
-        return;
-    }
-    if sink(scope.effect, key).is_some() {
-        out.sink.get_or_insert_with(|| key.to_string());
-        return;
-    }
-    if named::judge_import_member(scope, origin, table, key, out) {
-        return;
-    }
-    // An object that cannot be read is quiet here, as `object.key(id)` is.
-    for member in read::members(scope, origin, table).into_iter().flatten() {
-        if member.key == key || member.key == read::ANY_KEY {
-            judge_value(scope, member.origin, &member.value, out);
-        }
-    }
 }
 
 fn push_callable(scope: &TableScope<'_>, origin: Origin<'_>, id: CallableId, out: &mut Choices) {

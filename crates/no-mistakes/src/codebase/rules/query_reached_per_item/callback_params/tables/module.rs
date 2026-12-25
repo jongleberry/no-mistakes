@@ -3,19 +3,19 @@ use super::super::resolve_member::resolve_exported_value;
 use super::super::usable_ts;
 use super::bound::bound_value;
 use super::judge::Origin;
-use super::named::{exported_name, import_of, imported_file};
+use super::import::{import_of, Import};
 use super::read::{local, Member};
 use super::TableScope;
-use crate::codebase::dependencies::extract::{ImportedBinding, ValueExpression};
+use crate::codebase::dependencies::extract::ValueExpression;
 use std::path::Path;
 
 pub(super) fn imported<'a>(
     scope: &TableScope<'a>,
     origin: Origin<'a>,
-    import: &ImportedBinding,
+    import: &Import<'a>,
 ) -> Option<Vec<Member<'a>>> {
-    let file = imported_file(scope, origin.file, &import.specifier)?;
-    let Some(export) = exported_name(import) else {
+    let file = import.file(scope, origin.file)?;
+    let Some(export) = import.export.as_deref() else {
         return namespace(scope, origin, file);
     };
     let (origin, name) = exported_binding(scope, origin, file, export)?;

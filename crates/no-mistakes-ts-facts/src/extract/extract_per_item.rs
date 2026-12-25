@@ -17,6 +17,7 @@ include!("extract_receiver_dispatch.rs");
 include!("extract_table_calls.rs");
 include!("extract_table_callees.rs");
 include!("extract_table_literals.rs");
+include!("extract_table_modules.rs");
 
 struct PerItemRange {
     span: oxc_span::Span,

@@ -35,9 +35,19 @@ impl ImportCollector {
                 self.value_expression(expr)
             }
             Expression::ComputedMemberExpression(member) => self.picked_member(member, picked),
+            Expression::StaticMemberExpression(member) if self.picks_object(&member.object) => {
+                *picked = true;
+                self.method_of(member)
+            }
             Expression::ChainExpression(chain) => match &chain.expression {
                 oxc_ast::ast::ChainElement::ComputedMemberExpression(member) => {
                     self.picked_member(member, picked)
+                }
+                oxc_ast::ast::ChainElement::StaticMemberExpression(member)
+                    if self.picks_object(&member.object) =>
+                {
+                    *picked = true;
+                    self.method_of(member)
                 }
                 _ => ValueExpression::Unknown,
             },
@@ -78,16 +88,34 @@ impl ImportCollector {
         .unwrap_or_else(|| ValueExpression::OpaqueMember(std::sync::Arc::clone(&table)))
     }
 
+    fn method_of(&self, member: &StaticMemberExpression<'_>) -> ValueExpression {
+        ValueExpression::Member(
+            std::sync::Arc::new(self.table_receiver(&member.object)),
+            member.property.name.to_string(),
+        )
+    }
+
+    /// `stores[kind]` in `stores[kind].load(id)`: the key picks the object.
+    fn picks_object(&self, object: &Expression<'_>) -> bool {
+        match crate::syntax_helpers::unwrap_ts_wrappers(object) {
+            Expression::Identifier(id) => self.table_alias(id.name.as_str()).is_some(),
+            Expression::StaticMemberExpression(member) => self.picks_object(&member.object),
+            Expression::ComputedMemberExpression(member) => {
+                self.literal_keys(&member.expression)
+                    .is_none_or(|keys| keys.len() > 1)
+                    || self.picks_object(&member.object)
+            }
+            _ => false,
+        }
+    }
+
     fn table_receiver(&self, expr: &Expression<'_>) -> ValueExpression {
         match crate::syntax_helpers::unwrap_ts_wrappers(expr) {
             Expression::Identifier(id) => self
                 .table_alias(id.name.as_str())
                 .cloned()
                 .unwrap_or_else(|| self.value_expression(expr)),
-            Expression::StaticMemberExpression(member) => ValueExpression::Member(
-                std::sync::Arc::new(self.table_receiver(&member.object)),
-                member.property.name.to_string(),
-            ),
+            Expression::StaticMemberExpression(member) => self.method_of(member),
             Expression::ComputedMemberExpression(member) => {
                 self.member_value(&member.object, self.literal_keys(&member.expression))
             }
@@ -149,38 +177,5 @@ impl ImportCollector {
             && !self.imported_bindings.contains(name)
             && !self.predeclared_imported_bindings.contains(name))
         .then_some(name)
-    }
-}
-
-/// The callee as the code writes it, for reports and `allow` entries.
-fn table_label(expr: &Expression<'_>) -> String {
-    match crate::syntax_helpers::unwrap_ts_wrappers(expr) {
-        Expression::Identifier(id) => id.name.to_string(),
-        Expression::ThisExpression(_) => "this".to_string(),
-        Expression::StringLiteral(text) => format!("\"{}\"", crate::ast::js_literal(text)),
-        Expression::NumericLiteral(number) => number.value.to_string(),
-        Expression::StaticMemberExpression(member) => {
-            format!("{}.{}", table_label(&member.object), member.property.name)
-        }
-        Expression::ComputedMemberExpression(member) => {
-            format!(
-                "{}[{}]",
-                table_label(&member.object),
-                table_label(&member.expression)
-            )
-        }
-        Expression::LogicalExpression(logical) => format!(
-            "{} {} {}",
-            table_label(&logical.left),
-            logical.operator.as_str(),
-            table_label(&logical.right)
-        ),
-        Expression::ConditionalExpression(value) => format!(
-            "{} ? {} : {}",
-            table_label(&value.test),
-            table_label(&value.consequent),
-            table_label(&value.alternate)
-        ),
-        _ => "<expression>".to_string(),
     }
 }

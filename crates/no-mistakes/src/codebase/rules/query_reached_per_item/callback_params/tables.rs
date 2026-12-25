@@ -12,13 +12,17 @@ use crate::config::v2::schema::EffectKindConfig;
 use std::path::Path;
 
 mod bound;
+mod changed;
 mod emit;
 mod foreign;
+mod import;
 mod judge;
+mod member;
 mod module;
 mod named;
 mod read;
 
+pub(super) use changed::extends_object;
 pub(in super::super) use emit::emit_table_calls;
 
 /// Every function that one call can pick.

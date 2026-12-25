@@ -100,3 +100,36 @@ fn mark_field(
     std::sync::Arc::make_mut(fields).insert(key.to_string(), literal);
     true
 }
+
+/// The callee as the code writes it, for reports and `allow` entries.
+fn table_label(expr: &Expression<'_>) -> String {
+    match crate::syntax_helpers::unwrap_ts_wrappers(expr) {
+        Expression::Identifier(id) => id.name.to_string(),
+        Expression::ThisExpression(_) => "this".to_string(),
+        Expression::StringLiteral(text) => format!("\"{}\"", crate::ast::js_literal(text)),
+        Expression::NumericLiteral(number) => number.value.to_string(),
+        Expression::StaticMemberExpression(member) => {
+            format!("{}.{}", table_label(&member.object), member.property.name)
+        }
+        Expression::ComputedMemberExpression(member) => {
+            format!(
+                "{}[{}]",
+                table_label(&member.object),
+                table_label(&member.expression)
+            )
+        }
+        Expression::LogicalExpression(logical) => format!(
+            "{} {} {}",
+            table_label(&logical.left),
+            logical.operator.as_str(),
+            table_label(&logical.right)
+        ),
+        Expression::ConditionalExpression(value) => format!(
+            "{} ? {} : {}",
+            table_label(&value.test),
+            table_label(&value.consequent),
+            table_label(&value.alternate)
+        ),
+        _ => "<expression>".to_string(),
+    }
+}

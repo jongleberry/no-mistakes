@@ -741,17 +741,22 @@ member or the table cannot be read. It is never an ordinary finding.
 - The same holds for `const load = loaders[kind]`, `ids.map(loaders[kind])`,
   `loaders[kind]?.(id)`, a nested table, an array read by index, and every arm of
   `(loaders[kind] ?? read)(id)` or a conditional.
+- When a key picks an object, `stores[kind].load(id)` or
+  `const store = stores[kind]`, the rule judges `load` of every store it can read.
 - A table cannot be read when it is a parameter, a `this` field, built by a
   function of this repository, or changed after its declaration. The rule reads
-  the argument of `Object.freeze` and `Object.seal`.
+  the argument of `Object.freeze` and `Object.seal`. A function that a CommonJS
+  file of this repository exports, `exports.fetchOne = ..`, cannot be read either.
 - A package's own object is no table: `app[route.method](path, run)` with
   `const app = express()`, or `logger[level](text)` with `const logger = pino()`.
-  This covers an import, and what a call or `new` of an import returns to a
-  `const`, here or in another file of the repository. The call is still reported
+  This covers an `import` or a `require(..)`, and what a call or `new` of it
+  returns to a `const`, here or in another file of the repository. The call is still reported
   when the package received a table with a function that reaches a sink,
   `wrap({ item: read })`, or when an effect selector names the package's module.
-  It is also reported when code writes to a member of the object, even
-  `app.locals.title = "x"`, because the rule does not see what was written.
+  It is also reported when code gives the object a member of its own,
+  `app.item = run`, `app[key] = run` or `Object.assign(app, { .. })`. Setup lines
+  do not count: a write below a member, `app.locals.title = title`, and plain data
+  in a member, `logger.level = "debug"` or `= process.env.LOG_LEVEL`.
 - A table is quiet when all its members are known and none reaches a sink.
   Local functions, exports of a package, globals and plain data are all known.
 - Loops over a finite list, chunk loops and keyset pages are exempt here too.
@@ -764,6 +769,10 @@ For `allow`, write the callee as the code does: `callee: loaders[kind]`.
 These stay quiet although the function is not known:
 
 - A `Map` lookup, `handlers.get(kind)(id)`.
+- `stores[kind].load(id)` for a store that the rule cannot read, as for
+  `store.load(id)`: a parameter, or an object that a call or `new` made, as in
+  `queues[kind].add(id)`. Also `const { load } = stores[kind]`, and
+  `loaders[kind].call(self, id)`.
 - `users.find(filters[kind])` when `users` has no array type or array literal and
   the table cannot be read, because `find` can be a repository method that takes
   data. The same holds for the other array methods, except `forEach` and `flatMap`.

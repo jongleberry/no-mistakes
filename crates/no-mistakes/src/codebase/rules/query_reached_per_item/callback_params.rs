@@ -2,7 +2,7 @@ use super::{CheckFactMap, NodeId, ResolvedCallSite, TsFactLookup};
 use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::fx::FxHashMap;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 mod arguments;
@@ -56,7 +56,7 @@ pub(super) struct PerItemParamIndex {
     file_call_indices: BTreeMap<PathBuf, FxHashMap<(u32, String), usize>>,
     promise_overrides: promise_init::PromiseOverrideIndex,
     file_eager: index::FileEagerParents,
-    mutated_exported_objects: BTreeSet<(PathBuf, String)>,
+    mutated_exports: resolve_member::MutatedExports,
 }
 
 pub(super) struct EffectParamIndex<'a> {

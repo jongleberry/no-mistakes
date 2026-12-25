@@ -1,13 +1,12 @@
 //! Objects that no code of this repository wrote. Their members are functions of
 //! the platform or of a package, so they cannot be a configured sink.
-use super::bound::{bound_value, call_at};
+use super::bound::{call_at, declared_value};
+use super::changed::is_extended;
+use super::import::{import_of, required, Import};
 use super::judge::{judge_value, Origin};
 use super::module::exported_binding;
-use super::named::{exported_name, import_of};
 use super::{read, Choices, TableScope};
-use crate::codebase::dependencies::extract::{
-    ImportKind, ImportedBinding, ValueCall, ValueExpression,
-};
+use crate::codebase::dependencies::extract::{ValueCall, ValueExpression};
 use crate::codebase::dependencies::graph::ImportTarget;
 
 /// True when `table` is such an object. `out` then holds the functions of this
@@ -57,6 +56,9 @@ fn judge_package(
         ValueExpression::OpaqueMember(base) => judge_member(scope, origin, base, None, out),
         ValueExpression::Awaited(inner) => judge_package(scope, origin, inner, out),
         ValueExpression::Call(start, end) => {
+            if let Some(module) = required(origin, *start, *end) {
+                return judge_import(scope, origin, &module, out);
+            }
             let Some(call) = call_at(origin, *start, *end) else {
                 return false;
             };
@@ -81,13 +83,13 @@ fn judge_named(
     let Some(origin) = origin.deeper() else {
         return false;
     };
+    if is_extended(scope, origin, name, binding.unwrap_or(0)) {
+        return false;
+    }
     match (import_of(origin, name, binding), binding) {
-        (Some(import), _) => judge_import(scope, origin, import, out),
-        (None, Some(binding)) => {
-            !read::is_changed(scope, origin, name, binding)
-                && bound_value(origin, name, binding)
-                    .is_some_and(|value| judge_package(scope, origin, value, out))
-        }
+        (Some(import), _) => judge_import(scope, origin, &import, out),
+        (None, Some(binding)) => declared_value(origin, name, binding)
+            .is_some_and(|value| judge_package(scope, origin, value, out)),
         (None, None) => false,
     }
 }
@@ -95,16 +97,14 @@ fn judge_named(
 fn judge_import(
     scope: &TableScope<'_>,
     origin: Origin<'_>,
-    import: &ImportedBinding,
+    import: &Import<'_>,
     out: &mut Choices,
 ) -> bool {
-    let target =
-        scope
-            .graph
-            .import_target_for_kind(origin.file, &import.specifier, ImportKind::Static);
-    match target {
-        Some(ImportTarget::External) => !names_module(scope, &import.specifier),
-        Some(ImportTarget::File(file)) => exported_name(import)
+    match import.target(scope, origin.file) {
+        Some(ImportTarget::External) => !names_module(scope, import.specifier),
+        Some(ImportTarget::File(file)) => import
+            .export
+            .as_deref()
             .and_then(|export| exported_binding(scope, origin, file, export))
             .is_some_and(|(origin, name)| judge_named(scope, origin, &name, Some(0), out)),
         // A module of this repository that cannot be read.

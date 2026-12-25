@@ -50,9 +50,11 @@ page reads. Queries made for individual rows on each page still count.
 A table of functions hides the round trip. `loaders[kind](id)` in a loop can run
 any function in `loaders`, so the rule reads the table. It says that it cannot
 judge the call when a member reaches a query or cannot be read, and stays quiet
-when every member is known to be clean. The object of a package that no effect
-names is not such a table: `app[method](path, run)` on a web server or
-`logger[level](text)` runs the package's code, not a query of this repository.
+when every member is known to be clean. `stores[kind].load(id)` hides it in the
+same way, so the rule judges `load` of each store that it can read. The object of
+a package that no effect names is not such a table: `app[method](path, run)` on a
+web server or `logger[level](text)` runs the package's code, not a query of this
+repository. Setting it up, as `app.locals.title = title` does, does not change that.
 
 TypeScript and JavaScript use the shared call graph. Additional language
 frontends can trace supported loop and callback forms under their configured

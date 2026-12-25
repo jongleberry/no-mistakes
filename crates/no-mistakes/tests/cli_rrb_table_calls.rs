@@ -100,9 +100,33 @@ fn query_reached_per_item_table_shapes_check_json_snapshot() {
     );
     let sources = [
         (
+            "src/equals.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/equals.ts"
+            ),
+        ),
+        (
+            "src/loaded.js",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/loaded.js"
+            ),
+        ),
+        (
             "src/made.ts",
             include_str!(
                 "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/made.ts"
+            ),
+        ),
+        (
+            "src/picked.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/picked.ts"
+            ),
+        ),
+        (
+            "src/setup.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/setup.ts"
             ),
         ),
         (

@@ -24,6 +24,18 @@ impl<'ast> Configs<'ast> {
         }])
     }
 
+    /// Whether both were read from the same parts, without a choice.
+    pub(super) fn same(&self, other: &Self) -> bool {
+        let ([config], [known]) = (self.0.as_slice(), other.0.as_slice()) else {
+            return false;
+        };
+        let mut layers = config.layers.iter().zip(&known.layers);
+        config.layers.len() == known.layers.len()
+            && config.choices.is_empty()
+            && known.choices.is_empty()
+            && layers.all(|(layer, known)| layer.source.same(&known.source))
+    }
+
     /// The configurations of several branches, of which one applies. Past the
     /// bound, their layers are joined.
     pub(super) fn either(branches: impl IntoIterator<Item = Self>) -> Self {

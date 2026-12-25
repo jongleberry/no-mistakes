@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "playwright/factory-unread.config.ts",
           "line": 4,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig(createPart());",
           "target": "unanalyzable"
@@ -30,7 +30,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "playwright/function.config.ts",
           "line": 4,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default function config() {",
           "target": "unanalyzable"
@@ -38,7 +38,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "playwright/imported.config.ts",
           "line": 4,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig(baseOptions, { workers: 4 });",
           "target": "unanalyzable"
@@ -62,7 +62,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "playwright/projects-unread.config.ts",
           "line": 4,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ retries: 0, projects: [{ name: \"desktop\" }, ...devices] });",
           "target": "unanalyzable"
@@ -78,7 +78,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/call.config.ts",
           "line": 3,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default makeConfig();",
           "target": "unanalyzable"
@@ -86,7 +86,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/callback.config.ts",
           "line": 4,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig(({ mode }) => shared);",
           "target": "unanalyzable"
@@ -102,7 +102,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/no-export.config.ts",
           "line": 1,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export const config = { test: { retry: 2 } };",
           "target": "unanalyzable"
@@ -118,7 +118,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/projects-doubled.config.ts",
           "line": 14,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "const k = [...j, ...j];",
           "target": "unanalyzable"
@@ -126,7 +126,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/projects-doubled.config.ts",
           "line": 5,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "const b = [...a, ...a];",
           "target": "unanalyzable"
@@ -134,7 +134,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/projects-doubled.config.ts",
           "line": 7,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "const d = [...c, ...c];",
           "target": "unanalyzable"
@@ -142,7 +142,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/projects-doubled.config.ts",
           "line": 8,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "const e = [...d, ...d];",
           "target": "unanalyzable"
@@ -150,7 +150,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/projects-unread.config.ts",
           "line": 4,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ test: { projects: [\"packages/*\", ...sharedProjects] } });",
           "target": "unanalyzable"
@@ -166,7 +166,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/spread-last.config.ts",
           "line": 5,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ test: { retry: 0, ...testOptions } });",
           "target": "unanalyzable"
@@ -174,7 +174,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/test-choice-unread.config.ts",
           "line": 4,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ test: process.env.CI ? testOptions : { retry: 0 } });",
           "target": "unanalyzable"
@@ -190,17 +190,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/test-options.config.ts",
           "line": 4,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ test: testOptions });",
           "target": "unanalyzable"
         },
         {
           "file": "vitest/wrapper.config.ts",
-          "line": 5,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "line": 3,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
-          "sourceLine": "export default withDefaults({ test: { retry: 2 } });",
+          "sourceLine": "export default withDefaults({ test: { globals: true } });",
           "target": "unanalyzable"
         }
       ],
@@ -228,7 +228,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "playwright/factory-unread.config.ts",
           "line": 4,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig(createPart());",
           "target": "unanalyzable"
@@ -236,7 +236,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "playwright/function.config.ts",
           "line": 4,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default function config() {",
           "target": "unanalyzable"
@@ -244,7 +244,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "playwright/imported.config.ts",
           "line": 4,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig(baseOptions, { workers: 4 });",
           "target": "unanalyzable"
@@ -252,7 +252,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "playwright/projects-unread.config.ts",
           "line": 4,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ retries: 0, projects: [{ name: \"desktop\" }, ...devices] });",
           "target": "unanalyzable"
@@ -260,7 +260,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/call.config.ts",
           "line": 3,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default makeConfig();",
           "target": "unanalyzable"
@@ -268,7 +268,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/callback.config.ts",
           "line": 4,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig(({ mode }) => shared);",
           "target": "unanalyzable"
@@ -276,7 +276,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/no-export.config.ts",
           "line": 1,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export const config = { test: { retry: 2 } };",
           "target": "unanalyzable"
@@ -284,7 +284,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/projects-doubled.config.ts",
           "line": 14,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "const k = [...j, ...j];",
           "target": "unanalyzable"
@@ -292,7 +292,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/projects-doubled.config.ts",
           "line": 5,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "const b = [...a, ...a];",
           "target": "unanalyzable"
@@ -300,7 +300,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/projects-doubled.config.ts",
           "line": 7,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "const d = [...c, ...c];",
           "target": "unanalyzable"
@@ -308,7 +308,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/projects-doubled.config.ts",
           "line": 8,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "const e = [...d, ...d];",
           "target": "unanalyzable"
@@ -316,7 +316,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/projects-unread.config.ts",
           "line": 4,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ test: { projects: [\"packages/*\", ...sharedProjects] } });",
           "target": "unanalyzable"
@@ -324,7 +324,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/spread-last.config.ts",
           "line": 5,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ test: { retry: 0, ...testOptions } });",
           "target": "unanalyzable"
@@ -332,7 +332,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/test-choice-unread.config.ts",
           "line": 4,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ test: process.env.CI ? testOptions : { retry: 0 } });",
           "target": "unanalyzable"
@@ -340,17 +340,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/test-options.config.ts",
           "line": 4,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ test: testOptions });",
           "target": "unanalyzable"
         },
         {
           "file": "vitest/wrapper.config.ts",
-          "line": 5,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "line": 3,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project.",
           "rule": "test-no-retries",
-          "sourceLine": "export default withDefaults({ test: { retry: 2 } });",
+          "sourceLine": "export default withDefaults({ test: { globals: true } });",
           "target": "unanalyzable"
         }
       ],

@@ -1,5 +1,3 @@
-import { defineConfig } from "vitest/config";
+import { withDefaults } from "../src/make";
 
-const withDefaults = (config: object) => defineConfig(config);
-
-export default withDefaults({ test: { retry: 2 } });
+export default withDefaults({ test: { globals: true } });

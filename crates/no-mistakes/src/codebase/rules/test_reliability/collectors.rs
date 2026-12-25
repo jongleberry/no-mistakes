@@ -13,7 +13,10 @@ pub(super) fn collect_workflow(
     Ok(workflow::collect_from_parsed(&document, &source, commands))
 }
 
-pub(super) fn collect_native(path: &Path, sources: &SourceStore) -> std::result::Result<Vec<Location>, String> {
+pub(super) fn collect_native(
+    path: &Path,
+    sources: &SourceStore,
+) -> std::result::Result<Vec<Location>, String> {
     let source = sources.read_path(path).map_err(|err| err.to_string())?;
     native::collect(path, &source)
 }

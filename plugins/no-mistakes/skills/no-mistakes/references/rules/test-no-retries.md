@@ -94,13 +94,16 @@ and `//` in TypeScript or JavaScript.
 ## Limits
 
 The rule reads configuration objects exported directly or via a local
-constant, every argument of `defineConfig` and Vitest's `mergeConfig`, and the
-object a Vitest configuration callback returns: an arrow or a function, also
-`export default function`, with a concise body or a `return` in a block. A
-callback passed by name is read only when the name is a `const` that holds an
-arrow or function expression, not a function declaration, `let` or `var`. Every
-`return` of the function is read. It also reads a spread of an object it can
-read, such as `...(process.env.CI ? { retry: 2 } : {})` or
+variable that is set once, every argument of `defineConfig` and Vitest's
+`mergeConfig`, and every `return` of a Vitest configuration callback. ES imports
+and `require` both work. It follows what the same file declares: functions and
+their arguments, `shared.test`, and project lists built with `map`, `flatMap`,
+`filter`, `slice`, `flat`, `sort`, `reverse` or `concat`. `defineConfig` may come
+from `vitest/config`, `vite`, `vite-plus`, `@playwright/test`, `playwright/test`,
+`@playwright/experimental-ct-*` or `next/experimental/testmode/playwright`. The
+same holds for the config functions of `@nuxt/test-utils/config`,
+`@cloudflare/vitest-pool-workers/config` and `astro/config`. It also reads a
+spread of an object it can read, such as `...(process.env.CI ? { retry: 2 } : {})` or
 `...(ci && { retry: 2 })`. As in the
 runner, a later argument wins, so a later `retries: 0` clears an earlier count,
 and Playwright projects with the same name are one project.
@@ -128,7 +131,7 @@ the config sets the count:
 | --- | --- |
 | Imported or built config | `export default makeConfig()`, `mergeConfig(shared, ...)` |
 | Callback that returns one | `defineConfig(() => shared)` |
-| `defineConfig` behind a local wrapper | `withDefaults({ ... })` |
+| Config passed to an imported wrapper | `withDefaults({ ... })`, also from a package that is not named above |
 | `test` block or `projects` from elsewhere | `{ test: testOptions }`, `projects: [...sharedProjects]` |
 | No default export | `export const config = { ... }` |
 

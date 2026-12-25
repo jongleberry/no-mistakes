@@ -1,7 +1,11 @@
-use super::{bindings::Runner, configs::Configs, Collector, Origin, Shape};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use super::{
+    bindings::Runner,
+    configs::{Configs, LocalFunction},
+    Collector, Origin, Shape,
+};
+use no_mistakes_ts_facts::ast::module_export_name;
 use oxc_ast::ast::{
-    Declaration, ExportDefaultDeclarationKind, Expression, Function, Program, Statement,
+    Declaration, ExportDefaultDeclarationKind, ModuleExportName, Program, Statement,
 };
 use oxc_span::Span;
 
@@ -13,7 +17,7 @@ impl<'ast> Collector<'_, 'ast> {
                 Statement::ExportDeclaration(export) => match &export.declaration {
                     Declaration::FunctionDeclaration(function) => {
                         let name = function.name().map_or("", |name| name.as_str());
-                        self.factory_function(name, function);
+                        self.factory_function(name, Some(LocalFunction::Function(function)));
                     }
                     Declaration::VariableDeclaration(declaration)
                         if declaration.kind.is_const() =>
@@ -21,7 +25,7 @@ impl<'ast> Collector<'_, 'ast> {
                         for binding in &declaration.declarations {
                             let name = binding.id.get_identifier_name();
                             if let Some((name, init)) = name.zip(binding.init.as_ref()) {
-                                self.factory_expression(name.as_str(), init);
+                                self.factory_function(name.as_str(), self.local_function(init));
                             }
                         }
                     }
@@ -31,9 +35,18 @@ impl<'ast> Collector<'_, 'ast> {
                     if let ExportDefaultDeclarationKind::FunctionDeclaration(function) =
                         &export.declaration
                     {
-                        self.factory_function("default", function);
+                        let function = LocalFunction::Function(function);
+                        self.factory_function("default", Some(function));
                     } else if let Some(expression) = export.declaration.as_expression() {
-                        self.factory_expression("default", expression);
+                        self.factory_function("default", self.local_function(expression));
+                    }
+                }
+                Statement::ExportNamedDeclaration(export) => {
+                    for specifier in &export.specifiers {
+                        if let ModuleExportName::IdentifierReference(local) = &specifier.local {
+                            let name = module_export_name(&specifier.exported);
+                            self.factory_function(&name, self.named_function(local));
+                        }
                     }
                 }
                 _ => {}
@@ -44,23 +57,11 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    fn factory_expression(&mut self, name: &str, expression: &'ast Expression<'ast>) {
-        match unwrap_ts_wrappers(expression) {
-            Expression::ArrowFunctionExpression(arrow) => {
-                let configs = match arrow.get_expression() {
-                    Some(value) => self.configs(value, Runner::Playwright),
-                    None => self.returned_configs(arrow.get_function_body(), Runner::Playwright),
-                };
-                self.factory(name, &configs);
-            }
-            Expression::FunctionExpression(function) => self.factory_function(name, function),
-            _ => {}
+    fn factory_function(&mut self, name: &str, function: Option<LocalFunction<'ast>>) {
+        if let Some(function) = function {
+            let configs = self.returned_configs(function, Runner::Playwright);
+            self.factory(name, &configs);
         }
-    }
-
-    fn factory_function(&mut self, name: &str, function: &'ast Function<'ast>) {
-        let configs = self.returned_configs(function.body.as_deref(), Runner::Playwright);
-        self.factory(name, &configs);
     }
 
     /// Records what the function sets. An unread part is reported where a config

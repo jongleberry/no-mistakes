@@ -33,7 +33,10 @@ impl Unread<'_> {
         };
         let demand = settings.module.as_ref().and_then(|module| {
             let judged = self.files.contains(module);
-            judged.then(|| self.paths.source(self.root, module, self.rule, self.factory_files))?
+            judged.then(|| {
+                self.paths
+                    .source(self.root, module, self.rule, self.factory_files)
+            })?
         });
         demand.is_some_and(|demand| self.judges(demand, settings, location.shape))
     }

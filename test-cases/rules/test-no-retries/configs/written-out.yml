@@ -1,0 +1,74 @@
+tests:
+  playwright:
+    configs:
+      - playwright/chosen-lists-clean.config.ts
+      - playwright/chosen-lists.config.ts
+      - playwright/component-clean.config.ts
+      - playwright/component.config.ts
+      - playwright/concat-one-clean.config.ts
+      - playwright/concat-spread.config.ts
+      - playwright/count-circle.config.ts
+      - playwright/count-destructured-clean.config.ts
+      - playwright/count-destructured.config.ts
+      - playwright/count-member-clean.config.ts
+      - playwright/count-member.config.ts
+      - playwright/count-parameter-clean.config.ts
+      - playwright/count-parameter.config.ts
+      - playwright/devices-clean.config.ts
+      - playwright/factory-listed-clean.config.ts
+      - playwright/local-factory-clean.config.ts
+      - playwright/local-factory.config.ts
+      - playwright/mapped-objects-clean.config.ts
+      - playwright/mapped-objects.config.ts
+      - playwright/mapped-projects-clean.config.ts
+      - playwright/mapped-projects.config.ts
+      - playwright/playwright-test-clean.config.ts
+      - playwright/playwright-test.config.ts
+      - playwright/project-helper-clean.config.ts
+      - playwright/project-helper.config.ts
+      - playwright/project-lists-clean.config.ts
+      - playwright/project-lists.config.ts
+      - playwright/require-clean.config.js
+      - playwright/require-member-clean.config.cjs
+      - playwright/require-member.config.cjs
+      - playwright/require.config.js
+      - playwright/rest-without-count-clean.config.ts
+      - playwright/self-list.config.ts
+      - playwright/spread-arguments.config.ts
+  vitest:
+    configs:
+      - vitest/alias-clean.config.ts
+      - vitest/alias.config.ts
+      - vitest/assigned-export-clean.config.cts
+      - vitest/assigned-export.config.cts
+      - vitest/astro-clean.config.ts
+      - vitest/astro.config.ts
+      - vitest/declared-callback-clean.config.ts
+      - vitest/declared-callback.config.ts
+      - vitest/defaults-clean.config.ts
+      - vitest/let-changed.config.ts
+      - vitest/let-clean.config.ts
+      - vitest/let.config.ts
+      - vitest/local-wrapper-clean.config.ts
+      - vitest/local-wrapper.config.ts
+      - vitest/named-default-clean.config.ts
+      - vitest/named-default.config.ts
+      - vitest/namespace.config.ts
+      - vitest/nuxt-clean.config.ts
+      - vitest/nuxt.config.ts
+      - vitest/recursive.config.ts
+      - vitest/reexported-clean.config.ts
+      - vitest/reexported.config.ts
+      - vitest/require-clean.config.cjs
+      - vitest/require.config.cjs
+      - vitest/required-base-clean.config.cjs
+      - vitest/vite-callback-clean.config.ts
+      - vitest/workers-clean.config.ts
+      - vitest/workers.config.ts
+      - vitest/workspace-clean.config.ts
+      - vitest/workspace.config.ts
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options:
+      files: [config/options.ts]

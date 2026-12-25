@@ -36,6 +36,10 @@ impl<'ast> Choice<'ast> {
 pub(super) struct Choices<'ast>(Vec<Choice<'ast>>);
 
 impl<'ast> Choices<'ast> {
+    pub(super) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     pub(super) fn push(&mut self, choice: Choice<'ast>) {
         let mut known = self.0.iter();
         if !known.any(|known| known.taken == choice.taken && known.test.content_eq(choice.test)) {

@@ -24,7 +24,7 @@ pub fn finding_details(
         Shape::UnreadRetry(target) if id == TEST_NO_RETRIES => Some((
             "unanalyzable",
             format!(
-                "cannot determine {target}: the rule cannot read this part of the config, so a retry count above {max_retries} in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument."
+                "cannot determine {target}: the rule cannot read this part of the config, so a retry count above {max_retries} in it would pass unseen. Write it as an object literal in this file, or set the count after it, for a project in that project."
             ),
         )),
         Shape::Serial(target) if id == PLAYWRIGHT_NO_SERIAL => Some((

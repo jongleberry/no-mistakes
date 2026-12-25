@@ -1,53 +1,44 @@
-use super::super::{bindings::Bindings, Collector, Shape};
+use super::super::{Collector, Shape};
 use super::combinations::Configs;
 use super::layers::{Config, Layer, Source};
-use crate::test_reliability::SettingsImport;
+use crate::test_reliability::{playwright_provenance::ImportRef, SettingsImport};
+use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::Expression;
+use oxc_ast::ast::{Expression, IdentifierReference, ModuleExportName, StringLiteral};
 use oxc_span::{GetSpan, Span};
+
+/// What stands at an unread part.
+#[derive(Clone, Copy)]
+pub(super) enum Place<'ast> {
+    /// No value, as in a file without an export.
+    Nothing,
+    Value(&'ast Expression<'ast>),
+    /// `base` in `export { base as default }`.
+    Name(&'ast IdentifierReference<'ast>),
+    /// `export { default } from "./base"`: the module and the name in it.
+    Module(&'ast StringLiteral<'ast>, &'ast ModuleExportName<'ast>),
+}
 
 /// A part of a config that this file does not show.
 #[derive(Clone, Copy)]
 pub(super) struct Unread<'ast> {
     pub(super) span: Span,
-    /// None when no value stands there, as in a file without an export.
-    value: Option<&'ast Expression<'ast>>,
+    place: Place<'ast>,
 }
 
 impl<'ast> Unread<'ast> {
-    pub(super) fn at(span: Span) -> Self {
-        Self { span, value: None }
+    pub(super) fn new(span: Span, place: Place<'ast>) -> Self {
+        Self { span, place }
     }
 
-    /// The import that the value comes from: `base`, `base.test` or `create()`.
-    fn import(&self, bindings: &Bindings<'_, 'ast>) -> Option<SettingsImport> {
-        let mut value = unwrap_ts_wrappers(self.value?);
-        let called = matches!(value, Expression::CallExpression(_));
-        if let Expression::CallExpression(call) = value {
-            value = unwrap_ts_wrappers(&call.callee);
-        } else {
-            while let Expression::StaticMemberExpression(member) = value {
-                value = unwrap_ts_wrappers(&member.object);
-            }
-        }
-        let Expression::Identifier(identifier) = value else {
-            return None;
-        };
-        let import = bindings.import_origin(bindings.symbol(identifier)?, None)?;
-        Some(SettingsImport {
-            import,
-            called,
-            module: None,
-        })
+    pub(super) fn at(span: Span) -> Self {
+        Self::new(span, Place::Nothing)
     }
 }
 
 impl<'ast> Configs<'ast> {
     pub(super) fn unread(value: &'ast Expression<'ast>) -> Self {
-        Self::unread_part(Unread {
-            span: value.span(),
-            value: Some(value),
-        })
+        Self::unread_part(Unread::new(value.span(), Place::Value(value)))
     }
 
     pub(super) fn unread_part(unread: Unread<'ast>) -> Self {
@@ -70,8 +61,42 @@ impl<'ast> Collector<'_, 'ast> {
     ) {
         for unread in config.unread(name) {
             let mut location = self.location(Shape::UnreadRetry(target), unread.span, project);
-            location.settings_import = unread.import(&self.bindings);
+            location.settings_import = self.settings_import(unread);
             self.locations.push(location);
         }
+    }
+
+    /// The import that the value comes from: `base`, `base.test`, `create()`
+    /// or `require("./base")`.
+    fn settings_import(&self, unread: Unread<'ast>) -> Option<SettingsImport> {
+        let mut called = false;
+        let origin = match unread.place {
+            Place::Nothing => return None,
+            Place::Module(module, name) => {
+                return Some(SettingsImport {
+                    import: ImportRef::new(&js_literal(module), &module_export_name(name)),
+                    called,
+                    module: None,
+                });
+            }
+            Place::Name(name) => self.trace_name(name, Vec::new())?,
+            Place::Value(value) => match unwrap_ts_wrappers(value) {
+                Expression::CallExpression(call) if self.origin(value).is_none() => {
+                    called = true;
+                    self.origin(&call.callee)?
+                }
+                value => self.origin(value)?,
+            },
+        };
+        // A method of an import is not what the module exports.
+        if origin.namespace || (called && origin.names.len() > 1) {
+            return None;
+        }
+        let name = origin.names.first().map_or("default", String::as_str);
+        Some(SettingsImport {
+            import: ImportRef::new(&origin.module, name),
+            called,
+            module: None,
+        })
     }
 }

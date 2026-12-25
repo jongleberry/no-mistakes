@@ -1,13 +1,8 @@
 use super::super::{bindings::Runner, Collector};
 use super::combinations::Configs;
 use super::layers::{Config, Layer};
+use super::project_list::ProjectList;
 use super::unread::Unread;
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{ArrayExpressionElement, Expression};
-
-/// How many arrays one project list is read through. A constant that spreads
-/// another one twice doubles the work at each step.
-const MAX_ARRAYS: usize = 1000;
 
 impl<'ast> Collector<'_, 'ast> {
     /// The projects of every layer, as Vitest's `mergeConfig` joins the lists.
@@ -73,70 +68,12 @@ impl<'ast> Collector<'_, 'ast> {
         let Some(property) = layer.property("projects") else {
             return Vec::new();
         };
-        let mut list = ProjectList {
-            reader: self,
-            runner,
-            arrays: 0,
-            found: Vec::new(),
+        let found = match property.value {
+            Some(value) => ProjectList::read(self, value, runner),
+            None => vec![Configs::unread_part(Unread::at(property.key_span))],
         };
-        match property.value {
-            Some(value) => list.value(value),
-            None => {
-                let unread = Unread::at(property.key_span);
-                list.found.push(Configs::unread_part(unread));
-            }
-        }
-        let found = list.found.into_iter();
+        let found = found.into_iter();
         found.map(|project| project.within(config)).collect()
-    }
-}
-
-struct ProjectList<'reader, 'scope, 'ast> {
-    reader: &'reader Collector<'scope, 'ast>,
-    runner: Runner,
-    arrays: usize,
-    found: Vec<Configs<'ast>>,
-}
-
-impl<'ast> ProjectList<'_, '_, 'ast> {
-    fn value(&mut self, value: &'ast Expression<'ast>) {
-        match unwrap_ts_wrappers(self.reader.resolve_const(value)) {
-            Expression::ArrayExpression(array) if self.arrays < MAX_ARRAYS => {
-                self.arrays += 1;
-                for element in &array.elements {
-                    self.element(element);
-                }
-            }
-            Expression::ConditionalExpression(choice) => {
-                for (branch, taken) in [(&choice.consequent, true), (&choice.alternate, false)] {
-                    let before = self.found.len();
-                    self.value(branch);
-                    for project in &mut self.found[before..] {
-                        let listed = project.clone().when(&choice.test, taken);
-                        let absent = Configs::empty().when(&choice.test, !taken);
-                        *project = Configs::either([listed, absent]);
-                    }
-                }
-            }
-            read if self.reader.sets_nothing(read) => {}
-            _ => self.found.push(Configs::unread(value)),
-        }
-    }
-
-    fn element(&mut self, element: &'ast ArrayExpressionElement<'ast>) {
-        if let ArrayExpressionElement::SpreadElement(spread) = element {
-            return self.value(&spread.argument);
-        }
-        let Some(value) = element.as_expression() else {
-            return;
-        };
-        // A string names another config file, which is judged on its own.
-        if !matches!(
-            unwrap_ts_wrappers(self.reader.resolve_const(value)),
-            Expression::StringLiteral(_) | Expression::TemplateLiteral(_)
-        ) {
-            self.found.push(self.reader.configs(value, self.runner));
-        }
     }
 }
 

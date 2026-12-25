@@ -1,35 +1,38 @@
-use super::{
-    bindings::Runner, retry_count, test_static_alternatives, Collector, Shape, SourceDemand,
-};
+use super::{bindings::Runner, test_static_alternatives, Collector, Shape, SourceDemand};
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, Program};
 
 mod choices;
 mod combinations;
+mod constants;
+mod counts;
 mod exports;
+mod functions;
 mod layers;
+mod origins;
+mod parameters;
+mod project_list;
 mod projects;
 mod read;
 mod returns;
 mod unread;
 
 pub(super) use combinations::Configs;
+pub(super) use constants::ReadConstants;
+pub(super) use functions::LocalFunction;
 use layers::{Config, Setting};
-
-/// The configurations of constants that were read before. A constant that names
-/// another one twice would double the work at each step.
-#[derive(Default)]
-pub(super) struct ReadConstants<'ast>(
-    std::cell::RefCell<rustc_hash::FxHashMap<(usize, bool), Configs<'ast>>>,
-);
 
 impl<'ast> Collector<'_, 'ast> {
     pub(super) fn collect_config(&mut self, program: &'ast Program<'ast>, demand: SourceDemand) {
         let export = self.config_export(program);
         if demand.vitest_config {
-            let configs = self.exported_configs(export.as_ref(), Runner::Vitest);
-            self.vitest_config(&configs);
+            if let Some(projects) = self.workspace(export.as_ref()) {
+                self.vitest_projects(projects);
+            } else {
+                let configs = self.exported_configs(export.as_ref(), Runner::Vitest);
+                self.vitest_config(&configs);
+            }
         }
         if demand.playwright_config {
             let configs = self.exported_configs(export.as_ref(), Runner::Playwright);
@@ -40,10 +43,14 @@ impl<'ast> Collector<'_, 'ast> {
     fn vitest_config(&mut self, roots: &Configs<'ast>) {
         for test in self.vitest_tests(roots) {
             self.vitest_retry(&test);
-            for project in self.projects(&test, Runner::Vitest) {
-                for test in self.vitest_tests(&project) {
-                    self.vitest_retry(&test);
-                }
+            self.vitest_projects(self.projects(&test, Runner::Vitest));
+        }
+    }
+
+    fn vitest_projects(&mut self, projects: Vec<Configs<'ast>>) {
+        for project in projects {
+            for test in self.vitest_tests(&project) {
+                self.vitest_retry(&test);
             }
         }
     }
@@ -57,7 +64,7 @@ impl<'ast> Collector<'_, 'ast> {
     fn vitest_retry(&mut self, test: &Config<'ast>) {
         let project = test.project_name();
         for retry in test.settings("retry") {
-            self.setting_retry("Vitest test.retry", retry, project.as_deref());
+            self.setting_retry(Runner::Vitest, retry, project.as_deref());
         }
         self.record_unread("Vitest test.retry", test, "retry", project.as_deref());
     }
@@ -75,7 +82,7 @@ impl<'ast> Collector<'_, 'ast> {
 
     fn playwright_options(&mut self, config: &Config<'ast>, project: Option<&str>) {
         for retries in config.settings("retries") {
-            self.setting_retry("Playwright retries", retries, project);
+            self.setting_retry(Runner::Playwright, retries, project);
         }
         self.record_unread("Playwright retries", config, "retries", project);
         self.serial_setting(
@@ -95,12 +102,18 @@ impl<'ast> Collector<'_, 'ast> {
     }
 
     /// Records a count, as unverified when another value may replace it.
-    fn setting_retry(&mut self, target: &'static str, setting: Setting<'_>, project: Option<&str>) {
-        if setting.certain {
-            return self.property_retry(target, setting.property, project);
-        }
-        let count = setting.property.value.and_then(retry_count);
-        let shape = Shape::ReplaceableRetry(target, count);
+    fn setting_retry(&mut self, runner: Runner, setting: Setting<'ast>, project: Option<&str>) {
+        let target = match runner {
+            Runner::Vitest => "Vitest test.retry",
+            _ => "Playwright retries",
+        };
+        let value = setting.property.value;
+        let count = value.and_then(|value| self.count(value, runner));
+        let shape = if setting.certain {
+            Shape::Retry(target, count)
+        } else {
+            Shape::ReplaceableRetry(target, count)
+        };
         self.record(shape, setting.property.key_span, project);
     }
 
@@ -124,16 +137,6 @@ impl<'ast> Collector<'_, 'ast> {
                 self.record(shape, setting.property.key_span, project);
             }
         }
-    }
-
-    fn resolve_const(&self, expression: &'ast Expression<'ast>) -> &'ast Expression<'ast> {
-        if let Expression::Identifier(identifier) = unwrap_ts_wrappers(expression) {
-            return self
-                .bindings
-                .constant_initializer(identifier)
-                .unwrap_or(expression);
-        }
-        expression
     }
 }
 

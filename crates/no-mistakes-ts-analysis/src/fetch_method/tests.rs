@@ -56,6 +56,7 @@ const EXPECTED_CASES: &[(&str, Option<&str>)] = &[
     ("/api/var-verb", None),
     ("/api/exported-opts", None),
     ("/api/mutated-opts", None),
+    ("/api/mutated-by-member-opts", None),
     ("/api/shadow-undef", None),
 ];
 
@@ -114,8 +115,8 @@ fn fetch_visitor_matches_full_fetch_method_matrix() {
     let mut visitor = FetchVisitor::new(&source, "cases.ts", false, false);
     visitor.visit_program(&parsed.program);
 
-    // Exclude the shadowed `new Request(...)` call (reported as dynamic path) when comparing
-    // the 44 static-path matrix cases.
+    // Exclude non-`/api/` dynamic Request calls (escaped and shadowed) when comparing
+    // the static-path matrix cases.
     let actual: Vec<(&str, &str)> = visitor
         .fetches
         .iter()
@@ -127,6 +128,18 @@ fn fetch_visitor_matches_full_fetch_method_matrix() {
         .map(|&(path, method)| (path, method.unwrap_or("unknown")))
         .collect();
     assert_eq!(actual, expected);
+
+    // Escaped Request must report unknown method, unless explicitly overridden.
+    let escaped_methods: Vec<(&str, &str)> = visitor
+        .fetches
+        .iter()
+        .filter(|f| f.raw_path == "escapedReq")
+        .map(|f| (f.path.as_str(), f.method.as_str()))
+        .collect();
+    assert_eq!(
+        escaped_methods,
+        vec![("dynamic", "unknown"), ("dynamic", "PUT")]
+    );
 
     // Shadowed Request must not be treated as global Request.
     assert!(

@@ -157,7 +157,14 @@ pub fn analyze_contracts_with_prepared(
     routes.sort_by(|a, b| (&a.route, &a.method, &a.file).cmp(&(&b.route, &b.method, &b.file)));
     client_refs.sort_by(|a, b| (&a.file, a.line, &a.route).cmp(&(&b.file, b.line, &b.route)));
     mismatches.sort_by(|a, b| (&a.file, a.line, &a.route).cmp(&(&b.file, b.line, &b.route)));
-    unjudged.sort_by(|a, b| (&a.file, a.line, &a.route).cmp(&(&b.file, b.line, &b.route)));
+    unjudged.sort_by(|a, b| {
+        (&a.file, a.line, &a.route, &a.query_params).cmp(&(
+            &b.file,
+            b.line,
+            &b.route,
+            &b.query_params,
+        ))
+    });
 
     Ok(ServerContractsReport {
         routes,

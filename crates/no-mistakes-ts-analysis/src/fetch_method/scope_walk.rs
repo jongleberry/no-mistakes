@@ -148,14 +148,20 @@ impl<'a> ScopeWalker<'a> {
         walk::walk_object_expression(self, obj);
     }
 
+    fn is_global_callee(&self, expr: &Expression<'a>, name: &str) -> bool {
+        match unwrap_ts_wrappers(expr) {
+            Expression::Identifier(id) => id.name == name && self.lookup(name).is_none(),
+            other => other.as_member_expression().is_some_and(|m| {
+                member_property_name(m).as_deref() == Some(name)
+                    && matches!(unwrap_ts_wrappers(m.object()), Expression::Identifier(root)
+                        if matches!(root.name.as_str(), "globalThis" | "window" | "self" | "global")
+                            && self.lookup(root.name.as_str()).is_none())
+            }),
+        }
+    }
+
     pub(super) fn record_call(&mut self, call: &CallExpression<'a>) {
-        let is_safe = match unwrap_ts_wrappers(&call.callee) {
-            Expression::Identifier(id) => id.name == "fetch" && self.lookup("fetch").is_none(),
-            other => other
-                .as_member_expression()
-                .is_some_and(|m| member_property_name(m).as_deref() == Some("fetch")),
-        };
-        if is_safe {
+        if self.is_global_callee(&call.callee, "fetch") {
             self.mark_safe_arg(call.arguments.first());
             self.mark_safe_arg(call.arguments.get(1));
         }
@@ -163,13 +169,7 @@ impl<'a> ScopeWalker<'a> {
     }
 
     pub(super) fn record_new(&mut self, new_expr: &NewExpression<'a>) {
-        let is_safe = match unwrap_ts_wrappers(&new_expr.callee) {
-            Expression::Identifier(id) => id.name == "Request" && self.lookup("Request").is_none(),
-            other => other
-                .as_member_expression()
-                .is_some_and(|m| member_property_name(m).as_deref() == Some("Request")),
-        };
-        if is_safe {
+        if self.is_global_callee(&new_expr.callee, "Request") {
             self.mark_safe_arg(new_expr.arguments.first());
             self.mark_safe_arg(new_expr.arguments.get(1));
         }

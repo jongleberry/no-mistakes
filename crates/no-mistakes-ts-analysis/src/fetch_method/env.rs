@@ -129,16 +129,22 @@ fn evaluate_decl(
     if let Some(text) = eval_static_string(init, lookup, 0) {
         return Some(ConstValue::String(text));
     }
-    if !unescaped {
-        return None;
-    }
     let unwrapped = unwrap_ts_wrappers(init);
     if let Expression::NewExpression(new_expr) = unwrapped {
         if is_global_request_new(new_expr, lookup) {
+            if !unescaped {
+                return Some(ConstValue::Request {
+                    url: None,
+                    method: None,
+                });
+            }
             let url = extract_const_request_url(new_expr, source, lookup);
             let method = eval_request_new_method(new_expr, lookup, 0);
             return Some(ConstValue::Request { url, method });
         }
+    }
+    if !unescaped {
+        return None;
     }
     match eval_init_expr(unwrapped, lookup, 0) {
         InitMethod::Unknown => None,

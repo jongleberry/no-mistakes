@@ -6,6 +6,7 @@ declare const cfg: { method: string };
 declare function buildOptions(): RequestInit;
 declare function getVerb(): string;
 declare function mutate(x: RequestInit): void;
+declare const mutator: { fetch(x: RequestInit): void };
 
 const VERB = "delete";
 const CHAINED = VERB;
@@ -17,6 +18,8 @@ var hoistedVerb = "POST";
 export const EXPORTED_OPTS = { method: "POST" };
 const mutatedOpts: RequestInit = { method: "POST" };
 mutate(mutatedOpts);
+const mutatedByMemberOpts: RequestInit = { method: "POST" };
+mutator.fetch(mutatedByMemberOpts);
 
 export function exerciseFetchMethods(
   paramOpts: RequestInit,
@@ -78,6 +81,10 @@ export function exerciseFetchMethods(
   fetch(new Request("/api/req-override-unknown", { method: "POST" }), opts);
   const savedReq = new Request("/api/req-const", { method: "delete" });
   fetch(savedReq);
+  const escapedReq = new Request("/api/req-escaped", { method: "DELETE" });
+  escapedReq.headers.set("x-a", "1");
+  fetch(escapedReq);
+  fetch(escapedReq, { method: "PUT" });
 
   fetch("/api/call-opts", buildOptions());
   fetch("/api/call-method", { method: getVerb() });
@@ -94,6 +101,7 @@ export function exerciseFetchMethods(
   fetch("/api/var-verb", { method: hoistedVerb });
   fetch("/api/exported-opts", EXPORTED_OPTS);
   fetch("/api/mutated-opts", mutatedOpts);
+  fetch("/api/mutated-by-member-opts", mutatedByMemberOpts);
 }
 
 export function shadowedUndefined(undefined: RequestInit) {

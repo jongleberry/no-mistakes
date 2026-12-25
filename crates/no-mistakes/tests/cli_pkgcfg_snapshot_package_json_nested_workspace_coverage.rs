@@ -37,6 +37,16 @@ fn package_json_nested_workspace_coverage_json_matches_snapshot() {
             ("lambda", root("lambda"), shared.clone()),
             ("partial", root("partial"), config("partial.yml")),
             ("unresolved", root("unresolved"), shared.clone()),
+            (
+                "excluded_broken_root",
+                root("excluded-broken-root"),
+                config("excluded-broken-root.yml"),
+            ),
+            (
+                "broken_root",
+                root("excluded-broken-root"),
+                config("broken-root.yml"),
+            ),
             ("empty_roots", root("valid"), config("empty-roots.yml")),
             (
                 "empty_prefixes",

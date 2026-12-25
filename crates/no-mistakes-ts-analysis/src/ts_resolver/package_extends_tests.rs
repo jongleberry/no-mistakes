@@ -9,13 +9,102 @@ fn saved(name: &str) -> PathBuf {
     )
 }
 
-fn unloaded(name: &str) -> Vec<(String, bool)> {
+fn unloaded(name: &str) -> Vec<(String, UnloadedBaseReason)> {
     let (_, _, unloaded) =
         load_tsconfig_with_path_locations(&saved(name).join("tsconfig.json")).unwrap();
     unloaded
         .into_iter()
-        .map(|package| (package.specifier, package.installed))
+        .map(|base| (base.specifier, base.reason))
         .collect()
+}
+
+struct CountingSources {
+    json_reads: std::sync::Mutex<std::collections::BTreeMap<PathBuf, usize>>,
+}
+
+impl CountingSources {
+    fn new() -> Self {
+        Self {
+            json_reads: std::sync::Mutex::new(std::collections::BTreeMap::new()),
+        }
+    }
+
+    fn count(&self, path: &Path) -> usize {
+        self.json_reads
+            .lock()
+            .unwrap()
+            .get(&normalize_path(path))
+            .copied()
+            .unwrap_or(0)
+    }
+}
+
+impl crate::source_access::SourceAccess for CountingSources {
+    fn read_path(&self, path: &Path) -> crate::source_access::SourceReadOutcome {
+        std::fs::read_to_string(path)
+            .map(Arc::from)
+            .map_err(Arc::new)
+    }
+
+    fn read_source_path(&self, path: &Path) -> crate::source_access::SourceReadOutcome {
+        self.read_path(path)
+    }
+
+    fn parse_json_path(&self, path: &Path) -> crate::source_access::JsonParseOutcome {
+        *self
+            .json_reads
+            .lock()
+            .unwrap()
+            .entry(normalize_path(path))
+            .or_default() += 1;
+        let text = std::fs::read_to_string(path)
+            .map_err(|error| crate::source_access::JsonLoadError::Io(Arc::new(error)))?;
+        serde_json::from_str(&text)
+            .map(Arc::new)
+            .map_err(|error| crate::source_access::JsonLoadError::Syntax(Arc::new(error)))
+    }
+}
+
+#[test]
+fn manifest_is_read_once_through_source_store() {
+    let field_root = saved("field");
+    let field_sources = CountingSources::new();
+    let tsconfig =
+        load_tsconfig_from_source_store(&field_root.join("tsconfig.json"), &field_sources).unwrap();
+    assert_eq!(
+        resolve_import("@app/a", &field_root.join("main.ts"), &tsconfig),
+        Some(field_root.join("src/a.ts"))
+    );
+    assert_eq!(
+        field_sources.count(&field_root.join("node_modules/@acme/tsconfig/package.json")),
+        1
+    );
+
+    let linked_root = saved("linked");
+    let visible = [
+        linked_root.join("tsconfig.json"),
+        linked_root.join("packages/tsconfig/tsconfig.json"),
+        linked_root.join("src/a.ts"),
+    ];
+    let linked_sources = CountingSources::new();
+    let catalog = CatalogBuilder::new(
+        &linked_root,
+        std::slice::from_ref(&linked_root),
+        &visible,
+        Some(&linked_sources),
+        None,
+    )
+    .build();
+    let visible = visible.into_iter().collect::<crate::fx::PathSet>();
+    let resolver = ScopedImportResolver::new(&catalog, &visible);
+    assert_eq!(
+        resolver.resolve("@app/a", &linked_root.join("main.ts")),
+        Some(linked_root.join("src/a.ts"))
+    );
+    assert_eq!(
+        linked_sources.count(&linked_root.join("node_modules/@acme/tsconfig/package.json")),
+        1
+    );
 }
 
 #[test]
@@ -72,18 +161,41 @@ fn automatic_configs_read_a_linked_package_where_it_is() {
 
 #[test]
 fn a_package_that_is_not_read_is_named_only_without_other_paths() {
-    let absent = ("@acme/absent".to_string(), false);
+    let absent = (
+        "@acme/absent".to_string(),
+        UnloadedBaseReason::PackageNotInstalled,
+    );
     assert_eq!(unloaded("missing-in-base"), [absent.clone(), absent]);
     assert_eq!(
         unloaded("missing-file"),
-        [("@acme/tsconfig/absent.json".to_string(), true)]
+        [(
+            "@acme/tsconfig/absent.json".to_string(),
+            UnloadedBaseReason::PackageUnreadable,
+        )]
     );
     // Neither the `exports` map nor the package's files give this config.
     assert_eq!(
         unloaded("exports-unlisted"),
-        [("@acme/tsconfig/other".to_string(), true)]
+        [(
+            "@acme/tsconfig/other".to_string(),
+            UnloadedBaseReason::PackageUnreadable,
+        )]
     );
     // The chain leads back to the entry config, so the package cannot be used.
-    assert_eq!(unloaded("cycle"), [("@acme/tsconfig".to_string(), true)]);
+    assert_eq!(
+        unloaded("cycle"),
+        [(
+            "@acme/tsconfig".to_string(),
+            UnloadedBaseReason::PackageUnreadable,
+        )]
+    );
     assert!(unloaded("missing-own-paths").is_empty());
+    assert_eq!(
+        unloaded("config-dir-extends"),
+        [(
+            "${configDir}/base.json".to_string(),
+            UnloadedBaseReason::ConfigDirExtends,
+        )]
+    );
+    assert!(unloaded("config-dir-own-paths").is_empty());
 }

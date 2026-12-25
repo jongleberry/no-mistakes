@@ -3,16 +3,12 @@ mod comparison;
 #[doc(hidden)]
 pub mod extract;
 mod extraction_completeness;
-mod literals;
 mod locate;
 #[doc(hidden)]
 pub mod low;
 mod markdown;
-mod object;
 mod options;
 mod scan;
-mod ts_array;
-mod ts_union;
 mod yaml;
 
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -78,5 +74,3 @@ pub use facts::{CallFacts, FiniteSetInputs, LiteralFacts, LiteralSet, Target};
 mod extractor_tests;
 #[cfg(test)]
 mod locate_tests;
-#[cfg(test)]
-mod ts_array_tests;

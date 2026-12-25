@@ -175,6 +175,7 @@ words:
   - proretset
   - SETOF
   - pulldown
+  - pushd
   - pubspec
   - pytest
   - pyproject
@@ -211,6 +212,8 @@ words:
   - subdirs
   - subpackages
   - subpaths
+  - subshell
+  - subshells
   - tableoid
   - tablesample
   - tokei

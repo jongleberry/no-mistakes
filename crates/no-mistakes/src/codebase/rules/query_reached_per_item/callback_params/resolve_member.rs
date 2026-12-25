@@ -1,6 +1,7 @@
 use super::super::{CheckFactMap, DepGraph};
 use super::export_lookup::{lookup_exported_binding, ExportLookup};
 use super::resolve::{resolve_arg, ResolveContext};
+use super::tables::extends_object;
 use super::value_proof::CallbackValue;
 use super::{usable_ts, ArgOutcome};
 use crate::codebase::dependencies::extract::{
@@ -64,11 +65,19 @@ pub(super) fn resolve_exported_value(
     None
 }
 
-pub(super) fn collect_mutated_exported_objects(
+/// Exported objects that a file which imports them writes to.
+#[derive(Default)]
+pub(super) struct MutatedExports {
+    pub changed: BTreeSet<(PathBuf, String)>,
+    /// Those that can hold another function of their own since then.
+    pub extended: BTreeSet<(PathBuf, String)>,
+}
+
+pub(super) fn collect_mutated_exports(
     graph: &DepGraph,
     facts: &CheckFactMap,
-) -> BTreeSet<(PathBuf, String)> {
-    let mut mutated = BTreeSet::new();
+) -> MutatedExports {
+    let mut mutated = MutatedExports::default();
     for file in facts.graph_file_universe() {
         let Some(ts) = usable_ts(facts, file) else {
             continue;
@@ -81,14 +90,22 @@ pub(super) fn collect_mutated_exported_objects(
         {
             continue;
         }
-        for imp in &ts.imported_bindings {
+        let loaded = vf.commonjs_imported_bindings.iter();
+        for (imp, kind) in ts
+            .imported_bindings
+            .iter()
+            .map(|imp| (imp, ImportKind::Static))
+            .chain(loaded.map(|imp| (imp, ImportKind::Require)))
+        {
             if imp.is_type_only
                 || imp.kind == ImportedBindingKind::Namespace
                 || !has_receiver_mutation(ts, &imp.local, Some(0))
             {
                 continue;
             }
-            let Some(target) = static_import_file(graph, file, &imp.specifier) else {
+            let Some(ImportTarget::File(target)) =
+                graph.import_target_for_kind(file, &imp.specifier, kind)
+            else {
                 continue;
             };
             let root = match imp.kind {
@@ -97,7 +114,10 @@ pub(super) fn collect_mutated_exported_objects(
                 ImportedBindingKind::Namespace => continue,
             };
             if let Some(canon) = resolve_exported_value(graph, facts, target, root, 0) {
-                mutated.insert(canon);
+                if extends_object(ts, &imp.local, 0) {
+                    mutated.extended.insert(canon.clone());
+                }
+                mutated.changed.insert(canon);
             }
         }
     }

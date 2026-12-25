@@ -4,7 +4,7 @@ mod byte_prefilter;
 pub(crate) mod call_policy;
 pub(in crate::codebase) mod catalog_rule;
 mod config_diagnostic;
-mod configured_root;
+pub(crate) mod configured_root;
 #[doc(hidden)]
 pub mod disable_directive_audit;
 pub(in crate::codebase) mod empty_replay;

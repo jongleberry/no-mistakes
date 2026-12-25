@@ -7,7 +7,7 @@
 //! of a module or none, and do not prove `<ui.Badge />` on a kept module object.
 
 mod members;
-mod syntax;
+pub(super) mod syntax;
 
 use super::UsedRuntimeImport;
 use members::Module;
@@ -17,7 +17,7 @@ use oxc_ast::ast::{
     ImportExpression, Program, StaticMemberExpression, VariableDeclarator,
 };
 use std::collections::HashSet;
-use syntax::{awaited_import, callee_text, react_lazy_callees, returned_import, then_import};
+use syntax::{awaited_import, callee_text, react_callees, returned_import, then_import};
 
 struct Taken {
     source: String,
@@ -120,7 +120,7 @@ impl DynamicStoryImports {
         program: &Program<'_>,
         referenced: &HashSet<&str>,
     ) -> Vec<UsedRuntimeImport> {
-        let callees = react_lazy_callees(program);
+        let callees = react_callees(program, "lazy");
         let lazy = self
             .lazy
             .into_iter()

@@ -1,5 +1,8 @@
 use std::path::PathBuf;
 
+#[path = "cli_dynamodb_cursor_snapshot.rs"]
+mod cli_dynamodb_cursor_snapshot;
+
 #[test]
 fn dynamodb_page_counter_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

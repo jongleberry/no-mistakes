@@ -1,8 +1,8 @@
 use super::super::ast_nav::{lookup_skipping, Property};
 use super::super::types::UnreadableBrowserSetting;
 use super::{
-    omitted_spread_starts, spread_omits_key, supplied_urls, written_urls, BrowserSetting,
-    DeviceNames,
+    omitted_spread_starts, project_use_urls, spread_omits_key, supplied_urls, written_urls,
+    BrowserSetting, DeviceNames,
 };
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{Expression, ObjectExpression};
@@ -60,10 +60,16 @@ fn read_use_settings<'a>(
     let missing = omitted_spread_starts(object, "use", bindings, devices);
     match lookup_skipping(object, bindings, "use", &missing, &mut None) {
         Property::Absent => (BrowserSetting::Missing, BrowserSetting::Missing),
-        Property::Unknown(span) | Property::Accessor(span) => (
-            unreadable("baseURL", path, source, span.start, Vec::new()),
-            unreadable("testIdAttribute", path, source, span.start, Vec::new()),
-        ),
+        Property::Unknown(span) | Property::Accessor(span) => {
+            // A project spread can supply the whole `use`: the origins it
+            // spells out stay recorded, so a spec with that absolute URL does
+            // not lose its match without a warning.
+            let use_urls = |key: &'static str| {
+                scan_spreads(object, |spread| project_use_urls(spread, key, bindings))
+            };
+            let read = |key: &'static str| unreadable(key, path, source, span.start, use_urls(key));
+            (read("baseURL"), read("testIdAttribute"))
+        }
         Property::Value(property, _) => {
             let value = resolve_alias(&property.value, bindings);
             match unwrap_ts_wrappers(value) {
@@ -109,6 +115,27 @@ fn read_use_settings<'a>(
     }
 }
 
+// What the opaque spreads of the object spell out, through `collect`: a
+// spread cannot be proven not to carry the setting, so the origins it writes
+// stay origins of the app.
+fn scan_spreads<'a>(
+    object: &'a ObjectExpression<'a>,
+    collect: impl Fn(&'a Expression<'a>) -> Vec<String>,
+) -> Vec<String> {
+    let mut urls: Vec<String> = object
+        .properties
+        .iter()
+        .filter_map(|property| match property {
+            oxc_ast::ast::ObjectPropertyKind::SpreadProperty(spread) => Some(&spread.argument),
+            _ => None,
+        })
+        .flat_map(collect)
+        .collect();
+    urls.sort();
+    urls.dedup();
+    urls
+}
+
 fn read_lookup<'a>(
     object: &'a ObjectExpression<'a>,
     source: &str,
@@ -123,7 +150,10 @@ fn read_lookup<'a>(
     match lookup_skipping(object, bindings, key, &missing, &mut None) {
         Property::Absent => BrowserSetting::Missing,
         Property::Unknown(span) | Property::Accessor(span) => {
-            let urls = used.map_or_else(Vec::new, |used| supplied_urls(used, key, bindings));
+            let urls = used.map_or_else(
+                || scan_spreads(object, |spread| supplied_urls(spread, key, bindings)),
+                |used| supplied_urls(used, key, bindings),
+            );
             unreadable(key, path, source, span.start, urls)
         }
         Property::Value(property, _) => {

@@ -1,4 +1,5 @@
 use super::super::facts::{owning_package, rust_module_from_path, LangFactMap};
+use super::read_paths::read_paths;
 use crate::codebase::dependencies::graph::rust_test_facts::{
     resolve_names, target_files, Borrowed, ExternalPaths, LostNames, OrdinaryWorkspace,
 };
@@ -58,25 +59,6 @@ pub(super) fn resolve_file_location(
         src_root,
         module,
     }
-}
-
-/// The names written after `::` on a path that starts in a dependency.
-fn dependency_names(
-    paths: &BTreeSet<String>,
-    external: &ExternalPaths,
-    is_dependency: impl Fn(&str) -> bool,
-) -> BTreeSet<String> {
-    let mut names = BTreeSet::new();
-    for path in paths {
-        let segments: Vec<String> = path.split('.').map(str::to_string).collect();
-        if external
-            .root_of(&segments)
-            .is_some_and(|head| is_dependency(&head))
-        {
-            names.extend(segments.into_iter().skip(1));
-        }
-    }
-    names
 }
 
 pub(super) fn apply_workspace_facts(
@@ -181,9 +163,7 @@ pub(super) fn apply_workspace_facts(
             file.resolved_imports = resolved.into_iter().collect();
         }
         if let Some(members) = facts.rust_members.get_mut(file_path) {
-            members.dependency_names = dependency_names(&members.paths, external_paths, |head| {
-                pkg.dep_aliases.contains_key(head) || pkg.build_dep_aliases.contains_key(head)
-            });
+            read_paths(members, external_paths, &pkg.local_deps);
         }
     }
     let named = crate::perf_trace::trace("rust.resolve_names", || {

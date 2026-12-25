@@ -57,13 +57,26 @@ fn declares_in(facts: &LangFactMap, file: &LangFileFacts, package: &Option<Strin
         .any(|other| &other.package == package && other.declarations.iter().any(|item| item == name))
 }
 
-/// The type of an `impl` in `target` is one that `file` imports from that package.
+/// The type of an `impl` in `target` is one that `file` imports from that
+/// package, and `file` calls the member as a method or writes it after the type.
 fn impl_proven(
     facts: &LangFactMap,
     file: &LangFileFacts,
     target: &LangFileFacts,
     reference: &str,
 ) -> bool {
-    named_owners(facts, file, target, reference)
-        .any(|owner| declares_in(facts, file, &target.package, owner))
+    let Some(source) = facts.rust_members.get(&file.path) else {
+        return false;
+    };
+    let called = source.method_calls.contains(reference);
+    let after = source.written_after.get(reference);
+    named_owners(facts, file, target, reference).any(|owner| {
+        // A type that `target` declares itself is another one of that name,
+        // unless `file` imports `target`.
+        (called || after.is_some_and(|names| names.contains(owner)))
+            && (!target.declarations.iter().any(|item| item == owner)
+                || file.resolved_imports.contains(&target.path)
+                || file.named_imports.contains(&target.path))
+            && declares_in(facts, file, &target.package, owner)
+    })
 }

@@ -1160,7 +1160,10 @@ something the file writes:
 
 - the module of a written path;
 - an `impl`, in any file of that package, for a type the file names and imports
-  from it;
+  from it, where the member is called as a method or written after that type
+  (`Ledger::new`, also under an alias). Beside a `&Ledger`, `Vec::new()` is
+  neither. A file that declares its own type of that name counts only when it is
+  imported;
 - a module name the file writes, at every depth of the closure, unless a written
   import or this package already has a module of that name. The path may run
   through a package whose source is not analyzed.
@@ -1176,9 +1179,10 @@ Some names can be neither linked nor ruled out:
   written;
 - a `pub` member of an `impl` for a type the file names but does not import
   from that package;
-- a name written after `::` on a path that starts in a dependency, when no
-  path the file writes reaches a file of another package that declares it, as
-  inside `println!` or through a renamed re-export.
+- a name written after `::`, in a path or a `use`, that starts in a dependency,
+  when no path the file writes reaches a file of another package that declares
+  it: inside `println!`, through a renamed re-export, or through a crate that is
+  not listed.
 
 Where a match by module name, the file's own or one it writes, would have
 linked one, the graph draws no edge and reports `unplaced-rust-name` with the

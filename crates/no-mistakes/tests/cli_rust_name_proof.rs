@@ -115,6 +115,38 @@ fn a_path_into_a_dependency_that_leads_nowhere_is_reported() {
     assert_eq!(sum["referenced"], false);
 }
 
+#[test]
+fn a_name_through_a_crate_that_is_not_listed_is_reported_and_keeps_its_test() {
+    // An imported function, an imported type and a full path.
+    for file in ["fetch.rs", "typed.rs", "full.rs"] {
+        assert_eq!(kiosk(file).1, ["crates/tally/src/config.rs"], "{file}");
+    }
+    let root = fixture("rust-name-proof");
+    let file = "crates/tally/src/config.rs";
+    let plan = report(&root, &["tests", "impact", file]);
+    let tests = plan["selected_tests"].as_array().unwrap();
+    let fetch = "crates/kiosk/tests/fetch.rs";
+    assert!(
+        tests.iter().any(|test| test["test_file"] == fetch),
+        "{plan}"
+    );
+}
+
+#[test]
+fn an_impl_is_linked_only_where_the_member_is_written_on_its_type() {
+    let ledger = "crates/tally/src/ledger.rs";
+    // `Vec::new` beside a `&Ledger`.
+    assert_eq!(kiosk("list.rs"), (vec![ledger.to_string()], Vec::new()));
+    let config = "crates/tally/src/config.rs";
+    for file in ["open.rs", "alias.rs"] {
+        assert_eq!(kiosk(file).0, [config, ledger], "{file}");
+    }
+    // `paths.rs` has an `Options` of its own, which `pick.rs` does not import.
+    let paths = "crates/tally/src/paths.rs".to_string();
+    assert!(!kiosk("pick.rs").0.contains(&paths));
+    assert_eq!(kiosk("take.rs").0, [paths]);
+}
+
 fn forbidden(config: &str) -> serde_json::Value {
     let root = fixture("rust-name-proof");
     let config = root.join(config);

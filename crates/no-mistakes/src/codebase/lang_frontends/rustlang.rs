@@ -29,6 +29,8 @@ mod borrowed;
 mod fallback_links;
 pub(crate) use borrowed::collect_compiled_files;
 use borrowed::{find_borrowed, record_borrowed, record_unreadable};
+#[path = "rust_read_paths.rs"]
+mod read_paths;
 #[path = "rust_workspace_edges.rs"]
 mod workspace_edges;
 use fallback_links::{rust_imports, rust_mod_names};

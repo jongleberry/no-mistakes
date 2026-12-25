@@ -161,8 +161,8 @@ impl ExternalPaths {
         self.projection.is_some()
     }
 
-    /// The first segment of `segments` once the file's `use` names are read.
-    pub(crate) fn root_of(&self, segments: &[String]) -> Option<String> {
+    /// `segments` once the file's `use` names are read.
+    pub(crate) fn expand(&self, segments: &[String]) -> Option<Vec<String>> {
         let path = syntax::ScopedPath {
             segments: segments.to_vec(),
             absolute: false,
@@ -171,8 +171,7 @@ impl ExternalPaths {
             import: None,
             macro_call: false,
         };
-        let (expanded, _) = expand_external_binding(&path, &self.parsed()?.bindings);
-        expanded.into_iter().next()
+        Some(expand_external_binding(&path, &self.parsed()?.bindings).0)
     }
 
     fn parsed(&self) -> Option<&syntax::Parsed> {

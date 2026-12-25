@@ -10,6 +10,11 @@ impl Ledger {
     }
 
     pub(crate) fn drain(&self) {}
+
+    // `Vec::new()` beside a `&Ledger` is not a call of this.
+    pub fn new() -> Self {
+        Ledger
+    }
 }
 
 // `ledger.rs` has a `make` too, and `tally::ledger::make()` leads there.
@@ -26,3 +31,6 @@ pub fn sum() -> u32 {
 }
 
 pub(crate) fn collect() {}
+
+// Reached only through `facade`, which is not listed.
+pub struct Rate;

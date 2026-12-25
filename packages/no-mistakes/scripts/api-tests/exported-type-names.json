@@ -621,6 +621,7 @@
   "Relationship",
   "ResolveCheckBatchResult",
   "ResolveCheckFilesOptions",
+  "ResolveCheckIgnoredBy",
   "ResolveCheckImport",
   "ResolveCheckOptions",
   "ResolveCheckResult",

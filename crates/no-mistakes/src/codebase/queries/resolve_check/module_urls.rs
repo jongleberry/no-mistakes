@@ -1,3 +1,4 @@
+use super::ignored::may_be_ignored_file;
 use super::{ImportRow, Status};
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::ts_resolver::{emitted_module_paths, VisiblePathLookup};
@@ -38,12 +39,22 @@ pub(super) fn module_url_rows(
                 }
                 None => Status::Unknown,
             };
+            let candidates = if status == Status::Unresolved {
+                emitted_module_paths(&path)
+                    .into_iter()
+                    .filter(|candidate| may_be_ignored_file(candidate, root, visible))
+                    .collect()
+            } else {
+                Vec::new()
+            };
             Some(ImportRow {
                 specifier: call.path.value.clone(),
                 kind: "url",
                 status,
                 resolved: target.map(|target| super::super::shared::rel_str(&target, root)),
                 computed: false,
+                ignored_by: None,
+                candidates,
             })
         })
         .collect()

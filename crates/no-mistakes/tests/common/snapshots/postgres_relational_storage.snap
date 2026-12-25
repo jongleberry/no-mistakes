@@ -1150,11 +1150,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.sql",
-          "line": 20,
-          "message": "schema.sql: stale postgres-relational-storage compositePrimaryKeys entry: column:backed_links.parent_id",
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/generated-composite-keys-reviewed.yml",
+          "line": 18,
+          "message": "stale postgres-relational-storage compositePrimaryKeys entry: column:backed_links.parent_id; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
-          "sourceLine": "parent_id uuid DEFAULT uuidv7() REFERENCES owners (id),",
+          "sourceLine": "- object: column:backed_links.parent_id",
           "target": "column:backed_links.parent_id"
         },
         {

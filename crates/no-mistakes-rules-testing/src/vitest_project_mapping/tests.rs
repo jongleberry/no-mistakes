@@ -87,14 +87,13 @@ fn scan_projects_reports_unmapped_and_ambiguous_files() {
         &projects,
     )
     .unwrap();
-    assert_eq!(findings.len(), 3, "{findings:#?}");
-    assert_eq!(findings[0].file, "src/__tests__/widget.mjsx");
-    assert!(findings[0].message.contains("does not map"));
-    assert_eq!(findings[1].file, "src/shared.test.ts");
-    assert!(findings[1].message.contains("multiple Vitest projects"));
-    assert_eq!(findings[1].target.as_deref(), Some("unit-a,unit-b"));
-    assert_eq!(findings[2].file, "src/unmapped.test.ts");
-    assert!(findings[2].message.contains("does not map"));
+    // `__tests__/widget.mjsx` can be a helper, so it needs no project.
+    assert_eq!(findings.len(), 2, "{findings:#?}");
+    assert_eq!(findings[0].file, "src/shared.test.ts");
+    assert!(findings[0].message.contains("multiple Vitest projects"));
+    assert_eq!(findings[0].target.as_deref(), Some("unit-a,unit-b"));
+    assert_eq!(findings[1].file, "src/unmapped.test.ts");
+    assert!(findings[1].message.contains("does not map"));
 }
 
 #[test]

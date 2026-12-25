@@ -55,7 +55,9 @@ commands, environment setup, and CI selection.
 ## What it catches/requires
 
 Every selected test must match exactly one project include/exclude policy after
-normalization; matching none or several projects is a finding.
+normalization; matching none or several projects is a finding. A script file
+under `__tests__/` without a test name (`.test.` or `.spec.`) can be a helper: it
+is a finding only when several projects match it.
 
 Without any Vitest project, every selected test is a finding. Without
 `tests.vitest.configs`, only a `vitest.config.*` at the repository root is read.

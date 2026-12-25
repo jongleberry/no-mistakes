@@ -1,0 +1,8 @@
+rules:
+  - rule: lint-rule-enforcement
+    scope: repository
+    include: ["options/src/**"]
+    options:
+      linter: eslint
+      configFile: options/flat.mjs
+      requiredRules: [no-var]

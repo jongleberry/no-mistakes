@@ -86,10 +86,7 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
         }
         if let Some(tracked) = resolve_tracked_expr(walker, expr) {
             if !saw_spread && !call.optional {
-                let passthrough_options = matches!(
-                    tracked.origin,
-                    ExecutorOrigin::Param(_) | ExecutorOrigin::Rest(..)
-                ) && !tracked.callable_only;
+                let passthrough_options = !tracked.callable_only;
                 walker.helper.effects.push(InventoryEffect::ForwardCall {
                     origin: tracked.origin,
                     call_span: (call.span.start, call.span.end),
@@ -135,7 +132,12 @@ fn resolve_helper_callee(
                 return Some(callee.clone());
             }
             if let Some(start) = walker.lookup_local_fn(id.name.as_str()) {
-                return Some(HelperCallee::LocalFn(start));
+                // The summaries know a function of the module by its name.
+                return Some(if walker.module_level(id.name.as_str()) {
+                    HelperCallee::Name(id.name.to_string())
+                } else {
+                    HelperCallee::LocalFn(start)
+                });
             }
             (!walker.is_shadowed_non_fn(id.name.as_str()))
                 .then(|| HelperCallee::Name(id.name.to_string()))

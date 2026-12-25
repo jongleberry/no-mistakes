@@ -24,11 +24,14 @@ pub(in crate::embedded::walk) fn collect<'a>(
         super::super::resolve::functions::reassigned::ReassignedNames::collect(program);
     let opened = crate::fx::FxHashSet::default();
     let scan = super::body_scan::scan(program);
+    let module_objects = super::body_copy::module_objects(program);
     let ctx = ModuleContext {
         executor_bindings,
         imported_namespaces,
         library: &library,
         opened: &opened,
+        module_objects: &module_objects,
+        derived: &crate::fx::FxHashSet::default(),
         unused_results: &scan.unused_results,
         sql_names: &scan.sql,
     };
@@ -57,6 +60,7 @@ pub(in crate::embedded::walk) fn collect<'a>(
     }
     out.library = library;
     out.sql_names = scan.sql;
+    out.module_objects = module_objects;
     for helper in out.top_level.values().chain(out.scoped.values()) {
         for effect in &helper.effects {
             if let super::InventoryEffect::DirectSql { call_span, .. } = effect {

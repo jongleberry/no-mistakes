@@ -18,10 +18,13 @@ impl HelperCallee {
 mod body;
 mod body_alias;
 mod body_calls;
+mod body_copy;
 mod body_dropped;
 mod body_expr;
+mod body_holder;
 mod body_library;
 mod body_options;
+mod body_proof;
 mod body_scan;
 mod body_spread;
 mod body_stmts;
@@ -31,12 +34,14 @@ mod invocation;
 mod model;
 mod opened;
 mod opened_calls;
+mod opened_derived;
 mod sql_class;
 mod sql_concat;
 mod sql_scan;
 mod sql_summary;
 mod sql_text;
 
+pub use body_copy::ModuleObjects;
 pub(in crate::embedded::walk) use collect::collect;
 pub use model::{EffectResolution, ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 pub use sql_summary::{NameRef, SqlNames, SqlSummary};
@@ -62,6 +67,7 @@ pub struct InventoryHelpers {
     pub imports: FxHashMap<u32, HelperCallee>,
     pub library: FxHashSet<String>,
     pub sql_names: SqlNames,
+    pub module_objects: ModuleObjects,
     /// Line of each followed call, by span.
     pub call_lines: FxHashMap<(u32, u32), u32>,
     pub queries: std::collections::BTreeMap<(u32, u32), EmbeddedSqlCall>,

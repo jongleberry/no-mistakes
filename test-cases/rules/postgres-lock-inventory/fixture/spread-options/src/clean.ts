@@ -1,5 +1,6 @@
 import { beginTransaction, query } from "@example/db";
 import { archiveItem, lockItem } from "../lib/items";
+import { lockOutside } from "../lib/replaced";
 
 export async function plain(id: string) {
   await using tx = await beginTransaction();
@@ -44,13 +45,23 @@ export async function replaced(id: string, other: any) {
   await lockItem(id, { ...options, ...replacement });
 }
 
-export async function replacedInHelper(id: string, other: any) {
+export async function replacedInHelper(id: string) {
   await using tx = await beginTransaction();
-  await forwardOther(id, { query: tx }, other);
+  await lockOutside(id, { query: tx });
 }
 
-async function forwardOther(id: string, options: any, other: any) {
-  await lockItem(id, { ...options, query: other });
+export async function replacedInCopy(id: string, { other }: { other: any }) {
+  await using tx = await beginTransaction();
+  const options = { query: tx };
+  const copy = { ...options, query: other };
+  await lockItem(id, copy);
+}
+
+export async function replacedByExecutor(id: string) {
+  await using tx = await beginTransaction();
+  const options = { query: tx };
+  await lockItem(id, { ...options, query });
+  await lockItem(id, { ...options, query: null });
 }
 
 export async function executor(id: string) {

@@ -49,7 +49,7 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
             | Expression::ChainExpression(_) => {
                 if let Some(binding) = resolve_tracked_expr(self, expr) {
                     self.mark_unresolved(binding.origin, expr.span());
-                } else {
+                } else if !self.record_member_read(expr) {
                     walk::walk_expression(self, expr);
                 }
             }
@@ -86,8 +86,8 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
         if let Some(super::body::ScopeBinding::Options(fields)) =
             self.lookup_binding(id.name.as_str()).cloned()
         {
-            for binding in fields.into_iter().filter_map(|(_, held)| held) {
-                self.mark_unresolved(binding.origin, id.span);
+            for binding in fields.iter().filter_map(|(_, held)| held.executor()) {
+                self.mark_unresolved(binding.origin.clone(), id.span);
             }
         }
         if let Some(binding @ super::body::ScopeBinding::Statement(_)) = self

@@ -68,7 +68,7 @@ pub(super) fn option_call(
             origin,
             call_span,
             callee,
-            target_slot: slot @ ExecutorSlot::OptionProperty(..),
+            target_slot: slot @ (ExecutorSlot::OptionProperty(..) | ExecutorSlot::OptionHolder(..)),
             ..
         } if property(origin).is_none_or(|property| property == "query") => {
             Some((*call_span, callee, slot))

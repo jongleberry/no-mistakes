@@ -1,23 +1,22 @@
 //! Options objects whose properties are all known, and spreads of them.
 
-use super::body::{BodyWalker, ScopeBinding, TrackedBinding};
-use super::body_alias::resolve_tracked_expr;
-use super::model::ExecutorOrigin;
+use super::body::{BodyWalker, ScopeBinding};
+use super::body_proof::Held;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     Expression, LogicalOperator, ObjectExpression, ObjectPropertyKind, PropertyKey,
 };
-use oxc_ast_visit::Visit;
 
-/// Each property of an options object, with the executor it holds, if any.
-pub(super) type Fields = Vec<(String, Option<TrackedBinding>)>;
+/// Each property of an options object, with what it holds.
+pub(super) type Fields = Vec<(String, Held)>;
 
 /// What the rest of an object literal does to a property set before it. The
 /// strongest effect wins: a replaced property is gone, whatever else follows.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Later {
     Keeps,
-    /// A spread or a computed key that may replace the property.
+    /// A spread, a computed key or a value that may replace the executor. It may
+    /// also bring back the same one.
     Unread,
     Replaces,
 }
@@ -52,54 +51,64 @@ impl<'a> BodyWalker<'a, '_> {
         }
     }
 
-    /// The properties of an object literal, `None` when one cannot be read.
+    /// The properties of an object literal, `None` when one cannot be read or when
+    /// an unread value takes the place of an executor.
     pub(super) fn object_fields(&self, object: &ObjectExpression<'a>) -> Option<Fields> {
         let mut fields = Fields::new();
         for property in &object.properties {
             let added = match property {
                 ObjectPropertyKind::SpreadProperty(spread) => {
-                    self.known_fields(&spread.argument)?.clone()
+                    if let Some(known) = self.known_fields(&spread.argument) {
+                        known.clone()
+                    } else {
+                        let names = self.module_object(&spread.argument)?;
+                        names
+                            .iter()
+                            .map(|name| (name.clone(), Held::Unread))
+                            .collect()
+                    }
                 }
                 ObjectPropertyKind::ObjectProperty(p) => {
                     vec![(static_name(&p.key)?, self.field_value(&p.value)?)]
                 }
                 ObjectPropertyKind::MethodProperty(_) => return None,
             };
+            for (key, held) in &added {
+                let executor =
+                    |(name, old): &(String, Held)| name == key && old.executor().is_some();
+                if matches!(held, Held::Unread) && fields.iter().any(executor) {
+                    return None;
+                }
+            }
             fields.retain(|(key, _)| added.iter().all(|(new, _)| new != key));
             fields.extend(added);
         }
         Some(fields)
     }
 
-    fn field_value(&self, value: &Expression<'a>) -> Option<Option<TrackedBinding>> {
-        if let Some(binding) = resolve_tracked_expr(self, value) {
-            return Some(Some(binding));
-        }
-        match unwrap_ts_wrappers(value) {
-            // An executor one level further down is not tracked.
-            Expression::Identifier(_) => self
-                .known_fields(value)
-                .is_none_or(|nested| nested.iter().all(|(_, held)| held.is_none()))
-                .then_some(None),
-            Expression::StringLiteral(_)
-            | Expression::NumericLiteral(_)
-            | Expression::BooleanLiteral(_) => Some(None),
-            _ => None,
-        }
+    fn field_value(&self, value: &Expression<'a>) -> Option<Held> {
+        let held = self.held(value);
+        // An executor one level further down is not tracked.
+        let readable = !matches!(held, Held::Unread)
+            || matches!(unwrap_ts_wrappers(value), Expression::Identifier(_))
+                && self.known_fields(value).is_none_or(|nested| {
+                    nested.iter().all(|(_, inner)| inner.executor().is_none())
+                });
+        readable.then_some(held)
     }
 
     /// What `properties` do to a `key` that was set before them.
     pub(super) fn later(&self, properties: &[ObjectPropertyKind<'a>], key: &str) -> Later {
         let effect = |property: &ObjectPropertyKind<'a>| {
-            let name = match property {
+            let (name, held) = match property {
                 ObjectPropertyKind::SpreadProperty(spread) => {
                     return self.spread_sets(&spread.argument, key);
                 }
-                ObjectPropertyKind::ObjectProperty(p) => static_name(&p.key),
-                ObjectPropertyKind::MethodProperty(p) => static_name(&p.key),
+                ObjectPropertyKind::ObjectProperty(p) => (static_name(&p.key), self.held(&p.value)),
+                ObjectPropertyKind::MethodProperty(p) => (static_name(&p.key), Held::Unread),
             };
             match name {
-                Some(name) if name == key => Later::Replaces,
+                Some(name) if name == key => self.replaces(&held),
                 Some(_) => Later::Keeps,
                 None => Later::Unread,
             }
@@ -117,66 +126,15 @@ impl<'a> BodyWalker<'a, '_> {
                 Later::Keeps.either(self.spread_sets(&logical.right, key))
             }
             value => match self.known_fields(value) {
-                Some(fields) if fields.iter().any(|(name, _)| name == key) => Later::Replaces,
-                Some(_) => Later::Keeps,
-                None => Later::Unread,
+                Some(fields) => fields
+                    .iter()
+                    .find(|(name, _)| name == key)
+                    .map_or(Later::Keeps, |(_, held)| self.replaces(held)),
+                None => match self.module_object(value) {
+                    Some(names) if !names.contains(key) => Later::Keeps,
+                    _ => Later::Unread,
+                },
             },
-        }
-    }
-
-    /// `origin` without the properties that `properties` replace after a spread.
-    pub(super) fn without_replaced(
-        &self,
-        origin: ExecutorOrigin,
-        properties: &[ObjectPropertyKind<'a>],
-    ) -> ExecutorOrigin {
-        let (index, mut keys) = match origin {
-            ExecutorOrigin::Param(index) => (index, Vec::new()),
-            ExecutorOrigin::Rest(index, keys) => (index, keys),
-            other => return other,
-        };
-        keys.extend(properties.iter().filter_map(|property| match property {
-            ObjectPropertyKind::ObjectProperty(p) => static_name(&p.key),
-            _ => None,
-        }));
-        if keys.is_empty() {
-            ExecutorOrigin::Param(index)
-        } else {
-            ExecutorOrigin::Rest(index, keys)
-        }
-    }
-
-    /// The executor in `{ query: tx }`, an object that runs SQL through `.query`
-    /// just as the executor itself does.
-    pub(super) fn query_holder(&self, value: &Expression<'a>) -> Option<TrackedBinding> {
-        let inline;
-        let fields = match unwrap_ts_wrappers(value) {
-            Expression::ObjectExpression(object) => {
-                inline = self.object_fields(object)?;
-                &inline
-            }
-            value => self.known_fields(value)?,
-        };
-        let mut held = fields
-            .iter()
-            .filter_map(|(key, binding)| Some((key, binding.as_ref()?)));
-        match (held.next(), held.next()) {
-            (Some((key, binding)), None) if key == "query" => Some(binding.clone()),
-            _ => None,
-        }
-    }
-
-    /// Visit what an inline options object holds beside its executor.
-    pub(super) fn visit_other_fields(&mut self, value: &Expression<'a>) {
-        let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) else {
-            return;
-        };
-        for property in &object.properties {
-            if let ObjectPropertyKind::ObjectProperty(p) = property {
-                if resolve_tracked_expr(self, &p.value).is_none() {
-                    self.visit_expression(&p.value);
-                }
-            }
         }
     }
 }

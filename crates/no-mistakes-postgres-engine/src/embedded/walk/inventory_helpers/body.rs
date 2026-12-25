@@ -17,6 +17,9 @@ pub(super) struct ModuleContext<'a> {
     pub library: &'a crate::fx::FxHashSet<String>,
     /// Declaration starts of the transactions to track, empty for helper summaries.
     pub opened: &'a crate::fx::FxHashSet<u32>,
+    pub module_objects: &'a super::ModuleObjects,
+    /// Names that do not prove that a parameter is another executor.
+    pub derived: &'a crate::fx::FxHashSet<String>,
     pub unused_results: &'a crate::fx::FxHashSet<(u32, u32)>,
     pub sql_names: &'a super::SqlNames,
 }
@@ -34,6 +37,8 @@ pub(super) enum ScopeBinding {
     Imported(super::HelperCallee),
     Options(super::body_spread::Fields),
     Statement(Option<(ExecutorOrigin, (u32, u32))>),
+    /// A parameter whose value is older than any transaction in scope.
+    Parameter,
     Unknown,
 }
 
@@ -123,9 +128,9 @@ impl BodyWalker<'_, '_> {
                     .iter()
                     .map(|(name, binding)| {
                         let mapped = match binding {
-                            ScopeBinding::Tracked(_) | ScopeBinding::Options(..) => {
-                                ScopeBinding::Unknown
-                            }
+                            ScopeBinding::Tracked(_)
+                            | ScopeBinding::Options(..)
+                            | ScopeBinding::Parameter => ScopeBinding::Unknown,
                             other => other.clone(),
                         };
                         (name.clone(), mapped)
@@ -151,6 +156,17 @@ impl BodyWalker<'_, '_> {
             Some(ScopeBinding::LocalFn(start)) => Some(*start),
             _ => None,
         }
+    }
+
+    /// Whether `name` is bound in the module itself. Only the walk of a whole file
+    /// has that scope; a helper summary starts at its own parameters.
+    pub(super) fn module_level(&self, name: &str) -> bool {
+        !self.ctx.opened.is_empty()
+            && self
+                .scopes
+                .iter()
+                .rposition(|scope| scope.contains_key(name))
+                == Some(0)
     }
 
     pub(super) fn is_shadowed_non_fn(&self, name: &str) -> bool {

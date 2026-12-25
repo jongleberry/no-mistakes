@@ -45,3 +45,28 @@ export async function replacedBySpread(id: string, other: any) {
     query: other,
   });
 }
+
+export async function writtenThroughCopy(id: string) {
+  await using tx = await beginTransaction();
+  await tx.query("SELECT id FROM items WHERE id = $1 FOR UPDATE", [id]);
+  const options = { query: tx };
+  const quiet = { ...options, notify: false };
+  await query("UPDATE items SET archived = true WHERE id = $1", [id], quiet);
+}
+
+export async function unwrittenThroughCopy(id: string) {
+  await using tx = await beginTransaction();
+  await tx.query("SELECT id FROM items WHERE id = $1 FOR UPDATE", [id]);
+  const options = { query: tx };
+  const quiet = { ...options, notify: false };
+  await query("UPDATE orders SET archived = true WHERE id = $1", [id], quiet);
+}
+
+export async function changedCopy(id: string, other: any) {
+  await using tx = await beginTransaction();
+  await tx.query("SELECT id FROM items WHERE id = $1 FOR UPDATE", [id]);
+  const options = { query: tx };
+  const quiet = { ...options, notify: false };
+  quiet.query = other;
+  await query("UPDATE items SET archived = true WHERE id = $1", [id], quiet);
+}

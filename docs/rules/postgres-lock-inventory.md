@@ -28,9 +28,12 @@ static, because the rule does not read SQL run through `tx.client`.
 Truth, null, `typeof` and `in` tests, sibling option fields, returning the
 handle or options, and no-argument controls such as `commit()` are quiet. The inventory
 follows a transaction through options objects, object spreads and a fallback
-such as `options.query ?? write` or `tx.query || write`. A property written after a spread
-wins, so `{ ...options, query: other }` does not pass the first transaction. A later spread
-or computed key that cannot be read and may replace the executor leaves a gap. Passing a
+such as `options.query ?? write` or `tx.query || write`. A value written after a
+spread, as in `{ ...options, query: other }`, takes the place of the transaction only when it is
+known to be another executor: a configured executor import, `null`, `undefined`, another opened
+transaction, or a parameter that existed before the transaction was opened. Any other value may
+be made from the same transaction. The rule then lists the lock behind the call or leaves a gap.
+A later spread or computed key that may replace the executor also leaves a gap. Passing a
 transaction to a function imported from
 `importSpecifier` does not by itself add a gap. The rule trusts that library
 boundary and does not inspect the library's implementation. Queries in a

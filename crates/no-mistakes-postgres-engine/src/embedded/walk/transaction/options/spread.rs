@@ -4,7 +4,8 @@
 use super::state::Captured;
 use super::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
-use oxc_ast::ast::{Expression, ObjectPropertyKind};
+use oxc_ast::ast::{Expression, ObjectPropertyKind, VariableDeclarator};
+use oxc_ast_visit::walk;
 
 /// The transaction an object literal copies from the one options object it
 /// spreads. An executor property of its own, a second spread or a key that
@@ -33,4 +34,22 @@ pub(super) fn copied(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) ->
         }
     }
     copied
+}
+
+impl<'a> ScopeVisitor<'a> {
+    /// Walk a declaration, and return what `const quiet = { ...options }` copies.
+    /// The copy is read first: to the walk, any other use of `options` ends what
+    /// is known of it.
+    pub(in crate::embedded::walk) fn walk_copied_options(
+        &mut self,
+        declaration: &VariableDeclarator<'a>,
+    ) -> Option<Captured> {
+        let copied = declaration
+            .init
+            .as_ref()
+            .filter(|_| self.declaring_const)
+            .and_then(|init| copied(self, init));
+        walk::walk_variable_declarator(self, declaration);
+        copied
+    }
 }

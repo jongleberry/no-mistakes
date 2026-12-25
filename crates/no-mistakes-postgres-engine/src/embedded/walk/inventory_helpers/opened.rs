@@ -38,11 +38,14 @@ impl ScopeVisitor<'_> {
             .collect();
         // Only `UnreadUse` effects depend on dropped results, and none is a gap.
         let unused_results = FxHashSet::default();
+        let derived = super::opened_derived::derived_names(program, &opened);
         let ctx = ModuleContext {
             executor_bindings: self.bindings,
             imported_namespaces: &self.constant_namespaces,
             library: &self.inventory_helpers.library,
             opened: &opened,
+            module_objects: &self.inventory_helpers.module_objects,
+            derived: &derived,
             unused_results: &unused_results,
             sql_names: &self.inventory_helpers.sql_names,
         };
@@ -85,7 +88,8 @@ impl ScopeVisitor<'_> {
 // and `client` members may not be. Other properties, such as `tx.id`, are data.
 fn gap_span(effect: &InventoryEffect) -> Option<(u32, u32)> {
     match effect {
-        InventoryEffect::Unresolved { origin, call_span } => {
+        InventoryEffect::Unresolved { origin, call_span }
+        | InventoryEffect::MemberRead { origin, call_span } => {
             property(origin).is_none_or(runs_sql).then_some(*call_span)
         }
         InventoryEffect::ForwardCall {
@@ -149,7 +153,7 @@ impl<'a> BodyWalker<'a, '_> {
         fields
             .iter()
             .find(|(key, _)| key == member.property.name.as_str())
-            .and_then(|(_, held)| held.clone())
+            .and_then(|(_, held)| held.executor().cloned())
     }
     /// SQL that `callee` runs itself. No rule reads SQL run through a field of a
     /// local object, `options.query(sql)`, so that is a gap.

@@ -72,6 +72,7 @@ pub(super) fn walk_helper(
             InventoryEffect::ForwardCall { call_span, .. }
             | InventoryEffect::DirectSql { call_span, .. }
             | InventoryEffect::Unresolved { call_span, .. }
+            | InventoryEffect::MemberRead { call_span, .. }
             | InventoryEffect::UnreadUse { call_span, .. } => *call_span,
         };
         ctx.route.push((target_path.clone(), span));

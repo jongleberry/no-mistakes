@@ -1,7 +1,8 @@
-use super::body::{BodyWalker, TrackedBinding};
+use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
 use super::body_spread::{static_name, Later};
 use super::model::{ExecutorSlot, HelperCallee, InventoryEffect};
+use super::opened::property;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     CallExpression, Expression, MemberExpression, ObjectExpression, ObjectPropertyKind,
@@ -30,6 +31,13 @@ pub(super) fn walk_options_object<'a>(
         if let ObjectPropertyKind::SpreadProperty(spread) = prop {
             let rest = &obj.properties[index + 1..];
             if let Some(tracked) = resolve_tracked_expr(walker, &spread.argument) {
+                // The origin cannot say which properties of a member are replaced.
+                if property(&tracked.origin).is_some()
+                    && walker.later(rest, "query") != Later::Keeps
+                {
+                    walker.mark_unresolved(tracked.origin, call.span);
+                    continue;
+                }
                 walker.helper.effects.push(forward(
                     walker.without_replaced(tracked.origin, rest),
                     ExecutorSlot::Positional(arg_index),
@@ -46,10 +54,11 @@ pub(super) fn walk_options_object<'a>(
             if let Some(tracked) = resolve_tracked_expr(walker, &prop.value) {
                 if let Some(key) = key {
                     let slot = ExecutorSlot::OptionProperty(arg_index, key);
-                    walker
-                        .helper
-                        .effects
-                        .push(forward(tracked.origin, slot, false));
+                    walker.helper.effects.push(forward(
+                        tracked.origin,
+                        slot,
+                        !tracked.callable_only,
+                    ));
                     continue;
                 }
                 if prop.key.is_computed() {
@@ -59,7 +68,7 @@ pub(super) fn walk_options_object<'a>(
                 continue;
             }
             if let (Some(key), Some(held)) = (key, walker.query_holder(&prop.value)) {
-                let slot = ExecutorSlot::OptionProperty(arg_index, key);
+                let slot = ExecutorSlot::OptionHolder(arg_index, key);
                 walker
                     .helper
                     .effects
@@ -86,7 +95,7 @@ pub(super) fn forward_known<'a>(
         return false;
     };
     for (key, held) in fields {
-        let Some(TrackedBinding { origin, .. }) = held else {
+        let Some(origin) = held.executor().map(|binding| binding.origin.clone()) else {
             continue;
         };
         match walker.later(rest, &key) {

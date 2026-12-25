@@ -178,3 +178,6 @@ fn format_helpers(rows: &[&SqlObligationVerdict]) -> String {
         format!("; helper lines {helper_lines:?}")
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

@@ -142,6 +142,4 @@ fn proved_shape_advice(verdict: &SqlObligationVerdict) -> bool {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod baseline_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

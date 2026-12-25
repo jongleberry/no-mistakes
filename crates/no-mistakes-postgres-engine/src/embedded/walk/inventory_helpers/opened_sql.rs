@@ -67,12 +67,12 @@ impl<'a> Visit<'a> for Scan<'_> {
     }
 }
 
+/// The call, the place of its gap, and the slot of the callee to follow.
+type Followed = ((u32, u32), Option<(u32, u32)>, HelperCallee, ExecutorSlot);
+
 /// How the use of a transaction in one of the `places` is followed: SQL that stands
 /// there, or a helper that gets the transaction itself.
-pub(super) fn followed(
-    effect: &InventoryEffect,
-    places: &[(u32, u32)],
-) -> Option<((u32, u32), Option<(u32, u32)>, HelperCallee, ExecutorSlot)> {
+pub(super) fn followed(effect: &InventoryEffect, places: &[(u32, u32)]) -> Option<Followed> {
     let inside = |span: &(u32, u32)| {
         places
             .iter()

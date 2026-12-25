@@ -137,3 +137,74 @@ fn merging_fact_plans_keeps_both_runner_demands_for_a_shared_test() {
     assert!(paths[&shared_test].playwright_tests);
     assert!(paths[&config].playwright_config);
 }
+
+#[test]
+fn imported_project_lists_parse_each_module_once() {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-retries")
+        .canonicalize()
+        .unwrap();
+    let root = crate::codebase::ts_resolver::normalize_path(&fixture.join("fixture/imported-projects"));
+    let config_path = fixture.join("configs/imported-projects.yml");
+    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let tracked = [
+        "vitest/named.config.ts",
+        "vitest/reexport-chain.config.ts",
+        "vitest/nested-spread.config.ts",
+        "src/billing-projects.ts",
+        "src/barrel.ts",
+        "src/relay.ts",
+        "src/shipping.ts",
+        "src/nested-parent.ts",
+        "src/nested-child.ts",
+    ]
+    .map(|rel| crate::codebase::ts_resolver::normalize_path(&root.join(rel)));
+
+    // 1. test-no-retries alone: src/*.ts are resolved via wave without initial demand.
+    crate::ast::begin_parse_count(&root);
+    let findings = run_filesystem_rules_with_files(&root, Some(&config_path), &tracked).unwrap();
+    let counts = crate::ast::finish_parse_count(&root);
+    let summary: Vec<_> = findings
+        .iter()
+        .map(|f| (f.file.as_str(), f.line, f.target.as_deref()))
+        .collect();
+    assert_eq!(
+        summary,
+        [
+            ("src/billing-projects.ts", 1, Some("Vitest test.retry")),
+            ("src/nested-child.ts", 1, Some("Vitest test.retry")),
+            ("src/shipping.ts", 1, Some("Vitest test.retry")),
+        ]
+    );
+    for path in &tracked {
+        assert_eq!(counts.get(path), Some(&1), "{path:?}: {counts:#?}");
+    }
+    assert!(counts.values().all(|&n| n <= 1), "{counts:#?}");
+
+    // 2. Shared check pass with graph.imports = true: src/*.ts are already parsed once.
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &tracked);
+    let sources = snapshot.source_store_for(&root);
+    let demanded = required_files(&root, &config, &tracked, &sources).unwrap();
+    let plan = CheckFactPlan {
+        imports: true,
+        test_reliability_project_lists: demanded.values().any(|d| d.retry_config),
+        test_reliability_paths: demanded,
+        graph: crate::codebase::ts_source::facts::TsFactPlan::imports(),
+        ..CheckFactPlan::default()
+    };
+    crate::ast::begin_parse_count(&root);
+    let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+        &root,
+        tracked.to_vec(),
+        tracked.to_vec(),
+        plan,
+        None,
+        sources,
+    );
+    let counts = crate::ast::finish_parse_count(&root);
+    for path in &tracked {
+        assert!(facts.ts.contains_key(path), "missing facts for {path:?}");
+        assert_eq!(counts.get(path), Some(&1), "{path:?}: {counts:#?}");
+    }
+    assert!(counts.values().all(|&n| n <= 1), "{counts:#?}");
+}

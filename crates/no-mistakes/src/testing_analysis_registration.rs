@@ -22,6 +22,8 @@ static TESTING_HOOKS: Hooks = Hooks {
     vitest_roots_configured: test_no_live_repository_scan::vitest_roots_configured,
     collect_reliability: test_reliability::ast::collect,
     collect_fixture_initializers: test_reliability::ast::fixture_initializers,
+    has_local_project_list_exports: test_reliability::ast::has_local_project_list_exports,
+    collect_exported_project_lists: test_reliability::ast::collect_exported_project_lists,
     has_vitest_candidate_exports: vitest_default_excludes::has_candidate_exports,
     collect_vitest_excludes: vitest_default_excludes::collect_prepared,
     vitest_policy_rule_id: vitest_project_policy::RULE_ID,

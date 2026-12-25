@@ -133,14 +133,28 @@ pub fn advisories(
                 let project = location.project.as_deref();
                 let mut selectors = allowlist.selectors.iter();
                 if matches!(location.shape, Shape::UnreadRetry(..))
-                    && !selectors.any(|entry: &options::Selector| entry.matches(&relative, project))
                     && !unread.judged_elsewhere(location)
                 {
-                    let mut finding = unread.finding(&relative, location, options.max_retries);
-                    if let Some((finding, message)) = finding.as_mut().zip(rule.message.as_ref()) {
-                        finding.message.clone_from(message);
+                    if let Some(entries) = &location.resolved_projects {
+                        advisories.extend(super::imported_projects::advisories(
+                            root,
+                            &relative,
+                            entries,
+                            &allowlist,
+                            &unread,
+                            options.max_retries,
+                            rule.message.as_deref(),
+                        ));
+                    } else if !selectors
+                        .any(|entry: &options::Selector| entry.matches(&relative, project))
+                    {
+                        let mut finding = unread.finding(&relative, location, options.max_retries);
+                        if let Some((finding, message)) = finding.as_mut().zip(rule.message.as_ref())
+                        {
+                            finding.message.clone_from(message);
+                        }
+                        advisories.extend(finding);
                     }
-                    advisories.extend(finding);
                 }
             }
         }

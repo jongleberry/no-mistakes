@@ -23,38 +23,10 @@ impl<'ast> Collector<'_, 'ast> {
         config: &Config<'ast>,
         runner: Runner,
     ) -> Vec<(Option<String>, Configs<'ast>)> {
-        let mut merged: Vec<(Option<String>, Configs<'ast>)> = Vec::new();
+        let mut merged = Vec::new();
         for layer in config.parts("projects") {
-            let earlier = merged.len();
-            for project in self.layer_projects(config, &layer, runner) {
-                for (name, named) in by_name(&project) {
-                    let same = merged[..earlier]
-                        .iter_mut()
-                        .find(|(other, _)| name.is_some() && *other == name);
-                    let Some((_, known)) = same else {
-                        merged.push((name, named));
-                        continue;
-                    };
-                    // A branch that does not list the project leaves the earlier one as it is.
-                    let mut unchanged = known.clone();
-                    unchanged.0.retain(|earlier| {
-                        let mut branches = project.0.iter();
-                        !layer.certain
-                            || branches.any(|branch| {
-                                (branch.layers.is_empty() || branch.project_name() != name)
-                                    && earlier.choices.allow(&branch.choices)
-                            })
-                    });
-                    // A branch that excludes every earlier one sets the project alone.
-                    let mut alone = named.clone();
-                    alone.0.retain(|later| {
-                        let mut earlier = known.0.iter();
-                        !earlier.any(|earlier| earlier.choices.allow(&later.choices))
-                    });
-                    let joined = Configs::merged(vec![known.clone(), named]);
-                    *known = Configs::either([unchanged, joined, alone]);
-                }
-            }
+            let projects = self.layer_projects(config, &layer, runner);
+            merge_layer_projects(&mut merged, projects, layer.certain);
         }
         merged
     }
@@ -78,6 +50,51 @@ impl<'ast> Collector<'_, 'ast> {
         };
         let found = found.into_iter();
         found.map(|project| project.within(config)).collect()
+    }
+}
+
+pub(super) fn merge_projects_by_name<'ast>(
+    projects: Vec<Configs<'ast>>,
+) -> Vec<(Option<String>, Configs<'ast>)> {
+    let mut merged = Vec::new();
+    merge_layer_projects(&mut merged, projects, true);
+    merged
+}
+
+fn merge_layer_projects<'ast>(
+    merged: &mut Vec<(Option<String>, Configs<'ast>)>,
+    projects: Vec<Configs<'ast>>,
+    certain: bool,
+) {
+    let earlier = merged.len();
+    for project in projects {
+        for (name, named) in by_name(&project) {
+            let same = merged[..earlier]
+                .iter_mut()
+                .find(|(other, _)| name.is_some() && *other == name);
+            let Some((_, known)) = same else {
+                merged.push((name, named));
+                continue;
+            };
+            // A branch that does not list the project leaves the earlier one as it is.
+            let mut unchanged = known.clone();
+            unchanged.0.retain(|earlier| {
+                let mut branches = project.0.iter();
+                !certain
+                    || branches.any(|branch| {
+                        (branch.layers.is_empty() || branch.project_name() != name)
+                            && earlier.choices.allow(&branch.choices)
+                    })
+            });
+            // A branch that excludes every earlier one sets the project alone.
+            let mut alone = named.clone();
+            alone.0.retain(|later| {
+                let mut earlier = known.0.iter();
+                !earlier.any(|earlier| earlier.choices.allow(&later.choices))
+            });
+            let joined = Configs::merged(vec![known.clone(), named]);
+            *known = Configs::either([unchanged, joined, alone]);
+        }
     }
 }
 

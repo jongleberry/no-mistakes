@@ -103,10 +103,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "src/absent.ts",
-          "line": 1,
-          "message": "configured scope.paths entry matched no eligible source file; correct the path or include filters",
+          "file": "missing-scope-path.yml",
+          "line": 15,
+          "message": "configured scope.paths entry `src/absent.ts` matched no eligible source file; correct the path or include filters",
           "rule": "crap",
+          "sourceLine": "paths: [src/delivery.ts, src/absent.ts]",
           "target": "unanalyzable"
         }
       ],

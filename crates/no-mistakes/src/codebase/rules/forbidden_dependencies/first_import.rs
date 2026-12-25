@@ -78,23 +78,25 @@ impl<'a> FirstImport<'a> {
                 .collect()
         });
         // An import that names the target needs no file; any other leads through one.
+        // The exact name comes first: `node:fs/promises` is not the import of `node:fs`.
         let mut candidates = imports
             .iter()
             .filter(|import| graph.follows_import(origin, &import.specifier, import.kind, allowed))
             .filter_map(|import| {
                 if specifier.is_some_and(|name| names_module(&import.specifier, name)) {
-                    return Some((import.line, None));
+                    let subpath = specifier != Some(import.specifier.as_str());
+                    return Some((subpath, import.line, None));
                 }
                 let file =
                     graph.resolved_import_file_for_kind(origin, &import.specifier, import.kind)?;
-                (file != origin && reaching.contains(file)).then_some((import.line, Some(file)))
+                (file != origin && reaching.contains(file)).then_some((true, import.line, Some(file)))
             })
             .collect::<Vec<_>>();
         candidates.sort_unstable();
         candidates
             .into_iter()
-            .find(|(_, file)| file.is_none_or(|file| self.leads_beyond(origin, file, target)))
-            .map(|(line, _)| line)
+            .find(|(_, _, file)| file.is_none_or(|file| self.leads_beyond(origin, file, target)))
+            .map(|(_, line, _)| line)
     }
 
     /// In an import cycle, a file can reach the target only by coming back through the origin.

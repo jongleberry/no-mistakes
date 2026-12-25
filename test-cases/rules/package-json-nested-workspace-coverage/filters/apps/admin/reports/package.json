@@ -1,0 +1,4 @@
+{
+  "name": "admin-reports",
+  "dependencies": { "@shared/money": "workspace:*" }
+}

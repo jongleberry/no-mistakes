@@ -27,6 +27,15 @@ test("writes the sections in order, numbered, with links to the tag", (t) => {
   assert.equal(err, "no pull request number, so no note: d4 pushed without a pull request\n");
 });
 
+test("removes comments as the parser reads them, nested ones too", (t) => {
+  const file = outputFile(t);
+  releaseNotes(
+    ["1.0.0", "1.1.0", file],
+    saved((number) => (number === 101 ? read("comments.md") : "## Release note\nNone.")),
+  );
+  assert.equal(readFileSync(file, "utf8"), read("comments-page.md"));
+});
+
 test("reads a description saved with CRLF line ends", (t) => {
   const file = outputFile(t);
   const source = saved((number) => read(`${number}.md`).replaceAll("\n", "\r\n"));

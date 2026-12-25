@@ -38,6 +38,20 @@ function isOpenFence(source) {
   return !last || last[0] !== fence[0] || last.length < fence.length;
 }
 
+// One scan from start to end, on what the parser read as HTML. A replacement
+// pass can join the text around a comment into a new one.
+function withoutComments(html) {
+  let kept = "";
+  let at = 0;
+  for (let open = html.indexOf("<!--"); open !== -1; open = html.indexOf("<!--", at)) {
+    const close = html.indexOf("-->", open + 4);
+    if (close === -1) throw new Error("close the HTML comment");
+    kept += html.slice(at, open);
+    at = close + 3;
+  }
+  return kept + html.slice(at);
+}
+
 /** The blocks of the section, up to the next section or the footer. */
 function sectionNodes(tree, source) {
   const isStart = (node) =>
@@ -58,8 +72,7 @@ function sectionNodes(tree, source) {
   const nodes = end === -1 ? after : after.slice(0, end);
   return nodes.filter((node) => {
     if (node.type !== "html" || !node.value.startsWith("<!--")) return true;
-    if (!node.value.includes("-->")) throw new Error("close the HTML comment");
-    return node.value.replace(/<!--[\s\S]*?-->/g, "").trim() !== "";
+    return withoutComments(node.value).trim() !== "";
   });
 }
 
@@ -126,19 +139,31 @@ function render(nodes, { body, definitions, number, tag }) {
         return false;
       }
       if (node.type === "link" || node.type === "image") fullUrl(node.url);
-      if (["link", "image", "text", "html"].includes(node.type)) {
-        replace(node, pin(source(node).replace(/<!--[\s\S]*?-->/g, "")));
-        return false;
+      if (node.type === "link" && node.children.length > 0) {
+        // Only the destination: the children are visited for themselves.
+        const [at, end] = [node.children.at(-1).position.end.offset, node.position.end.offset];
+        edits.push([at, end, pin(body.slice(at, end))]);
+      } else if (node.type === "html") {
+        replace(node, pin(withoutComments(source(node))));
+      } else if (["link", "image", "text"].includes(node.type)) {
+        replace(node, pin(source(node)));
       }
     });
   }
-  return edits
+  const text = edits
     .sort(([a], [b]) => b - a)
     .reduce(
       (text, [start, end, value]) => text.slice(0, start - from) + value + text.slice(end - from),
       body.slice(from, to),
     )
     .trim();
+  // Text on both sides of a removed comment can spell a new one.
+  walk(fromMarkdown(text), (node) => {
+    if (node.type === "html" && node.value.includes("<!--")) {
+      throw new Error("remove the <!-- that is left when the comments are taken out");
+    }
+  });
+  return text;
 }
 
 /** The entries of one pull request: none when its section says "None.". */

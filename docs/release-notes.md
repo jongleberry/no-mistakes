@@ -1134,8 +1134,8 @@ findings are held back. See the
   reported as unused before may no longer be. The graph has more `process` edges, so a test plan can
   select more tests and give more `process-spawn` warnings. Some edges go away:
   those to files of another program in a `Bun.spawn` array (`git add x.mjs`),
-  behind an unlisted wrapper with no runtime after it (`xvfb-run ./x.sh`),
-  after `python -m`, and to the value of a flag such as `--env-file x.mjs`.
+  behind a wrapper with no runtime after it (`timeout 10 ./x.sh`), after
+  `python -m`, and to the value of a flag such as `--env-file x.mjs`.
 - An import of `./panel.jsx` now also resolves to `panel.d.ts` when there is no
   `panel.tsx`, `panel.ts` or `panel.jsx`, as in TypeScript. The graph gets an
   edge to the declaration file, so
@@ -1153,21 +1153,13 @@ findings are held back. See the
   that folder.
 - A flag that changes the folder (`uv --directory`, `env -C`, `pnpm -C` or
   `--dir`, `yarn --cwd`, `bunx --cwd`, `bun --cwd`) now moves the `process`
-  edge to the file in that folder — also behind common wrappers (`cross-env`,
-  `dotenv`, `env`, `npx`, `nice`, `time`, `timeout`) and after shell operators
-  — so a check or test plan sees that file instead of one with the same name
-  where the launch started. `spawn` and `execFile` arrays behind those wrappers
-  (such as `spawn("cross-env", ["A=1", "node", "server.mjs"])`) now produce a
-  `process` edge too, so
-  [Forbidden dependencies](rules/forbidden-dependencies.md) (which follows
-  `process` edges when `relationships` is omitted) can newly report them. A
-  folder that cannot be read, or an absolute one, gives no edge. `dependencies`
-  and `dependents` report it as `unreadable-launch-folder` where it can change
-  the answer. Test planning still selects the tests behind such a launch for
-  every file it could name, with `unreadable-launch` in `via`, and `tests plan`
-  and `impacted-checks` warn when a changed file could be that file. The
-  [saved example](../test-cases/codebase-analysis/process-wrapped-folder-flag)
-  shows the wrapped forms.
+  edge to the file in that folder, so a check or test plan sees that file
+  instead of one with the same name where the launch started. A folder that
+  cannot be read, or an absolute one, gives no edge. `dependencies` and
+  `dependents` report it as `unreadable-launch-folder` where it can change the
+  answer. Test planning still selects the tests behind such a launch for every
+  file it could name, with `unreadable-launch` in `via`, and `tests plan` and
+  `impacted-checks` warn when a changed file could be that file.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in Go
   can now report a second checkout or an external call when the pool is a struct
   field or package variable from another file of the package, or a field of a

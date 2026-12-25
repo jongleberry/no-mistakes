@@ -108,6 +108,11 @@ fn banned_renamed_files_json_matches_snapshot() {
                 rules_path(RULE, "configs", "no-extensions.yml"),
             ),
             (
+                "no_extensions_compound",
+                rules_path(RULE, "fixture", "cases/no-extensions"),
+                rules_path(RULE, "configs", "no-extensions-compound.yml"),
+            ),
+            (
                 "empty_extension_list",
                 rules_path(RULE, "fixture", "cases/no-extensions"),
                 rules_path(RULE, "configs", "empty-extensions.yml"),

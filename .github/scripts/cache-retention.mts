@@ -50,12 +50,16 @@ function coverageExecutableWorkspace(key) {
     /^coverage-lib-executable-v[12]-(coverage-workspace-v3-Linux-X64-.+)-[a-f0-9]{64}$/,
   )?.[1];
 }
-// Eviction order is ascending queue-path minutes saved per GiB held (docs/development/ci-builds.md#cache-capacity-and-cold-build-validation).
+function codeqlOverlayBase(key) {
+  return key.match(
+    /^codeql-overlay-base-database-\d+-[a-f0-9]+-([a-z][a-z0-9_-]*)-\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?-[a-f0-9]{40}-[1-9]\d*-[1-9]\d*$/,
+  );
+}
+// Eviction order: CodeQL overlay base databases first, then ascending queue-path minutes saved per GiB held (docs/development/ci-builds.md#cache-capacity-and-cold-build-validation).
 function evictionRank(key) {
-  if (key.startsWith("linux-runtime-workspace-v2-")) return 0;
-  if (/-(x86_64-pc-windows-msvc|Windows_NT)-/.test(key)) return 1;
-  if (coverageWorkspaceV3(key) || coverageLibraryExecutable(key) || mergeQueueWorkspace(key))
-    return 2;
+  if (codeqlOverlayBase(key)) return 0;
+  if (key.startsWith("linux-runtime-workspace-v2-")) return 1;
+  if (/-(x86_64-pc-windows-msvc|Windows_NT)-/.test(key)) return 2;
   if (/-(aarch64-apple-darwin|Darwin-arm64)-/.test(key)) return 3;
   return 4;
 }
@@ -65,6 +69,8 @@ function nativeRustDependencies(key) {
   );
 }
 function family(key, common = new Set()) {
+  const codeql = codeqlOverlayBase(key);
+  if (codeql) return { name: `codeql-overlay-base-database:${codeql[1]}`, preferred: 1 };
   const pnpm = key.match(
     /^(pnpm-cache-(?:Linux|macOS|Windows)-(?:x64|arm64)-[a-f0-9]{64})-[a-f0-9]{64}-[a-f0-9]{64}-[1-9]\d*-[1-9]\d*-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/,
   );
@@ -148,7 +154,10 @@ function validateInventory(caches) {
   return before;
 }
 function pullRequest(cache) {
-  return cache.ref?.match(/^refs\/pull\/([1-9]\d*)\/(?:merge|head)$/)?.[1];
+  return (
+    cache.ref?.match(/^refs\/pull\/([1-9]\d*)\/(?:merge|head)$/)?.[1] ??
+    cache.ref?.match(/^refs\/heads\/gh-readonly-queue\/main\/pr-([1-9]\d*)-[a-f0-9]{40}$/)?.[1]
+  );
 }
 function closedPrReason(cache, states) {
   const pr = pullRequest(cache);
@@ -239,6 +248,7 @@ function deduplicatePnpmRuntimes(winners, remove) {
 }
 function isExpendableKey(key) {
   return Boolean(
+    codeqlOverlayBase(key) ||
     workspace(key, 2) ||
     coverageWorkspaceV3(key) ||
     mergeQueueWorkspace(key) ||
@@ -390,11 +400,7 @@ async function collect(request) {
 }
 async function retain(request, apply = false) {
   const caches = await collect(request);
-  const prs = [
-    ...new Set(
-      caches.map((cache) => cache.ref?.match(/^refs\/pull\/(\d+)\//)?.[1]).filter(Boolean),
-    ),
-  ];
+  const prs = [...new Set(caches.map(pullRequest).filter(Boolean))];
   if (prs.length > 100)
     throw new Error("Pull request inventory exceeds 100 lookups; budget unknown");
   const states = {};

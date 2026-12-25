@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      executorNames: [query]
+      include: [src/**]
+      transactionFactories:
+        - module: src/db.ts
+          export: beginTransaction

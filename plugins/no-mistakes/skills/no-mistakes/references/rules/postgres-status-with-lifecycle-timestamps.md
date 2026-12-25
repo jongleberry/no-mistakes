@@ -97,7 +97,7 @@ They also select the saved catalog path itself: an excluded
 such as `include: ['db/migrations/**']` with a catalog at `db/schema.json`
 yields no findings. See
 [catalog path filters](../docs/postgres-facts/generated-schema-catalogs.md).
-A non-empty rule `message` replaces the finding text and keeps the
+A rule `message` is shown before the finding text, which keeps the
 `table:<name>` locator.
 
 ## Valid example

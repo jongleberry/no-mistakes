@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use crate::codebase::check_outcome::CheckFailure;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
@@ -114,7 +115,7 @@ pub fn diagnostics_with_files_and_sources(
             }
             if let Some(message) = &rule.message {
                 for finding in &mut application.findings {
-                    finding.message = message.clone();
+                    finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
                 }
             }
             for (failure, files) in application.analysis_gaps {

@@ -28,6 +28,7 @@ pub(super) fn recover(
         value.sql = sql.clone();
         value.origins = vec![id.span.start; sql.len()];
         value.positions = positions.clone();
+        source_positions::pin_unmapped(&mut value.positions, sql, line);
         value.choices.push((decision, index as u32));
         value.enumerated = true;
         recovered.push(value);

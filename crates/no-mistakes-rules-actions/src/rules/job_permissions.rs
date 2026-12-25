@@ -4,6 +4,7 @@ use super::workflow_files::{gha_kind, unreadable_finding};
 use crate::job_permissions::{check_source, unresolved, validate_options, Options, RULE_ID};
 use anyhow::Result;
 use no_mistakes_rule_kernel::config::analysis_policy::Unanalyzable;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use rayon::prelude::*;
@@ -36,7 +37,8 @@ pub fn diagnostics_with_files_and_sources(
                     .iter_mut()
                     .chain(result.advisories.iter_mut())
                 {
-                    finding.message.clone_from(message);
+                    finding.message =
+                        with_message(Some(message), std::mem::take(&mut finding.message));
                 }
             }
             diagnostics.append(result);

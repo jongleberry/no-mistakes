@@ -8,10 +8,40 @@ warns on stderr and keeps the edges from static parsing. JSON and YAML include
 reported build error, or install the required SDK if it is missing. The warning
 leaves the exit code unchanged. Import-only traversals omit it.
 
+A glob in `projects.<name>.queues.enqueues` or `workers` that matches no file is
+usually a typo. Queue edges can then be missing or too many, so the CLI
+warns on stderr, and JSON and YAML include `empty-queue-glob` in `diagnostics`.
+Correct the glob. The exit code is unchanged.
+Import-only traversals omit it.
+
+A Markdown page that is locked, gone or invalid UTF-16 is in `diagnostics` with
+kind `unreadable-markdown`, its `file` and the reason in `detail`, and on stderr.
+Every unread page is named, because it could link to the queried file. Its links
+are missing from the result. Fix the page (restore it, make it readable, or save
+it as UTF-8) and run the query again. The exit code is unchanged, and a query
+whose `--relationship` leaves out `md` does not report it.
+
 When Playwright project discovery is incomplete, JSON reports include an
 `unresolved-playwright-projects` diagnostic for the affected config. Known
 edges remain visible. Route and selector relationships may be missing.
 Import-only queries are unaffected.
+
+A language source that cannot be read appears in `diagnostics` as
+`unreadable-source`, and on stderr. Its edges are missing from the report. Fix
+its encoding or permissions; see
+[source encodings](../../limits-and-fallbacks.md#source-encodings).
+
+When a scanned Swift package manifest cannot be read completely, JSON and YAML
+reports include a `swift-manifest-incomplete` diagnostic naming the manifest
+and, where known, the line of the unreadable declaration. A manifest that cannot
+be read at all has no line. Every relationship filter that uses Swift packages
+(`swift`, `route`, `http`, `all`, or no filter) reports them. The same gaps
+`swift test-targets` reports — an unreadable or unsupported dynamic target,
+dependency, or package declaration — reach `dependents`, `dependencies`,
+`related`, and the Node API this way. An Xcode project that cannot be read
+completely gives `swift-xcode-incomplete`, without a line. Known edges remain
+visible; the exit code is unchanged. Every format also prints the gaps on
+stderr.
 
 ```sh
 no-mistakes dependents src/utils.mts --test vitest --format paths

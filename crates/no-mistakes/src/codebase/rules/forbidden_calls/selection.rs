@@ -9,6 +9,7 @@ use crate::config::v2::schema::RuleDef;
 use crate::config::v2::NoMistakesConfig;
 use crate::fx::FxHashMap;
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
@@ -52,12 +53,12 @@ pub(crate) fn check_with_graph(
     playwright: Option<&super::super::PreparedPlaywrightProjectCatalog>,
     graph_files: &[PathBuf],
     facts: Option<&dyn crate::codebase::dependencies::graph::TsFactLookup>,
-) -> Result<Vec<RuleFinding>> {
+) -> Result<AnalysisDiagnostics> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
-    let mut findings = Vec::new();
+    let mut output = AnalysisDiagnostics::default();
     for (index, application) in config.rule_applications(RULE_ID).into_iter().enumerate() {
         let options: Options = application.try_rule_options()?;
-        findings.extend(check_application(ApplicationCheck {
+        let findings = check_application(ApplicationCheck {
             root: &root,
             config,
             application,
@@ -68,9 +69,10 @@ pub(crate) fn check_with_graph(
             playwright,
             graph_files,
             facts,
-        })?);
+        })?;
+        super::policy::route(config, application, findings, &mut output)?;
     }
-    Ok(findings)
+    Ok(output)
 }
 struct ApplicationCheck<'a> {
     root: &'a Path,

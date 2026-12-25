@@ -1,5 +1,5 @@
 use super::super::{Expr, Stmt};
-use super::{expr, switch, Scope};
+use super::{expr, readonly, switch, Scope};
 use oxc_ast::ast::{BindingPattern, Statement, VariableDeclarationKind};
 use oxc_span::GetSpan;
 
@@ -50,6 +50,7 @@ fn one(scope: &mut Scope<'_, '_>, statement: &Statement<'_>) -> Option<Vec<Stmt>
         }
         Statement::ThrowStatement(_) => vec![Stmt::Throw],
         Statement::SwitchStatement(statement) => vec![switch::lower(scope, statement)],
+        Statement::TryStatement(statement) => vec![readonly::try_stmt(scope, statement)?],
         // Hoisted: a call can reach it before (or without) this statement
         // running, so the whole body must fail rather than skip the name.
         Statement::FunctionDeclaration(_) => {
@@ -108,23 +109,31 @@ fn declare(
     }
     let mut lowered = Vec::with_capacity(declaration.declarations.len());
     for declarator in &declaration.declarations {
-        let (BindingPattern::BindingIdentifier(ident), Some(init)) =
-            (&declarator.id, &declarator.init)
-        else {
+        let Some(init) = &declarator.init else {
             return Some(vec![Stmt::Opaque]);
         };
-        let name = ident.name.to_string();
-        if scope.declared.contains(&name) {
-            return None;
+        match &declarator.id {
+            BindingPattern::BindingIdentifier(ident) => {
+                let name = ident.name.to_string();
+                if scope.declared.contains(&name) {
+                    return None;
+                }
+                let init = expr::lower(scope, init);
+                scope.declared.push(name.clone());
+                lowered.push(Stmt::Let(name, init));
+            }
+            BindingPattern::ObjectPattern(pattern) => {
+                lowered.extend(readonly::object_destructure(scope, pattern, init)?);
+            }
+            _ => return Some(vec![Stmt::Opaque]),
         }
-        let init = expr::lower(scope, init);
-        scope.declared.push(name.clone());
-        lowered.push(Stmt::Let(name, init));
     }
     Some(lowered)
 }
 
 /// Whether a statement mentions SQL text: a template, literal append or return.
+/// Returns `false` for `Stmt::Try` and `Stmt::Destructure` without looking inside,
+/// so a helper with those keeps the lock that can be read.
 pub(super) fn contributes_sql(statement: &Stmt) -> bool {
     match statement {
         Stmt::Let(_, init) | Stmt::Expr(init) => expr::contributes_sql(init),
@@ -140,6 +149,6 @@ pub(super) fn contributes_sql(statement: &Stmt) -> bool {
                 || arms.iter().any(|arm| expr::contributes_sql(&arm.value))
                 || default.as_ref().is_some_and(expr::contributes_sql)
         }
-        Stmt::Throw | Stmt::Opaque => false,
+        Stmt::Try(..) | Stmt::Destructure(..) | Stmt::Throw | Stmt::Opaque => false,
     }
 }

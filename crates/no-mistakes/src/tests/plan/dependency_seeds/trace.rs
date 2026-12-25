@@ -1,10 +1,8 @@
 use super::super::{
-    bfs_path_find_from, impact_reason_label, path_confidence, relative_path, slash_node_name,
-    via_details_from_edges, ImpactReason, SelectedTest,
+    bfs_path_find_from, bfs_path_find_prefixed, impact_reason_label, path_confidence,
+    relative_path, slash_node_name, via_details_from_edges, ImpactReason, SelectedTest,
 };
-use crate::tests::configured_plan::lockfile_seeds::package_scope::{
-    prefix_package_path, ScopedImporterStart,
-};
+use crate::tests::configured_plan::lockfile_seeds::package_scope::ScopedImporterStart;
 use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind};
 use no_mistakes::codebase::test_filter::TestFileFilter;
 use std::collections::HashMap;
@@ -37,13 +35,29 @@ pub(super) fn trace_lockfile_seed(
         selected_map,
         seeded_any_test,
     } = state;
-    if let Some(test_path) = start.file().filter(|path| test_filter.is_match(root, path)) {
-        *seeded_any_test = true;
-        let (path, edges) = prefix_package_path(root, start, Vec::new(), Vec::new());
-        insert_lockfile_candidate(root, test_path, lockfile_rel, path, edges, selected_map);
-    }
-    let (reachable_tests, path_parents) =
-        bfs_path_find_from(graph, &start.nodes, test_filter, root);
+    let (reachable_tests, path_parents) = match start {
+        ScopedImporterStart::Direct(nodes) => {
+            if let Some(test_path) = nodes[0]
+                .as_file()
+                .filter(|path| test_filter.is_match(root, path))
+            {
+                *seeded_any_test = true;
+                let path = vec![slash_node_name(&nodes[0], root)];
+                insert_lockfile_candidate(
+                    root,
+                    test_path,
+                    lockfile_rel,
+                    path,
+                    Vec::new(),
+                    selected_map,
+                );
+            }
+            bfs_path_find_from(graph, nodes, test_filter, root)
+        }
+        ScopedImporterStart::Prefixed(prefixed) => {
+            bfs_path_find_prefixed(graph, prefixed, test_filter, root)
+        }
+    };
     for (test_node, edge_path) in reachable_tests {
         if let Some(test_path) = test_node.as_file().map(Path::to_path_buf) {
             *seeded_any_test = true;
@@ -54,8 +68,14 @@ pub(super) fn trace_lockfile_seed(
                 current = parent.clone();
             }
             node_chain.reverse();
-            let (path, edges) = prefix_package_path(root, start, node_chain, edge_path);
-            insert_lockfile_candidate(root, &test_path, lockfile_rel, path, edges, selected_map);
+            insert_lockfile_candidate(
+                root,
+                &test_path,
+                lockfile_rel,
+                node_chain,
+                edge_path,
+                selected_map,
+            );
         }
     }
 }

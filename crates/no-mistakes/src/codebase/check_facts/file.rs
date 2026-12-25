@@ -78,8 +78,9 @@ fn collect_file_facts_unchecked(
             retain_parse,
         );
     }
-    // The historical symbols parse reads everything but .tsx and .jsx as plain
-    // .ts. Query facts need the parse the extension asks for, so take both.
+    // The historical symbols parse reads everything but .tsx and .jsx as
+    // TypeScript: .js, .mjs and .cjs with JSX, or without it when that fails.
+    // Query facts need the parse the extension asks for, so take both.
     let query = plan.graph.string_literals || plan.graph.static_calls || plan.graph.sql_relations;
     let normalized = crate::codebase::ts_resolver::normalize_path(path);
     if query && plan.legacy_symbol_paths.contains(&normalized) {

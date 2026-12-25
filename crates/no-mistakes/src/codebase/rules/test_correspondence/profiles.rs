@@ -70,7 +70,7 @@ pub(super) fn package_roots(
 pub(super) fn dotnet_project_subjects(graph: &DepGraph) -> FxHashMap<PathBuf, PathBuf> {
     subjects::dotnet_project_subjects(&graph.dotnet_configured_projects, |test| {
         graph.dependencies_of_node(&NodeId::file(test)).into_iter().flatten()
-            .filter(|(_, kind)| *kind == EdgeKind::DotnetProjectDependency)
+            .filter(|(_, kind)| **kind == EdgeKind::DotnetProjectDependency)
             .filter_map(|(target, _)| target.as_file())
     })
 }

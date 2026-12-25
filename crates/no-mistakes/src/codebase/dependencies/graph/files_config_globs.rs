@@ -1,9 +1,9 @@
 fn prefixed_queue_globs_enqueues(project: &crate::config::v2::schema::Project) -> Vec<String> {
-    prefix_project_globs(project.root.as_deref(), &project.queues.enqueues)
+    prefix_project_globs(project.root.as_deref(), project.queues.enqueue_globs())
 }
 
 fn prefixed_queue_globs_workers(project: &crate::config::v2::schema::Project) -> Vec<String> {
-    prefix_project_globs(project.root.as_deref(), &project.queues.workers)
+    prefix_project_globs(project.root.as_deref(), project.queues.worker_globs())
 }
 
 fn flatten_queue_globs(

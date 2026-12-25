@@ -120,7 +120,6 @@ pub(super) fn note_worker(
     visitor
         .worker_rate_limit
         .note_worker_span(call.span.start, index);
-    visitor.workers.record(call.span.start, index);
     if let Some(arg) = call.arguments.get(processor_index) {
         if crate::extract_job_id::is_imported_callee(visitor, &call.callee) {
             visitor.note_rate_limit_processor(arg, index, true);
@@ -140,23 +139,8 @@ fn queue_binding(
     if let Some(name) = identifier_arg(arg) {
         return Some(visitor.producer_binding(&name, at));
     }
-    if let Some(field) = visitor.field_binding(arg.as_expression()?) {
-        return Some(field);
-    }
-    let Expression::StaticMemberExpression(member) = arg.as_expression()? else {
-        return None;
-    };
-    let Expression::Identifier(object) = &member.object else {
-        return None;
-    };
-    let specifier = visitor.namespace_imports.get(object.name.as_str())?;
-    let member_name = member.property.name.as_str();
-    let binding = format!("{}.{member_name}", object.name);
-    visitor.facts.string_imports.insert(
-        binding.clone(),
-        (specifier.clone(), member_name.to_string()),
-    );
-    Some(visitor.producer_binding(&binding, at))
+    // Anything but a name is read like the receiver of a direct call.
+    visitor.member_receiver(arg.as_expression()?, at)
 }
 
 fn processor_binding(

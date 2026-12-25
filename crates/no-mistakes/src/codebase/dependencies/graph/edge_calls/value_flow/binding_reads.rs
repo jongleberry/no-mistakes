@@ -38,7 +38,8 @@ impl ValueFlowResolution<'_, '_> {
             .mutation_contexts
             .iter()
             .any(|writer| *writer != read_context)
-            || available_at < binding.declared_at
+            || (available_at < binding.declared_at
+                && !self.module_const_callable_live(path, binding, source.1))
             || binding
                 .invalidated_at
                 .is_some_and(|cutoff| repeated_capture || read_at >= cutoff)
@@ -140,6 +141,34 @@ impl ValueFlowResolution<'_, '_> {
             context = Some(read.context);
         }
         context.map(|context| (available_at, read_at, context))
+    }
+
+    fn module_const_callable_live(
+        &self,
+        path: &std::path::Path,
+        binding: &ValueBinding,
+        caller: Option<CallableId>,
+    ) -> bool {
+        let Some(caller) = caller else {
+            return false;
+        };
+        if self.invocation_read.is_some()
+            || binding.scope != 0
+            || binding.owner.is_some()
+            || !binding.immutable
+            || binding.invalidated_at.is_some()
+            || !binding.mutation_contexts.is_empty()
+            || !matches!(binding.value, ValueExpression::Callable(_))
+        {
+            return false;
+        }
+        self.incoming
+            .get(&(path.to_path_buf(), caller))
+            .is_none_or(|calls| {
+                calls.iter().all(|call| {
+                    !call.top_level || call.file != path || call.offset >= binding.declared_at
+                })
+            })
     }
     pub(super) fn imported_value(&self, file: &CallableFileIndex, base: &str) -> FlowValue {
         if let Some(binding) = file.imported.get(base).filter(|binding| {

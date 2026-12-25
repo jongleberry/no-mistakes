@@ -85,11 +85,27 @@ pub fn finding(file: &str, lookup: &SqlDuplicateKeyedLookupFact) -> RuleFinding 
     }
 }
 
+/// A call whose SQL text is unknown.
 pub fn unanalyzable_call(file: &str, call: &EmbeddedSqlCall) -> RuleFinding {
-    unanalyzable_line(file, call.line.max(1) as usize)
+    unanalyzable(
+        file,
+        call.line.max(1) as usize,
+        "executed SQL is not statically recoverable",
+        "pass static SQL",
+    )
 }
 
-pub fn unanalyzable_line(file: &str, line: usize) -> RuleFinding {
+/// SQL whose text is known but does not parse.
+pub fn unparsed(file: &str, line: usize) -> RuleFinding {
+    unanalyzable(
+        file,
+        line,
+        "SQL could not be parsed",
+        "rewrite it as parseable SQL,",
+    )
+}
+
+fn unanalyzable(file: &str, line: usize, problem: &str, fix: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -97,7 +113,7 @@ pub fn unanalyzable_line(file: &str, line: usize) -> RuleFinding {
         file: file.to_owned(),
         line,
         message: format!(
-            "{file}:{line}: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: advise or ignore"
+            "{file}:{line}: {problem}, so duplicate keyed lookups cannot be checked; {fix} or set unanalyzable: advise or ignore"
         ),
         import: None,
         target: Some("unanalyzable".to_owned()),

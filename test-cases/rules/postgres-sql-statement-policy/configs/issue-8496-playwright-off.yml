@@ -1,3 +1,6 @@
+tests:
+  playwright:
+    selectorRoots: ["src"]
 rules:
   - rule: playwright-unique-test-ids
     scope: repository

@@ -45,13 +45,21 @@ fn delegated_low_preserves_exact_max_missing_findings_and_routes_unknowns() {
                     }
                 );
             }
-            assert_eq!(
-                run(
-                    fixture,
-                    &format!("{{ effort: max, unanalyzable: {policy} }}")
-                ),
-                baseline
+            // Max effort decides incomplete extraction by the same policy.
+            let (findings, advisories) = run_prepared(
+                fixture,
+                &format!("{{ effort: max, unanalyzable: {policy} }}"),
             );
+            assert_eq!(missing(&findings), expected, "{fixture} {policy}");
+            assert_eq!(
+                findings,
+                if policy == "report" {
+                    baseline.clone()
+                } else {
+                    expected.clone()
+                }
+            );
+            assert_eq!(advisories.len(), if policy == "advise" { 2 } else { 0 });
         }
     }
 }
@@ -124,10 +132,13 @@ fn unresolved_local_delegates_report_incomplete_extraction_without_base_url_fall
             .message
             .contains(&format!("specifier '{specifier}'")));
         assert!(finding.message.contains("restore the local module"));
-        for policy in ["report", "advise", "ignore"] {
+        for (effort, policy) in ["low", "max"]
+            .into_iter()
+            .flat_map(|effort| ["report", "advise", "ignore"].map(|policy| (effort, policy)))
+        {
             let (findings, advisories) = run_prepared(
                 fixture,
-                &format!("{{ effort: low, unanalyzable: {policy} }}"),
+                &format!("{{ effort: {effort}, unanalyzable: {policy} }}"),
             );
             assert_eq!(
                 findings,
@@ -145,12 +156,6 @@ fn unresolved_local_delegates_report_incomplete_extraction_without_base_url_fall
                     vec![]
                 }
             );
-            let (findings, advisories) = run_prepared(
-                fixture,
-                &format!("{{ effort: max, unanalyzable: {policy} }}"),
-            );
-            assert_eq!(findings, baseline);
-            assert!(advisories.is_empty());
         }
     }
 }
@@ -198,7 +203,7 @@ fn unresolved_delegates_respect_entry_config_suppressions_in_both_channels() {
 fn resolved_delegate_invalid_code_and_parse_errors_follow_policy_at_both_efforts() {
     for (fixture, error) in [
         ("fail-delegate-read", "File appears to be binary"),
-        ("fail-delegate-parse", "failed to parse"),
+        ("fail-delegate-parse", "syntax error: "),
     ] {
         for effort in ["low", "max"] {
             for policy in ["report", "advise", "ignore"] {

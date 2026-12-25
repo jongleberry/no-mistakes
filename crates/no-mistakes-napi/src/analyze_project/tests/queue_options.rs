@@ -217,6 +217,9 @@ fn queue_empty_globs_match_in_prepared_reports() {
         ("empty-glob-typescript", "fixed.yml", 0),
         ("empty-glob-python", ".no-mistakes.yml", 0),
         ("empty-glob-python", "typo.yml", 1),
+        ("empty-glob-directory", ".no-mistakes.yml", 3),
+        // Two empty globs, which narrow nothing, and the same three as above.
+        ("empty-glob-directory", "dir.yml", 5),
     ] {
         let root = fixtures.join(directory).join("fixture");
         let case = format!("{directory} {config}");
@@ -255,24 +258,21 @@ fn queue_empty_globs_match_in_prepared_reports() {
             }
         }
         let reports = batch(&["queueCheck", "check"]);
-        let empty_globs = |findings: &Value| {
-            findings
-                .as_array()
-                .unwrap()
-                .iter()
-                .filter(|finding| finding["kind"] == "empty-glob")
-                .cloned()
-                .collect::<Vec<_>>()
+        assert_eq!(reports[0]["result"], standalone, "{case}");
+        // Aggregate `check` orders its findings differently.
+        let sorted = |findings: &Value| {
+            let mut lines: Vec<_> = findings.as_array().unwrap().iter().collect();
+            // Not `finding.to_string()`: the two reports write their keys in another order.
+            lines.sort_by_key(|finding| {
+                ["file", "line", "kind", "job"].map(|key| finding[key].to_string())
+            });
+            lines.into_iter().cloned().collect::<Vec<_>>()
         };
-        assert_eq!(
-            empty_globs(&reports[0]["result"]),
-            empty_globs(&standalone),
-            "{case}"
-        );
-        assert!(
-            empty_globs(&reports[1]["result"]["queues"]).is_empty(),
-            "{case}"
-        );
+        let aggregate = &reports[1]["result"]["queues"];
+        assert_eq!(sorted(aggregate), sorted(&standalone), "{case}");
+        let check = crate::check_json_impl(options()).unwrap();
+        let check: Value = serde_json::from_str(&check).unwrap();
+        assert_eq!(sorted(&check["queues"]), sorted(&standalone), "{case}");
     }
 }
 
@@ -297,7 +297,7 @@ fn queue_policies_keep_findings_beside_unread_files() {
         ("imported-values", 3, 4, 3),
         ("test-files", 1, 0, 1),
         ("namespaces-shared-member", 1, 1, 0),
-        ("namespaces-shared-member-unrelated", 1, 0, 1),
+        ("namespaces-shared-member-unrelated", 2, 0, 1),
     ] {
         let root = fixtures.join(directory);
         let standalone = standalone_check_result(&root);

@@ -9,7 +9,18 @@ pub(super) fn returned_object<'a>(
     program: &'a Program<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> Option<&'a ObjectExpression<'a>> {
-    let exported = program
+    let exported = exported_expression(program)?;
+    let returned = returned_expression(shared::expression_value(exported, bindings))?;
+    // The value of a call need not match any of its arguments.
+    match unwrap_ts_wrappers(shared::expression_value(returned, bindings)) {
+        Expression::ObjectExpression(object) => Some(object),
+        _ => None,
+    }
+}
+
+/// The value of the last default export or `module.exports` assignment.
+pub(super) fn exported_expression<'a>(program: &'a Program<'a>) -> Option<&'a Expression<'a>> {
+    program
         .body
         .iter()
         .rev()
@@ -26,22 +37,21 @@ pub(super) fn returned_object<'a>(
                     .then_some(&assignment.right)
             }
             _ => None,
-        })?;
-    let returned = match unwrap_ts_wrappers(shared::expression_value(exported, bindings)) {
+        })
+}
+
+/// What a function without parameters returns, when it does nothing else.
+pub(super) fn returned_expression<'a>(value: &'a Expression<'a>) -> Option<&'a Expression<'a>> {
+    match unwrap_ts_wrappers(value) {
         Expression::ArrowFunctionExpression(arrow) if arrow.params.items.is_empty() => {
             match &arrow.body {
-                ArrowFunctionBody::FunctionBody(body) => single_return(body)?,
-                body => body.as_expression()?,
+                ArrowFunctionBody::FunctionBody(body) => single_return(body),
+                body => body.as_expression(),
             }
         }
         Expression::FunctionExpression(function) if function.params.items.is_empty() => {
-            single_return(function.body.as_ref()?)?
+            single_return(function.body.as_ref()?)
         }
-        _ => return None,
-    };
-    // The value of a call need not match any of its arguments.
-    match unwrap_ts_wrappers(shared::expression_value(returned, bindings)) {
-        Expression::ObjectExpression(object) => Some(object),
         _ => None,
     }
 }

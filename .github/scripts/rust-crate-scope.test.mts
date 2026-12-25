@@ -1,7 +1,7 @@
 // ci-suite: rust-selectors
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -17,7 +17,6 @@ import {
   snapshotOwnersForPath,
 } from "./rust-crate-scope.mts";
 import { scopeOutput, triggersRust } from "./rust-pr-scope.mts";
-import { clippyArgs } from "./rust-clippy-scope.mts";
 import { runTestsGateScript } from "./fixtures/run-tests-gate.mts";
 import artifactFixture from "../../test-cases/build-artifact-source/scenarios.json" with { type: "json" };
 
@@ -162,7 +161,10 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     ["crates/no-mistakes-workflow-topology/src/lib.rs", topologyJobs],
     ["crates/no-mistakes-dynamodb-engine/src/lib.rs", withNapi("rust-dynamodb")],
     ["crates/no-mistakes-napi/src/lib.rs", withNapi()],
-    ["crates/no-mistakes-postgres-sql/src/lib.rs", withNapi("rust-postgres")],
+    [
+      "crates/no-mistakes-postgres-sql/src/lib.rs",
+      withNapi("rust-complexity", "rust-postgres", "rust-testing-rules"),
+    ],
     ["crates/no-mistakes-postgres-engine/src/lib.rs", withNapi("rust-postgres")],
     ["crates/no-mistakes-postgres-rules/src/lib.rs", withNapi("rust-postgres")],
     [
@@ -441,86 +443,11 @@ test("non-Rust docs keep scope narrow while empty or unreadable inputs fail open
   );
 });
 
-test("Clippy scopes non-Rust crate inputs and shared compile-time fixtures", () => {
-  const removed = { status: "D", path: "crates/no-mistakes-lockfile/embedded.json" };
-  assert.deepEqual(clippyArgs([removed], { graph }), [
-    "--package=no-mistakes",
-    "--package=no-mistakes-lockfile",
-    "--package=no-mistakes-napi",
-  ]);
-  const napi = { path: "crates/no-mistakes-napi/src/lib.rs" };
-  const sql = { status: "D", path: "fixtures/postgres/erased-visit/walk.sql" };
-  assert.ok(clippyArgs([napi, sql], { graph }).includes("--package=no-mistakes-postgres-sql"));
-  const benchmark = {
-    status: "D",
-    path: "fixtures/performance/postgres-annotations/src/entry-00.mts",
-  };
-  assert.deepEqual(clippyArgs([benchmark], { graph }), ["--package=no-mistakes-napi"]);
-  assert.deepEqual(clippyArgs([{ path: "fixtures/unmapped/embedded.txt" }], { graph }), [
-    "--workspace",
-  ]);
-  assert.deepEqual(clippyArgs([{ path: "Cargo.lock" }], { graph }), ["--workspace"]);
-});
-
-test("Clippy skips independent lint fixtures and includes external Rust inputs", () => {
+test("selectRustCrates skips independent lint fixtures and includes Rust-owned ones", () => {
   const independent = "test-cases/eslint-snippets/fixture/no-object-mutation-ts-wrappers.ts";
   const rustFixture = "test-cases/eslint-snippets/fixture/executor-append-chain/fragments.ts";
   assert.equal(select([independent]).rust, false);
   assert.equal(select([rustFixture]).rust, true);
-  assert.deepEqual(clippyArgs([{ path: independent }], { graph }), []);
-  const expected = ["--package=no-mistakes", "--package=no-mistakes-napi"];
-  assert.deepEqual(clippyArgs([{ path: rustFixture }], { graph }), expected);
-  for (const filePath of [
-    ".github/scripts/rust-markdown-inputs.txt",
-    "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/diagnostics.md",
-  ]) {
-    assert.deepEqual(
-      clippyArgs(
-        [{ path: "crates/no-mistakes-napi/src/lib.rs" }, { status: "D", path: filePath }],
-        { graph },
-      ),
-      expected,
-      filePath,
-    );
-  }
-});
-
-test("Clippy scope CLI selects both sides of a Git rename", (t) => {
-  const cwd = mkdtempSync(path.join(tmpdir(), "clippy-scope-"));
-  t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  cpSync(path.join(import.meta.dirname, "fixtures/clippy-rename"), cwd, { recursive: true });
-  const git = (args, input) => {
-    const result = spawnSync(
-      "git",
-      ["-c", "user.name=Scope Test", "-c", "user.email=scope@example.test", ...args],
-      { cwd, input, encoding: "utf8" },
-    );
-    assert.equal(result.status, 0, result.stderr);
-    return result.stdout.trim();
-  };
-  git(["init", "--template="]);
-  git(["config", "diff.renames", "true"]);
-  const blob = git(["hash-object", "-w", "--stdin"], "embedded bytes");
-  const source = "crates/asset-source/embedded.json";
-  const target = "crates/asset-target/embedded.json";
-  git(["update-index", "--add", "--cacheinfo", `100644,${blob},${source}`]);
-  const before = git(["commit-tree", git(["write-tree"]), "-m", "Before"]);
-  git(["update-index", "--force-remove", source]);
-  git(["update-index", "--add", "--cacheinfo", `100644,${blob},${target}`]);
-  const after = git(["commit-tree", git(["write-tree"]), "-p", before, "-m", "After"]);
-  assert.match(git(["diff", "--name-status", before, after]), /^R100\s/);
-  const result = spawnSync(
-    process.execPath,
-    [path.join(import.meta.dirname, "rust-clippy-scope.mts"), before, after],
-    { cwd, encoding: "utf8" },
-  );
-  assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.stdout.split("\n"), [
-    "--package=asset-source",
-    "--package=asset-target",
-    "--package=source-consumer",
-    "--package=target-consumer",
-  ]);
 });
 
 test("workspace graph failures explain the fallback on stderr and keep stdout parseable", () => {
@@ -542,21 +469,6 @@ test("workspace graph failures explain the fallback on stderr and keep stdout pa
   assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
   assert.match(result.stderr, /does-not-exist-workspace-dir/);
   assert.doesNotMatch(result.stderr, /import json, pathlib/);
-  const clippy = spawnSync(
-    process.execPath,
-    [
-      "-e",
-      `const { clippyArgs } = require("./rust-clippy-scope.mts");
-       const options = { repoRoot: "does-not-exist-workspace-dir" };
-       for (const path of ["README.md", "crates/no-mistakes/src/lib.rs"]) {
-         console.log(JSON.stringify(clippyArgs([{ path }], options)));
-       }`,
-    ],
-    { cwd: import.meta.dirname, encoding: "utf8" },
-  );
-  assert.equal(clippy.status, 0, clippy.stderr);
-  assert.equal(clippy.stdout, '[]\n["--workspace"]\n');
-  assert.equal(clippy.stderr.match(/selecting all crates/g)?.length, 1);
 });
 
 test("a non-source change keeps JS consumers for an otherwise internal Rust PR", () => {

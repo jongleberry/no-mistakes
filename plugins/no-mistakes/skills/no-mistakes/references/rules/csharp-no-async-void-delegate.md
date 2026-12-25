@@ -57,7 +57,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because it matches a fixed syntactic shape (an `async void` delegate) in parsed C# source, so `options.unanalyzable` has no effect on it. Invalid UTF-8 is decoded lossily and scanned, so an `async void` delegate next to a stray byte is still reported. A file that cannot be read for any other reason is skipped and produces no finding.
+A selected file that cannot be read may hold a delegate, so it follows `options.unanalyzable`: `report` (default) fails with `cannot read source`, `advise` lists it as an advisory, and `ignore` omits it. Fix the file's permissions or type, or exclude it with `allow`. A tracked file that is deleted from the worktree is skipped. Invalid UTF-8 is decoded lossily and scanned, so an `async void` delegate next to a stray byte is still reported.
 
 ## Suppression
 

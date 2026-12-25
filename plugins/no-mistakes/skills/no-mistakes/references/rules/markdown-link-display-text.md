@@ -12,7 +12,8 @@ names instead of stale filenames.
 
 It reports local Markdown links whose display text looks like a filename (it
 ends with a configured extension and has no whitespace or slashes) but does not
-match the target basename.
+match the target basename. Links in nested lists count at any indentation; a
+link inside a code block does not.
 
 ## Options and defaults
 
@@ -61,7 +62,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because it checks parsed Markdown link text, so `options.unanalyzable` has no effect on it.
+Nothing is silently treated as clean; this rule has no unanalyzable inputs because it checks parsed Markdown link text, so `options.unanalyzable` has no effect on it.
 
 ## Suppression
 

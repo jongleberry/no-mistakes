@@ -52,7 +52,8 @@ only projects from `tests.vitest.projects`.
 
 Use a callback root to select the function passed at a zero-based argument
 position. The required `files` glob or list selects scheduling sites. An
-unshadowed global can also be qualified with `window` or `globalThis`.
+unshadowed global can also be qualified with `window`, `globalThis`, `self` or
+`global`.
 
 ```yaml
 # Partial: under the rule's `options`
@@ -187,6 +188,13 @@ unresolved receivers such as typed callback parameters, renamed bindings,
 `this`, static computed members, and chained receivers whose source spelling
 ends in that member. Dynamic computed access (`page[method]()`) is not guessed.
 
+A `global` target also matches the same call through the global object:
+`global: setTimeout` reports `setTimeout()`, `window.setTimeout()`,
+`globalThis.setTimeout()`, `self.setTimeout()` and `global.setTimeout()`, and
+`global: Math.random` reports `globalThis.Math.random()`. A local variable,
+parameter or import named `window` shadows the object, so a call on it does not
+match.
+
 For transitive traversal, a root's top-level `vi.mock` or `jest.mock` can
 replace a module boundary. The specifier must be a literal string resolving
 through the same codebase resolver to the imported file. An automock can stop
@@ -310,13 +318,13 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, the intent is that inputs this rule cannot prove are never treated as clean, but unresolved dynamic calls are governed by this rule's own `unknownCalls` option rather than `options.unanalyzable`:
+A call the rule cannot judge is reported with a target that starts `unknown `:
 
-- `unknownCalls: finding` is the default and reports unresolved dynamic calls that match no `exact` or `terminal` selector as explicit policy findings.
-- `unknownCalls: ignore` explicitly omits those unmatched calls.
+- `unknownCalls: finding` is the default and reports unresolved dynamic calls that match no `exact` or `terminal` selector.
+- `unknownCalls: ignore` omits those unmatched calls.
 - `unknownArguments` defaults to `finding`, so a call whose arguments cannot be evaluated is reported.
 
-Definite matches of a configured selector remain findings under either value. See below for the full description.
+`options.unanalyzable` decides what such a report does: `report` (default) fails, `advise` lists it as an advisory, and `ignore` omits it. Definite matches of a configured selector remain findings under every value. See below for the full description.
 
 ## Unknown calls and suppression
 

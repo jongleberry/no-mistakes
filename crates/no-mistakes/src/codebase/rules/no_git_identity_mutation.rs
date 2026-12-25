@@ -75,11 +75,10 @@ pub(crate) fn build_patterns() -> [Regex; 3] {
 }
 
 pub(crate) fn has_shell_shebang(content: &str) -> bool {
-    let l = content.lines().next().unwrap_or("");
-    l.starts_with("#!/bin/sh")
-        || l.starts_with("#!/bin/bash")
-        || l.starts_with("#!/usr/bin/env sh")
-        || l.starts_with("#!/usr/bin/env bash")
+    matches!(
+        no_mistakes_rules_actions::shebang::interpreter(content).as_deref(),
+        Some("sh" | "bash" | "zsh" | "fish" | "dash" | "ash" | "ksh")
+    )
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

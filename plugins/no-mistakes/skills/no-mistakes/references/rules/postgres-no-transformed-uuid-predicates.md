@@ -462,7 +462,8 @@ when checking only SQL files.
 `effort` defaults to `max`. The common `unanalyzable` policy defaults to
 `report`, with `advise` and `ignore` available for uncertainty. The compatible
 `unanalyzableSql` alias accepts `fail`, `advise`, or `ignore`. Definite UUID
-operand violations remain findings under every uncertainty policy.
+operand violations remain findings under every uncertainty policy. For SQL that
+was read in full but does not parse, the finding says so: rewrite the SQL.
 
 ## Analysis
 

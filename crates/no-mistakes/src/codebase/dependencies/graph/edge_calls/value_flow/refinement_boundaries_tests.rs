@@ -18,6 +18,7 @@ fn with_fixture(
         TsFactPlan {
             imports: true,
             function_calls: true,
+            symbol_references: true,
             value_flow: true,
             ..Default::default()
         },

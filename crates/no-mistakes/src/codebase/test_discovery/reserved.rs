@@ -1,4 +1,5 @@
 use crate::config::v2::schema::NoMistakesConfig;
+use crate::integration_tests::types::ConfigProject;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -11,7 +12,7 @@ pub(super) fn runner_reserved_tests_from_visible(
     config: &NoMistakesConfig,
     runner: TestRunner,
     files: &[PathBuf],
-    prepared_projects: Option<Vec<crate::integration_tests::types::ConfigProject>>,
+    prepared_projects: Option<Vec<ConfigProject>>,
     visible_paths: &[PathBuf],
     tsconfig: &crate::codebase::ts_resolver::TsConfig,
 ) -> BTreeSet<PathBuf> {
@@ -42,19 +43,31 @@ pub(super) fn runner_reserved_tests_from_visible(
             tsconfig,
         )
     });
-    if reserved_projects.is_empty() {
+    certain_tests(root, files, reserved_projects)
+}
+
+/// The tests that these projects certainly own. A test that an unread config only
+/// possibly owns is left out, so it stays in the plan of the other runner too.
+pub(super) fn certain_tests(
+    root: &Path,
+    files: &[PathBuf],
+    projects: Vec<ConfigProject>,
+) -> BTreeSet<PathBuf> {
+    let filters = projects
+        .into_iter()
+        .filter_map(|mut project| {
+            project.include = project.proven_include();
+            compile_project_filter(&project).ok()
+        })
+        .collect::<Vec<_>>();
+    if filters.is_empty() {
         return BTreeSet::new();
     }
-    // A test that the other runner only possibly owns stays in this plan.
-    let reserved_filters = reserved_projects
-        .into_iter()
-        .filter_map(|project| compile_project_filter(&project).ok())
-        .collect::<Vec<_>>();
     files
         .iter()
         .filter(|path| {
             let rel = crate::codebase::ts_source::relative_slash_path(root, path);
-            reserved_filters.iter().any(|filter| filter.is_match(&rel))
+            filters.iter().any(|filter| filter.is_match(&rel))
         })
         .cloned()
         .collect()

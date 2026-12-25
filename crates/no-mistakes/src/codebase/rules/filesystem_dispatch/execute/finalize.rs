@@ -3,15 +3,6 @@ use super::{
     suppress_rule_findings_with_sources_except, Path, RuleFinding,
 };
 
-pub(super) fn findings(findings: &mut Vec<RuleFinding>) {
-    findings.sort();
-    findings.dedup_by(|left, right| {
-        left == right
-            && !crate::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS
-                .contains(&left.rule.as_str())
-    });
-}
-
 pub(super) fn suppress_and_finalize(
     root: &Path,
     findings: &mut Vec<RuleFinding>,
@@ -31,5 +22,5 @@ pub(super) fn suppress_and_finalize(
             ],
         );
     }
-    self::findings(findings);
+    crate::codebase::rules::analysis_policy::dedup_findings(findings);
 }

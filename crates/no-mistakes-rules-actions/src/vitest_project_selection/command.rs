@@ -1,15 +1,56 @@
-use crate::shell_words;
+use crate::download_integrity::words;
 
-pub(crate) use shell_words::Word;
+const MAX_NESTING: usize = 4;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Word {
+    pub(super) text: String,
+    pub(super) line: usize,
+    pub(super) dynamic: bool,
+}
 
 mod wrappers;
 
 pub(super) fn vitest_argv(script: &str) -> Vec<Vec<Word>> {
-    shell_words::commands(script)
-        .commands
-        .into_iter()
-        .filter_map(|command| invocation(&command))
-        .collect()
+    let mut out = Vec::new();
+    collect(script, 0, 0, &mut out);
+    out
+}
+
+fn collect(script: &str, line_offset: usize, depth: usize, out: &mut Vec<Vec<Word>>) {
+    let parsed = words::parse_bourne_ordered(script, true, false);
+    for command in parsed.commands {
+        let words: Vec<Word> = command
+            .words
+            .into_iter()
+            .filter(|word| !word.header)
+            .map(|word| to_word(word, line_offset))
+            .collect();
+        if let Some(argv) = invocation(&words) {
+            out.push(argv);
+        }
+    }
+    if depth >= MAX_NESTING {
+        return;
+    }
+    for (sub_line, _, body) in parsed.substitutions {
+        collect(
+            &body,
+            line_offset + sub_line.saturating_sub(1),
+            depth + 1,
+            out,
+        );
+    }
+}
+
+fn to_word(word: words::Word, line_offset: usize) -> Word {
+    let dynamic =
+        word.expansion_may_split || word.quoted_expansion.is_some() || word.text.contains("${{");
+    Word {
+        text: word.text,
+        line: word.line + line_offset,
+        dynamic,
+    }
 }
 
 fn invocation(command: &[Word]) -> Option<Vec<Word>> {

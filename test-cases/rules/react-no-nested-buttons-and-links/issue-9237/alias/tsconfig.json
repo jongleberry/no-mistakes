@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@ds/*": ["./packages/design/src/*"],
+      "@links/*": ["./packages/anchors/src/*"],
+      "@widgets/*": ["./packages/widgets/*"],
+      "@other/*": ["./packages/other/src/*"]
+    }
+  }
+}

@@ -8,7 +8,7 @@ pub(super) fn edge_index_from_test_maps(
 ) -> EdgeIndex<NodeId, EdgeKind> {
     // Some graph unit tests intentionally provide only the direction under
     // test. Preserve the historical constructor's union semantics here while
-    // keeping the production constructor on the direct, consistency-checked path.
+    // keeping the production constructor on the direct forward-map path.
     let mut canonical_forward = forward
         .keys()
         .cloned()
@@ -28,15 +28,10 @@ pub(super) fn edge_index_from_test_maps(
             .map(move |(from, kind)| (from, to.clone(), kind))
     }));
 
-    let mut canonical_reverse = EdgeMap::default();
     for (from, to, kind) in edges {
-        canonical_forward
-            .entry(from.clone())
-            .or_default()
-            .push((to.clone(), kind));
-        canonical_reverse.entry(to).or_default().push((from, kind));
+        canonical_forward.entry(from).or_default().push((to, kind));
     }
-    edge_index_from_maps(canonical_forward, canonical_reverse)
+    edge_index_from_forward_map(canonical_forward)
 }
 
 pub(crate) fn add_distinct_worker_file_edges(
@@ -65,12 +60,10 @@ pub(in super::super) fn add_queue_edges(
     facts: Option<&dyn TsFactLookup>,
     config_options: Option<&GraphConfigOptions>,
     forward: &mut EdgeMap,
-    reverse: &mut EdgeMap,
 ) {
     let graph_files = super::super::GraphFiles::from_files(files.to_vec());
     super::super::merge_edges(
         forward,
-        reverse,
         super::super::collect_queue_edges(
             root,
             resolver,
@@ -91,12 +84,15 @@ impl DepGraph {
 
     pub(crate) fn merge_canonical_edges(&mut self, edges: Vec<Edge>) {
         let current = std::mem::take(&mut self.edges);
-        let nodes = current.forward().keys().cloned().collect::<Vec<_>>();
-        let combined = current.edges().iter().cloned().chain(
-            edges
-                .into_iter()
-                .map(|(from, to, kind)| CanonicalEdge::new(from, to, kind)),
-        );
+        let nodes = current.forward_keys().cloned().collect::<Vec<_>>();
+        let combined = current
+            .iter_edges()
+            .map(|(from, to, kind)| CanonicalEdge::new(from.clone(), to.clone(), *kind))
+            .chain(
+                edges
+                    .into_iter()
+                    .map(|(from, to, kind)| CanonicalEdge::new(from, to, kind)),
+            );
         self.edges = EdgeIndex::from_edges_and_nodes(combined, nodes);
         sort_edge_index_adjacency(&mut self.edges);
         self.effective_edges = OnceLock::new();

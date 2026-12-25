@@ -1,16 +1,25 @@
 use crate::codebase::dependencies::extract::{
-    ExportedBinding, ExtractedImport, FunctionCall, ImportedBinding, UnknownCall,
-    UnreachableCallRange,
+    CallableAlias, CallableId, ExportedBinding, ExtractedImport, FunctionCall, ImportedBinding,
+    InvocationKind, NamespaceFacts, PerItemCall, PerItemTableCalls, ReceiverDispatch, UnknownCall,
+    UnreachableCallRange, ValueFlowFacts,
 };
 use crate::codebase::ts_http_calls::HttpCall;
 use crate::codebase::ts_process_spawn::{LaunchGap, SpawnEdge};
 use crate::codebase::ts_resources::{ResourceCall, ResourceDiagnostic};
 use crate::codebase::ts_routes::refs::{RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef};
 use crate::codebase::ts_symbols::FileSymbols;
+use crate::fx::{FxHashMap, FxHashSet};
 #[doc(hidden)]
 pub use no_mistakes_ts_analysis::ancestry;
 use std::sync::{atomic::AtomicU64, Arc};
 mod cache_types;
+mod call_demand;
+mod call_demand_injected;
+mod demand_vec;
+pub(crate) use call_demand::{
+    classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver, VitestReceiverRef,
+};
+pub use demand_vec::DemandVec;
 pub(crate) mod literal_sets;
 pub(crate) mod sql_relations;
 pub mod static_calls;
@@ -51,10 +60,10 @@ pub use domain::{
 pub struct TsFileFacts {
     pub(crate) literal_sets: Option<Arc<literal_sets::Sets>>,
     /// Call start offsets whose receiver is a provable built-in value.
-    pub builtin_receiver_calls: crate::fx::FxHashSet<u32>,
+    pub builtin_receiver_calls: FxHashSet<u32>,
     /// Exact callback positions proved by the receiver's built-in family.
-    pub builtin_callback_calls: crate::fx::FxHashMap<(u32, u32), Option<&'static [usize]>>,
-    pub known_nonbuiltin_receiver_calls: crate::fx::FxHashSet<(u32, u32)>,
+    pub builtin_callback_calls: FxHashMap<(u32, u32), Option<&'static [usize]>>,
+    pub known_nonbuiltin_receiver_calls: FxHashSet<(u32, u32)>,
     pub module_bindings: Option<Arc<super::module_facts::TypeScriptModuleFacts>>,
     pub module_reads: Vec<super::module_facts::ModuleRead>,
     /// A source read or collector failure. Consumers that need a complete answer
@@ -78,18 +87,17 @@ pub struct TsFileFacts {
     pub callback_arguments: Vec<u32>,
     /// Sorted offsets of anonymous closures proved uncalled and non-escaping.
     pub uncalled_closures: Vec<u32>,
-    pub immediate_calls: Vec<(
-        Option<crate::codebase::dependencies::extract::CallableId>,
-        crate::codebase::dependencies::extract::CallableId,
-    )>,
+    pub immediate_calls: Vec<(Option<CallableId>, CallableId)>,
     pub eager_require_specifiers: Vec<String>,
     pub imported_bindings: Vec<ImportedBinding>,
     pub exported_bindings: Vec<ExportedBinding>,
-    pub value_flow: crate::codebase::dependencies::extract::ValueFlowFacts,
-    pub callable_aliases: Vec<crate::codebase::dependencies::extract::CallableAlias>,
+    pub value_flow: ValueFlowFacts,
+    pub callable_aliases: Vec<CallableAlias>,
     pub star_reexport_specifiers: Vec<String>,
-    pub per_item_calls: Vec<crate::codebase::dependencies::extract::PerItemCall>,
-    pub function_calls: Vec<FunctionCall>,
+    pub per_item_calls: Vec<PerItemCall>,
+    pub table_calls: PerItemTableCalls,
+    pub function_calls: DemandVec<FunctionCall>,
+    pub(crate) call_demand: call_demand::CallDemandState,
     /// Sorted, disjoint dead ranges per exact callable; syntactic graph output stays unchanged.
     pub unreachable_call_ranges: Vec<UnreachableCallRange>,
     pub import_inactive_call_ranges: Vec<(u32, u32)>,
@@ -98,57 +106,35 @@ pub struct TsFileFacts {
     pub call_owners: Vec<CallOwnerFact>,
     pub resource_calls: Vec<ResourceCall>,
     pub resource_diagnostics: Vec<ResourceDiagnostic>,
-    pub symbol_references: Vec<FunctionCall>,
+    pub symbol_references: DemandVec<FunctionCall>,
     /// Sorted indices of type-only entries in symbol_references.
     pub erased_references: Vec<usize>,
     pub exported_functions: Vec<String>,
     pub exported_resource_roots: Vec<String>,
     pub exported_resource_scopes: Vec<String>,
     pub known_function_scopes: Vec<String>,
-    pub callable_scope_ids: Vec<(crate::codebase::dependencies::extract::CallableId, String)>,
-    pub callable_bindings: Vec<(
-        usize,
-        String,
-        crate::codebase::dependencies::extract::CallableId,
-    )>,
+    pub callable_scope_ids: Vec<(CallableId, String)>,
+    pub callable_bindings: Vec<(usize, String, CallableId)>,
     pub callable_binding_declared_at: Vec<(usize, String, u32)>,
-    pub class_member_callable_ids: Vec<(
-        crate::codebase::dependencies::extract::CallableId,
-        String,
-        crate::codebase::dependencies::extract::CallableId,
-    )>,
-    pub static_getter_callable_ids: Vec<(
-        crate::codebase::dependencies::extract::CallableId,
-        String,
-        crate::codebase::dependencies::extract::CallableId,
-    )>,
-    pub static_setter_callable_ids: Vec<(
-        crate::codebase::dependencies::extract::CallableId,
-        String,
-        crate::codebase::dependencies::extract::CallableId,
-    )>,
+    pub class_member_callable_ids: Vec<(CallableId, String, CallableId)>,
+    pub static_getter_callable_ids: Vec<(CallableId, String, CallableId)>,
+    pub static_setter_callable_ids: Vec<(CallableId, String, CallableId)>,
     pub lexical_scope_parents: Vec<(usize, Option<usize>)>,
     pub callable_scopes: Vec<String>,
     pub class_scopes: Vec<String>,
     /// Exact class shapes and constructor display spans from the shared AST.
     #[doc(hidden)]
     pub ancestry: ancestry::AncestryFacts,
-    pub abstract_classes: Vec<crate::codebase::dependencies::extract::CallableId>,
-    pub receiver_dispatch: crate::codebase::dependencies::extract::ReceiverDispatch,
-    pub private_instance_methods: Vec<crate::codebase::dependencies::extract::CallableId>,
-    pub initialized_fields: Vec<(crate::codebase::dependencies::extract::CallableId, String)>,
-    pub instance_members: Vec<(
-        crate::codebase::dependencies::extract::CallableId,
-        (
-            crate::codebase::dependencies::extract::CallableId,
-            crate::codebase::dependencies::extract::InvocationKind,
-        ),
-    )>,
-    pub private_constructor_classes: Vec<crate::codebase::dependencies::extract::CallableId>,
+    pub abstract_classes: Vec<CallableId>,
+    pub receiver_dispatch: ReceiverDispatch,
+    pub private_instance_methods: Vec<CallableId>,
+    pub initialized_fields: Vec<(CallableId, String)>,
+    pub instance_members: Vec<(CallableId, (CallableId, InvocationKind))>,
+    pub private_constructor_classes: Vec<CallableId>,
     /// One-based declaration line of each class with a static or dynamic base.
-    pub class_declaration_lines: Vec<(crate::codebase::dependencies::extract::CallableId, u32)>,
+    pub class_declaration_lines: Vec<(CallableId, u32)>,
     /// Namespace declarations, the uses of their names, and ambient classes.
-    pub namespaces: crate::codebase::dependencies::extract::NamespaceFacts,
+    pub namespaces: NamespaceFacts,
     pub has_unknown_top_level_call: bool,
     pub is_pure_reexport_module: bool,
     pub(crate) inert_module_body: bool,

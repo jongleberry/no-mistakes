@@ -91,7 +91,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 7,
-          "message": "queries.ts:7: postgres-explicit-columns has unresolved SQL for select-star: unknown-row-wildcard: `(payload).*` may expand a relation of type `widgets` missing from the schema catalog; list explicit columns or supply the missing relation",
+          "message": "queries.ts:7: `(payload).*` may expand a relation of type `widgets` missing from the schema catalog; list explicit columns or supply the missing relation",
           "rule": "postgres-explicit-columns",
           "sourceLine": "const q = sql`SELECT (payload).* FROM envelopes WHERE true`;",
           "target": "select-star"

@@ -13,6 +13,10 @@ struct LegacyBindingState {
     line: u32,
     initialized: bool,
     sql_builder: bool,
+    // The forms-limit hit travels with the variable, so a statement composed
+    // in a variable can name the limit. The bool grows the binding by one
+    // 8-byte stride; deliberate, cheaper than a side table.
+    variants_limit: bool,
     sql_source_positions: Vec<super::super::super::super::EmbeddedSqlSourcePosition>,
 }
 
@@ -27,6 +31,7 @@ impl LegacyBindingState {
             + std::mem::size_of_val(&self.line)
             + std::mem::size_of_val(&self.initialized)
             + std::mem::size_of_val(&self.sql_builder)
+            + std::mem::size_of_val(&self.variants_limit)
             + std::mem::size_of_val(&self.sql_source_positions)
     }
 }
@@ -43,11 +48,13 @@ fn executor_alias_proof_preserves_binding_layout() {
         line: 0,
         initialized: false,
         sql_builder: false,
+        variants_limit: false,
         sql_source_positions: Vec::new(),
     };
     let old = std::mem::size_of_val(&legacy);
     let new = std::mem::size_of::<BindingState>();
-    let field_bytes = legacy.field_bytes();
-    eprintln!("BindingState legacy={old} candidate={new} legacy_fields={field_bytes}");
-    assert_eq!(new, old);
+    let _ = legacy.field_bytes();
+    // `variants_limit` costs one 8-byte stride over the legacy layout so a
+    // statement composed in a variable remembers hitting the forms limit.
+    assert_eq!(new, old + 8);
 }

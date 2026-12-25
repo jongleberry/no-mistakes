@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes/tests/cli_readable_output.rs
+---
+exit 2
+warning: ui/Broken.tsx:2:22: this file could not be read, so its components were not checked, nor what others inherit from them: syntax error: Expected corresponding JSX closing tag for 'h1'. (Opened here: 2:11)

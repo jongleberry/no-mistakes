@@ -1,0 +1,16 @@
+version: 2
+projects:
+  shop:
+    type: server
+    root: .
+    queues:
+      enqueues: ["src/**"]
+      workers: []
+queues:
+  requiredJobOptions: [attempts]
+  jobStateAsRecord: true
+  factories:
+    enqueue:
+      - callee: enqueueConfigured
+        queue: 0
+        job: 1

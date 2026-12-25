@@ -165,6 +165,7 @@ pub struct ValueFlowFacts {
     pub possible_receiver_mutations: Option<std::sync::Arc<ValueReceiverMutations>>,
     pub replacements: Option<std::sync::Arc<replacements::ValueReplacementFacts>>,
     pub bindings: Vec<ValueBinding>,
+    pub identifiers: closed_identifiers::IdentifierRuleFacts,
     /// Static CommonJS locals projected only into the canonical call index.
     pub commonjs_imported_bindings: Vec<ImportedBinding>,
     /// Iterable provenance for const loop bindings, never ordinary runtime values.
@@ -176,7 +177,6 @@ pub struct ValueFlowFacts {
     pub formal_parameter_spans: FxHashMap<CallableId, (u32, u32)>,
     /// Invocations of inline accessors whose receivers are not modeled.
     pub inline_accessor_calls: Vec<super::UnknownCall>,
-    pub non_required_parameters: FxHashMap<usize, FxHashSet<String>>,
     pub widened_string_assertions: FxHashMap<u32, Vec<ValueType>>,
     pub returns: Vec<(CallableId, ValueExpression)>,
     pub calls: Vec<std::sync::Arc<ValueCall>>,

@@ -11,6 +11,7 @@ use std::path::Path;
 pub(crate) struct NativeSemanticSeedResult {
     pub(crate) candidates: Vec<SelectedTest>,
     untraceable: Vec<NativeSemanticArtifact>,
+    unread_pages: Vec<Warning>,
 }
 
 struct NativeSemanticArtifact {
@@ -20,7 +21,7 @@ struct NativeSemanticArtifact {
 
 impl NativeSemanticSeedResult {
     pub(crate) fn warnings(&self) -> impl Iterator<Item = Warning> + '_ {
-        self.untraceable.iter().map(|artifact| Warning {
+        let untraceable = self.untraceable.iter().map(|artifact| Warning {
             r#type: artifact.warning_type.to_string(),
             message: format!(
                 "`{}` changed a dependency without a causal path to a configured test; full-suite selection requires global fallback opt-in",
@@ -28,7 +29,8 @@ impl NativeSemanticSeedResult {
             ),
             file: artifact.file.clone(),
             line: None,
-        })
+        });
+        untraceable.chain(self.unread_pages.iter().cloned())
     }
 
     pub(crate) fn first_untraceable(&self) -> Option<&str> {
@@ -120,9 +122,18 @@ pub(crate) fn native_semantic_seed_candidates(
             root,
         );
     }
+    let (unread_page_tests, unread_pages) = crate::tests::unread_markdown::unread_page_tests(
+        root,
+        &prepared.unread_markdown(graph),
+        |page| {
+            crate::tests::configured_plan_candidates::bfs_path_find_set(graph, page, all_test_set)
+        },
+    );
+    candidates.extend(unread_page_tests);
     NativeSemanticSeedResult {
         candidates,
         untraceable,
+        unread_pages,
     }
 }
 

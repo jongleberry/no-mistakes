@@ -3,6 +3,7 @@ use super::super::model::{NativeLang, StmtIr};
 use super::branch::eval_branch;
 use super::deferrals::{Deferrals, Deferred};
 use super::exits::{leave_scope, merge_opt_state, note_release, run_deferred, targets};
+use super::outcome::Before;
 pub(super) use super::outcome::{fall_through, finish_scope, FlowOut};
 use super::raised::raised_before;
 use super::state::HandleTarget;
@@ -19,6 +20,7 @@ pub(super) trait FlowState: Clone {
 /// Collects the states an error can carry out of a statement. `None` when no handler needs them.
 pub(super) type Throws<'a, S> = Option<&'a mut Option<S>>;
 
+#[derive(Clone)]
 pub(super) struct Mode {
     pub(super) lang: NativeLang,
     /// The checkouts held when the running handlers and `finally` bodies began. A call there is
@@ -48,6 +50,8 @@ impl Mode {
 pub(super) trait Engine {
     type S: FlowState;
     fn mode(&mut self) -> &mut Mode;
+    /// Drops what `run` reports or records.
+    fn without_findings<R>(&mut self, run: impl FnOnce(&mut Self) -> R) -> R;
     /// Evaluates a statement that `eval_stmt` does not handle for every engine.
     fn step(
         &mut self,
@@ -73,12 +77,16 @@ pub(super) fn eval_block<E: Engine>(
         let mut raised = track
             .then(|| raised_before(engine.mode(), stmt, st))
             .flatten();
+        let before = track
+            .then(|| Before::nested(engine.mode(), stmt, st))
+            .flatten();
         let mut step = eval_stmt(engine, stmt, st, &mut scoped, track.then_some(&mut raised));
         if let (Some(acc), Some(mut state)) = (throws.as_deref_mut(), raised) {
             leave_scope(engine, &mut state, &scoped, outer_deferred.as_ref());
             merge_opt_state(acc, Some(state));
         }
         if track {
+            out.see_inside(engine.mode(), before);
             for state in std::iter::once(&mut *st).chain(&mut step.returns) {
                 out.see(engine.mode(), state);
             }
@@ -112,8 +120,15 @@ fn eval_stmt<E: Engine>(
     match stmt {
         StmtIr::MayThrow | StmtIr::Undecided => FlowOut::normal(),
         StmtIr::MaybeAbsent { handle } => {
-            let ids = targets(st, handle);
-            st.deferred_mut().unsure.extend(ids);
+            for id in targets(st, handle) {
+                st.deferred_mut().mark_uncertain(id);
+            }
+            FlowOut::normal()
+        }
+        StmtIr::Escaped { handle } => {
+            for id in targets(st, handle) {
+                st.deferred_mut().uncertain.insert(id);
+            }
             FlowOut::normal()
         }
         StmtIr::Absent { handle } => {
@@ -124,6 +139,15 @@ fn eval_stmt<E: Engine>(
         }
         StmtIr::ReturnsNil { names } => {
             st.deferred_mut().returns_nil.clone_from(names);
+            FlowOut::normal()
+        }
+        StmtIr::GoroutineStart => {
+            let held = st.held_mut().keys().copied().collect();
+            st.deferred_mut().outside.push(held);
+            FlowOut::normal()
+        }
+        StmtIr::GoroutineEnd => {
+            st.deferred_mut().outside.pop();
             FlowOut::normal()
         }
         StmtIr::Defer { body } => {

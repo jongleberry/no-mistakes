@@ -30,6 +30,40 @@ YAML merge keys (`<<: *base`) are not supported on rule entries: `<<` is
 rejected as an unknown key, and the error adds a hint to write the shared keys
 out on each entry instead.
 
+### Message
+
+`message` is shown first in every finding, advisory and "could not check"
+report of its entry, and the rule's own text stays after it:
+
+```text
+Keep exports unique so agents can trace symbols: <the rule's own text>
+```
+
+It never replaces the rule's text, so the file, name or reason in it is not
+lost. A message that ends in `.`, `!`, `?`, `:` or `;` is followed by a space
+instead of `: `.
+
+- An `options` message that is more specific, such as `forbiddenPathsMessage`
+  or a `message` on one list item, is used instead of the entry's `message`
+  for the findings it covers.
+- `unused-allow-entry` reports do not show it.
+- `message` is a configuration error (exit code 2) on an entry that could never
+  show it. `route-consistency`, `queue-dashboard-reachability`,
+  `http-route-static-paths` and `http-call-static-paths` entries report no
+  findings. `assert-no-fetch` findings come from `reactTraits.assertNoFetch`,
+  not from the entry.
+- When several entries of one rule cover the same file and the rule does not
+  record which one reported it, the different messages are all shown, in
+  config order. If one of those entries has no message, none is added.
+- Suppressions and current-format baselines match the rule's own text, so
+  changing `message` does not bring back a baselined finding. Older-format
+  baselines (0.117.0 or earlier) compare the finding text, so any entry with a
+  `message` can show new and stale rows after upgrading — including where
+  `message` used to replace the rule's text (and previously collapsed findings
+  on one line separate into distinct rows), where only the separator or
+  placement changed, or where the rule previously ignored `message`. Review them
+  and run `no-mistakes check --write-baseline --allow-growth`.
+
 ### Targets
 
 A rule entry runs only when it has a target: `scope: repository`, or
@@ -607,7 +641,8 @@ unresolved call reports `unknown call` even when no target matches. Set
 accepts `options.contracts`, an opt-in list of named producer/consumer JSON
 Schema references. Paths are relative to the invocation root; optional RFC 6901
 pointers select each declaration. It checks supported declaration compatibility
-and, at `max`, reports unsupported schemas as unproven, without inferring
+and, at `max`, treats unsupported schemas as unproven, which follows
+`options.unanalyzable`, without inferring
 runtime adoption. The rule supports `effort: low` for scalar roots, flat objects
 with scalar properties, and root arrays with scalar items. Nested child objects
 or arrays use `options.unanalyzable`; document integrity and reference/configuration
@@ -960,8 +995,8 @@ For [`github-actions-cache-key-policy`](../../rules/github-actions-cache-key-pol
 `caches` lists each portable cache `path`, the `lockfile` that must be digested, and the
 `keyParts` expression fragments (such as `runner.os`) that the key must contain.
 `forbiddenPaths` lists normalized cache paths whose `actions/cache`, `actions/cache/restore`, and
-`actions/cache/save` steps are forbidden entirely, with optional `forbiddenPathsMessage` (or
-rule-level `message`) to customize the finding. At least one of `caches` or `forbiddenPaths` must
+`actions/cache/save` steps are forbidden entirely, with optional `forbiddenPathsMessage` to
+replace the finding text. At least one of `caches` or `forbiddenPaths` must
 be configured.
 `rejectRestoreKeys` defaults to true. `allowHashFiles` defaults to false. Set
 `forbidBroadHashFiles: true` to report broad literal `hashFiles` patterns in `key` and
@@ -1244,17 +1279,39 @@ The analyzer visits function and class definitions inside `if`, `try`, `with`,
 `for`, `while`, and `match` bodies. It starts with a fresh scope in a branching
 body and derives proof from imports and assignments inside it.
 
-For `execute`, pass a literal SQL string as the only argument or as `query=`.
-For `psycopg2` `executemany`, pass a literal SQL string without `%` bind
-markers together with `vars_list` as `(query, vars_list)`,
-`(query, vars_list=...)`, or `(query=..., vars_list=...)`. Adjacent
-string literals and triple-quoted plain strings retain physical line reporting.
-Dynamic SQL, multiline escape sequences without a direct source map, `execute`
-calls with Psycopg bind arguments, and `executemany` calls with `%` bind
-markers or starred arguments follow the rule's `unanalyzableSql` policy. The
-frontend does not translate Psycopg bind markers or infer driver types across
-function boundaries. Python files rejected by the parser appear under
-incomplete analysis alongside findings from the other files.
+For `execute`, pass a literal SQL string by position or as `query=`. Bind
+arguments go second or by name: `params=` for `psycopg`, `vars=` for
+`psycopg2`. `psycopg` also accepts `prepare=` and `binary=`. For `psycopg2`
+`executemany`, pass the SQL and `vars_list`, each by position or by name.
+`psycopg` `executemany` is not a supported executor.
+
+When a call passes bind arguments, the SQL is read as the driver sends it:
+`%s` and `%(name)s` (and, for `psycopg`, `%b` and `%t`) become PostgreSQL
+parameters, the same name becomes the same parameter, and `%%` becomes `%`.
+Both drivers read markers inside quotes and comments too. For `psycopg2`,
+`IN %s`, with a space after `IN`, is read as `IN ($1)`. Without bind arguments,
+or with a literal `None`, the text is read as written. `executemany` always
+passes arguments. Adjacent string literals and triple-quoted plain strings
+retain physical line reporting.
+
+These follow the rule's `unanalyzableSql` policy: dynamic SQL (f-strings,
+`.format()`, `%` formatting, `sql.SQL(...)`), multiline escape sequences
+without a direct source map, `*args`, `**kwargs`, any other argument, and text
+with bind arguments that the driver rejects or that does not parse. Both drivers
+reject positional and named markers together and a `%` that they cannot read as
+a marker, such as `%d` or a `%` before a space. `psycopg` also rejects one name
+with two formats, such as `%(id)s` and `%(id)t`. `psycopg` sends a `%` before a
+line break or at the end of the text as it is; `psycopg2` rejects it.
+
+To fix a rejected `%`, write `%%`. To fix text that does not parse, write
+`IN %s` with the space and `IS NOT DISTINCT FROM %s` instead of `IS %s` for
+`psycopg2`, and `= ANY(%s)` instead of `IN %s`, which PostgreSQL rejects, for
+`psycopg`. To fix the others, pass the SQL as one literal string and values as
+bind arguments.
+
+The frontend does not infer driver types across function boundaries. Python
+files rejected by the parser appear under incomplete analysis alongside
+findings from the other files.
 
 ### C# Npgsql executors
 

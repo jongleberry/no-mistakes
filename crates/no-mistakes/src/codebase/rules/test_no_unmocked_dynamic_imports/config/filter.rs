@@ -13,7 +13,7 @@ pub use crate::codebase::testing_analysis::runner_filter::TestFilter;
 /// rule classifies files with this filter, so no rule entry has a say in it.
 pub(crate) fn runner_test_filter(root: &Path, config: &NoMistakesConfig) -> Result<TestFilter> {
     let files = config_files(root, config);
-    test_filter_with_targets(root, &files, None, &PreparedTargets::default())
+    test_filter_with_targets(root, &files, None, &PreparedTargets::default(), true)
 }
 
 /// [`runner_test_filter`] over the inventory of the request.
@@ -23,25 +23,27 @@ pub(crate) fn runner_test_filter_from_visible(
     visible_files: &[PathBuf],
 ) -> Result<TestFilter> {
     let files = super::discovery::config_files_from_visible(root, config, visible_files);
-    test_filter_with_targets(root, &files, None, &PreparedTargets::default())
+    test_filter_with_targets(root, &files, None, &PreparedTargets::default(), true)
 }
 
 /// The test files that this rule checks. `candidates` holds the matchers of the
-/// prepared runner projects.
+/// prepared runner projects. With `default_names`, a test with a default name is checked
+/// when no config in `config_files` has a matcher.
 pub(super) fn rule_filter(
     root: &Path,
     config_files: &[ConfigFile],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     targets: &PreparedTargets,
     candidates: Vec<TestFilter>,
+    default_names: bool,
 ) -> Result<TestFilter> {
     let targeted = !targets.includes.is_empty() || !targets.executions.is_empty();
     if targeted && targets.project_scope.is_empty() {
-        return test_filter_with_targets(root, config_files, sources, targets);
+        return test_filter_with_targets(root, config_files, sources, targets, default_names);
     }
     let mut untargeted = PreparedTargets::default();
     untargeted.excludes.clone_from(&targets.excludes);
-    let runner = test_filter_with_targets(root, config_files, sources, &untargeted)?;
+    let runner = test_filter_with_targets(root, config_files, sources, &untargeted, default_names)?;
     let mut filters = candidates;
     if targets.project_scope.is_empty() {
         filters.push(runner);
@@ -60,7 +62,7 @@ pub(super) fn rule_filter(
     if !targeted {
         return Ok(scoped);
     }
-    let selected = test_filter_with_targets(root, config_files, sources, targets)?;
+    let selected = test_filter_with_targets(root, config_files, sources, targets, default_names)?;
     TestFilter::union(vec![scoped, selected], &targets.excludes)
 }
 
@@ -69,6 +71,7 @@ fn test_filter_with_targets(
     config_files: &[ConfigFile],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     targets: &PreparedTargets,
+    default_names: bool,
 ) -> Result<TestFilter> {
     let mut includes = targets.includes.clone();
     let mut excludes = targets.excludes.clone();
@@ -126,7 +129,7 @@ fn test_filter_with_targets(
         include_regex.clear();
     } else if !config_includes.is_empty() || !include_regex.is_empty() {
         includes = config_includes;
-    } else {
+    } else if default_names {
         includes = crate::codebase::dependencies::VITEST_JEST_TEST_GLOBS
             .iter()
             .map(|s| (*s).to_string())

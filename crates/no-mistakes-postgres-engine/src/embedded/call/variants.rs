@@ -27,6 +27,9 @@ pub struct EmbeddedSqlVariant {
     /// Feasible outcomes remain beyond a site cap, sampled loop, or opaque interpolation.
     #[doc(hidden)]
     pub variants_truncated: bool,
+    /// An interpolation read a member of a local const object that is mutated elsewhere.
+    #[doc(hidden)]
+    pub poisoned_member: bool,
     #[doc(hidden)]
     pub closed_domain: bool,
     /// Filled from a parameter type annotation, not a runtime value.
@@ -56,6 +59,7 @@ impl EmbeddedSqlVariant {
             .zip(value.first_append_offset)
             .map(|(left, right)| left.max(right));
         values[index].variants_truncated |= value.variants_truncated;
+        values[index].poisoned_member |= value.poisoned_member;
         values[index].closed_domain &= value.closed_domain;
         values[index].type_annotation |= value.type_annotation;
         for site in value.append_sites {
@@ -81,40 +85,6 @@ impl EmbeddedSqlCall {
             && self.recovered_placeholder_positions == variant.recovered_placeholder_positions
     }
 
-    #[doc(hidden)]
-    pub fn source_offset_at_sql_offset(&self, offset: usize) -> Option<usize> {
-        self.variants
-            .first()
-            .map_or_else(
-                || {
-                    self.sql_source_offsets
-                        .get(offset)
-                        .filter(|offset| *offset != 0)
-                },
-                |variant| variant.sql_source_offsets.get(offset),
-            )
-            .map(|offset| offset as usize)
-    }
-    #[doc(hidden)]
-    pub fn source_offset_at_sql_position(
-        &self,
-        sql: &str,
-        line: usize,
-        column: usize,
-    ) -> Option<usize> {
-        let mut current = (1, 1);
-        for (offset, character) in sql.char_indices() {
-            if current == (line, column) {
-                return self.source_offset_at_sql_offset(offset);
-            }
-            if character == '\n' {
-                current = (current.0 + 1, 1);
-            } else {
-                current.1 += 1;
-            }
-        }
-        None
-    }
     /// Project prepared alternatives internally without creating public call sites.
     #[doc(hidden)]
     pub fn statement_calls(&self) -> impl Iterator<Item = Cow<'_, Self>> + Clone {
@@ -172,6 +142,7 @@ impl EmbeddedSqlCall {
                                 .recovered_placeholder_positions
                                 .clone(),
                             variants: vec![variant.clone()],
+                            poisoned_member: variant.poisoned_member,
                             deferred_template: None,
                             identifier_members: self
                                 .identifier_members
@@ -181,6 +152,7 @@ impl EmbeddedSqlCall {
                                 .collect(),
                             identifier_failure: self.identifier_failure.clone(),
                             unproven_receiver_evidence: self.unproven_receiver_evidence.clone(),
+                            forms_limit_exceeded: self.forms_limit_exceeded,
                         })
                     }),
             )

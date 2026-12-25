@@ -25,7 +25,7 @@ pub(super) fn findings(
                 rule: super::RULE_ID.into(),
                 file: relative_slash_path(root, &site.file),
                 line: site.line as usize,
-                message: application.message.clone().unwrap_or_else(|| format!(
+                message: application.with_message(format!(
                     "unresolved root: `{expression}` may load a directory enumerator through a Node module loader. Its uses and roots cannot be shown to be bounded. Fix: use a statically named import and enumerate a path under fixtures or an owned mkdtemp directory, or add `no-mistakes-disable-next-line {}` with a reason.", super::RULE_ID
                 )),
                 import: Some(expression),

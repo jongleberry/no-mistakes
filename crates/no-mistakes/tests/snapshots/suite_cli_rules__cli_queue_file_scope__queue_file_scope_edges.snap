@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes/tests/cli_queue_file_scope.rs
+expression: report(edges)
+---
+## unset.yml
+api/scripts/backfill.ts -> api/src/queues.ts#ship
+api/src/queues.ts#refund -> jobs/tools/worker.ts
+api/src/queues.ts#ship -> jobs/src/worker.ts
+api/src/refund.ts -> api/src/queues.ts#refund
+api/src/send.ts -> api/src/queues.ts#ship
+## everything.yml
+api/scripts/backfill.ts -> api/src/queues.ts#ship
+api/src/queues.ts#refund -> jobs/tools/worker.ts
+api/src/queues.ts#ship -> jobs/src/worker.ts
+api/src/refund.ts -> api/src/queues.ts#refund
+api/src/send.ts -> api/src/queues.ts#ship
+## .no-mistakes.yml
+api/src/queues.ts#ship -> jobs/src/worker.ts
+api/src/send.ts -> api/src/queues.ts#ship
+## enqueues-only.yml
+api/src/queues.ts#refund -> jobs/tools/worker.ts
+api/src/queues.ts#ship -> jobs/src/worker.ts
+api/src/refund.ts -> api/src/queues.ts#refund
+api/src/send.ts -> api/src/queues.ts#ship
+## workers-only.yml
+api/scripts/backfill.ts -> api/src/queues.ts#ship
+api/src/queues.ts#ship -> jobs/src/worker.ts
+api/src/send.ts -> api/src/queues.ts#ship
+## enqueues-off.yml
+
+## workers-off.yml
+
+## both-off.yml
+
+## unmatched.yml
+api/scripts/backfill.ts -> api/src/queues.ts#ship
+api/src/queues.ts#refund -> jobs/tools/worker.ts
+api/src/queues.ts#ship -> jobs/src/worker.ts
+api/src/refund.ts -> api/src/queues.ts#refund
+api/src/send.ts -> api/src/queues.ts#ship
+## partly-unmatched.yml
+api/scripts/backfill.ts -> api/src/queues.ts#ship
+api/src/queues.ts#ship -> jobs/src/worker.ts
+api/src/send.ts -> api/src/queues.ts#ship
+## other-language.yml
+api/scripts/backfill.ts -> api/src/queues.ts#ship
+api/src/queues.ts#refund -> jobs/tools/worker.ts
+api/src/queues.ts#ship -> jobs/src/worker.ts
+api/src/refund.ts -> api/src/queues.ts#refund
+api/src/send.ts -> api/src/queues.ts#ship

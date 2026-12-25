@@ -99,13 +99,17 @@ fn residuals_aggregate_per_call_and_application_with_call_line_attribution() {
     assert_eq!(advice.iter().filter(|row| row["line"] == 13).count(), 4);
     for row in advice {
         let message = row["message"].as_str().unwrap();
-        assert!(message.contains("statement:ALTER TABLE"), "{row}");
-        assert!(message.contains("statement:DROP VIEW"), "{row}");
+        let target = row["target"].as_str().unwrap();
+        assert!(target.contains("statement:ALTER TABLE"), "{row}");
+        assert!(target.contains("statement:DROP VIEW"), "{row}");
         assert!(message.contains("application"), "{row}");
+        assert!(!message.contains("application #0"), "{row}");
     }
-    assert!(advice
-        .iter()
-        .any(|row| row["line"] == 5 && row["message"].as_str().unwrap().contains("invalid-sql")));
+    assert!(advice.iter().any(|row| row["line"] == 5
+        && row["message"]
+            .as_str()
+            .unwrap()
+            .contains("could not be parsed for statement policy")));
     assert!(advice.iter().any(|row| row["line"] == 14
         && row["message"]
             .as_str()
@@ -251,12 +255,18 @@ fn sql_skipped_statements_check_json_snapshot() {
     );
     let snapshot = super::check_json_snapshot::assert_saved_fixture_checked(
         "postgres_sql_skipped_statements",
-        &[("advisory_and_skip", root.clone(), root.join(".no-mistakes.yml"))],
+        &[(
+            "advisory_and_skip",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
         &[],
         false,
         &["--include-sql-verdicts"],
         &mut |document| {
-            let report = document["advisory_and_skip"]["report"].as_object_mut().unwrap();
+            let report = document["advisory_and_skip"]["report"]
+                .as_object_mut()
+                .unwrap();
             let verdicts = report.remove("sqlVerdicts").unwrap();
             assert!(verdicts.as_array().unwrap().iter().any(|verdict| {
                 verdict["advisory"] == true
@@ -269,9 +279,13 @@ fn sql_skipped_statements_check_json_snapshot() {
         report["sqlSkippedStatements"],
         serde_json::json!({"postgres-explicit-columns": 1})
     );
-    assert!(report["advisories"].as_array().unwrap().iter().any(|advisory| {
-        advisory["sourceLine"] == r#"query("SELECT * FROM missing_relation");"#
-    }));
+    assert!(report["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|advisory| {
+            advisory["sourceLine"] == r#"query("SELECT * FROM missing_relation");"#
+        }));
 }
 
 #[test]
@@ -285,4 +299,60 @@ fn opaque_tail_check_json_snapshot() {
         &[],
         &["--include-sql-verdicts"],
     );
+}
+
+#[test]
+fn readable_advisories_keep_json_verdict_codes_and_format_human_prose() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-sql-verdicts/fixture/readable-advisories");
+    let runtime = tempfile::tempdir().unwrap();
+    let human = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("XDG_RUNTIME_DIR", runtime.path())
+        .args(["check", "--root"])
+        .arg(&root)
+        .args(["--format", "human"])
+        .output()
+        .unwrap();
+    assert_eq!(human.status.code(), Some(0));
+    let stdout = String::from_utf8(human.stdout).unwrap();
+    for forbidden in [
+        "application #0",
+        "opaque-sql-tail",
+        "invalid-sql",
+        "sql_placeholder_",
+        "has unresolved SQL for",
+    ] {
+        assert!(
+            !stdout.contains(forbidden),
+            "{forbidden} leaked in:\n{stdout}"
+        );
+    }
+    assert!(stdout.contains("${\u{2026}}"), "{stdout}");
+    assert!(stdout.contains("application #1:"), "{stdout}");
+    assert!(stdout.contains("application \"audit\" (#2):"), "{stdout}");
+    assert!(
+        stdout.contains("advisory postgres-no-offset src/queries.ts:4 executed SQL is not statically recoverable"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("advisory postgres-idempotent-insert src/queries.ts:4 executed INSERT SQL is not statically recoverable"),
+        "{stdout}"
+    );
+
+    let json = fixture_report(&root, ".no-mistakes.yml", true, 0);
+    let verdicts = json["sqlVerdicts"].as_array().unwrap();
+    assert!(verdicts.iter().any(|row| {
+        row["rule"] == "postgres-no-offset"
+            && row["application"]["index"] == 0
+            && row["residualReasons"] == serde_json::json!(["opaque-sql-tail"])
+            && row["knownPrefix"]
+                .as_str()
+                .is_some_and(|p| p.contains("sql_placeholder_1"))
+    }));
+    assert!(verdicts.iter().any(|row| {
+        row["rule"] == "postgres-sql-statement-policy"
+            && row["application"]["index"] == 1
+            && row["application"]["name"] == "audit"
+            && row["residualReasons"] == serde_json::json!(["invalid-sql"])
+    }));
 }

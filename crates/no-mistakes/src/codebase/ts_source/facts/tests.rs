@@ -189,12 +189,13 @@ fn effects_can_use_the_plain_canonical_fact_collection() {
     let facts = collect_ts_facts(
         std::slice::from_ref(&file),
         TsFactPlan {
+            function_calls: true,
             effect_calls: true,
             ..TsFactPlan::default()
         },
     );
 
-    assert!(!facts[&file].function_calls.is_empty());
+    assert!(!facts[&file].function_calls().is_empty());
     assert!(facts[&file].effect_calls.is_empty());
 }
 
@@ -209,6 +210,7 @@ fn effect_projection_does_not_start_a_domain_ast_walk() {
         collect_file_facts(
             &file,
             TsFactPlan {
+                function_calls: true,
                 effect_calls: true,
                 ..TsFactPlan::default()
             },
@@ -218,7 +220,7 @@ fn effect_projection_does_not_start_a_domain_ast_walk() {
     };
 
     let helper_calls: Vec<_> = facts
-        .function_calls
+        .function_calls()
         .iter()
         .filter(|call| call.callee == "helper")
         .collect();

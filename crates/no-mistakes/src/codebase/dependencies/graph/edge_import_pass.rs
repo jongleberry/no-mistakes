@@ -2,8 +2,14 @@ fn reachable_callback_argument_scopes(
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
     reachable: &std::collections::HashSet<crate::codebase::dependencies::extract::CallableId>,
 ) -> crate::fx::FxHashSet<crate::codebase::dependencies::extract::CallableId> {
+    if let Some(precomputed) = &facts.call_demand.import_reachability {
+        return precomputed.callback_argument_scopes.clone();
+    }
+    if !facts.has_function_calls() {
+        return crate::fx::fx_set();
+    }
     facts
-        .function_calls
+        .function_calls()
         .iter()
         .filter(|call| {
             call.is_callback
@@ -27,15 +33,30 @@ fn import_file_pass(
     reachable: &std::collections::HashSet<crate::codebase::dependencies::extract::CallableId>,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    graph_files: &GraphFiles,
+    template_index: &TemplatePathIndex<'_>,
     interner: &PathInterner,
-) -> (PathBuf, Vec<Edge>, Vec<RecordedImportTarget>) {
+) -> FileImportPass {
+    let graph_files = template_index.graph_files;
     let mut edges = Vec::new();
     let mut targets = Vec::new();
+    let mut template_prefixes = Vec::new();
     let mut callback_argument_scopes = None;
     for extracted in module_references(facts) {
         for_each_import_operation(extracted, |imp| {
             if imp.computed {
+                if matches!(imp.kind, ImportKind::Dynamic | ImportKind::Require) {
+                    if let Some(prefix) = template_prefix_from_specifier(&imp.specifier) {
+                        let target = classify_template_prefix(
+                            path,
+                            prefix,
+                            imp.kind,
+                            resolver,
+                            workspace,
+                            template_index,
+                        );
+                        template_prefixes.push((prefix.to_owned(), target));
+                    }
+                }
                 return;
             }
             let kind = graph_edge_kind_for_extracted_import(imp, facts, reachable);
@@ -124,54 +145,20 @@ fn import_file_pass(
                 literal_require_export: false,
                 graph_edges: 0,
                 dependency_eligible: import_scope_is_reachable(
-                    call.site.caller.as_deref(),
-                    call.site.caller_id,
+                    call.caller,
+                    call.caller_id,
                     facts,
                     reachable,
                 ),
             },
         ));
     }
-    (path.to_path_buf(), edges, targets)
+    FileImportPass {
+        importer: path.to_path_buf(),
+        edges,
+        targets,
+        template_prefixes,
+    }
 }
 
 type RecordedImportTarget = (String, ImportKind, bool, ImportTargetRecord);
-
-// Graph targets may include fallback conditions or aliases. Only a matching
-// literal root export proves a package path for JSON reader exclusion.
-fn literal_require_export(
-    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    specifier: &str,
-    target: &ImportTarget,
-) -> bool {
-    let ImportTarget::File(path) = target else {
-        return false;
-    };
-    let Some(package) = workspace.package_by_name(specifier) else {
-        return false;
-    };
-    let Some(exports) = package.exports.as_ref() else {
-        return false;
-    };
-    let root = exports.get(".").unwrap_or(exports);
-    let entry = match root.as_object() {
-        // A custom condition before require may win at runtime. Once a
-        // literal require wins, later conditions cannot change the result.
-        Some(map) => map
-            .iter()
-            .find(|(key, _)| *key != "import")
-            .and_then(|(key, value)| {
-                if key == "require" {
-                    value.as_str()
-                } else {
-                    None
-                }
-            }),
-        _ => root.as_str(),
-    };
-    entry
-        .and_then(|s| s.strip_prefix("./"))
-        .is_some_and(|relative| {
-            !relative.contains(['%', '?', '#', '\\']) && package.dir.join(relative) == *path
-        })
-}

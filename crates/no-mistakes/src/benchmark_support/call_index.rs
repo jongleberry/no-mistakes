@@ -29,7 +29,8 @@ pub fn callable_file_index_fixture(entries: usize) -> CallableFileIndexFixture {
     facts
         .class_member_callable_ids
         .reserve(class_count * members_per_class);
-    facts.function_calls.reserve(entries + class_count);
+    let calls = facts.function_calls.as_mut_vec();
+    calls.reserve(entries + class_count);
     for index in 0..entries {
         let name = format!("fn{index}");
         let id = CallableId(index as u32);
@@ -45,7 +46,7 @@ pub fn callable_file_index_fixture(entries: usize) -> CallableFileIndexFixture {
             declared_at: 0,
             invalidated_at: None,
         });
-        facts.function_calls.push(FunctionCall {
+        calls.push(FunctionCall {
             caller: None,
             caller_id: None,
             syntactic_caller: None,
@@ -73,7 +74,7 @@ pub fn callable_file_index_fixture(entries: usize) -> CallableFileIndexFixture {
                 CallableId(2_000_000 + (class * members_per_class + member) as u32),
             ));
         }
-        facts.function_calls.push(FunctionCall {
+        calls.push(FunctionCall {
             caller: Some(format!("Class{class}")),
             caller_id: Some(class_id),
             syntactic_caller: Some(format!("Class{class}")),

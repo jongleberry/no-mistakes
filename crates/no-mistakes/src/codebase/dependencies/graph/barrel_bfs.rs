@@ -35,6 +35,13 @@ impl DepGraph {
         let mut files: HashSet<PathBuf> = HashSet::new();
         for start in starts {
             walk.enqueue(start);
+            // A start file is not reached through an import, so its own relay
+            // symbols are not looked up as someone else's target.
+            if let NodeId::File(file) = start {
+                for symbol in barrels.barrel_reexport_symbols(file) {
+                    walk.enqueue(symbol);
+                }
+            }
         }
         loop {
             if let Some(current) = walk.pending.pop_front() {
@@ -74,7 +81,14 @@ impl DepGraph {
                 for intermediate in barrels.intermediate_barrels_for(current) {
                     walk.enqueue(&NodeId::File(intermediate.clone()));
                 }
-                if !has_reexport {
+                // A pure barrel is reached through the names it re-exports.
+                // A mixed module has code of its own, so the file stays on
+                // the path the reverse walk already used.
+                let pure_file = barrels
+                    .pure_barrel_files
+                    .as_ref()
+                    .is_none_or(|pure| pure.contains(file));
+                if !has_reexport || !pure_file {
                     walk.enqueue(&NodeId::File(file.clone()));
                 }
             }

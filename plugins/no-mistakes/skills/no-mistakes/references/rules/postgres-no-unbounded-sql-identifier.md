@@ -75,6 +75,105 @@ their source provenance. This includes `const e = process.env; e.SCHEMA` and
 chooses between two literal schemas stays finite; reading env only in that
 condition is not an unbounded value branch.
 
+At max effort this also holds for a member of a function
+parameter at any depth (`const column = options.sort`, `req.query.sort`), for
+`??` and `||` fallbacks, and for a `let` that no statement writes again, which is
+read like a `const`. Check the local or the member before the copy
+(`if (!ALLOWED.includes(options.sort)) throw`) to prove it. The check of a member
+holds for `const { sort } = options` too, but not after the whole object is passed
+to a function, which can write it.
+
+A local that is written again is proven when its initializer and every write to
+it, anywhere in the file, are proven, each where it stands. A missing initializer
+and a literal are proven, and order is not read:
+
+```ts
+let column = "name";
+if (ALLOWED.includes(options.sort)) column = options.sort; // proven
+
+let chosen = options.sort;
+if (!ALLOWED.includes(chosen)) chosen = "name"; // reported: the initializer is not proven
+```
+
+Write `const chosen = ALLOWED.includes(options.sort) ? options.sort : "name"`
+instead. `+=`, `||=`, `??=` and `&&=` add their right side to what the local can
+hold, so that side has to be proven too. A write that records no value (`++`,
+destructuring, `for (name of ...)`) proves nothing. After any of these writes the
+initializer still counts:
+
+```ts
+let order = ALLOWED.includes(options.sort) ? options.sort : "name";
+if (options.desc) order += " DESC"; // proven
+
+let open = options.sort;
+open ||= "name"; // reported: the initializer is not proven
+```
+
+A write in another function counts wherever it stands in the file, because that
+function can run before the query.
+
+A member that any statement in the function writes keeps no member check, also
+when the check is repeated in every iteration of a loop. Copy the member first
+and check the copy.
+
+When another function writes the checked name (`const set = (value) => { sort =
+value; }`), the check holds until something can run that function: the end of the
+next call, `new`, `await` or `yield`, or the start of a loop that contains one.
+`if (!ALLOWED.includes(sort)) throw ...; query(... ${sort})` is proven. With
+`await ready` between the check and the query, or in a second query, it is
+reported. Copy the value into a `const` and check the copy.
+
+A member is bounded when the parameter's declared type closes it: a number,
+a union of string literals, `(typeof LIST)[number]`, a string `enum`,
+`keyof typeof X` (on an unannotated `const` object with no widening `as` cast;
+`satisfies` and builtin `Object.freeze(...)` without explicit type arguments are accepted),
+`(typeof X)[keyof typeof X]` (on an unannotated `const` object initialized with
+`as const` string literals and no widening `as` cast on the object or its
+property values; `satisfies` and builtin `Object.freeze(... as const)` without
+explicit type arguments are accepted), or an alias of one, at any
+depth, also on an optional member, joined with `null` or `undefined`
+(`'asc' | 'desc' | null`), with or without a `??` or `||` fallback, and read
+directly (`${options.sort}`), through an optional chain, through a spread copy,
+or through a local copy. The object can be copied first, also with `??`, `||`,
+a ternary or a destructuring default (`const page = options.page ?? { sort: "name" }; page.sort`):
+the member is bounded when it is on every side. Inline object types, type aliases
+and module-level interfaces (including `extends` over readable base
+interfaces), imported ones too, are read, as are `Partial<...>`, `Readonly<...>`,
+`Required<...>`, and `Pick<...>` with literal keys. A member is not closed when
+the interface is declared twice or has type parameters, when the type is an
+intersection, a union of object types or a generic alias, when the parameter's
+type is a class (`dto: ListDto`), when a `Record<...>` or array type stands
+between the parameter and the member (`o.first` on a `Record`, `o[0]` on an
+array), when the member or the parameter is written, and when it is widened to
+`string`. A type read through a namespace import (`shapes.One`) is not followed.
+A member of a destructured object parameter (`{ filter }: Input`) is read from
+the pattern's annotation once a local copies it. A direct `hit?.column` from a
+constant `Map.get` or `Array.find` lookup stays reported without a copy (copying
+it with `const v = hit?.column ?? 'name'` stays quiet).
+
+A local copy of a member of a callback parameter (`const name = table.name`) is
+judged by the receiver when the callback is an argument of an array method
+(`map`, `forEach`, `filter`, `find`, `reduce` and the rest) or of `.then`: the
+copy is bounded in `TABLES.map((table) => ...)` and reported in `tables.map(...)`
+on a parameter `tables`. For the accumulator of `reduce` and `reduceRight`, an
+initial value that is itself open, such as a parameter, is reported too. An
+object literal that holds an open value (`{ name: input }`) is not followed. A
+built receiver (`tables.filter(Boolean).map`, `Object.values(input).map`,
+`[...input].map`) is not followed either, nor is an imported one
+(`import { tables } from "./lists"`), so the copy stays silent. Every other
+callback parameter, such as a request handler's `req`, is open. None of this
+changes `${table.name}` written directly, which is reported.
+
+A value read through an optional chain (`options.filter?.order`) is followed as
+the same member, directly or through a copy; the `undefined` the chain can add
+is one fixed text. A member of an object spread copy is read from every spread
+that can supply it, unless a property after every spread decides that key.
+
+Outside an identifier position, a value is a bind value when every part of it is a
+literal or comes from a plain parameter, through member reads, `??`, `||`, both
+arms of a ternary, a destructuring default and the parts of a template. An
+environment value, a query result and a call result are not.
+
 Destructured query rows and `for (const row of result.rows)` are checked when
 their source resolves to a configured SQL executor. This includes array
 destructuring such as `const [first] = result.rows` followed by `const { schema
@@ -127,11 +226,11 @@ A relation literally named like the internal placeholder
 A call with no interpolation produces no finding, including a static SQL
 string and a dynamic SQL argument that is not itself interpolated. A call
 whose interpolations are only binds produces no finding either.
-Outside an identifier position, a hole is dropped only when its provenance
-is a plain function parameter or an immutable local alias chain that only
-forwards that parameter, the known bind value. This does not drop aliases used
-in identifier positions, member reads, environment-derived aliases, reassigned
-locals, or unknown call results (`fail-identifier-with-bind-alias`,
+Outside an identifier position, a hole is dropped only when it is a bind value as
+defined above: a parameter, destructured or not, a member of one, or a local
+built only from those and from literals. This does not drop aliases used in
+identifier positions, environment-derived aliases, locals that also receive
+another source, or unknown call results (`fail-identifier-with-bind-alias`,
 `fail-outside-alias-sources`). Every other hole stays
 a source when the same call also interpolates an identifier: the parser
 cannot tell that placeholder from a bind. That includes an imported
@@ -291,6 +390,15 @@ calls or declarations, object/function assignments, and dynamic writes such as
 query-source proof applies. In particular, writing one member does not validate
 the others.
 
+A local stays unknown when its value is `a && b`, when `||` sits inside another
+expression (`` `${a || b}` `` or `flag ? a || b : c`), when it is declared with
+`var`, or when it is array-destructured. So does a `let` object with an assigned
+member (`let copy = options; copy.page = 1; copy.sort`), a reassigned spread
+copy (`let all = { ...DEFAULTS }; all = { ...all, ...o }`), a spread object
+with a method (`{ ...o, get() { ... } }`), a spread of `process.env`
+(`{ ...process.env }.SCHEMA`), and the element of a
+`for (const column of columns)` loop.
+
 Unresolved imports, invalidated aliases, and cyclic alias chains remain unknown
 unless another existing source proof applies. Unknown is not a validation
 guarantee.
@@ -436,10 +544,35 @@ supported generated identifier shape, or an explicit trusted helper contract:
   later queries, plain or await-using transactions, and captured executor
   helpers share the same proof. An alias captured before validation does not. A guard inside
   a branch does not cover a query after that branch. A regex test is not a finite
-  domain. Membership operands cast to the array element type remain outside
-  this proof; an unchecked array-element annotation alone also remains unbounded.
-  An inner `const` that shadows
-  the guarded name stays unbounded.
+  domain. A cast on the tested value (`as`, `<T>` or `satisfies`) keeps the
+  check; a cast without a check, or an array-element annotation alone, remains
+  unbounded. An inner `const` that shadows the guarded name stays unbounded.
+- A value read inside the branch that a membership test selects, with the same
+  tests (`has`, `includes`, or a strict `some`) and the same collections as
+  above. The branch is an `if` or `else` block or statement, or an arm of a
+  ternary:
+  `ALLOWED_LIST.includes(value) ? value : 'name'`,
+  `if (ALLOWED.has(value)) { ... }`,
+  `!ALLOWED.has(value) ? 'name' : value`, or the `else` of
+  `if (!ALLOWED.has(value))`. A test that must be true can be joined to other
+  conditions with `&&`. A negated test can be joined with `||`, and proves the
+  `else` block or the second ternary arm. A positive test joined with `||`, a
+  negated test joined with `&&`, and `!(...)` around a joined test prove
+  nothing. The proof covers only that branch: a later query, the other branch,
+  a query inside a callback created in the branch, and a value assigned again
+  before the query stay unbounded. When another function assigns the value, the
+  proof lasts only until that function can run, as described above.
+- A value read after an `if` that one branch always leaves with `return` or
+  `throw`, up to the end of the same block or `case`, also inside `try` and
+  loops. After `if (ALLOWED.has(value)) { ... } else { throw ... }` the value
+  is proven; after `if (!ALLOWED.has(value)) { return null } else { ... }` it
+  is too. A `throw` inside `try` proves nothing after the `try` block. `break`
+  and `continue` do not count as leaving. A destructured parameter is checked by
+  its own name, as any other parameter.
+- A value used in a loop that starts after the check stays unbounded when the
+  value is written anywhere in that loop, including its header, because the next
+  iteration uses it unchecked. Check inside the loop body, or assign a new
+  `const` per iteration.
 - A completed call, before interpolation, to a helper listed in
   `identifierValidators`. `name` and the zero-based validated `argument` are
   required. The proof covers the validated argument at later uses and the
@@ -511,10 +644,11 @@ supported generated identifier shape, or an explicit trusted helper contract:
   string fields in object or metadata literals; ordinary `Map` string keys
   remain supported.
 
-- A parameter annotated `number` or `bigint`, interpolated directly
-  (`events_${n}`) or beside a catalog name (`${table}__p_${yyyy}_${mm}`). A
-  `string` parameter, or a string glued to a numeric suffix, stays unbounded
-  (`fail-open-string-parameter`).
+- A parameter annotated `number` or `bigint`, including optional, nullable
+  (`number | null | undefined`), and defaulted forms regardless of default,
+  interpolated directly (`events_${n}`) or beside a catalog name
+  (`${table}__p_${yyyy}_${mm}`). A `string` parameter, or a string glued to a
+  numeric suffix, stays unbounded (`fail-open-string-parameter`).
 - A value checked by a dominating closed-set guard may be annotated
   `(typeof CATALOG)[number]`, directly or through an imported type alias.
   The annotation alone does not validate an incoming SQL identifier. Keep the
@@ -561,15 +695,20 @@ immutable aliases of literal alternatives, even with `unanalyzableSql: ignore`.
 The guarded table stays clean and the rule reports an unchecked string table in
 the same statement.
 
-At max effort, a required parameter declared with a finite string-literal
-union is bounded, including in an exported function. For example,
-`kind: "orders" | "refunds"` may appear in `SELECT 1 FROM ${kind}_accounts`.
-The rule trusts this declared parameter contract. Parentheses and resolvable
-module-level finite type aliases preserve it, including assertions through
-those aliases. Conflicting declarations, reassignment, an unresolved type,
-a union that includes `string`, or widening through `as string` leave the
-parameter unbounded. Optional or defaulted parameters and casts of external
-data stay unbounded.
+At max effort, a parameter declared with a finite string-literal union is
+bounded, including in an exported function, when optional (`sort?: Sort`), joined
+with `null` or `undefined` (`sort: Sort | null | undefined`), or defaulted to a
+closed value (`sort: Sort = "name"`, `null`, `undefined`, a string `enum` member
+such as `Sort.Name`, an immutable closed local, or another closed parameter). For example, `kind: "orders" | "refunds"`
+may appear in `SELECT 1 FROM ${kind}_accounts`. The rule trusts this declared
+parameter contract. Parentheses and resolvable module-level finite type aliases
+preserve it, including assertions through those aliases or nullable forms
+(`as (Sort | null)`). Conflicting declarations, reassignment, an unresolved
+type, a union that includes `string`, widening through `as string`, a
+non-closed default (`sort: Sort = readSort()`), and casts of external data leave
+the parameter unbounded. For a member of an object parameter, see the rule on
+closed members above: both direct reads (`${options.sort}`) and copies are
+bounded when the declared type closes the member.
 
 A helper that returns `record[key]` for a non-literal key is
 also quiet: value-flow records that computed member as unknown, and an unknown

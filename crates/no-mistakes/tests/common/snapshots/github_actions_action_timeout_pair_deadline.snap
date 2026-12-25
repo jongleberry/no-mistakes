@@ -87,7 +87,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 11,
-          "message": "Set a numeric deadline below the step cap.",
+          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "example"
@@ -95,7 +95,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 21,
-          "message": "Set a numeric deadline below the step cap.",
+          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 120",
           "target": "example"
@@ -103,7 +103,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 28,
-          "message": "Set a numeric deadline below the step cap.",
+          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"example\" step \"Missing step timeout\" needs timeout-minutes set to a nonnegative integer literal to compare with timeout-seconds. Found null.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "uses: example/deadline-action@v1",
           "target": "unanalyzable"
@@ -111,7 +111,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 33,
-          "message": "Set a numeric deadline below the step cap.",
+          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"example\" step \"Expression cap\" needs timeout-minutes set to a nonnegative integer literal to compare with timeout-seconds. Found \"${{ inputs.minutes }}\".",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-minutes: ${{ inputs.minutes }}",
           "target": "unanalyzable"
@@ -119,7 +119,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 40,
-          "message": "Set a numeric deadline below the step cap.",
+          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found \"90\".",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: '90'",
           "target": "unanalyzable"
@@ -127,7 +127,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 45,
-          "message": "Set a numeric deadline below the step cap.",
+          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"example\" step \"Negative deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found -1.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: -1",
           "target": "unanalyzable"
@@ -135,7 +135,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 53,
-          "message": "Set a numeric deadline below the step cap.",
+          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "unanalyzable"

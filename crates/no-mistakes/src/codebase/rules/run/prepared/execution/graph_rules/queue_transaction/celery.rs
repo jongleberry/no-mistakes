@@ -10,6 +10,7 @@ use super::{GraphRuleRequest, Result, RuleFinding, RULE_ID};
 use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use crate::codebase::rules::selected_rule_files_matching_with_sources;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::{Options, Targets};
 use ruff_python_ast::ModModule;
 use std::path::Path;
@@ -56,7 +57,7 @@ pub(super) fn collect(
                             rule: RULE_ID.into(),
                             file,
                             line,
-                            message: format_message(rule.message.as_deref(), body),
+                            message: with_message(rule.message.as_deref(), body),
                             import: Some(method.into()),
                             target: task,
                             causes: Vec::new(),
@@ -84,7 +85,7 @@ pub(super) fn collect(
                                 rule: RULE_ID.into(),
                                 file,
                                 line,
-                                message: format_message(rule.message.as_deref(), body),
+                                message: with_message(rule.message.as_deref(), body),
                                 import: Some(method.into()),
                                 target: Some("unanalyzable".into()),
                                 causes: Vec::new(),
@@ -97,13 +98,6 @@ pub(super) fn collect(
         }
     }
     Ok(())
-}
-
-fn format_message(prefix: Option<&str>, body: String) -> String {
-    match prefix {
-        Some(p) => format!("{p}: {body}"),
-        None => body,
-    }
 }
 
 fn has_celery_publisher(targets: &Targets<'_>) -> bool {

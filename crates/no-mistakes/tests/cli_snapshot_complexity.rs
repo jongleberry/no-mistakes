@@ -76,7 +76,7 @@ fn complexity_json_matches_snapshot() {
             && finding["message"]
                 .as_str()
                 .unwrap()
-                .starts_with("Keep complexity baselines current.: stale baseline entry for ")
+                .starts_with("Keep complexity baselines current. stale baseline entry for ")
     }));
     assert_ne!(stale[0]["message"], stale[1]["message"]);
 }
@@ -192,7 +192,7 @@ fn complexity_rust_macro_review_matches_snapshot() {
             && finding["message"]
                 .as_str()
                 .unwrap()
-                .starts_with("Review opaque Rust macros.: ")
+                .starts_with("Review opaque Rust macros. cannot verify ")
     }));
     assert_ne!(same_line_rules[0]["message"], same_line_rules[1]["message"]);
 }

@@ -1,0 +1,14 @@
+{
+  "name": "@acme/ui",
+  "exports": {
+    ".": "./src/index.ts",
+    "./action-button": {
+      "types": "./dist/action-button.d.ts",
+      "import": "./dist/action-button.js"
+    },
+    "./barrel-button": {
+      "types": "./dist/barrel-button.d.ts",
+      "import": "./dist/barrel-button.js"
+    }
+  }
+}

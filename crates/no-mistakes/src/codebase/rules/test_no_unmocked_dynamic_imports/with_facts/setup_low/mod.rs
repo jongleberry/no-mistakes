@@ -18,14 +18,14 @@ pub(super) struct Outcome {
     pub(super) diagnostics: AnalysisDiagnostics,
 }
 
-pub(super) struct Policy {
+pub(in super::super) struct Policy {
     pub(super) low: bool,
-    pub(super) unanalyzable: Unanalyzable,
+    pub(in super::super) unanalyzable: Unanalyzable,
 }
 
 /// The rule checks each test once. Any application that is not low keeps that
 /// shared walk at max, so a max application cannot lose findings.
-pub(super) fn policy(config: &NoMistakesConfig) -> Result<Policy> {
+pub(in super::super) fn policy(config: &NoMistakesConfig) -> Result<Policy> {
     let mut saw = false;
     let mut low = true;
     let mut unanalyzable = Unanalyzable::Ignore;
@@ -35,26 +35,15 @@ pub(super) fn policy(config: &NoMistakesConfig) -> Result<Policy> {
         if resolved.effort != Effort::Low {
             low = false;
         }
-        unanalyzable = stricter(unanalyzable, resolved.unanalyzable);
+        unanalyzable = unanalyzable.stricter(resolved.unanalyzable);
     }
-    if !saw || !low {
+    if !saw {
         return Ok(Policy {
             low: false,
             unanalyzable: Unanalyzable::Report,
         });
     }
-    Ok(Policy {
-        low: true,
-        unanalyzable,
-    })
-}
-
-fn stricter(left: Unanalyzable, right: Unanalyzable) -> Unanalyzable {
-    match (left, right) {
-        (Unanalyzable::Report, _) | (_, Unanalyzable::Report) => Unanalyzable::Report,
-        (Unanalyzable::Advise, _) | (_, Unanalyzable::Advise) => Unanalyzable::Advise,
-        _ => Unanalyzable::Ignore,
-    }
+    Ok(Policy { low, unanalyzable })
 }
 
 pub(super) struct Group<'a> {

@@ -54,7 +54,7 @@ pub(super) fn fill_with_boundaries(
                 next.push(extended);
             }
         }
-        if next.len() > budget {
+        if crate::embedded::forms_limit::over(next.len(), budget) {
             return None;
         }
         combos = next;

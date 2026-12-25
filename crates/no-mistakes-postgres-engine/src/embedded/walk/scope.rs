@@ -7,10 +7,7 @@ use std::collections::HashMap;
 impl ScopeVisitor<'_> {
     pub(super) fn push_scope(&mut self) {
         self.literal_objects.push_frame();
-        self.member_query_proof.next_scope_id += 1;
-        self.member_query_proof
-            .scope_ids
-            .push(self.member_query_proof.next_scope_id);
+        self.push_member_scope();
         self.scopes.push(HashMap::new());
         self.undeclared_scopes.push(HashMap::new());
         self.relative_proofs.push(HashMap::new());
@@ -80,16 +77,7 @@ impl ScopeVisitor<'_> {
                         executor_alias: executor
                             .then_some(true)
                             .or(relative_executor_proof.map(|_| false)),
-                        builder_identity: None,
-                        builder_effect_revision: 0,
-                        condition_key: None,
-                        variants: None,
-                        sql: None,
-                        kind: EmbeddedSqlKind::Dynamic,
-                        line: 0,
-                        initialized: false,
-                        sql_builder,
-                        sql_source_positions: Vec::new(),
+                        ..dynamic_binding(sql_builder)
                     },
                 );
             }
@@ -111,23 +99,7 @@ impl ScopeVisitor<'_> {
     /// make `shadowed_locally` see the rebind.
     pub(super) fn bind_self_name(&mut self, name: &str) {
         if let Some(scope) = self.current_scope() {
-            scope.insert(
-                name.to_string(),
-                BindingState {
-                    value_identity: None,
-                    executor_alias: None,
-                    builder_identity: None,
-                    builder_effect_revision: 0,
-                    condition_key: None,
-                    variants: None,
-                    sql: None,
-                    kind: EmbeddedSqlKind::Dynamic,
-                    line: 0,
-                    initialized: false,
-                    sql_builder: false,
-                    sql_source_positions: Vec::new(),
-                },
-            );
+            scope.insert(name.to_string(), dynamic_binding(false));
         }
     }
 
@@ -149,6 +121,7 @@ impl ScopeVisitor<'_> {
                 binding.kind = EmbeddedSqlKind::Dynamic;
                 binding.condition_key = None;
                 binding.variants = None;
+                binding.variants_limit = false;
                 binding.builder_identity = None;
                 binding.sql_builder = false;
                 binding.sql = None;
@@ -188,8 +161,28 @@ impl ScopeVisitor<'_> {
 
     pub(super) fn with_control_flow(&mut self, walk: impl FnOnce(&mut Self)) {
         self.control_depth += 1;
+        self.blocks.enter();
         walk(self);
+        self.blocks.leave();
         self.control_depth = self.control_depth.saturating_sub(1);
+    }
+}
+
+fn dynamic_binding(sql_builder: bool) -> BindingState {
+    BindingState {
+        value_identity: None,
+        executor_alias: None,
+        builder_identity: None,
+        builder_effect_revision: 0,
+        condition_key: None,
+        variants: None,
+        variants_limit: false,
+        sql: None,
+        kind: EmbeddedSqlKind::Dynamic,
+        line: 0,
+        initialized: false,
+        sql_builder,
+        sql_source_positions: Vec::new(),
     }
 }
 

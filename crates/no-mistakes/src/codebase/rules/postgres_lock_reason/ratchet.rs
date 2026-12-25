@@ -2,6 +2,7 @@ use super::{findings::FileOutcome, AnalysisDiagnostics};
 use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
+use no_mistakes_postgres_rules::lock_reason::ratchet::{evaluate, keep_one_per_lock};
 use no_mistakes_rule_kernel::suppression::SuppressionTarget;
 use std::path::Path;
 
@@ -16,8 +17,9 @@ pub(super) fn apply(
 ) -> Option<RuleFinding> {
     let mut sites = std::mem::take(&mut out.unmarked);
     let Some(ceiling) = ceiling else {
-        out.findings
-            .extend(sites.into_iter().map(|(_, finding)| finding));
+        for (site, finding) in sites {
+            out.report(site, finding);
+        }
         return None;
     };
     for (site, finding) in &mut sites {
@@ -30,10 +32,7 @@ pub(super) fn apply(
             )
         });
     }
-    sites.sort_unstable();
-    sites.dedup_by(|(site, finding), (previous, earlier)| {
-        site == previous && finding.file == earlier.file && finding.line == earlier.line
-    });
+    keep_one_per_lock(&mut sites, true);
     diagnostics.suppressed.extend(
         super::super::suppression::suppress_domain_findings_with_sources(
             root,
@@ -49,17 +48,11 @@ pub(super) fn apply(
             },
         ),
     );
-    sites.dedup_by(|(site, _), (previous, _)| site == previous);
+    keep_one_per_lock(&mut sites, false);
     let application = rule.name.as_deref().unwrap_or(super::RULE_ID);
     let config_file = config
         .loaded_config_path
         .relative_to(root)
         .unwrap_or_else(|| ".no-mistakes.yml".into());
-    no_mistakes_postgres_rules::lock_reason::ratchet::evaluate(
-        application,
-        config_file,
-        ceiling,
-        out,
-        sites,
-    )
+    evaluate(application, config_file, ceiling, out, sites)
 }

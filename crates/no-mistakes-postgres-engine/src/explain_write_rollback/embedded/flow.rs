@@ -9,15 +9,8 @@ use crate::fx::FxHashMap;
 use oxc_ast::ast::{BindingPattern, Statement};
 
 #[derive(Clone)]
-pub(super) enum ImportTarget {
-    Named { specifier: String, export: String },
-    Namespace { specifier: String },
-}
-
-#[derive(Clone)]
 pub(super) struct ActiveHelper {
-    pub(super) specifier: String,
-    pub(super) export: String,
+    pub(super) call_span: (u32, u32),
     pub(super) callback_argument: usize,
     pub(super) callback_param_exec: Option<u32>,
     pub(super) has_params: bool,
@@ -32,7 +25,6 @@ pub(super) struct RecordedCall {
 
 pub(super) struct Analyzer<'a> {
     pub(super) call_map: &'a FxHashMap<(u32, u32), &'a EmbeddedSqlCall>,
-    pub(super) imports: FxHashMap<u32, ImportTarget>,
     pub(super) scopes: Vec<FxHashMap<String, u32>>,
     pub(super) next_id: u32,
     pub(super) results: FxHashMap<(u32, u32), EmbeddedExplainRollback>,
@@ -126,8 +118,7 @@ impl<'a> Analyzer<'a> {
                     _ => false,
                 };
                 enclosing_helpers.push(EnclosingRollbackHelper {
-                    specifier: helper.specifier,
-                    export: helper.export,
+                    call_span: helper.call_span,
                     callback_argument: helper.callback_argument,
                     executor_matches_callback,
                     callback_status: post_status,

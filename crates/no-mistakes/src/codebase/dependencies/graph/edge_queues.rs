@@ -9,6 +9,7 @@ fn collect_dashboard_queue_relationships(
     config_options: Option<&GraphConfigOptions>,
     interner: &PathInterner,
 ) -> Vec<DashboardQueueRelationship> {
+    use crate::queue::file_scope::QueueSide;
     use globset::GlobBuilder;
 
     let Some(config_options) = config_options else {
@@ -123,6 +124,10 @@ fn collect_dashboard_queue_relationships(
             }
         }
     }
+
+    let scope = &config_options.queue_file_scope;
+    enqueue_sites.retain(|site| scope.contains_path(QueueSide::Enqueues, root, &site.file));
+    worker_sites.retain(|site| scope.contains_path(QueueSide::Workers, root, &site.file));
 
     matched_queue_relationships(&enqueue_sites, &worker_sites, interner)
 }

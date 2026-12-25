@@ -148,7 +148,7 @@ impl<'a> DiagnosticBudget<'a> {
         if line == 0 {
             message.len()
         } else {
-            message.len().max(self.message_override.map_or(0, str::len))
+            message.len() + self.message_override.map_or(0, |custom| custom.len() + 2)
         }
     }
 

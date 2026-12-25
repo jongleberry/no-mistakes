@@ -4,6 +4,7 @@ use super::output::proven_output_names;
 use super::scan::{Field, Job, Step};
 use super::text::{has_fragment, hash_args, norm_literal_path, path_entries};
 use no_mistakes_rule_kernel::allow_usage::AuditContext;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -67,7 +68,8 @@ pub(super) fn judge(
                     .iter_mut()
                     .filter(|finding| finding.target.is_none())
                 {
-                    finding.message = message.to_string();
+                    finding.message =
+                        with_message(Some(message), std::mem::take(&mut finding.message));
                 }
             }
         }

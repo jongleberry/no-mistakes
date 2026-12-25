@@ -1,0 +1,2 @@
+#!/usr/bin/env -S bash -e
+git config user.name "Synthetic Bot"

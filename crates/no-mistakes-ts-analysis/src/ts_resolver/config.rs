@@ -56,8 +56,8 @@ struct TsConfigFound {
     /// or of some config it inherited from. `false` means "not defined anywhere".
     paths_found: bool,
     locations: Option<TsConfigPathLocations>,
-    /// Packages of the chain whose config was not read.
-    unloaded: Vec<UnloadedPackage>,
+    /// Bases of the chain whose config was not read.
+    unloaded: Vec<UnloadedBase>,
 }
 
 include!("config_load.rs");
@@ -68,12 +68,26 @@ pub struct TsConfigPathLocations {
     pub lines: std::collections::BTreeMap<String, usize>,
 }
 
-/// The packages are those that may hold the `paths`: none when some config
+/// The bases are those that may hold the `paths`: none when some config
 /// that was read defines them.
 pub fn load_tsconfig_with_path_locations(
     path: &Path,
-) -> Result<(TsConfig, Option<TsConfigPathLocations>, Vec<UnloadedPackage>)> {
-    let found = load_tsconfig_inner(path, &mut HashSet::new(), None, true, None)?;
+) -> Result<(TsConfig, Option<TsConfigPathLocations>, Vec<UnloadedBase>)> {
+    load_tsconfig_with_path_locations_inner(path, None)
+}
+
+pub fn load_tsconfig_with_path_locations_from_source_store(
+    path: &Path,
+    sources: &dyn crate::source_access::SourceAccess,
+) -> Result<(TsConfig, Option<TsConfigPathLocations>, Vec<UnloadedBase>)> {
+    load_tsconfig_with_path_locations_inner(path, Some(sources))
+}
+
+fn load_tsconfig_with_path_locations_inner(
+    path: &Path,
+    sources: Option<&dyn crate::source_access::SourceAccess>,
+) -> Result<(TsConfig, Option<TsConfigPathLocations>, Vec<UnloadedBase>)> {
+    let found = load_tsconfig_inner(path, &mut HashSet::new(), sources, true, None)?;
     let unloaded = if found.paths_found {
         Vec::new()
     } else {

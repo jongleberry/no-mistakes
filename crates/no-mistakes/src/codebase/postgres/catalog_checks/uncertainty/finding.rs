@@ -98,7 +98,7 @@ fn replay_finding(rule: &RuleDef, gap: &ReplayGap) -> RuleFinding {
         rule: rule.rule.clone(),
         file: gap.file.clone(),
         line: gap.line,
-        message: rule.message.clone().unwrap_or_else(|| {
+        message: rule.with_message({
             format!(
                 "PostgreSQL schema replay could not verify {}: {}. Use static DDL or supply a catalog with the missing schema evidence.",
                 rule.rule, gap.reason

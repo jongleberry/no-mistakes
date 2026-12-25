@@ -2,14 +2,22 @@ use super::super::super::url::skip_comment;
 use super::Scan;
 
 impl Scan<'_> {
-    /// An escaped newline outside quotes joins two lines.
+    /// An escaped newline outside quotes joins two lines; a trailing backslash
+    /// at the end of a Bourne-like script has no character after it.
     pub(super) fn line_continue(&mut self, ch: char) -> bool {
-        if self.quoting.is_some() || ch != '\\' || self.chars.get(self.index + 1) != Some(&'\n') {
+        if self.quoting.is_some() || ch != '\\' {
             return false;
         }
-        self.index += 2;
-        self.line += 1;
-        true
+        if self.chars.get(self.index + 1) == Some(&'\n') {
+            self.index += 2;
+            self.line += 1;
+            return true;
+        }
+        if self.index + 1 == self.chars.len() && !self.dialect.literal_backslash() {
+            self.index += 1;
+            return true;
+        }
+        false
     }
 
     /// `#` starts a comment only at the beginning of a word, outside quotes.

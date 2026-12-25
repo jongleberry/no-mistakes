@@ -1,0 +1,7 @@
+version: 2
+tests:
+  jest:
+    configs: [quoted-regex-key.config.js]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

@@ -145,7 +145,7 @@ fn coverage_patch_json_matches_snapshot() {
     }
     assert_eq!(
         results["message"]["report"]["rules"][0]["message"],
-        "Cover this change."
+        "Cover this change. test line 3: 1/2 instrumented changed lines are covered; at least 100% required"
     );
     assert_eq!(results["malformed"]["exitCode"], 1);
     let malformed = results["malformed"]["report"]["rules"].as_array().unwrap();
@@ -201,7 +201,7 @@ fn coverage_patch_github_format_escapes_workflow_commands() {
     assert_eq!(github.status.code(), Some(1));
     assert_eq!(
         String::from_utf8_lossy(&github.stdout),
-        "::error file=src/main.ts,line=3,title=coverage-patch::Cover: this, now%0A100%25 please\n"
+        "::error file=src/main.ts,line=3,title=coverage-patch::Cover: this, now%0A100%25 please: test line 3: 1/2 instrumented changed lines are covered; at least 100%25 required\n"
     );
     let human = run("github-escape.yml", "human");
     assert_eq!(human.status.code(), github.status.code());

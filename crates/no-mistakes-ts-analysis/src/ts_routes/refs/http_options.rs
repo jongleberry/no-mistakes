@@ -1,31 +1,45 @@
 fn local_url(call: &oxc_ast::ast::CallExpression, bindings: &RouterBindings<'_>) -> Option<String> {
     if bindings.fetch_shadowed
-        || bindings.url_shadowed
         || !matches!(&call.callee, Expression::Identifier(id) if id.name == "fetch")
     {
         return None;
     }
-    let Argument::NewExpression(url) = call.arguments.first()? else {
+    local_url_arg(call.arguments.first()?, bindings)
+}
+
+fn local_url_arg(arg: &Argument, bindings: &RouterBindings<'_>) -> Option<String> {
+    let Expression::NewExpression(url) =
+        no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(arg.as_expression()?)
+    else {
         return None;
     };
-    if !matches!(&url.callee, Expression::Identifier(id) if id.name == "URL") {
+    crate::fetch_method::extract_local_origin_url(url, |_| bindings.url_shadowed)
+}
+
+fn fetch_request_pattern<'a>(
+    call: &'a oxc_ast::ast::CallExpression<'a>,
+    source: &'a str,
+    bindings: &RouterBindings<'_>,
+    env: &crate::fetch_method::FetchMethodEnv<'_, 'a>,
+) -> Option<String> {
+    use crate::fetch_method::{resolve_fetch_input, ConstRequestUrl, ResolvedFetchInput};
+
+    if bindings.fetch_shadowed {
         return None;
     }
-    let Argument::StaticMemberExpression(base) = url.arguments.get(1)? else {
-        return None;
-    };
-    let local = match &base.object {
-        Expression::Identifier(id) => id.name == "location",
-        Expression::StaticMemberExpression(member) => {
-            member.property.name == "location"
-                && matches!(&member.object, Expression::Identifier(id) if id.name == "window")
+    let first = call.arguments.first()?;
+    match resolve_fetch_input(&call.arguments, source, env)? {
+        ResolvedFetchInput::Argument(arg) if !std::ptr::eq(arg, first) => {
+            arg_pattern(arg).or_else(|| local_url_arg(arg, bindings))
         }
-        _ => false,
-    };
-    if !local || base.property.name != "origin" {
-        return None;
+        ResolvedFetchInput::ConstRequest { url, .. } => match url? {
+            ConstRequestUrl::Literal(path) => Some(path),
+            ConstRequestUrl::Template { normalized, .. } => Some(normalized),
+            ConstRequestUrl::LocalOriginUrl(path) if !bindings.url_shadowed => Some(path),
+            _ => None,
+        },
+        _ => None,
     }
-    first_arg_pattern(&url.arguments).filter(|path| !path.starts_with("//"))
 }
 
 fn axios_options(

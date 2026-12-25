@@ -2,7 +2,7 @@
 use super::super::model::StmtIr;
 use super::super::null_check::push_branch;
 use super::decls::extract_var_decl;
-use super::defers::extract_defer_stmt;
+use super::defers::{extract_defer_stmt, extract_go_stmt};
 use super::exprs::extract_expr_effects;
 use super::names::hide_all;
 use super::nil_checks::{mark_failed_checkout, null_check};
@@ -45,16 +45,7 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr
         "for_statement" => extract_for(node, ctx, out),
         "expression_switch_statement" | "type_switch_statement" => extract_switch(node, ctx, out),
         "select_statement" => extract_select(node, ctx, out),
-        "go_statement" => {
-            if let Some(call) = node.named_child(0) {
-                let mut arm = Vec::new();
-                extract_expr_effects(call, ctx, &mut arm);
-                out.push(StmtIr::Branch {
-                    arms: vec![arm],
-                    exhaustive: false,
-                });
-            }
-        }
+        "go_statement" => extract_go_stmt(node, ctx, out),
         "labeled_statement" => {
             if let Some(inner) = node
                 .child_by_field_name("statement")
@@ -67,7 +58,7 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr
             if let Some(rhs) = node.child_by_field_name("right") {
                 extract_expr_effects(rhs, ctx, out);
             }
-            hide_all(declared_names(node, ctx), node, out);
+            hide_all(declared_names(node, ctx), node, false, out);
         }
         "statement_list" => out.extend(extract_block(node, ctx)),
         "block" => out.push(scope(extract_block(node, ctx))),
@@ -161,7 +152,7 @@ fn extract_for(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
                 if let Some(right) = child.child_by_field_name("right") {
                     extract_expr_effects(right, ctx, &mut stmts);
                 }
-                hide_all(declared_names(child, ctx), child, &mut range_names);
+                hide_all(declared_names(child, ctx), child, true, &mut range_names);
             }
             "block" => {}
             _ => extract_expr_effects(child, ctx, &mut cond_stmts),

@@ -24,6 +24,8 @@ pub(in crate::embedded::walk) fn collect<'a>(
         super::super::resolve::functions::reassigned::ReassignedNames::collect(program);
     let opened = crate::fx::FxHashSet::default();
     let scan = super::body_scan::scan(program);
+    let module_objects = super::body_copy::module_objects(program);
+    let object_changes = super::object_changes::object_changes(program);
     out.value_uses = super::value_uses::value_uses(program);
     let value_uses = out.value_uses.clone();
     out.library_statements = super::library_statements::library_statements(program, options);
@@ -37,6 +39,9 @@ pub(in crate::embedded::walk) fn collect<'a>(
         imported_namespaces,
         library: &library,
         opened: &opened,
+        module_objects: &module_objects,
+        object_changes: &object_changes,
+        derived: &crate::fx::FxHashSet::default(),
         unused_results: &scan.unused_results,
         sql_names: &scan.sql,
     };
@@ -63,8 +68,11 @@ pub(in crate::embedded::walk) fn collect<'a>(
             _ => {}
         }
     }
+    super::opened_sql::request(program, &library, &statements, &mut out);
     out.library = library;
     out.sql_names = scan.sql;
+    out.module_objects = module_objects;
+    out.object_changes = object_changes;
     for helper in out.top_level.values().chain(out.scoped.values()) {
         for effect in &helper.effects {
             if let super::InventoryEffect::DirectSql { call_span, .. } = effect {

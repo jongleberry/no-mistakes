@@ -28,9 +28,9 @@ mod statement_api_tests;
 mod tests;
 pub use byte_origins::SqlByteOrigins;
 pub use call::{
-    EmbeddedSqlCall, EmbeddedSqlIdentifierOrigin, EmbeddedSqlIdentifierOriginKind, EmbeddedSqlKind,
-    EmbeddedSqlReceiverEvidence, EmbeddedSqlVariant, ParamAppendOwner, RustSqlExecution,
-    MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
+    forms_limit, EmbeddedSqlCall, EmbeddedSqlIdentifierOrigin, EmbeddedSqlIdentifierOriginKind,
+    EmbeddedSqlKind, EmbeddedSqlReceiverEvidence, EmbeddedSqlVariant, ParamAppendOwner,
+    RustSqlExecution, MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
 mod dml_kind;
 mod object_queries;
@@ -44,8 +44,8 @@ mod parent_fields_tests;
 mod placeholders;
 mod syntax_names;
 pub use placeholders::{
-    count_placeholders, internal_bind, publish_placeholders_with_positions, renumber_placeholders,
-    INTERNAL_BIND, INTERNAL_PLACEHOLDER,
+    count_placeholders, has_raw_hole, internal_bind, publish_placeholders_with_positions,
+    renumber_placeholders, INTERNAL_BIND, INTERNAL_PLACEHOLDER,
 };
 pub use syntax_names::EmbeddedSqlSyntaxNames;
 pub mod receiver_types;
@@ -90,7 +90,7 @@ pub fn extract_embedded_sql_from_source(
     options: &EmbeddedSqlOptions,
 ) -> EmbeddedSqlFileFacts {
     let allocator = Allocator::default();
-    let source_type = SourceType::from_path(path).unwrap_or_else(|_| SourceType::ts());
+    let source_type = no_mistakes_ts_facts::ast::source_type(path).unwrap_or(SourceType::ts());
     let parsed = no_mistakes_ts_facts::ast::parse(path, &allocator, source, source_type);
     extract_embedded_sql_from_program(path, &parsed.program, source, options)
 }

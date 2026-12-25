@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/storage/src/relative.test.ts",
           "line": 16,
-          "message": "packages/storage/src/relative.test.ts:16: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "packages/storage/src/relative.test.ts:16: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await client.query('TRUNCATE demo_records')",
           "target": "test-state-mutation"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/client.test.ts",
           "line": 54,
-          "message": "tests/client.test.ts:54: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "tests/client.test.ts:54: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await client.query(`TRUNCATE ${tableName}`)",
           "target": "test-state-mutation"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/client.test.ts",
           "line": 60,
-          "message": "tests/client.test.ts:60: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "tests/client.test.ts:60: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await client.query('TRUNCATE demo_records')",
           "target": "test-state-mutation"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/client.test.ts",
           "line": 66,
-          "message": "tests/client.test.ts:66: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "tests/client.test.ts:66: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await client.query('TRUNCATE demo_records')",
           "target": "test-state-mutation"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/client.test.ts",
           "line": 81,
-          "message": "tests/client.test.ts:81: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "tests/client.test.ts:81: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await client.query('TRUNCATE demo_records')",
           "target": "test-state-mutation"

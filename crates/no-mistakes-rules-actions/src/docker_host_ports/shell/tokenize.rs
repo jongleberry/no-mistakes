@@ -21,6 +21,7 @@ struct Tok<'a> {
     word_line: usize,
     open: bool,
     word_dynamic: bool,
+    word_unquoted_dynamic: bool,
     word_quoted: bool,
     redirects: Redirects,
     quote: Option<char>,
@@ -40,6 +41,7 @@ impl<'a> Tok<'a> {
             word_line: 1,
             open: false,
             word_dynamic: false,
+            word_unquoted_dynamic: false,
             word_quoted: false,
             redirects: Redirects::default(),
             quote: None,
@@ -148,7 +150,11 @@ impl<'a> Tok<'a> {
 
     fn push_plain(&mut self) -> bool {
         self.mark_open();
-        self.word.push(self.ch());
+        let ch = self.ch();
+        if ch == '$' {
+            self.word_unquoted_dynamic = true;
+        }
+        self.word.push(ch);
         self.index += 1;
         true
     }
@@ -162,10 +168,12 @@ impl<'a> Tok<'a> {
 
     fn flush_word(&mut self) {
         if self.open && !self.is_redirect_operand() {
+            let may_split = self.word_unquoted_dynamic || self.word.contains("${{");
             self.command.words.push(Word {
                 text: std::mem::take(&mut self.word),
                 line: self.word_line,
                 dynamic: self.word_dynamic,
+                may_split,
             });
         }
         self.clear_word();
@@ -174,6 +182,7 @@ impl<'a> Tok<'a> {
     fn clear_word(&mut self) {
         self.word.clear();
         self.word_dynamic = false;
+        self.word_unquoted_dynamic = false;
         self.word_quoted = false;
         self.open = false;
     }

@@ -13,6 +13,7 @@ pub(super) struct Join {
     paster: Paster,
     separator: String,
     start: u32,
+    line: u32,
 }
 
 pub(super) fn classify(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Option<Join> {
@@ -25,6 +26,10 @@ pub(super) fn classify(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Opt
         list: visitor.imported_list(list)?,
         separator,
         start,
+        line: no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
+            visitor.source,
+            start as usize,
+        ),
     })
 }
 
@@ -35,6 +40,7 @@ impl Join {
         if values.len() > super::LIMIT {
             return None;
         }
-        self.paster.join(&values, &self.separator, self.start)
+        self.paster
+            .join(&values, &self.separator, self.start, self.line)
     }
 }

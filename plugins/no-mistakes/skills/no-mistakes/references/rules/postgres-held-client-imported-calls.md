@@ -454,6 +454,12 @@ rules:
   callbackArgument, poolArgument? }` entries. `module` may be a package
   specifier (for example `"@example/tx"`) or a repository-relative file path
   (for example `"src/tx.ts"`), resolved through the import graph and re-exports.
+  A package entry, also under `transactionFactories`, covers every import that
+  resolves to the helper's source (a relative path, a tsconfig alias, a
+  re-export) and calls in the helper's own file too, when some file imports it by
+  the package name: that import is how the source is found. A helper whose source
+  is in this repository must be a function or an arrow function: one that is
+  built by a call (`export const withTx = makeTx(config)`) is not held.
   `callbackArgument` is a zero-based argument position; `poolArgument` is
   optional when the helper owns its own pool internally (and must differ from
   `callbackArgument` when set). `pool.connect()` / `client.release()` checkouts
@@ -628,6 +634,13 @@ So are the fields of a variable that shows its struct type, such as
 `db.Pool.Acquire(ctx)` from another package, `pool := getPool()` and
 `s := NewStore()` are not. Pass the pool as a parameter instead:
 `func Load(ctx context.Context, pool *pgxpool.Pool)`.
+After `s := pick()`, where the new Go variable hides an outer `s`, `s.pool` may be
+the pool of the outer one. For "Could not prove pool identity" on `s.pool`, or on
+a call to a function that uses it, run the query on the held connection, or
+release that one first. A range variable and a declaration without a value count
+as having the outer pool.
+The same holds for `c.pool` in `go func(c *Store) { ... }(build())`, also with
+`defer` or without either.
 
 Release with `defer`, `using`, `with` or `finally` instead of on the last line
 of a `try` or `do` block: an error before that line, also from `yield conn` or
@@ -650,3 +663,31 @@ that it runs after the deferred release. "Could not prove which pool" marks a
 checkout the rule cannot follow; give the receiver a declared pool type in the
 same file, or in Go in any file of the package. When Go reports `getPool().Exec(ctx, sql)`, run the query on the held
 connection, or release it first. A factory from another package is not followed.
+
+To report Go requests, list `net/http` under `externalModules`. This covers
+`http.Get`, `Head`, `Post` and `PostForm`, and the `Serve` and `ListenAndServe`
+functions, with or without an assigned result. For
+`resp, err := http.Get(url)`, call `conn.Release()` before the request, or make
+the request before `pool.Acquire(ctx)`. `http.NewRequest` can stay where it is
+when its result is assigned. A request through a client, such as
+`http.DefaultClient.Do(req)`, inside a method that the holder calls, or by a helper in another file, is not
+reported, so check those by hand.
+
+"Could not prove whether the pgxpool connection is still held at `http.Get`"
+(with or without "because an earlier call received it") means that either an
+earlier call received the connection and the rule cannot tell whether that call
+released it, an uncalled closure captured and may release it, the connection was
+stored in a field or composite literal (`s.conn, err = s.pool.Acquire(ctx)`,
+`u.tx = tx`, or `u := &unit{tx: tx}`), or the request is inside a non-plain or
+non-adjacent error check (including `switch` error cases where `nil` has not yet
+been excluded). Release it where the reader can see it, with `conn.Release()` or
+`tx.Commit(ctx)` in the same function, or in a function of the same package that
+does so once, with no condition, or with `defer`. A parameter or variable with
+the name of such a function is not read. Inside the function, make the request
+after the release: in a helper of the same file, a request before it is
+reported.
+
+"Could not prove whether the pgxpool connection is held until the goroutine with
+`http.Get` ends" marks an assigned request in a goroutine that starts while its
+function holds a connection. Start the goroutine before the checkout or after the
+release. It follows the `unanalyzable` policy.

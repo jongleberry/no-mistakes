@@ -7,6 +7,8 @@ use sqlparser::tokenizer::{Location, Token, TokenWithSpan, Whitespace};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
+mod hash;
+
 #[derive(Default)]
 struct Complexity(BTreeSet<SqlQueryComplexity>);
 
@@ -83,7 +85,7 @@ pub fn collect(
                 _ => crate::migration::locating::Locations::new(tokens)
                     .statement_line(statement, None),
             };
-            extract(line, statement, file_tokens)
+            extract(line, statement, tokens, file_tokens)
         })
         .collect()
 }
@@ -91,6 +93,7 @@ pub fn collect(
 pub(crate) fn extract(
     line: usize,
     statement: &Statement,
+    statement_tokens: &[TokenWithSpan],
     tokens: &[TokenWithSpan],
 ) -> Option<SqlComplexQuery> {
     let mut visitor = Complexity::default();
@@ -99,6 +102,7 @@ pub(crate) fn extract(
         line,
         kinds: visitor.0,
         plan_scenario: plan_scenario(line, tokens),
+        statement_hash: hash::statement_hash(statement, statement_tokens),
     })
 }
 

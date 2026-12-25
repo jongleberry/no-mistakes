@@ -1,4 +1,5 @@
 use super::*;
+use no_mistakes::check_ratchet::{advisories, BaselineCoverage, BaselineEntry, BaselineReport};
 use no_mistakes::codebase::postgres::{EmbeddedSqlOptions, SqlRuleApplication};
 
 fn merge_sql(
@@ -8,7 +9,15 @@ fn merge_sql(
     facts: &CheckFactMap,
     verdicts: &[SqlObligationVerdict],
 ) {
-    super::merge_sql(advisories, root, sources, facts, verdicts, None);
+    super::merge_sql(
+        advisories,
+        root,
+        sources,
+        facts,
+        &no_mistakes::config::v2::NoMistakesConfig::default(),
+        verdicts,
+        None,
+    );
 }
 
 fn row() -> SqlObligationVerdict {
@@ -75,12 +84,11 @@ fn groups_only_matching_calls_rules_applications_and_profiles() {
     assert_eq!(advice.len(), 6);
     assert!(advice.iter().all(|finding| finding.line == 1));
     assert!(advice.iter().all(|finding| {
-        finding.message.contains("has unresolved SQL for")
-            && !finding.message.contains("proved a violation")
+        finding.message.contains("opaque") && !finding.message.contains("proved a violation")
     }));
     assert!(advice
         .iter()
-        .any(|finding| finding.message.contains("application #0")));
+        .all(|finding| !finding.message.contains("application #0")));
     let original = advice.clone();
     merge_sql(
         &mut advice,
@@ -117,11 +125,11 @@ fn aggregation_sorts_and_deduplicates_all_residual_evidence() {
     assert_eq!(advice[0].target.as_deref(), Some("first, second"));
     assert!(advice[0]
         .message
-        .contains("proved a violation, but remaining SQL is unresolved for"));
+        .contains("proved a violation, but remaining SQL is unresolved: "));
     assert!(!advice[0].message.contains("has unresolved SQL for"));
     assert!(advice[0]
         .message
-        .contains("invalid, opaque; known SQL prefix \"SELECT \"; helper lines [2, 4, 8]"));
+        .contains("invalid; opaque; known SQL prefix \"SELECT \"; helper lines [2, 4, 8]"));
     let expected = advice.clone();
     advice.clear();
     merge_sql(
@@ -215,30 +223,26 @@ fn low_display_locations_require_the_exact_rule_local_application() {
     wrong.file = "missing.mts".into();
     assert_eq!(facts.prepared_low_sql_display_line(&root, &wrong), None);
     let mut advice = Vec::new();
-    merge_sql(
+    super::merge_sql(
         &mut advice,
         &root,
         &sources,
         &facts,
+        &config,
         &[low.clone(), max.clone()],
+        None,
     );
     assert_eq!(advice.len(), 2);
-    assert_eq!(
-        advice
-            .iter()
-            .find(|row| row.message.contains("low-helper"))
-            .unwrap()
-            .line,
-        3
-    );
-    assert_eq!(
-        advice
-            .iter()
-            .find(|row| row.message.contains("max-helper"))
-            .unwrap()
-            .line,
-        4
-    );
+    let low_advice = advice
+        .iter()
+        .find(|row| row.message.contains("application \"low-helper\" (#1): "))
+        .unwrap();
+    let max_advice = advice
+        .iter()
+        .find(|row| row.message.contains("application \"max-helper\" (#2): "))
+        .unwrap();
+    assert_eq!(low_advice.line, 3);
+    assert_eq!(max_advice.line, 4);
     assert_eq!(
         low.span, max.span,
         "display projection must never rewrite verdict identity"
@@ -264,9 +268,7 @@ fn lock_policy_severity_advice_does_not_claim_sql_is_unresolved() {
         &[violation.clone()],
     );
     assert_eq!(advice.len(), 1);
-    assert!(advice[0]
-        .message
-        .contains("reports an advisory violation for table-lock"));
+    assert_eq!(advice[0].message, "missing.ts:1: lock only the written row");
     assert!(!advice[0].message.contains("unresolved"));
     let mut unknown = violation.clone();
     unknown.status = SqlVerdictStatus::Abstain;
@@ -290,9 +292,9 @@ fn body_policy_wording_does_not_change_legacy_bounded_statement_advice() {
     for (subcheck, expected) in [
         (
             "select",
-            "proved a violation, but remaining SQL is unresolved for",
+            "proved a violation, but remaining SQL is unresolved: opaque",
         ),
-        ("materialized-body", "reports an advisory violation for"),
+        ("materialized-body", "missing.ts:1: opaque"),
     ] {
         let mut verdict = row();
         verdict.rule = no_mistakes::codebase::rules::postgres_bounded_statements::RULE_ID.into();
@@ -309,4 +311,107 @@ fn body_policy_wording_does_not_change_legacy_bounded_statement_advice() {
         assert_eq!(advice.len(), 1);
         assert!(advice[0].message.contains(expected), "{:?}", advice[0]);
     }
+}
+
+#[test]
+fn formats_application_labels_with_one_based_indices_only_when_repeated() {
+    let verdict = |index, name: Option<&str>| SqlObligationVerdict {
+        application: Some(SqlRuleApplication {
+            index,
+            name: name.map(str::to_string),
+        }),
+        ..row()
+    };
+    let single_unnamed = verdict(0, None);
+    let single_named = verdict(0, Some("reader"));
+    let second_named = verdict(1, Some("writer"));
+    let second_unnamed = verdict(1, None);
+    assert_eq!(
+        message::format_advisory(&single_unnamed, &[&single_unnamed], 3, false, false),
+        "missing.ts:3: opaque"
+    );
+    assert_eq!(
+        message::format_advisory(&single_named, &[&single_named], 3, false, false),
+        "missing.ts:3: application \"reader\": opaque"
+    );
+    assert_eq!(
+        message::format_advisory(&single_unnamed, &[&single_unnamed], 3, true, false),
+        "missing.ts:3: application #1: opaque"
+    );
+    assert_eq!(
+        message::format_advisory(&second_unnamed, &[&second_unnamed], 3, true, false),
+        "missing.ts:3: application #2: opaque"
+    );
+    assert_eq!(
+        message::format_advisory(&second_named, &[&second_named], 3, true, false),
+        "missing.ts:3: application \"writer\" (#2): opaque"
+    );
+    let legacy = message::legacy_message(&single_named, &[&single_named], 3, false);
+    assert_eq!(
+        legacy,
+        "missing.ts:3: policy application \"reader\" (#0) has unresolved SQL for first: opaque"
+    );
+}
+
+#[test]
+fn old_message_based_baseline_matches_readable_advisory() {
+    let mut verdict = row();
+    verdict.rule = "postgres-no-offset".into();
+    verdict.application = Some(SqlRuleApplication {
+        index: 0,
+        name: None,
+    });
+    verdict.subcheck = "offset".into();
+    verdict.residual_reasons = vec!["opaque-sql-tail".into()];
+    let sources = SourceStore::new(std::sync::Arc::new(
+        no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
+    ));
+    let config = no_mistakes::config::v2::NoMistakesConfig {
+        baseline_ratchet: Some("baseline.json".into()),
+        ..Default::default()
+    };
+    let mut advice = Vec::new();
+    let mut sql_fps = SqlFingerprints::default();
+    let facts = CheckFactMap::default();
+    super::merge_sql(
+        &mut advice,
+        Path::new("/missing"),
+        &sources,
+        &facts,
+        &config,
+        &[verdict],
+        Some(&mut sql_fps),
+    );
+    assert_eq!(advice.len(), 1);
+    let old_detail =
+        "postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail";
+    let old_fp = no_mistakes::check_ratchet::fingerprint(["", old_detail]);
+    let sites = advisories::sites(
+        Path::new("/missing"),
+        &sources,
+        &facts,
+        &config,
+        &advice,
+        &[],
+        &mut sql_fps,
+    );
+    assert_eq!(sites.len(), 1);
+    assert!(
+        sites[0].legacy_fingerprints.contains(&old_fp),
+        "expected old message fingerprint {old_fp} in {:?}",
+        sites[0].legacy_fingerprints
+    );
+    let coverage =
+        BaselineCoverage::planned(Path::new("/missing"), &config, &Default::default()).unwrap();
+    let entries = vec![BaselineEntry {
+        kind: sites[0].kind.clone(),
+        file: sites[0].file.clone(),
+        fingerprint: old_fp,
+        count: 1,
+        analysis_profiles: Default::default(),
+    }];
+    let (report, _) = BaselineReport::compare("baseline.json".into(), entries, sites, &coverage);
+    assert_eq!(report.baselined.len(), 1, "{report:?}");
+    assert!(report.new.is_empty(), "{report:?}");
+    assert!(report.stale.is_empty(), "{report:?}");
 }

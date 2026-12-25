@@ -354,6 +354,26 @@ fn cursor_object_keys_accept_static_methods() {
     assert!(cursor_argument_reads(expression, "cursor"));
 }
 
+#[test]
+fn computed_glob_keeps_asset_query_unless_a_computed_key_clears_it() {
+    let parse = |source: &str| {
+        let allocator = Allocator::default();
+        let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+        extract_import_facts_from_program_with_source(&parsed.program, source)
+    };
+    let raw = parse(r#"import.meta.glob("**/*.tsx", { query: "?raw" });"#);
+    assert!(raw.namespaces.computed_globs.iter().all(|g| g.asset_query));
+    assert!(!raw.namespaces.computed_globs.is_empty());
+
+    let computed_key = parse(r#"import.meta.glob("**/*.tsx", { query: "?raw", [k]: v });"#);
+    assert!(!computed_key.namespaces.computed_globs.is_empty());
+    assert!(computed_key
+        .namespaces
+        .computed_globs
+        .iter()
+        .all(|g| !g.asset_query));
+}
+
 mod symbol_references;
 
 #[path = "tests/accessor_kind_regressions.rs"]

@@ -57,6 +57,7 @@ fn attributed_advice_source_handles_missing_and_helper_sources() {
                 source_path: Some(helper.clone()),
                 source_line: 3,
                 source_offset: None,
+                inserted_row: 0,
             },
         )]
         .into_iter()
@@ -123,6 +124,7 @@ fn attributed_advice_source_handles_missing_and_helper_sources() {
                 source_path: Some(root.join("src/missing-helper.ts")),
                 source_line: 3,
                 source_offset: None,
+                inserted_row: 0,
             },
         )]
         .into_iter()

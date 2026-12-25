@@ -325,6 +325,18 @@ const { analyzeProject } = require("no-mistakes");
 
 ## CLI Mapping
 
+A language source or manifest that cannot be read appears as `unreadable-source`
+in the `diagnostics` of `dependencies()` and `dependents()` (or
+`unanalyzable-go-source` for a `.go` file when the query follows Go edges), and
+in the `warnings` of `testsPlan()`, `testsImpact()` and `impactedChecks()` (or
+`python-fixture-unanalyzable` for a Python plan). `file` names it. See
+[source encodings](../limits-and-fallbacks.md#source-encodings) for which
+languages and plans report unread files.
+
+Look for `unreadable-markdown` in `diagnostics` of `dependencies()` and
+`dependents()`, and in `warnings` of `testsPlan()`, `testsImpact()` and
+`impactedChecks()`. It names a Markdown page (`file`) whose links are missing.
+
 For `dependencies()`, `dependents()` and their batched `analyzeProject()`
 reports, look for `dotnet-msbuild-fallback` in `diagnostics`. Each entry gives
 the failed, missing, unreadable or invalid configured .NET project (or, without
@@ -332,7 +344,12 @@ the SDK, a malformed imported MSBuild file such as `Directory.Build.props` once
 with `(affects ...)`) in `file` and the failure reason in `detail`. If the SDK
 is missing, one entry lists valid projects evaluated statically in `detail` and
 has a null `file`. Static edges from readable projects remain available and the
-CLI exit code is unchanged. `testsPlan()`, `testsImpact()`, and
+CLI exit code is unchanged. An `empty-queue-glob` entry, also in the `warnings` of
+`testsPlan()` and `testsImpact()`, names a `projects.<name>.queues` glob that
+matches no file: correct it, because queue edges can be missing or too many.
+In one `analyzeProject()` batch, `dependents` follows these globs and `testsPlan`
+does not, so a plan can hold a test that `dependents` does not list.
+`testsPlan()`, `testsImpact()`, and
 `impactedChecks()` surface the same `dotnet-msbuild-fallback` entries in
 `warnings`. `testsTargets()` includes them in `warnings` and resolves when all
 requested files belong to loaded .NET projects, and rejects naming the unowned
@@ -340,7 +357,8 @@ file(s) and failed project(s) when any requested file is unowned while a
 configured .NET project failed to load. `testsWhy()`, live or with `planJson`,
 applies a failed .NET project only to a test it could own (a C# test, or a file
 under its folder or in its compile items): the path carries it in
-`fallbackReason`, and the call rejects only when there is no path.
+`fallbackReason`, and the call rejects only when there is no path. With
+`framework: "cargo"`, it treats each `unreadable-source` warning the same way.
 
 `check()` and `{ type: "check" }` reports from `analyzeProject()` include an
 optional `CheckReport.incomplete` array when a requested consumer cannot finish.
@@ -1107,10 +1125,11 @@ of `analyzeProject()`, to get `ReactAnalyzeReport`
 (`{ components, incompleteFiles }`) or `ReactCheckReport`
 (`{ findings, incompleteFiles }`). Without it, `reactCheck()` rejects when a
 component cannot be judged, because an empty array would look like a pass: a
-target file cannot be read, or a component has no violation and one below it
-cannot be read. The
-Playwright calls still reject for a file that does not parse when it is under the
-selector roots, or when a route reaches it and a test uses a text locator that
+target file cannot be read, or a component without a violation has an unreadable
+component below it. A file that exports one component with a violation and one
+that could not be judged rejects too. The Playwright calls still reject for
+a file that does not parse when it is under the selector roots, or when a route
+reaches it and a test uses a text locator that
 matches app text.
 
 `playwrightCheck()`, `playwrightEdges()`, `playwrightRelated()`, and

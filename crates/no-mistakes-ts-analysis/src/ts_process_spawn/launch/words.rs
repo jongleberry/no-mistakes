@@ -159,3 +159,39 @@ impl ShellWords {
         }
     }
 }
+
+/// Tracks an open quote across words split on whitespace inside it.
+pub(super) fn update_quote(quote: &mut Option<char>, word: &str) {
+    let mut escaped = false;
+    for ch in word.chars() {
+        let was_escaped = std::mem::take(&mut escaped);
+        match *quote {
+            Some(open) => {
+                if ch == open && !was_escaped {
+                    *quote = None;
+                }
+                escaped = ch == '\\' && open == '"' && !was_escaped;
+            }
+            None => {
+                if matches!(ch, '"' | '\'') && !was_escaped {
+                    *quote = Some(ch);
+                }
+                escaped = ch == '\\' && !was_escaped;
+            }
+        }
+    }
+}
+
+/// Advances past the rest of a quoted word that was split on whitespace.
+pub(super) fn skip_quoted_tail(elements: &[Element], mut index: usize, word: &str) -> usize {
+    let mut quote = None;
+    update_quote(&mut quote, word);
+    while quote.is_some() {
+        let Some(Element::Word(next)) = elements.get(index) else {
+            break;
+        };
+        update_quote(&mut quote, next);
+        index += 1;
+    }
+    index
+}

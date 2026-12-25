@@ -159,8 +159,16 @@ fn unreadable_file_returns_empty() {
 fn has_shell_shebang_bash() {
     assert!(has_shell_shebang("#!/bin/bash\necho hi\n"));
     assert!(has_shell_shebang("#!/bin/sh\necho hi\n"));
+    assert!(has_shell_shebang("#!/usr/bin/bash\necho hi\n"));
     assert!(has_shell_shebang("#!/usr/bin/env bash\necho hi\n"));
     assert!(has_shell_shebang("#!/usr/bin/env sh\necho hi\n"));
+    assert!(has_shell_shebang("#!/usr/bin/env -S bash -e\necho hi\n"));
+    assert!(has_shell_shebang(
+        "#!/usr/bin/env -u OTHER -C /tmp -a mysh bash\necho hi\n"
+    ));
+    assert!(!has_shell_shebang("#!/usr/bin/env -u bash python3\n"));
+    assert!(!has_shell_shebang("#!/usr/bin/env -C bash python3\n"));
+    assert!(!has_shell_shebang("#!/usr/bin/env -a bash python3\n"));
 }
 
 #[test]

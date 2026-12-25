@@ -13,14 +13,17 @@ fn index(edges: &[(&str, &str, u8)]) -> EdgeIndex<String, u8> {
 #[test]
 fn canonicalizes_edges_and_sorts_adjacency() {
     let index = index(&[("a", "c", 2), ("a", "b", 1), ("a", "b", 1)]);
-    assert_eq!(index.edges(), &[edge("a", "c", 2), edge("a", "b", 1)]);
+    assert_eq!(index.edges_vec(), &[edge("a", "c", 2), edge("a", "b", 1)]);
     assert_eq!(
-        index.forward().get("a").map(|adj| adj.neighbors.as_slice()),
-        Some(&[("b".to_owned(), 1), ("c".to_owned(), 2)][..])
+        index.forward_neighbors(&"a".to_owned()),
+        Some(EdgeNeighbors::from_slice(&[
+            ("b".to_owned(), 1),
+            ("c".to_owned(), 2)
+        ]))
     );
     assert_eq!(
-        index.reverse().get("b").map(|adj| adj.neighbors.as_slice()),
-        Some(&[("a".to_owned(), 1)][..])
+        index.reverse_neighbors(&"b".to_owned()),
+        Some(EdgeNeighbors::from_slice(&[("a".to_owned(), 1)]))
     );
 }
 
@@ -29,10 +32,13 @@ fn unique_edge_constructor_retains_ordinals_and_sorts_adjacency() {
     let edges = vec![edge("a", "c", 2), edge("a", "b", 1), edge("b", "d", 3)];
     let index = EdgeIndex::from_unique_edges_in_order(edges.clone());
 
-    assert_eq!(index.edges(), edges);
+    assert_eq!(index.edges_vec(), edges);
     assert_eq!(
-        index.forward().get("a").map(|adj| adj.neighbors.as_slice()),
-        Some(&[("b".to_owned(), 1), ("c".to_owned(), 2)][..]),
+        index.forward_neighbors(&"a".to_owned()),
+        Some(EdgeNeighbors::from_slice(&[
+            ("b".to_owned(), 1),
+            ("c".to_owned(), 2)
+        ])),
         "ordinal order must be independent from adjacency ordering",
     );
 }
@@ -269,7 +275,7 @@ fn direct_adjacency_constructor_and_invariant_cover_both_map_states() {
 
     let index = EdgeIndex::from_adjacency_maps_by(forward.clone(), reverse.clone(), compare_edges);
 
-    assert_eq!(index.edges(), &[edge("a", "b", 1)]);
+    assert_eq!(index.edges_vec(), &[edge("a", "b", 1)]);
 
     reverse.get_mut("b").unwrap().push(("c".to_owned(), 2_u8));
     let panic = std::panic::catch_unwind(|| {
@@ -299,23 +305,24 @@ fn cached_source_key_flatten_matches_source_comparator() {
         vec![("y".to_owned(), 2_u8), ("x".to_owned(), 1_u8)],
     );
     forward.insert("b".to_owned(), Vec::new());
-    let mut reverse = FxHashMap::default();
-    reverse.insert("z".to_owned(), vec![("c".to_owned(), 1_u8)]);
-    reverse.insert("y".to_owned(), vec![("a".to_owned(), 2_u8)]);
-    reverse.insert("x".to_owned(), vec![("a".to_owned(), 1_u8)]);
 
-    let by_cmp = EdgeIndex::from_normalized_adjacency_maps_by_source(
-        forward.clone(),
-        reverse.clone(),
-        Ord::cmp,
+    let by_cmp = EdgeIndex::from_normalized_forward_map_by_source(forward.clone(), Ord::cmp);
+    let by_key = EdgeIndex::from_normalized_forward_map_by_cached_source_key(
+        forward,
+        |node| node.clone(),
+        |nodes, edges, slice| {
+            slice.sort_by(|&a, &b| {
+                let ea = &edges[a as usize];
+                let eb = &edges[b as usize];
+                nodes[ea.from as usize]
+                    .cmp(&nodes[eb.from as usize])
+                    .then_with(|| ea.kind.cmp(&eb.kind))
+            });
+        },
     );
-    let by_key =
-        EdgeIndex::from_normalized_adjacency_maps_by_cached_source_key(forward, reverse, |node| {
-            node.clone()
-        });
-    assert_eq!(by_cmp.edges(), by_key.edges());
+    assert_eq!(by_cmp.edges_vec(), by_key.edges_vec());
     assert_eq!(
-        by_key.edges(),
+        by_key.edges_vec(),
         &[edge("a", "y", 2), edge("a", "x", 1), edge("c", "z", 1)]
     );
 }

@@ -536,22 +536,17 @@ machine:
 - Delete throwaway target directories as soon as they are no longer needed.
 
 The pre-push hook compares the checkout with where it left the destination's
-`main` (the merge base), so a branch behind `main` can be pushed.
-It runs Clippy on affected Cargo packages and their reverse dependencies
-using the same workspace graph as CI test selection. Any file inside a
-crate counts, including a deleted or renamed asset used by `include_str!`
-or `include_bytes!`. Rust inputs outside a crate include `.rs` files,
-`Cargo.toml`, `Cargo.lock`, `rust-toolchain*`, `clippy.toml`, and `.cargo/`.
-Shared fixtures and other files with recorded Rust owners also count.
-Independent ESLint fixtures skip Clippy.
-Workspace-wide inputs, an unavailable scope, and pushes of `main` or a commit
-other than the checked-out HEAD use workspace-wide Clippy. Changes outside
-the Rust scope skip local Clippy. The hook's other checks always run.
+`main` (the merge base), so a branch behind `main` can be pushed. It runs the
+fast local checks (`ast-grep test`, `ast-grep scan`, the fixture and violation
+count baselines, `cargo fmt --all -- --check`, `oxfmt`, `oxlint`, and CSpell).
+It does not run Clippy; CI's `Rust quality (Clippy)` job runs
+`cargo clippy --locked --workspace --all-targets --all-features -- -D warnings`
+on every pull request that touches Rust inputs and gates the required
+`Tests with coverage` check.
 
-The pre-push hook accepts Cargo's usual `CARGO_TARGET_DIR`. Use one private
-target for a worktree's local validation and pushes so Cargo can reuse matching
-inputs. Running the hook's exact Clippy command locally warms the same cache
-when the profile, features, and environment match.
+Use one private `CARGO_TARGET_DIR` for a worktree's local Cargo validation so
+Cargo can reuse matching inputs across builds, tests, and any manual Clippy
+run.
 
 A lane can hand its private target from a retired checkout to a successor.
 Wait for the old checkout's Cargo processes to finish and keep the target's
@@ -601,6 +596,49 @@ commands, rules, exports, or existing configurations.
   disabled-rule controls. Lock declaration annotations in the API tests.
 
 See [the initial surface migration](docs/migrations/deprecated-surfaces.md).
+
+## Release notes
+
+A release note lives in its pull request's description until the release is
+written. The repository holds no release-note files. Put a `## Release note`
+section last in the description, before any footer:
+
+```markdown
+## Release note
+
+Section: checks
+
+### Widgets without retries are reported
+
+[`widget-retries`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/widget.md)
+now reports a widget that sets no retries. Set `retries`, or disable the rule
+for that line.
+```
+
+- The `Section:` line is one of `breaking`, `checks` (checks that can start
+  reporting), `options` (new options), `comments` (comments that are now read),
+  `test-plans` or `migration`.
+- A `###` title follows it, then the text.
+- For more than one entry, repeat the `Section:` line and the title, with a blank
+  line before each `Section:` line.
+- Link with full URLs. A relative link does not work in a description. A link to
+  `blob/main` becomes a link to the release's tag.
+- When users do not notice the change (CI, tests, the repository's own docs),
+  the section says `None.`, and may add the reason after it. A bot's pull
+  request needs no section; one that has a section is read.
+- An `@name` outside code is released as code, so that nobody is notified.
+- Write Markdown only. HTML in the section, comments included, is an error: write
+  it as Markdown or code, or put it above the section.
+
+The section ends at the next `#` or `##` heading, a `---` line, the footer (a
+`🤖`, Claude session, `Co-Authored-By:` or `Claude-Session:` line, with a blank
+line before it) or a `<details>` block. Nothing after the end is released. A
+`Section:` line there is an error, so that no entry is lost, and so is a `---`
+or `===` directly under text, which makes it a heading.
+[The release step](docs/development/change-classes.md#release)
+builds the notes from these sections and names each pull request whose section
+is missing or wrong. Edit that description, also after the merge, and run the
+step again.
 
 ## Pull request descriptions
 

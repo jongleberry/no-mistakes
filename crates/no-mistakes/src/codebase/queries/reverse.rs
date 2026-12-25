@@ -1,5 +1,6 @@
-use super::shared::Target;
+use super::shared::{rel_str, Target};
 use crate::codebase::dependencies::graph::SymbolIndex;
+use crate::codebase::syntax_errors::from_root as syntax_error_from_root;
 use crate::codebase::ts_symbols::{extract_symbols_from_program, Export, ExportKind, FileSymbols};
 use anyhow::{Context, Result};
 use std::path::Path;
@@ -62,10 +63,7 @@ pub(crate) fn symbols_from_prepared(
         .with_legacy_symbols_program(&target.abs_file, &source, |program, source, _| {
             extract_symbols_from_program(program, source)
         })
-        .context(format!(
-            "extracting symbols from {}",
-            target.abs_file.display()
-        ))
+        .map_err(|error| syntax_error_from_root(&target.root, error))
 }
 
 fn symbols_from_facts(
@@ -77,10 +75,10 @@ fn symbols_from_facts(
     };
     if facts.fatal_parse_error {
         if let Some(error) = &facts.parse_error {
-            anyhow::bail!(
-                "extracting symbols from {}: {error}",
-                target.abs_file.display()
-            );
+            anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
+                rel_str(&target.abs_file, &target.root),
+                error
+            ));
         }
         anyhow::bail!(
             "fatal parser failure while extracting symbols from {}",
@@ -94,10 +92,10 @@ fn symbols_from_facts(
         return Ok(Arc::unwrap_or_clone(symbols));
     }
     if let Some(error) = &facts.parse_error {
-        anyhow::bail!(
-            "extracting symbols from {}: {error}",
-            target.abs_file.display()
-        );
+        anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
+            rel_str(&target.abs_file, &target.root),
+            error
+        ));
     }
     anyhow::bail!("missing symbols for {}", target.abs_file.display());
 }

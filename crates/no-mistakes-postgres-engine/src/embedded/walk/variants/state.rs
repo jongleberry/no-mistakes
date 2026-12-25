@@ -3,8 +3,7 @@ use super::super::ScopeVisitor;
 use super::{combine, Recovered, ValueKind};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    AssignmentExpression, AssignmentOperator, AssignmentTarget, CallExpression, Expression,
-    VariableDeclarator,
+    AssignmentExpression, AssignmentOperator, CallExpression, Expression, VariableDeclarator,
 };
 
 impl ScopeVisitor<'_> {
@@ -50,6 +49,13 @@ impl ScopeVisitor<'_> {
                 variants.as_deref(),
             )
             .or(variants);
+            let (variants, variants_limit) = if variants.is_some() {
+                (variants, variants_limit)
+            } else {
+                let (listed, listed_limit) =
+                    crate::embedded::forms_limit::capture(|| self.declared_list(declaration));
+                (listed, variants_limit || listed_limit)
+            };
             self.set_variants(id.name.as_str(), variants, variants_limit);
         }
     }
@@ -57,10 +63,8 @@ impl ScopeVisitor<'_> {
         &self,
         assignment: &AssignmentExpression<'_>,
     ) -> Option<Vec<Recovered>> {
-        let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left else {
-            return None;
-        };
-        if self.append_crosses_function(id.name.as_str())
+        let name = self.assigned_name(&assignment.left)?;
+        if self.append_crosses_function(&name)
             || super::helper_alias::contains(self, &assignment.right)
         {
             return None;
@@ -69,7 +73,7 @@ impl ScopeVisitor<'_> {
         match assignment.operator {
             AssignmentOperator::Assign => Some(right),
             AssignmentOperator::Addition => {
-                let binding = self.lookup(id.name.as_str())?;
+                let binding = self.lookup(&name)?;
                 if binding.variants_limit {
                     crate::embedded::forms_limit::note();
                 }

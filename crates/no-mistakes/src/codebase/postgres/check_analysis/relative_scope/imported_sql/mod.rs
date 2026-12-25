@@ -52,8 +52,16 @@ pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
     })
 }
 
-/// A completed call and where it goes: file, profile index, original span.
-type Completed = (PathBuf, usize, (u32, u32), EmbeddedSqlCall, Vec<u32>);
+/// A completed call and where it goes: file, profile index, original span, and the
+/// arm when it is a text of an object query.
+type Completed = (
+    PathBuf,
+    usize,
+    (u32, u32),
+    Option<usize>,
+    EmbeddedSqlCall,
+    Vec<u32>,
+);
 type LockCompleted = (PathBuf, usize, (u32, u32), Vec<EmbeddedSqlCall>);
 type CompletedBatch = (
     Vec<Completed>,
@@ -74,9 +82,7 @@ pub(super) fn project(
     for (path, profile, span) in limited_spans {
         let embedded = &mut files.get_mut(&path).unwrap().postgres_mut().embedded_sql[profile].1;
         for (call, call_span) in embedded.calls.iter_mut().zip(&embedded.call_spans) {
-            if *call_span == span {
-                call.forms_limit_exceeded = true;
-            }
+            call.forms_limit_exceeded |= *call_span == span;
         }
     }
     for ((path, profile), spans) in definitions {
@@ -98,11 +104,13 @@ pub(super) fn project(
             file.sql_source_prerequisites.merge(prerequisite);
         }
     }
-    for (path, profile, span, call, lines) in completed {
+    for (path, profile, span, arm, call, lines) in completed {
         if let Some(file) = files.get_mut(&path) {
-            file.postgres_mut().embedded_sql[profile]
-                .1
-                .apply_imported_sql(span, call, lines);
+            let embedded = &mut file.postgres_mut().embedded_sql[profile].1;
+            match arm {
+                Some(arm) => embedded.complete_object_query(span, arm, call, lines),
+                None => embedded.apply_imported_sql(span, call, lines),
+            }
         }
     }
     for ((path, profile), invalidated) in invalidations {
@@ -162,14 +170,16 @@ fn complete(
                 no_mistakes_postgres_engine::embedded::forms_limit::clear();
                 let call = complete_call(&mut shared, path, profile, options, pending);
                 let limited = no_mistakes_postgres_engine::embedded::forms_limit::hit();
-                provenance.record(
-                    &SqlSourceKey::profile(SqlProjection::Embedded, options),
-                    pending.span,
-                    std::mem::take(&mut shared.failures),
-                );
+                let failures = std::mem::take(&mut shared.failures);
+                // The shared call of an object query was not read with or without this.
+                if pending.arm.is_none() {
+                    let key = SqlSourceKey::profile(SqlProjection::Embedded, options);
+                    provenance.record(&key, pending.span, failures);
+                }
                 if let Some((call, lines)) = call {
-                    completed.push((path.clone(), profile, pending.span, call, lines));
-                } else if limited {
+                    let (span, arm) = (pending.span, pending.arm);
+                    completed.push((path.clone(), profile, span, arm, call, lines));
+                } else if limited && pending.arm.is_none() {
                     limited_spans.push((path.clone(), profile, pending.span));
                 }
             }

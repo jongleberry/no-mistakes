@@ -27,6 +27,7 @@ pub fn extract_queue_usage_from_program(
 
     // Pass 1: collect named imports and namespace imports.
     let mut namespace_imports: HashMap<String, String> = HashMap::new(); // local → specifier
+    let mut processors = ProcessorImports::default();
     for stmt in &program.body {
         if let Statement::ImportDeclaration(import_decl) = stmt {
             let src = no_mistakes_ts_facts::ast::js_literal(&import_decl.source);
@@ -35,11 +36,17 @@ pub fn extract_queue_usage_from_program(
                     match spec {
                         ImportDeclarationSpecifier::ImportSpecifier(s) => {
                             let local = s.local.name.as_str().to_string();
+                            let exported =
+                                no_mistakes_ts_facts::ast::module_export_name(&s.imported);
+                            usage
+                                .imported_names
+                                .push((local.clone(), exported.into_owned()));
                             usage.imports.push((local, src.to_string()));
                         }
                         ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => {
                             namespace_imports
                                 .insert(s.local.name.as_str().to_string(), src.to_string());
+                            processors.add(&s.local, &src);
                         }
                         _ => {}
                     }
@@ -56,6 +63,9 @@ pub fn extract_queue_usage_from_program(
                 for spec in specifiers {
                     if let ImportDeclarationSpecifier::ImportDefaultSpecifier(s) = spec {
                         let local = s.local.name.as_str().to_string();
+                        usage
+                            .imported_names
+                            .push((local.clone(), "default".to_string()));
                         usage.imports.push((local, src.to_string()));
                     }
                 }
@@ -68,6 +78,7 @@ pub fn extract_queue_usage_from_program(
         program,
         source,
         namespace_imports,
+        processors,
         scoping,
         built: OnceCell::new(),
         usage,

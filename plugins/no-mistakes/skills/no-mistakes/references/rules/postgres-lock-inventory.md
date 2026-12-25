@@ -196,10 +196,26 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
 - the helper calls a function only for its effect, that call cannot be followed (its
   object has a spread, for example), and the function may change SQL. It may when it
   appends, uses an SQL tag or calls anything, or when its body is not known: list the
-  properties, or make that call outside the helper;
+  properties, or make that call outside the helper if it does not change SQL;
 - the query needs such a helper, and a `trustedSqlTags` tag other than
   `sql-template-strings` interpolates a value that is not known, which may be a
-  fragment: keep the baseline entry.
+  fragment: keep the baseline entry;
+- such a tag interpolates a fragment that a later spread may replace, as in
+  ``{ filter: sql`active`, ...options }``: write the fragment after the spread, or
+  choose between the two before the query;
+- such a tag interpolates a name from outside the helper, as in
+  `{ filter: ACTIVE, ...options }` or `[ACTIVE]`, which may be a fragment: write the
+  fragment inside the helper. A `const` of a number, text or boolean in the same file
+  is read as a value, so declare an imported page size there.
+
+A helper, imported or in the same file, with plain parameters and given no fragment
+may call a function that cannot be followed, such as a logger. The query is still
+read, unless that call is given a statement or fragment whose text is part of the
+query, in an object with a spread for example: it may append to it. PostgreSQL rules
+that report unresolved SQL then report the query, also when it takes no lock. Leave
+the statement out of the object, or make the call outside the helper if it does not
+change the statement: a call there that appends to a helper's result can still hide
+a lock.
 
 ## Options and defaults
 

@@ -53,9 +53,10 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_local(&mut self, local: &'a Local) {
         visit::visit_local(self, local);
-        if let (Pat::TupleStruct(_), Some(init)) = (&local.pat, &local.init) {
-            super::control_flow::bind_match(self, &local.pat, &init.expr);
-        } else if let Pat::Ident(id) = &local.pat {
+        let pat = super::retry_paths::untyped(&local.pat);
+        if let (Pat::TupleStruct(_), Some(init)) = (pat, &local.init) {
+            super::control_flow::bind_match(self, pat, &init.expr);
+        } else if let Pat::Ident(id) = pat {
             let value = local.init.as_ref().and_then(|i| {
                 send(&i.expr)
                     .map(crate::flow_index::Binding::Call)
@@ -68,6 +69,8 @@ impl<'a> Visit<'a> for FlowIndex {
                 .map(|id| self.request(&id));
             self.declare(&id.ident.to_string(), id.ident.span().byte_range().start);
             self.bind_declared_response(&id.ident.to_string(), value, alias.as_ref());
+        } else {
+            super::control_flow::pattern(self, pat);
         }
     }
 
@@ -134,7 +137,7 @@ impl<'a> Visit<'a> for FlowIndex {
                     paths.unsupported = true;
                 }
             }
-            Expr::Closure(_) => self.current = None,
+            Expr::Closure(closure) => return super::patterns::closure(self, closure),
             Expr::MethodCall(m) => super::control_flow::method(self, expr, m),
             Expr::Field(f) => {
                 if let (Some(id), syn::Member::Named(field)) = (name(&f.base), &f.member) {
@@ -164,6 +167,8 @@ impl<'a> Visit<'a> for FlowIndex {
                     let alias = name(&a.right);
                     self.record_assignment(&target, value, alias.as_deref());
                     self.bind_value(target, value);
+                } else {
+                    super::patterns::write_targets(self, &a.left);
                 }
                 return;
             }

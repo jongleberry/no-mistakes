@@ -19,6 +19,7 @@ impl FlowIndex {
         let Some(key) = self.current else { return };
         let child = &self.loops[&key];
         let Some(parent) = child.parent else { return };
+        let untracked = self.child_untracked(child);
         let falls_through = !child.terminal && child.first_continue.is_none();
         let effects: Vec<_> = child
             .break_writes
@@ -41,6 +42,9 @@ impl FlowIndex {
             })
             .collect();
         self.current = Some(parent);
+        if let Some(scope) = self.active() {
+            scope.untracked_writes.extend(untracked);
+        }
         for (name, value) in effects {
             let proven = value.filter(|binding| {
                 nonempty

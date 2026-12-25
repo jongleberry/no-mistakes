@@ -388,7 +388,10 @@ fn routine_reasons_stay_local_and_configured_helpers_keep_a_gap() {
 // bound stays unresolved with a gap reason naming the limit.
 #[test]
 fn constant_text_choices_resolve_through_helper_calls() {
-    let report = report("constant-choices", &["queries.ts", "cross.ts", "filters.ts"]);
+    let report = report(
+        "constant-choices",
+        &["queries.ts", "cross.ts", "filters.ts"],
+    );
     assert!(
         report
             .unanalyzed
@@ -409,11 +412,7 @@ fn constant_text_choices_resolve_through_helper_calls() {
     }
     // The literal option at the call site picks one arm: fewer forms than the
     // opaque parameter, which keeps every combination.
-    let opaque = report
-        .sites
-        .iter()
-        .filter(|site| site.line == 49)
-        .count();
+    let opaque = report.sites.iter().filter(|site| site.line == 49).count();
     assert_eq!(opaque, 4, "four forms of the undecidable option");
     // `FOR SHARE` exists in only one arm of the conditional tail; the lock
     // must be found even though the other arm has none.
@@ -463,8 +462,7 @@ fn constant_text_choices_over_bound_names_the_limit() {
             "the gap at line {line} names the limit so it can be told apart from dynamic SQL"
         );
     }
-    // Four options in a variable stay at the bound and resolve; the lock
-    // position is the line of the `FOR UPDATE` text inside the template.
+    // Four options in a variable resolve; `FOR UPDATE` is reported at its template line.
     assert!(
         report
             .sites
@@ -473,17 +471,14 @@ fn constant_text_choices_over_bound_names_the_limit() {
         "the at-bound variable form resolves: {:?}",
         report.unanalyzed
     );
-    // The over-bound lines and the genuinely dynamic call are the only
-    // unresolved executor calls in the file.
+    // Only the over-bound lines and the dynamic call stay unresolved.
     assert_eq!(
         report.unanalyzed.len(),
         3,
         "every other shape resolves: {:?}",
         report.unanalyzed
     );
-    // One over-limit statement must not lend its reason to an unrelated
-    // dynamic call in the same file: `runAnything` composes no alternatives,
-    // so its gap stays the generic one.
+    // `runAnything` composes no alternatives, so it keeps the generic reason.
     let dynamic: Vec<_> = report
         .unanalyzed
         .iter()

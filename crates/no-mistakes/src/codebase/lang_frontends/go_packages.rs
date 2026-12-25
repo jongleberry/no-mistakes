@@ -62,6 +62,15 @@ fn named_files(facts: &LangFactMap) -> impl Iterator<Item = (&Path, &SubjectSymb
     files.filter_map(|file: &LangFileFacts| Some((file.path.as_path(), file.go_names.as_deref()?)))
 }
 
+/// The files of every `package main`, with the tests `go test` runs beside it.
+pub(crate) fn main_package(facts: &LangFactMap) -> impl Iterator<Item = &Path> {
+    named_files(facts)
+        .filter(|(path, names)| {
+            names.namespace == "main" || (names.namespace == "main_test" && is_test(path))
+        })
+        .map(|(path, _)| path)
+}
+
 fn is_test(path: &Path) -> bool {
     path.file_name()
         .and_then(|name| name.to_str())

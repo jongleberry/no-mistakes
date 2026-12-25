@@ -7,7 +7,7 @@ pub(super) fn regions(source: &str, language: &Language) -> Option<Vec<Region>> 
     let mut parser = Parser::new();
     parser.set_language(language).ok()?;
     let tree = parser.parse(source, None)?;
-    if tree.root_node().has_error() {
+    if no_mistakes_rule_kernel::syntax::has_syntax_error(tree.root_node()) {
         return None;
     }
     let mut found = Vec::new();

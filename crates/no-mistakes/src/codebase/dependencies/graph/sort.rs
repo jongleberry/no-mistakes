@@ -33,10 +33,17 @@ fn cached_node_sort_key(n: &NodeId) -> NodeSortKey {
         NodeId::Module(specifier) => {
             NodeSortKey::new(None, "module:", Some(specifier.clone_arc()), None)
         }
-        NodeId::QueueJob { queue_file, job } => NodeSortKey::new(
+        NodeId::QueueJob {
+            queue_file,
+            job,
+            queue,
+        } => NodeSortKey::new(
             Some(queue_file.clone_arc()),
             "#",
-            Some(job.clone_arc()),
+            Some(match queue {
+                Some(queue) => Arc::from(&*queue_job_label(Some(queue), job)),
+                None => job.clone_arc(),
+            }),
             None,
         ),
         NodeId::WorkflowJob { workflow_file, job } => NodeSortKey::new(

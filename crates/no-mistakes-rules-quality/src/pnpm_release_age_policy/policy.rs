@@ -30,6 +30,8 @@ pub struct Snapshot {
     pub cooldown: Option<Vec<CooldownPolicy>>,
     pub manifest_names: HashSet<String>,
     pub lockfile_keys: Option<Vec<String>>,
+    /// Active names that only ever resolve to a local folder or file.
+    pub never_downloaded: HashSet<String>,
 }
 
 pub struct CooldownPolicy {
@@ -90,6 +92,7 @@ pub fn check_with_complete_names(
         opts,
         &active_names,
         &registry.permanent,
+        &snapshot.never_downloaded,
         complete,
     );
     if let Some(keys) = &snapshot.lockfile_keys {

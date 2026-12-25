@@ -207,6 +207,48 @@ is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
 
+### Playwright selector rules read more values and report uncertain ones
+
+[Playwright coverage](rules/playwright-coverage.md),
+[unique test ids](rules/playwright-unique-test-ids.md) and
+[unique HTML ids](rules/playwright-unique-html-ids.md) can now fail where they
+passed. They also read:
+
+- a constant at the top of a file, and one written in backticks
+- a member of an object map: `IDS.save`, `IDS[KEY]` or `const { save } = IDS`
+- a direct call of a helper, and what a helper returns inside `switch`, a loop
+  or `try`
+- a name exported with `export { NAME }`
+
+Give the element a locator or its own id, as for any other value.
+
+Inside a function or block, a write that always runs now starts the name again
+from what it gives. After `let id = "draft"; id = "final"`, only `final` is read,
+so a test plan no longer selects a spec that looks for `draft`. A string stays
+when the name may keep it, as in the head of a loop, or when the new value is
+made from it, as in `id += "-x"`, where it is uncertain.
+
+An element may never get one of several results of a call with parameters, a
+member picked by an imported key, or the first value of a name at the top of a
+module that something writes. Such a value is now reported as unanalyzable, also
+at `effort: max`. The first message is from the coverage rule, the second from
+the two unique rules:
+
+```text
+selector [data-testid="row-empty"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant
+selector [data-testid="row-empty"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant
+```
+
+Use a literal, or set `options.unanalyzable` to `advise` or `ignore`. Some of
+these values were ordinary findings before. A constant that a prop or parameter
+of the same name shadows is no longer read. A baseline keyed on a target such as
+`{makeId()}` needs updating.
+
+`playwright check --assert-unique-test-ids` and `--assert-unique-html-ids` read
+the same values. They can list more repeats in `duplicateSelectors` and exit 1
+where they exited 0. An uncertain repeat is in `possibleDuplicateSelectors`
+instead. They exit 0 for it, where some of them exited 1.
+
 ### `tsconfig-alias-folder-mapping` reads `baseDir` from the repository root
 
 The rule now compares the folder that a `paths` target names, not its text. An
@@ -797,20 +839,6 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
-- `dependents`, `dependencies`, `related` and their Node API functions now say
-  when a Swift package manifest or an Xcode project could not be read completely.
-  `diagnostics` has a `swift-manifest-incomplete` entry with the file and line, or
-  a `swift-xcode-incomplete` entry. The CLI also prints it on stderr. Before, the
-  answer could be empty without a reason. Exit codes do not change.
-- `tests plan swift` now gives the same result for a changed `Package.swift` with
-  `.target(name: "Core" + edition)` and with `.target(name: edition + "Core")`.
-  Both give the `swift-manifest-unsupported-dynamic` warning and keep the tests of
-  the package and of the packages that depend on it. Before, the first form gave no
-  warning, and the second form did not select those tests as dependents. Computed
-  package names, paths, URLs and versions follow the same rule. With the global
-  fallback enabled, the first form now runs the full suite, as the second already
-  did. The [saved example](../fixtures/test-plan/swift-computed-name) holds both
-  orders.
 - [`assert-no-fetch`](rules/assert-no-fetch.md) now follows a component of the
   same file that is not exported. It also follows `createElement`,
   `const Body = Loader`, `memo(Loader)`, `forwardRef(Loader)`, and `lazy` or
@@ -1607,6 +1635,32 @@ findings are held back. See the
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
+- Seven file-selection rules now report a spelling they skipped, so a repository
+  that already configures one can go from exit 0 to exit 1:
+  - [`package-json-workspace-coverage`](rules/package-json-workspace-coverage.md)
+    without `packageRoots` reports workspace entries that match no package and
+    `packages` conflicts, and lists an unreadable workspace configuration as
+    incomplete.
+  - [`pnpm-overrides-ban`](rules/pnpm-overrides-ban.md) reports `resolutions`
+    in a root `package.json`, which pnpm 10 applies as overrides. A workspace
+    member's `resolutions` is not reported.
+  - [`pnpm-release-age-policy`](rules/pnpm-release-age-policy.md) checks the
+    policy when `scopedPrefixes` is the only option. Every active package under
+    a prefix is then reported as missing from `permanentPackages`, with or
+    without an exclusion list, not counting `workspace:`, `link:` and `file:`
+    dependencies, named directly or through a catalog. Listed release-age
+    exclusions are reported as unregistered, and so is an exclusion glob such
+    as `@acme/*`.
+  - [`file-extension-policy`](rules/file-extension-policy.md) matches an entry
+    with more than one dot, such as `.test.js`.
+  - [`banned-renamed-files`](rules/banned-renamed-files.md) matches an entry with
+    no `extensions`, its own or rule-wide, with any single extension or none.
+  - [`no-empty-or-comments-only-files`](rules/no-empty-or-comments-only-files.md)
+    reports a file that holds only a byte order mark, and comment-only Python,
+    shell, YAML, HTML and SCSS files whose extensions you list in `extensions`.
+  - [`terraform-iam-no-undocumented-wildcards`](rules/terraform-iam-no-undocumented-wildcards.md)
+    analyzes `.tofu` files. A `.tofu.json` file is not analyzed: like
+    `.tf.json`, it gets the `unanalyzable` finding.
 - [`tsconfig-alias-folder-mapping`](rules/tsconfig-alias-folder-mapping.md) now
   reports a package in `extends` that is not installed or cannot be loaded, when
   no config that was read defines `paths`. A package without `paths`, such as

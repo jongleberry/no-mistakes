@@ -1,0 +1,8 @@
+tests:
+  kotlin: { packages: [shared] }
+rules:
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: kotlin
+      direction: both

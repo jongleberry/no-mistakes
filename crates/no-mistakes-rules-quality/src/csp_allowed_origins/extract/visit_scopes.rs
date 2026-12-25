@@ -3,12 +3,32 @@ use super::OriginVisitor;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     BindingPattern, CatchClause, ConditionalExpression, Expression, ForInStatement, ForOfStatement,
-    ForStatement, ForStatementInit, ForStatementLeft, SwitchStatement, VariableDeclarator,
+    ForStatement, ForStatementInit, ForStatementLeft, Function, SwitchStatement,
+    VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 
 impl OriginVisitor<'_> {
+    pub(super) fn visit_scoped_function(&mut self, func: &Function<'_>, flags: ScopeFlags) {
+        let name = func.id.as_ref().map(|id| id.name.as_str());
+        let is_csp = self.csp_depth == 0 && name.is_some_and(is_csp_identifier);
+        let prev = std::mem::replace(&mut self.in_csp_fn, is_csp);
+        let (s0, u0) = self.counts();
+        let stmts = func
+            .body
+            .as_ref()
+            .map_or(&[][..], |b| b.statements.as_slice());
+        self.push_statement_scope(stmts, true);
+        self.scopes.define_unknown_params(&func.params);
+        walk::walk_function(self, func, flags);
+        self.scopes.pop_scope();
+        self.in_csp_fn = prev;
+        if let Some(name) = name.filter(|_| is_csp) {
+            self.note_resolved_binding(name, s0, u0);
+        }
+    }
+
     pub(super) fn visit_scoped_catch(&mut self, clause: &CatchClause<'_>) {
         self.scopes.push_scope();
         if let Some(param) = &clause.param {

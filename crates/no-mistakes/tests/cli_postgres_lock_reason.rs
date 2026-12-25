@@ -106,7 +106,10 @@ fn postgres_lock_reason_isolation_gaps_check_json_snapshot() {
                         ("routine.sql", 16),
                         ("routine.sql", 3),
                         ("routine.sql", 5),
+                        // Replacing the transaction's own `query` (21 and 9) is a gap.
+                        ("unproven.ts", 21),
                         ("unproven.ts", 7),
+                        ("unproven.ts", 9),
                     ],
                 )
             );

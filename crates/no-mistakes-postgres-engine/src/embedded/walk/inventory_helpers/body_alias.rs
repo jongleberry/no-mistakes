@@ -80,6 +80,9 @@ pub(super) fn resolve_tracked_expr(
     expr: &Expression<'_>,
 ) -> Option<TrackedBinding> {
     if let Some(MemberExpression::StaticMemberExpression(member)) = expr.get_member_expr() {
+        if let Some(field) = walker.opened_option_field(member) {
+            return Some(field);
+        }
         let base = resolve_tracked_expr(walker, &member.object)?;
         let (origin, callable_only) = base
             .origin
@@ -175,6 +178,9 @@ impl<'a> BodyWalker<'a, '_> {
     }
 
     pub(super) fn record_shadowed_pattern(&mut self, pattern: &BindingPattern<'_>) {
+        if self.bind_opened(pattern) {
+            return;
+        }
         super::super::resolve::for_each_bound_name(pattern, &mut |name| {
             self.bind_in_scope(name.to_owned(), ScopeBinding::Unknown);
         });

@@ -57,9 +57,9 @@ passed silently:
 - A dynamic `import()` or `require()` call with a non-literal specifier (such as
   a variable or a template literal with substitutions), which cannot be followed
   to check shared components. A template literal without substitutions is read
-  as its literal specifier, a template whose ending is a non-script asset
-  extension (such as `.json` or `.css`) stays quiet, and a local `require`
-  binding is not treated as a module load.
+  as its literal specifier, a template whose ending is a known asset or content
+  extension (such as `.json`, `.css`, `.mdx`, or `.po`) stays quiet, and a local
+  `require` binding is not treated as a module load.
 - An `import.meta.glob()` call whose patterns or options cannot be read, or that
   names an alias with no tsconfig `paths` entry, when it may match a script file.
 
@@ -131,7 +131,7 @@ prefixes match directly, workspace packages and tsconfig `paths` aliases are
 mapped through the canonical graph (including exact entries alongside wildcards,
 falling back to the package directory when a workspace package's mapped prefix
 matches no visible file, or repository-wide when an alias matches no visible
-file), templates ending in a non-script extension (such as `.mdx` or `.po`) and
+file), templates ending in a known asset or content extension (such as `.mdx` or `.po`) and
 `import.meta.glob()` calls with `?raw`, `?url`, or `as: "raw"` / `as: "url"`
 stay quiet, external npm packages and declared dependency prefixes (such as
 `@charts/` or `eslint-plugin-`) stay quiet, and undeclared prefixes match by path

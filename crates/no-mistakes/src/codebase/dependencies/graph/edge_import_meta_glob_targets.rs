@@ -24,15 +24,10 @@ fn collect_file_glob_outputs(
             }
         }
         let import_name = glob.import_name.as_deref().filter(|name| *name != "*");
-        let unread = glob_inputs.unresolved_patterns(path, glob);
-        if !glob.asset_query && unread.iter().any(|raw| may_match_code(raw)) {
-            unresolved_globs.push(no_mistakes_ts_facts::extract::ComputedGlob {
-                line: glob.line,
-                specifier: String::new(),
-                patterns: unread,
-                rooted: false,
-                import_name: import_name.map(str::to_owned),
-            });
+        if !glob.asset_query {
+            if let Some(unread_glob) = unresolved_code_glob(glob_inputs, path, glob) {
+                unresolved_globs.push(unread_glob);
+            }
         }
         let Some(rules) = glob_rules(glob_inputs, path, &glob.patterns, glob.base.as_deref())
         else {

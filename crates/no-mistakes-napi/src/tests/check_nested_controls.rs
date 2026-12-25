@@ -160,6 +160,22 @@ fn napi_matches_cli_for_issue_9237_cases() {
             "computed",
             vec!["src/action-button.tsx", "src/link-button.tsx"],
         ),
+        (
+            "dotted-module-name",
+            vec![
+                "src/pages/action.client.tsx",
+                "src/selected-loader.tsx",
+                "src/selected-loader.tsx",
+            ],
+        ),
+        (
+            "exact-alias-and-scope",
+            vec![
+                "packages/forms/src/submit-button.tsx",
+                "packages/ui/src/action-button.tsx",
+            ],
+        ),
+        ("quiet-loads", vec![]),
     ] {
         let mut options = json!({
             "root": fixture.join(case),

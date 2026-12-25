@@ -143,6 +143,16 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "issue-9237/exact-and-wildcard", "check.yml"),
             ),
             (
+                "issue_9237_dotted_module_name",
+                rules_path(RULE, "issue-9237/dotted-module-name", "."),
+                rules_path(RULE, "issue-9237/dotted-module-name", "check.yml"),
+            ),
+            (
+                "issue_9237_exact_alias_and_scope",
+                rules_path(RULE, "issue-9237/exact-alias-and-scope", "."),
+                rules_path(RULE, "issue-9237/exact-alias-and-scope", "check.yml"),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),

@@ -37,6 +37,7 @@ fn apply_glob_options(object: &ObjectExpression<'_>, options: &mut GlobOptions) 
             ObjectPropertyKind::ObjectProperty(prop) => {
                 let Some(key) = prop.key.static_name() else {
                     options.uncertain = true;
+                    options.asset_query = false;
                     continue;
                 };
                 let value = prop.value.get_inner_expression();

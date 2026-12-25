@@ -62,7 +62,7 @@ fn collect_glob_selectors(
     let inputs = &GlobMatchInputs::from(input);
     let mut unknown = std::collections::BTreeMap::new();
     for glob in &facts.namespaces.computed_globs {
-        if glob.patterns.is_empty() || glob.patterns.iter().any(|raw| may_match_code(raw)) {
+        if glob_may_match_code(glob) {
             unknown.insert(glob.line, UNREAD_GLOB);
             loads.unread.push(UnreadGlob {
                 importer: importer.to_path_buf(),
@@ -78,23 +78,14 @@ fn collect_glob_selectors(
         let patterns = known_patterns(inputs, importer, glob);
         let name = glob.import_name.as_deref().filter(|name| *name != "*");
         // An unknown exclusion adds no match to those that count as loaded.
-        let unread = inputs.unresolved_patterns(
-            importer,
-            &no_mistakes_ts_facts::extract::ImportMetaGlob {
-                patterns: patterns.clone(),
-                ..glob.clone()
-            },
-        );
-        if unread.iter().any(|raw| may_match_code(raw)) {
+        let known_glob = no_mistakes_ts_facts::extract::ImportMetaGlob {
+            patterns: patterns.clone(),
+            ..glob.clone()
+        };
+        if let Some(unread_glob) = unresolved_code_glob(inputs, importer, &known_glob) {
             loads.unread.push(UnreadGlob {
                 importer: importer.to_path_buf(),
-                glob: crate::codebase::dependencies::extract::ComputedGlob {
-                    line: glob.line,
-                    specifier: String::new(),
-                    patterns: unread,
-                    rooted: false,
-                    import_name: name.map(str::to_owned),
-                },
+                glob: unread_glob,
             });
         }
         let Some(rules) = glob_rules(inputs, importer, &patterns, glob.base.as_deref()) else {
@@ -161,16 +152,27 @@ fn may_match_code(pattern: &str) -> bool {
 }
 
 pub(crate) fn glob_may_match_code(glob: &no_mistakes_ts_facts::extract::ComputedGlob) -> bool {
-    if glob.patterns.is_empty() {
-        let stripped = glob
-            .specifier
-            .split(['?', '#'])
-            .next()
-            .unwrap_or(&glob.specifier);
-        may_match_code(stripped)
-    } else {
-        glob.patterns.iter().any(|raw| may_match_code(raw))
+    glob.patterns.is_empty() || glob.patterns.iter().any(|raw| may_match_code(raw))
+}
+
+pub(crate) fn unresolved_code_glob(
+    inputs: &GlobMatchInputs<'_>,
+    importer: &Path,
+    glob: &no_mistakes_ts_facts::extract::ImportMetaGlob,
+) -> Option<no_mistakes_ts_facts::extract::ComputedGlob> {
+    let unread = inputs.unresolved_patterns(importer, glob);
+    if !unread.iter().any(|raw| may_match_code(raw)) {
+        return None;
     }
+    let import_name = glob.import_name.as_deref().filter(|name| *name != "*");
+    Some(no_mistakes_ts_facts::extract::ComputedGlob {
+        line: glob.line,
+        specifier: String::new(),
+        patterns: unread,
+        rooted: false,
+        import_name: import_name.map(str::to_owned),
+        asset_query: glob.asset_query,
+    })
 }
 
 /// The patterns that the braces stand for, since each may end in another

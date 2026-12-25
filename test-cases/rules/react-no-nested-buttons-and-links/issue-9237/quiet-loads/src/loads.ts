@@ -18,3 +18,4 @@ export const asRawSources = import.meta.glob("./*.tsx", {
   as: "raw",
   eager: true,
 });
+export const rawAll = import.meta.glob("**/*.tsx", { query: "?raw" });

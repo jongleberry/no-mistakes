@@ -27,6 +27,7 @@ fn collect_import_edges(
     graph_files: &GraphFiles,
     interner: &PathInterner,
 ) -> ImportPass {
+    let template_index = TemplatePathIndex::new(graph_files);
     let grouped = parsed_imports
         .par_iter()
         .map(|(path, facts, reachable)| {
@@ -36,7 +37,7 @@ fn collect_import_edges(
                 reachable,
                 resolver,
                 workspace,
-                graph_files,
+                &template_index,
                 interner,
             )
         })

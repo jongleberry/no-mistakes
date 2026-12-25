@@ -71,7 +71,7 @@ impl Link<'_> {
             .namespaces
             .computed_globs
             .iter()
-            .filter(|glob| glob_may_match_code(glob))
+            .filter(|glob| !glob.asset_query && glob_may_match_code(glob))
             .chain(graph_unresolved.iter())
             .cloned()
             .collect();

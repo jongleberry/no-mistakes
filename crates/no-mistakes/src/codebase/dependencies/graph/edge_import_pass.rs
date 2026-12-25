@@ -27,9 +27,10 @@ fn import_file_pass(
     reachable: &std::collections::HashSet<crate::codebase::dependencies::extract::CallableId>,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    graph_files: &GraphFiles,
+    template_index: &TemplatePathIndex<'_>,
     interner: &PathInterner,
 ) -> FileImportPass {
+    let graph_files = template_index.graph_files;
     let mut edges = Vec::new();
     let mut targets = Vec::new();
     let mut template_prefixes = Vec::new();
@@ -45,7 +46,7 @@ fn import_file_pass(
                             imp.kind,
                             resolver,
                             workspace,
-                            graph_files,
+                            template_index,
                         );
                         template_prefixes.push((prefix.to_owned(), target));
                     }

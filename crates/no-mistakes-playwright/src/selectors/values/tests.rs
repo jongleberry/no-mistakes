@@ -336,7 +336,7 @@ fn read_both(page: &str, imported: &str) -> Vec<(usize, String, String)> {
     let mut later = Vec::new();
     for selector in &deferred {
         let line = selector.line;
-        let plain = |text| (line, text, format!("{:?} Sure", selector.origin));
+        let plain = |text| (line, text, how(&selector.origin, selector.certainty));
         let crate::selectors::AppSelectorValue::Exact(value) = &selector.value else {
             later.push(plain(selector.display_value()));
             continue;
@@ -422,6 +422,52 @@ fn one_evaluation_is_one_function_called_with_equal_literals() {
     assert!(origin(17).contains("=\\\"a\\\""), "{}", origin(17));
     // Backticks without a placeholder are the same argument.
     assert_eq!(origin(18), origin(17));
+}
+
+#[test]
+fn a_key_that_never_changes_reads_one_member() {
+    let read = read_both("computed-keys.tsx", "keys.ts");
+    let at = |line: usize| {
+        let found = read.iter().filter(|(at, ..)| *at == line);
+        let found =
+            found.map(|(_, text, how)| format!("{text} {}", how.rsplit(' ').next().unwrap()));
+        found.collect::<Vec<_>>().join(", ")
+    };
+    let elsewhere = "map-drop OneOf, map-save OneOf";
+    let any = "map-drop Sure, map-save Sure";
+    let expected = [
+        "map-save Sure",
+        "far-drop Sure",
+        elsewhere,
+        elsewhere,
+        elsewhere,
+        "far-drop OneOf, far-save OneOf",
+        "only-save OneOf",
+        elsewhere,
+        // The key is a prop, unknown, written to, or not a literal.
+        any,
+        any,
+        any,
+        any,
+        any,
+        any,
+        any,
+        // A written member may be gone, and hides what a key in brackets names.
+        "step-1 Sure, step-2 Partial",
+        "step-1 Partial, step-2 Partial",
+        "map-save Sure",
+        "map-drop Sure",
+        "far-save Sure",
+        "far-save Sure",
+        "far-drop Sure",
+        "{inner} Sure",
+        "{others} Sure",
+        "hidden-drop Partial, hidden-save Partial",
+        "spread-save Partial",
+        "{HIDDEN.save} Sure",
+    ];
+    let lines: Vec<String> = (17..17 + expected.len()).map(at).collect();
+    assert_eq!(lines, expected);
 }
 
 #[test]

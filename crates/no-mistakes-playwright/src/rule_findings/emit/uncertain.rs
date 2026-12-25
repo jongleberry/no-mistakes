@@ -6,7 +6,7 @@ use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzabl
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 const REWRITE: &str =
-    "a call or a later write decides whether the element gets this value; use a literal or a constant";
+    "a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant";
 
 /// A value without a locator that the element may never get.
 pub(in crate::rule_findings) fn uncertain_coverage(

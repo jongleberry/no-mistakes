@@ -70,9 +70,7 @@ impl ImportSource<'_> {
         };
         let path = no_mistakes_ts_facts::path_norm::normalize_path(&path);
         crate::ast::with_program(&path, &source, |program, _| {
-            collect_static_export_values(&FileValues::new(&path, program))
-                .values(exported, access)
-                .to_vec()
+            collect_static_export_values(&FileValues::new(&path, program)).read(exported, access)
         })
         .unwrap_or_default()
     }
@@ -107,14 +105,14 @@ pub(in super::super) fn resolve<'a>(
 }
 
 /// What the file behind one import marker gives.
-fn imported<'e>(
+fn imported(
     marker: &str,
-    exports: &'e HashMap<PathBuf, StaticExportValues>,
-) -> Option<&'e [StaticValue]> {
+    exports: &HashMap<PathBuf, StaticExportValues>,
+) -> Option<Vec<StaticValue>> {
     let payload = marker.strip_prefix(PENDING_PREFIX)?;
     let pending: Pending = serde_json::from_str(payload).ok()?;
     let file = exports.get(&pending.path)?;
-    Some(file.values(&pending.exported, &pending.access))
+    Some(file.read(&pending.exported, &pending.access))
 }
 
 /// Where an imported string was evaluated: the importer's place, and the
@@ -144,7 +142,7 @@ pub fn resolve_deferred_import(
     let deferred: Deferred = serde_json::from_str(payload).ok()?;
     let mut values = Vec::new();
     for mut value in deferred.values {
-        let missing = |need: &String| imported(need, exports).is_none_or(<[StaticValue]>::is_empty);
+        let missing = |need: &String| imported(need, exports).is_none_or(|found| found.is_empty());
         if value.needs.iter().any(missing) {
             value = value.at_most(Certainty::Partial);
         }

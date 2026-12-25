@@ -1140,9 +1140,9 @@ Route, selector and fetch rows expose optional `possibleTests: string[]` for
 files with uncertain selection. These files contribute no confirmed coverage.
 `playwrightEdges()` returns `PlaywrightEdgesReport` with optional
 `possibleEdges: PlaywrightEdge[]` alongside confirmed `edges`.
-A selector row has `uncertain: true` when a call or a later write decides
-whether the element gets the value. Such values that repeat another only if
-their element gets them are in the optional
+A selector row has `uncertain: true` when a call, a computed key or a later
+write decides whether the element gets the value. Such values that repeat
+another only if their element gets them are in the optional
 `possibleDuplicateSelectors: PlaywrightDuplicateSelector[]`, not in
 `duplicateSelectors`.
 

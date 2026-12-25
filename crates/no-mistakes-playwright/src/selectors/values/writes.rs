@@ -1,5 +1,5 @@
 use super::always::always_runs;
-use super::leaves::string_of;
+use super::key::literal_key;
 use super::sources::{effect, in_function, Effect};
 use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::ast::Expression;
@@ -127,7 +127,7 @@ fn member_key(semantic: &Semantic<'_>, reference: NodeId) -> Option<String> {
                 return Some(member.property.name.to_string());
             }
             AstKind::ComputedMemberExpression(member) => {
-                return string_of(&member.expression);
+                return literal_key(&member.expression);
             }
             AstKind::TSAsExpression(_)
             | AstKind::TSNonNullExpression(_)

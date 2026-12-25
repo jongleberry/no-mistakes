@@ -2,6 +2,7 @@ use super::expression::unwrap;
 use super::origin::{at_most, distinct, one_of_members};
 use super::sources::Source;
 use super::{writes, Access, Resolver, StaticValue};
+use crate::facts::static_exports::hidden_member;
 use no_mistakes_ts_analysis::playwright_selectors::Certainty;
 use oxc_ast::ast::{BindingPattern, Expression};
 use oxc_ast::AstKind;
@@ -63,6 +64,12 @@ impl<'a> Resolver<'_, 'a> {
         if matches!(access, Access::Member(_)) && writes.member {
             return self.unread();
         }
+        if let (Access::Key(key), true) = (access, writes.member) {
+            let mut any = self.local(symbol, &Access::Members);
+            hidden_member(&mut any, &self.binding(symbol), key);
+            self.gap = true;
+            return any;
+        }
         let module = self.is_module_level(symbol);
         let (mut values, maybe) = self.in_order(symbol, |resolver, source| match source {
             Source::Declared(declaration) => resolver.declared_values(declaration, symbol, access),
@@ -94,7 +101,12 @@ impl<'a> Resolver<'_, 'a> {
             _ => match self.initializer(declaration, symbol) {
                 Some(init) => self.source(init, symbol, access),
                 None => {
-                    // A parameter, a destructured name or a function takes its
+                    if let (Access::Value, Some((object, key))) =
+                        (access, self.destructured(declaration, symbol))
+                    {
+                        return self.expression(object, &Access::Member(key));
+                    }
+                    // A parameter, a nested destructured name or a function takes its
                     // value from elsewhere. `let name;` has only its writes.
                     let written = !self.file.writes(symbol).assigned.is_empty();
                     self.gap |= !(written && matches!(access, Access::Value));
@@ -120,6 +132,30 @@ impl<'a> Resolver<'_, 'a> {
             }
             other => self.expression(other, access),
         }
+    }
+
+    /// `IDS` and `save` for the name in `const { save: name } = IDS`.
+    fn destructured(
+        &self,
+        declaration: NodeId,
+        symbol: SymbolId,
+    ) -> Option<(&'a Expression<'a>, String)> {
+        let AstKind::VariableDeclarator(declarator) =
+            self.file.semantic().nodes().kind(declaration)
+        else {
+            return None;
+        };
+        let BindingPattern::ObjectPattern(pattern) = &declarator.id else {
+            return None;
+        };
+        let property = pattern.properties.iter().find(|property| {
+            matches!(&property.value, BindingPattern::BindingIdentifier(id)
+                if id.symbol_id.get() == Some(symbol))
+        })?;
+        Some((
+            declarator.init.as_ref()?,
+            property.key.static_name()?.as_str()?.to_string(),
+        ))
     }
 
     /// The initializer of `const name = ...`; a destructured name has none of its own.

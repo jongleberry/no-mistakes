@@ -1,6 +1,8 @@
+use super::key::Key;
 use super::leaves::{literal_leaves, string_of};
-use super::origin::{evaluated, literals};
+use super::origin::{at_most, evaluated, literals};
 use super::{Access, Resolver, StaticValue};
+use no_mistakes_ts_analysis::playwright_selectors::Certainty;
 use oxc_ast::ast::{
     CallExpression, ChainElement, ComputedMemberExpression, Expression, IdentifierReference,
 };
@@ -32,7 +34,7 @@ impl<'a> Resolver<'_, 'a> {
         match access {
             Access::Value => self.value(expression),
             Access::Call => self.function(expression),
-            Access::Member(_) | Access::Members => self.object(expression, access),
+            Access::Member(_) | Access::Key(_) | Access::Members => self.object(expression, access),
         }
     }
 
@@ -102,9 +104,14 @@ impl<'a> Resolver<'_, 'a> {
 
     /// `MAP["key"]` is one member, with or without `?.`.
     fn computed(&mut self, member: &ComputedMemberExpression<'a>) -> Vec<StaticValue> {
-        match string_of(&member.expression) {
-            Some(key) => self.member(&member.object, Access::Member(key)),
-            None => self.any_of(member),
+        match self.key(&member.expression) {
+            Key::One(key) => self.member(&member.object, Access::Key(key)),
+            Key::Elsewhere => {
+                let mut values = self.any_of(member);
+                at_most(&mut values, Certainty::OneOf);
+                values
+            }
+            Key::Any => self.any_of(member),
         }
     }
 

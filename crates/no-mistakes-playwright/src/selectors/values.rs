@@ -6,6 +6,7 @@ mod binding;
 mod exports;
 mod expression;
 mod imports;
+mod key;
 mod leaves;
 mod members;
 mod object;

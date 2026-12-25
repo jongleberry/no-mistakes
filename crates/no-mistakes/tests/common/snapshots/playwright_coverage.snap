@@ -384,7 +384,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/badges.tsx",
           "line": 11,
-          "message": "selector [data-testid=\"seal-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"seal-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={sealId(true)} />",
           "target": "data-testid=seal-off"
@@ -392,7 +392,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/badges.tsx",
           "line": 11,
-          "message": "selector [data-testid=\"seal-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"seal-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={sealId(true)} />",
           "target": "data-testid=seal-on"
@@ -400,7 +400,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/badges.tsx",
           "line": 12,
-          "message": "selector [data-testid=\"stamp-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"stamp-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={sealedStamp()} />",
           "target": "data-testid=stamp-off"
@@ -408,7 +408,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/badges.tsx",
           "line": 12,
-          "message": "selector [data-testid=\"stamp-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"stamp-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={sealedStamp()} />",
           "target": "data-testid=stamp-on"
@@ -416,7 +416,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 116,
-          "message": "selector [data-testid=\"row-closed\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"row-closed\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={row} />",
           "target": "data-testid=row-closed"
@@ -424,7 +424,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 116,
-          "message": "selector [data-testid=\"row-open\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"row-open\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={row} />",
           "target": "data-testid=row-open"
@@ -432,7 +432,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 117,
-          "message": "selector [data-testid=\"kind-a\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"kind-a\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={kindId(kind)} />",
           "target": "data-testid=kind-a"
@@ -440,7 +440,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 117,
-          "message": "selector [data-testid=\"kind-b\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"kind-b\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={kindId(kind)} />",
           "target": "data-testid=kind-b"
@@ -448,7 +448,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 118,
-          "message": "selector [data-testid=\"tab-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"tab-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={tabId(\"title\")} />",
           "target": "data-testid=tab-fallback"
@@ -456,7 +456,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 131,
-          "message": "selector [data-testid=\"mark-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"mark-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={onceMark()} />",
           "target": "data-testid=mark-off"
@@ -464,7 +464,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 131,
-          "message": "selector [data-testid=\"mark-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"mark-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={onceMark()} />",
           "target": "data-testid=mark-on"
@@ -472,7 +472,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 133,
-          "message": "selector [data-testid=\"shared-tone-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"shared-tone-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={importedTone(true)} />",
           "target": "data-testid=shared-tone-off"
@@ -480,7 +480,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 133,
-          "message": "selector [data-testid=\"shared-tone-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"shared-tone-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={importedTone(true)} />",
           "target": "data-testid=shared-tone-on"
@@ -488,7 +488,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 134,
-          "message": "selector [data-testid=\"seal-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"seal-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={aliasSeal(true)} />",
           "target": "data-testid=seal-off"
@@ -496,7 +496,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 134,
-          "message": "selector [data-testid=\"seal-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"seal-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={aliasSeal(true)} />",
           "target": "data-testid=seal-on"
@@ -504,7 +504,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 135,
-          "message": "selector [data-testid=\"stamp-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"stamp-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={sealedStamp()} />",
           "target": "data-testid=stamp-off"
@@ -512,7 +512,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 135,
-          "message": "selector [data-testid=\"stamp-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"stamp-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={sealedStamp()} />",
           "target": "data-testid=stamp-on"
@@ -680,7 +680,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 68,
-          "message": "selector [data-testid=\"tone-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"tone-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={toneId(on)} />",
           "target": "data-testid=tone-off"
@@ -688,7 +688,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 68,
-          "message": "selector [data-testid=\"tone-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"tone-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={toneId(on)} />",
           "target": "data-testid=tone-on"
@@ -696,7 +696,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 69,
-          "message": "selector [data-testid=\"badge-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"badge-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={badgeId(on)} />",
           "target": "data-testid=badge-on"
@@ -712,7 +712,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 71,
-          "message": "selector [data-testid=\"size-large\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"size-large\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={size} />",
           "target": "data-testid=size-large"
@@ -720,7 +720,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 71,
-          "message": "selector [data-testid=\"size-small\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"size-small\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={size} />",
           "target": "data-testid=size-small"
@@ -728,7 +728,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 85,
-          "message": "selector [data-testid=\"rank-rest\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"rank-rest\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={rank} />",
           "target": "data-testid=rank-rest"
@@ -736,7 +736,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 85,
-          "message": "selector [data-testid=\"rank-top\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"rank-top\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={rank} />",
           "target": "data-testid=rank-top"
@@ -744,7 +744,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 87,
-          "message": "selector [data-testid=\"mood-down\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"mood-down\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={moodId(true)} />",
           "target": "data-testid=mood-down"
@@ -752,7 +752,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 87,
-          "message": "selector [data-testid=\"mood-up\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"mood-up\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={moodId(true)} />",
           "target": "data-testid=mood-up"
@@ -760,7 +760,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 89,
-          "message": "selector [data-testid=\"imported-rank-rest\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"imported-rank-rest\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={imported} />",
           "target": "data-testid=imported-rank-rest"
@@ -768,15 +768,111 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 89,
-          "message": "selector [data-testid=\"imported-rank-top\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"imported-rank-top\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={imported} />",
           "target": "data-testid=imported-rank-top"
         },
         {
+          "file": "web/app/keys.tsx",
+          "line": 14,
+          "message": "selector [data-testid=\"step-first\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={STEPS[1]} />",
+          "target": "data-testid=step-first"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 15,
+          "message": "selector [data-testid=\"action-save\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={ACTIONS[KEY]} />",
+          "target": "data-testid=action-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 16,
+          "message": "selector [data-testid=\"level-high\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={LEVELS[HIGHEST]} />",
+          "target": "data-testid=level-high"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 17,
+          "message": "selector [data-testid=\"shared-step-first\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={SHARED_STEPS[1]} />",
+          "target": "data-testid=shared-step-first"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 32,
+          "message": "selector [data-testid=\"far-key-drop\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={FAR[SAVE_KEY]} />",
+          "target": "data-testid=far-key-drop"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 32,
+          "message": "selector [data-testid=\"far-key-save\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={FAR[SAVE_KEY]} />",
+          "target": "data-testid=far-key-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 33,
+          "message": "selector [data-testid=\"mode-drop\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={MODES[Mode.Save]} />",
+          "target": "data-testid=mode-drop"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 33,
+          "message": "selector [data-testid=\"mode-save\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={MODES[Mode.Save]} />",
+          "target": "data-testid=mode-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 46,
+          "message": "selector [data-testid=\"pick-save\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={save} />",
+          "target": "data-testid=pick-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 47,
+          "message": "selector [data-testid=\"pick-drop\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={dropped} />",
+          "target": "data-testid=pick-drop"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 48,
+          "message": "selector [data-testid=\"shared-step-second\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={second} />",
+          "target": "data-testid=shared-step-second"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 49,
+          "message": "selector [data-testid=\"exported-pick\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={exportedPick} />",
+          "target": "data-testid=exported-pick"
+        },
+        {
           "file": "web/app/silent.tsx",
           "line": 102,
-          "message": "selector [data-testid=\"note-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"note-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={noteId(\"body\")} />",
           "target": "data-testid=note-fallback"
@@ -784,7 +880,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 117,
-          "message": "selector [data-testid=\"edge-bottom\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"edge-bottom\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={first} />",
           "target": "data-testid=edge-bottom"
@@ -792,7 +888,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 117,
-          "message": "selector [data-testid=\"edge-top\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"edge-top\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={first} />",
           "target": "data-testid=edge-top"
@@ -800,7 +896,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 134,
-          "message": "selector [data-testid=\"door-closed\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"door-closed\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={openDoor()} />",
           "target": "data-testid=door-closed"
@@ -808,7 +904,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 134,
-          "message": "selector [data-testid=\"door-open\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"door-open\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={openDoor()} />",
           "target": "data-testid=door-open"
@@ -816,7 +912,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 136,
-          "message": "selector [data-testid=\"slot-a\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"slot-a\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={headSlot(\"a\")} />",
           "target": "data-testid=slot-a"
@@ -824,7 +920,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 136,
-          "message": "selector [data-testid=\"slot-b\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"slot-b\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={headSlot(\"a\")} />",
           "target": "data-testid=slot-b"
@@ -832,7 +928,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 139,
-          "message": "selector [data-testid=\"far-door-closed\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"far-door-closed\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={importedClosedDoor()} />",
           "target": "data-testid=far-door-closed"
@@ -840,7 +936,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 139,
-          "message": "selector [data-testid=\"far-door-open\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"far-door-open\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={importedClosedDoor()} />",
           "target": "data-testid=far-door-open"
@@ -848,7 +944,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 141,
-          "message": "selector [data-testid=\"far-slot-a\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"far-slot-a\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={importedFootSlot(\"a\")} />",
           "target": "data-testid=far-slot-a"
@@ -856,7 +952,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 141,
-          "message": "selector [data-testid=\"far-slot-b\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"far-slot-b\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={importedFootSlot(\"a\")} />",
           "target": "data-testid=far-slot-b"
@@ -864,7 +960,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 57,
-          "message": "selector [data-testid=\"card-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"card-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={cardId(\"title\")} />",
           "target": "data-testid=card-fallback"
@@ -872,7 +968,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 59,
-          "message": "selector [data-testid=\"panel-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"panel-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={panel} />",
           "target": "data-testid=panel-fallback"
@@ -880,7 +976,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 60,
-          "message": "selector [data-testid=\"row-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"row-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={rowId(\"title\")} />",
           "target": "data-testid=row-fallback"
@@ -888,7 +984,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 61,
-          "message": "selector [data-testid=\"imported-card-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"imported-card-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={importedCard(\"title\")} />",
           "target": "data-testid=imported-card-fallback"
@@ -896,7 +992,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 77,
-          "message": "selector [data-testid=\"module-reassigned\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"module-reassigned\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={current} />",
           "target": "data-testid=module-reassigned"
@@ -904,7 +1000,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 78,
-          "message": "selector [data-testid=\"module-conditional\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"module-conditional\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={flagged} />",
           "target": "data-testid=module-conditional"
@@ -912,7 +1008,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 79,
-          "message": "selector [data-testid=\"imported-reassigned\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"imported-reassigned\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={importedCurrent} />",
           "target": "data-testid=imported-reassigned"
@@ -920,7 +1016,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 93,
-          "message": "selector [data-testid=\"flag-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"flag-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={flagId(true)} />",
           "target": "data-testid=flag-off"
@@ -928,7 +1024,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 93,
-          "message": "selector [data-testid=\"flag-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"flag-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={flagId(true)} />",
           "target": "data-testid=flag-on"
@@ -952,7 +1048,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 98,
-          "message": "selector [data-testid=\"imported-flag-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"imported-flag-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={importedFlag(false)} />",
           "target": "data-testid=imported-flag-off"
@@ -960,7 +1056,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 98,
-          "message": "selector [data-testid=\"imported-flag-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"imported-flag-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={importedFlag(false)} />",
           "target": "data-testid=imported-flag-on"
@@ -1016,7 +1112,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/writes.tsx",
           "line": 41,
-          "message": "selector [data-testid=\"any-member\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"any-member\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={ANY[kind]} />",
           "target": "data-testid=any-member"
@@ -1032,7 +1128,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/writes.tsx",
           "line": 42,
-          "message": "selector [data-testid=\"exported-any\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"exported-any\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={TABLE[kind]} />",
           "target": "data-testid=exported-any"
@@ -1048,7 +1144,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/writes.tsx",
           "line": 43,
-          "message": "selector [data-testid=\"shared-tone-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"shared-tone-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={importedTone(true)} />",
           "target": "data-testid=shared-tone-off"
@@ -1056,7 +1152,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/writes.tsx",
           "line": 43,
-          "message": "selector [data-testid=\"shared-tone-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"shared-tone-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={importedTone(true)} />",
           "target": "data-testid=shared-tone-on"

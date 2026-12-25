@@ -1,5 +1,6 @@
 use super::origin::{at_most, one_of_members};
 use super::{Access, Resolver, StaticValue};
+use crate::facts::static_exports::hidden_member;
 use no_mistakes_ts_analysis::playwright_selectors::Certainty;
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectProperty, ObjectPropertyKind, PropertyKey};
@@ -18,6 +19,17 @@ impl<'a> Resolver<'_, 'a> {
                 match certain_members(object, |property| &property.value).remove(key) {
                     Some(value) => self.expression(value, &Access::Value),
                     None => self.unread(),
+                }
+            }
+            Access::Key(key) => {
+                match certain_members(object, |property| &property.value).remove(key) {
+                    Some(value) => self.expression(value, &Access::Value),
+                    None => {
+                        let mut any = self.any_member(object, &FxHashSet::default());
+                        hidden_member(&mut any, &self.file.place(object.span.start), key);
+                        self.gap = true;
+                        any
+                    }
                 }
             }
             _ => self.any_member(object, &FxHashSet::default()),

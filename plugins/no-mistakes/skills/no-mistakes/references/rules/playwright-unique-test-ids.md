@@ -93,8 +93,12 @@ A selector counts when its value can be read from the source without running it:
   `format(id)`), also as a destructuring default (`{ id = id }`)
 - when a function declaration reads the name, a write outside it keeps the
   earlier strings, as uncertain
-- one member of an object literal (`IDS.save`, `IDS["save"]`, also with `?.` or
-  backticks), or every member for a computed read such as `IDS[kind]`
+- one member of an object literal: `IDS.save`, `IDS["save"]`, `STEPS[1]`, also
+  with `?.` or backticks, `IDS[KEY]` when `KEY` is a string or number constant
+  of the same file, and `const { save } = IDS`
+- every member for any other computed read, such as `IDS[kind]`. They are
+  uncertain when the key is imported, a member of an `enum` or a member of
+  another object literal, because such a key names one member only
 - a direct call of a function declared in the file, or of an unchanged `const`
   function: the strings it returns. Reaching the end of the body, or returning
   `null` or `undefined`, adds no string. A function with parameters gives
@@ -131,9 +135,11 @@ Only relative import paths are followed, not tsconfig aliases, packages, or
 shadows a constant is not read as that constant. No named member is read from an
 object with a written member, and nothing from a member that a later spread may
 replace, from a missing key, from a whole object or function, or from a function
-that returns its argument. A member of a member (`IDS.form.save`), an `enum`,
-`Object.freeze({ … })` and `import * as IDS` are not read. A computed read still
-gives the object literal's strings after a member write. The string of a member
+that returns its argument. In brackets (`IDS["save"]`), a hidden member gives every
+member, uncertain. A member of a member (`IDS.form.save`), an array (`LIST[0]`),
+an `enum`, `Object.freeze({ … })`, `import * as IDS`, and a destructured name
+that is nested, has a default or comes from an array are not read. A computed
+read still gives the object literal's strings after a member write. The string of a member
 that is written by name in a top-level object is uncertain. So are the strings of a reassigned object or
 function that is top-level, or that a write may or may not replace.
 
@@ -202,7 +208,7 @@ At max effort, `options.unanalyzable` decides about
 and an element without any readable value supplies no duplicate evidence:
 
 ```text
-web/app/row.tsx:8: selector [data-testid="row-empty"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant
+web/app/row.tsx:8: selector [data-testid="row-empty"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant
 ```
 
 At low effort, the option decides about every value that is not a literal.

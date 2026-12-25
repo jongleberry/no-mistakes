@@ -363,7 +363,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 116,
-          "message": "selector [id=\"row-closed\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"row-closed\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={row} />",
           "target": "id=row-closed"
@@ -371,7 +371,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 116,
-          "message": "selector [id=\"row-open\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"row-open\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={row} />",
           "target": "id=row-open"
@@ -379,7 +379,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 117,
-          "message": "selector [id=\"kind-a\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"kind-a\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={kindId(kind)} />",
           "target": "id=kind-a"
@@ -387,7 +387,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 117,
-          "message": "selector [id=\"kind-b\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"kind-b\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={kindId(kind)} />",
           "target": "id=kind-b"
@@ -395,7 +395,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 118,
-          "message": "selector [id=\"tab-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"tab-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={tabId(\"title\")} />",
           "target": "id=tab-fallback"
@@ -659,7 +659,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 68,
-          "message": "selector [id=\"tone-off\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"tone-off\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={toneId(on)} />",
           "target": "id=tone-off"
@@ -667,7 +667,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 68,
-          "message": "selector [id=\"tone-on\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"tone-on\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={toneId(on)} />",
           "target": "id=tone-on"
@@ -675,7 +675,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 69,
-          "message": "selector [id=\"badge-on\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"badge-on\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={badgeId(on)} />",
           "target": "id=badge-on"
@@ -691,7 +691,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 71,
-          "message": "selector [id=\"size-large\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"size-large\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={size} />",
           "target": "id=size-large"
@@ -699,7 +699,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 71,
-          "message": "selector [id=\"size-small\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"size-small\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={size} />",
           "target": "id=size-small"
@@ -799,6 +799,150 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<a id={imported} />",
           "target": "id=imported-rank-top"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 11,
+          "message": "selector [id=\"pick-save\"] is duplicated at web/app/keys.tsx:46; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"pick-save\" />",
+          "target": "id=pick-save"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 12,
+          "message": "selector [id=\"pick-drop\"] is duplicated at web/app/keys.tsx:47; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"pick-drop\" />",
+          "target": "id=pick-drop"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 13,
+          "message": "selector [id=\"shared-step-second\"] is duplicated at web/app/keys.tsx:48; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"shared-step-second\" />",
+          "target": "id=shared-step-second"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 14,
+          "message": "selector [id=\"exported-pick\"] is duplicated at web/app/keys.tsx:49; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"exported-pick\" />",
+          "target": "id=exported-pick"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 5,
+          "message": "selector [id=\"step-first\"] is duplicated at web/app/keys.tsx:14; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"step-first\" />",
+          "target": "id=step-first"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 6,
+          "message": "selector [id=\"action-save\"] is duplicated at web/app/keys.tsx:15; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"action-save\" />",
+          "target": "id=action-save"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 7,
+          "message": "selector [id=\"level-high\"] is duplicated at web/app/keys.tsx:16; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"level-high\" />",
+          "target": "id=level-high"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 8,
+          "message": "selector [id=\"shared-step-first\"] is duplicated at web/app/keys.tsx:17; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"shared-step-first\" />",
+          "target": "id=shared-step-first"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 14,
+          "message": "selector [id=\"step-first\"] is duplicated at web/app/key-twins.tsx:5; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={STEPS[1]} />",
+          "target": "id=step-first"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 15,
+          "message": "selector [id=\"action-save\"] is duplicated at web/app/key-twins.tsx:6; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={ACTIONS[KEY]} />",
+          "target": "id=action-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 16,
+          "message": "selector [id=\"level-high\"] is duplicated at web/app/key-twins.tsx:7; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={LEVELS[HIGHEST]} />",
+          "target": "id=level-high"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 17,
+          "message": "selector [id=\"shared-step-first\"] is duplicated at web/app/key-twins.tsx:8; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={SHARED_STEPS[1]} />",
+          "target": "id=shared-step-first"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 32,
+          "message": "selector [id=\"far-key-save\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={FAR[SAVE_KEY]} />",
+          "target": "id=far-key-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 33,
+          "message": "selector [id=\"mode-save\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={MODES[Mode.Save]} />",
+          "target": "id=mode-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 46,
+          "message": "selector [id=\"pick-save\"] is duplicated at web/app/key-twins.tsx:11; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={save} />",
+          "target": "id=pick-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 47,
+          "message": "selector [id=\"pick-drop\"] is duplicated at web/app/key-twins.tsx:12; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={dropped} />",
+          "target": "id=pick-drop"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 48,
+          "message": "selector [id=\"shared-step-second\"] is duplicated at web/app/key-twins.tsx:13; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={second} />",
+          "target": "id=shared-step-second"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 49,
+          "message": "selector [id=\"exported-pick\"] is duplicated at web/app/key-twins.tsx:14; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={exportedPick} />",
+          "target": "id=exported-pick"
         },
         {
           "file": "web/app/literals.tsx",
@@ -1019,7 +1163,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 101,
-          "message": "selector [id=\"note-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"note-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={noteId(\"title\")} />",
           "target": "id=note-fallback"
@@ -1027,7 +1171,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 102,
-          "message": "selector [id=\"note-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"note-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={noteId(\"body\")} />",
           "target": "id=note-fallback"
@@ -1035,7 +1179,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 57,
-          "message": "selector [id=\"card-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"card-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={cardId(\"title\")} />",
           "target": "id=card-fallback"
@@ -1043,7 +1187,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 58,
-          "message": "selector [id=\"card-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"card-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={cardId(\"body\")} />",
           "target": "id=card-fallback"
@@ -1051,7 +1195,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 59,
-          "message": "selector [id=\"panel-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"panel-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={panel} />",
           "target": "id=panel-fallback"
@@ -1059,7 +1203,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 60,
-          "message": "selector [id=\"row-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"row-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={rowId(\"title\")} />",
           "target": "id=row-fallback"
@@ -1067,7 +1211,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 61,
-          "message": "selector [id=\"imported-card-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"imported-card-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={importedCard(\"title\")} />",
           "target": "id=imported-card-fallback"
@@ -1075,7 +1219,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 77,
-          "message": "selector [id=\"module-reassigned\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"module-reassigned\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={current} />",
           "target": "id=module-reassigned"
@@ -1083,7 +1227,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 78,
-          "message": "selector [id=\"module-conditional\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"module-conditional\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={flagged} />",
           "target": "id=module-conditional"
@@ -1091,7 +1235,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 79,
-          "message": "selector [id=\"imported-reassigned\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"imported-reassigned\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={importedCurrent} />",
           "target": "id=imported-reassigned"
@@ -1131,7 +1275,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/writes.tsx",
           "line": 41,
-          "message": "selector [id=\"any-member\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"any-member\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={ANY[kind]} />",
           "target": "id=any-member"
@@ -1147,7 +1291,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/writes.tsx",
           "line": 42,
-          "message": "selector [id=\"exported-any\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [id=\"exported-any\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={TABLE[kind]} />",
           "target": "id=exported-any"

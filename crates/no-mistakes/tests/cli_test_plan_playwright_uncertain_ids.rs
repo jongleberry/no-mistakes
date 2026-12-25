@@ -19,6 +19,7 @@ fn a_plan_keeps_the_spec_of_every_id_an_element_may_get() {
         ("kind", Some("tests/e2e/kind.spec.ts")),
         ("current", Some("tests/e2e/current.spec.ts")),
         ("tab", Some("tests/e2e/tab.spec.ts")),
+        ("hidden", Some("tests/e2e/hidden.spec.ts")),
         ("early", Some("tests/e2e/early.spec.ts")),
         ("late", Some("tests/e2e/late.spec.ts")),
         ("own", Some("tests/e2e/own.spec.ts")),
@@ -71,7 +72,7 @@ fn coverage(config: &str) -> (Option<i32>, usize, usize) {
         let rows = report[key].as_array().map(Vec::as_slice).unwrap_or_default();
         for row in rows {
             let message = row["message"].as_str().unwrap();
-            assert!(message.contains("is unanalyzable: a call or"), "{message}");
+            assert!(message.contains("is unanalyzable: a call, a computed key or"), "{message}");
         }
         rows.len()
     };

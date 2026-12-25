@@ -104,6 +104,12 @@ impl<'a> Resolver<'_, 'a> {
     ) {
         for declarator in &variable.declarations {
             let BindingPattern::BindingIdentifier(id) = &declarator.id else {
+                self.file.semantic();
+                for id in declarator.id.get_binding_identifiers() {
+                    if let Some(symbol) = id.symbol_id.get() {
+                        facts.insert(&id.name, self.export_symbol(symbol));
+                    }
+                }
                 continue;
             };
             let init = declarator.init.as_ref();

@@ -666,7 +666,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 116,
-          "message": "selector [data-testid=\"row-closed\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"row-closed\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={row} />",
           "target": "data-testid=row-closed"
@@ -674,7 +674,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 116,
-          "message": "selector [data-testid=\"row-open\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"row-open\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={row} />",
           "target": "data-testid=row-open"
@@ -682,7 +682,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 117,
-          "message": "selector [data-testid=\"kind-a\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"kind-a\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={kindId(kind)} />",
           "target": "data-testid=kind-a"
@@ -690,7 +690,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 117,
-          "message": "selector [data-testid=\"kind-b\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"kind-b\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={kindId(kind)} />",
           "target": "data-testid=kind-b"
@@ -698,7 +698,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 118,
-          "message": "selector [data-testid=\"tab-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"tab-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={tabId(\"title\")} />",
           "target": "data-testid=tab-fallback"
@@ -962,7 +962,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 68,
-          "message": "selector [data-testid=\"tone-off\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"tone-off\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={toneId(on)} />",
           "target": "data-testid=tone-off"
@@ -970,7 +970,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 68,
-          "message": "selector [data-testid=\"tone-on\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"tone-on\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={toneId(on)} />",
           "target": "data-testid=tone-on"
@@ -978,7 +978,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 69,
-          "message": "selector [data-testid=\"badge-on\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"badge-on\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={badgeId(on)} />",
           "target": "data-testid=badge-on"
@@ -994,7 +994,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 71,
-          "message": "selector [data-testid=\"size-large\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"size-large\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={size} />",
           "target": "data-testid=size-large"
@@ -1002,7 +1002,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 71,
-          "message": "selector [data-testid=\"size-small\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"size-small\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={size} />",
           "target": "data-testid=size-small"
@@ -1102,6 +1102,150 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<a data-testid={imported} />",
           "target": "data-testid=imported-rank-top"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 11,
+          "message": "selector [data-testid=\"pick-save\"] is duplicated at web/app/keys.tsx:46; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"pick-save\" />",
+          "target": "data-testid=pick-save"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 12,
+          "message": "selector [data-testid=\"pick-drop\"] is duplicated at web/app/keys.tsx:47; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"pick-drop\" />",
+          "target": "data-testid=pick-drop"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 13,
+          "message": "selector [data-testid=\"shared-step-second\"] is duplicated at web/app/keys.tsx:48; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"shared-step-second\" />",
+          "target": "data-testid=shared-step-second"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 14,
+          "message": "selector [data-testid=\"exported-pick\"] is duplicated at web/app/keys.tsx:49; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"exported-pick\" />",
+          "target": "data-testid=exported-pick"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 5,
+          "message": "selector [data-testid=\"step-first\"] is duplicated at web/app/keys.tsx:14; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"step-first\" />",
+          "target": "data-testid=step-first"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 6,
+          "message": "selector [data-testid=\"action-save\"] is duplicated at web/app/keys.tsx:15; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"action-save\" />",
+          "target": "data-testid=action-save"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 7,
+          "message": "selector [data-testid=\"level-high\"] is duplicated at web/app/keys.tsx:16; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"level-high\" />",
+          "target": "data-testid=level-high"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 8,
+          "message": "selector [data-testid=\"shared-step-first\"] is duplicated at web/app/keys.tsx:17; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"shared-step-first\" />",
+          "target": "data-testid=shared-step-first"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 14,
+          "message": "selector [data-testid=\"step-first\"] is duplicated at web/app/key-twins.tsx:5; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={STEPS[1]} />",
+          "target": "data-testid=step-first"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 15,
+          "message": "selector [data-testid=\"action-save\"] is duplicated at web/app/key-twins.tsx:6; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={ACTIONS[KEY]} />",
+          "target": "data-testid=action-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 16,
+          "message": "selector [data-testid=\"level-high\"] is duplicated at web/app/key-twins.tsx:7; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={LEVELS[HIGHEST]} />",
+          "target": "data-testid=level-high"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 17,
+          "message": "selector [data-testid=\"shared-step-first\"] is duplicated at web/app/key-twins.tsx:8; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={SHARED_STEPS[1]} />",
+          "target": "data-testid=shared-step-first"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 32,
+          "message": "selector [data-testid=\"far-key-save\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={FAR[SAVE_KEY]} />",
+          "target": "data-testid=far-key-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 33,
+          "message": "selector [data-testid=\"mode-save\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={MODES[Mode.Save]} />",
+          "target": "data-testid=mode-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 46,
+          "message": "selector [data-testid=\"pick-save\"] is duplicated at web/app/key-twins.tsx:11; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={save} />",
+          "target": "data-testid=pick-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 47,
+          "message": "selector [data-testid=\"pick-drop\"] is duplicated at web/app/key-twins.tsx:12; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={dropped} />",
+          "target": "data-testid=pick-drop"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 48,
+          "message": "selector [data-testid=\"shared-step-second\"] is duplicated at web/app/key-twins.tsx:13; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={second} />",
+          "target": "data-testid=shared-step-second"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 49,
+          "message": "selector [data-testid=\"exported-pick\"] is duplicated at web/app/key-twins.tsx:14; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={exportedPick} />",
+          "target": "data-testid=exported-pick"
         },
         {
           "file": "web/app/literals.tsx",
@@ -1362,7 +1506,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/rewrites.tsx",
           "line": 38,
-          "message": "selector [data-testid=\"suffix-old\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"suffix-old\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={suffixed} />",
           "target": "data-testid=suffix-old"
@@ -1370,7 +1514,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/rewrites.tsx",
           "line": 39,
-          "message": "selector [data-testid=\"append-old\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"append-old\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={appended} />",
           "target": "data-testid=append-old"
@@ -1386,7 +1530,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/rewrites.tsx",
           "line": 41,
-          "message": "selector [data-testid=\"default-old\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"default-old\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={defaulted} />",
           "target": "data-testid=default-old"
@@ -1402,7 +1546,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/rewrites.tsx",
           "line": 43,
-          "message": "selector [data-testid=\"getter-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"getter-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={getId()} />",
           "target": "data-testid=getter-fallback"
@@ -1498,7 +1642,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/rewrites.tsx",
           "line": 80,
-          "message": "selector [data-testid=\"hoisted-early\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"hoisted-early\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "return <button data-testid={id} />;",
           "target": "data-testid=hoisted-early"
@@ -1522,7 +1666,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 101,
-          "message": "selector [data-testid=\"note-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"note-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={noteId(\"title\")} />",
           "target": "data-testid=note-fallback"
@@ -1530,7 +1674,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 102,
-          "message": "selector [data-testid=\"note-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"note-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={noteId(\"body\")} />",
           "target": "data-testid=note-fallback"
@@ -1538,7 +1682,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 57,
-          "message": "selector [data-testid=\"card-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"card-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={cardId(\"title\")} />",
           "target": "data-testid=card-fallback"
@@ -1546,7 +1690,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 58,
-          "message": "selector [data-testid=\"card-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"card-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={cardId(\"body\")} />",
           "target": "data-testid=card-fallback"
@@ -1554,7 +1698,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 59,
-          "message": "selector [data-testid=\"panel-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"panel-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={panel} />",
           "target": "data-testid=panel-fallback"
@@ -1562,7 +1706,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 60,
-          "message": "selector [data-testid=\"row-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"row-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={rowId(\"title\")} />",
           "target": "data-testid=row-fallback"
@@ -1570,7 +1714,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 61,
-          "message": "selector [data-testid=\"imported-card-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"imported-card-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={importedCard(\"title\")} />",
           "target": "data-testid=imported-card-fallback"
@@ -1578,7 +1722,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 77,
-          "message": "selector [data-testid=\"module-reassigned\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"module-reassigned\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={current} />",
           "target": "data-testid=module-reassigned"
@@ -1586,7 +1730,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 78,
-          "message": "selector [data-testid=\"module-conditional\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"module-conditional\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={flagged} />",
           "target": "data-testid=module-conditional"
@@ -1594,7 +1738,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 79,
-          "message": "selector [data-testid=\"imported-reassigned\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"imported-reassigned\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={importedCurrent} />",
           "target": "data-testid=imported-reassigned"
@@ -1634,7 +1778,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/writes.tsx",
           "line": 41,
-          "message": "selector [data-testid=\"any-member\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"any-member\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={ANY[kind]} />",
           "target": "data-testid=any-member"
@@ -1650,7 +1794,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/writes.tsx",
           "line": 42,
-          "message": "selector [data-testid=\"exported-any\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "message": "selector [data-testid=\"exported-any\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={TABLE[kind]} />",
           "target": "data-testid=exported-any"

@@ -112,9 +112,15 @@ command when it was a target.
   `check` with a Playwright rule is then incomplete and exits 1.
 - `react check` still exits 2 when a target does not parse, and now also prints
   the violations of the other files. `reactCheck()` still rejects.
-- `react check` can exit 0 when only a component that a target renders does not
-  parse. A warning on stderr names it. `reactCheck()` then returns the violations
-  it found, which can be none.
+- **Exit 2 where it was 0:** `react check --assert-no-fetch`, when a target has
+  no violation and a component below it does not parse. 0.117.0 passed without a
+  message, and `reactCheck()` returned an empty array. The call now rejects, as it
+  already did in `analyzeProject()`, unless `includeDiagnostics` is set. Fix the
+  file that the message names.
+- **Exit 2 where it was 0:** `react check --assert-no-fetch` without a target, or
+  with a glob such as `src/**` that matches it, when a `.mjs` or `.cjs` file does
+  not parse. These files are now read, as they are by `react analyze`. Use a
+  narrower glob to leave them out.
 - **More findings:** `react check --assert-no-fetch` and the `assert-no-fetch`
   rule can report components in `.js` files, and calls behind them.
 
@@ -127,9 +133,12 @@ an existing, valid tsconfig, or remove the option.
 ### Imports through aliases and packages can change results
 
 `react usages` lists callsites, stories and tests it missed before. It also reads
-`.js` files that contain JSX, which it left out without a word. A file that
-cannot be read or parsed, the target included, is named in the new
-`incompleteFiles`, and on stderr by the CLI.
+`.js` files that contain JSX, which it left out without a word. A scanned file, or
+a barrel that an import reaches, is named in the new `incompleteFiles` when it
+cannot be read or parsed, and on stderr by the CLI. In `analyzeProject()` a target that does not parse keeps the
+`propTypes` that can still be read, as in `reactUsages()`; the list was empty
+before. A target that the scan leaves out is named only when prop types are asked
+for and none can be read.
 
 `react usages`, `react analyze`, `react check` and the `assert-no-fetch` rule now
 also take `.mjs` and `.cjs` files, by default and in a glob or path you pass.
@@ -711,12 +720,25 @@ exits 2. A plan reports these gaps:
 
 [`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited 0. This affects repositories with several Rust or Go packages that repeat a
 name. A shared name no longer links two packages that cannot use each other, so
-an export that only such a link kept alive is now reported. A few forms that use
-a name are not read, such as an `include!` inside a `macro_rules!` body, and can
-make a used export look dead.
+an export that only such a link kept alive is now reported.
 
-When you upgrade: remove the export. Keep it when its use is one of the forms
-that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
+A package can also compile a file from the folder of another one, with
+`include!`, `#[path]` or a manifest target. Those files link to that package,
+also to an item that its crate root re-exports. Where the path or the re-export
+cannot be followed, the export is `uncertain: true` in the report and does not
+change the exit code. `call-sites` and `symbols --mode signature-impact` name
+that code too, because it can hold another caller.
+
+[`forbidden-dependencies`](rules/forbidden-dependencies.md) follows the same
+links, so `check` can newly fail when a file is compiled into a package that has
+the forbidden file. In the
+[saved example](../test-cases/codebase-analysis/borrowed-rust-files), `kit` then
+reaches `crates/host/src/helper.rs`. Remove the use, or allow the file under
+`exceptions`. A finding that only a repeated name caused goes away.
+
+When you upgrade: remove the export. A few rare forms are neither read nor
+reported, such as a target that a build generates; keep an export that is used
+that way. [Names that repeat](graph-edges.md#names-that-repeat) lists them.
 
 ### A conditionally removed .NET file is unanalyzable with several target frameworks
 
@@ -1186,6 +1208,9 @@ findings are held back. See the
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- [Cargo test plans](cli/tests-plan.md) now select the tests of every package
+  that compiles a changed file. A file that several packages compile used to
+  count for one of them, or for none when it is in no package's folder.
 - [Cargo test plans](cli/tests-plan.md) now follow every file behind a
   conditional module: same-name `mod` declarations with different `#[path]`
   files, and `#[cfg_attr(…, path = "…")]`. A change to any of them selects the
@@ -1385,12 +1410,16 @@ findings are held back. See the
 
 - [`test-no-retries`](rules/test-no-retries.md) now reads a Vitest `retry`
   written through `each`, `for`, `skipIf`, `runIf`, `extend`, `suite` or a local
-  constant, and in `mergeConfig` layers. It and
+  constant, in `mergeConfig` layers, and in every object a configuration
+  callback returns, also from `export default function`. It and
   [`playwright-no-serial`](rules/playwright-no-serial.md) read every
   `defineConfig` argument, so a setting in a later one is reported and a later
-  reset is quiet. The
-  [saved example](../test-cases/rules/test-no-retries/fixture/layers)
-  shows these forms.
+  reset is quiet. Both also read a conditional between two configs, in Vitest
+  and Playwright, and judge each branch: a retry or a serial setting in one
+  branch is reported even when the other branch clears it. Conditions with the
+  same text count as one condition. Saved examples show
+  the [layers](../test-cases/rules/test-no-retries/fixture/layers) and the
+  [choices](../test-cases/rules/test-no-retries/fixture/choices).
 - [`test-no-live-repository-scan`](rules/test-no-live-repository-scan.md) can
   report more:
   - Rust: `glob`, `glob_with`, `read_dir`, `fs` and `WalkDir` under a name that
@@ -1435,6 +1464,22 @@ findings are held back. See the
   builder. Before, only a marker at the executor call counted. The
   [saved example](../test-cases/rules/postgres-lock-ordering/fixture/directive-builders-ts/src/waived.ts)
   shows the accepted places.
+
+## SQL relations
+
+- [`sql-relations`](cli/sql-relations.md), `sqlRelations()` and its
+  `analyzeProject()` report now return the relations of a statement that is
+  split by `.append()`, also when an appended value cannot be read. Before, a
+  template such as ``sql`SELECT 1 FROM items WHERE id = ${id} AND ` `` gave only
+  `unparsed-template`. That row and `unread-append` stay, because the unread
+  part may name more relations. The
+  [usage page](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/sql-relations.md#append)
+  has an example.
+  - A `return` or other expression whose appended parts are all read is now read
+    as one statement, so its pieces no longer report `unparsed-template`.
+  - An imported table name or helper after `FROM` reports `dynamic-relation`.
+    Before, an internal marker could be returned as a relation or qualifier, or
+    as part of one.
 
 ## New options
 

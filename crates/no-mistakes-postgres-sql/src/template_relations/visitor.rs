@@ -51,10 +51,11 @@ impl Collect {
         let mut parts = parts(name);
         let (line, column) = position(name);
         let Some(last) = parts.pop() else { return };
-        if last == OUTER {
+        let schema = parts.pop();
+        if last.contains(OUTER) || schema.iter().any(|schema| schema.contains(OUTER)) {
+            self.out.stand_ins.push((line, column));
             return;
         }
-        let schema = parts.pop();
         if [Some(&last), schema.as_ref()]
             .into_iter()
             .flatten()
@@ -86,7 +87,8 @@ impl Collect {
             .map(|ident| relation_part_key(&ident_key(ident)))
             .collect::<Vec<_>>()
             .join(".");
-        if name != "excluded" && !name.contains("sql_placeholder_") {
+        let stand_in = name.contains("sql_placeholder_") || name.contains(OUTER);
+        if name != "excluded" && !stand_in {
             let (line, column) = (start.line.max(1) as u32, start.column.max(1) as u32);
             self.out.qualifiers.push((name, line, column));
         }

@@ -86,7 +86,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 55,
-          "message": "src/reported.py:55: executed SQL is not statically recoverable for bounded statements",
+          "message": "src/reported.py:55: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "cur.execute(f\"SELECT email FROM {table} WHERE id = %s\", (order_id,))",
           "target": "unanalyzable"
@@ -94,7 +94,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 55,
-          "message": "src/reported.py:55: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/reported.py:55: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "cur.execute(f\"SELECT email FROM {table} WHERE id = %s\", (order_id,))",
           "target": "unanalyzable"
@@ -118,7 +118,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 56,
-          "message": "src/reported.py:56: executed SQL is not statically recoverable for bounded statements",
+          "message": "src/reported.py:56: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "cur.execute(\"SELECT email FROM {} WHERE id = %s\".format(table), (order_id,))",
           "target": "unanalyzable"
@@ -126,7 +126,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 56,
-          "message": "src/reported.py:56: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/reported.py:56: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "cur.execute(\"SELECT email FROM {} WHERE id = %s\".format(table), (order_id,))",
           "target": "unanalyzable"
@@ -150,7 +150,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 57,
-          "message": "src/reported.py:57: executed SQL is not statically recoverable for bounded statements",
+          "message": "src/reported.py:57: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "cur.execute(sql.SQL(\"SELECT email FROM accounts WHERE id = %s\"), (order_id,))",
           "target": "unanalyzable"
@@ -158,7 +158,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 57,
-          "message": "src/reported.py:57: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/reported.py:57: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "cur.execute(sql.SQL(\"SELECT email FROM accounts WHERE id = %s\"), (order_id,))",
           "target": "unanalyzable"
@@ -182,7 +182,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 58,
-          "message": "src/reported.py:58: executed SQL is not statically recoverable for bounded statements",
+          "message": "src/reported.py:58: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "cur.execute(\"SELECT email FROM accounts WHERE id = %s\", *args)",
           "target": "unanalyzable"
@@ -190,7 +190,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 58,
-          "message": "src/reported.py:58: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/reported.py:58: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "cur.execute(\"SELECT email FROM accounts WHERE id = %s\", *args)",
           "target": "unanalyzable"
@@ -214,7 +214,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 59,
-          "message": "src/reported.py:59: executed SQL is not statically recoverable for bounded statements",
+          "message": "src/reported.py:59: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "cur.execute(\"SELECT email FROM accounts WHERE id = %s\", **options)",
           "target": "unanalyzable"
@@ -222,7 +222,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 59,
-          "message": "src/reported.py:59: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/reported.py:59: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "cur.execute(\"SELECT email FROM accounts WHERE id = %s\", **options)",
           "target": "unanalyzable"
@@ -254,7 +254,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 60,
-          "message": "src/reported.py:60: executed SQL is not statically recoverable for bounded statements",
+          "message": "src/reported.py:60: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "cur.execute(\"SELECT email FROM accounts WHERE id = %s\", params=(order_id,))",
           "target": "unanalyzable"
@@ -262,7 +262,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 60,
-          "message": "src/reported.py:60: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/reported.py:60: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "cur.execute(\"SELECT email FROM accounts WHERE id = %s\", params=(order_id,))",
           "target": "unanalyzable"
@@ -286,7 +286,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 61,
-          "message": "src/reported.py:61: executed SQL is not statically recoverable for bounded statements",
+          "message": "src/reported.py:61: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "cur.execute(\"SELECT email FROM accounts WHERE id = %s\", (order_id,), prepare=True)",
           "target": "unanalyzable"
@@ -294,7 +294,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 61,
-          "message": "src/reported.py:61: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/reported.py:61: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "cur.execute(\"SELECT email FROM accounts WHERE id = %s\", (order_id,), prepare=True)",
           "target": "unanalyzable"
@@ -318,7 +318,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 62,
-          "message": "src/reported.py:62: executed SQL is not statically recoverable for bounded statements",
+          "message": "src/reported.py:62: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "cur.execute(\"SELECT email FROM accounts WHERE id = %b\", (order_id,))",
           "target": "unanalyzable"
@@ -326,7 +326,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 62,
-          "message": "src/reported.py:62: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/reported.py:62: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "cur.execute(\"SELECT email FROM accounts WHERE id = %b\", (order_id,))",
           "target": "unanalyzable"
@@ -350,7 +350,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 63,
-          "message": "src/reported.py:63: executed SQL is not statically recoverable for bounded statements",
+          "message": "src/reported.py:63: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "cur.execute(\"SELECT email FROM accounts WHERE name LIKE 'a%' AND id = %s\", (order_id,))",
           "target": "unanalyzable"
@@ -358,7 +358,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 63,
-          "message": "src/reported.py:63: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/reported.py:63: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "cur.execute(\"SELECT email FROM accounts WHERE name LIKE 'a%' AND id = %s\", (order_id,))",
           "target": "unanalyzable"
@@ -382,7 +382,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 64,
-          "message": "src/reported.py:64: executed SQL is not statically recoverable for bounded statements",
+          "message": "src/reported.py:64: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "cur.execute(\"SELECT email FROM accounts WHERE id = %s OR name = %(name)s\", args)",
           "target": "unanalyzable"
@@ -390,7 +390,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 64,
-          "message": "src/reported.py:64: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/reported.py:64: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "cur.execute(\"SELECT email FROM accounts WHERE id = %s OR name = %(name)s\", args)",
           "target": "unanalyzable"
@@ -414,7 +414,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 65,
-          "message": "src/reported.py:65: executed SQL is not statically recoverable for bounded statements",
+          "message": "src/reported.py:65: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "cur.executemany(statement, args)",
           "target": "unanalyzable"
@@ -422,7 +422,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 65,
-          "message": "src/reported.py:65: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/reported.py:65: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "cur.executemany(statement, args)",
           "target": "unanalyzable"
@@ -446,7 +446,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 66,
-          "message": "src/reported.py:66: executed SQL is not statically recoverable for bounded statements",
+          "message": "src/reported.py:66: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "cur.executemany(\"SELECT email FROM accounts\")",
           "target": "unanalyzable"
@@ -454,7 +454,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.py",
           "line": 66,
-          "message": "src/reported.py:66: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/reported.py:66: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "cur.executemany(\"SELECT email FROM accounts\")",
           "target": "unanalyzable"

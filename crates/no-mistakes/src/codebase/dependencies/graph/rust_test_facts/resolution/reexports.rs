@@ -71,7 +71,7 @@ impl<'a> Resolver<'a, '_> {
         self.through.borrow_mut().clear();
         self.targets.borrow_mut().clear();
         self.searched.borrow_mut().clear();
-        self.expanded.borrow_mut().clear();
+        self.rivals.clear();
         let target = self.resolve(path, file).map(|target| target.file);
         let rivals = self.targets.take().into_iter();
         let mut targets: Vec<_> = rivals.map(|rival| rival.file).collect();

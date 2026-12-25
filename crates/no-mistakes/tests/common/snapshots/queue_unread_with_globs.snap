@@ -1,0 +1,111 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "imports": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "queues",
+          "file": "src/job-names.ts",
+          "message": "2:29: syntax error: Expected `,` or `]` but found `;` (Opened here: 2:24)"
+        },
+        {
+          "consumer": "queues",
+          "file": "src/processors/labels.ts",
+          "message": "3:19: syntax error: Expected `,` or `]` but found `;` (Opened here: 3:10)"
+        },
+        {
+          "consumer": "queues",
+          "file": "src/processors/receipts.ts",
+          "message": "3:19: syntax error: Expected `,` or `]` but found `;` (Opened here: 3:10)"
+        }
+      ],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/orders.ts",
+          "job": null,
+          "kind": "missing-job-option",
+          "line": 7,
+          "message": "job options missing attempts",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "export const placeOrder = (id: string) => ordersQueue.add(PLACE, { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: src/orders.ts:9 unmatched-worker-unresolved-producers was not judged because src/job-names.ts, src/processors/labels.ts, src/processors/receipts.ts could not be read"
+      ]
+    }
+  },
+  "inside": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "queues",
+          "file": "web/Address.tsx",
+          "message": "2:37: syntax error: Unterminated regular expression"
+        }
+      ],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing attempts",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: src/orders.ts:8 unmatched-producer was not judged because web/Address.tsx could not be read"
+      ]
+    }
+  },
+  "outside": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "queues",
+          "file": "web/Address.tsx",
+          "message": "2:37: syntax error: Unterminated regular expression"
+        }
+      ],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing attempts",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: src/orders.ts:8 unmatched-producer was not judged because web/Address.tsx could not be read"
+      ]
+    }
+  }
+}

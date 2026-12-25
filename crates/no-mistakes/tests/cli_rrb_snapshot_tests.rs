@@ -445,6 +445,12 @@ fn vitest_project_mapping_json_matches_snapshot() {
         "vitest_project_mapping",
         &[
             c("unmapped", "vitest-project-mapping/fixture", config),
+            // `helpers.ts` has no project and no test name, so it stays quiet.
+            c(
+                "test_directory",
+                "vitest-project-mapping/test-directory",
+                config,
+            ),
             c(
                 "file_suppression",
                 "vitest-project-mapping/file-suppression",

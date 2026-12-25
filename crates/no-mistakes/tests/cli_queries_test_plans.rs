@@ -131,6 +131,8 @@ mod cli_config_strict_workflow;
 mod cli_test_plan_playwright_helpers;
 #[path = "cargo_live_why.rs"]
 mod cargo_live_why;
+#[path = "cargo_imports_beside_modules.rs"]
+mod cargo_imports_beside_modules;
 #[path = "cargo_plan_snapshot.rs"]
 mod cargo_plan_snapshot;
 #[path = "cargo_unproven_traces.rs"]

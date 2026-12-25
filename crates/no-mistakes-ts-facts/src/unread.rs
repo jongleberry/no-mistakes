@@ -41,21 +41,21 @@ impl IncompleteFile {
 impl Unread {
     /// The file could not be opened or read.
     pub fn source(message: impl Into<String>) -> Self {
-        Self::new("operational-error", message.into())
+        Self {
+            reason: "operational-error",
+            message: message.into(),
+        }
     }
 
-    /// The file was read, but does not parse.
+    /// The file was read, but does not parse. The message starts at the position
+    /// of the syntax error, because the report names the file.
     pub fn syntax(message: impl Into<String>) -> Self {
-        Self::new("parse-error", message.into())
-    }
-
-    /// A syntax error starts at its position: the report names the file.
-    fn new(reason: &'static str, message: String) -> Self {
-        let message = match unlocated(&message) {
-            Some(text) => text.to_owned(),
-            None => message,
-        };
-        Self { reason, message }
+        let message = message.into();
+        let message = unlocated(&message).map_or(message.clone(), str::to_owned);
+        Self {
+            reason: "parse-error",
+            message,
+        }
     }
 
     pub fn is_syntax(&self) -> bool {

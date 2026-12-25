@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 156
 ---
 {
   "actions": {
@@ -170,7 +171,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
-          "message": "test on line 103: could not lower the test callback to supported statements"
+          "message": "test on line 103: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
@@ -255,7 +256,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
-          "message": "test on line 82: could not analyze Playwright operations inside an object or array at the statement on line 83"
+          "message": "test on line 82: could not establish the order of navigation and assertion inside Promise.all at the statement on line 83"
         },
         {
           "consumer": "playwright-test-flow",
@@ -290,17 +291,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/static-scope.spec.ts",
-          "message": "test on line 15: could not lower the test callback to supported statements"
+          "message": "test on line 15: could not analyze Playwright operations inside a branch condition at the statement on line 17"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/static-scope.spec.ts",
-          "message": "test on line 20: could not lower the test callback to supported statements"
+          "message": "test on line 20: could not lower a computed member expression at the statement on line 22"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/static-scope.spec.ts",
-          "message": "test on line 25: could not lower the test callback to supported statements"
+          "message": "test on line 25: could not lower a mutable variable declaration at the statement on line 26"
         },
         {
           "consumer": "playwright-test-flow",
@@ -310,7 +311,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/static-scope.spec.ts",
-          "message": "test on line 36: could not lower the test callback to supported statements"
+          "message": "test on line 36: could not analyze Playwright operations inside an inline callback at the statement on line 39"
         },
         {
           "consumer": "playwright-test-flow",
@@ -778,6 +779,922 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "common_statements": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 107: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 109, in the call to `unknownCheck`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 112: could not establish whether a user action inside a branch runs at the statement on line 116"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 120: could not follow a navigation or assertion inside a branch at the statement on line 122"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 129: could not establish whether a user action inside a try/catch runs at the statement on line 133"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 141: could not establish whether a user action inside the helper runs at the statement on line 144, in the call to `openMenu`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 147: could not establish whether a user action inside the helper runs at the statement on line 150, in the call to `clickAll`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 153: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 156"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 161: could not establish whether an assertion on an untracked fixture confirms the navigation at the statement on line 164"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 168: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 170"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 216: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 218"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 221: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 224"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 227: could not establish whether a call on an untracked fixture performs a user action at the statement on line 230, in the call to `openFirst`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 233: could not establish whether a call on an untracked fixture performs a user action at the statement on line 236"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 239: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 243"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 247: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 250"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 254: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 257"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 261: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 264"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 267: could not follow a thrown Playwright fixture at the statement on line 270"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 28: could not follow a navigation or assertion inside a branch at the statement on line 30"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 37: could not follow a navigation or assertion inside a try/catch at the statement on line 39"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 49: could not establish whether an assertion inside a loop runs at the statement on line 51"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 69: could not follow a navigation or assertion inside a branch at the statement on line 72"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 77: could not establish the order of navigation and assertion inside Promise.all at the statement on line 78"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 82: could not establish the order of navigation and assertion inside Promise.all at the statement on line 83"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 92: could not analyze Playwright operations inside an inline callback at the statement on line 94"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 12: could not lower a computed member expression at the statement on line 14"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 17: could not lower a destructuring declaration at the statement on line 18"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 24: could not analyze Playwright operations inside an inline callback at the statement on line 25"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 33: the helper has a statement the check cannot follow at the statement on line 34, in the call to `restIndexed`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 38: could not resolve spread arguments at the statement on line 39, in the call to `rest`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 43: could not resolve spread arguments at the statement on line 44"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 6: could not lower a mutable variable declaration at the statement on line 7"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "playwright/tests/destructure.spec.mts",
+          "line": 11,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('destructure object', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/destructure.spec.mts",
+          "line": 3,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('destructure', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/forof.spec.mts",
+          "line": 3,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('forof', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/plain.spec.mts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('plain', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/plain.spec.mts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `plain`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('plain', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/promiseall.spec.mts",
+          "line": 14,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('popup via promiseall', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/promiseall.spec.mts",
+          "line": 3,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('promiseall', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/rest.spec.mts",
+          "line": 11,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('rest with page', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/rest.spec.mts",
+          "line": 11,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `inner`, `restWithPage`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('rest with page', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/rest.spec.mts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('rest', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/rest.spec.mts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `inner`, `rest`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('rest', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 28,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('branch asserts before second goto', async ({ page, isMobile }) => {"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 37,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('try catch asserts before second goto', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 49,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('const array loop asserts before second goto', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 59,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('inline array loop asserts before second goto', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 69,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('unchecked goto before branch', async ({ page, isMobile }) => {"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 70,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto('/orders');"
+        },
+        {
+          "file": "playwright/tests/tryfinally.spec.mts",
+          "line": 3,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('tryfinally', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/withroute.spec.mts",
+          "line": 3,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('withroute', async ({ page }) => {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "common_statements_default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 107: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 109, in the call to `unknownCheck`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 112: could not establish whether a user action inside a branch runs at the statement on line 116"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 120: could not follow a navigation or assertion inside a branch at the statement on line 122"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 129: could not establish whether a user action inside a try/catch runs at the statement on line 133"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 141: could not establish whether a user action inside the helper runs at the statement on line 144, in the call to `openMenu`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 147: could not establish whether a user action inside the helper runs at the statement on line 150, in the call to `clickAll`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 153: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 156"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 161: could not establish whether an assertion on an untracked fixture confirms the navigation at the statement on line 164"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 168: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 170"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 216: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 218"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 221: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 224"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 227: could not establish whether a call on an untracked fixture performs a user action at the statement on line 230, in the call to `openFirst`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 233: could not establish whether a call on an untracked fixture performs a user action at the statement on line 236"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 239: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 243"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 247: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 250"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 254: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 257"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 261: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 264"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 267: could not follow a thrown Playwright fixture at the statement on line 270"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 28: could not follow a navigation or assertion inside a branch at the statement on line 30"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 37: could not follow a navigation or assertion inside a try/catch at the statement on line 39"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 49: could not establish whether an assertion inside a loop runs at the statement on line 51"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 69: could not follow a navigation or assertion inside a branch at the statement on line 72"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 77: could not establish the order of navigation and assertion inside Promise.all at the statement on line 78"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 82: could not establish the order of navigation and assertion inside Promise.all at the statement on line 83"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 92: could not analyze Playwright operations inside an inline callback at the statement on line 94"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 12: could not lower a computed member expression at the statement on line 14"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 17: could not lower a destructuring declaration at the statement on line 18"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 24: could not analyze Playwright operations inside an inline callback at the statement on line 25"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 33: the helper has a statement the check cannot follow at the statement on line 34, in the call to `restIndexed`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 38: could not resolve spread arguments at the statement on line 39, in the call to `rest`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 43: could not resolve spread arguments at the statement on line 44"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 6: could not lower a mutable variable declaration at the statement on line 7"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "playwright/tests/plain.spec.mts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('plain', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/rest.spec.mts",
+          "line": 11,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('rest with page', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/rest.spec.mts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('rest', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 70,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto('/orders');"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "common_statements_patterns": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 107: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 109, in the call to `unknownCheck`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 112: could not establish whether a user action inside a branch runs at the statement on line 116"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 120: could not follow a navigation or assertion inside a branch at the statement on line 122"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 129: could not establish whether a user action inside a try/catch runs at the statement on line 133"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 141: could not establish whether a user action inside the helper runs at the statement on line 144, in the call to `openMenu`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 147: could not establish whether a user action inside the helper runs at the statement on line 150, in the call to `clickAll`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 153: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 156"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 161: could not establish whether an assertion on an untracked fixture confirms the navigation at the statement on line 164"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 168: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 170"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 216: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 218"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 221: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 224"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 227: could not establish whether a call on an untracked fixture performs a user action at the statement on line 230, in the call to `openFirst`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 233: could not establish whether a call on an untracked fixture performs a user action at the statement on line 236"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 239: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 243"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 247: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 250"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 254: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 257"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 261: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 264"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 267: could not follow a thrown Playwright fixture at the statement on line 270"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 28: could not follow a navigation or assertion inside a branch at the statement on line 30"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 37: could not follow a navigation or assertion inside a try/catch at the statement on line 39"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 49: could not establish whether an assertion inside a loop runs at the statement on line 51"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 69: could not follow a navigation or assertion inside a branch at the statement on line 72"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 77: could not establish the order of navigation and assertion inside Promise.all at the statement on line 78"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 82: could not establish the order of navigation and assertion inside Promise.all at the statement on line 83"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 92: could not analyze Playwright operations inside an inline callback at the statement on line 94"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 12: could not lower a computed member expression at the statement on line 14"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 17: could not lower a destructuring declaration at the statement on line 18"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 24: could not analyze Playwright operations inside an inline callback at the statement on line 25"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 33: the helper has a statement the check cannot follow at the statement on line 34, in the call to `restIndexed`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 38: could not resolve spread arguments at the statement on line 39, in the call to `rest`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 43: could not resolve spread arguments at the statement on line 44"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/unsupported.spec.mts",
+          "message": "test on line 6: could not lower a mutable variable declaration at the statement on line 7"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "playwright/tests/destructure.spec.mts",
+          "line": 11,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('destructure object', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/destructure.spec.mts",
+          "line": 15,
+          "message": "Navigation target `/b` matches disallowed pattern `^/b$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(second);"
+        },
+        {
+          "file": "playwright/tests/destructure.spec.mts",
+          "line": 3,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('destructure', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/destructure.spec.mts",
+          "line": 7,
+          "message": "Navigation target `/b` matches disallowed pattern `^/b$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(b);"
+        },
+        {
+          "file": "playwright/tests/forof.spec.mts",
+          "line": 3,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('forof', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/forof.spec.mts",
+          "line": 8,
+          "message": "Navigation target `/b` matches disallowed pattern `^/b$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto('/b');"
+        },
+        {
+          "file": "playwright/tests/plain.spec.mts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('plain', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/plain.spec.mts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `plain`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('plain', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/plain.spec.mts",
+          "line": 7,
+          "message": "Navigation target `/b` matches disallowed pattern `^/b$`. Navigated by helper `plain`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await plain(page, '/b');"
+        },
+        {
+          "file": "playwright/tests/promiseall.spec.mts",
+          "line": 10,
+          "message": "Navigation target `/b` matches disallowed pattern `^/b$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto('/b');"
+        },
+        {
+          "file": "playwright/tests/promiseall.spec.mts",
+          "line": 14,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('popup via promiseall', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/promiseall.spec.mts",
+          "line": 21,
+          "message": "Navigation target `/b` matches disallowed pattern `^/b$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await popup.goto('/b');"
+        },
+        {
+          "file": "playwright/tests/promiseall.spec.mts",
+          "line": 3,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('promiseall', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/rest.spec.mts",
+          "line": 11,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('rest with page', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/rest.spec.mts",
+          "line": 11,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `inner`, `restWithPage`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('rest with page', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/rest.spec.mts",
+          "line": 14,
+          "message": "Navigation target `/b` matches disallowed pattern `^/b$`. Navigated by helper `inner`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await restWithPage(page, '/b');"
+        },
+        {
+          "file": "playwright/tests/rest.spec.mts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('rest', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/rest.spec.mts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `inner`, `rest`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('rest', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/rest.spec.mts",
+          "line": 7,
+          "message": "Navigation target `/b` matches disallowed pattern `^/b$`. Navigated by helper `inner`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await rest(page, '/b');"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 28,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('branch asserts before second goto', async ({ page, isMobile }) => {"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 37,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('try catch asserts before second goto', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 49,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('const array loop asserts before second goto', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 59,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('inline array loop asserts before second goto', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 69,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('unchecked goto before branch', async ({ page, isMobile }) => {"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 70,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto('/orders');"
+        },
+        {
+          "file": "playwright/tests/tryfinally.spec.mts",
+          "line": 10,
+          "message": "Navigation target `/b` matches disallowed pattern `^/b$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto('/b');"
+        },
+        {
+          "file": "playwright/tests/tryfinally.spec.mts",
+          "line": 3,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('tryfinally', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/withroute.spec.mts",
+          "line": 3,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('withroute', async ({ page }) => {"
+        },
+        {
+          "file": "playwright/tests/withroute.spec.mts",
+          "line": 9,
+          "message": "Navigation target `/b` matches disallowed pattern `^/b$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto('/b');"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "cross_file": {
     "exitCode": 1,
     "report": {
@@ -882,7 +1799,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
-          "message": "test on line 103: could not lower the test callback to supported statements"
+          "message": "test on line 103: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
@@ -967,7 +1884,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
-          "message": "test on line 82: could not analyze Playwright operations inside an object or array at the statement on line 83"
+          "message": "test on line 82: could not establish the order of navigation and assertion inside Promise.all at the statement on line 83"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1002,17 +1919,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/static-scope.spec.ts",
-          "message": "test on line 15: could not lower the test callback to supported statements"
+          "message": "test on line 15: could not analyze Playwright operations inside a branch condition at the statement on line 17"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/static-scope.spec.ts",
-          "message": "test on line 20: could not lower the test callback to supported statements"
+          "message": "test on line 20: could not lower a computed member expression at the statement on line 22"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/static-scope.spec.ts",
-          "message": "test on line 25: could not lower the test callback to supported statements"
+          "message": "test on line 25: could not lower a mutable variable declaration at the statement on line 26"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1022,7 +1939,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/static-scope.spec.ts",
-          "message": "test on line 36: could not lower the test callback to supported statements"
+          "message": "test on line 36: could not analyze Playwright operations inside an inline callback at the statement on line 39"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1579,7 +2496,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/stored.spec.ts",
-          "message": "test on line 51: could not lower the test callback to supported statements"
+          "message": "test on line 51: could not lower a unary expression at the statement on line 54"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1774,12 +2691,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 378: the helper has a statement the check cannot follow at the statement on line 379, in the call to `page_listener_arrow`"
+          "message": "test on line 378: could not analyze Playwright operations inside an inline callback at the statement on line 379, in the call to `page_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 382: the helper has a statement the check cannot follow at the statement on line 383, in the call to `context_listener_arrow`"
+          "message": "test on line 382: could not analyze Playwright operations inside an inline callback at the statement on line 383, in the call to `context_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -2044,7 +2961,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/unresolved.spec.ts",
-          "message": "test on line 17: the helper takes rest parameters at the statement on line 18, in the call to `rest`"
+          "message": "test on line 17: the helper has a statement the check cannot follow at the statement on line 18, in the call to `rest`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -2135,11 +3052,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/unresolved.spec.ts",
           "message": "test on line 89: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 90, in the call to `run`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/unresolved.spec.ts",
-          "message": "test on line 93: the helper has a statement the check cannot follow at the statement on line 94, in the call to `unpacks`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -3541,6 +4453,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `normalizes`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await normalizes(page, { url: '/a' });"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 93,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('destructuring declaration', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 94,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `unpacks`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await unpacks(page, { url: '/a' });"
         }
       ],
       "skills": [
@@ -3724,12 +4650,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 378: the helper has a statement the check cannot follow at the statement on line 379, in the call to `page_listener_arrow`"
+          "message": "test on line 378: could not analyze Playwright operations inside an inline callback at the statement on line 379, in the call to `page_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 382: the helper has a statement the check cannot follow at the statement on line 383, in the call to `context_listener_arrow`"
+          "message": "test on line 382: could not analyze Playwright operations inside an inline callback at the statement on line 383, in the call to `context_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -3964,7 +4890,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/unresolved.spec.ts",
-          "message": "test on line 17: the helper takes rest parameters at the statement on line 18, in the call to `rest`"
+          "message": "test on line 17: the helper has a statement the check cannot follow at the statement on line 18, in the call to `rest`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -4050,11 +4976,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/unresolved.spec.ts",
           "message": "test on line 89: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 90, in the call to `run`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/unresolved.spec.ts",
-          "message": "test on line 93: the helper has a statement the check cannot follow at the statement on line 94, in the call to `unpacks`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -4840,6 +5761,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `normalizes`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await normalizes(page, { url: '/a' });"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 93,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('destructuring declaration', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 94,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `unpacks`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await unpacks(page, { url: '/a' });"
         }
       ],
       "skills": [
@@ -5034,12 +5969,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 378: the helper has a statement the check cannot follow at the statement on line 379, in the call to `page_listener_arrow`"
+          "message": "test on line 378: could not analyze Playwright operations inside an inline callback at the statement on line 379, in the call to `page_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 382: the helper has a statement the check cannot follow at the statement on line 383, in the call to `context_listener_arrow`"
+          "message": "test on line 382: could not analyze Playwright operations inside an inline callback at the statement on line 383, in the call to `context_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -6116,17 +7051,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 103: could not lower the test callback to supported statements"
+          "message": "test on line 103: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 117: could not lower the test callback to supported statements"
+          "message": "test on line 117: could not follow a navigation or assertion inside a branch at the statement on line 118"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 11: could not lower the test callback to supported statements"
+          "message": "test on line 11: could not follow a navigation or assertion inside a branch at the statement on line 12"
         },
         {
           "consumer": "playwright-test-flow",
@@ -6136,37 +7071,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 123: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
           "message": "test on line 131: could not analyze Playwright operations inside a loop header at the statement on line 132"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 131: could not lower the test callback to supported statements"
+          "message": "test on line 139: could not follow a navigation inside a loop at the statement on line 141"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 139: could not lower the test callback to supported statements"
+          "message": "test on line 147: could not follow a navigation or assertion inside a switch at the statement on line 148"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 147: could not lower the test callback to supported statements"
+          "message": "test on line 167: could not follow a navigation or assertion inside a switch at the statement on line 168"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 167: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 181: could not lower the test callback to supported statements"
+          "message": "test on line 181: could not follow a navigation or assertion inside a switch at the statement on line 182"
         },
         {
           "consumer": "playwright-test-flow",
@@ -6176,62 +7101,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 196: could not lower the test callback to supported statements"
+          "message": "test on line 206: could not follow a navigation or assertion inside a try/catch at the statement on line 207"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 206: could not lower the test callback to supported statements"
+          "message": "test on line 216: could not follow a navigation or assertion inside a try/catch at the statement on line 217"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 216: could not lower the test callback to supported statements"
+          "message": "test on line 226: could not follow a navigation or assertion inside a try/catch at the statement on line 227"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 226: could not lower the test callback to supported statements"
+          "message": "test on line 23: could not follow a navigation or assertion inside a branch at the statement on line 24"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 238: could not lower the test callback to supported statements"
+          "message": "test on line 291: could not follow a navigation or assertion inside a branch at the statement on line 292"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 23: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 248: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 258: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 270: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 291: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 302: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 313: could not lower the test callback to supported statements"
+          "message": "test on line 302: could not follow a navigation or assertion inside a branch at the statement on line 304"
         },
         {
           "consumer": "playwright-test-flow",
@@ -6246,32 +7141,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 334: could not lower the test callback to supported statements"
+          "message": "test on line 334: could not follow a navigation or assertion inside a branch at the statement on line 335"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 342: could not lower the test callback to supported statements"
+          "message": "test on line 342: could not follow a navigation or assertion inside a try/catch at the statement on line 343"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 36: could not lower the test callback to supported statements"
+          "message": "test on line 36: could not follow a navigation or assertion inside a branch at the statement on line 37"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 48: could not lower the test callback to supported statements"
+          "message": "test on line 48: could not follow a navigation inside a loop at the statement on line 50"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 56: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 64: could not lower the test callback to supported statements"
+          "message": "test on line 56: could not follow a navigation inside a loop at the statement on line 58"
         },
         {
           "consumer": "playwright-test-flow",
@@ -6281,17 +7171,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 73: could not lower the test callback to supported statements"
+          "message": "test on line 81: could not follow a navigation inside a loop at the statement on line 83"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 81: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 91: could not lower the test callback to supported statements"
+          "message": "test on line 91: could not follow a navigation inside a loop at the statement on line 93"
         },
         {
           "consumer": "playwright-test-flow",
@@ -6306,82 +7191,82 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 102: could not lower the test callback to supported statements"
+          "message": "test on line 102: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 112: could not lower the test callback to supported statements"
+          "message": "test on line 112: could not follow a navigation inside a loop at the statement on line 113"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 119: could not lower the test callback to supported statements"
+          "message": "test on line 119: could not follow a navigation or assertion inside a branch at the statement on line 121"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 128: could not lower the test callback to supported statements"
+          "message": "test on line 128: could not follow a navigation or assertion inside a branch at the statement on line 130"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 137: could not lower the test callback to supported statements"
+          "message": "test on line 137: could not follow a navigation or assertion inside a branch at the statement on line 139"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 14: could not lower the test callback to supported statements"
+          "message": "test on line 14: could not follow a navigation or assertion inside a branch at the statement on line 16"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 23: could not lower the test callback to supported statements"
+          "message": "test on line 23: could not follow a navigation or assertion inside a branch at the statement on line 25"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 32: could not lower the test callback to supported statements"
+          "message": "test on line 32: could not follow a navigation or assertion inside a branch at the statement on line 34"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 42: could not lower the test callback to supported statements"
+          "message": "test on line 42: could not follow a navigation inside a loop at the statement on line 43"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 49: could not lower the test callback to supported statements"
+          "message": "test on line 49: could not follow a navigation or assertion inside a branch at the statement on line 51"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 58: could not lower the test callback to supported statements"
+          "message": "test on line 58: could not follow a navigation or assertion inside a branch at the statement on line 60"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 67: could not lower the test callback to supported statements"
+          "message": "test on line 67: could not follow a navigation or assertion inside a branch at the statement on line 69"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 77: could not lower the test callback to supported statements"
+          "message": "test on line 77: could not follow a navigation inside a loop at the statement on line 78"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 7: could not lower the test callback to supported statements"
+          "message": "test on line 7: could not follow a navigation inside a loop at the statement on line 8"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 84: could not lower the test callback to supported statements"
+          "message": "test on line 84: could not follow a navigation or assertion inside a branch at the statement on line 86"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 93: could not lower the test callback to supported statements"
+          "message": "test on line 93: could not follow a navigation or assertion inside a branch at the statement on line 95"
         },
         {
           "consumer": "playwright-test-flow",
@@ -6468,6 +7353,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 313,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try conditional return without nav plus finally nav stays within limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 319,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/done\");"
+        },
         {
           "file": "e2e/plain.spec.ts",
           "line": 12,
@@ -6567,17 +7466,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 103: could not lower the test callback to supported statements"
+          "message": "test on line 103: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 117: could not lower the test callback to supported statements"
+          "message": "test on line 117: could not follow a navigation or assertion inside a branch at the statement on line 118"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 11: could not lower the test callback to supported statements"
+          "message": "test on line 11: could not follow a navigation or assertion inside a branch at the statement on line 12"
         },
         {
           "consumer": "playwright-test-flow",
@@ -6587,37 +7486,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 123: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
           "message": "test on line 131: could not analyze Playwright operations inside a loop header at the statement on line 132"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 131: could not lower the test callback to supported statements"
+          "message": "test on line 139: could not follow a navigation inside a loop at the statement on line 141"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 139: could not lower the test callback to supported statements"
+          "message": "test on line 147: could not follow a navigation or assertion inside a switch at the statement on line 148"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 147: could not lower the test callback to supported statements"
+          "message": "test on line 167: could not follow a navigation or assertion inside a switch at the statement on line 168"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 167: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 181: could not lower the test callback to supported statements"
+          "message": "test on line 181: could not follow a navigation or assertion inside a switch at the statement on line 182"
         },
         {
           "consumer": "playwright-test-flow",
@@ -6627,62 +7516,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 196: could not lower the test callback to supported statements"
+          "message": "test on line 206: could not follow a navigation or assertion inside a try/catch at the statement on line 207"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 206: could not lower the test callback to supported statements"
+          "message": "test on line 216: could not follow a navigation or assertion inside a try/catch at the statement on line 217"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 216: could not lower the test callback to supported statements"
+          "message": "test on line 226: could not follow a navigation or assertion inside a try/catch at the statement on line 227"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 226: could not lower the test callback to supported statements"
+          "message": "test on line 23: could not follow a navigation or assertion inside a branch at the statement on line 24"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 238: could not lower the test callback to supported statements"
+          "message": "test on line 291: could not follow a navigation or assertion inside a branch at the statement on line 292"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 23: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 248: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 258: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 270: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 291: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 302: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 313: could not lower the test callback to supported statements"
+          "message": "test on line 302: could not follow a navigation or assertion inside a branch at the statement on line 304"
         },
         {
           "consumer": "playwright-test-flow",
@@ -6697,32 +7556,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 334: could not lower the test callback to supported statements"
+          "message": "test on line 334: could not follow a navigation or assertion inside a branch at the statement on line 335"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 342: could not lower the test callback to supported statements"
+          "message": "test on line 342: could not follow a navigation or assertion inside a try/catch at the statement on line 343"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 36: could not lower the test callback to supported statements"
+          "message": "test on line 36: could not follow a navigation or assertion inside a branch at the statement on line 37"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 48: could not lower the test callback to supported statements"
+          "message": "test on line 48: could not follow a navigation inside a loop at the statement on line 50"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 56: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 64: could not lower the test callback to supported statements"
+          "message": "test on line 56: could not follow a navigation inside a loop at the statement on line 58"
         },
         {
           "consumer": "playwright-test-flow",
@@ -6732,17 +7586,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 73: could not lower the test callback to supported statements"
+          "message": "test on line 81: could not follow a navigation inside a loop at the statement on line 83"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 81: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 91: could not lower the test callback to supported statements"
+          "message": "test on line 91: could not follow a navigation inside a loop at the statement on line 93"
         },
         {
           "consumer": "playwright-test-flow",
@@ -6757,82 +7606,82 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 102: could not lower the test callback to supported statements"
+          "message": "test on line 102: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 112: could not lower the test callback to supported statements"
+          "message": "test on line 112: could not follow a navigation inside a loop at the statement on line 113"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 119: could not lower the test callback to supported statements"
+          "message": "test on line 119: could not follow a navigation or assertion inside a branch at the statement on line 121"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 128: could not lower the test callback to supported statements"
+          "message": "test on line 128: could not follow a navigation or assertion inside a branch at the statement on line 130"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 137: could not lower the test callback to supported statements"
+          "message": "test on line 137: could not follow a navigation or assertion inside a branch at the statement on line 139"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 14: could not lower the test callback to supported statements"
+          "message": "test on line 14: could not follow a navigation or assertion inside a branch at the statement on line 16"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 23: could not lower the test callback to supported statements"
+          "message": "test on line 23: could not follow a navigation or assertion inside a branch at the statement on line 25"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 32: could not lower the test callback to supported statements"
+          "message": "test on line 32: could not follow a navigation or assertion inside a branch at the statement on line 34"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 42: could not lower the test callback to supported statements"
+          "message": "test on line 42: could not follow a navigation inside a loop at the statement on line 43"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 49: could not lower the test callback to supported statements"
+          "message": "test on line 49: could not follow a navigation or assertion inside a branch at the statement on line 51"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 58: could not lower the test callback to supported statements"
+          "message": "test on line 58: could not follow a navigation or assertion inside a branch at the statement on line 60"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 67: could not lower the test callback to supported statements"
+          "message": "test on line 67: could not follow a navigation or assertion inside a branch at the statement on line 69"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 77: could not lower the test callback to supported statements"
+          "message": "test on line 77: could not follow a navigation inside a loop at the statement on line 78"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 7: could not lower the test callback to supported statements"
+          "message": "test on line 7: could not follow a navigation inside a loop at the statement on line 8"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 84: could not lower the test callback to supported statements"
+          "message": "test on line 84: could not follow a navigation or assertion inside a branch at the statement on line 86"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 93: could not lower the test callback to supported statements"
+          "message": "test on line 93: could not follow a navigation or assertion inside a branch at the statement on line 95"
         },
         {
           "consumer": "playwright-test-flow",
@@ -6977,6 +7826,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"try conditional return plus finally navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 313,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try conditional return without nav plus finally nav stays within limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 319,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/done\");"
         },
         {
           "file": "e2e/control-flow.spec.ts",
@@ -7273,107 +8136,82 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 103: could not lower the test callback to supported statements"
+          "message": "test on line 103: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 117: could not lower the test callback to supported statements"
+          "message": "test on line 117: could not follow a navigation or assertion inside a branch at the statement on line 118"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 11: could not lower the test callback to supported statements"
+          "message": "test on line 11: could not follow a navigation or assertion inside a branch at the statement on line 12"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 123: could not lower the test callback to supported statements"
+          "message": "test on line 123: could not analyze Playwright operations inside a loop header at the statement on line 124"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 131: could not lower the test callback to supported statements"
+          "message": "test on line 131: could not analyze Playwright operations inside a loop header at the statement on line 132"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 139: could not lower the test callback to supported statements"
+          "message": "test on line 139: could not follow a navigation inside a loop at the statement on line 141"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 147: could not lower the test callback to supported statements"
+          "message": "test on line 147: could not follow a navigation or assertion inside a switch at the statement on line 148"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 167: could not lower the test callback to supported statements"
+          "message": "test on line 167: could not follow a navigation or assertion inside a switch at the statement on line 168"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 181: could not lower the test callback to supported statements"
+          "message": "test on line 181: could not follow a navigation or assertion inside a switch at the statement on line 182"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 196: could not lower the test callback to supported statements"
+          "message": "test on line 196: could not analyze Playwright operations inside a switch header at the statement on line 197"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 206: could not lower the test callback to supported statements"
+          "message": "test on line 206: could not follow a navigation or assertion inside a try/catch at the statement on line 207"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 216: could not lower the test callback to supported statements"
+          "message": "test on line 216: could not follow a navigation or assertion inside a try/catch at the statement on line 217"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 226: could not lower the test callback to supported statements"
+          "message": "test on line 226: could not follow a navigation or assertion inside a try/catch at the statement on line 227"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 238: could not lower the test callback to supported statements"
+          "message": "test on line 23: could not follow a navigation or assertion inside a branch at the statement on line 24"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 23: could not lower the test callback to supported statements"
+          "message": "test on line 291: could not follow a navigation or assertion inside a branch at the statement on line 292"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 248: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 258: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 270: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 291: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 302: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 313: could not lower the test callback to supported statements"
+          "message": "test on line 302: could not follow a navigation or assertion inside a branch at the statement on line 304"
         },
         {
           "consumer": "playwright-test-flow",
@@ -7388,47 +8226,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 334: could not lower the test callback to supported statements"
+          "message": "test on line 334: could not follow a navigation or assertion inside a branch at the statement on line 335"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 342: could not lower the test callback to supported statements"
+          "message": "test on line 342: could not follow a navigation or assertion inside a try/catch at the statement on line 343"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 36: could not lower the test callback to supported statements"
+          "message": "test on line 36: could not follow a navigation or assertion inside a branch at the statement on line 37"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 48: could not lower the test callback to supported statements"
+          "message": "test on line 48: could not follow a navigation inside a loop at the statement on line 50"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 56: could not lower the test callback to supported statements"
+          "message": "test on line 56: could not follow a navigation inside a loop at the statement on line 58"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 64: could not lower the test callback to supported statements"
+          "message": "test on line 73: could not analyze Playwright operations inside a branch condition at the statement on line 74"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 73: could not lower the test callback to supported statements"
+          "message": "test on line 81: could not follow a navigation inside a loop at the statement on line 83"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 81: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 91: could not lower the test callback to supported statements"
+          "message": "test on line 91: could not follow a navigation inside a loop at the statement on line 93"
         },
         {
           "consumer": "playwright-test-flow",
@@ -7438,88 +8271,111 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 102: could not lower the test callback to supported statements"
+          "message": "test on line 102: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 112: could not lower the test callback to supported statements"
+          "message": "test on line 112: could not follow a navigation inside a loop at the statement on line 113"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 119: could not lower the test callback to supported statements"
+          "message": "test on line 119: could not follow a navigation or assertion inside a branch at the statement on line 121"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 128: could not lower the test callback to supported statements"
+          "message": "test on line 128: could not follow a navigation or assertion inside a branch at the statement on line 130"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 137: could not lower the test callback to supported statements"
+          "message": "test on line 137: could not follow a navigation or assertion inside a branch at the statement on line 139"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 14: could not lower the test callback to supported statements"
+          "message": "test on line 14: could not follow a navigation or assertion inside a branch at the statement on line 16"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 23: could not lower the test callback to supported statements"
+          "message": "test on line 23: could not follow a navigation or assertion inside a branch at the statement on line 25"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 32: could not lower the test callback to supported statements"
+          "message": "test on line 32: could not follow a navigation or assertion inside a branch at the statement on line 34"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 42: could not lower the test callback to supported statements"
+          "message": "test on line 42: could not follow a navigation inside a loop at the statement on line 43"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 49: could not lower the test callback to supported statements"
+          "message": "test on line 49: could not follow a navigation or assertion inside a branch at the statement on line 51"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 58: could not lower the test callback to supported statements"
+          "message": "test on line 58: could not follow a navigation or assertion inside a branch at the statement on line 60"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 67: could not lower the test callback to supported statements"
+          "message": "test on line 67: could not follow a navigation or assertion inside a branch at the statement on line 69"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 77: could not lower the test callback to supported statements"
+          "message": "test on line 77: could not follow a navigation inside a loop at the statement on line 78"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 7: could not lower the test callback to supported statements"
+          "message": "test on line 7: could not follow a navigation inside a loop at the statement on line 8"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 84: could not lower the test callback to supported statements"
+          "message": "test on line 84: could not follow a navigation or assertion inside a branch at the statement on line 86"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 93: could not lower the test callback to supported statements"
+          "message": "test on line 93: could not follow a navigation or assertion inside a branch at the statement on line 95"
         }
       ],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 313,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try conditional return without nav plus finally nav stays within limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 319,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/done\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
       "suppressed": [],
       "warnings": []
     }
@@ -7533,17 +8389,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 103: could not lower the test callback to supported statements"
+          "message": "test on line 103: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 117: could not lower the test callback to supported statements"
+          "message": "test on line 117: could not follow a navigation or assertion inside a branch at the statement on line 118"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 11: could not lower the test callback to supported statements"
+          "message": "test on line 11: could not follow a navigation or assertion inside a branch at the statement on line 12"
         },
         {
           "consumer": "playwright-test-flow",
@@ -7553,37 +8409,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 123: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
           "message": "test on line 131: could not analyze Playwright operations inside a loop header at the statement on line 132"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 131: could not lower the test callback to supported statements"
+          "message": "test on line 139: could not follow a navigation inside a loop at the statement on line 141"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 139: could not lower the test callback to supported statements"
+          "message": "test on line 147: could not follow a navigation or assertion inside a switch at the statement on line 148"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 147: could not lower the test callback to supported statements"
+          "message": "test on line 167: could not follow a navigation or assertion inside a switch at the statement on line 168"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 167: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 181: could not lower the test callback to supported statements"
+          "message": "test on line 181: could not follow a navigation or assertion inside a switch at the statement on line 182"
         },
         {
           "consumer": "playwright-test-flow",
@@ -7593,62 +8439,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 196: could not lower the test callback to supported statements"
+          "message": "test on line 206: could not follow a navigation or assertion inside a try/catch at the statement on line 207"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 206: could not lower the test callback to supported statements"
+          "message": "test on line 216: could not follow a navigation or assertion inside a try/catch at the statement on line 217"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 216: could not lower the test callback to supported statements"
+          "message": "test on line 226: could not follow a navigation or assertion inside a try/catch at the statement on line 227"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 226: could not lower the test callback to supported statements"
+          "message": "test on line 23: could not follow a navigation or assertion inside a branch at the statement on line 24"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 238: could not lower the test callback to supported statements"
+          "message": "test on line 291: could not follow a navigation or assertion inside a branch at the statement on line 292"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 23: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 248: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 258: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 270: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 291: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 302: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 313: could not lower the test callback to supported statements"
+          "message": "test on line 302: could not follow a navigation or assertion inside a branch at the statement on line 304"
         },
         {
           "consumer": "playwright-test-flow",
@@ -7663,32 +8479,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 334: could not lower the test callback to supported statements"
+          "message": "test on line 334: could not follow a navigation or assertion inside a branch at the statement on line 335"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 342: could not lower the test callback to supported statements"
+          "message": "test on line 342: could not follow a navigation or assertion inside a try/catch at the statement on line 343"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 36: could not lower the test callback to supported statements"
+          "message": "test on line 36: could not follow a navigation or assertion inside a branch at the statement on line 37"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 48: could not lower the test callback to supported statements"
+          "message": "test on line 48: could not follow a navigation inside a loop at the statement on line 50"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 56: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 64: could not lower the test callback to supported statements"
+          "message": "test on line 56: could not follow a navigation inside a loop at the statement on line 58"
         },
         {
           "consumer": "playwright-test-flow",
@@ -7698,17 +8509,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 73: could not lower the test callback to supported statements"
+          "message": "test on line 81: could not follow a navigation inside a loop at the statement on line 83"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 81: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 91: could not lower the test callback to supported statements"
+          "message": "test on line 91: could not follow a navigation inside a loop at the statement on line 93"
         },
         {
           "consumer": "playwright-test-flow",
@@ -7723,82 +8529,82 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 102: could not lower the test callback to supported statements"
+          "message": "test on line 102: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 112: could not lower the test callback to supported statements"
+          "message": "test on line 112: could not follow a navigation inside a loop at the statement on line 113"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 119: could not lower the test callback to supported statements"
+          "message": "test on line 119: could not follow a navigation or assertion inside a branch at the statement on line 121"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 128: could not lower the test callback to supported statements"
+          "message": "test on line 128: could not follow a navigation or assertion inside a branch at the statement on line 130"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 137: could not lower the test callback to supported statements"
+          "message": "test on line 137: could not follow a navigation or assertion inside a branch at the statement on line 139"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 14: could not lower the test callback to supported statements"
+          "message": "test on line 14: could not follow a navigation or assertion inside a branch at the statement on line 16"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 23: could not lower the test callback to supported statements"
+          "message": "test on line 23: could not follow a navigation or assertion inside a branch at the statement on line 25"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 32: could not lower the test callback to supported statements"
+          "message": "test on line 32: could not follow a navigation or assertion inside a branch at the statement on line 34"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 42: could not lower the test callback to supported statements"
+          "message": "test on line 42: could not follow a navigation inside a loop at the statement on line 43"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 49: could not lower the test callback to supported statements"
+          "message": "test on line 49: could not follow a navigation or assertion inside a branch at the statement on line 51"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 58: could not lower the test callback to supported statements"
+          "message": "test on line 58: could not follow a navigation or assertion inside a branch at the statement on line 60"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 67: could not lower the test callback to supported statements"
+          "message": "test on line 67: could not follow a navigation or assertion inside a branch at the statement on line 69"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 77: could not lower the test callback to supported statements"
+          "message": "test on line 77: could not follow a navigation inside a loop at the statement on line 78"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 7: could not lower the test callback to supported statements"
+          "message": "test on line 7: could not follow a navigation inside a loop at the statement on line 8"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 84: could not lower the test callback to supported statements"
+          "message": "test on line 84: could not follow a navigation or assertion inside a branch at the statement on line 86"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 93: could not lower the test callback to supported statements"
+          "message": "test on line 93: could not follow a navigation or assertion inside a branch at the statement on line 95"
         }
       ],
       "integration": [],
@@ -7853,6 +8659,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"try conditional return plus finally navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 313,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try conditional return without nav plus finally nav stays within limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 319,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/done\");"
         },
         {
           "file": "e2e/control-flow.spec.ts",
@@ -8058,17 +8878,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 103: could not lower the test callback to supported statements"
+          "message": "test on line 103: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 117: could not lower the test callback to supported statements"
+          "message": "test on line 117: could not follow a navigation or assertion inside a branch at the statement on line 118"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 11: could not lower the test callback to supported statements"
+          "message": "test on line 11: could not follow a navigation or assertion inside a branch at the statement on line 12"
         },
         {
           "consumer": "playwright-test-flow",
@@ -8078,37 +8898,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 123: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
           "message": "test on line 131: could not analyze Playwright operations inside a loop header at the statement on line 132"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 131: could not lower the test callback to supported statements"
+          "message": "test on line 139: could not follow a navigation inside a loop at the statement on line 141"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 139: could not lower the test callback to supported statements"
+          "message": "test on line 147: could not follow a navigation or assertion inside a switch at the statement on line 148"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 147: could not lower the test callback to supported statements"
+          "message": "test on line 167: could not follow a navigation or assertion inside a switch at the statement on line 168"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 167: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 181: could not lower the test callback to supported statements"
+          "message": "test on line 181: could not follow a navigation or assertion inside a switch at the statement on line 182"
         },
         {
           "consumer": "playwright-test-flow",
@@ -8118,62 +8928,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 196: could not lower the test callback to supported statements"
+          "message": "test on line 206: could not follow a navigation or assertion inside a try/catch at the statement on line 207"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 206: could not lower the test callback to supported statements"
+          "message": "test on line 216: could not follow a navigation or assertion inside a try/catch at the statement on line 217"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 216: could not lower the test callback to supported statements"
+          "message": "test on line 226: could not follow a navigation or assertion inside a try/catch at the statement on line 227"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 226: could not lower the test callback to supported statements"
+          "message": "test on line 23: could not follow a navigation or assertion inside a branch at the statement on line 24"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 238: could not lower the test callback to supported statements"
+          "message": "test on line 291: could not follow a navigation or assertion inside a branch at the statement on line 292"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 23: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 248: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 258: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 270: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 291: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 302: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 313: could not lower the test callback to supported statements"
+          "message": "test on line 302: could not follow a navigation or assertion inside a branch at the statement on line 304"
         },
         {
           "consumer": "playwright-test-flow",
@@ -8188,32 +8968,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 334: could not lower the test callback to supported statements"
+          "message": "test on line 334: could not follow a navigation or assertion inside a branch at the statement on line 335"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 342: could not lower the test callback to supported statements"
+          "message": "test on line 342: could not follow a navigation or assertion inside a try/catch at the statement on line 343"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 36: could not lower the test callback to supported statements"
+          "message": "test on line 36: could not follow a navigation or assertion inside a branch at the statement on line 37"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 48: could not lower the test callback to supported statements"
+          "message": "test on line 48: could not follow a navigation inside a loop at the statement on line 50"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 56: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 64: could not lower the test callback to supported statements"
+          "message": "test on line 56: could not follow a navigation inside a loop at the statement on line 58"
         },
         {
           "consumer": "playwright-test-flow",
@@ -8223,17 +8998,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 73: could not lower the test callback to supported statements"
+          "message": "test on line 81: could not follow a navigation inside a loop at the statement on line 83"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 81: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 91: could not lower the test callback to supported statements"
+          "message": "test on line 91: could not follow a navigation inside a loop at the statement on line 93"
         },
         {
           "consumer": "playwright-test-flow",
@@ -8248,82 +9018,82 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 102: could not lower the test callback to supported statements"
+          "message": "test on line 102: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 112: could not lower the test callback to supported statements"
+          "message": "test on line 112: could not follow a navigation inside a loop at the statement on line 113"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 119: could not lower the test callback to supported statements"
+          "message": "test on line 119: could not follow a navigation or assertion inside a branch at the statement on line 121"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 128: could not lower the test callback to supported statements"
+          "message": "test on line 128: could not follow a navigation or assertion inside a branch at the statement on line 130"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 137: could not lower the test callback to supported statements"
+          "message": "test on line 137: could not follow a navigation or assertion inside a branch at the statement on line 139"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 14: could not lower the test callback to supported statements"
+          "message": "test on line 14: could not follow a navigation or assertion inside a branch at the statement on line 16"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 23: could not lower the test callback to supported statements"
+          "message": "test on line 23: could not follow a navigation or assertion inside a branch at the statement on line 25"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 32: could not lower the test callback to supported statements"
+          "message": "test on line 32: could not follow a navigation or assertion inside a branch at the statement on line 34"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 42: could not lower the test callback to supported statements"
+          "message": "test on line 42: could not follow a navigation inside a loop at the statement on line 43"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 49: could not lower the test callback to supported statements"
+          "message": "test on line 49: could not follow a navigation or assertion inside a branch at the statement on line 51"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 58: could not lower the test callback to supported statements"
+          "message": "test on line 58: could not follow a navigation or assertion inside a branch at the statement on line 60"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 67: could not lower the test callback to supported statements"
+          "message": "test on line 67: could not follow a navigation or assertion inside a branch at the statement on line 69"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 77: could not lower the test callback to supported statements"
+          "message": "test on line 77: could not follow a navigation inside a loop at the statement on line 78"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 7: could not lower the test callback to supported statements"
+          "message": "test on line 7: could not follow a navigation inside a loop at the statement on line 8"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 84: could not lower the test callback to supported statements"
+          "message": "test on line 84: could not follow a navigation or assertion inside a branch at the statement on line 86"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 93: could not lower the test callback to supported statements"
+          "message": "test on line 93: could not follow a navigation or assertion inside a branch at the statement on line 95"
         },
         {
           "consumer": "playwright-test-flow",
@@ -8468,6 +9238,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"try conditional return plus finally navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 313,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try conditional return without nav plus finally nav stays within limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 319,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/done\");"
         },
         {
           "file": "e2e/control-flow.spec.ts",
@@ -8764,17 +9548,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 103: could not lower the test callback to supported statements"
+          "message": "test on line 103: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 117: could not lower the test callback to supported statements"
+          "message": "test on line 117: could not follow a navigation or assertion inside a branch at the statement on line 118"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 11: could not lower the test callback to supported statements"
+          "message": "test on line 11: could not follow a navigation or assertion inside a branch at the statement on line 12"
         },
         {
           "consumer": "playwright-test-flow",
@@ -8784,37 +9568,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 123: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
           "message": "test on line 131: could not analyze Playwright operations inside a loop header at the statement on line 132"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 131: could not lower the test callback to supported statements"
+          "message": "test on line 139: could not follow a navigation inside a loop at the statement on line 141"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 139: could not lower the test callback to supported statements"
+          "message": "test on line 147: could not follow a navigation or assertion inside a switch at the statement on line 148"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 147: could not lower the test callback to supported statements"
+          "message": "test on line 167: could not follow a navigation or assertion inside a switch at the statement on line 168"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 167: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 181: could not lower the test callback to supported statements"
+          "message": "test on line 181: could not follow a navigation or assertion inside a switch at the statement on line 182"
         },
         {
           "consumer": "playwright-test-flow",
@@ -8824,62 +9598,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 196: could not lower the test callback to supported statements"
+          "message": "test on line 206: could not follow a navigation or assertion inside a try/catch at the statement on line 207"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 206: could not lower the test callback to supported statements"
+          "message": "test on line 216: could not follow a navigation or assertion inside a try/catch at the statement on line 217"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 216: could not lower the test callback to supported statements"
+          "message": "test on line 226: could not follow a navigation or assertion inside a try/catch at the statement on line 227"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 226: could not lower the test callback to supported statements"
+          "message": "test on line 23: could not follow a navigation or assertion inside a branch at the statement on line 24"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 238: could not lower the test callback to supported statements"
+          "message": "test on line 291: could not follow a navigation or assertion inside a branch at the statement on line 292"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 23: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 248: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 258: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 270: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 291: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 302: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 313: could not lower the test callback to supported statements"
+          "message": "test on line 302: could not follow a navigation or assertion inside a branch at the statement on line 304"
         },
         {
           "consumer": "playwright-test-flow",
@@ -8894,32 +9638,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 334: could not lower the test callback to supported statements"
+          "message": "test on line 334: could not follow a navigation or assertion inside a branch at the statement on line 335"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 342: could not lower the test callback to supported statements"
+          "message": "test on line 342: could not follow a navigation or assertion inside a try/catch at the statement on line 343"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 36: could not lower the test callback to supported statements"
+          "message": "test on line 36: could not follow a navigation or assertion inside a branch at the statement on line 37"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 48: could not lower the test callback to supported statements"
+          "message": "test on line 48: could not follow a navigation inside a loop at the statement on line 50"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 56: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 64: could not lower the test callback to supported statements"
+          "message": "test on line 56: could not follow a navigation inside a loop at the statement on line 58"
         },
         {
           "consumer": "playwright-test-flow",
@@ -8929,17 +9668,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 73: could not lower the test callback to supported statements"
+          "message": "test on line 81: could not follow a navigation inside a loop at the statement on line 83"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 81: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 91: could not lower the test callback to supported statements"
+          "message": "test on line 91: could not follow a navigation inside a loop at the statement on line 93"
         },
         {
           "consumer": "playwright-test-flow",
@@ -8954,82 +9688,82 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 102: could not lower the test callback to supported statements"
+          "message": "test on line 102: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 112: could not lower the test callback to supported statements"
+          "message": "test on line 112: could not follow a navigation inside a loop at the statement on line 113"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 119: could not lower the test callback to supported statements"
+          "message": "test on line 119: could not follow a navigation or assertion inside a branch at the statement on line 121"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 128: could not lower the test callback to supported statements"
+          "message": "test on line 128: could not follow a navigation or assertion inside a branch at the statement on line 130"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 137: could not lower the test callback to supported statements"
+          "message": "test on line 137: could not follow a navigation or assertion inside a branch at the statement on line 139"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 14: could not lower the test callback to supported statements"
+          "message": "test on line 14: could not follow a navigation or assertion inside a branch at the statement on line 16"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 23: could not lower the test callback to supported statements"
+          "message": "test on line 23: could not follow a navigation or assertion inside a branch at the statement on line 25"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 32: could not lower the test callback to supported statements"
+          "message": "test on line 32: could not follow a navigation or assertion inside a branch at the statement on line 34"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 42: could not lower the test callback to supported statements"
+          "message": "test on line 42: could not follow a navigation inside a loop at the statement on line 43"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 49: could not lower the test callback to supported statements"
+          "message": "test on line 49: could not follow a navigation or assertion inside a branch at the statement on line 51"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 58: could not lower the test callback to supported statements"
+          "message": "test on line 58: could not follow a navigation or assertion inside a branch at the statement on line 60"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 67: could not lower the test callback to supported statements"
+          "message": "test on line 67: could not follow a navigation or assertion inside a branch at the statement on line 69"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 77: could not lower the test callback to supported statements"
+          "message": "test on line 77: could not follow a navigation inside a loop at the statement on line 78"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 7: could not lower the test callback to supported statements"
+          "message": "test on line 7: could not follow a navigation inside a loop at the statement on line 8"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 84: could not lower the test callback to supported statements"
+          "message": "test on line 84: could not follow a navigation or assertion inside a branch at the statement on line 86"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 93: could not lower the test callback to supported statements"
+          "message": "test on line 93: could not follow a navigation or assertion inside a branch at the statement on line 95"
         },
         {
           "consumer": "playwright-test-flow",
@@ -9132,6 +9866,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 313,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try conditional return without nav plus finally nav stays within limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 319,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/done\");"
+        },
+        {
           "file": "e2e/targets.spec.ts",
           "line": 129,
           "message": "Navigation target `/admin/${...}` matches disallowed pattern `(?m)^/admin/`.",
@@ -9160,17 +9908,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 103: could not lower the test callback to supported statements"
+          "message": "test on line 103: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 117: could not lower the test callback to supported statements"
+          "message": "test on line 117: could not follow a navigation or assertion inside a branch at the statement on line 118"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 11: could not lower the test callback to supported statements"
+          "message": "test on line 11: could not follow a navigation or assertion inside a branch at the statement on line 12"
         },
         {
           "consumer": "playwright-test-flow",
@@ -9180,37 +9928,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 123: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
           "message": "test on line 131: could not analyze Playwright operations inside a loop header at the statement on line 132"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 131: could not lower the test callback to supported statements"
+          "message": "test on line 139: could not follow a navigation inside a loop at the statement on line 141"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 139: could not lower the test callback to supported statements"
+          "message": "test on line 147: could not follow a navigation or assertion inside a switch at the statement on line 148"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 147: could not lower the test callback to supported statements"
+          "message": "test on line 167: could not follow a navigation or assertion inside a switch at the statement on line 168"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 167: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 181: could not lower the test callback to supported statements"
+          "message": "test on line 181: could not follow a navigation or assertion inside a switch at the statement on line 182"
         },
         {
           "consumer": "playwright-test-flow",
@@ -9220,62 +9958,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 196: could not lower the test callback to supported statements"
+          "message": "test on line 206: could not follow a navigation or assertion inside a try/catch at the statement on line 207"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 206: could not lower the test callback to supported statements"
+          "message": "test on line 216: could not follow a navigation or assertion inside a try/catch at the statement on line 217"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 216: could not lower the test callback to supported statements"
+          "message": "test on line 226: could not follow a navigation or assertion inside a try/catch at the statement on line 227"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 226: could not lower the test callback to supported statements"
+          "message": "test on line 23: could not follow a navigation or assertion inside a branch at the statement on line 24"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 238: could not lower the test callback to supported statements"
+          "message": "test on line 291: could not follow a navigation or assertion inside a branch at the statement on line 292"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 23: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 248: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 258: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 270: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 291: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 302: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 313: could not lower the test callback to supported statements"
+          "message": "test on line 302: could not follow a navigation or assertion inside a branch at the statement on line 304"
         },
         {
           "consumer": "playwright-test-flow",
@@ -9290,32 +9998,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 334: could not lower the test callback to supported statements"
+          "message": "test on line 334: could not follow a navigation or assertion inside a branch at the statement on line 335"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 342: could not lower the test callback to supported statements"
+          "message": "test on line 342: could not follow a navigation or assertion inside a try/catch at the statement on line 343"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 36: could not lower the test callback to supported statements"
+          "message": "test on line 36: could not follow a navigation or assertion inside a branch at the statement on line 37"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 48: could not lower the test callback to supported statements"
+          "message": "test on line 48: could not follow a navigation inside a loop at the statement on line 50"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 56: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 64: could not lower the test callback to supported statements"
+          "message": "test on line 56: could not follow a navigation inside a loop at the statement on line 58"
         },
         {
           "consumer": "playwright-test-flow",
@@ -9325,17 +10028,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 73: could not lower the test callback to supported statements"
+          "message": "test on line 81: could not follow a navigation inside a loop at the statement on line 83"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 81: could not lower the test callback to supported statements"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 91: could not lower the test callback to supported statements"
+          "message": "test on line 91: could not follow a navigation inside a loop at the statement on line 93"
         },
         {
           "consumer": "playwright-test-flow",
@@ -9350,82 +10048,82 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 102: could not lower the test callback to supported statements"
+          "message": "test on line 102: could not follow a navigation or assertion inside a branch at the statement on line 104"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 112: could not lower the test callback to supported statements"
+          "message": "test on line 112: could not follow a navigation inside a loop at the statement on line 113"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 119: could not lower the test callback to supported statements"
+          "message": "test on line 119: could not follow a navigation or assertion inside a branch at the statement on line 121"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 128: could not lower the test callback to supported statements"
+          "message": "test on line 128: could not follow a navigation or assertion inside a branch at the statement on line 130"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 137: could not lower the test callback to supported statements"
+          "message": "test on line 137: could not follow a navigation or assertion inside a branch at the statement on line 139"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 14: could not lower the test callback to supported statements"
+          "message": "test on line 14: could not follow a navigation or assertion inside a branch at the statement on line 16"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 23: could not lower the test callback to supported statements"
+          "message": "test on line 23: could not follow a navigation or assertion inside a branch at the statement on line 25"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 32: could not lower the test callback to supported statements"
+          "message": "test on line 32: could not follow a navigation or assertion inside a branch at the statement on line 34"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 42: could not lower the test callback to supported statements"
+          "message": "test on line 42: could not follow a navigation inside a loop at the statement on line 43"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 49: could not lower the test callback to supported statements"
+          "message": "test on line 49: could not follow a navigation or assertion inside a branch at the statement on line 51"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 58: could not lower the test callback to supported statements"
+          "message": "test on line 58: could not follow a navigation or assertion inside a branch at the statement on line 60"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 67: could not lower the test callback to supported statements"
+          "message": "test on line 67: could not follow a navigation or assertion inside a branch at the statement on line 69"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 77: could not lower the test callback to supported statements"
+          "message": "test on line 77: could not follow a navigation inside a loop at the statement on line 78"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 7: could not lower the test callback to supported statements"
+          "message": "test on line 7: could not follow a navigation inside a loop at the statement on line 8"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 84: could not lower the test callback to supported statements"
+          "message": "test on line 84: could not follow a navigation or assertion inside a branch at the statement on line 86"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/loop-exits.spec.ts",
-          "message": "test on line 93: could not lower the test callback to supported statements"
+          "message": "test on line 93: could not follow a navigation or assertion inside a branch at the statement on line 95"
         },
         {
           "consumer": "playwright-test-flow",
@@ -9522,6 +10220,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 313,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try conditional return without nav plus finally nav stays within limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 319,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/done\");"
+        },
         {
           "file": "e2e/plain.spec.ts",
           "line": 12,
@@ -9812,12 +10524,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/poll.spec.ts",
-          "message": "test on line 3: could not lower the test callback to supported statements"
+          "message": "test on line 3: could not analyze Playwright operations inside an inline callback at the statement on line 6"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/poll.spec.ts",
-          "message": "test on line 9: could not lower the test callback to supported statements"
+          "message": "test on line 9: could not analyze Playwright operations inside an inline callback at the statement on line 11"
         },
         {
           "consumer": "playwright-test-flow",
@@ -9870,6 +10582,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "e2e/other.spec.ts",
           "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/start\");"
+        },
+        {
+          "file": "e2e/poll.spec.ts",
+          "line": 4,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(\"/start\");"

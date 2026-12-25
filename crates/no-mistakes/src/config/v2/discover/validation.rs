@@ -68,6 +68,7 @@ fn validate_projects(config: &NoMistakesConfig) -> Result<()> {
         for (key, patterns) in [
             ("enqueues", &project.queues.enqueues),
             ("workers", &project.queues.workers),
+            ("waitScopes", &project.queues.wait_scopes),
         ] {
             path_globs::validate_globs(
                 patterns,
@@ -75,11 +76,6 @@ fn validate_projects(config: &NoMistakesConfig) -> Result<()> {
                 |index| path.clone().key("queues").key(key).index(index),
             )?;
         }
-        path_globs::validate_globs(
-            &project.queues.wait_scopes,
-            &format!("projects.{name}.queues.waitScopes"),
-            |index| path.clone().key("queues").key("waitScopes").index(index),
-        )?;
         path_globs::validate_globs(
             &project.trpc.routers,
             &format!("projects.{name}.trpc.routers"),

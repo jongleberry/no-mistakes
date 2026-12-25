@@ -9,8 +9,9 @@ being treated as queue work.
 ## Invalid queue globs
 
 A queue glob that does not compile is invalid configuration. Loading stops the
-command and names the file, line, and option rather than analyzing only the
-remaining valid globs.
+command with exit 2 and names the file, line, and option rather than analyzing
+only the remaining valid globs. Every `queues` command exits 2 on an invalid
+configuration.
 
 ## Single-flight sweeps
 

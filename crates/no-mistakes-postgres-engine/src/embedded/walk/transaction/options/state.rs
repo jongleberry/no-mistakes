@@ -60,7 +60,10 @@ impl Captured {
     }
 }
 
-pub(super) fn captured(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<(Captured, bool)> {
+pub(super) fn captured(
+    visitor: &ScopeVisitor<'_>,
+    expression: &Expression<'_>,
+) -> Option<(Captured, bool)> {
     let Expression::Identifier(id) = unwrap_ts_wrappers(expression) else {
         return None;
     };

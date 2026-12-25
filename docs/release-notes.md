@@ -693,8 +693,9 @@ A saved baseline holds the old place of the job timeout and Vitest findings. Run
 the moved findings count as new entries.
 
 [`package-json-nested-workspace-coverage`](rules/package-json-nested-workspace-coverage.md)
-now reports a `package.json` that cannot be parsed in or below a configured
-root. It used to skip the file. Leave out a template with the rule entry's
+now reports a `package.json` that cannot be parsed in or below a reported root:
+one that `roots` selects and that `include`, `exclude` and `projects` do not
+leave out. It used to skip the file. Leave out a template with the rule entry's
 `exclude`.
 
 The [saved example](../fixtures/check/documented-suppressions/suppressed) shows

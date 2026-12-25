@@ -40,16 +40,22 @@ const SESSION_CHECKS: &[(&str, SessionSourceCheck)] = &[
             )
         },
     ),
-    (rules::NO_SPARSE_CHECKOUT, |root, config, files, p, defer| {
-        rules::no_sparse_checkout::diagnostics_prepared(
-            root, config, files, &p.sources, p.session, defer,
-        )
-    }),
-    (rules::SWIFT_NO_RAW_PRINT, |root, config, files, p, defer| {
-        rules::swift_no_raw_print::diagnostics_prepared(
-            root, config, files, &p.sources, p.session, defer,
-        )
-    }),
+    (
+        rules::NO_SPARSE_CHECKOUT,
+        |root, config, files, p, defer| {
+            rules::no_sparse_checkout::diagnostics_prepared(
+                root, config, files, &p.sources, p.session, defer,
+            )
+        },
+    ),
+    (
+        rules::SWIFT_NO_RAW_PRINT,
+        |root, config, files, p, defer| {
+            rules::swift_no_raw_print::diagnostics_prepared(
+                root, config, files, &p.sources, p.session, defer,
+            )
+        },
+    ),
     (
         rules::SWIFT_VIEWMODEL_MAIN_ACTOR,
         |root, config, files, p, defer| {

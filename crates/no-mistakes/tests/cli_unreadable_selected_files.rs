@@ -16,7 +16,14 @@ fn cli_and_node_check_report_unreadable_selected_files_through_unanalyzable() {
     let root = materialized.path().canonicalize().unwrap();
     for args in [
         &["-c", "core.excludesFile=/dev/null", "init", "--quiet"][..],
-        &["-c", "core.excludesFile=/dev/null", "add", "--force", "--", "."],
+        &[
+            "-c",
+            "core.excludesFile=/dev/null",
+            "add",
+            "--force",
+            "--",
+            ".",
+        ],
     ] {
         let output = std::process::Command::new("git")
             .current_dir(&root)
@@ -46,7 +53,10 @@ fn cli_and_node_check_report_unreadable_selected_files_through_unanalyzable() {
     }
 
     let expected_pairs = [
-        ("integration-test-no-mocks", "tests/integration/orders.test.ts"),
+        (
+            "integration-test-no-mocks",
+            "tests/integration/orders.test.ts",
+        ),
         ("no-sparse-checkout", ".github/workflows/ci.yml"),
         ("no-test-git-sha", "tests/sha/token.test.ts"),
         ("swift-no-raw-print", "Sources/PrintLogger.swift"),
@@ -100,7 +110,11 @@ fn cli_and_node_check_report_unreadable_selected_files_through_unanalyzable() {
             expected_advisories,
             "{config_name}: {cli_json}"
         );
-        let items = if expected_rules > 0 { rules } else { advisories };
+        let items = if expected_rules > 0 {
+            rules
+        } else {
+            advisories
+        };
         if expected_rules > 0 || expected_advisories > 0 {
             let mut actual_pairs: Vec<_> = items
                 .iter()

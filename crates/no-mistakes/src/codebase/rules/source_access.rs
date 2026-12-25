@@ -20,19 +20,22 @@ pub(crate) fn read_selected_source(
     rule_id: &str,
     sources: &SourceStore,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
-) -> std::result::Result<Arc<str>, super::RuleFinding> {
+) -> std::result::Result<Arc<str>, Box<super::RuleFinding>> {
     sources.read_source_path(path).map_err(|error| {
         if let Some(session) = session {
             session.record_check_file_analysis_gap(rule_id, path);
         }
-        read_failure(root, path, rule_id, &error)
+        Box::new(read_failure(root, path, rule_id, &error))
     })
 }
 
 pub(crate) fn collect_parallel_diagnostics(
     config: &crate::config::v2::NoMistakesConfig,
     rule_id: &str,
-    run: impl Fn(&crate::config::v2::schema::RuleDef) -> anyhow::Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics>
+    run: impl Fn(
+            &crate::config::v2::schema::RuleDef,
+        )
+            -> anyhow::Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics>
         + Sync
         + Send,
 ) -> anyhow::Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {

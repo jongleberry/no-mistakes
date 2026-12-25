@@ -16,7 +16,7 @@ pub(super) fn check_file_with_sources(
         root, path, RULE_ID, sources, session,
     ) {
         Ok(content) => content,
-        Err(finding) => return vec![finding],
+        Err(finding) => return vec![*finding],
     };
     let rel = relative_slash_path(root, path);
     let comments_removed = strip::comments_and_regex_literals(&content);

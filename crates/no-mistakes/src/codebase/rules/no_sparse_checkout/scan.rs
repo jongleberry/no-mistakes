@@ -18,7 +18,7 @@ pub(super) fn check_file(
         root, path, RULE_ID, sources, session,
     ) {
         Ok(source) => source,
-        Err(finding) => return vec![finding],
+        Err(finding) => return vec![*finding],
     };
     let file = relative_slash_path(root, path);
     if !defer_suppression && crate::codebase::ts_source::has_disable_file_comment(&source, RULE_ID)

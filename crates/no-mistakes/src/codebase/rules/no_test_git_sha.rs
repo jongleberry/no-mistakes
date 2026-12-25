@@ -108,7 +108,7 @@ fn check_file(
         root, path, RULE_ID, sources, session,
     ) {
         Ok(content) => content,
-        Err(finding) => return vec![finding],
+        Err(finding) => return vec![*finding],
     };
     if let Some(audit) = &options.audit {
         audit.checked(path);

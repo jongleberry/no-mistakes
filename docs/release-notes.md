@@ -767,6 +767,17 @@ findings are held back. See the
   `github-actions-vitest-project-selection` reads past the options of `nice`,
   `env`, `sudo` and `time` to `vitest`, and `shellcheck-runner` selects a script
   by the interpreter its shebang runs, such as `#!/usr/bin/bash`.
+- [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) now judges
+  the inner query of `IN (SELECT …)` and `= ANY(ARRAY(SELECT …))` after any expression
+  over the columns of one table, as it does after a plain column. Examples are
+  `LOWER(col)`, `id::text` and `COALESCE(a, b)`. An inner query that can read a whole
+  table is a new finding, also when a key bounds the outer query, as in
+  `id = $1 AND id::text IN (SELECT note FROM hosts)`. So is a correlated inner query
+  that uses no key. One that compares a key of its table with the outer row stays
+  accepted. Give the inner query a `LIMIT` or a key. Three conditions on a derived
+  table no longer count as a key: one on a value computed from two derived tables,
+  one on a `RETURNING` column of an `INSERT … SELECT` that the source gives another
+  position, and `IS NOT DISTINCT FROM` on a constant `NULL`.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its
@@ -1374,6 +1385,19 @@ findings are held back. See the
 
 ## Migration notes
 
+- [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) no longer
+  reports a lookup by a list of lower-case keys that a unique index covers, such as
+  `LOWER(handle) = ANY($1)` or `id = ANY($1) OR LOWER(handle) = $2`. A unique column
+  with `CHECK (name = lower(name))` counts for `LOWER(name)` too. Neither does it
+  report an inner query with a key that the outer row fixes, such as
+  `h.id IN (m.id, m.parent)` or `h.name = LOWER(m.city)`, a row comparison with a
+  key, such as `(id, note) = ($1, $2)`, or a key that a derived table shows as
+  `h.id` or through `SELECT *`, also as `LOWER(q.name)`.
+  [`postgres-materialized-view-shape`](rules/postgres-materialized-view-shape.md)
+  accepts a lookup joined through such a `LOWER(name)`. With an existing
+  baseline, a suppressed finding of this kind becomes stale and `check` exits 1; run
+  `no-mistakes check --write-baseline` and commit the result. Delete a disable
+  comment that the audit flags.
 - `dead-exports` now counts `import()` and whole-module `require()`, so it can
   exit 0 where it exited 1, and `exports-of` lists more importers.
 - `dead-exports`, `exports-of`, `importers` and `call-sites` now report

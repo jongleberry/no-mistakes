@@ -95,6 +95,8 @@ impl<'a> Builder<'a> {
         if self.conditions.is_empty() && self.usings.is_empty() && selection.is_none() {
             return self.items;
         }
+        // Subqueries in these conditions can read these items.
+        let scope = &self.scope.with_scalar_scope(&self.items);
         let mut resolver = pins::Resolver::new(&self.items, self.scope.names(), self.positions);
         let all: Vec<usize> = (0..self.items.len()).collect();
         let mut found = Vec::new();
@@ -116,7 +118,7 @@ impl<'a> Builder<'a> {
                 condition,
                 &resolver,
                 restricted,
-                self.scope,
+                scope,
                 self.positions,
                 &mut found,
             );
@@ -139,7 +141,7 @@ impl<'a> Builder<'a> {
                 selection,
                 &resolver,
                 &all,
-                self.scope,
+                scope,
                 self.positions,
                 &mut found,
             );
@@ -182,7 +184,7 @@ impl<'a> Builder<'a> {
             super::alternatives::collect(
                 selection,
                 &resolver,
-                self.scope,
+                scope,
                 self.positions,
                 &mut self.items,
             );

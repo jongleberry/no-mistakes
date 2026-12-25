@@ -17,11 +17,17 @@ fn selected_module_binding_serializes_the_public_report_and_rejects_missing_file
         .unwrap()
         .iter()
         .all(|module| module["complete"] == false));
-    let invalid = &gaps["modules"].as_array().unwrap()[3];
-    assert!(invalid["fileName"]
-        .as_str()
+    let invalid = gaps["modules"]
+        .as_array()
         .unwrap()
-        .ends_with("/invalid.ts"));
+        .iter()
+        .find(|module| {
+            module["fileName"]
+                .as_str()
+                .unwrap()
+                .ends_with("/invalid.ts")
+        })
+        .unwrap();
     let diagnostic = &invalid["diagnostics"][0];
     assert_eq!(diagnostic["kind"], "parseError");
     let message = diagnostic["message"].as_str().unwrap();

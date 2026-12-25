@@ -2,12 +2,22 @@ use crate::fetch::cache_opts::cache_wrapper_name;
 use crate::fetch::visit_helpers::{
     enter_cache_wrapper, is_promise_all_call, leave_cache_wrapper, try_extract_fetch,
 };
-use oxc_ast::ast::{CallExpression, FunctionType, ImportDeclarationSpecifier};
+use oxc_ast::ast::{CallExpression, FunctionType};
 use oxc_ast_visit::{walk, Visit};
 
 pub use crate::fetch::visitor_state::{FetchScope, FetchVisitor};
 
 impl<'a> Visit<'a> for FetchVisitor<'a> {
+    fn visit_program(&mut self, program: &oxc_ast::ast::Program<'a>) {
+        self.prepare_deferred_callees(program);
+        if !self.helpers_only && !self.fetch_env_initialized {
+            self.fetch_env =
+                crate::fetch_method::FetchMethodEnv::from_built_program(program, self.source);
+            self.fetch_env_initialized = true;
+        }
+        walk::walk_program(self, program);
+    }
+
     fn visit_binding_identifier(&mut self, ident: &oxc_ast::ast::BindingIdentifier<'a>) {
         if self.in_var_declaration {
             self.mark_identifier_shadowed_in_var_scope(ident.name.as_ref());
@@ -23,17 +33,7 @@ impl<'a> Visit<'a> for FetchVisitor<'a> {
     fn visit_import_declaration(&mut self, import: &oxc_ast::ast::ImportDeclaration<'a>) {
         if let Some(specifiers) = import.specifiers.as_ref() {
             for specifier in specifiers {
-                match specifier {
-                    ImportDeclarationSpecifier::ImportDefaultSpecifier(default_import) => {
-                        self.mark_identifier_shadowed(default_import.local.name.as_ref());
-                    }
-                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(namespace_import) => {
-                        self.mark_identifier_shadowed(namespace_import.local.name.as_ref());
-                    }
-                    ImportDeclarationSpecifier::ImportSpecifier(import_specifier) => {
-                        self.mark_identifier_shadowed(import_specifier.local.name.as_ref());
-                    }
-                }
+                self.mark_identifier_shadowed(specifier.local().name.as_ref());
             }
         }
         walk::walk_import_declaration(self, import);
@@ -83,11 +83,6 @@ impl<'a> Visit<'a> for FetchVisitor<'a> {
         walk::walk_arrow_function_expression(self, arrow);
         self.leave_fetch_scope();
         self.leave_function();
-    }
-
-    fn visit_program(&mut self, program: &oxc_ast::ast::Program<'a>) {
-        self.prepare_deferred_callees(program);
-        walk::walk_program(self, program);
     }
 
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {

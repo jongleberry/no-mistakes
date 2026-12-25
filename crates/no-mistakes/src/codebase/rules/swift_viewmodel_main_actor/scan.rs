@@ -1,4 +1,5 @@
 use super::{CompiledOptions, RULE_ID};
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::swift_viewmodel_main_actor::{evaluate, ClassDeclaration};
@@ -29,9 +30,18 @@ pub(super) fn scan(
     opts: &CompiledOptions,
     files: &[PathBuf],
     sources: &SourceStore,
+    session: Option<&AnalysisSession>,
     defer_suppression: bool,
 ) -> Vec<RuleFinding> {
-    super::super::scan_masked_files(root, opts, files, sources, defer_suppression, check_file)
+    super::super::masked_source::scan_masked_files_checked(
+        root,
+        opts,
+        files,
+        sources,
+        session,
+        defer_suppression,
+        check_file,
+    )
 }
 
 fn check_file(
@@ -39,9 +49,10 @@ fn check_file(
     path: &Path,
     opts: &CompiledOptions,
     sources: &SourceStore,
+    session: Option<&AnalysisSession>,
     defer_suppression: bool,
 ) -> Vec<RuleFinding> {
-    super::super::scan_masked_file(
+    super::super::masked_source::scan_masked_file_checked(
         super::super::MaskedFileContext::new(
             root,
             path,
@@ -50,6 +61,7 @@ fn check_file(
             sources,
             defer_suppression,
         ),
+        session,
         super::super::lexical_mask::swift_code_mask,
         |source, code, rel| {
             let classes = CLASS_DECL.captures_iter(code).filter_map(|cap| {

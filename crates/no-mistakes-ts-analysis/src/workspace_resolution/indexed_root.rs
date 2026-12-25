@@ -20,6 +20,33 @@ impl IndexedWorkspaceMap {
         })
     }
 
+    /// True for a specifier that is neither a URL/protocol, a Node built-in, a
+    /// known workspace package, nor a package declared in any `package.json`
+    /// above `from` (for example a bundler-only alias such as `@components` or
+    /// `@/button`, or a missing relative/subpath target).
+    pub fn specifier_is_undeclared(
+        &self,
+        specifier: &str,
+        from: &Path,
+        load: WorkspaceLoadKind,
+    ) -> bool {
+        if specifier.contains(':') {
+            return false;
+        }
+        if specifier.starts_with('#') {
+            return !self.imports_external_package(specifier, from, load);
+        }
+        let Some((package, _)) = package_name_and_subpath(specifier) else {
+            return true;
+        };
+        !crate::ts_resolver::is_bare_node_builtin(specifier)
+            && !self.recognizes_specifier_from(specifier, from)
+            && !from.ancestors().skip(1).any(|directory| {
+                self.manifest_dependency_names(&directory.join("package.json"))
+                    .is_some_and(|names| names.contains(&package))
+            })
+    }
+
     pub fn nearest_package(&self, importing_file: &Path) -> Option<&WorkspacePackage> {
         for candidate in normalize_path(importing_file).ancestors() {
             if let Some(package) = self.package_by_dir(candidate) {

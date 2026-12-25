@@ -73,6 +73,17 @@ fn discover_from_projects_from_files(
         .iter()
         .map(|project| Ok((project, compile_candidate_filter(project)?)))
         .collect::<Result<Vec<_>>>()?;
+    let any_folder = any_folder::owners(request.root, files, &projects, || {
+        reserved::runner_reserved_tests_from_visible(
+            request.root,
+            request.config,
+            request.runner,
+            files,
+            prepared_reserved_projects.clone(),
+            request.visible_paths,
+            request.tsconfig,
+        )
+    })?;
     let mut project_scoped_paths = BTreeSet::new();
     for path in files {
         let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
@@ -95,6 +106,8 @@ fn discover_from_projects_from_files(
                 matched.push((index, *project, confirmed));
             }
         }
+        let possible = any_folder.get(path).into_iter().flatten();
+        matched.extend(possible.map(|&index| (index, &projects[index], false)));
         let mut matched_targets = BTreeSet::new();
         for (index, project, confirmed) in owning_projects(&matched) {
             if !confirmed {
@@ -132,67 +145,4 @@ fn discover_from_projects_from_files(
     Ok(discovered)
 }
 
-struct ProjectDiscoveryState<'a> {
-    files: &'a [PathBuf],
-    targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>>,
-    project_scoped_paths: BTreeSet<PathBuf>,
-    authoritative_projects: bool,
-}
-
-fn discover_with_fallback(
-    request: DiscoveryRequest<'_>,
-    state: ProjectDiscoveryState<'_>,
-    prepared_reserved_projects: Option<Vec<ConfigProject>>,
-) -> DiscoveredTests {
-    let ProjectDiscoveryState {
-        files,
-        mut targets_by_path,
-        project_scoped_paths,
-        authoritative_projects,
-    } = state;
-    if authoritative_projects {
-        return to_discovered(targets_by_path, false);
-    }
-    let runner_reserved_tests = reserved::runner_reserved_tests_from_visible(
-        request.root,
-        request.config,
-        request.runner,
-        files,
-        prepared_reserved_projects,
-        request.visible_paths,
-        request.tsconfig,
-    );
-    let mut used_fallback = false;
-    for path in files {
-        if targets_by_path.contains_key(path)
-            || project_scoped_paths.contains(path)
-            || runner_reserved_tests.contains(path)
-        {
-            continue;
-        }
-        let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
-        if filters::fallback_runner_match(request.runner, &rel) {
-            used_fallback = true;
-            targets_by_path
-                .entry(path.clone())
-                .or_default()
-                .insert(targets::target_for(request.runner, None, false, None, &rel));
-        }
-    }
-    to_discovered(targets_by_path, used_fallback)
-}
-
-fn to_discovered(
-    targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>>,
-    used_fallback: bool,
-) -> DiscoveredTests {
-    DiscoveredTests {
-        tests: targets_by_path.keys().cloned().collect(),
-        targets_by_path: targets_by_path
-            .into_iter()
-            .map(|(path, targets)| (path, targets.into_iter().collect()))
-            .collect(),
-        used_fallback,
-        ..Default::default()
-    }
-}
+include!("discover_fallback.rs");

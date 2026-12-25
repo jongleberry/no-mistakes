@@ -45,11 +45,23 @@ and a private `primer` needs both remaining pigments. A registry with
 reveals both an omission and a stale value. The findings point to the
 declarations that lack the respective members.
 
-The literal extractors inspect the named module declarations. Computed
-properties, spreads and nonliteral members leave the inventory uncertain,
-so the check reports their locations as unanalyzable and skips comparisons
-that depend on either incomplete set. For example, if the registry is built
-by a function call, the check cannot tell which pigments are missing.
+The TypeScript extractors read the named declaration from the syntax tree.
+Imported names, computed properties, spreads and other nonliteral members leave
+the inventory uncertain, so the check reports their locations as unanalyzable
+and skips comparisons that depend on either incomplete set. For example, if the
+registry is built by an imported function, the check cannot tell which pigments
+are missing: `pick({ a: 'ochre' })` can return fewer keys than it is given. It
+reads the literal in the call only when a function in the same file shows that
+the argument comes back unchanged. In the array below it cannot tell that `archived` is a member, so it
+says so instead of reporting `archived` as missing or passing:
+
+```ts
+import { ARCHIVED } from './shared';
+export const STATUS = ['open', 'closed', ARCHIVED] as const;
+```
+
+An SQL enum is found by name, quoted or not. If two schemas have an enum with
+that name, the check asks for the schema instead of picking one.
 
 ## Related rules
 

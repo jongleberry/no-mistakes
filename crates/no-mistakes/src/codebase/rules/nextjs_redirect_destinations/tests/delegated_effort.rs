@@ -198,7 +198,7 @@ fn unresolved_delegates_respect_entry_config_suppressions_in_both_channels() {
 fn resolved_delegate_invalid_code_and_parse_errors_follow_policy_at_both_efforts() {
     for (fixture, error) in [
         ("fail-delegate-read", "File appears to be binary"),
-        ("fail-delegate-parse", "failed to parse"),
+        ("fail-delegate-parse", "syntax error: "),
     ] {
         for effort in ["low", "max"] {
             for policy in ["report", "advise", "ignore"] {

@@ -276,11 +276,14 @@ Inside a helper, `options ?? {}` and `options || {}` are read as `options`, and
 a parameter of its own.
 
 An object built once by a `const` is followed into a declared
-`libraryFunctions` statement check only in its plain form: an object literal
+`libraryFunctions` statement check only in its plain form (an object literal
 that holds the transaction by name and, besides it, only strings, numbers and
-booleans. Spreads (`{ ...options, query }`), `options ?? {}`, and
-`{ query, client: query.client }` are followed into followed helpers and into
-`transaction(next, callback)`.
+booleans) or as a copy of an options parameter, such as
+`{ ...options, label: 'a' }`. Spreads (`{ ...options, query }`),
+`options ?? {}`, and `{ query, client: query.client }` are followed into
+followed helpers and into `transaction(next, callback)`. Not plain: another
+built object inside it, a property value (`{ query: options.query }`), `null`
+and a template literal.
 
 Any object built by a `const` that holds the transaction (with or without a
 spread) and given to the transaction function (one of `executorFactoryNames`,
@@ -374,6 +377,9 @@ What is still not seen:
 - Inside a helper, declared SQL given by the name of a constant. The advisory
   stays.
 - A plain object built by a `const` put inside another object.
+- A plain object built by a `const` that is returned by one of its members
+  (`return next.query`) or given to the transaction function through a namespace
+  (`db.transaction(next, runClaim)`).
 - A lock run through `const run = options.query` with no caller that passes a
   transaction. Give the parameter a destructured `{ query }` to have it read.
 - A local helper that runs SQL it receives as a parameter keeps its advisory

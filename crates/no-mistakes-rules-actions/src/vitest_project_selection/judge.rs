@@ -96,4 +96,6 @@ fn is_file_filter(text: &str) -> bool {
 }
 
 #[cfg(test)]
+mod subshell_tests;
+#[cfg(test)]
 mod tests;

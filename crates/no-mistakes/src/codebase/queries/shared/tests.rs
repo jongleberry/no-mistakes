@@ -180,8 +180,8 @@ fn read_symbols_reports_the_source_path_for_parse_errors() {
 
     let error = read_symbols(&target.abs_file, &target.sources).unwrap_err();
     let message = error.to_string();
-    assert!(message.contains("extracting symbols from"), "{message}");
-    assert!(message.contains("broken.mts"), "{message}");
+    assert!(message.contains("syntax error: "), "{message}");
+    assert_eq!(message.matches("broken.mts").count(), 1, "{message}");
 }
 
 #[test]

@@ -3,7 +3,7 @@ use super::super::super::{
 };
 use super::super::setup_imports::exported_setup_expression;
 use super::static_objects::{static_pattern_object, static_property_expression};
-use super::{resolve_pattern_expr, Patterns};
+use super::{resolve_pattern_expr, sources, Patterns};
 use anyhow::Result;
 use oxc_ast::ast::Program;
 use std::collections::BTreeSet;
@@ -61,7 +61,7 @@ fn exported_pattern_expr(
     let direct_reassigned = reassigned.contains(target.exported)
         && exported_setup_expression(program, &bindings, target.exported).is_some();
     if direct_reassigned {
-        return Ok(None);
+        return Ok(changed_patterns(None, target.name));
     }
     bindings.retain(|name, _| !reassigned.contains(name));
     let mut local_seen = BTreeSet::new();
@@ -80,7 +80,8 @@ fn exported_pattern_expr(
         object_seen: &mut object_seen,
         reassigned,
     };
-    if let Some(mut expression) = exported_setup_expression(program, &bindings, target.exported) {
+    if let Some(exported) = exported_setup_expression(program, &bindings, target.exported) {
+        let mut expression = exported;
         if let Some(member_name) = target.member {
             let mut seen = BTreeSet::new();
             let Some(object) =
@@ -95,33 +96,58 @@ fn exported_pattern_expr(
             };
             expression = prop;
         }
-        return resolve_pattern_expr(expression, &mut ctx, target.name, target.in_spread);
+        let changed =
+            sources::changed_in_module(program, exported, target.member, expression, &ctx);
+        let read = resolve_pattern_expr(expression, &mut ctx, target.name, target.in_spread)?;
+        return Ok(if changed {
+            changed_patterns(read, target.name)
+        } else {
+            read
+        });
     }
     if let Some(reexport) = root_spreads::sourced_reexport(program, target.exported)
         .or_else(|| root_spreads::imported_reexport(program, target.exported))
     {
-        return resolve_imported_pattern(
-            &reexport,
-            target.member,
-            &mut ctx,
-            target.name,
-            target.in_spread,
-        );
+        return reexported_pattern(program, &reexport, target, &mut ctx);
     }
     for star_source in root_spreads::star_barrel_sources(program) {
         let binding = ImportBinding {
             source: star_source.to_string(),
             imported: target.exported.to_string(),
         };
-        if let Some(values) = resolve_imported_pattern(
-            &binding,
-            target.member,
-            &mut ctx,
-            target.name,
-            target.in_spread,
-        )? {
+        if let Some(values) = reexported_pattern(program, &binding, target, &mut ctx)? {
             return Ok(Some(values));
         }
     }
     Ok(None)
+}
+
+/// Reads a list that a module only passes on. The module can change it before that.
+fn reexported_pattern<'a>(
+    program: &Program<'a>,
+    list: &ImportBinding,
+    target: ExportedPatternTarget<'_>,
+    ctx: &mut Ctx<'a, '_>,
+) -> Result<Option<Patterns>> {
+    let changed = sources::changed_import(program, list, ctx);
+    let read = resolve_imported_pattern(list, target.member, ctx, target.name, target.in_spread)?;
+    Ok(if changed {
+        changed_patterns(read, target.name)
+    } else {
+        read
+    })
+}
+
+/// The first value of a changed list proves no exclusion, because the change can remove a
+/// pattern. An unread exclusion is not reported, but a changed one is.
+fn changed_patterns(read: Option<Patterns>, name: &str) -> Option<Patterns> {
+    let read = if name == "exclude" {
+        Some(Patterns::default())
+    } else {
+        read
+    };
+    read.map(|patterns| Patterns {
+        changed: true,
+        ..patterns
+    })
 }

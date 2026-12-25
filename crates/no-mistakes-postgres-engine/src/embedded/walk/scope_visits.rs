@@ -2,6 +2,7 @@ use super::{resolve, ScopeVisitor};
 use oxc_ast::ast;
 use oxc_ast_visit::walk;
 use oxc_syntax::scope::ScopeFlags;
+use std::mem::take;
 
 impl<'a> ScopeVisitor<'a> {
     pub(super) fn walk_block_scope(&mut self, block: &ast::BlockStatement<'a>) {
@@ -166,29 +167,28 @@ impl<'a> ScopeVisitor<'a> {
 
     fn with_function_control_flow(&mut self, walk: impl FnOnce(&mut Self)) {
         let outer_loops = (self.execution_loop.take(), self.innermost_loop.take());
-        let outer_loop_depth = std::mem::take(&mut self.loop_depth);
-        let outer_control_depth = std::mem::take(&mut self.control_depth);
-        let outer_if_depth = std::mem::take(&mut self.transaction_options.if_depth);
-        let outer_caught_effect_depth = std::mem::take(&mut self.caught_effect_depth);
-        let outer_try = self.caught_try.take();
+        let outer_loop_depth = take(&mut self.loop_depth);
+        let outer_control_depth = take(&mut self.control_depth);
+        let outer_if_depth = take(&mut self.transaction_options.if_depth);
+        let outer_caught_effect_depth = take(&mut self.caught_effect_depth);
+        let outer_try = (self.caught_try.take(), take(&mut self.try_leaving_given));
         // Only a synchronous literal callee must run under the enclosing guard.
         let proof = &self.member_query_proof;
         let immediate = proof
             .function_ids
             .last()
             .is_some_and(|id| proof.immediate_owners.contains_key(id));
-        let outer_domain_guards = (!immediate)
-            .then(|| std::mem::take(&mut self.literal_objects.closed.domains.domain_guards));
-        let outer_taint_depth = (!immediate).then(|| {
-            std::mem::take(&mut self.literal_objects.closed.domains.taint.condition_depth)
-        });
+        let outer_domain_guards =
+            (!immediate).then(|| take(&mut self.literal_objects.closed.domains.domain_guards));
+        let outer_taint_depth = (!immediate)
+            .then(|| take(&mut self.literal_objects.closed.domains.taint.condition_depth));
         walk(self);
         (self.execution_loop, self.innermost_loop) = outer_loops;
         self.loop_depth = outer_loop_depth;
         self.control_depth = outer_control_depth;
         self.transaction_options.if_depth = outer_if_depth;
         self.caught_effect_depth = outer_caught_effect_depth;
-        self.caught_try = outer_try;
+        (self.caught_try, self.try_leaving_given) = outer_try;
         if let Some(guards) = outer_domain_guards {
             self.literal_objects.closed.domains.domain_guards = guards;
         }

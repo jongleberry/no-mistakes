@@ -107,7 +107,8 @@ fn callable_file_index_looks_up_preindexed_class_members() {
                 InvocationKind::Construct,
                 CallTargetIdentity::Unknown,
             ),
-        ],
+        ]
+        .into(),
         ..Default::default()
     };
     let index = CallableFileIndex::from_facts(&facts);

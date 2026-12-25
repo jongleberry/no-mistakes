@@ -4,10 +4,13 @@ use anyhow::{bail, Result};
 use serde::Deserialize;
 
 mod arguments;
+mod targets;
 pub(super) use super::super::call_policy::root::{
     validate_exclude_roots, validate_roots, validate_roots_non_empty, FunctionSelector, Root,
 };
-pub(super) use arguments::{ArgumentConditions, ArgumentPredicate, Literal, UnknownArguments};
+pub(super) use arguments::{
+    ArgumentConditions, ArgumentPredicate, Condition, Literal, UnknownArguments,
+};
 
 #[derive(Debug, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -43,7 +46,7 @@ pub(super) enum Invocation {
     Construct,
 }
 #[derive(Debug, Deserialize)]
-#[serde(untagged)]
+#[serde(try_from = "targets::TargetFields")]
 pub(super) enum Target {
     Global(GlobalTarget),
     Exact(ExactTarget),
@@ -51,39 +54,29 @@ pub(super) enum Target {
     ModuleExport(ModuleExportTarget),
     Function(FunctionTarget),
 }
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug)]
 pub(super) struct GlobalTarget {
     pub(super) global: String,
-    #[serde(default, rename = "whenArguments")]
     pub(super) when_arguments: Option<ArgumentConditions>,
 }
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug)]
 pub(super) struct ExactTarget {
     pub(super) exact: String,
-    #[serde(default, rename = "whenArguments")]
     pub(super) when_arguments: Option<ArgumentConditions>,
 }
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug)]
 pub(super) struct TerminalTarget {
     pub(super) terminal: String,
-    #[serde(default, rename = "whenArguments")]
     pub(super) when_arguments: Option<ArgumentConditions>,
 }
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[derive(Debug)]
 pub(super) struct ModuleExportTarget {
     pub(super) module_export: ModuleExportSelector,
-    #[serde(default, rename = "whenArguments")]
     pub(super) when_arguments: Option<ArgumentConditions>,
 }
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug)]
 pub(super) struct FunctionTarget {
     pub(super) function: FunctionSelector,
-    #[serde(default, rename = "whenArguments")]
     pub(super) when_arguments: Option<ArgumentConditions>,
 }
 #[derive(Debug, Deserialize)]
@@ -128,6 +121,15 @@ pub(in crate::codebase::rules) fn validate(options: &Options) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// The call graph gives a global target this name only when nothing in scope
+/// shadows the global object, so a local `window` never reaches this match.
+pub(super) fn names_global(name: &str, selected: &str) -> bool {
+    name == selected
+        || name.split_once('.').is_some_and(|(object, member)| {
+            matches!(object, "window" | "globalThis" | "self" | "global") && member == selected
+        })
 }
 
 impl Target {

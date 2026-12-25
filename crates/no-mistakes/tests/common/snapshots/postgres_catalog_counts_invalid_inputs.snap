@@ -96,7 +96,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "invalid-shape-type": {
     "exitCode": 2,
-    "stderr": "error: invalid-shape-type.yml:8: invalid options for rule `postgres-catalog-counts` at options.shapes[0].select: invalid type: string \"many\", expected usize\n"
+    "stderr": "error: invalid-shape-type.yml:8: invalid options for rule `postgres-catalog-counts` at options.shapes[0].select: invalid type: string \"many\", expected a whole number, 0 or more\n"
   },
   "invalid-sql-include": {
     "exitCode": 2,

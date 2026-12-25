@@ -32,7 +32,7 @@ impl ScopeVisitor<'_> {
         (self.control_depth, self.loop_depth) != declared || self.append_crosses_function(name)
     }
 
-    fn builder_key(&self, name: &str) -> Option<(usize, String)> {
+    pub(super) fn builder_key(&self, name: &str) -> Option<(usize, String)> {
         let scope = (self.scopes.iter()).rposition(|scope| scope.contains_key(name))?;
         Some((scope, name.to_string()))
     }

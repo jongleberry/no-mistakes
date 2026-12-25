@@ -45,6 +45,62 @@ pub(super) fn run_parallel_rule_applications(
     Ok(findings)
 }
 
+pub(crate) struct AuditedRuleContext<'a> {
+    pub(crate) rule: &'a RuleDef,
+    pub(crate) files: Vec<PathBuf>,
+    pub(crate) audit: super::allow_audit::AllowAudit,
+    pub(crate) scope: super::allow_audit::CheckedScope,
+}
+
+pub(crate) fn check_complete_standalone(
+    root: &Path,
+    config: &NoMistakesConfig,
+    check: impl FnOnce(
+        &Path,
+        &NoMistakesConfig,
+        &[PathBuf],
+        &crate::codebase::ts_source::SourceStore,
+    ) -> Result<Vec<RuleFinding>>,
+) -> Result<Vec<RuleFinding>> {
+    let files = discover_files(root, &config.filesystem.skip_directories);
+    let sources = super::source_access::complete_source_store_for_files(&files);
+    check(root, config, &files, &sources)
+}
+
+pub(crate) fn run_audited_rule_applications<O: DeserializeOwned + Default>(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &crate::codebase::ts_source::SourceStore,
+    (rule_id, allow_option): (&str, &str),
+    allow_count: impl Fn(&O) -> usize + Sync,
+    check: impl Fn(&O, AuditedRuleContext<'_>) -> Result<Vec<RuleFinding>> + Sync,
+) -> Result<Vec<RuleFinding>> {
+    run_parallel_rule_applications(config, rule_id, &|rule| {
+        let opts: O = rule.try_rule_options()?;
+        let files =
+            super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
+        let audit = super::allow_audit::AllowAudit::new_files(
+            root,
+            config,
+            rule,
+            Some(sources),
+            allow_option,
+            allow_count(&opts),
+        );
+        let scope = super::allow_audit::CheckedScope::new(root, Some(sources), &files);
+        check(
+            &opts,
+            AuditedRuleContext {
+                rule,
+                files,
+                audit,
+                scope,
+            },
+        )
+    })
+}
+
 /// Run a filesystem-only rule over either standalone discovery or a prepared inventory.
 pub(crate) fn run_filesystem_rule<O: DeserializeOwned + Default + Send>(
     root: &Path,

@@ -24,6 +24,7 @@ fn project(config: Option<&str>, include: &str) -> ConfigProject {
         exclude: Vec::new(),
         directory_fallback: None,
         unproven_include: Vec::new(),
+        any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),

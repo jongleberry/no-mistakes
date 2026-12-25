@@ -95,6 +95,8 @@ pub(super) fn owner_tests(
         .is_none()
         .then(|| no_mistakes::codebase::test_discovery::compile_candidate_filter(project).ok())
         .flatten();
+    let any_folder = no_mistakes::codebase::test_discovery::compile_any_folder_filter(project);
+    let any_folder = any_folder.ok().flatten();
     discovered
         .tests
         .iter()
@@ -104,7 +106,8 @@ pub(super) fn owner_tests(
                     return false;
                 };
                 let relative = no_mistakes::codebase::ts_source::relative_slash_path(root, test);
-                if !filter.is_match(&relative) {
+                let mut filters = std::iter::once(filter).chain(&any_folder);
+                if !filters.any(|filter| filter.is_match(&relative)) {
                     return false;
                 }
                 return discovered.targets_by_path.get(*test).is_none_or(|targets| {

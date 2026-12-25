@@ -54,14 +54,6 @@ pub(super) fn pin_queries(
                     {
                         None
                     }
-                    // `pin_query` does not project qualified outer reads into `ReadQuery`, so a
-                    // correlated `= ANY((SELECT ...)::type[])` on a derived item must stay unjudged.
-                    SqlPinSource::ReadQuery(_)
-                        if matches!(item.kind, SqlBoundItemKind::Query(_))
-                            && !pin.qualified_reads.is_empty() =>
-                    {
-                        None
-                    }
                     SqlPinSource::Query(inner)
                     | SqlPinSource::ReadQuery(inner)
                     | SqlPinSource::ArrayQuery(inner) => Some(pin_query(
@@ -88,7 +80,6 @@ pub(super) fn pin_query(
     precise_columns: bool,
 ) -> Evaluation {
     let projected = if !pin.qualified_reads.is_empty()
-        && !matches!(pin.source, SqlPinSource::ReadQuery(_))
         && lateral::qualified_dependencies(&pin.qualified_reads, outer, catalog).is_some()
     {
         project(inner, &pin.qualified_reads, catalog, views)

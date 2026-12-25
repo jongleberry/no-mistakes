@@ -6,10 +6,10 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 
 /// Scope index, name and text of every variable that holds a returned statement.
-pub(in crate::embedded::walk::variants) type GivenTexts = Vec<(usize, String, String)>;
+pub(in crate::embedded::walk) type GivenTexts = Vec<(usize, String, String)>;
 
 impl ScopeVisitor<'_> {
-    pub(in crate::embedded::walk::variants) fn given_texts(&self) -> GivenTexts {
+    pub(in crate::embedded::walk) fn given_texts(&self) -> GivenTexts {
         let mut found = Vec::new();
         if self.imported_sites.borrow().is_empty() {
             return found;
@@ -51,21 +51,33 @@ impl ScopeVisitor<'_> {
 
     /// Undoes what calls did since `texts` was taken. A variable that got
     /// another value since then keeps that one.
-    pub(in crate::embedded::walk::variants) fn restore_given(&mut self, texts: &GivenTexts) {
+    pub(in crate::embedded::walk) fn restore_given(&mut self, texts: &GivenTexts) {
         for (index, name, text) in texts {
             self.set_given(*index, name, text.clone());
         }
     }
 
     /// Keeps what the calls in both arms did. `leaves`: the code after the branch
-    /// does not run after that arm, so only what a loop or a callback repeats in
-    /// there can still be seen.
+    /// does not run after that arm, so past the branch only what a loop or a
+    /// callback repeats in there can still be seen. When only one arm leaves
+    /// inside a `try`, its texts and exit kinds are also saved for `catch` and
+    /// `finally`.
     pub(in crate::embedded::walk::variants) fn join_given(
         &mut self,
         left: &GivenTexts,
         right: &GivenTexts,
-        leaves: (bool, bool),
+        leaves: (
+            Option<super::super::GivenExits>,
+            Option<super::super::GivenExits>,
+        ),
     ) {
+        if let Some(frame) = self.try_leaving_given.last_mut() {
+            match leaves {
+                (Some(exits), None) if !left.is_empty() => frame.push((left.clone(), exits)),
+                (None, Some(exits)) if !right.is_empty() => frame.push((right.clone(), exits)),
+                _ => {}
+            }
+        }
         for (index, name, right) in right {
             let same = |known: &&(usize, String, String)| known.0 == *index && known.1 == *name;
             let Some((_, _, left)) = left.iter().find(same) else {
@@ -78,13 +90,13 @@ impl ScopeVisitor<'_> {
             if left.0 != right.0 {
                 continue;
             }
-            let steps = joined(left.1, right.1, leaves);
+            let steps = joined(left.1, right.1, (leaves.0.is_some(), leaves.1.is_some()));
             let text = self.imported_sites.borrow_mut().after(&left.0, steps);
             self.set_given(*index, name, text);
         }
     }
 
-    fn set_given(&mut self, index: usize, name: &str, text: String) {
+    pub(super) fn set_given(&mut self, index: usize, name: &str, text: String) {
         let binding = self
             .scopes
             .get_mut(index)

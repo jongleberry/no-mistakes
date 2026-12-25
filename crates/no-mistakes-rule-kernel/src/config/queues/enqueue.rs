@@ -1,11 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
 pub enum EnqueueSelector {
     Positional(usize),
     Property(EnqueuePropertySelector),
 }
+
+crate::option_shapes!(EnqueueSelector, "an argument position or a mapping with `arg` and `property`", number => Positional, mapping => Property);
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

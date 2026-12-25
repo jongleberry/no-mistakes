@@ -45,6 +45,7 @@ words:
   - ONBUILD
   - buildx
   - unstub
+  - unjudged
   - opendir
   - opendirSync
   - UNLOGGED
@@ -175,6 +176,7 @@ words:
   - proretset
   - SETOF
   - pulldown
+  - pushd
   - pubspec
   - pytest
   - pyproject
@@ -211,6 +213,8 @@ words:
   - subdirs
   - subpackages
   - subpaths
+  - subshell
+  - subshells
   - tableoid
   - tablesample
   - tokei

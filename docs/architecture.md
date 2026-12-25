@@ -113,6 +113,10 @@ compiler and MSBuild build a project with one Latin-1 byte in a comment, and a
 Markdown page with one still renders, so such a byte must not remove the file's
 edges. UTF-16 is decoded by its byte order mark, and every other invalid byte
 becomes U+FFFD. Swift and Cargo reject such a file, so there it stays unread.
+A Markdown page that still cannot be read is named by `unread_markdown_pages`.
+Graph queries, test plans and the unused-exception audit of
+`forbidden-dependencies` ask it after the graph is built. The store remembers the
+failed read, so asking costs no second one.
 A later read of the same C# text, such as the Kafka topic scan or the line lookup
 of `symbols`, uses the same function, or it would not find what the facts found.
 
@@ -170,7 +174,7 @@ The main graph pipeline is centered in `no-mistakes`:
 | Source text       | `SourceStore`                            | Lazily memoizes successful and failed reads without changing consumer-specific error policy.       |
 | TS/JS facts       | `TsFactPlan`, `TsFileFacts`, `TsFactMap` | Selects and stores facts extracted from one OXC parse per required semantic mode.                  |
 | Import resolution | `ImportResolver`                         | Resolves relative imports and tsconfig aliases using an invocation-scoped cache.                   |
-| Graph build       | `DepGraph`, `GraphBuildPlan`             | Builds forward and reverse adjacency maps once per normalized plan and file universe.              |
+| Graph build       | `DepGraph`, `GraphBuildPlan`             | Builds the CSR `EdgeIndex` from the normalized forward map once per plan and file universe.        |
 | Traversal         | `deps_of`, `dependents_of`, `related`    | Runs BFS over the canonical graph with optional edge and path filters.                             |
 
 The top-level `check` command also shares precomputed facts across domain
@@ -775,7 +779,7 @@ Already aligned:
 
 1. `ImportResolver` uses `DashMap` instead of a single locked `HashMap`.
 2. `TsFactMap` exists for imports and symbols.
-3. `DepGraph` stores forward and reverse maps.
+3. `DepGraph` stores a single-copy CSR `EdgeIndex` with per-node forward and reverse ordinal slices.
 4. Many file and edge collectors use `rayon`.
 5. The top-level `check` command shares facts and parallelizes domain checks.
 6. `TsFactPlan` and `TsFileFacts` cover route, queue, HTTP, and process facts,
@@ -802,7 +806,7 @@ The optional check report exposes this declared-config evidence through the exis
 
 Literal computed keys use the existing key interpreter. Accessor kinds are identified explicitly through OXC PropertyKind; known deadline accessors remain unknown in that slot while unrelated accessors preserve other slots. A dynamic extends selector is not absence, and a final opaque project spread cannot preserve an earlier false selector as proof. The SDK selector belongs to the outer project; test.extends is ignored for inheritance.
 
-One reader, `config_module`, interprets the exported Vitest config for root configs, `test.projects` paths and `extends` bases: public defineConfig/defineProject and mergeConfig calls, callbacks and imported configs. It returns the options and projects it proved plus the offset of the first part it could not, which becomes the plan's `test-config-fallback` warning and the check's `incomplete` entry. Options from readable merge arguments survive an unreadable one, also in an `extends` base. An unreadable part can add `include` patterns or projects, so the runner's default patterns stay as possible tests: plans use them, rules judge only the proven patterns. Callback deadlines stay unknown. Local config-value aliases remain unknown until canonical binding evidence proves immutability. Deep merge overlays nested slots; ordinary object spread replaces its test object. Unsupported calls and legacy CommonJS forms keep their existing ownership interpretation but provide unknown deadline evidence rather than a first-argument numeric proof.
+One reader, `config_module`, interprets the exported Vitest config for root configs, `test.projects` paths and `extends` bases: public defineConfig/defineProject and mergeConfig calls, callbacks and imported configs. It returns the options and projects it proved plus the offset of the first part it could not, which becomes the plan's `test-config-fallback` warning and the check's `incomplete` entry. Options from readable merge arguments survive an unreadable one, also in an `extends` base. An unreadable part can add `include` patterns or projects, so the runner's default patterns stay as possible tests: plans use them, rules judge only the proven patterns. It can also set `root`, so the project keeps its patterns below any folder too (`any_folder`). They are apart from the project's filter and apply only to a test that no project matches, so they never take a test from a project that was read. A changed `exclude` list leaves no proven pattern. Callback deadlines stay unknown. Local config-value aliases remain unknown until canonical binding evidence proves immutability. Deep merge overlays nested slots; ordinary object spread replaces its test object. Unsupported calls and legacy CommonJS forms keep their existing ownership interpretation but provide unknown deadline evidence rather than a first-argument numeric proof.
 
 Named config bases currently resolve through the existing importer catalog, which cannot certify the SDK-selected config root. Local explicit slots remain evidence, while missing slots inherited from a named base remain unknown (including when the observed candidate has no declaration). Candidate source path/span are observed provenance, not a claim that the SDK selected that file. Proving and threading the prepared config root is remaining work; this unit adds no second resolver, parser, source store or graph.
 

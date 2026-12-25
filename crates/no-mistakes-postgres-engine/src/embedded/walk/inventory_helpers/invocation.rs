@@ -168,6 +168,7 @@ impl ScopeVisitor<'_> {
                 relative_owners,
                 call: fact,
                 span: (call.span.start, call.span.end),
+                gap: None,
                 sql: self.passed_sql(call),
             });
     }

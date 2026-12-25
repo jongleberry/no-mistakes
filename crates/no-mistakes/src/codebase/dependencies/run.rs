@@ -13,6 +13,15 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
         if diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
         }
+        if diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableMarkdown {
+            if let Some(file) = &diagnostic.file {
+                crate::diagnostics::print_stderr(format_args!(
+                    "warning: {}: {}",
+                    file.display(),
+                    diagnostic.detail
+                ));
+            }
+        }
         if diagnostic.kind
             == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder
         {
@@ -20,6 +29,21 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
                 crate::diagnostics::print_stderr(format_args!(
                     "warning: {}: {}.",
                     file.display(),
+                    diagnostic.detail
+                ));
+            }
+        }
+        if matches!(
+            diagnostic.kind,
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftManifestIncomplete
+                | crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftXcodeIncomplete
+        ) {
+            if let Some(file) = &diagnostic.file {
+                let line = diagnostic.line.map(|line| format!(":{line}")).unwrap_or_default();
+                crate::diagnostics::print_stderr(format_args!(
+                    "warning: {}{}: {}",
+                    file.display(),
+                    line,
                     diagnostic.detail
                 ));
             }

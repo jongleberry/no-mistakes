@@ -9,6 +9,7 @@
 
 pub mod output;
 
+use crate::codebase::syntax_errors::from_root as syntax_error_from_root;
 use anyhow::{Context, Result};
 use clap::Parser;
 use is_terminal::IsTerminal;

@@ -144,7 +144,7 @@ pub(super) fn transaction_file_facts(facts: &TsFileFacts) -> TransactionFileFact
         class_scopes: &facts.class_scopes,
         builtin_receiver_calls: &facts.builtin_receiver_calls,
         builtin_callback_calls: &facts.builtin_callback_calls,
-        symbol_references: &facts.symbol_references,
+        symbol_references: facts.symbol_references(),
     }
 }
 

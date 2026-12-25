@@ -28,9 +28,9 @@ fn supplied(binding: TrackedBinding, member: bool) -> ExecutorOrigin {
 
 /// Inside a helper: the transaction the library runs the SQL on. Only SQL
 /// written at the call is read: a name, a call or an object may be anything.
-pub(super) fn helper_origins(
-    walker: &BodyWalker<'_, '_>,
-    call: &CallExpression<'_>,
+pub(super) fn helper_origins<'a>(
+    walker: &BodyWalker<'a, '_>,
+    call: &CallExpression<'a>,
     statement: usize,
 ) -> Option<Vec<ExecutorOrigin>> {
     let sql = call.arguments.get(statement)?.as_expression()?;

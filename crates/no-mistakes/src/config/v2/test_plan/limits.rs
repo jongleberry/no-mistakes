@@ -5,12 +5,14 @@ pub struct TestPlanLimit {
     pub files: Option<usize>,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(untagged)]
 pub enum TestPlanPercent {
     Number(f64),
     String(String),
 }
+
+no_mistakes_rule_kernel::option_shapes!(TestPlanPercent, "a number or a string such as `50%`", number => Number, string => String);
 
 impl TestPlanPercent {
     pub fn value(&self) -> Option<f64> {

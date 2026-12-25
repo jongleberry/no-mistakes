@@ -2,7 +2,7 @@ use super::{CheckFactMap, NodeId, ResolvedCallSite, TsFactLookup};
 use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::fx::FxHashMap;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 mod arguments;
@@ -25,12 +25,16 @@ mod resolve_member;
 mod resolve_member_import;
 mod resolve_receiver;
 mod spreads;
+mod tables;
 mod value_proof;
 
 use arguments::ArgOutcome;
 pub(super) use emit::{emit_findings, EmitContext};
 pub(super) use no_mistakes_rules_quality::query_reached_per_item::accounting::account_downstream;
 pub(super) use resolve_import::{known_imports, CallbackSinks};
+pub(super) use tables::{
+    emit_table_calls, select_table_calls, Receivers, TableCalls, TableScope,
+};
 use value_proof::exact_local_callable;
 
 pub(super) struct DirectParamSite {
@@ -54,7 +58,7 @@ pub(super) struct PerItemParamIndex {
     file_call_indices: BTreeMap<PathBuf, FxHashMap<(u32, String), usize>>,
     promise_overrides: promise_init::PromiseOverrideIndex,
     file_eager: index::FileEagerParents,
-    mutated_exported_objects: BTreeSet<(PathBuf, String)>,
+    mutated_exports: resolve_member::MutatedExports,
 }
 
 pub(super) struct EffectParamIndex<'a> {
@@ -149,7 +153,7 @@ pub(super) fn direct_param_at(
         };
         param_map.get(&(*scope, name.clone())).copied()
     } else {
-        let fc = ts.function_calls.iter().find(|call| {
+        let fc = ts.function_calls().iter().find(|call| {
             call.offset == position.offset && call.is_callback && call.callee == position.callee
         })?;
         let scope = fc.callee_binding_scope?;
@@ -158,32 +162,7 @@ pub(super) fn direct_param_at(
 }
 
 pub(super) fn is_reassigned_local(ts: &TsFileFacts, name: &str, scope: usize) -> bool {
-    if ts
-        .value_flow
-        .bindings
-        .iter()
-        .any(|b| b.scope == scope && b.name == name && b.invalidated_at.is_some())
-    {
-        return true;
-    }
-    let declared_at = ts
-        .callable_binding_declared_at
-        .iter()
-        .find(|(s, n, _)| *s == scope && n == name)
-        .map(|(_, _, at)| *at)
-        .or_else(|| {
-            ts.value_flow
-                .bindings
-                .iter()
-                .find(|b| b.scope == scope && b.name == name)
-                .map(|b| b.declared_at)
-        });
-    ts.value_flow.identifier_writes.iter().any(|w| {
-        w.scope == scope
-            && w.name == name
-            && w.members.is_empty()
-            && declared_at.is_none_or(|d| w.at > d)
-    })
+    tables::is_reassigned_binding(ts, name, scope, true)
 }
 
 #[cfg(test)]

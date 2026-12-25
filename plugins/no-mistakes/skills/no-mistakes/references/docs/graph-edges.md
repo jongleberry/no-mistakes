@@ -26,11 +26,16 @@ booleans. A pattern or `base` that needs a tsconfig alias is an ordinary import
 when a `paths` entry names it. When none does, an unresolvable positive pattern
 adds no edges (the other patterns keep theirs), and an unresolvable exclusion or
 `base` removes every edge of the call, since it may exclude any match. These
-readers report such an alias: `resolve-check` lists it as unresolved,
-`no-cross-package-relative-imports` treats it as computed, and `dead-exports`,
-`exports-of`, `importers` and `call-sites` name the file with the reason
-`unresolved-glob` and `partial: true` when the glob may match the queried file.
-Other rules and readers of computed imports do not report it.
+readers report such an alias; other rules and readers of computed imports do not:
+
+- `resolve-check` lists it as unresolved.
+- `dead-exports`, `exports-of`, `importers` and `call-sites` set `partial: true`
+  and list the file with the reason `unresolved-glob`, when the glob may match
+  the queried file.
+- `no-cross-package-relative-imports` treats it as computed.
+- `production-exports-only-used-by-tests` reports it as unanalyzable, when it may
+  match a JS/TS file and production can load the file with the call.
+
 A computed pattern, an extglob group (`?(`, `*(`, `+(`, `@(`, `!(`; plain
 parentheses such as a `(marketing)` route group stay literal), a brace group that
 cannot be expanded exactly (a range such as `{1..3}`, an unclosed brace, more

@@ -85,13 +85,8 @@ pub(super) fn walk_helper(
             if super::recorded_call(embedded,*call_span)
                 .is_some_and(|call| !call.lock_helper_origin));
         let resolution = effect.resolve_for_slot(slot, recorded);
-        let span = match effect {
-            InventoryEffect::ForwardCall { call_span, .. }
-            | InventoryEffect::DirectSql { call_span, .. }
-            | InventoryEffect::Unresolved { call_span, .. }
-            | InventoryEffect::UnreadUse { call_span, .. } => *call_span,
-        };
-        ctx.route.push((target_path.clone(), span));
+        ctx.route
+            .push((target_path.clone(), effect.place(&resolution)));
         match resolution {
             EffectResolution::Unrelated => {}
             EffectResolution::DirectSql { call_span } => {

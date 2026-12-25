@@ -1,6 +1,7 @@
 use super::pipeline::analyze_with_policy_and_optional_facts;
 use super::pipeline_options::AnalysisOptions;
 use super::types::{Analysis, UniqueSelectorPolicy};
+use crate::codebase::syntax_errors::from_root;
 use crate::playwright::config;
 use crate::playwright::fsutil::VisiblePathSnapshot;
 use crate::playwright::playwright_tests;
@@ -51,4 +52,5 @@ pub(super) fn analyze_selectors_with_options(
             snapshot,
         },
     )
+    .map_err(|error| from_root(root, error))
 }

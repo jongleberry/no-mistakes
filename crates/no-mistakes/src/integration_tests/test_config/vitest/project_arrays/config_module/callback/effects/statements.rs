@@ -58,8 +58,10 @@ fn changed<'s, 'a: 's>(
         names.retain(|name| !constants::is_constant(name, ctx));
         names
     };
+    let changed = names(false);
     Unstable {
-        names: names(false),
+        names: changed.clone(),
+        changed,
         spreads: names(true),
     }
 }

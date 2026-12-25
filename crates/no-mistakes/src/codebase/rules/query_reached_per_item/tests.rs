@@ -184,10 +184,13 @@ fn per_item_metadata_is_explicit_demand_and_display_roots_remain_supported() {
     let file = root().join("src/entry.mts");
     let facts = crate::codebase::ts_source::facts::collect_ts_facts(
         std::slice::from_ref(&file),
-        crate::codebase::ts_source::facts::TsFactPlan::imports(),
+        crate::codebase::ts_source::facts::TsFactPlan {
+            function_calls: true,
+            ..crate::codebase::ts_source::facts::TsFactPlan::imports()
+        },
     );
     let facts = facts.get(&file).unwrap();
-    assert!(!facts.function_calls.is_empty());
+    assert!(!facts.function_calls().is_empty());
     assert!(facts.per_item_calls.is_empty());
     let site = ResolvedCallSite {
         file,

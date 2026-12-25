@@ -39,7 +39,8 @@ pub(crate) fn collect_playwright_selector_edges_with_graph(
             inputs.snapshot,
         );
         let settings = settings?;
-        return collect_playwright_selector_edges_for_settings(root, &settings, &inputs);
+        return collect_playwright_selector_edges_for_settings(root, &settings, &inputs)
+            .map_err(|error| crate::codebase::syntax_errors::from_root(root, error));
     }
     // Apps are independent after the base graph exists: each settings
     // projection can scan selectors without waiting on the others.

@@ -23,6 +23,7 @@ mod selection;
 mod source_failures;
 mod suppression;
 pub(in crate::codebase::rules) mod types;
+mod wrapped;
 
 use colocated::covered_components as colocated_test_covered_components;
 pub(crate) use config::configured_story_files;

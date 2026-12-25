@@ -1,4 +1,5 @@
 use super::{is_uuid, ColumnUuid, Columns};
+use no_mistakes_postgres_engine::SqlResidualReason;
 
 #[derive(Clone, Copy)]
 pub(super) struct ColumnOwner<'a> {
@@ -13,8 +14,8 @@ impl Columns<'_> {
         table: &'a str,
         column: &str,
         candidates: Option<&'a [String]>,
-    ) -> Result<ColumnOwner<'a>, &'static str> {
-        const UNRESOLVED: &str = "unresolved-column-owner";
+    ) -> Result<ColumnOwner<'a>, SqlResidualReason> {
+        const UNRESOLVED: SqlResidualReason = SqlResidualReason::UnresolvedColumnOwner;
         if !table.is_empty() {
             return self.find_column(table, column)?.ok_or(UNRESOLVED);
         }
@@ -22,7 +23,7 @@ impl Columns<'_> {
         for candidate in candidates.ok_or(UNRESOLVED)? {
             if let Some(found) = self.find_column(candidate, column)? {
                 if owner.is_some() {
-                    return Err("ambiguous-column-owner");
+                    return Err(SqlResidualReason::AmbiguousColumnOwner);
                 }
                 owner = Some(found);
             }
@@ -34,7 +35,7 @@ impl Columns<'_> {
         &'a self,
         table: &'a str,
         column: &str,
-    ) -> Result<Option<ColumnOwner<'a>>, &'static str> {
+    ) -> Result<Option<ColumnOwner<'a>>, SqlResidualReason> {
         if let Some(name) = self.name(table) {
             return Ok(self
                 .column_type(table, name, column)?
@@ -47,12 +48,12 @@ impl Columns<'_> {
         let columns = self
             .catalog
             .runtime_table_columns(table)
-            .ok_or("unresolved-column-owner")?;
+            .ok_or(SqlResidualReason::UnresolvedColumnOwner)?;
         let Some(column) = columns.iter().find(|entry| entry.name == column) else {
             return Ok(None);
         };
         if column.type_uncertainty.is_some() || column.data_type.is_empty() {
-            return Err("unresolved-column-owner");
+            return Err(SqlResidualReason::UnresolvedColumnOwner);
         }
         Ok(Some(ColumnOwner {
             table,
@@ -84,7 +85,7 @@ impl Columns<'_> {
         table: &str,
         name: &str,
         column: &str,
-    ) -> Result<Option<ColumnUuid>, &'static str> {
+    ) -> Result<Option<ColumnUuid>, SqlResidualReason> {
         if let Some(col) = self
             .tables
             .get(name)
@@ -96,7 +97,7 @@ impl Columns<'_> {
             return builtin
                 .column_presence(column)
                 .map(|present| present.then_some(ColumnUuid::direct(false)))
-                .ok_or("unresolved-column-owner");
+                .ok_or(SqlResidualReason::UnresolvedColumnOwner);
         }
         if self.catalog.view_relation(table).is_some()
             && self
@@ -104,7 +105,7 @@ impl Columns<'_> {
                 .view_column_names(table)
                 .is_none_or(|columns| columns.contains(column))
         {
-            return Err("unresolved-column-owner");
+            return Err(SqlResidualReason::UnresolvedColumnOwner);
         }
         Ok(None)
     }

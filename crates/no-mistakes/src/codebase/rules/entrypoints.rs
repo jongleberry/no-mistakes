@@ -70,6 +70,39 @@ macro_rules! schema_rule_with_config_entries {
 }
 pub(crate) use schema_rule_with_config_entries;
 
+/// Rules whose primary entry point is `check_with_files_and_sources`.
+macro_rules! source_rule_entrypoints {
+    (standalone) => {
+        pub fn check(
+            root: &std::path::Path,
+            config: &crate::config::v2::NoMistakesConfig,
+        ) -> anyhow::Result<Vec<super::RuleFinding>> {
+            super::selected_files::check_complete_standalone(
+                root,
+                config,
+                check_with_files_and_sources,
+            )
+        }
+
+        super::source_rule_entrypoints!();
+    };
+    () => {
+        pub(crate) fn check_with_files(
+            root: &std::path::Path,
+            config: &crate::config::v2::NoMistakesConfig,
+            all_files: &[std::path::PathBuf],
+        ) -> anyhow::Result<Vec<super::RuleFinding>> {
+            super::check_with_borrowed_source_store(
+                root,
+                config,
+                all_files,
+                check_with_files_and_sources,
+            )
+        }
+    };
+}
+pub(crate) use source_rule_entrypoints;
+
 /// The language rules share the same source-owned and deferred-suppression entry points.
 macro_rules! borrowed_source_rule_entrypoints {
     () => {
@@ -158,3 +191,6 @@ macro_rules! masked_source_rule_entrypoints {
     };
 }
 pub(crate) use masked_source_rule_entrypoints;
+
+mod diagnostic;
+pub(crate) use diagnostic::{masked_diagnostic_rule_entrypoints, prepared_source_rule_entrypoints};

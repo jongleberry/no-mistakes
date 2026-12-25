@@ -66,6 +66,8 @@ pub struct SqlFactPosition {
     pub source_line: usize,
     pub source_offset: Option<usize>,
     pub source_path: Option<PathBuf>,
+    /// Place among the lines of inserted text that share `source_line`.
+    pub inserted_row: usize,
 }
 
 /// Provenance is populated only for complete variants, preserving legacy facts.
@@ -126,6 +128,7 @@ impl SqlVariantLocations {
                 source_line: line.max(1),
                 source_offset: None,
                 source_path: None,
+                inserted_row: 0,
             },
         );
     }

@@ -48,18 +48,22 @@ pub(super) fn from_facts(
         .flat_map(|project| {
             // Match test discovery: an explicit named policy owns its universe,
             // while the recovered runner still supplies that project's setups.
-            let (include, unproven, exclude) = project
+            let (include, unproven, exclude, any_folder) = project
                 .policy_name
                 .as_ref()
                 .and_then(|name| config.tests.vitest.projects.get(name))
                 .filter(|policy| !policy.include.is_empty())
-                .map(|policy| (policy.include.clone(), Vec::new(), policy.exclude.clone()))
+                .map(|policy| {
+                    let include = policy.include.clone();
+                    (include, Vec::new(), policy.exclude.clone(), Default::default())
+                })
                 .unwrap_or_else(|| {
                     (
                         // Holds only what rules judge, as for the other rules.
                         project.include.clone(),
                         project.unproven_include.clone(),
                         project.exclude.clone(),
+                        project.any_folder.clone(),
                     )
                 });
             let name = project.policy_name.clone();
@@ -74,14 +78,14 @@ pub(super) fn from_facts(
                 .filter_map(|setup| setup.resolved_path)
                 .filter(|path| visible.contains(path))
                 .collect::<Vec<_>>();
-            let data = move |include: &[String], unproven| {
+            let data = |include: &[String], exclude: &[String], unproven| {
                 Ok(ConfigSetupData {
                     workspace: project.workspace,
                     filter: TestFilter {
                         alternatives: Vec::new(),
                         include: build_globset(include)?,
                         include_regex: Vec::new(),
-                        exclude: build_globset(&exclude)?,
+                        exclude: build_globset(exclude)?,
                         required: None,
                     },
                     setup_files: setup_files.clone(),
@@ -93,8 +97,16 @@ pub(super) fn from_facts(
             };
             // A test that only these patterns match is not judged. Next to a declared
             // project, an import that these setups mock is no finding.
-            let possible = (!unproven.is_empty()).then(|| data(&unproven, true));
-            std::iter::once(data(&include, false)).chain(possible)
+            let possible = [
+                (&unproven, &exclude),
+                (&any_folder.include, &any_folder.exclude),
+            ]
+            .into_iter()
+            .filter(|(include, _)| !include.is_empty())
+            .map(|(include, exclude)| data(include, exclude, true));
+            std::iter::once(data(&include, &exclude, false))
+                .chain(possible)
+                .collect::<Vec<_>>()
         })
         .collect::<Result<Vec<_>>>()
 }

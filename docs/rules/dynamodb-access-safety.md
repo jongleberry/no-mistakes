@@ -188,7 +188,9 @@ A filter runs after DynamoDB reads the items, so it does not reduce what a
 read costs. The post-read advisory therefore covers a `FilterExpression` built
 elsewhere, such as a variable, a parameter or a function result. Only a value
 that is provably absent is ignored, so a parameter counts even when a caller may
-leave it out.
+leave it out. In TypeScript and Python, a variable that starts empty also counts
+in a nested function when it is assigned after that function: the function may
+run later.
 
 Not every way of adding a filter on a condition is followed. These are not
 reported: a TypeScript `...(f && { FilterExpression: f })` or

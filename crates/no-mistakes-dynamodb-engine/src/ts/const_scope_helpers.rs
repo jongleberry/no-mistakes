@@ -27,6 +27,10 @@ pub(super) fn declared_value(
     if !clients.is_captured_mutated(binding) {
         return value;
     }
+    maybe_written(value)
+}
+
+fn maybe_written(value: StaticExpr) -> StaticExpr {
     match value {
         StaticExpr::Undefined => StaticExpr::WrittenElsewhere,
         StaticExpr::Null => StaticExpr::Dynamic,
@@ -35,6 +39,24 @@ pub(super) fn declared_value(
 }
 
 impl TsCollector<'_> {
+    /// A deferred function may run after its owner assigns the name again, so
+    /// an absent value from before the function proves nothing inside it.
+    pub(super) fn forget_absent_consts_written_later(&mut self) {
+        let names: Vec<String> = (self.consts.iter())
+            .filter(|(_, value)| matches!(value, StaticExpr::Undefined | StaticExpr::Null))
+            .map(|(name, _)| name.clone())
+            .collect();
+        for name in names {
+            let binding = self.lookup_client_slot(&name).binding;
+            if binding.is_none_or(|binding| self.local_clients.names_one_value(binding)) {
+                continue;
+            }
+            if let Some(value) = self.consts.get_mut(&name) {
+                *value = maybe_written(value.clone());
+            }
+        }
+    }
+
     pub(super) fn match_paginator_call(
         &self,
         call: &oxc_ast::ast::CallExpression<'_>,

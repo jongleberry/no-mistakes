@@ -106,7 +106,9 @@ impl Walker<'_> {
         }
         if !self.collect_only {
             let mut inner = if self.in_function {
-                scope.clone()
+                let mut inner = scope.clone();
+                rebound::forget_nones_written_later(&mut inner, &self.last_writes, node.start());
+                inner
             } else {
                 self.module_scope.clone()
             };
@@ -116,8 +118,10 @@ impl Walker<'_> {
                 (self.loop_exits.take(), std::mem::take(&mut self.try_states));
             self.in_function = true;
             let outer = std::mem::replace(&mut self.rebound, rebound::in_function(node));
+            let writes = rebound::last_writes(&node.body);
+            let outer_writes = std::mem::replace(&mut self.last_writes, writes);
             self.in_loop(LoopState::None, |w| w.scope_body(&node.body, &mut inner));
-            self.rebound = outer;
+            (self.rebound, self.last_writes) = (outer, outer_writes);
             (self.loop_exits, self.try_states) = (prev_loop, prev_try);
             self.in_function = prev_fn;
         }

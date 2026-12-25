@@ -39,9 +39,6 @@ remain findings. Missing targets are findings when `checkExists` is enabled.
 An existing tsconfig that cannot be loaded is a finding, because its alias
 mappings were not checked. A missing tsconfig path is not.
 
-An `extends` that starts with `${configDir}` is a path, and its base is checked
-like that of `./base.json`.
-
 An `extends` that names an npm package (`@scope/tsconfig`) is followed when the
 package is installed, also when it links into the repository. Its `paths` and
 `baseUrl` are checked like those of a base file, and a finding for such an alias

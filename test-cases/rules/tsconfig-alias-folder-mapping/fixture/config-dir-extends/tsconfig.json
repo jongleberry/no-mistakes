@@ -1,1 +1,0 @@
-{ "extends": "${configDir}/tsconfig.base.json" }

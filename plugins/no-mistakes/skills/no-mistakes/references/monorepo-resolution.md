@@ -116,8 +116,7 @@ single-config workflow. An explicit config can remain outside the analysis root.
 **`tsconfig.extends` is followed:** if a workspace tsconfig extends a base config
 that defines `paths`, inherited aliases resolve correctly. `${configDir}` in an
 inherited value is the folder of the config that is loaded as a project, not the
-base folder, so several packages can share one base. In `extends` itself, as in
-`"${configDir}/tsconfig.base.json"`, it is the folder of the config that holds it.
+base folder, so several packages can share one base.
 
 **Packages in `extends` are followed when installed:** `"extends":
 "@scope/tsconfig"` reads the config from `node_modules`, and its relative values

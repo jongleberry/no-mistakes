@@ -173,11 +173,6 @@ fn tsconfig_alias_folder_mapping_json_matches_snapshot() {
                 fixture("package-exports"),
                 agents.clone(),
             ),
-            (
-                "config_dir_extends",
-                fixture("config-dir-extends"),
-                agents.clone(),
-            ),
             ("locations", locations.clone(), agents),
             (
                 "locations_empty_paths",

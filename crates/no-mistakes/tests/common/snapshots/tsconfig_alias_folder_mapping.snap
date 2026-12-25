@@ -2,26 +2,6 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
-  "config_dir_extends": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": "tsconfig.base.json",
-          "line": 5,
-          "message": "tsconfig.base.json: @agents/stray/* must target ./backend/agents/stray/*, not ./backend/other/*",
-          "rule": "tsconfig-alias-folder-mapping",
-          "sourceLine": "\"@agents/stray/*\": [\"./backend/other/*\"]"
-        }
-      ],
-      "warnings": []
-    }
-  },
   "directory_mappings_pass": {
     "exitCode": 0,
     "report": {

@@ -109,8 +109,10 @@ impl Reader {
         if is_react_wrapper(callee) {
             return Shape::Component(0);
         }
-        if react_name(callee) == Some("createElement") {
-            return Shape::Element;
+        match react_name(callee) {
+            Some("createElement") => return Shape::Element,
+            Some(name @ "createContext") if scope.resolve(name).is_none() => return Shape::Other,
+            _ => {}
         }
         if callee.is_specific_member_access("Object", "assign") {
             let target = call.arguments.first().and_then(|it| it.as_expression());

@@ -83,3 +83,6 @@ export const FromChildren = withChildren(View);
 export const FromNamed = withNamed(View);
 const Local = withClass(View);
 export { Local as FromAlias };
+// Not React's function of that name.
+const createContext = (Inner: View) => () => <Inner />;
+export const FromContext = createContext(View);

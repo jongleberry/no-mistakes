@@ -253,8 +253,10 @@ named by `target` from the parsed file:
 | `ts-array-literal` | `const` array | string elements; other literals are ignored |
 | `ts-const-array-property` | `const` array of objects | `property` of each entry that has it |
 
-`Object.freeze(...)`, `as const`, `satisfies`, parentheses and template literals
-without `${}` are read through. A module-level declaration comes first; except
+`Object.freeze(...)`, `as const`, `satisfies` and parentheses are read through.
+A template literal without `${}` counts as a string, except in
+`ts-literal-union` and `ts-const-object-values`: there it is `unanalyzable`, so
+write a quoted string. A module-level declaration comes first; except
 for the two module-level kinds, one inside a namespace or function counts when
 the module has none.
 

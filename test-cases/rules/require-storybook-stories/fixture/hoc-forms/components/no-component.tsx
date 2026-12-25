@@ -1,3 +1,5 @@
+import React, { createContext } from "react";
+
 const View = () => <p />;
 class Registry {}
 
@@ -15,3 +17,5 @@ export const Registered = makeRegistry(View);
 export const Element = render(View);
 export const Either = either(View);
 export const Twice = describe(View)();
+export const ViewContext = createContext(View);
+export const MemberContext = React.createContext(View);

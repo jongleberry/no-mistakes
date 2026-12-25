@@ -19,8 +19,9 @@ function or class component: `withSession(AccountView)`, or
 wrapper's code is not in the repository, as with `observer(MenuView)`, or does
 not show what it returns, and an argument is a component, the export follows
 `options.unanalyzable` unless a story covers it. Without a component argument,
-as in `createContext(null)`, the export is not selected. A tagged template, such
-as ``styled(Card)`...` ``, is not read.
+as in `makeTable({ columns: 2 })`, the export is not selected, and neither is
+the result of React's `createContext`. A tagged template, such as
+``styled(Card)`...` ``, is not read.
 
 ```yaml
 projects:

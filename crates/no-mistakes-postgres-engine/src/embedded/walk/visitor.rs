@@ -128,8 +128,12 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
         self.invalidate_exited_execution();
     }
     fn visit_break_statement(&mut self, statement: &oxc_ast::ast::BreakStatement<'a>) {
+        self.note_break(statement);
         walk::walk_break_statement(self, statement);
         self.invalidate_exited_execution();
+    }
+    fn visit_labeled_statement(&mut self, statement: &oxc_ast::ast::LabeledStatement<'a>) {
+        self.walk_labeled(statement);
     }
     fn visit_continue_statement(&mut self, statement: &oxc_ast::ast::ContinueStatement<'a>) {
         walk::walk_continue_statement(self, statement);
@@ -167,7 +171,7 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
     }
 
     fn visit_switch_statement(&mut self, statement: &oxc_ast::ast::SwitchStatement<'a>) {
-        variants::switch::statement(self, statement);
+        self.walk_switch(statement);
     }
     fn visit_with_statement(&mut self, statement: &oxc_ast::ast::WithStatement<'a>) {
         self.with_depth += 1;

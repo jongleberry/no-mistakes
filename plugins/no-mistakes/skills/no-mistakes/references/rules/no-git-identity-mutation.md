@@ -19,7 +19,9 @@ constructed executable/subcommand words are not interpreted.
 
 ### How text is read
 
-Shell files and the `run` steps of workflows and composite actions are parsed
+Shell files (including scripts without an extension whose shebang runs a POSIX shell or `fish`,
+such as `#!/usr/bin/bash`, `#!/usr/bin/env -S bash -e`, or `env` with `-u`,
+`-C`, or `-a`) and the `run` steps of workflows and composite actions are parsed
 with a Bash grammar. A write is any command, other than `echo` and `printf`,
 that has a separate `git` word followed by the `config` write.
 

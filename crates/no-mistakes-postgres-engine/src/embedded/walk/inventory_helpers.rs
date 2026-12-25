@@ -10,7 +10,7 @@ impl HelperCallee {
     pub fn library(&self, names: &crate::fx::FxHashSet<String>) -> bool {
         match self {
             Self::Name(name) | Self::Member(name, _) => names.contains(name),
-            Self::LocalFn(_) | Self::Imported(..) => false,
+            Self::LocalFn(_) | Self::Imported(..) | Self::Statement(_) => false,
         }
     }
 }
@@ -44,6 +44,7 @@ mod opened;
 mod opened_callbacks;
 mod opened_calls;
 mod opened_derived;
+mod opened_sql;
 mod sql_class;
 mod sql_concat;
 mod sql_scan;
@@ -113,6 +114,13 @@ pub struct InventoryHelpers {
     /// Direct SQL calls inside destructured `{ query }` callbacks of transactions
     /// opened in this file.
     pub(in crate::embedded::walk) opened_destructured_sql: FxHashSet<(u32, u32)>,
+    /// Destructured callback spans inside opened transactions, kept apart from
+    /// `opened_sql` so single-identifier callbacks and library statements keep
+    /// their own path.
+    pub(in crate::embedded::walk) opened_destructured_cbs: Vec<(u32, u32)>,
+    /// Library calls and callbacks whose SQL runs on a transaction opened in this
+    /// file and is not recorded as an executor call.
+    pub opened_sql: Vec<(u32, u32)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

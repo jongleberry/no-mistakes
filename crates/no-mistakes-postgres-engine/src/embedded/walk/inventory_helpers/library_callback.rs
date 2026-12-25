@@ -12,21 +12,15 @@ use super::model::{ExecutorSlot, InventoryEffect};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{ArrowFunctionBody, CallExpression, Expression};
 use oxc_ast_visit::Visit;
+use oxc_span::{GetSpan, Span};
 use param::{
-    bind_callback_param, can_bind_param, inline_executors, resolve_query, visit_args_quiet,
+    bind_callback_param, can_bind_param, inline_executors, is_destructured_param,
+    is_non_callback_value, resolve_query, visit_args_quiet,
 };
 
 pub(super) fn is_opener(walker: &BodyWalker<'_, '_>, call: &CallExpression<'_>) -> bool {
     matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id)
         if walker.ctx.openers.contains(id.name.as_str()))
-}
-
-fn is_non_callback_value(expr: &Expression<'_>) -> bool {
-    matches!(
-        expr,
-        Expression::ObjectExpression(_) | Expression::ArrayExpression(_)
-    ) || expr.is_literal()
-        || expr.is_string_literal()
 }
 
 pub(super) fn try_callback<'a>(
@@ -50,7 +44,7 @@ pub(super) fn try_callback<'a>(
         _ => None,
     };
     if let Some((params, body)) = parts {
-        return try_inline_callback(walker, call, arg, params, body, opener);
+        return try_inline_callback(walker, call, arg, cb_expr.span(), params, body, opener);
     }
     if !opener || is_non_callback_value(cb) {
         return false;
@@ -73,16 +67,17 @@ fn mark_unfollowed<'a>(
                 walker.mark_unresolved(binding, call.span);
             }
         }
-        Query::One(_) | Query::Missing => {
+        Query::Missing => {
             for binding in copies {
                 walker.mark_unresolved(binding, call.span);
             }
-            if mark_inline && matches!(query, Query::Missing) {
+            if mark_inline {
                 for binding in inline_executors(walker, arg) {
                     walker.mark_unresolved(binding, call.span);
                 }
             }
         }
+        Query::One(_) => {}
     }
     visit_args_quiet(walker, call);
 }
@@ -91,6 +86,7 @@ fn try_inline_callback<'a>(
     walker: &mut BodyWalker<'a, '_>,
     call: &CallExpression<'a>,
     arg: &Expression<'a>,
+    cb_span: Span,
     params: &oxc_ast::ast::FormalParameters<'a>,
     body: Result<&ArrowFunctionBody<'a>, &oxc_allocator::Box<'a, oxc_ast::ast::FunctionBody<'a>>>,
     opener: bool,
@@ -111,7 +107,12 @@ fn try_inline_callback<'a>(
     let query = resolve_query(walker, arg);
     let copies = copied(walker, arg);
     match query {
-        Query::One(binding) if copies.is_empty() || walker.ctx.opened.is_empty() => {
+        Query::One(binding) => {
+            if is_destructured_param(&first_param.pattern) {
+                walker.note_opened_destructured_cb(cb_span);
+            } else {
+                walker.note_opened_sql(cb_span);
+            }
             visit_options(walker, arg);
             walker.push_scope();
             if let Some(init) = &first_param.initializer {
@@ -155,7 +156,8 @@ fn try_named_callback<'a>(
     let query = resolve_query(walker, arg);
     let copies = copied(walker, arg);
     match query {
-        Query::One(binding) if copies.is_empty() || walker.ctx.opened.is_empty() => {
+        Query::One(binding) => {
+            walker.note_opened_sql(call.span);
             visit_options(walker, arg);
             if let Some(callee) = resolve_helper_callee(walker, cb) {
                 walker.helper.effects.push(InventoryEffect::ForwardCall {

@@ -50,15 +50,17 @@ the copy is made. A later spread or computed key that may replace the executor l
 too, also in `{ query: tx, ...extra }`. Passing a
 transaction to a function imported from
 `importSpecifier` does not by itself add a gap. The rule trusts that library
-boundary and does not inspect the library's implementation. A copy of an
-options object, `const next = { ...settings }`, is followed into a transaction callback and a
-declared SQL argument in a helper. In the function that opens the transaction it leaves a gap. A project can
+boundary and does not inspect the library's implementation. A project can
 declare which argument of a library function is SQL, so the locks written there
 are listed and a key or a label is never read as a statement. Queries in a
-visible transaction callback still count, including a callback passed by name
-or one taking a destructured `{ query }` parameter. A callback passed to a configured
-executor factory that cannot be read leaves a gap instead; non-opener hooks such
-as `onCommit` stay quiet.
+visible transaction callback still count, also when the callback joins the open
+transaction: `beginTransaction({ query: tx }, async (inner) => ...)`, when the
+callback is passed by name, or when it takes a destructured `{ query }`
+parameter. The options object may be written at the call, built before it, or
+made with a spread, as in `{ ...settings }`, in a helper and in the function
+that opens the transaction. A callback passed to a configured executor factory
+that cannot be read leaves a gap instead; non-opener hooks such as `onCommit`
+stay quiet.
 
 When a partially parsed SQL file contains a recovered routine or procedural
 statement, the check also reports top-level locks and configured helper calls

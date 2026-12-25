@@ -9,6 +9,22 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression};
 use oxc_ast_visit::Visit;
 
+pub(super) fn is_destructured_param(pattern: &BindingPattern<'_>) -> bool {
+    match pattern {
+        BindingPattern::ObjectPattern(_) => true,
+        BindingPattern::AssignmentPattern(assign) => is_destructured_param(&assign.left),
+        _ => false,
+    }
+}
+
+pub(super) fn is_non_callback_value(expr: &Expression<'_>) -> bool {
+    matches!(
+        expr,
+        Expression::ObjectExpression(_) | Expression::ArrayExpression(_)
+    ) || expr.is_literal()
+        || expr.is_string_literal()
+}
+
 pub(super) fn visit_args_quiet<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
     for arg in &call.arguments {
         if let Some(expr) = arg.as_expression() {

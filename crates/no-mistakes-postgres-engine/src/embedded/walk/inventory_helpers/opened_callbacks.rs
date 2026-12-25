@@ -14,6 +14,7 @@ use oxc_span::GetSpan;
 pub(in crate::embedded::walk) struct OpenedWalk {
     pub(super) effects: Vec<InventoryEffect>,
     pub(super) left_slots: FxHashMap<((u32, u32), ExecutorSlot), bool>,
+    pub(super) opened_sql: Vec<(u32, u32)>,
 }
 
 impl ScopeVisitor<'_> {
@@ -67,13 +68,19 @@ impl ScopeVisitor<'_> {
         };
         walker.walk_statements(&program.body);
         let effects = walker.helper.effects;
+        let in_destructured = |span: &(u32, u32)| {
+            scratch
+                .opened_destructured_cbs
+                .iter()
+                .any(|cb| cb.0 <= span.0 && span.1 <= cb.1)
+        };
         for effect in &effects {
             if let InventoryEffect::DirectSql {
                 origin: ExecutorOrigin::ParamProp(_, prop),
                 call_span,
             } = effect
             {
-                if prop == "query" {
+                if prop == "query" && in_destructured(call_span) {
                     self.inventory_helpers
                         .opened_destructured_sql
                         .insert(*call_span);
@@ -96,6 +103,7 @@ impl ScopeVisitor<'_> {
         Some(OpenedWalk {
             effects,
             left_slots: scratch.left_slots,
+            opened_sql: scratch.opened_sql,
         })
     }
 

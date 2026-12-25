@@ -2,10 +2,12 @@
 
 use super::body::BodyWalker;
 use super::library_callback::{is_opener, mark_unread_opener, try_callback};
-use super::library_copy::copied;
+use super::library_copy::{copied, holds_copy};
 use super::model::InventoryEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{
+    Argument, BindingIdentifier, CallExpression, Expression, FormalParameters, ObjectPropertyKind,
+};
 use oxc_ast_visit::Visit;
 
 pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
@@ -24,6 +26,24 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
             walker.visit_argument(arg);
         }
     }
+}
+
+/// The name that the callback of a library call gives its only parameter.
+pub(super) fn callback_parameter<'b, 'a>(
+    callback: &'b Expression<'a>,
+) -> Option<&'b BindingIdentifier<'a>> {
+    match callback {
+        Expression::ArrowFunctionExpression(arrow) => only_parameter(&arrow.params),
+        Expression::FunctionExpression(function) => only_parameter(&function.params),
+        _ => None,
+    }
+}
+
+fn only_parameter<'b, 'a>(params: &'b FormalParameters<'a>) -> Option<&'b BindingIdentifier<'a>> {
+    let [param] = params.items.as_slice() else {
+        return None;
+    };
+    param.pattern.get_binding_identifier()
 }
 
 /// The other options are still code the helper runs.
@@ -65,8 +85,8 @@ fn record_sql_passed<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<
         .then(|| super::library_sql::helper_origins(walker, call, declared.flatten()?))
         .flatten()
     {
-        if !walker.ctx.opened.is_empty() && walker.mark_copied(call) {
-            return;
+        if holds_copy(walker, call) {
+            walker.note_opened_sql(call.span);
         }
         for origin in origins {
             walker.helper.effects.push(InventoryEffect::DirectSql {

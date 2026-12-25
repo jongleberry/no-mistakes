@@ -1,0 +1,40 @@
+name: Probe
+description: Exercise runner-variable except entries in composite actions
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        bash "$GITHUB_WORKSPACE/ci/bounded.sh"
+        bash "${GITHUB_WORKSPACE}/ci/braced.sh"
+        bash "$GITHUB_ACTION_PATH/ci/local.sh"
+        bash "${GITHUB_ACTION_PATH}/ci/local-braced.sh"
+        bash "$GITHUB_WORKSPACE/ci/other.sh"
+        bash "$GITHUB_WORKSPACE/ci/bounded.sh/extra"
+        bash "$GITHUB_WORKSPACE/ci/bounded.sh.bak"
+        bash "$GITHUB_WORKSPACE/ci/sub/bounded.sh"
+        bash "$GITHUB_WORKSPACE/ci/../ci/bounded.sh"
+        bash "$GITHUB_WORKSPACE/../escape.sh"
+        bash $GITHUB_WORKSPACE/ci/bounded.sh
+        bash ${GITHUB_WORKSPACE}/ci/braced.sh
+        bash $GITHUB_ACTION_PATH/ci/local.sh
+        bash "${GITHUB_WORKSPACE}/ci/bounded.sh"
+        bash "$GITHUB_WORKSPACE/ci/braced.sh"
+        bash "$CUSTOM_DIR/ci/bounded.sh"
+        bash '$GITHUB_WORKSPACE/ci/bounded.sh'
+    - shell: bash
+      env:
+        GITHUB_WORKSPACE: /runner/override
+      run: bash "$GITHUB_WORKSPACE/ci/bounded.sh"
+    - shell: bash
+      env:
+        GITHUB_ACTION_PATH: /runner/override
+      run: bash "$GITHUB_ACTION_PATH/ci/local.sh"
+    - shell: bash
+      run: |
+        GITHUB_WORKSPACE=/runner/override
+        bash "$GITHUB_WORKSPACE/ci/bounded.sh"
+    - shell: bash
+      run: |
+        unset GITHUB_ACTION_PATH
+        bash "$GITHUB_ACTION_PATH/ci/local.sh"

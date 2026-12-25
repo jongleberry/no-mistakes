@@ -20,10 +20,18 @@ fn shellcheck_runner_json_matches_snapshot() {
     ]
     .into_iter()
     .map(|(label, config)| case(label, root, config))
-    .chain(["shebang-forms", "shebang-others"].map(|name| {
-        let root = format!("test-cases/rules/shellcheck-runner/fixture/{name}");
-        case(name, &root, ".no-mistakes.yml")
-    }))
+    .chain(
+        [
+            "shebang-forms",
+            "shebang-others",
+            "shebang-env-options",
+            "shebang-env-options-clean",
+        ]
+        .map(|name| {
+            let root = format!("test-cases/rules/shellcheck-runner/fixture/{name}");
+            case(name, &root, ".no-mistakes.yml")
+        }),
+    )
     .collect();
     assert_saved_fixture_with_env("shellcheck_runner", &cases, &[("PATH", "")]);
 }

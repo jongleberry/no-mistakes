@@ -21,9 +21,19 @@ fn is_plain_literal(expr: &Expression<'_>) -> bool {
 pub(super) fn return_expr_can_throw(expr: &Expression<'_>) -> bool {
     match unwrap_ts_wrappers(expr) {
         expr if is_plain_literal(expr) => false,
-        Expression::Identifier(_) => false,
+        Expression::Identifier(_)
+        | Expression::ArrowFunctionExpression(_)
+        | Expression::FunctionExpression(_) => false,
         Expression::TemplateLiteral(template) => !template.expressions.is_empty(),
         Expression::UnaryExpression(unary) => match unary.operator {
+            // `+1n` throws, unlike `-1n`.
+            UnaryOperator::UnaryPlus => {
+                !is_plain_literal(&unary.argument)
+                    || matches!(
+                        unwrap_ts_wrappers(&unary.argument),
+                        Expression::BigIntLiteral(_)
+                    )
+            }
             UnaryOperator::UnaryNegation | UnaryOperator::BitwiseNot => {
                 !is_plain_literal(&unary.argument)
             }
@@ -40,7 +50,8 @@ pub(super) fn return_expr_can_throw(expr: &Expression<'_>) -> bool {
             ObjectPropertyKind::ObjectProperty(prop) => {
                 prop.key.static_name().is_none() || return_expr_can_throw(&prop.value)
             }
-            _ => true,
+            ObjectPropertyKind::MethodProperty(method) => method.key.static_name().is_none(),
+            ObjectPropertyKind::SpreadProperty(_) => true,
         }),
         _ => true,
     }

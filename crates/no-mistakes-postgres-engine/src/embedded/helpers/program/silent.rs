@@ -159,6 +159,7 @@ impl<'a> Reader<'a> {
                     || self.declared(name, |scalar, _| scalar)
                     || (!callable
                         && (self.data_locals.contains(&name.as_str())
+                            || self.module_name(name)
                             || self.expr_role_matches(value, ArgRole::NoBuilder)))
             }
             // The text and the values of a statement are copies.

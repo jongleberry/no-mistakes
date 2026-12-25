@@ -54,6 +54,12 @@ the wrapper.
 An exception names a file, not a path, so it also holds where only the folder is
 a variable: `"$GITHUB_ACTION_PATH/local.sh"` is how a composite action starts its
 own script. When a variable may be part of the file name, no exception can apply.
+For an operand after the command name (such as the script passed to `bash`), an
+exception entry may also hold `$GITHUB_WORKSPACE`, `${GITHUB_WORKSPACE}`,
+`$GITHUB_ACTION_PATH`, or `${GITHUB_ACTION_PATH}` followed by a path without
+`..`, matching only that exact quoted source spelling when the runner-supplied
+variable is not assigned, unset, or made uncertain by the workflow, job, step,
+wrapper, or script.
 
 A command entry may also set `requireEnv`. The rule uses parsed command facts,
 not text search: for every matched invocation, each listed name must be visible

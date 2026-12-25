@@ -60,8 +60,8 @@ Line breaks in a template are `\n`.
 Do not treat a value as absent from a listed file. The command exits 0 either
 way, so check `partial`.
 
-A `.js` file that contains JSX is not read: it is listed in `incompleteFiles` with
-`parse-error`. Give the file the `.jsx` or `.tsx` extension.
+`.js`, `.mjs` and `.cjs` files may contain JSX. In a TypeScript file it needs the
+`.tsx` extension.
 
 ## What is a value
 

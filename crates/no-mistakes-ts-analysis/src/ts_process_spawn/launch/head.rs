@@ -81,11 +81,15 @@ pub(super) fn runner_prefix(
 }
 
 /// `c8 node x.ts` and `bundle exec ruby x.rb`: in a `Bun.spawn` array an
-/// unlisted program in front of a known runtime runs what follows it.
+/// unlisted program in front of a known runtime runs what follows it. When
+/// `stop_at_flag` is true (an unreadable head not behind a listed wrapper),
+/// scanning stops at the first flag so flag values such as `--target node` are
+/// never taken as a runtime.
 pub(super) fn wrapped_launch(
     elements: &[Element],
     from: usize,
     unreadable: Unreadable,
+    stop_at_flag: bool,
     is_file: &dyn Fn(&str) -> bool,
 ) -> Option<Launch> {
     if unreadable != Unreadable::KeepLink {
@@ -98,6 +102,9 @@ pub(super) fn wrapped_launch(
             continue;
         };
         if word.starts_with('-') {
+            if stop_at_flag {
+                return None;
+            }
             after_flag = !word.contains('=') && word != "--";
             continue;
         }
@@ -120,7 +127,7 @@ pub(super) fn wrapped_launch(
             after_flag = false;
             continue;
         }
-        if !after_flag && looks_like_file_path(word) {
+        if !after_flag && is_file(word) {
             return None;
         }
         after_flag = false;

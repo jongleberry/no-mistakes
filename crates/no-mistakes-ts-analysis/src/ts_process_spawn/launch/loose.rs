@@ -2,6 +2,7 @@
 
 use super::super::resolve::looks_like_file_path;
 use super::super::runtime::{basename, runtime, Runtime};
+use super::cd_scope::CdScope;
 use super::flag::{consume_flag, is_force};
 use super::folder::Folder;
 use super::head::{after_runner, is_runner, program, runner_prefix};
@@ -29,8 +30,8 @@ pub(in super::super) fn shell_launch(
 
 /// The first word naming a file that a runtime would run, with only the flags
 /// of a package runner, wrapper or known runtime interpreted. A folder, `outer`
-/// or one a flag names, ends at the first shell operator: the next command
-/// starts where the launch did.
+/// or one a flag names, ends at the first shell operator. A `cd` or `pushd` is
+/// not followed: the folder of every later command in its group is unreadable.
 pub(super) fn loose_launch(
     elements: &[Element],
     mut current: Option<Runtime>,
@@ -40,22 +41,19 @@ pub(super) fn loose_launch(
     let mut done = Launch::default();
     let mut launch = Launch::default();
     let (mut index, mut after_flag, mut installing) = (0, false, false);
-    let (mut quote, mut saw_cd, mut pending_cd, mut in_subshell) = (None, false, false, false);
-    let (mut command_start, mut skip_dir_args) = (true, false);
+    let (mut quote, mut cd) = (None, CdScope::new());
     while let Some(element) = elements.get(index) {
         index += 1;
         let word = match element {
             Element::Word(word) => word.as_str(),
             Element::Spread => continue,
             Element::Operator => {
-                done.add(finish_command(launch, &outer, saw_cd));
+                done.add(finish_command(launch, &outer, cd.active()));
                 launch = Launch::default();
-                saw_cd |= pending_cd;
+                cd.end_command();
                 let (skip, next_outer) = runner_prefix(&elements[index..], is_file);
                 index += skip;
                 (outer, after_flag, installing, quote) = (next_outer, false, false, None);
-                (pending_cd, in_subshell, command_start, skip_dir_args) =
-                    (false, false, true, false);
                 current = None;
                 continue;
             }
@@ -67,13 +65,7 @@ pub(super) fn loose_launch(
         };
         let quoted = quote.is_some();
         update_quote(&mut quote, word);
-        if starts_dir_change(word, &mut command_start) {
-            (pending_cd, in_subshell, skip_dir_args) = (true, word.starts_with('('), true);
-        }
-        if skip_dir_args {
-            if in_subshell && word.ends_with(')') {
-                pending_cd = false;
-            }
+        if cd.observe(word, quoted, quote.is_some(), is_substitution(word)) {
             continue;
         }
         if current.is_some_and(|runtime| is_force(runtime, installing, word)) {
@@ -132,7 +124,7 @@ pub(super) fn loose_launch(
         }
         current = found.or(current);
     }
-    done.add(finish_command(launch, &outer, saw_cd));
+    done.add(finish_command(launch, &outer, cd.active()));
     done
 }
 
@@ -152,26 +144,6 @@ fn mid_command_runner(
     let candidate = outer.path(&folder.path(clean));
     (is_runner(name) && !(looks_like_file_path(clean) && is_file(&candidate)))
         .then(|| after_runner(name, elements, last + 1, true))
-}
-
-/// Whether `word` starts a `cd` or `pushd` command, looking past shell
-/// keywords, group openers and leading assignments.
-fn starts_dir_change(word: &str, command_start: &mut bool) -> bool {
-    if !*command_start {
-        return false;
-    }
-    let trimmed = word.trim_start_matches(['(', '{']);
-    if trimmed.is_empty()
-        || word.contains('=')
-        || matches!(
-            trimmed,
-            "then" | "do" | "else" | "elif" | "if" | "while" | "until"
-        )
-    {
-        return false;
-    }
-    *command_start = false;
-    matches!(trimmed, "cd" | "pushd")
 }
 
 /// A later command after `cd` or `pushd` cannot be resolved from the starting folder.

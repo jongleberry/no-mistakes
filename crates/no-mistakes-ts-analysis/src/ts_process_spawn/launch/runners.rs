@@ -168,6 +168,18 @@ pub(super) fn after_runner(
             break;
         }
     }
+    if matches!(name, "env" | "cross-env") {
+        while let Some(Element::Word(word)) = elements.get(index) {
+            if !word.contains('=') {
+                break;
+            }
+            index = if shell_quoted {
+                skip_quoted_tail(elements, index + 1, word)
+            } else {
+                index + 1
+            };
+        }
+    }
     if name == "timeout" && is_timeout_duration(elements.get(index)) {
         index += 1;
     }
@@ -177,6 +189,7 @@ pub(super) fn after_runner(
 fn is_program_word(element: Option<&Element>) -> bool {
     matches!(
         element,
-        Some(Element::Word(word)) if runtime(word).is_some() || is_runner(basename(word))
+        Some(Element::Word(word))
+            if !word.contains(['/', '\\']) && (runtime(word).is_some() || is_runner(word))
     )
 }

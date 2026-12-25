@@ -3,6 +3,7 @@
 use super::resolve::looks_like_file_path;
 use super::runtime::Runtime;
 
+mod cd_scope;
 mod flag;
 mod folder;
 mod head;
@@ -68,7 +69,7 @@ pub(super) fn argv_launch(
     let is_file = |token: &str| is_file(&folder.path(token));
     // Where an unknown program may stand in front of the runtime.
     let wrapped = || {
-        wrapped_launch(elements, at.max(1), unreadable, &is_file)
+        wrapped_launch(elements, at.max(1), unreadable, false, &is_file)
             .filter(|launch| launch.script.is_some() || !launch.unreadable.is_empty())
     };
     let launch = match head {
@@ -79,7 +80,7 @@ pub(super) fn argv_launch(
             .filter(|_| !is_file(script))
             .unwrap_or_else(|| Launch::script(Some(script.to_string()))),
         Head::Unreadable(start) if unreadable == Unreadable::KeepLink => {
-            wrapped_launch(elements, start, unreadable, &is_file)
+            wrapped_launch(elements, start, unreadable, at == 0, &is_file)
                 .filter(|launch| launch.script.is_some() || !launch.unreadable.is_empty())
                 .unwrap_or_else(|| {
                     loose_launch(
@@ -105,7 +106,7 @@ impl Launch {
     }
 }
 
-/// `argv_launch` helper exposed to `head::wrapped_launch`.
+/// Reads the script from the words that follow a known runtime's name.
 pub(super) fn runtime_launch(
     elements: &[Element],
     runtime: Runtime,

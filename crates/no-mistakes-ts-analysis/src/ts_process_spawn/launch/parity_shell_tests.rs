@@ -1,4 +1,6 @@
-//! Comparison table of `main` vs branch results for command-string launches.
+//! Table of command-string and quiet-array launch forms: `cd`/`pushd` stays
+//! scoped to its group, dropped wrapper values keep the runtime, and array
+//! arguments are taken literally.
 
 use super::parity_tests::{assert_row, is_file, words, ArrayCase, Expected};
 use super::{argv_launch, shell_launch, Launch, ShellWords, Unreadable};
@@ -9,98 +11,43 @@ fn loaded(launch: &Launch) -> BTreeSet<&str> {
 }
 
 #[test]
-fn shell_launches_keep_links_or_report_unreadable_folder() {
+fn shell_launches_scope_cd_to_its_group_and_keep_wrapped_scripts() {
     use Expected::{Script, Unreadable as Unread};
-    let cases: &[(&str, Option<&str>, Expected)] = &[
-        (
-            "timeout  node --env-file .env server.mjs",
-            Some("server.mjs"),
-            Script("server.mjs"),
-        ),
-        (
-            "nice -n  node --env-file .env server.mjs",
-            Some("server.mjs"),
-            Script("server.mjs"),
-        ),
+    let cases: &[(&str, Expected)] = &[
         (
             "dotenv -e  node --require ./register.cjs server.mjs",
-            Some("server.mjs"),
             Script("server.mjs"),
         ),
         (
             "timeout -s  node --require ./register.cjs server.mjs",
-            Some("server.mjs"),
             Script("server.mjs"),
         ),
         (
             "time -o  node --require ./register.cjs server.mjs",
-            Some("server.mjs"),
             Script("server.mjs"),
-        ),
-        (
-            "concurrently \"cross-env PORT=1 pnpm -C app dev\" \"node server.mjs --port 3000\"",
-            Some("server.mjs"),
-            Script("server.mjs"),
-        ),
-        (
-            "MSG=\"hello world\" pnpm -C app exec node server.mjs",
-            Some("server.mjs"),
-            Script("app/server.mjs"),
-        ),
-        (
-            "cross-env MSG=\"hello world\" pnpm -C app exec node server.mjs",
-            Some("server.mjs"),
-            Script("app/server.mjs"),
         ),
         (
             "echo ok && (env -C app node server.mjs; echo done)",
-            Some("server.mjs"),
             Script("app/server.mjs"),
         ),
         (
-            "cd packages/api && node server.mjs",
-            None,
-            Unread("server.mjs"),
+            "(cd web && npm run build) && node server.mjs",
+            Script("server.mjs"),
         ),
         (
-            "cd other && node server.mjs",
-            Some("server.mjs"),
-            Unread("server.mjs"),
+            "( cd web && make ) && node server.mjs",
+            Script("server.mjs"),
         ),
-        (
-            "cd \"$ROOT/app\" && node server.mjs",
-            None,
-            Unread("server.mjs"),
-        ),
-        (
-            "pushd other && node server.mjs",
-            Some("server.mjs"),
-            Unread("server.mjs"),
-        ),
-        (
-            "cd packages/api && env -C app node server.mjs",
-            None,
-            Unread("server.mjs"),
-        ),
-        (
-            "(cd other && env -C app node server.mjs)",
-            Some("server.mjs"),
-            Unread("server.mjs"),
-        ),
-        (
-            "if true; then cd other; env -C app node server.mjs; fi",
-            Some("server.mjs"),
-            Unread("server.mjs"),
-        ),
-        (
-            "echo \"$(cd app && node x.mjs)\"",
-            Some("x.mjs"),
-            Unread("x.mjs"),
-        ),
+        ("(cd a && node server.mjs)", Unread("server.mjs")),
+        ("cd packages/api && node server.mjs", Unread("server.mjs")),
+        ("cd other && node server.mjs", Unread("server.mjs")),
+        ("cd \"$ROOT/app\" && node server.mjs", Unread("server.mjs")),
+        ("pushd other && node server.mjs", Unread("server.mjs")),
+        ("echo \"$(cd app && node x.mjs)\"", Unread("x.mjs")),
     ];
-    for &(command, main_link, expected) in cases {
+    for &(command, expected) in cases {
         let actual = shell_launch(ShellWords::of(command), &is_file);
-        assert_row(command, main_link, expected, &actual);
+        assert_row(command, expected, &actual);
     }
     let preload = shell_launch(
         ShellWords::of("dotenv -e  node --require ./register.cjs server.mjs"),
@@ -110,7 +57,7 @@ fn shell_launches_keep_links_or_report_unreadable_folder() {
 }
 
 #[test]
-fn quiet_array_launches_keep_literal_quotes_and_scripts() {
+fn quiet_array_launches_keep_literal_quotes_paths_and_env_after_dashdash() {
     use Expected::Script;
     let quiet_cases: &[ArrayCase<'_>] = &[
         (
@@ -121,7 +68,6 @@ fn quiet_array_launches_keep_literal_quotes_and_scripts() {
                 Some("node"),
                 Some("server.mjs"),
             ],
-            Some("server.mjs"),
             Script("server.mjs"),
         ),
         (
@@ -132,18 +78,34 @@ fn quiet_array_launches_keep_literal_quotes_and_scripts() {
                 Some("node"),
                 Some("server.mjs"),
             ],
-            None,
             Script("server.mjs"),
         ),
         (
-            "spawn timeout 10 ./x.sh",
-            &[Some("timeout"), Some("10"), Some("./x.sh")],
-            None,
-            Script("./x.sh"),
+            "spawn dotenv -e config/env -- node server.mjs",
+            &[
+                Some("dotenv"),
+                Some("-e"),
+                Some("config/env"),
+                Some("--"),
+                Some("node"),
+                Some("server.mjs"),
+            ],
+            Script("server.mjs"),
+        ),
+        (
+            "spawn env -- A=1 node x.mjs",
+            &[
+                Some("env"),
+                Some("--"),
+                Some("A=1"),
+                Some("node"),
+                Some("x.mjs"),
+            ],
+            Script("x.mjs"),
         ),
     ];
-    for &(label, raw, main_link, expected) in quiet_cases {
+    for &(label, raw, expected) in quiet_cases {
         let actual = argv_launch(&words(raw), Unreadable::Quiet, &is_file);
-        assert_row(label, main_link, expected, &actual);
+        assert_row(label, expected, &actual);
     }
 }

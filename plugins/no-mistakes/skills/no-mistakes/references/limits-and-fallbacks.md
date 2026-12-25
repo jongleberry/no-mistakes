@@ -259,8 +259,8 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   earlier command already names a path-like argument other than `cd` or
   `pushd`) is applied to the files that follow it, and reported as
   `unreadable-launch-folder` when the folder cannot be read. `cd` and `pushd`
-  are not followed; a later command after either is reported as
-  `unreadable-launch-folder`.
+  are not followed; a later command in the same group after either is reported
+  as `unreadable-launch-folder`.
 - A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
 
 No edge: a script that is not a literal, inline code (`-e`, `-p`, Python `-c`),

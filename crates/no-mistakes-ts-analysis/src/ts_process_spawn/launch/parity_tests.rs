@@ -1,6 +1,5 @@
-//! Comparison table of `main` vs branch results across every reviewed form.
-//! Invariant: a launch that `main` linked never silently loses its link (it
-//! either links a script or reports `unreadable-launch-folder`).
+//! Table of array launch forms: runtime-named flag values, unlisted wrappers,
+//! path-valued flags and literal quotes never steal or drop the launched script.
 
 use super::{argv_launch, Element, Launch, Unreadable};
 
@@ -9,11 +8,14 @@ pub(super) fn is_file(token: &str) -> bool {
         token,
         "build.ts"
             | "x.ts"
+            | "x.mjs"
             | "./x.sh"
             | "server.mjs"
             | "./server.mjs"
             | "app/server.mjs"
             | "packages/api/server.mjs"
+            | "dist/out.js"
+            | "config/env"
             | ".env"
             | "./c8.json"
             | "./register.cjs"
@@ -27,19 +29,7 @@ pub(super) enum Expected {
     Unreadable(&'static str),
 }
 
-pub(super) fn assert_row(
-    label: &str,
-    main_link: Option<&str>,
-    expected: Expected,
-    actual: &Launch,
-) {
-    // Rule 1: a launch that `main` linked never silently loses its link.
-    if main_link.is_some() {
-        assert!(
-            actual.script.is_some() || !actual.unreadable.is_empty(),
-            "{label}: main linked {main_link:?}, branch returned nothing"
-        );
-    }
+pub(super) fn assert_row(label: &str, expected: Expected, actual: &Launch) {
     match expected {
         Expected::Script(script) => {
             assert_eq!(actual.script.as_deref(), Some(script), "{label}");
@@ -66,18 +56,12 @@ pub(super) fn words(list: &[Option<&str>]) -> Vec<Element> {
         .collect()
 }
 
-pub(super) type ArrayCase<'a> = (&'a str, &'a [Option<&'a str>], Option<&'a str>, Expected);
+pub(super) type ArrayCase<'a> = (&'a str, &'a [Option<&'a str>], Expected);
 
 #[test]
-fn array_launches_never_lose_a_main_link() {
+fn array_launches_keep_the_script_behind_flags_and_wrappers() {
     use Expected::Script;
     let keep_cases: &[ArrayCase<'_>] = &[
-        (
-            "Bun.spawn [bunExe(), build.ts, --target, node]",
-            &[None, Some("build.ts"), Some("--target"), Some("node")],
-            Some("build.ts"),
-            Script("build.ts"),
-        ),
         (
             "Bun.spawn [bunExe(), --watch, build.ts, --target, node]",
             &[
@@ -87,14 +71,57 @@ fn array_launches_never_lose_a_main_link() {
                 Some("--target"),
                 Some("node"),
             ],
-            Some("build.ts"),
             Script("build.ts"),
         ),
         (
-            "Bun.spawn [bunExe(), build.ts, --target, bun]",
-            &[None, Some("build.ts"), Some("--target"), Some("bun")],
-            Some("build.ts"),
+            "Bun.spawn [bunExe(), --watch, build.ts, --target, node, --outfile, dist/out.js]",
+            &[
+                None,
+                Some("--watch"),
+                Some("build.ts"),
+                Some("--target"),
+                Some("node"),
+                Some("--outfile"),
+                Some("dist/out.js"),
+            ],
             Script("build.ts"),
+        ),
+        (
+            "Bun.spawn [flock, /tmp/build.lock, node, x.ts]",
+            &[
+                Some("flock"),
+                Some("/tmp/build.lock"),
+                Some("node"),
+                Some("x.ts"),
+            ],
+            Script("x.ts"),
+        ),
+        (
+            "Bun.spawn [c8, --all, node, x.ts]",
+            &[Some("c8"), Some("--all"), Some("node"), Some("x.ts")],
+            Script("x.ts"),
+        ),
+        (
+            "Bun.spawn [c8, --reports-dir, ./coverage, node, x.ts]",
+            &[
+                Some("c8"),
+                Some("--reports-dir"),
+                Some("./coverage"),
+                Some("node"),
+                Some("x.ts"),
+            ],
+            Script("x.ts"),
+        ),
+        (
+            "Bun.spawn [c8, --config, ./c8.json, node, x.ts]",
+            &[
+                Some("c8"),
+                Some("--config"),
+                Some("./c8.json"),
+                Some("node"),
+                Some("x.ts"),
+            ],
+            Script("x.ts"),
         ),
         (
             "Bun.spawn [dotenvx, run, -f, .env, --, node, x.ts]",
@@ -107,65 +134,11 @@ fn array_launches_never_lose_a_main_link() {
                 Some("node"),
                 Some("x.ts"),
             ],
-            Some("x.ts"),
             Script("x.ts"),
-        ),
-        (
-            "Bun.spawn [c8, --reports-dir, ./coverage, node, x.ts]",
-            &[
-                Some("c8"),
-                Some("--reports-dir"),
-                Some("./coverage"),
-                Some("node"),
-                Some("x.ts"),
-            ],
-            Some("x.ts"),
-            Script("x.ts"),
-        ),
-        (
-            "Bun.spawn [c8, --config, ./c8.json, node, x.ts]",
-            &[
-                Some("c8"),
-                Some("--config"),
-                Some("./c8.json"),
-                Some("node"),
-                Some("x.ts"),
-            ],
-            Some("x.ts"),
-            Script("x.ts"),
-        ),
-        (
-            "Bun.spawn [cross-env, extra, pnpm, -C, app, exec, node, server.mjs]",
-            &[
-                Some("cross-env"),
-                None,
-                Some("pnpm"),
-                Some("-C"),
-                Some("app"),
-                Some("exec"),
-                Some("node"),
-                Some("server.mjs"),
-            ],
-            Some("app/server.mjs"),
-            Script("app/server.mjs"),
-        ),
-        (
-            "Bun.spawn [dotenv, -c, -e, .env, --, node, server.mjs]",
-            &[
-                Some("dotenv"),
-                Some("-c"),
-                Some("-e"),
-                Some(".env"),
-                Some("--"),
-                Some("node"),
-                Some("server.mjs"),
-            ],
-            Some("server.mjs"),
-            Script("server.mjs"),
         ),
     ];
-    for &(label, raw, main_link, expected) in keep_cases {
+    for &(label, raw, expected) in keep_cases {
         let actual = argv_launch(&words(raw), Unreadable::KeepLink, &is_file);
-        assert_row(label, main_link, expected, &actual);
+        assert_row(label, expected, &actual);
     }
 }

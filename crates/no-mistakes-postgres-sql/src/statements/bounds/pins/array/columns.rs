@@ -44,9 +44,14 @@ pub(super) fn collect(
             if caller_only {
                 return None;
             }
-            let column = resolver.column(expr)?;
-            if let Some(out) = out {
-                out.push(column);
+            match (resolver.column(expr), out) {
+                (Some(column), Some(out)) => out.push(column),
+                (Some(_), None) => {}
+                // One value for each enclosing row. Its relation is not known here, so an
+                // enclosing column that is itself an array is taken for one value.
+                (None, _) => {
+                    resolver.outer_read(unwrap_expr(expr))?;
+                }
             }
             Some(())
         }

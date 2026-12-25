@@ -168,7 +168,7 @@ cross-file binding. Those shapes are not uncovered-selector findings. The
 diagnostic names the rewrite:
 
 ```text
-web/app/page.tsx:12: selector [data-testid="{id}"] is unanalyzable at effort low; use a literal test id such as data-pw="save-button", or a prop with a literal default
+web/app/page.tsx:12: selector [data-testid="{id}"] is unanalyzable at effort low; use a literal test id such as data-testid="save-button", or a prop with a literal default
 ```
 
 The shared `unanalyzable` policy controls that diagnostic: `report` fails,

@@ -14,6 +14,8 @@ impl Frame {
         let own = alias.as_ref().map(|alias| ident_key(&alias.name));
         if let Some(own) = &own {
             self.scope.relations.insert(vec![own.clone()]);
+        } else {
+            self.scope.unnamed = true;
         }
         let columns: Vec<_> = alias
             .as_ref()

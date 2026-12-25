@@ -24,10 +24,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "users.\"idx.note\"",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: users.\"idx.note\"",
+          "file": "catalog-stale.yml",
+          "line": 8,
+          "message": "stale postgres-redundant-index allowedIndexes entry: users.\"idx.note\"; nothing needs it, so remove the entry",
           "rule": "postgres-redundant-index",
+          "sourceLine": "allowedIndexes: ['users.\"idx.note\"']",
           "target": "users.\"idx.note\""
         }
       ],
@@ -52,19 +53,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "Users.users_note",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: Users.users_note",
-          "rule": "postgres-redundant-index",
-          "target": "Users.users_note"
-        },
-        {
           "file": "constraint-only.sql",
           "line": 3,
           "message": "\"Users\".users_note: redundant index — its columns are a strict prefix of users_note_and_id with the same predicate; drop it",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX users_note ON \"Users\" (note);",
           "target": "\"Users\".users_note"
+        },
+        {
+          "file": "constraint-only.yml",
+          "line": 7,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Users.users_note; nothing needs it, so remove the entry",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "allowedIndexes: [Users.users_note]",
+          "target": "Users.users_note"
         }
       ],
       "skills": [
@@ -88,10 +90,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "Users.users_note",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: Users.users_note",
+          "file": ".no-mistakes.yml",
+          "line": 9,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Users.users_note; nothing needs it, so remove the entry",
           "rule": "postgres-redundant-index",
+          "sourceLine": "- Users.users_note",
           "target": "Users.users_note"
         },
         {

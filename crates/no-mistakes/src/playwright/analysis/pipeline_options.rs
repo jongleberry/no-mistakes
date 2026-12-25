@@ -3,6 +3,8 @@ pub(crate) struct AnalysisOptions<'a> {
     pub(crate) session: Option<&'a crate::codebase::analysis_session::AnalysisSession>,
     pub(crate) require_routes: bool,
     pub(crate) skip_test_file_errors: bool,
+    /// The specs can belong to an app that this analysis does not see.
+    pub(crate) one_app_of_several: bool,
     pub(crate) facts: Option<&'a dyn crate::codebase::dependencies::graph::TsFactLookup>,
     pub(crate) route_import_candidate: Option<(
         &'a crate::codebase::dependencies::graph::DepGraph,

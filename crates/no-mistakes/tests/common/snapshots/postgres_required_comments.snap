@@ -129,10 +129,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-required-comments allow entry: table:not_real",
+          "file": "<repo>/test-cases/rules/postgres-required-comments/configs/allow.yml",
+          "line": 22,
+          "message": "stale postgres-required-comments allow entry: table:not_real; nothing needs it, so remove the entry",
           "rule": "postgres-required-comments",
+          "sourceLine": "- object: \"table:not_real\"",
           "target": "table:not_real"
         },
         {
@@ -486,10 +487,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-required-comments allow entry: table:\"Events\"",
+          "file": "<repo>/test-cases/rules/postgres-required-comments/configs/quoted-allow.yml",
+          "line": 22,
+          "message": "stale postgres-required-comments allow entry: table:\"Events\"; nothing needs it, so remove the entry",
           "rule": "postgres-required-comments",
+          "sourceLine": "- object: 'table:\"Events\"'",
           "target": "table:\"Events\""
         },
         {
@@ -607,10 +609,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-required-comments allow entry: column:\"audit.log\".id",
+          "file": "<repo>/test-cases/rules/postgres-required-comments/configs/quoted-dot-column.yml",
+          "line": 11,
+          "message": "stale postgres-required-comments allow entry: column:\"audit.log\".id; nothing needs it, so remove the entry",
           "rule": "postgres-required-comments",
+          "sourceLine": "- object: 'column:\"audit.log\".id'",
           "target": "column:\"audit.log\".id"
         },
         {

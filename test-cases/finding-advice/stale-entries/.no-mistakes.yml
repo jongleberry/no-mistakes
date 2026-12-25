@@ -1,0 +1,82 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: ['db/migrations/*.sql']
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      allow:
+        - object: 'column:users.old_tags'
+          reason: 'legacy import'
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      opaqueJson:
+        - object: 'column:posts.gone'
+          reason: 'raw body'
+  - rule: postgres-fk-index
+    scope: repository
+    options:
+      sqlInclude: ["db/migrations/*.sql"]
+      allowedColumns:
+        - posts.missing_id
+      allowedTables: [ghosts]
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      sqlInclude: ["db/migrations/*.sql"]
+      allowedIndexes:
+        - idx_gone
+  - rule: postgres-no-add-column
+    scope: repository
+    options:
+      sqlInclude: ["db/migrations/*.sql"]
+      allowedMigrations:
+        - path: db/migrations/001.sql
+          table: posts
+          column: old_col
+          type: text
+          nullable: true
+  - rule: github-actions-step-timeouts
+    scope: repository
+    options:
+      maxMinutes: 10
+      allow:
+        - step: '.github/workflows/ci.yml#build#old'
+          reason: 'gone step'
+        - step: 'malformed'
+          reason: 'x'
+  - rule: github-actions-job-timeouts
+    scope: repository
+    options:
+      maxMinutes: 10
+      allow:
+        - job: '.github/workflows/ci.yml#old'
+          maxMinutes: 20
+  - rule: workflow-topology-policy
+    scope: repository
+    options:
+      jobInventory: { '.github/workflows/ci.yml': [build, old] }
+  - rule: complexity
+    scope: repository
+    include: ["src/**"]
+    options:
+      max: 10
+      exceptions:
+        - { file: src/q.ts, symbol: list, max: 20, reason: legacy }
+  - rule: tsconfig-file-coverage
+    scope: repository
+    include: ["src/**"]
+    options:
+      auxiliaryConfigs:
+        - { path: tsconfig.gone.json, reason: old tool }
+  - rule: require-storybook-stories
+    projects: [web]
+    options:
+      stories: ["stories/**/*.stories.tsx"]
+      includeAllReactNamedExports: true
+      allowFiles: { 'web/components/*.old.tsx': 'legacy' }
+      allowComponents: { 'web/components/Card.tsx#Card': '' }
+projects:
+  web: { type: nextjs, root: web }

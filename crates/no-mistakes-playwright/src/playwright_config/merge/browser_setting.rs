@@ -8,15 +8,23 @@ pub enum BrowserSetting {
     Missing,
     Inherit,
     Override(Option<String>),
+    // The setting could not be read statically, with the file and line of the
+    // unreadable expression. Carried through resolution so callers can warn
+    // with the config location when the unknown value matters.
+    Unknown(std::sync::Arc<super::super::types::UnreadableBrowserSetting>),
 }
 
 impl BrowserSetting {
-    pub fn unknown() -> Self {
-        Self::Override(None)
+    pub fn is_unknown(&self) -> bool {
+        matches!(self, Self::Override(None) | Self::Unknown(_))
     }
 
-    pub fn is_unknown(&self) -> bool {
-        matches!(self, Self::Override(None))
+    // The provenance of an unreadable setting, when the parse recorded it.
+    pub fn unreadable(&self) -> Option<super::super::types::UnreadableBrowserSetting> {
+        match self {
+            Self::Unknown(reading) => Some((**reading).clone()),
+            _ => None,
+        }
     }
 
     pub fn read(value: &Expression<'_>, source: &str, undefined: bool) -> Self {
@@ -55,7 +63,7 @@ impl BrowserSetting {
     pub fn into_option(self) -> Option<String> {
         match self {
             Self::Override(value) => value,
-            Self::Missing | Self::Inherit => None,
+            Self::Missing | Self::Inherit | Self::Unknown(_) => None,
         }
     }
 
@@ -65,6 +73,7 @@ impl BrowserSetting {
         match self.combine(direct) {
             Self::Missing | Self::Inherit => root,
             Self::Override(value) => value,
+            Self::Unknown(_) => None,
         }
     }
 }

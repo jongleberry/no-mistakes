@@ -1,4 +1,5 @@
 use super::super::BaseDir;
+use no_mistakes_rule_kernel::validate_options::ConfigPath;
 
 pub enum PathMatch {
     Path,
@@ -19,7 +20,10 @@ impl From<bool> for PathMatch {
 }
 
 pub struct Extracted {
-    pub field: String,
+    /// Where the value is written in the file.
+    pub at: ConfigPath,
+    /// A name for the value when its path alone does not say what it is.
+    pub label: Option<String>,
     pub value: String,
     pub matching: PathMatch,
     pub base_dir: BaseDir,

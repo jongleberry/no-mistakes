@@ -100,6 +100,11 @@ pub(super) fn resolve_tracked_expr(
                 LogicalOperator::Coalesce | LogicalOperator::Or
             ) =>
         {
+            // `options ?? {}` holds nothing that `options` does not.
+            if matches!(unwrap_ts_wrappers(&choice.right), Expression::ObjectExpression(empty) if empty.properties.is_empty())
+            {
+                return resolve_tracked_expr(walker, &choice.left);
+            }
             let Expression::Identifier(fallback) = unwrap_ts_wrappers(&choice.right) else {
                 return None;
             };
@@ -146,10 +151,10 @@ impl<'a> BodyWalker<'a, '_> {
         match pattern {
             BindingPattern::BindingIdentifier(id) => {
                 if let Expression::ObjectExpression(obj) = init {
-                    let Some(fields) = super::body_options::properties(self, obj) else {
+                    let Some(built) = super::body_options::properties(self, obj) else {
                         return false;
                     };
-                    self.bind_in_scope(id.name.to_string(), ScopeBinding::Options(fields));
+                    self.bind_in_scope(id.name.to_string(), ScopeBinding::Options(built));
                     return true;
                 }
                 let Some(tracked) = resolve_tracked_expr(self, init) else {

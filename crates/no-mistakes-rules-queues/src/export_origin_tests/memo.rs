@@ -108,3 +108,69 @@ fn diamond_star_branches_visit_each_no_match_subgraph_once() {
         71
     );
 }
+
+#[test]
+fn cyclic_diamond_star_branches_visit_each_node_once() {
+    let mut facts = HashMap::new();
+    let mut edges = HashMap::new();
+    let layers = 18;
+    for layer in 1..=layers {
+        for side in ["a", "b"] {
+            let file = PathBuf::from(format!("/l{layer}{side}.ts"));
+            let mut info = FileFacts::default();
+            if layer < layers {
+                for next in ["a", "b"] {
+                    let spec = format!("./l{}{next}", layer + 1);
+                    let target = PathBuf::from(format!("/l{}{next}.ts", layer + 1));
+                    edges.insert((file.clone(), spec.clone()), target);
+                    info.star_exports.push(spec);
+                }
+            } else {
+                edges.insert((file.clone(), "./l0".into()), PathBuf::from("/l0.ts"));
+                info.star_exports.push("./l0".into());
+            }
+            facts.insert(file, info);
+        }
+    }
+    let mut root = FileFacts::default();
+    for (spec, target) in [
+        ("./l1a", "/l1a.ts"),
+        ("./l1b", "/l1b.ts"),
+        ("./target", "/target.ts"),
+    ] {
+        edges.insert(
+            (PathBuf::from("/l0.ts"), spec.into()),
+            PathBuf::from(target),
+        );
+        root.star_exports.push(spec.into());
+    }
+    facts.insert(PathBuf::from("/l0.ts"), root);
+    let mut target = FileFacts::default();
+    target.exported_values.insert("parcels".into());
+    facts.insert(PathBuf::from("/target.ts"), target);
+
+    let resolver = CountingResolver {
+        inner: MapResolver(edges),
+        calls: std::sync::atomic::AtomicUsize::new(0),
+    };
+    let followed = follow_export(
+        &facts,
+        &resolver,
+        &Identity,
+        Path::new("/l0.ts"),
+        "parcels",
+        FollowKind::Value,
+    );
+    assert_eq!(
+        followed.end,
+        Some(ExportEnd::Origin(ExportOrigin {
+            file: PathBuf::from("/target.ts"),
+            binding: "parcels".into(),
+            export: "parcels".into(),
+        }))
+    );
+    assert_eq!(
+        resolver.calls.load(std::sync::atomic::Ordering::Relaxed),
+        73
+    );
+}

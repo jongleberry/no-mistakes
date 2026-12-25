@@ -56,6 +56,11 @@ fn alias_step(file: &FileFacts, local: &str, exported: &str) -> Step {
     if let Some((specifier, imported)) = imported_binding(file, local) {
         return Step::Follow(specifier.to_string(), imported.to_string());
     }
+    if let Some(target) = file.imported_queue_aliases.get(local) {
+        if let Some((specifier, imported)) = imported_binding(file, target) {
+            return Step::Follow(specifier.to_string(), imported.to_string());
+        }
+    }
     Step::Origin {
         binding: local.to_string(),
         export: canonical_local_export(file, local, exported).to_string(),

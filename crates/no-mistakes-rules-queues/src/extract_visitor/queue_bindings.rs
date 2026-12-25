@@ -118,7 +118,12 @@ impl QueueVisitor<'_> {
                         .insert(name.to_string(), imported.clone());
                 }
                 LocalQueue::ImportedQueue(local) => {
-                    self.facts.reexports.push((name.to_string(), local.clone()));
+                    self.facts
+                        .imported_queue_aliases
+                        .insert(name.to_string(), local.clone());
+                    if self.facts.exported_values.contains(name) {
+                        self.facts.reexports.push((name.to_string(), local.clone()));
+                    }
                 }
             }
         }

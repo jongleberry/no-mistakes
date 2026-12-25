@@ -45,10 +45,14 @@ fn queue_name<R: ImportResolverFacade>(
     if let Some(name) = file.queue_bindings.get(alias) {
         return Some(name.clone());
     }
-    let (specifier, imported) = file.string_imports.get(alias).cloned().or_else(|| {
+    let lookup = file
+        .imported_queue_aliases
+        .get(alias)
+        .map_or(alias, String::as_str);
+    let (specifier, imported) = file.string_imports.get(lookup).cloned().or_else(|| {
         file.imports
             .iter()
-            .find(|binding| binding.local == alias)
+            .find(|binding| binding.local == lookup)
             .map(|binding| (binding.source.clone(), binding.imported.clone()))
     })?;
     follow::lookup_export(

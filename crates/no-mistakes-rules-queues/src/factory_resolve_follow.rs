@@ -52,10 +52,14 @@ pub(super) fn reexport_queue<R: ImportResolverFacade>(
             Want::Queue,
         );
     }
+    let target = file
+        .imported_queue_aliases
+        .get(local)
+        .map_or(local, String::as_str);
     file.queue_bindings
         .get(local)
         .cloned()
-        .or_else(|| lookup(facts, resolver, remapper, path, local, Want::Queue))
+        .or_else(|| lookup(facts, resolver, remapper, path, target, Want::Queue))
 }
 
 pub(crate) fn lookup_export<R: ImportResolverFacade>(
@@ -67,8 +71,9 @@ pub(crate) fn lookup_export<R: ImportResolverFacade>(
     imported: &str,
     want: Want<'_>,
 ) -> Option<String> {
-    let origin = origin_of(facts, resolver, remapper, path, specifier, imported, want)?;
-    read_origin(facts, &origin, want, imported == BOUND_DEFAULT)
+    let (origin, requested) =
+        origin_of(facts, resolver, remapper, path, specifier, imported, want)?;
+    read_origin(facts, &origin, &requested, want, imported == BOUND_DEFAULT)
 }
 
 pub(crate) struct QueueOrigin {
@@ -90,7 +95,7 @@ pub(crate) fn lookup_queue_origin<R: ImportResolverFacade>(
         .get(local)
         .or_else(|| file.export_from.get(local))?
         .clone();
-    let origin = origin_of(
+    let (origin, _) = origin_of(
         facts,
         resolver,
         remapper,
@@ -130,7 +135,7 @@ fn origin_of<R: ImportResolverFacade>(
     specifier: &str,
     imported: &str,
     want: Want<'_>,
-) -> Option<ExportOrigin> {
+) -> Option<(ExportOrigin, String)> {
     let target = resolver
         .resolve(specifier, path)
         .and_then(|next| remapper.remap(&next))?;
@@ -139,8 +144,14 @@ fn origin_of<R: ImportResolverFacade>(
     } else {
         FollowKind::Value
     };
-    match follow_export(facts, resolver, remapper, &target, imported, kind).end? {
-        ExportEnd::Origin(origin) => Some(origin),
+    let followed = follow_export(facts, resolver, remapper, &target, imported, kind);
+    match followed.end? {
+        ExportEnd::Origin(origin) => {
+            let requested = followed
+                .origin_requested
+                .unwrap_or_else(|| origin.export.clone());
+            Some((origin, requested))
+        }
         ExportEnd::NoFacts { .. } => None,
     }
 }
@@ -148,11 +159,17 @@ fn origin_of<R: ImportResolverFacade>(
 fn read_origin(
     facts: &HashMap<PathBuf, FileFacts>,
     origin: &ExportOrigin,
+    requested: &str,
     want: Want<'_>,
     allow_bound_default: bool,
 ) -> Option<String> {
     let file = facts.get(&origin.file)?;
-    export::direct_export(file, &origin.export, want)
+    export::direct_export(file, requested, want)
+        .or_else(|| {
+            (requested != origin.export)
+                .then(|| export::direct_export(file, &origin.export, want))
+                .flatten()
+        })
         .or_else(|| binding_queue_name(file, &origin.binding, want))
         .or_else(|| {
             (allow_bound_default && origin.export == "default")

@@ -175,6 +175,82 @@ fn default_export_list_queue_resolves_for_configured_enqueue_wrapper() {
 }
 
 #[test]
+fn default_private_alias_resolves_for_default_and_namespace_imports() {
+    let check = queues_json("default-private-alias", "check");
+    let mut found = check
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["kind"] == "missing-job-option")
+        .map(|row| {
+            (
+                row["queueFile"].as_str().unwrap().to_owned(),
+                row["queueName"].as_str().unwrap().to_owned(),
+                row["job"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect::<Vec<_>>();
+    found.sort();
+    assert_eq!(
+        found,
+        [
+            (
+                "src/legacy/riders.ts".to_owned(),
+                "riders".to_owned(),
+                "assign".to_owned()
+            ),
+            (
+                "src/queues.ts".to_owned(),
+                "orders".to_owned(),
+                "place".to_owned()
+            ),
+        ],
+        "{check}"
+    );
+}
+
+#[test]
+fn private_imported_queue_alias_does_not_shadow_facade_or_star_exports() {
+    let check = queues_json("private-queue-alias", "check");
+    let mut found = check
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["kind"] == "missing-job-option")
+        .map(|row| {
+            (
+                row["queueName"].as_str().unwrap().to_owned(),
+                row["job"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect::<Vec<_>>();
+    found.sort();
+    assert_eq!(
+        found,
+        [
+            ("real-parcels".to_owned(), "aliasStar".to_owned()),
+            ("shipping".to_owned(), "aliasDefault".to_owned()),
+            ("shipping".to_owned(), "aliasNamed".to_owned()),
+        ],
+        "{check}"
+    );
+}
+
+#[test]
+fn default_enqueue_wrapper_keeps_named_alias_and_blocks_mutated_import() {
+    let check = queues_json("default-enqueue-wrapper", "check");
+    let mut jobs = check
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["kind"] == "missing-job-option")
+        .map(|row| row["job"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    jobs.sort_unstable();
+    assert_eq!(jobs, ["notify", "send"], "{check}");
+}
+
+#[test]
 fn queue_required_options_resolved_receiver_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/check/queue-required-resolution");

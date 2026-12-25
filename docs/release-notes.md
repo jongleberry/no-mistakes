@@ -496,13 +496,25 @@ the config file or the baseline file that holds it:
   `postgres-required-comments`, `postgres-required-predicates`,
   `postgres-status-with-lifecycle-timestamps` and `postgres-table-shape`
 
+Three other findings moved to the line of their own entry too:
+
+- `crap`: a `scope.paths` entry that matches no file. It was reported at the
+  missing file. A custom `message` now stands before the problem and no longer
+  replaces it.
+- `postgres-catalog-counts`: a baseline shape that is no longer configured. It was
+  reported at line 1 of the schema catalog.
+- `pnpm-release-age-policy`: a stale, invalid or duplicate selector in
+  `temporaryGroups`. It was reported at the group.
+
 To update, run `no-mistakes check` and move each comment that it reports as
 unused to the new line of the finding. For an entry in the config, put
 `no-mistakes-disable-next-line <rule>` above the entry, or remove the entry.
 JSON takes no comment. For `complexity`, `crap`, `markdown-reachability` and
 `markdown-structure-budget`, a `no-mistakes-disable-file` comment in the file
-that an entry names still hides its stale entry. Then run the same check with
-`--write-baseline`, review the diff and commit it.
+that an entry names still hides its stale entry. It does not hide the
+`scope.paths` finding of `crap`: correct or remove that path, or put
+`no-mistakes-disable-next-line crap` above it in the config. Then run the same
+check with `--write-baseline`, review the diff and commit it.
 
 Code that reads the JSON or N-API report must also handle these changes:
 

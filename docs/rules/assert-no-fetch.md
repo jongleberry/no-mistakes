@@ -6,7 +6,16 @@ Use this check when a frontend tree must keep `fetch` out of components so data 
 
 ## What it catches
 
-A child is followed when it is declared in the same file or imported by a relative path, a tsconfig `paths` or `baseUrl` alias, or a workspace package name. Barrel files (`export ... from`) are not followed: a component imported through one adds no fetch, so a clean result does not show that the tree makes none.
+A child is followed when it is declared in the same file, exported or not, or imported by a relative path, a tsconfig `paths` or `baseUrl` alias, or a workspace package name. It is followed when it is rendered as an element or by React's `createElement`, and through `const Body = Loader`, `memo`, `forwardRef`, and `lazy` or `dynamic` around `import("./x")`, also with `.then((m) => m.Name)`.
+
+Some children are not followed, so a clean result does not show that the tree makes no fetch:
+
+- a component imported through a barrel file (`export ... from`) or from an npm package
+- a component passed as a value: a prop, an object or array entry, a `?:` expression, or a variable inside a component
+- a higher-order component of the project, as in `export default withAuth(Page)`
+- `export default Body` where `const Body = Loader`, and such a `Body` imported by another file
+- another loader for `lazy` or `dynamic`, such as a computed `import()` path
+- a function that is called instead of rendered, as in `{renderHeader()}`
 
 Components may be in `.tsx`, `.ts`, `.jsx`, `.js`, `.mjs` and `.cjs` files, with JSX in the last three too. A file that cannot be read or parsed gives no finding. Aggregate `check` lists it in `incomplete`, and `react check` names it on stderr and exits with 2 when that file is a target, or when a component without a violation renders a component from it. A broken file behind a child that is not followed is not named, and the check can pass.
 

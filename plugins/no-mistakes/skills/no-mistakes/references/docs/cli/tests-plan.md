@@ -946,6 +946,9 @@ spec imports rather than fanning out to every consumer of the barrel.
 An ordinary client module whose helper call sits in an exported function is
 narrowed the same way: the plan selects only importers of that export and keeps
 every importer it cannot narrow (namespace, dynamic, or side-effect imports).
+The function may be the initializer, or the first argument of the call that
+initializes the export, as in `cache(async () => client.get("/user"))`. A call
+that receives a name, or a nested call, stays on the whole module.
 Named imports stay precise when the importing client also calls a backend route.
 For a named function expression assigned to an exported variable, the reason
 path uses the exported variable name in `file#export`.

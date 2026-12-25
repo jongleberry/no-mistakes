@@ -2,7 +2,7 @@ use crate::fetch::cache_opts::cache_wrapper_name;
 use crate::fetch::visit_helpers::{
     enter_cache_wrapper, is_promise_all_call, leave_cache_wrapper, try_extract_fetch,
 };
-use oxc_ast::ast::{CallExpression, Expression, FunctionType, ImportDeclarationSpecifier};
+use oxc_ast::ast::{CallExpression, FunctionType, ImportDeclarationSpecifier};
 use oxc_ast_visit::{walk, Visit};
 
 pub use crate::fetch::visitor_state::{FetchScope, FetchVisitor};
@@ -87,12 +87,11 @@ impl<'a> Visit<'a> for FetchVisitor<'a> {
 
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
         if let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &decl.id {
-            if decl.init.as_ref().is_some_and(|init| {
-                matches!(
-                    init,
-                    Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
-                )
-            }) {
+            if decl
+                .init
+                .as_ref()
+                .is_some_and(crate::fetch::assigned_function::binding_owns_function)
+            {
                 self.pending_var_name = Some(id.name.to_string());
                 self.pending_var_symbol = id.symbol_id.get();
             }

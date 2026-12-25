@@ -739,8 +739,13 @@ use the client calling that route.
 The same holds for an ordinary client module. When a helper call sits inside
 an exported top-level `function` or `const` that nothing else in the module
 references, the `http-call` edge starts at that export (`client.ts#getUser`).
+The function may be the initializer, or the first argument of the call that
+initializes the export:
+`export const getUser = cache(async () => client.get("/user"))`.
 For a named function expression such as
 `export const getUser = function loadUser() { ... }`, the export is `getUser`.
+A call that receives a name (`cache(loadUser)`), or whose first argument is
+another call, stays on the whole module.
 A backend change then selects importers of that export, including clients
 that make their own HTTP calls. Importers that cannot be narrowed keep the
 whole module:

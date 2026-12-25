@@ -1,3 +1,4 @@
+mod assigned_function;
 pub mod cache;
 pub mod cache_opts;
 pub mod helper_url;

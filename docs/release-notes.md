@@ -108,6 +108,14 @@ still selects the page when its names cannot be read, as with
 changed component can act while it loads, as with a top-level call or an
 imported stylesheet.
 
+A Playwright plan that sets `tests.playwright.httpClientHelpers` names the
+export when the helper call sits in the function passed as the first argument
+of the call that initializes that export, as in
+`export const load = cache(async () => client.get("/news"))`.
+Importers of another export of that file drop out of the plan. A call that
+receives a name (`cache(loadNews)`) or a nested call still starts at the file,
+so every importer stays selected.
+
 Vitest and Playwright plans from a diff also select that page when the patch
 only adds an import to the component. A Playwright plan can also newly warn
 `playwright-backend-unreachable` for a backend file that is called only by a

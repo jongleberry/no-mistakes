@@ -67,6 +67,53 @@ fn anonymous_default_function_declaration_keeps_fetch_visible_inside_body() {
     .unwrap();
 }
 
+/// Symbol ids exist only after semantic analysis. The owner recorded for a
+/// fetch is that binding, so these tests build it before walking.
+fn fetch_owner_names(source: &str) -> Vec<Option<String>> {
+    no_mistakes_ts_facts::ast::with_program(Path::new("fixture.ts"), source, |program, source| {
+        let _semantic = oxc_semantic::SemanticBuilder::new().build(program);
+        let mut visitor = FetchVisitor::new(source, "fixture.ts", false, false);
+        visitor.visit_program(program);
+        visitor
+            .fetch_outer_functions
+            .iter()
+            .map(|owner| owner.as_ref().map(|(name, _)| name.clone()))
+            .collect()
+    })
+    .unwrap()
+}
+
+#[test]
+fn wrapped_function_argument_names_the_export() {
+    let names = fetch_owner_names(
+        "\
+export const getNews = cache(async () => fetch('/v1/news'));
+export const getWrapped = withLog(async () => fetch('/v1/wrapped'));
+export const getCast = (cache(async () => fetch('/v1/cast')) as Loader);
+",
+    );
+    assert_eq!(
+        names,
+        [
+            Some("getNews".to_string()),
+            Some("getWrapped".to_string()),
+            Some("getCast".to_string())
+        ]
+    );
+}
+
+#[test]
+fn shared_or_nested_wrapper_does_not_name_the_export() {
+    let names = fetch_owner_names(
+        "\
+const loadShared = async () => fetch('/v1/shared');
+export const getAlpha = cache(loadShared);
+export const getNested = cache(memo(async () => fetch('/v1/nested')));
+",
+    );
+    assert_eq!(names, [Some("loadShared".to_string()), None]);
+}
+
 #[test]
 fn fetch_call_uses_its_actual_one_based_source_line() {
     let source = "export default async function Fetcher() {\n  // directive\n  await fetch('/api/visible');\n}";

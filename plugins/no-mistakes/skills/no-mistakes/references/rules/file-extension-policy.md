@@ -18,6 +18,10 @@ such as `../outside`, is one finding on the config file at line 1
 
 `allowlist` is exact repository-relative paths. Each `scopes` entry has `path`
 and `bannedExtensions`; no implicit scope or banned-extension default exists.
+Write each extension with its leading dot. An entry with one dot (`.js`) matches
+the last extension. An entry with more (`.test.js`) matches a file name that
+ends with it, so `cart.test.js` matches and `contest.js` does not. TypeScript
+declaration files stay exempt, also from an entry such as `.d.ts`.
 
 Config loading rejects unknown keys in `scopes` entries.
 

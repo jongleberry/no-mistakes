@@ -1,0 +1,5 @@
+{
+  // A comment makes this manifest impossible to parse.
+  "name": "admin-portal",
+  "dependencies": { "@shared/money": "workspace:*" }
+}

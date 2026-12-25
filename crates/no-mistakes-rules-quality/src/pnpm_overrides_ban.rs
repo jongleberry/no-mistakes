@@ -43,6 +43,16 @@ pub fn package(
             format!("top-level \"overrides\" is banned. {FIX}"),
         ));
     }
+    // pnpm 10 applies Yarn's `resolutions` field as overrides, from the root
+    // manifest of a workspace only.
+    if object.contains_key("resolutions") && is_workspace_root(root, path) {
+        findings.push(finding(
+            root,
+            path,
+            json_key_line(source, "resolutions"),
+            format!("\"resolutions\" in a root package.json is banned. {FIX}"),
+        ));
+    }
     if object
         .get("pnpm")
         .and_then(serde_json::Value::as_object)
@@ -56,6 +66,12 @@ pub fn package(
         ));
     }
     findings
+}
+
+/// The manifest at the analysis root, or one beside a `pnpm-workspace.yaml`.
+fn is_workspace_root(root: &Path, manifest: &Path) -> bool {
+    relative_slash_path(root, manifest) == "package.json"
+        || manifest.with_file_name("pnpm-workspace.yaml").is_file()
 }
 
 pub fn finding(root: &Path, path: &Path, line: usize, message: impl Into<String>) -> RuleFinding {

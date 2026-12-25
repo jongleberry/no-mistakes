@@ -45,51 +45,6 @@ there is nothing to report, and `tests why --format json` prints `{}`. A script
 that read empty output or the `No path found` sentence as "nothing" must parse
 the empty value.
 
-### Six rules report what they cannot judge through `unanalyzable`
-
-One input that passed without a word now fails `check` under the default
-`unanalyzable: report`:
-
-- [`csharp-no-async-void-delegate`](rules/csharp-no-async-void-delegate.md): a
-  selected file that cannot be read. Restore read access, or add it to `allow`.
-
-Five rules now obey `unanalyzable` where they failed under every value. With
-`advise` or `ignore`, set on the rule or for the repository, these no longer
-fail `check`:
-
-- [`declared-payload-compatibility`](rules/declared-payload-compatibility.md):
-  a schema form it cannot compare, at either effort. This includes an invalid
-  value of a keyword it does not read, such as `maxLength`.
-- [`forbidden-calls`](rules/forbidden-calls.md): an unknown call or unknown
-  argument.
-- [`nextjs-redirect-destinations`](rules/nextjs-redirect-destinations.md):
-  incomplete extraction and an unresolved delegated config, at `max` effort.
-- [`postgres-sql-fragment-escape`](rules/postgres-sql-fragment-escape.md):
-  `incomplete` entries, such as an unresolved import.
-- [`workflow-topology-policy`](rules/workflow-topology-policy.md): a workflow
-  that cannot be parsed, with `forbidReusableWorkflowConcurrency`.
-
-`declared-payload-compatibility` also loads both documents before it judges
-either schema, so a broken consumer is reported before an unsupported producer.
-
-Two kinds of project can pass today and fail after the upgrade:
-
-- **`forbidden-calls`** can report a different selector. When one selector matches
-  a call only if an unknown argument has some value, and a later one certainly
-  matches it, the finding now names the later one. With `baselineRatchet`, the
-  old row turns stale and the new finding is missing from the baseline, so
-  `check` exits 1. Run `no-mistakes check --write-baseline --allow-growth` and
-  commit the result.
-- **Projects with `unanalyzable: ignore`** now drop findings that the rules
-  above kept. With `baselineRatchet`, a saved row for such a finding turns stale
-  and `check` exits 1: run `no-mistakes check --write-baseline` and commit the
-  result. With `reportUnusedDisableDirectives: report`, a disable comment for
-  such a finding now suppresses nothing and `check` exits 1: remove the comment.
-
-Under `advise`, a finding that moves to the advisories still fails a
-`baselineRatchet` that has no row for it. Record it with
-`--write-baseline --allow-growth`.
-
 ### React, fetch and Playwright reports name a file they cannot read
 
 `fetches`, `react analyze`, `react check` and the fetch rows of the Playwright
@@ -251,6 +206,48 @@ is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
 `tests.vitest` or `tests.playwright`, so it can report findings for the first
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
+
+### Playwright selector rules read more values and report uncertain ones
+
+[Playwright coverage](rules/playwright-coverage.md),
+[unique test ids](rules/playwright-unique-test-ids.md) and
+[unique HTML ids](rules/playwright-unique-html-ids.md) can now fail where they
+passed. They also read:
+
+- a constant at the top of a file, and one written in backticks
+- a member of an object map: `IDS.save`, `IDS[KEY]` or `const { save } = IDS`
+- a direct call of a helper, and what a helper returns inside `switch`, a loop
+  or `try`
+- a name exported with `export { NAME }`
+
+Give the element a locator or its own id, as for any other value.
+
+Inside a function or block, a write that always runs now starts the name again
+from what it gives. After `let id = "draft"; id = "final"`, only `final` is read,
+so a test plan no longer selects a spec that looks for `draft`. A string stays
+when the name may keep it, as in the head of a loop, or when the new value is
+made from it, as in `id += "-x"`, where it is uncertain.
+
+An element may never get one of several results of a call with parameters, a
+member picked by an imported key, or the first value of a name at the top of a
+module that something writes. Such a value is now reported as unanalyzable, also
+at `effort: max`. The first message is from the coverage rule, the second from
+the two unique rules:
+
+```text
+selector [data-testid="row-empty"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant
+selector [data-testid="row-empty"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant
+```
+
+Use a literal, or set `options.unanalyzable` to `advise` or `ignore`. Some of
+these values were ordinary findings before. A constant that a prop or parameter
+of the same name shadows is no longer read. A baseline keyed on a target such as
+`{makeId()}` needs updating.
+
+`playwright check --assert-unique-test-ids` and `--assert-unique-html-ids` read
+the same values. They can list more repeats in `duplicateSelectors` and exit 1
+where they exited 0. An uncertain repeat is in `possibleDuplicateSelectors`
+instead. They exit 0 for it, where some of them exited 1.
 
 ### `tsconfig-alias-folder-mapping` reads `baseDir` from the repository root
 
@@ -1353,7 +1350,10 @@ findings are held back. See the
   `#[rustfmt::skip]` or `#[cfg_attr(unix, allow(dead_code))]` does not count as
   a test. A change to a file that replaces a module in unit tests runs the
   package's tests also when an integration test mounts that file. A module that
-  an `include!`d file declares again keeps the tests that use it.
+  an `include!`d file declares again keeps the tests that use it. So does an
+  import that shares its name with a module under another `cfg`. A change to one
+  of two files of a module keeps its tests also when both reach the used item
+  through the same glob re-export.
 - [Go test plans](cli/tests-plan.md) can now select more tests, and in some cases
   fewer:
   - **More.** When a program (`package main`) uses the changed file, the tests of
@@ -1635,6 +1635,32 @@ findings are held back. See the
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
+- Seven file-selection rules now report a spelling they skipped, so a repository
+  that already configures one can go from exit 0 to exit 1:
+  - [`package-json-workspace-coverage`](rules/package-json-workspace-coverage.md)
+    without `packageRoots` reports workspace entries that match no package and
+    `packages` conflicts, and lists an unreadable workspace configuration as
+    incomplete.
+  - [`pnpm-overrides-ban`](rules/pnpm-overrides-ban.md) reports `resolutions`
+    in a root `package.json`, which pnpm 10 applies as overrides. A workspace
+    member's `resolutions` is not reported.
+  - [`pnpm-release-age-policy`](rules/pnpm-release-age-policy.md) checks the
+    policy when `scopedPrefixes` is the only option. Every active package under
+    a prefix is then reported as missing from `permanentPackages`, with or
+    without an exclusion list, not counting `workspace:`, `link:` and `file:`
+    dependencies, named directly or through a catalog. Listed release-age
+    exclusions are reported as unregistered, and so is an exclusion glob such
+    as `@acme/*`.
+  - [`file-extension-policy`](rules/file-extension-policy.md) matches an entry
+    with more than one dot, such as `.test.js`.
+  - [`banned-renamed-files`](rules/banned-renamed-files.md) matches an entry with
+    no `extensions`, its own or rule-wide, with any single extension or none.
+  - [`no-empty-or-comments-only-files`](rules/no-empty-or-comments-only-files.md)
+    reports a file that holds only a byte order mark, and comment-only Python,
+    shell, YAML, HTML and SCSS files whose extensions you list in `extensions`.
+  - [`terraform-iam-no-undocumented-wildcards`](rules/terraform-iam-no-undocumented-wildcards.md)
+    analyzes `.tofu` files. A `.tofu.json` file is not analyzed: like
+    `.tf.json`, it gets the `unanalyzable` finding.
 - [`tsconfig-alias-folder-mapping`](rules/tsconfig-alias-folder-mapping.md) now
   reports a package in `extends` that is not installed or cannot be loaded, when
   no config that was read defines `paths`. A package without `paths`, such as
@@ -1717,18 +1743,16 @@ findings are held back. See the
 
 ## Migration notes
 
-- [`require-storybook-stories`](rules/require-storybook-stories.md) no longer says
-  that a component has no story when a skipped folder holds a file that matches
-  the story patterns. The result now follows `unanalyzable`, and its message names
-  the folder and the `filesystem.skipDirectories` entry. With `unanalyzable: advise`
-  or `ignore`, `check` can exit 0 where it exited 1. One matching story in any
-  skipped folder of the project, such as a test input under `fixtures`, is
-  enough: every component that nothing else covers then reads as unknown, also
-  one that has no story anywhere. Where the rule is advisory and uses `baselineRatchet`, `check`
-  exits 1 until `--write-baseline --allow-growth` replaces the rows of the old
-  findings. The
-  [saved example](../test-cases/rules/require-storybook-stories/fixture/skipped-stories)
-  shows both kinds of folder.
+- [`rust-max-lines-per-file`](rules/rust-max-lines-per-file.md) now counts one
+  line less for a Rust file that starts with a `#!` shebang line or a UTF-8 byte
+  order mark before a comment, a `#!` line, or a blank first line (`#![...]`
+  inner attributes still count). A file that was one line over its limit no
+  longer triggers a finding. Where the rule uses `baselineRatchet`, the row for
+  such a finding becomes stale and `check` exits 1 until `--write-baseline`
+  prunes it; a `no-mistakes-disable-file` comment for such a file becomes unused
+  and makes `check` exit 1 under `reportUnusedDisableDirectives: report`. The
+  [saved example](../test-cases/rules/rust-max-lines-per-file/fixture/line-counts/shebang_and_bom.rs)
+  shows a file with both a byte order mark and a `#!` line.
 - [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) no longer
   reports a lookup by a list of lower-case keys that a unique index covers, such as
   `LOWER(handle) = ANY($1)` or `id = ANY($1) OR LOWER(handle) = $2`. A unique column
@@ -1776,6 +1800,18 @@ findings are held back. See the
   `check` that passed then exits 1. Delete the comment. The
   [saved example](../test-cases/rules/production-dependency-declarations/filtered-suppression)
   has one.
+- [`package-json-nested-workspace-coverage`](rules/package-json-nested-workspace-coverage.md)
+  now applies `include` and `exclude`, which it ignored before. Findings go away
+  for a root `package.json` that the filters of the entry or of its project leave
+  out, or that is outside the entry's `projects`, and a `check` can exit 0 where
+  it exited 1. To keep such a finding, change the filter or add the project. A
+  manifest that is left out is still read, so the other roots keep their
+  findings. One that cannot be read or parsed is reported below every reported
+  root, also when `include` names only the root. `exclude` and `projects` still
+  leave it out, and an unreadable manifest of a root that is not reported is no
+  longer reported. The
+  [saved example](../test-cases/rules/package-json-nested-workspace-coverage/filters)
+  has one root for each side.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
   Python, C# and Swift: a handler no longer reports a connection that was
   checked out before its `try` or `do` when every error of the body left it

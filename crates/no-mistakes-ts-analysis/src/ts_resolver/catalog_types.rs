@@ -1,11 +1,14 @@
 /// A stable, machine-readable problem found while constructing or selecting
-/// the request-local TypeScript configuration catalog.
+/// the request-local TypeScript configuration catalog, or while reading the Go,
+/// Rust, .NET, Swift and launch sources behind a dependency graph.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct TsConfigDiagnostic {
     pub kind: TsConfigDiagnosticKind,
     pub config: Option<PathBuf>,
     pub file: Option<PathBuf>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
     pub detail: String,
     pub candidates: Vec<PathBuf>,
 }
@@ -22,6 +25,8 @@ pub enum TsConfigDiagnosticKind {
     UnreadRustInclude,
     UnreadableLaunchFolder,
     DotnetMsbuildFallback,
+    SwiftManifestIncomplete,
+    SwiftXcodeIncomplete,
     EmptyQueueGlob,
 }
 
@@ -32,6 +37,7 @@ impl TsConfigDiagnostic {
             kind,
             config: Some(config.to_path_buf()),
             file: None,
+            line: None,
             detail: detail.into(),
             candidates: Vec::new(),
         }

@@ -1,4 +1,29 @@
-use crate::extract::{CallableId, ValueExpression};
+use crate::extract::{
+    CallableId, ExportedBinding, TextOrigin, ValueBinding, ValueExpression, ValueType,
+};
+use crate::fx::FxHashMap;
+
+/// Facts only the identifier rule reads.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct IdentifierRuleFacts {
+    /// Locals as an identifier source reads them.
+    pub locals: Vec<ValueBinding>,
+    /// What a `let` that statements write again started with. It is a source of
+    /// the local, never a proof of what it holds.
+    pub overwritten: Vec<ValueBinding>,
+    /// Shapes of the module's interfaces, apart from `type_shapes`, which the
+    /// dependency graph also reads.
+    pub interfaces: FxHashMap<String, ValueType>,
+    /// Interfaces exported where declared, and names exported by
+    /// `export default Name`, apart from `type_exports`, which other rules also
+    /// read.
+    pub interface_exports: Vec<ExportedBinding>,
+    /// The annotation of a destructured object parameter, by the scope and name
+    /// of each binding it declares.
+    pub pattern_types: FxHashMap<usize, FxHashMap<String, ValueType>>,
+    /// Spans of loop statements.
+    pub loops: Vec<(u32, u32)>,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClosedStringRegistry {
@@ -91,6 +116,8 @@ pub struct IdentifierAssignment {
     pub owner: Option<CallableId>,
     pub unconditional: bool,
     pub value: ValueExpression,
+    /// Which parts of `value` are written as literals.
+    pub origin: Option<TextOrigin>,
     pub initial: Option<Box<IdentifierInitializer>>,
 }
 
@@ -99,6 +126,7 @@ pub struct IdentifierInitializer {
     pub declared_at: u32,
     pub owner: Option<CallableId>,
     pub value: ValueExpression,
+    pub origin: Option<TextOrigin>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -119,4 +147,37 @@ pub struct GuardCall {
     pub index: usize,
     pub subject: Option<ValueExpression>,
     pub collection_scope: Option<usize>,
+}
+
+/// Membership tests, noted until the program is visited, and the points where
+/// a function other than the running one can run.
+#[derive(Debug, Default)]
+pub struct BranchGuards {
+    pub tests: Vec<BranchGuard>,
+    /// (function, end) of every call, `new`, `await` and `yield` in it, and
+    /// (function, start) of every `for await`.
+    pub interruptions: Vec<(Option<CallableId>, u32)>,
+    /// The end of each membership call. `has` and `includes` write nothing.
+    pub checks: crate::fx::FxHashSet<u32>,
+}
+
+/// A membership test that holds in one branch.
+#[derive(Debug)]
+pub struct BranchGuard {
+    pub call: u32,
+    pub collection: String,
+    pub method: SetMethod,
+    pub place: GuardPlace,
+}
+
+/// Where a check stands, and the range it proves its subject for.
+#[derive(Debug, Clone, Copy)]
+pub struct GuardPlace {
+    pub context: Option<CallableId>,
+    /// The end of the checking call.
+    pub checked: u32,
+    /// The arm between `checked` and `from` that never reaches `from`.
+    pub skipped: (u32, u32),
+    pub from: u32,
+    pub until: u32,
 }

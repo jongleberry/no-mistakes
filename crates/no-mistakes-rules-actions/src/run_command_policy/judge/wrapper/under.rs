@@ -1,5 +1,6 @@
 //! The command the wrapper starts, where the `commands` entries apply too.
 
+use super::order::Runs;
 use super::resolve::Run;
 use super::{unanalyzable, Hit, HitKind};
 use crate::download_integrity::words::{self, basename, Word};
@@ -55,6 +56,9 @@ impl Run<'_, '_> {
     /// Word `index` is the wrapper: apply the entries to what it starts.
     pub(super) fn wrapper(&self, index: usize, hits: &mut Vec<Hit>) {
         self.wrapped.set(true);
+        if !self.under {
+            self.starts(Runs::Wrapped(self.words.words[index].line));
+        }
         if self.script.context.compiled.commands.is_empty() {
             return;
         }

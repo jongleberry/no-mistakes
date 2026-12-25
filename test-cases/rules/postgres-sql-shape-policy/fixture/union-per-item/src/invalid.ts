@@ -43,3 +43,19 @@ export function unknownTagAppend(ids: string[]) {
   }
   return query(statement)
 }
+
+export function interpolatedLoopAppend(ids: string[], extra: string) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE false`
+  for (const id of ids) {
+    statement.append(` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = 1 ${extra})`)
+  }
+  return query(statement)
+}
+
+export function partlyReadLoopAppend(ids: string[], flag: boolean, extra: SQLStatement) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE false`
+  for (const id of ids) {
+    statement.append(flag ? sql` UNION ALL (SELECT ${id} FROM` : extra)
+  }
+  return query(statement)
+}

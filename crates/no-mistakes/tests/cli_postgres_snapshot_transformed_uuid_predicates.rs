@@ -1,4 +1,5 @@
 use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
+use std::path::Path;
 
 #[test]
 fn postgres_uuid_predicates_on_declared_runtime_tables_snapshot() {
@@ -74,9 +75,8 @@ fn postgres_no_transformed_uuid_predicates_check_json_snapshot() {
     // These low/max pairs match: embedded_literals, custom_message, suppressed,
     // operand_pass, operand_positive, operand_ts, aggregate_pass,
     // aggregate_positive, aggregate_ts, and crlf. Policy fail/ignore pairs
-    // match across effort, as do ambiguous and invalid advise pairs.
-    // `policy_invalid_ts_advise_low` names effort low; max says invalid-sql.
-    // Both have empty rules. `verdict_inputs_advise` rules match; low also
+    // match across effort, as do ambiguous and invalid advise pairs, also in
+    // TypeScript. `verdict_inputs_advise` rules match; low also
     // reports unresolved advisories on lines 5 and 6. SqlVerdictStatus stays
     // in the unit test. Advise keeps `rules` empty. Ignore is empty rules and
     // empty advisories.
@@ -123,4 +123,15 @@ fn postgres_anchored_transformed_uuid_predicates_check_json_snapshot() {
         "postgres_uuid_anchored_off",
         &[("off", root, rules_path(rule, "configs", "anchored-off.yml"))],
     );
+}
+
+/// Each rule says "could not be parsed" only for SQL that was read in full. SQL that was
+/// read in part, or not at all, keeps the advice to pass SQL that can be read.
+#[test]
+fn postgres_unparsed_and_partly_read_sql_check_json_snapshot() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/unparsed-and-partly-read-sql");
+    let cases =
+        ["max", "low"].map(|effort| (effort, root.clone(), root.join(format!("{effort}.yml"))));
+    assert_saved_fixture("postgres_unparsed_and_partly_read_sql", &cases);
 }

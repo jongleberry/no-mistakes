@@ -4,7 +4,8 @@ use super::eval_values::{
 };
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    Argument, Expression, NewExpression, ObjectExpression, ObjectPropertyKind, UnaryOperator,
+    Argument, Expression, LogicalOperator, NewExpression, ObjectExpression, ObjectPropertyKind,
+    UnaryOperator,
 };
 
 pub(super) trait BindingLookup {
@@ -129,6 +130,17 @@ pub(super) fn eval_init_expr(
             let right = eval_init_expr(&cond.alternate, lookup, depth + 1);
             join_init_methods(left, right)
         }
+        Expression::LogicalExpression(logical) => match logical.operator {
+            LogicalOperator::And => {
+                let right = eval_init_expr(&logical.right, lookup, depth + 1);
+                join_init_methods(InitMethod::NoMethod, right)
+            }
+            LogicalOperator::Or | LogicalOperator::Coalesce => {
+                let left = eval_init_expr(&logical.left, lookup, depth + 1);
+                let right = eval_init_expr(&logical.right, lookup, depth + 1);
+                join_init_methods(left, right)
+            }
+        },
         Expression::SequenceExpression(seq) => {
             seq.expressions.last().map_or(InitMethod::Unknown, |last| {
                 eval_init_expr(last, lookup, depth + 1)

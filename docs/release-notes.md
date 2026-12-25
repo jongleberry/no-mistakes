@@ -2,6 +2,21 @@
 
 ## Breaking
 
+### Unified `fetch()` HTTP method extraction reports `"unknown"` instead of `"GET"`
+
+`fetches`, `server contracts`, and route/HTTP graph analyses now share one
+`fetch()` method extractor:
+
+- `fetches --format json` (and `fetches()` in Node) now normalizes statically
+  known methods to upper case (for example `"POST"` instead of `"post"`) and
+  reports `"unknown"` instead of `"GET"` when `fetch()` options cannot be read,
+  a spread may set `method`, or `method` is not a closed static value. Duplicate
+  keys reflect the normalized method.
+- `server contracts --format json` (and `serverContracts()` in Node) reports a
+  definite mismatch for an unknown-method `fetch()` only when every route
+  matching that path lacks the query parameter, and lists method-dependent
+  parameters in the new optional `unjudged` array (`reason: "unknown-fetch-method"`).
+
 ### React, fetch and Playwright reports name a file they cannot read
 
 `fetches`, `react analyze`, `react check` and the fetch rows of the Playwright

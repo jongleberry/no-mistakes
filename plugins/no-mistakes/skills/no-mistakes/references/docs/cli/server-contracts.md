@@ -17,7 +17,11 @@ normalized route as a request that supplies it.
 This check is intentionally conservative. It only reports statically visible
 route refs and statically visible query param reads such as `req.query.foo`,
 destructuring from `req.query`, Hono `c.req.query("foo")`, and direct
-`URLSearchParams(...).get("foo")` reads.
+`URLSearchParams(...).get("foo")` reads. When a `fetch()` call's HTTP method
+cannot be determined statically, a query parameter missing from every route
+matching that path is still reported in `mismatches`, while any parameter that
+only some methods on that path accept is reported in `unjudged` with reason
+`"unknown-fetch-method"`.
 
 Key options: `--root`, `--tsconfig`, repeatable `--filter`, `--format`,
 `--json`, and `--timings`.

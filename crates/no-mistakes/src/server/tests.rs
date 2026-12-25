@@ -70,6 +70,7 @@ fn print_contracts_covers_each_format() {
         routes: vec![],
         client_refs: vec![],
         mismatches: vec![],
+        unjudged: vec![],
     };
     for format in [
         Format::Json,

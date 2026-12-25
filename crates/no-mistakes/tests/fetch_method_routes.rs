@@ -94,17 +94,29 @@ fn server_contracts_skips_definite_mismatch_on_unknown_fetch_method() {
     let refs = json["clientRefs"].as_array().unwrap();
     assert_eq!(
         refs.len(),
-        2,
-        "both contract refs should be recorded: {refs:?}"
+        3,
+        "all three contract refs should be recorded: {refs:?}"
     );
     let mismatches = json["mismatches"].as_array().unwrap();
     assert_eq!(
         mismatches.len(),
-        1,
-        "only the known POST call should report a definite mismatch: {mismatches:?}"
+        2,
+        "known POST (with safe && spread) and single-route unknown-method mismatch should both report: {mismatches:?}"
     );
     assert_eq!(
         mismatches[0]["missingParams"],
         serde_json::json!(["badParam"])
     );
+    assert_eq!(
+        mismatches[1]["missingParams"],
+        serde_json::json!(["orphan"])
+    );
+    let unjudged = json["unjudged"].as_array().unwrap();
+    assert_eq!(
+        unjudged.len(),
+        1,
+        "method-dependent query param under unknown method should be reported as unjudged: {unjudged:?}"
+    );
+    assert_eq!(unjudged[0]["queryParams"], serde_json::json!(["filter"]));
+    assert_eq!(unjudged[0]["reason"], "unknown-fetch-method");
 }

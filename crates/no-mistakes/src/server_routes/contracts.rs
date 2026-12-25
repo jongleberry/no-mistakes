@@ -16,6 +16,8 @@ pub struct ServerContractsReport {
     pub routes: Vec<RouteContract>,
     pub client_refs: Vec<ClientContractRef>,
     pub mismatches: Vec<QueryParamMismatch>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unjudged: Vec<UnjudgedContractRef>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -46,6 +48,16 @@ pub struct QueryParamMismatch {
     pub route: String,
     pub matched_route: String,
     pub missing_params: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct UnjudgedContractRef {
+    pub file: String,
+    pub line: u32,
+    pub route: String,
+    pub query_params: Vec<String>,
+    pub reason: String,
 }
 
 pub fn analyze_contracts(
@@ -90,6 +102,7 @@ pub fn analyze_contracts_with_prepared(
 
     let mut client_refs = Vec::new();
     let mut mismatches = Vec::new();
+    let mut unjudged = Vec::new();
     {
         let patterns: Vec<_> = route_report
             .routes
@@ -105,6 +118,7 @@ pub fn analyze_contracts_with_prepared(
             patterns: &patterns,
             client_refs: &mut client_refs,
             mismatches: &mut mismatches,
+            unjudged: &mut unjudged,
         };
         for (path, file_facts) in &facts {
             for route_ref in &file_facts.route_refs {
@@ -143,11 +157,13 @@ pub fn analyze_contracts_with_prepared(
     routes.sort_by(|a, b| (&a.route, &a.method, &a.file).cmp(&(&b.route, &b.method, &b.file)));
     client_refs.sort_by(|a, b| (&a.file, a.line, &a.route).cmp(&(&b.file, b.line, &b.route)));
     mismatches.sort_by(|a, b| (&a.file, a.line, &a.route).cmp(&(&b.file, b.line, &b.route)));
+    unjudged.sort_by(|a, b| (&a.file, a.line, &a.route).cmp(&(&b.file, b.line, &b.route)));
 
     Ok(ServerContractsReport {
         routes,
         client_refs,
         mismatches,
+        unjudged,
     })
 }
 

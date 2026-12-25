@@ -3,6 +3,7 @@ struct ClientContractCollector<'a> {
     patterns: &'a [(&'a ServerRoute, String)],
     client_refs: &'a mut Vec<ClientContractRef>,
     mismatches: &'a mut Vec<QueryParamMismatch>,
+    unjudged: &'a mut Vec<UnjudgedContractRef>,
 }
 
 impl ClientContractCollector<'_> {
@@ -11,13 +12,14 @@ impl ClientContractCollector<'_> {
             return;
         };
         let route_path = path_without_query(pattern);
-        let matched = matching_route(self.patterns, &route_path, method);
-        if method.is_some() {
+        let file = relative_string(self.root, path);
+        let matched_route = if let Some(method) = method {
+            let matched = matching_route(self.patterns, &route_path, Some(method));
             if let Some(route) = matched {
                 let missing = missing_query_params(&query_params, &route.query_params);
                 if !missing.is_empty() {
                     self.mismatches.push(QueryParamMismatch {
-                        file: relative_string(self.root, path),
+                        file: file.clone(),
                         line,
                         route: route_path.clone(),
                         matched_route: route.route.clone(),
@@ -25,13 +27,59 @@ impl ClientContractCollector<'_> {
                     });
                 }
             }
-        }
+            matched.map(|route| route.route.clone())
+        } else {
+            let candidates = matching_routes(self.patterns, &route_path);
+            if let Some(first) = candidates.first() {
+                let definitely_missing: Vec<String> = query_params
+                    .iter()
+                    .filter(|param| {
+                        candidates
+                            .iter()
+                            .all(|route| !route.query_params.iter().any(|p| p == *param))
+                    })
+                    .cloned()
+                    .collect();
+                if !definitely_missing.is_empty() {
+                    self.mismatches.push(QueryParamMismatch {
+                        file: file.clone(),
+                        line,
+                        route: route_path.clone(),
+                        matched_route: first.route.clone(),
+                        missing_params: definitely_missing,
+                    });
+                }
+                let method_dependent: Vec<String> = query_params
+                    .iter()
+                    .filter(|param| {
+                        let any_reads = candidates
+                            .iter()
+                            .any(|route| route.query_params.iter().any(|p| p == *param));
+                        let any_missing = candidates
+                            .iter()
+                            .any(|route| !route.query_params.iter().any(|p| p == *param));
+                        any_reads && any_missing
+                    })
+                    .cloned()
+                    .collect();
+                if !method_dependent.is_empty() {
+                    self.unjudged.push(UnjudgedContractRef {
+                        file: file.clone(),
+                        line,
+                        route: route_path.clone(),
+                        query_params: method_dependent,
+                        reason: "unknown-fetch-method".to_string(),
+                    });
+                }
+            }
+            candidates.first().map(|route| route.route.clone())
+        };
         self.client_refs.push(ClientContractRef {
-            file: relative_string(self.root, path),
+            file,
             line,
             route: route_path,
             query_params,
-            matched_route: matched.map(|route| route.route.clone()),
+            matched_route,
         });
     }
 }
@@ -46,6 +94,16 @@ fn matching_route<'a>(
             && matcher::matches(route_path, pattern))
         .then_some(*route)
     })
+}
+
+fn matching_routes<'a>(
+    patterns: &[(&'a ServerRoute, String)],
+    route_path: &str,
+) -> Vec<&'a ServerRoute> {
+    patterns
+        .iter()
+        .filter_map(|(route, pattern)| matcher::matches(route_path, pattern).then_some(*route))
+        .collect()
 }
 
 fn missing_query_params(client: &[String], server: &[String]) -> Vec<String> {

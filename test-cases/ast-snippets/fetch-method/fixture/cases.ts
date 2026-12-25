@@ -45,6 +45,22 @@ export function exerciseFetchMethods(
   fetch("/api/spread-after", { method: "PUT", ...opts });
   fetch("/api/spread-only", { ...opts });
   fetch("/api/spread-arg", ...restArgs);
+  fetch("/api/spread-and-headers", {
+    method: "POST",
+    ...(flag && { headers: { authorization: "token" } }),
+  });
+  fetch("/api/spread-and-cache", {
+    headers: {},
+    ...(flag && { cache: "no-store" }),
+  });
+  fetch("/api/spread-and-method", {
+    method: "POST",
+    ...(flag && { method: "PUT" }),
+  });
+  fetch("/api/spread-and-unknown", {
+    method: "POST",
+    ...(flag && opts),
+  });
 
   fetch("/api/param-opts", paramOpts);
   fetch("/api/param-method", { method: paramMethod });

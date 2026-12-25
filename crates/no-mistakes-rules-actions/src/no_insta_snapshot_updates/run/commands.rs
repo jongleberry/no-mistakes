@@ -30,7 +30,7 @@ pub(super) fn checks(script: &str) -> Vec<Check> {
 }
 
 fn inspect_script(script: &str, depth: usize, checks: &mut Vec<Check>) {
-    let parsed = words::parse_ordered(script, true, false);
+    let parsed = words::parse_bourne_ordered(script, true, false);
     let mentions_insta = mentions_insta(script);
     let opaque = if parsed.unterminated_heredoc
         || parsed.unterminated_quote

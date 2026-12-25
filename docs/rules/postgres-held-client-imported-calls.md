@@ -541,6 +541,12 @@ quiet while nothing else is held. The second name of `_, pool := open()` and the
 variable of `switch pool := value.(type)` or `case pool := <-pools` are read in
 the same way.
 
+The parameters of a function literal that is called where it is written, also
+after `go` or `defer`, get the values of its arguments. When an argument is a
+call, the type of the parameter still shows a pool, but not which one. So in
+`defer func(c *Store) { c.pool.Exec(ctx, "SELECT 1") }(build())`, the query is
+reported as unproven while a connection is held.
+
 So a real pool stays quiet when a file without a driver reaches it in a way
 that shows no pool type:
 

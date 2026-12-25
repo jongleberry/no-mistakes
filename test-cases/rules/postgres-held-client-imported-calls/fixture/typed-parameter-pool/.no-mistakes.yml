@@ -7,3 +7,15 @@ rules:
           export: withTransaction
           poolArgument: 0
           callbackArgument: 1
+        - module: "@fixture/tx"
+          export: withTx
+          poolArgument: 0
+          callbackArgument: 1
+        - module: src/tx-alias.ts
+          export: withAliasTx
+          poolArgument: 0
+          callbackArgument: 1
+        - module: src/reassigning-tx.ts
+          export: withFallback
+          poolArgument: 0
+          callbackArgument: 1

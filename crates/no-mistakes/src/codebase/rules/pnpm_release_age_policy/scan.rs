@@ -97,7 +97,8 @@ pub(super) fn finish_scan(
         complete_names,
         mut findings,
     } = inputs;
-    let cooldown = match by_rel.get(opts.dependabot_path()) {
+    let dependabot_path = super::dependabot_path::dependabot_scan_path(opts, by_rel);
+    let cooldown = match by_rel.get(&dependabot_path) {
         Some(path) => match cooldown(sources, path) {
             Ok(value) => value,
             Err(error) => {
@@ -119,7 +120,8 @@ pub(super) fn finish_scan(
         check_with_complete_names(opts, &snapshot, complete_names)
             .into_iter()
             .map(|issue| {
-                ClassifiedFinding::Definite(issue_finding(root, opts, by_rel, entries, issue))
+                let inputs = (by_rel, dependabot_path.as_str(), entries);
+                ClassifiedFinding::Definite(issue_finding(root, opts, inputs, issue))
             }),
     );
     findings
@@ -141,17 +143,16 @@ fn exclude_entries(yaml: &Yaml) -> Vec<ExcludeEntry> {
 fn issue_finding(
     root: &Path,
     opts: &Options,
-    by_rel: &HashMap<String, &PathBuf>,
-    entries: &ConfigEntries,
+    (by_rel, dependabot_path, entries): (&HashMap<String, &PathBuf>, &str, &ConfigEntries),
     issue: Issue,
 ) -> RuleFinding {
     let rel_path = match issue.file {
         FileKind::Workspace => opts.source_path().to_string(),
-        FileKind::Dependabot => opts.dependabot_path().to_string(),
+        FileKind::Dependabot => dependabot_path.to_string(),
         FileKind::Lockfile => opts.lockfile_path().to_string(),
-        FileKind::Config(option, index) => {
+        FileKind::Config(option, entry) => {
             let mut finding =
-                entries.finding(RULE_ID, (option, index), issue.message, issue.target);
+                entries.finding(RULE_ID, (option, entry), issue.message, issue.target);
             finding.message = format!("{}: {}", finding.file, finding.message);
             return finding;
         }

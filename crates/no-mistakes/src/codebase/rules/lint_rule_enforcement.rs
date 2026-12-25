@@ -173,8 +173,8 @@ fn unproven(
     facts: Option<&CheckFactMap>,
 ) -> Option<(usize, &'static str)> {
     use super::forbidden_lint_suppressions::Suppression;
-    if !config.enforces(file, id) {
-        return Some((1, "the rule is not enabled at error for this file"));
+    if let Some(detail) = config.level(file, id).shortfall() {
+        return Some((1, detail));
     }
     let Some(comments) = facts
         .and_then(|facts| facts.ts.get(path))

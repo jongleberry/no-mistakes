@@ -25,8 +25,9 @@ finding (`severity: "advisory"`) for two patterns on resolved queue bindings:
   `add`, `addBulk`, or `retry`.
 
 A call on a receiver that does not resolve is not judged, and
-`queues check --include-diagnostics` lists it. Aggregate `check` warns about it
-when the file, or the file that declares an imported receiver, imports a queue
+`queues check --include-diagnostics` lists it. Aggregate `check` reports it as
+[`queues.unanalyzable`](../docs/configuration/queues.md#unanalyzable-queue-calls)
+says, by default as an advisory, when the file, or the file that declares an imported receiver, imports a queue
 package, or when a configured queue factory returns the receiver. To have a
 receiver without such a sign noticed, import its `Queue` type in that file.
 Non-queue objects such as `Set.add` are ignored. Because findings are advisory, `queues check`

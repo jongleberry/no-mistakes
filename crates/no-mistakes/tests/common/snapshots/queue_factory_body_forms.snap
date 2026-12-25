@@ -1,0 +1,161 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "parameter-defaults": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "mail.ts",
+          "line": 29,
+          "message": "job options were not judged because defaultJobOptions is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await imported.add(\"not judged\", { id });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "mail.ts",
+          "line": 30,
+          "message": "job options were not judged because defaultJobOptions is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await reassigned.add(\"not judged\", { id });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "mail.ts",
+          "line": 31,
+          "message": "job options were not judged because defaultJobOptions is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await merged.add(\"not judged\", { id });",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "mail.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 32,
+          "message": "job options missing attempts",
+          "queueFile": "mail.ts",
+          "queueName": "replaced",
+          "sourceLine": "await replaced.add(\"missing\", { id });"
+        },
+        {
+          "file": "mail.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 33,
+          "message": "job options missing attempts",
+          "queueFile": "mail.ts",
+          "queueName": "destructured-replaced",
+          "sourceLine": "await destructuredReplaced.add(\"missing\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "passed-on": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "mail.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 25,
+          "message": "job options missing attempts",
+          "queueFile": "mail.ts",
+          "queueName": "member-bare",
+          "sourceLine": "await memberBare.add(\"missing\", { id });"
+        },
+        {
+          "file": "mail.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 26,
+          "message": "job options missing attempts",
+          "queueFile": "mail.ts",
+          "queueName": "optional-bare",
+          "sourceLine": "await optionalBare.add(\"missing\", { id });"
+        },
+        {
+          "file": "mail.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 27,
+          "message": "job options missing attempts",
+          "queueFile": "mail.ts",
+          "queueName": "destructured-bare",
+          "sourceLine": "await destructuredBare.add(\"missing\", { id });"
+        },
+        {
+          "file": "mail.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 28,
+          "message": "job options missing attempts",
+          "queueFile": "mail.ts",
+          "queueName": "fallback-replaced",
+          "sourceLine": "await fallbackReplaced.add(\"missing\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "retention": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "create-queue.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 37,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "create-queue.ts",
+          "queueName": null,
+          "sourceLine": "return new Queue(name, {"
+        },
+        {
+          "file": "mail.ts",
+          "job": "unset",
+          "kind": "unbounded-job-retention",
+          "line": 23,
+          "message": "unbounded job retention: removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "mail.ts",
+          "queueName": "partial",
+          "sourceLine": "await partial.add(\"unset\", { id });"
+        },
+        {
+          "file": "mail.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 15,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "mail.ts",
+          "queueName": "overridden",
+          "sourceLine": "const overridden = createMergedQueue(\"overridden\", {"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: create-queue.ts:11 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known"
+      ]
+    }
+  }
+}

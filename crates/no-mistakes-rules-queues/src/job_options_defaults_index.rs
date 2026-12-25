@@ -76,6 +76,17 @@ pub(super) fn resolved_default_queue_name(
     })
 }
 
+/// The defaults of a queue, with those that the body of its factory sets.
+pub(super) fn resolved_evidence<'a>(
+    file: &'a FileFacts,
+    defaults: &'a QueueDefaultOptions,
+) -> &'a JobOptionEvidence {
+    file.factory_defaults
+        .resolved
+        .get(&defaults.declaration)
+        .unwrap_or(&defaults.evidence)
+}
+
 pub(super) fn index_defaults(facts: &HashMap<PathBuf, FileFacts>) -> DefaultsIndex {
     let mut by_file_queue = ByQueue::new();
     let mut by_file_field_queue = ByQueue::new();
@@ -97,11 +108,7 @@ pub(super) fn index_defaults(facts: &HashMap<PathBuf, FileFacts>) -> DefaultsInd
         }
         for defaults in &file.queue_defaults {
             let declared = (path.clone(), defaults.declaration);
-            let evidence = file
-                .factory_defaults
-                .resolved
-                .get(&defaults.declaration)
-                .unwrap_or(&defaults.evidence);
+            let evidence = resolved_evidence(file, defaults);
             let Some(name) = resolved_default_queue_name(file, defaults) else {
                 unnamed.insert(declared, evidence.clone());
                 continue;

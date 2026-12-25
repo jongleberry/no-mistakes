@@ -15,7 +15,8 @@ mod worker;
 mod worker_rate_limit;
 pub mod wrapper;
 pub use factory_defaults::{
-    FactoryArgOptions, FactoryBodyDefaults, FactoryCallRef, FactoryDefaultsFacts, PassthroughKind,
+    FactoryArgOptions, FactoryBodyDefaults, FactoryCallRef, FactoryDefaultsFacts, Passthrough,
+    PassthroughKind,
 };
 pub use job_options::{
     JobOptionEvidence, JobOptionFinding, JobOptionSite, JobOptionSpread, QueueDefaultOptions,

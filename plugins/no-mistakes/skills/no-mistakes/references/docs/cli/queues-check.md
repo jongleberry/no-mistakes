@@ -37,7 +37,8 @@ reasons (`defaultJobOptions` unknown or ambiguous, unresolved queue name) emit
 one row per queue across its calls. Each section says which calls get no
 warning. Pass a literal options object or a resolvable queue to have the call
 judged, or suppress the row with `// no-mistakes-disable-next-line
-queues-check: <reason>`. Diagnostics leave the exit status unchanged.
+queues-check: <reason>`. The diagnostics that `queues check` prints leave its exit
+status unchanged.
 
 Without producer or worker globs, aggregate `check` reports only
 [the policies whose own key is set](../configuration/queues.md#policies-that-need-no-globs).
@@ -299,8 +300,14 @@ present on the resolved queue definition's `defaultJobOptions` count as set.
 Queue constructors and configured queue factories follow same-file const
 object literals and their const aliases, including when spread into the queue
 options. Configured queue factories also read `defaultJobOptions` from a single
-`new Queue(...)` inside the factory body (and merge a passed-through options
-parameter). When an unnamed factory call's factory body cannot be read (for
+`new Queue(...)` inside the factory body. An options parameter is followed to the
+call when the body spreads it (`...options`), passes
+`options.defaultJobOptions` on, alone, before `??`, or spread into its own
+defaults, or destructures `{ defaultJobOptions }`. A default value of the
+parameter counts for a call that leaves the argument out. The same defaults
+decide `unbounded-job-retention`; a value that the body itself keeps without a
+bound is reported at its `new Queue(...)`. Defaults that the body builds in
+another way, or a parameter that the body writes to, are unknown. When an unnamed factory call's factory body cannot be read (for
 example, an external package or a helper with multiple `new Queue(...)` calls),
 its defaults are treated as unknown rather than empty, so calls without the
 required option become unanalyzable instead of false `missing-job-option`

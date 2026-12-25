@@ -1,5 +1,5 @@
 //! The two ways a class declares a worker. The index pass and the queue pass
-//! both ask here, so that they count the same workers in the same order.
+//! both ask here, so that they recognize the same workers.
 use crate::extract_helpers::{export_name, is_queue_package};
 use no_mistakes_rule_kernel::config::queues::QueueFactoryRoles;
 use no_mistakes_ts_facts::ast::js_literal;

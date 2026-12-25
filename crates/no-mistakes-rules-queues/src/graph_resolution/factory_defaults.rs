@@ -32,13 +32,17 @@ pub(crate) fn resolve_factory_defaults<R: ImportResolverFacade>(
                 None => None,
             };
             if let Some(evidence) = merged {
-                updates.push((path.clone(), call.declaration, evidence));
+                let body_only = body.is_some_and(|body| body.passthrough.is_none());
+                updates.push((path.clone(), call.declaration, evidence, body_only));
             }
         }
     }
-    for (path, declaration, evidence) in updates {
+    for (path, declaration, evidence, body_only) in updates {
         if let Some(file) = facts.get_mut(&path) {
             file.factory_defaults.resolved.insert(declaration, evidence);
+            if body_only {
+                file.factory_defaults.body_only.insert(declaration);
+            }
         }
     }
 }
@@ -78,50 +82,37 @@ fn resolve_body<'a, R: ImportResolverFacade>(
 }
 
 fn merge_body_and_call(body: &FactoryBodyDefaults, call: &FactoryCallRef) -> JobOptionEvidence {
-    if call.has_spread_arg {
-        let mut open = body.evidence.clone();
-        open.open = true;
-        return open;
-    }
-    let Some((param_index, kind)) = body.passthrough else {
+    let Some(passed) = &body.passthrough else {
         return body.evidence.clone();
     };
-    let arg = call
+    let given = call
         .arg_options
         .iter()
-        .find(|(index, _)| *index == param_index)
+        .find(|(index, _)| *index == passed.index)
         .map(|(_, options)| options);
-    match kind {
-        PassthroughKind::OptionsAfterDefaults => match arg {
-            None | Some(FactoryArgOptions::Absent | FactoryArgOptions::NonOptions) => {
-                body.evidence.clone()
-            }
-            Some(FactoryArgOptions::Open) => JobOptionEvidence::open(),
-            Some(FactoryArgOptions::Options {
-                sets_defaults: false,
-                ..
-            }) => body.evidence.clone(),
-            Some(FactoryArgOptions::Options {
-                sets_defaults: true,
-                evidence,
-            }) => {
-                if evidence.open && !body.evidence.keys.is_empty() {
-                    JobOptionEvidence::open()
-                } else {
-                    evidence.clone()
-                }
-            }
-        },
-        PassthroughKind::MergeIntoDefaults => {
+    let options = match given {
+        _ if call.has_spread_arg => Some(&FactoryArgOptions::Open),
+        None | Some(FactoryArgOptions::Absent) => passed.when_absent.as_ref(),
+        given => given,
+    };
+    let defaults = match options {
+        Some(FactoryArgOptions::Open) => Some(JobOptionEvidence::open()),
+        Some(FactoryArgOptions::Options {
+            sets_defaults: true,
+            evidence,
+        }) => Some(evidence.clone()),
+        _ => passed.member_default.clone(),
+    };
+    match (passed.kind, defaults) {
+        (PassthroughKind::OptionsAfterDefaults, defaults) => {
+            defaults.unwrap_or_else(|| body.evidence.clone())
+        }
+        (PassthroughKind::MergeIntoDefaults, defaults) => {
             let mut out = body.evidence.clone();
-            match arg {
-                Some(FactoryArgOptions::Open) => out.open = true,
-                Some(FactoryArgOptions::Options {
-                    sets_defaults: true,
-                    evidence,
-                }) => out.absorb(evidence),
-                _ => {}
+            if let Some(defaults) = defaults {
+                out.absorb(&defaults);
             }
+            out.retention.absorb(&passed.after, false);
             out
         }
     }

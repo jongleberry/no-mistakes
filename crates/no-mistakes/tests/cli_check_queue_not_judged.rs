@@ -216,3 +216,39 @@ fn queue_policy_not_judged_stays_out_of_plain_queues_check() {
         assert!(stderr.contains(message), "{case}: {stderr}");
     }
 }
+
+/// A factory body is read with its retention, its passed-on options and the
+/// defaults of its parameters. Each clean call has a twin that is reported.
+#[test]
+fn queue_factory_body_forms_check_json_snapshot() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/queue-factory-body-defaults");
+    let names = ["retention", "passed-on", "parameter-defaults"];
+    let cases = names.map(|name| (name, base.join(name), PathBuf::new()));
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_factory_body_forms",
+        &cases,
+        &[],
+        &[],
+    );
+    for (case, findings, advisories, warnings) in [
+        ("retention", vec![37, 23, 15], vec![], 1),
+        ("passed-on", vec![25, 26, 27, 28], vec![], 0),
+        ("parameter-defaults", vec![32, 33], vec![29, 30, 31], 0),
+    ] {
+        let report = &reports[case]["report"];
+        let lines = |key: &str| -> Vec<u64> {
+            let rows = report[key].as_array().unwrap();
+            rows.iter()
+                .map(|row| row["line"].as_u64().unwrap())
+                .collect()
+        };
+        assert_eq!(lines("queues"), findings, "{case}: {report}");
+        assert_eq!(lines("advisories"), advisories, "{case}: {report}");
+        assert_eq!(
+            report["warnings"].as_array().unwrap().len(),
+            warnings,
+            "{case}"
+        );
+    }
+}

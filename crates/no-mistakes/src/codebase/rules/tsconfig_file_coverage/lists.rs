@@ -1,4 +1,4 @@
-use super::{finding, CompiledAuxiliary, CompiledOptions};
+use super::{finding, CompiledAuxiliary, CompiledOptions, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::relative_slash_path;
 use std::collections::BTreeSet;
@@ -10,33 +10,29 @@ pub(super) fn list_findings(
     root: &Path,
     opts: &CompiledOptions,
     tsconfigs: &BTreeSet<String>,
-    candidates: &[(PathBuf, String)],
     files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Vec<RuleFinding> {
-    let candidate_paths = candidates
-        .iter()
-        .map(|(_, rel)| rel.as_str())
-        .collect::<BTreeSet<_>>();
     let mut findings = opts
         .invalid
         .iter()
-        .map(|(kind, path)| {
-            finding(
+        .map(|(option, index, path)| {
+            entry_finding(
+                opts,
+                (option, *index),
                 path,
                 format!(
-                    "tsconfig-file-coverage {kind} entry `{path}` must be a repository-relative path without parent traversals"
+                    "tsconfig-file-coverage {option} entry `{path}` must be a repository-relative path without parent traversals"
                 ),
             )
         })
         .collect::<Vec<_>>();
     for entry in &opts.allow {
-        findings.extend(reasoned_path_findings(
-            "allow",
+        findings.extend(empty_reason(
+            opts,
+            ("allow", entry.index),
             &entry.path,
             &entry.reason,
-            &candidate_paths,
-            false,
         ));
     }
     let tracked_files = files
@@ -46,6 +42,7 @@ pub(super) fn list_findings(
     for entry in &opts.auxiliary {
         findings.extend(auxiliary_findings(
             root,
+            opts,
             entry,
             tsconfigs,
             &tracked_files,
@@ -55,45 +52,52 @@ pub(super) fn list_findings(
     findings
 }
 
-fn reasoned_path_findings(
-    kind: &str,
+fn entry_finding(
+    opts: &CompiledOptions,
+    entry: (&str, usize),
+    path: &str,
+    message: String,
+) -> RuleFinding {
+    opts.config
+        .finding(RULE_ID, entry, message, path.to_string())
+}
+
+fn empty_reason(
+    opts: &CompiledOptions,
+    entry: (&str, usize),
     path: &str,
     reason: &str,
-    known: &BTreeSet<&str>,
-    audit_stale: bool,
-) -> Vec<RuleFinding> {
-    let mut findings = Vec::new();
-    if reason.trim().is_empty() {
-        findings.push(finding(
+) -> Option<RuleFinding> {
+    reason.trim().is_empty().then(|| {
+        entry_finding(
+            opts,
+            entry,
             path,
-            format!("tsconfig-file-coverage {kind} entry `{path}` has an empty reason"),
-        ));
-    }
-    if audit_stale && (path.is_empty() || !known.contains(path)) {
-        findings.push(finding(
-            path,
-            format!("stale tsconfig-file-coverage {kind} entry `{path}`"),
-        ));
-    }
-    findings
+            format!(
+                "tsconfig-file-coverage {} entry `{path}` has an empty reason; write the reason or remove the entry",
+                entry.0
+            ),
+        )
+    })
 }
 
 fn auxiliary_findings(
     root: &Path,
+    opts: &CompiledOptions,
     entry: &CompiledAuxiliary,
     tsconfigs: &BTreeSet<String>,
     tracked_files: &BTreeSet<String>,
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Vec<RuleFinding> {
-    let mut findings = reasoned_path_findings(
-        "auxiliaryConfigs",
-        &entry.path,
-        &entry.reason,
-        &tsconfigs.iter().map(String::as_str).collect(),
-        true,
-    );
+    let item = ("auxiliaryConfigs", entry.index);
+    let mut findings = Vec::from_iter(empty_reason(opts, item, &entry.path, &entry.reason));
+    if !tsconfigs.contains(&entry.path) {
+        findings.push(opts.config.stale(RULE_ID, item.0, item.1, &entry.path));
+    }
     if !basename_matches(&entry.path, &entry.required_basename) {
-        findings.push(finding(
+        findings.push(entry_finding(
+            opts,
+            item,
             &entry.path,
             format!(
                 "{}: auxiliary tsconfig basename must be {}",

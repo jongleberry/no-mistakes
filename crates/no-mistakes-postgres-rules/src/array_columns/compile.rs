@@ -11,6 +11,15 @@ pub struct Compiled {
 }
 
 impl Compiled {
+    /// Report stale entries at their lines in the config.
+    pub fn with_config_entries(
+        mut self,
+        config: no_mistakes_rule_kernel::config_entries::ConfigEntries,
+    ) -> Self {
+        self.allow = self.allow.with_config_entries(config);
+        self
+    }
+
     pub(super) fn listed(types: &[String], element: &str) -> bool {
         types
             .iter()

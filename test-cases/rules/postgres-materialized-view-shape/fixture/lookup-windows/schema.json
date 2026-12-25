@@ -505,6 +505,60 @@
           ]
         }
       }
+    },
+    "folded_names": {
+      "columns": {
+        "name": {
+          "dataType": "text",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "key": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "name",
+              "expression": "name"
+            }
+          ]
+        }
+      },
+      "checkConstraints": {
+        "folded": {
+          "definition": "CHECK (name = lower(name))",
+          "validated": true
+        }
+      }
+    },
+    "raw_names": {
+      "columns": {
+        "name": {
+          "dataType": "text",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "key": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "name",
+              "expression": "name"
+            }
+          ]
+        }
+      }
     }
   },
   "views": {
@@ -2239,6 +2293,70 @@
     "bad_mixed_cycle_lookup": {
       "materialized": true,
       "definition": "SELECT p.id FROM posts p CROSS JOIN pairs u JOIN pairs v ON u.id = v.id AND u.tenant_id = 1 AND v.tenant_id = 1 WHERE p.id >= 100",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "good_folded_lookup": {
+      "materialized": true,
+      "definition": "SELECT p.id FROM posts p JOIN folded_names n ON lower(n.name) = p.payload WHERE p.id >= 100",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "bad_unfolded_lookup": {
+      "materialized": true,
+      "definition": "SELECT p.id FROM posts p JOIN raw_names n ON lower(n.name) = p.payload WHERE p.id >= 100",
       "indexes": {
         "refresh": {
           "unique": true,

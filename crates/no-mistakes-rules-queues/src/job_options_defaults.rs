@@ -81,9 +81,11 @@ fn record_factory_call(
                 FactoryArgOptions::Open
             }
             Some(expr) => match expr.get_inner_expression() {
-                Expression::NullLiteral(_) => FactoryArgOptions::Absent,
                 Expression::Identifier(id) if id.name == "undefined" => FactoryArgOptions::Absent,
-                Expression::StringLiteral(_) => FactoryArgOptions::NonOptions,
+                // `null` does not bring in the default of the parameter.
+                Expression::NullLiteral(_) | Expression::StringLiteral(_) => {
+                    FactoryArgOptions::NonOptions
+                }
                 _ => {
                     let (sets_defaults, evidence) =
                         read::queue_defaults_with_flag(expr, &visitor.object_bindings);

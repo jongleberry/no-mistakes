@@ -4,7 +4,8 @@ use super::implied::text_family_column;
 use no_mistakes_postgres_engine::statements::SqlBoundItem;
 use no_mistakes_postgres_engine::CatalogTable;
 
-/// `arm_equated` is raw equality on this `OR` arm. It proves `IS NOT NULL` for every catalog type.
+/// `arm_equated` is an equality on this `OR` arm that no null satisfies: on the column, or on a
+/// recognized function or cast of it. It proves `IS NOT NULL` for every catalog type.
 pub(super) fn proves(
     column: &str,
     item: &SqlBoundItem,

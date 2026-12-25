@@ -82,12 +82,13 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &'a CallExpres
             evidence: options,
         },
         checks,
-        worker_index: visitor.worker_stack.last().copied(),
+        worker_index: None,
         raw_job,
         priority,
         dedup: dedup || job_id.is_some_and(|expr| visitor.tracks_job_token(expr)),
         current_case: visitor.current_case.clone(),
     });
+    visitor.workers.own_wrapper(wrapper);
     if let Some(job_id) = job_id {
         super::extract_job_id::note_wrapper_options(visitor, wrapper, job_id);
     }

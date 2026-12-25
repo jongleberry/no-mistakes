@@ -33,7 +33,7 @@ pub(crate) fn visit_function<'a>(
     visitor.job_frames = frames;
     visitor.facts.const_numbers = numbers;
     if worker {
-        visitor.worker_stack.pop();
+        visitor.workers.leave();
     }
     visitor.function_stack.pop();
 }
@@ -55,7 +55,7 @@ pub(crate) fn visit_arrow<'a>(visitor: &mut QueueVisitor<'a>, arrow: &ArrowFunct
     visitor.job_frames = frames;
     visitor.facts.const_numbers = numbers;
     if worker {
-        visitor.worker_stack.pop();
+        visitor.workers.leave();
     }
     visitor.function_stack.pop();
 }

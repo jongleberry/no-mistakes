@@ -3,6 +3,8 @@ use super::{
     RULE_ID,
 };
 
+use no_mistakes_rule_kernel::source_access::RuleSources;
+
 pub(super) fn scan(
     root: &Path,
     opts: &Options,
@@ -66,7 +68,10 @@ pub(super) fn check_package_json_with_sources(
         }
     };
     no_mistakes_rules_quality::package_json_registry_only::check_package_json_value(
-        path, root, &json,
+        path,
+        root,
+        &json,
+        &|key| sources.key_line(path, key),
     )
     .into_iter()
     .map(ClassifiedFinding::Definite)

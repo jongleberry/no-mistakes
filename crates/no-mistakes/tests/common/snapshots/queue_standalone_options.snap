@@ -345,7 +345,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "compact",
           "kind": "unbounded-job-retention",
           "line": 10,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "src/maintenance.ts",
           "queueName": "maintenance",
           "sourceLine": "await maintenanceQueue.add(\"compact\", {}, { attempts: 1, ordering: { key: \"compact\" } });"
@@ -355,7 +355,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "daily",
           "kind": "unbounded-job-retention",
           "line": 8,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "src/maintenance.ts",
           "queueName": "maintenance",
           "sourceLine": "await maintenanceQueue.add(\"daily\", {}, { attempts: 1, ordering: { key: \"daily\" } });"
@@ -365,7 +365,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "purge",
           "kind": "unbounded-job-retention",
           "line": 12,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "src/maintenance.ts",
           "queueName": "maintenance",
           "sourceLine": "await maintenanceQueue.add(\"purge\", {}, { attempts: 1, ordering: { key: \"purge\" } });"
@@ -375,7 +375,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "recompact",
           "kind": "unbounded-job-retention",
           "line": 11,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "src/maintenance.ts",
           "queueName": "maintenance",
           "sourceLine": "await maintenanceQueue.add(\"recompact\", {}, { attempts: 1, ordering: { key: \"compact\" } });"
@@ -385,7 +385,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "tenant",
           "kind": "unbounded-job-retention",
           "line": 9,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "src/maintenance.ts",
           "queueName": "maintenance",
           "sourceLine": "await maintenanceQueue.add(\"tenant\", { tenant }, { attempts: 1, ordering: { key: \"tenant\" } });"
@@ -405,7 +405,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "place",
           "kind": "unbounded-job-retention",
           "line": 6,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "src/orders.ts",
           "queueName": "orders",
           "sourceLine": "await ordersQueue.add(\"place\", { id });"
@@ -415,7 +415,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "refund",
           "kind": "unbounded-job-retention",
           "line": 10,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "src/orders.ts",
           "queueName": "orders",
           "sourceLine": "await ordersQueue.add(\"refund\", { id }, { attempts: 5 });"
@@ -445,7 +445,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "domain": "queues",
           "file": "src/orders.ts",
           "line": 19,
-          "reason": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "reason": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "rule": "queues-check",
           "sourceFile": "src/orders.ts",
           "sourceLine": "await ordersQueue.add(\"backfill\", { id });"

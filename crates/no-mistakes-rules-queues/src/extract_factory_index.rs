@@ -25,7 +25,7 @@ mod model;
 use model::{Binding, Index};
 
 pub(crate) struct QueueIndex<'a> {
-    pub processor_spans: Vec<(u32, u32, usize)>,
+    pub processor_spans: Vec<(u32, u32, u32)>,
     pub object_bindings: ObjectBindings<'a>,
     pub class_fields: ClassFields<'a>,
 }
@@ -157,9 +157,13 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let imports = &self.class_imports;
-        self.index
-            .worker(&call.callee, &call.arguments, false, imports, self.roles);
+        self.index.worker(
+            &call.callee,
+            &call.arguments,
+            false,
+            (&self.class_imports, self.roles),
+            call.span.start,
+        );
         walk::walk_call_expression(self, call);
     }
 
@@ -184,9 +188,13 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     }
 
     fn visit_new_expression(&mut self, expr: &NewExpression<'a>) {
-        let imports = &self.class_imports;
-        self.index
-            .worker(&expr.callee, &expr.arguments, true, imports, self.roles);
+        self.index.worker(
+            &expr.callee,
+            &expr.arguments,
+            true,
+            (&self.class_imports, self.roles),
+            expr.span.start,
+        );
         walk::walk_new_expression(self, expr);
     }
 }

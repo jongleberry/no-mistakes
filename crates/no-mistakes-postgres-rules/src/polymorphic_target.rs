@@ -19,6 +19,17 @@ pub struct Compiled {
     pub(crate) message: Option<String>,
 }
 
+impl Compiled {
+    /// Report stale entries at their lines in the config.
+    pub fn with_config_entries(
+        mut self,
+        config: no_mistakes_rule_kernel::config_entries::ConfigEntries,
+    ) -> Self {
+        self.allow = self.allow.with_config_entries(config);
+        self
+    }
+}
+
 pub fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
     require_catalog_path(RULE_ID, &options.schema_catalog_path)?;
     if options.type_suffix.trim().is_empty() {

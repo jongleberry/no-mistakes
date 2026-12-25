@@ -1,7 +1,7 @@
 use super::super::extract_model::{
     FileFacts, JobOptionFinding, JobOptionSite, RetentionValue, UnboundedRetentionPolicy,
 };
-use super::defaults_index::{resolved_default_queue_name, DefaultsIndex};
+use super::defaults_index::{resolved_default_queue_name, resolved_evidence, DefaultsIndex};
 use crate::boundary::Allowance;
 use no_mistakes_rule_kernel::config::queues::JobRetentionKey;
 use std::path::{Path, PathBuf};
@@ -32,12 +32,20 @@ pub(super) fn judge_file_defaults(
     let mut out = Vec::new();
     let unbound = &file.class_fields.unbound_defaults;
     for defaults in file.queue_defaults.iter().chain(unbound) {
+        if file
+            .factory_defaults
+            .body_only
+            .contains(&defaults.declaration)
+        {
+            continue;
+        }
+        let evidence = resolved_evidence(file, defaults);
         if policy
             .require
             .iter()
-            .any(|&key| match defaults.evidence.retention.get(key) {
+            .any(|&key| match evidence.retention.get(key) {
                 Some(RetentionValue::Unknown) => true,
-                None => defaults.evidence.open,
+                None => evidence.open,
                 _ => false,
             })
             && !allow.abstains()
@@ -49,7 +57,7 @@ pub(super) fn judge_file_defaults(
             .require
             .iter()
             .copied()
-            .filter(|&key| defaults.evidence.retention.get(key) == Some(RetentionValue::Unbounded))
+            .filter(|&key| evidence.retention.get(key) == Some(RetentionValue::Unbounded))
             .collect::<Vec<_>>();
         if false_keys.is_empty() || allow.suppresses() {
             continue;
@@ -176,5 +184,14 @@ fn format_producer_message(
     if !unset.is_empty() {
         parts.push(format!("{} unset", format_keys(unset)));
     }
-    format!("unbounded job retention: {}", parts.join("; "))
+    // A value on the call wins, so the queue default cannot bound an explicit one.
+    let place = if explicit_unbounded.is_empty() {
+        "on this call or in the queue's defaultJobOptions"
+    } else {
+        "on this call"
+    };
+    format!(
+        "unbounded job retention: {}; set a count or an age {place}",
+        parts.join("; ")
+    )
 }

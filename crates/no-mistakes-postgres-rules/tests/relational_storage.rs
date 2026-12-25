@@ -354,7 +354,7 @@ fn generated_composite_members_need_a_foreign_key_only_when_opted_in() {
         [
             "schema.sql: column:links.owner_id",
             "schema.sql: column:links.parent_id",
-            "schema.sql: stale postgres-relational-storage compositePrimaryKeys entry: column:backed_links.parent_id",
+            "stale postgres-relational-storage compositePrimaryKeys entry: column:backed_links.parent_id; nothing needs it, so remove the entry",
         ]
     );
 }

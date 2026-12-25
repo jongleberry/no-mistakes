@@ -14,14 +14,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app/ink/pen.go",
           "line": 1,
-          "message": "app/ink/pen.go: source has no corresponding test",
+          "message": "app/ink/pen.go: source has no corresponding test; add one, for example app/ink/pen_test.go",
           "rule": "test-correspondence",
           "sourceLine": "package ink"
         },
         {
           "file": "app/quill/attached.go",
           "line": 1,
-          "message": "app/quill/attached.go: source has no corresponding test",
+          "message": "app/quill/attached.go: source has no corresponding test; add one, for example app/quill/attached_test.go",
           "rule": "test-correspondence",
           "sourceLine": "// +build darwin"
         },
@@ -35,49 +35,49 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app/quill/cutoff.go",
           "line": 1,
-          "message": "app/quill/cutoff.go: source has no corresponding test",
+          "message": "app/quill/cutoff.go: source has no corresponding test; add one, for example app/quill/cutoff_test.go",
           "rule": "test-correspondence",
           "sourceLine": "// +build linux"
         },
         {
           "file": "app/quill/excluded.go",
           "line": 1,
-          "message": "app/quill/excluded.go: source has no corresponding test",
+          "message": "app/quill/excluded.go: source has no corresponding test; add one, for example app/quill/excluded_test.go",
           "rule": "test-correspondence",
           "sourceLine": "// +build darwin"
         },
         {
           "file": "app/quill/invalid_comment.go",
           "line": 1,
-          "message": "app/quill/invalid_comment.go: source has no corresponding test",
+          "message": "app/quill/invalid_comment.go: source has no corresponding test; add one, for example app/quill/invalid_comment_test.go",
           "rule": "test-correspondence",
           "sourceLine": "// +build !!!"
         },
         {
           "file": "app/quill/reed_windows.go",
           "line": 1,
-          "message": "app/quill/reed_windows.go: source has no corresponding test",
+          "message": "app/quill/reed_windows.go: source has no corresponding test; add one, for example app/quill/reed_windows_test.go",
           "rule": "test-correspondence",
           "sourceLine": "package quill"
         },
         {
           "file": "app/quill/stem_arm64.go",
           "line": 1,
-          "message": "app/quill/stem_arm64.go: source has no corresponding test",
+          "message": "app/quill/stem_arm64.go: source has no corresponding test; add one, for example app/quill/stem_arm64_test.go",
           "rule": "test-correspondence",
           "sourceLine": "package quill"
         },
         {
           "file": "app/quill/wrong_darwin_arm64.go",
           "line": 1,
-          "message": "app/quill/wrong_darwin_arm64.go: source has no corresponding test",
+          "message": "app/quill/wrong_darwin_arm64.go: source has no corresponding test; add one, for example app/quill/wrong_darwin_arm64_test.go",
           "rule": "test-correspondence",
           "sourceLine": "package quill"
         },
         {
           "file": "app/quill/wrong_windows_386.go",
           "line": 1,
-          "message": "app/quill/wrong_windows_386.go: source has no corresponding test",
+          "message": "app/quill/wrong_windows_386.go: source has no corresponding test; add one, for example app/quill/wrong_windows_386_test.go",
           "rule": "test-correspondence",
           "sourceLine": "package quill"
         }

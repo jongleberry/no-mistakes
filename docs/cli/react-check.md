@@ -9,4 +9,8 @@ renders a component from that file, directly or through other components: the
 `fetch` could be there, so a pass would be a guess. A target that already has a
 violation is judged, and the check reports it as usual.
 
+Only exported components that are rendered by their imported name are followed. A
+file behind any other form, such as a helper that is not exported or a lazy
+import, is not named, and the check can still pass.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/react-check.md)

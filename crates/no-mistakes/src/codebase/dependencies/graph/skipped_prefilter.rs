@@ -119,6 +119,24 @@ struct SkippedResolver<'a> {
 }
 
 impl<'a> SkippedResolver<'a> {
+    fn new(
+        tsconfig: &'a TsConfig,
+        catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+        graph_files: &'a GraphFiles,
+        ordinary_visible: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup,
+        session: &'a crate::codebase::analysis_session::AnalysisSession,
+    ) -> Self {
+        Self {
+            tsconfig,
+            catalog,
+            graph_files,
+            ordinary_visible,
+            session,
+            prefilter: SkippedPreFilter::new(graph_files.candidate_dir_mask(), tsconfig, catalog),
+            resolver: std::sync::OnceLock::new(),
+        }
+    }
+
     fn resolver(
         &self,
     ) -> (

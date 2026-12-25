@@ -72,14 +72,8 @@ impl<'a> GraphImportResolver<'a> {
             cache,
             session,
         );
-        let skipped = enable_skipped.then(|| SkippedResolver {
-            tsconfig,
-            catalog,
-            graph_files,
-            ordinary_visible,
-            session,
-            prefilter: SkippedPreFilter::new(graph_files.candidate_dir_mask(), tsconfig, catalog),
-            resolver: std::sync::OnceLock::new(),
+        let skipped = enable_skipped.then(|| {
+            SkippedResolver::new(tsconfig, catalog, graph_files, ordinary_visible, session)
         });
         Self { ordinary, skipped }
     }
@@ -196,5 +190,9 @@ impl ImportResolution for GraphImportResolver<'_> {
 
     fn matches_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool {
         self.ordinary.matches_paths_alias(specifier, importing_file)
+    }
+
+    fn mapped_paths(&self, specifier: &str, importing_file: &Path) -> Vec<PathBuf> {
+        self.ordinary.mapped_paths(specifier, importing_file)
     }
 }

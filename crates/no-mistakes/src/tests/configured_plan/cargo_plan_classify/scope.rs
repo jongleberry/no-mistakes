@@ -142,10 +142,8 @@ impl CargoTriggerContext<'_> {
             let tests: Vec<_> = tests.map(|(path, _)| path).collect();
             let covered = |dir: &Path| {
                 let package = std::iter::once(dir.to_path_buf()).collect();
-                let guessed = self.guessed.get(file);
                 let own = |test: &&PathBuf| {
-                    guessed.is_none_or(|tests| !tests.contains(*test))
-                        && test_belongs_to_packages(self.facts, self.view, test, &package)
+                    test_belongs_to_packages(self.facts, self.view, test, &package)
                 };
                 // A traced file with no test to run is a target that is turned off.
                 self.traced.contains(&rel) && (tests.is_empty() || tests.iter().any(own))

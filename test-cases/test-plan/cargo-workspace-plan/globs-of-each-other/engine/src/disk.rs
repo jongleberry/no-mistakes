@@ -1,3 +1,3 @@
 pub use crate::*;
-#[cfg(test)]
+#[cfg(windows)]
 mod limits {}

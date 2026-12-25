@@ -10,6 +10,5 @@ section: test-plans
   brings in, when the file declares a module of that name under a `cfg`.
 - Named and glob imports in an `include!`d file are followed.
 - A test that only a glob, a conditional import or a re-export leads to no
-  longer stands in for other tests. The tests that run a binary of its package
-  are selected too, and so are those of another package that compiles the
-  changed file.
+  longer stands in for other tests. When a binary of its package uses the
+  changed file, the package's other integration tests are selected too.

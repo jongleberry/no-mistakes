@@ -69,7 +69,6 @@ pub(super) fn cargo_fallback_selection(
         traced: &traced.files,
         binary: &traced.binary,
         unit_only: &traced.unit_only,
-        guessed: &traced.guessed,
         changed: changed_files,
     };
     // Every opaque reader is independent of exact traces in other tests.

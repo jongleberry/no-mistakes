@@ -12,7 +12,6 @@ pub(super) struct CargoTriggerContext<'a> {
     pub(super) traced: &'a HashSet<String>,
     pub(super) binary: &'a HashSet<String>,
     pub(super) unit_only: &'a PathSet,
-    pub(super) guessed: &'a BTreeMap<PathBuf, PathSet>,
     pub(super) changed: &'a [PathBuf],
 }
 

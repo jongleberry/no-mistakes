@@ -1,5 +1,5 @@
 use super::input::PackageLicense;
-use super::options::CompiledException;
+use super::options::CompiledOptions;
 use super::RULE_ID;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -37,7 +37,8 @@ pub(super) fn format_package(package: &PackageLicense) -> String {
     }
 }
 
-pub(super) fn stale_exception_finding(rel: &str, exc: &CompiledException) -> RuleFinding {
+pub(super) fn stale_exception_finding(opts: &CompiledOptions, index: usize) -> RuleFinding {
+    let exc = &opts.exceptions[index];
     let license_label = if exc.license.is_empty() {
         "<empty>"
     } else {
@@ -50,8 +51,12 @@ pub(super) fn stale_exception_finding(rel: &str, exc: &CompiledException) -> Rul
             format!("packages [{}]", list.join(", "))
         }
     };
-    let detail = format!(
-        "stale license exception for `{license_label}` ({scope}) matched no package; remove it from `exceptions`."
-    );
-    finding(rel, license_label, detail)
+    opts.config.finding(
+        RULE_ID,
+        ("exceptions", index),
+        format!(
+            "stale license exception for `{license_label}` ({scope}) matched no package; remove it from `exceptions`."
+        ),
+        license_label.to_owned(),
+    )
 }

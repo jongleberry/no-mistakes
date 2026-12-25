@@ -9,9 +9,12 @@ mod domain_rows;
 pub(in crate::bounded_statements) use domain_range::names_column;
 pub(in crate::bounded_statements) use domain_rows::check_qualifiers;
 mod domains;
+mod folded;
 mod implied;
 mod indexes;
 mod not_null;
+mod on_key;
+pub(super) use on_key::{key_pins, table_pinned_columns};
 mod predicate;
 pub(in crate::bounded_statements) use domain_apply::Credit;
 pub(super) use domains::{output_domains, prepare as finite_domains, Domains};
@@ -101,6 +104,7 @@ pub(super) fn prepare(
             }
         })
         .collect();
+    let columns = folded::pinned_columns(item, table);
     let mut prepared: Keys = (0..item.pin_alternatives.max(1))
         .map(|alternative| {
             // A rejected alternative matches no row, so it needs no catalog key.
@@ -130,12 +134,12 @@ pub(super) fn prepare(
                             item.pins
                                 .iter()
                                 .zip(&sources)
-                                .filter_map(|(pin, source)| {
-                                    (pin.column == *visible
+                                .zip(&columns)
+                                .filter_map(|((pin, source), column)| {
+                                    (column.as_ref() == Some(visible)
                                         && pin
                                             .alternative
                                             .is_none_or(|branch| branch == alternative)
-                                        && pin.expression.is_none()
                                         && (!pin.unqualified_candidate
                                             || owners.get(&pin.column) == Some(&item_index))
                                         && (!pin.null_safe || not_null))
@@ -177,7 +181,7 @@ pub(super) fn prepare(
         item_index,
         owners,
         (name, table, widths.as_mut()),
-        &sources,
+        (&sources, &columns),
         catalog,
     );
     let credit = domain_rows.and_then(|cap| {

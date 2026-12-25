@@ -18,6 +18,7 @@ pub mod entrypoint_effect_barrier;
 pub mod file_extension_policy;
 pub mod filesystem_candidates;
 pub mod finite_set_consistency;
+mod markdown_baseline;
 pub mod markdown_child_links;
 pub mod markdown_eval_tests;
 pub mod markdown_facts;

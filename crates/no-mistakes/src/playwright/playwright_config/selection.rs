@@ -118,6 +118,8 @@ impl GraphProjectResolver for GraphProjects<'_> {
             })
             .map(|project| {
                 let (base_url, test_id_attribute) = project.browser_use.unwrap_or_default();
+                let direct_base = project.base_url.clone();
+                let direct_id = project.test_id_attribute.clone();
                 let options = ParsedOptions {
                     name: project.name,
                     test_dir: project.test_dir,
@@ -126,9 +128,15 @@ impl GraphProjectResolver for GraphProjects<'_> {
                     ..Default::default()
                 };
                 let mut merged = super::merge::merge_project(config_dir, root, Some(options))?;
-                merged.base_url = base_url.resolve(project.base_url, merged.base_url);
-                merged.test_id_attribute =
-                    test_id_attribute.resolve(project.test_id_attribute, merged.test_id_attribute);
+                let combined_base = base_url.combine(direct_base);
+                let combined_id = test_id_attribute.combine(direct_id);
+                merged.unreadable_browser_settings =
+                    no_mistakes_playwright::playwright_config::collect_unreadable([
+                        (&combined_base, &root.base_url),
+                        (&combined_id, &root.test_id_attribute),
+                    ]);
+                merged.base_url = combined_base.resolve(None, merged.base_url);
+                merged.test_id_attribute = combined_id.resolve(None, merged.test_id_attribute);
                 Ok(merged)
             })
             .collect::<Result<Vec<_>>>()?;

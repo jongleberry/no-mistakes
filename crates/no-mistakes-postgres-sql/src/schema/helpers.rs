@@ -53,9 +53,10 @@ pub fn generated_function_arg_columns(expr: &Expr) -> Vec<String> {
         .collect()
 }
 
-/// Last identifier in an index column expression.
+/// Last identifier in an index column expression, keyed the way PostgreSQL
+/// reads it: a quoted name as written, an unquoted name in lower case.
 pub fn index_column_name(column: &IndexColumn) -> Option<String> {
-    index_column_identifier(column).map(|ident| ident.value.clone())
+    index_column_identifier(column).map(crate::idents::ident_key)
 }
 
 pub(crate) fn index_column_identifier(column: &IndexColumn) -> Option<&Ident> {

@@ -48,7 +48,6 @@ include!("files_config_fact_context.rs");
 include!("files_config_routes.rs");
 include!("edge_maps.rs");
 include!("fact_lookup.rs");
-
 include!("selector_import_sites.rs");
 include!("selector_mock_imports.rs");
 include!("selector_dynamic_imports.rs");
@@ -76,6 +75,7 @@ include!("builder_remaining_edges.rs");
 include!("builder_remaining_edges_independent.rs");
 include!("builder_remaining_edges_fact_domain.rs");
 include!("builder_helpers.rs");
+include!("builder_playwright_selectors.rs");
 include!("edge_lang_frontends.rs");
 include!("edge_lang_http.rs");
 include!("edge_lang_frontends_emit.rs");

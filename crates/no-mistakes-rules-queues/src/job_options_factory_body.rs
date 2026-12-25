@@ -92,7 +92,7 @@ fn inspect_arrow_body<'a>(
     body: &ArrowFunctionBody<'a>,
 ) -> Option<FactoryBodyDefaults> {
     inspect_body(visitor, params, |finder| {
-        finder.visit_arrow_function_body(body)
+        finder.visit_arrow_function_body(body);
     })
 }
 

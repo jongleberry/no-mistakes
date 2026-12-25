@@ -13,13 +13,14 @@ pub struct ModuleNameMapping {
 pub struct JestMatchers {
     pub include: Vec<String>,
     pub exclude: Vec<String>,
-    /// Whether a matcher is written. Without one, tests with a default name can belong to it.
+    /// Whether a matcher has a readable pattern. Without one, tests with a default name can
+    /// belong to it.
     pub names_tests: bool,
     /// The setup files that run in each test file, so not `globalSetup`.
     pub setup_files: Vec<std::path::PathBuf>,
     /// Whether another setup file is written that cannot be read or looked up.
     pub setups_unread: bool,
-    /// The folder that the matchers apply to, if it is known.
+    /// The folder that holds all tests of the project, if it is known.
     pub folder: Option<std::path::PathBuf>,
     pub unread: Vec<UnreadJestOption>,
 }

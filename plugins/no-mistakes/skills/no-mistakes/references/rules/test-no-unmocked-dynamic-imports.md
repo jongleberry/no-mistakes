@@ -301,9 +301,14 @@ below controls low-effort setup diagnostics and unreadable Jest matchers.
   `include` does not select by the matcher, so it reports only a config that names
   setup files: their mocks may not apply to the tests that config names.
 - When the config is only partly read, such as an async function with several
-  statements, `mergeConfig(base, {...})`, or a spread or project from a call, the
-  `testMatch`, `testRegex`, `rootDir` and setup files of every object in the config
-  file apply together. Two different `rootDir` values in it are reported.
+  statements, `mergeConfig(base, {...})`, a spread or project from a call,
+  `Object.assign(config, {...})`, or assigned `projects` or `roots`, the `testMatch`,
+  `testRegex`, `rootDir` and setup files of every object in the config file apply
+  together. Two different `rootDir` values in it are reported.
+- When `roots` cannot be read, or the config is only partly read, a matcher without
+  `<rootDir>` names tests anywhere in the analyzed root.
+- Setup files next to `projects` do not run in inline projects, as in Jest. Write
+  them in each project.
 - A matcher that comes from a `preset`, an object loaded with `require`, a config that
   is loaded whole (`module.exports = require("./jest.base")` or `export default base`)
   or built in another file (`makeConfig()`), or a `package.json` that is not listed in

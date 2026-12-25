@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod assignments;
 mod display;
 mod setup;
-use crate::integration_tests::runner_config::{record_unresolved_jest_config, without_jest_gaps};
+use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
 mod patterns;
 pub(super) mod root_dir;
@@ -40,10 +40,10 @@ pub(super) fn parse_program_options(
         }
     };
     let names = assignments::exported_names(program, &bindings);
-    assignments::apply(program, &names, &bindings, source, &scope, &mut options)?;
-    if found.is_none() || options.partly_read || written::merges_objects(program, &bindings) {
-        let written =
-            without_jest_gaps(|| written::options(program, &names, &bindings, source, &scope))?;
+    let changed = assignments::apply(program, &names, &bindings, source, &scope, &mut options)?;
+    options.partly_read |= changed || found.is_none();
+    if options.partly_read || written::merges_objects(program, &bindings) {
+        let written = written::options(program, &names, &bindings, source, &scope, &options)?;
         options.written = Some(Box::new(written));
     }
     Ok(options)
@@ -139,6 +139,7 @@ fn apply_property(
             options.roots = extract_string_array(value, bindings, source, "roots")
                 .inspect_err(unresolved)
                 .ok();
+            options.roots_unread = options.roots.is_none();
         }
         "testMatch" | "testRegex" | "testPathIgnorePatterns" => {
             patterns::apply(key, value, bindings, source, path, options);

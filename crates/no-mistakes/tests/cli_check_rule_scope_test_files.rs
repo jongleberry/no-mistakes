@@ -197,6 +197,15 @@ fn check_json_snapshot_jest_setup_forms_are_read_or_their_config_is_reported() {
         "unread-root-dir-roots",
         "ts-jest-root-dir",
         "base-folder",
+        "roots-path-join",
+        "roots-assigned",
+        "roots-partly-read",
+        "roots-computed-matcher",
+        "inline-root-dir",
+        "object-assign",
+        "projects-assigned",
+        "imported-base",
+        "root-setup",
     ]
     .map(|name| (name, format!("{name}.yml")));
     let cases = configs
@@ -220,6 +229,7 @@ fn check_json_snapshot_jest_config_without_matcher_keeps_the_default_names() {
                 "jest-default-names",
                 "next-to-matcher.yml",
             ),
+            ("next-to-vitest", "jest-default-names", "next-to-vitest.yml"),
         ],
     );
 }

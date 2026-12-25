@@ -122,15 +122,22 @@ fn read_matchers(
         readable.test_match = Some(Vec::new());
     }
     // Without `<rootDir>`, patterns such as `**/*.check.ts` can name tests anywhere.
-    let base = judged.folder.as_deref().unwrap_or(ctx.root);
-    let roots = resolve_roots(ctx.root, base, options.roots.as_deref());
+    let base = judged.folder.clone().unwrap_or(ctx.root.to_path_buf());
+    let roots = if options.roots_unread {
+        vec![ctx.root.to_path_buf()]
+    } else {
+        resolve_roots(ctx.root, &base, options.roots.as_deref())
+    };
+    if roots.iter().any(|folder| !folder.starts_with(&base)) {
+        judged.folder = None;
+    }
     let mut compiler = JestPatterns {
         path: ctx.root.join(ctx.raw_config),
         warnings: Vec::new(),
     };
     let globs = build_match_globs(
         ctx.root,
-        base,
+        &base,
         &roots,
         &readable,
         ctx.visible_files,

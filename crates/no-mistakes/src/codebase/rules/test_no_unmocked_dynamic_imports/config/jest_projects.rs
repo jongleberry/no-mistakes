@@ -15,7 +15,7 @@ pub(super) fn matchers(project: &ConfigProject) -> &JestMatchers {
     project.jest.as_deref().expect("a Jest project has its matchers")
 }
 
-/// Whether a config has a written matcher, so that a default name is no reason to check
+/// Whether a config has a matcher with at least one readable pattern, so that a default name is no reason to check
 /// a file.
 pub(super) fn name_their_tests(paths: &[&Path], facts: &RunnerConfigFacts) -> bool {
     paths.iter().any(|path| {
@@ -36,7 +36,7 @@ pub(super) fn setup_data(
         .map(matchers)
         .filter(|matchers| !matchers.setups_unread)
         .map(|matchers| {
-            let mut seen = std::collections::HashSet::new();
+            let mut seen = crate::fx::FxHashSet::default();
             let setup_files = matchers.setup_files.iter();
             Ok(ConfigSetupData {
                 workspace: false,

@@ -8,7 +8,8 @@ use crate::integration_tests::test_config::jest::JestProjectEntry;
 use crate::integration_tests::types::VitestSetupDependency;
 use anyhow::Result;
 use oxc_ast::ast::{
-    AssignmentExpression, AssignmentOperator, Expression, MemberExpression, Program, Statement,
+    AssignmentExpression, AssignmentOperator, CallExpression, Expression, MemberExpression,
+    Program, Statement,
 };
 use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,9 +27,9 @@ const KEYS: [&str; 7] = [
     ROOT_DIR,
 ];
 
-/// Adds the plain top-level assignments to the config called `names` to what was read.
-/// Any other assignment to one of `KEYS`, such as one in an `if`, is a gap of the config,
-/// except for `rootDir`, which is only marked as unread.
+/// Adds the plain top-level assignments to the config called `names` to what was read. Any
+/// other to one of `KEYS` is a gap, but `rootDir` is only marked as unread. Returns whether
+/// `Object.assign` or assigned `projects` or `roots` change the config too: these are not read.
 pub(super) fn apply(
     program: &Program<'_>,
     names: &BTreeSet<String>,
@@ -36,7 +37,7 @@ pub(super) fn apply(
     source: &str,
     scope: &Scope<'_>,
     options: &mut JestRawOptions,
-) -> Result<()> {
+) -> Result<bool> {
     let mut applied = BTreeSet::new();
     for statement in &program.body {
         let Statement::ExpressionStatement(statement) = statement else {
@@ -45,12 +46,11 @@ pub(super) fn apply(
         let Expression::AssignmentExpression(assignment) = &statement.expression else {
             continue;
         };
-        let Some(member) = assignment.left.as_member_expression() else {
+        let Some(member) = assignment.left.as_member_expression().filter(|member| {
+            assignment.operator == AssignmentOperator::Assign && is_config(member.object(), names)
+        }) else {
             continue;
         };
-        if assignment.operator != AssignmentOperator::Assign || !is_config(member, names) {
-            continue;
-        }
         if let Some(key) = option_key(member).filter(|key| *key != ROOT_DIR) {
             let mut one = JestRawOptions::default();
             let value = shared::expression_value(&assignment.right, bindings);
@@ -65,6 +65,7 @@ pub(super) fn apply(
         path: scope.path,
         applied,
         found: Vec::new(),
+        changed: false,
     };
     others.visit_program(program);
     for unread in others.found {
@@ -73,7 +74,7 @@ pub(super) fn apply(
         }
         unread.mark(options);
     }
-    Ok(())
+    Ok(others.changed)
 }
 
 /// The names of the exported object in `program`. `module.exports` needs no name.
@@ -104,8 +105,8 @@ pub(super) fn exported_names(
     names
 }
 
-fn is_config(member: &MemberExpression<'_>, names: &BTreeSet<String>) -> bool {
-    match unwrap_ts_wrappers(member.object()) {
+fn is_config(value: &Expression<'_>, names: &BTreeSet<String>) -> bool {
+    match unwrap_ts_wrappers(value) {
         Expression::Identifier(identifier) => names.contains(identifier.name.as_str()),
         Expression::StaticMemberExpression(object) => {
             object.object.is_specific_id("module") && object.property.name == "exports"
@@ -125,13 +126,18 @@ struct Others<'n> {
     path: &'n Path,
     applied: BTreeSet<u32>,
     found: Vec<Unread>,
+    changed: bool,
 }
 
 impl<'a> Visit<'a> for Others<'_> {
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         if let Some(member) = assignment.left.as_member_expression() {
+            let name = member.static_property_name();
+            self.changed |= name.is_some_and(|name| name == "projects" || name == "roots")
+                && is_config(member.object(), self.names);
             let key = option_key(member);
-            let computed = member.static_property_name().is_none() && is_config(member, self.names);
+            let computed =
+                member.static_property_name().is_none() && is_config(member.object(), self.names);
             if (key.is_some() || computed) && !self.applied.contains(&assignment.span.start) {
                 let line = line_number(self.source, assignment.span.start) as u32;
                 self.found.push(Unread {
@@ -143,6 +149,19 @@ impl<'a> Visit<'a> for Others<'_> {
             }
         }
         walk::walk_assignment_expression(self, assignment);
+    }
+
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if let Expression::StaticMemberExpression(callee) = unwrap_ts_wrappers(&call.callee) {
+            let target = call
+                .arguments
+                .first()
+                .and_then(|first| first.as_expression());
+            self.changed |= callee.object.is_specific_id("Object")
+                && callee.property.name == "assign"
+                && target.is_some_and(|target| is_config(target, self.names));
+        }
+        walk::walk_call_expression(self, call);
     }
 }
 

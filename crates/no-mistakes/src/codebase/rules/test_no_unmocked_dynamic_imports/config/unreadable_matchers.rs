@@ -27,11 +27,11 @@ impl Unjudged {
     fn of(matchers: &JestMatchers) -> Result<Self> {
         let is_setup = |key: &str| key.starts_with("setupFiles");
         Ok(match &matchers.folder {
-            None => Self::Anywhere,
-            Some(_) if matchers.unread.iter().all(|unread| is_setup(unread.key)) => {
+            _ if matchers.unread.iter().all(|unread| is_setup(unread.key)) => {
                 Self::Named(jest_projects::filter(matchers)?)
             }
             Some(folder) => Self::Folder(folder.clone()),
+            None => Self::Anywhere,
         })
     }
 
@@ -44,8 +44,8 @@ impl Unjudged {
     }
 }
 
-/// One finding for each Jest config that an entry reads, at its first option that
-/// decides which tests run and that cannot be read. `check` runs each entry by itself
+/// One finding for each Jest config that an entry reads and that does not parse or has an
+/// unread matcher, `rootDir` or setup file, at the first of these. `check` runs each entry by itself
 /// and merges equal findings, so one config has two only where entries lose different
 /// things.
 pub(super) fn find(

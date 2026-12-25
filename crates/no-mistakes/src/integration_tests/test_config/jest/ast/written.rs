@@ -4,6 +4,8 @@
 
 use super::spreads::Scope;
 use super::{apply_property, assignments, factory, shared, unwrap_ts_wrappers, JestRawOptions};
+use crate::integration_tests::runner_config::without_jest_gaps;
+use crate::integration_tests::test_config::jest::mapper::expand_root_dir_in_value;
 use anyhow::Result;
 use oxc_ast::ast::{Expression, ObjectProperty, Program};
 use oxc_ast_visit::{walk, Visit};
@@ -48,9 +50,31 @@ pub(super) fn merges_objects(
     false
 }
 
-/// Collects the options of every object in the file. Without a `rootDir` in it, Jest uses
-/// the folder of the config. Two different ones do not show which applies.
+/// The options of every object in the file, added to those that were `read`, which can come
+/// from an import. Without a `rootDir`, Jest uses the folder of the config, and two different
+/// ones do not show which applies. `roots` can be in the part that is not read.
 pub(super) fn options(
+    program: &Program<'_>,
+    names: &BTreeSet<String>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &Scope<'_>,
+    read: &JestRawOptions,
+) -> Result<JestRawOptions> {
+    let mut all = read.clone();
+    // What a spread in this file may set is in `partly_read`.
+    all.setup_files
+        .retain(|setup| setup.specifier.is_some() || setup.declaration_path != scope.path);
+    all.add(without_jest_gaps(|| {
+        collect(program, names, bindings, source, scope)
+    })?);
+    all.test_path_ignore_patterns = None;
+    all.roots = None;
+    all.roots_unread = true;
+    Ok(all)
+}
+
+fn collect(
     program: &Program<'_>,
     names: &BTreeSet<String>,
     bindings: &BTreeMap<String, &Expression<'_>>,
@@ -107,7 +131,12 @@ impl<'a> Visit<'a> for Written<'_, '_> {
 }
 
 impl Written<'_, '_> {
-    fn add(&mut self, one: JestRawOptions, start: u32) {
+    fn add(&mut self, mut one: JestRawOptions, start: u32) {
+        // In an inline project, `<rootDir>` is the folder of the config.
+        let folder = self.scope.path.parent().unwrap_or(self.scope.path);
+        one.root_dir = one
+            .root_dir
+            .map(|raw| expand_root_dir_in_value(&raw, folder));
         let conflicts = |old: &String| one.root_dir.as_ref().is_some_and(|new| new != old);
         if self.options.root_dir.as_ref().is_some_and(conflicts) {
             let line = crate::codebase::ts_source::line_number(self.source, start) as u32;

@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "paths": {
+      "@ds/button": ["./packages/ds/src/button.tsx"],
+      "@ds/*": ["./packages/ds/src/icons/*"]
+    }
+  }
+}

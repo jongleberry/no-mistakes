@@ -1,0 +1,5 @@
+{
+  "name": "bare-scope-prefix-fixture",
+  "private": true,
+  "dependencies": { "@types/react": "^19.0.0" }
+}

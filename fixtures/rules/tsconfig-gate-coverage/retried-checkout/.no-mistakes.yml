@@ -1,0 +1,50 @@
+version: 2
+checks:
+  commands:
+    - name: typecheck-retry-not-success
+      command: [pnpm, exec, tsc, --noEmit, --project, retry-not-success/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-retry-on-failure
+      command: [pnpm, exec, tsc, --noEmit, --project, retry-on-failure/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-tolerated-action-no-retry
+      command: [pnpm, exec, tsc, --noEmit, --project, tolerated-action-no-retry/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-retry-with-local-action
+      command: [pnpm, exec, tsc, --noEmit, --project, retry-with-local-action/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-conclusion-success
+      command: [pnpm, exec, tsc, --noEmit, --project, conclusion-success/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-downstream-needs
+      command: [pnpm, exec, tsc, --noEmit, --project, downstream-needs/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-gated-on-success
+      command: [pnpm, exec, tsc, --noEmit, --project, gated-on-success/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-gated-on-failure
+      command: [pnpm, exec, tsc, --noEmit, --project, gated-on-failure/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-gated-via-env
+      command: [pnpm, exec, tsc, --noEmit, --project, gated-via-env/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-gated-on-retry-outcome
+      command: [pnpm, exec, tsc, --noEmit, --project, gated-on-retry-outcome/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-tolerated-tsc-after-retry
+      command: [pnpm, exec, tsc, --noEmit, --project, tolerated-tsc-after-retry/tsconfig.json]
+      fileArgs: none
+      always: true
+rules:
+  - rule: tsconfig-gate-coverage
+    scope: repository

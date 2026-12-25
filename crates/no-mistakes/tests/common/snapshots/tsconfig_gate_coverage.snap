@@ -545,6 +545,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "retried_checkout": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "gated-on-failure/tsconfig.json",
+          "line": 1,
+          "message": "gated-on-failure/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project gated-on-failure/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"include\":[\"index.ts\"]}",
+          "target": "ci-typecheck"
+        },
+        {
+          "file": "gated-on-retry-outcome/tsconfig.json",
+          "line": 1,
+          "message": "gated-on-retry-outcome/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project gated-on-retry-outcome/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"include\":[\"index.ts\"]}",
+          "target": "ci-typecheck"
+        },
+        {
+          "file": "gated-on-success/tsconfig.json",
+          "line": 1,
+          "message": "gated-on-success/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project gated-on-success/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"include\":[\"index.ts\"]}",
+          "target": "ci-typecheck"
+        },
+        {
+          "file": "gated-via-env/tsconfig.json",
+          "line": 1,
+          "message": "gated-via-env/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project gated-via-env/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"include\":[\"index.ts\"]}",
+          "target": "ci-typecheck"
+        },
+        {
+          "file": "tolerated-tsc-after-retry/tsconfig.json",
+          "line": 1,
+          "message": "tolerated-tsc-after-retry/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project tolerated-tsc-after-retry/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"include\":[\"index.ts\"]}",
+          "target": "ci-typecheck"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "reusable_activation": {
     "exitCode": 1,
     "report": {

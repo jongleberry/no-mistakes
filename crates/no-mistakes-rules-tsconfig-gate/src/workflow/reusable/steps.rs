@@ -4,8 +4,7 @@ use serde_yaml::Value;
 use std::collections::BTreeSet;
 
 use super::super::conditions::{
-    continue_on_error_value, step_condition_with_status, EnvironmentState, InputState, StaticBool,
-    StaticValue, StepOutcomes,
+    continue_on_error_value, EnvironmentState, InputState, StaticBool, StaticValue, StepOutcomes,
 };
 use super::validation::action_step_inputs_valid_for_state;
 
@@ -13,6 +12,7 @@ mod checkout;
 mod configuration;
 mod local_action;
 mod model;
+mod outcome_condition;
 mod projects;
 mod run;
 #[cfg(test)]
@@ -24,6 +24,10 @@ pub(super) use model::StepScan;
 use {
     checkout::CheckoutState,
     configuration::{job_runtime, job_working_directory, step_configuration_validity},
+    outcome_condition::{
+        record_tolerated_step, record_uncertain_conditional_step, resolve_step_condition,
+        StepConditionOutcome,
+    },
 };
 
 pub(super) fn scan_job_steps(
@@ -51,10 +55,13 @@ pub(super) fn scan_job_steps(
     let mut step_outcomes = StepOutcomes::default();
     let mut checkout = CheckoutState::default();
     for step in steps {
-        let environment = environment
-            .with_step_outcomes(&step_outcomes)
-            .with_step(step, inputs);
-        let condition = step_condition_with_status(step, inputs, &environment, success);
+        let (environment, outcome) =
+            resolve_step_condition(step, inputs, environment, &step_outcomes, success);
+        let (condition, condition_uncertain_from_step) = match outcome {
+            StepConditionOutcome::Resolved(condition) => (condition, false),
+            StepConditionOutcome::DynamicUnknown => (StaticBool::Unknown, false),
+            StepConditionOutcome::UncertainFromStep => (StaticBool::Unknown, true),
+        };
         let continue_on_error = continue_on_error_value(step, inputs, &environment);
         if condition == StaticBool::False {
             step_outcomes.record(step, StaticValue::String("skipped".to_string()));
@@ -105,21 +112,13 @@ pub(super) fn scan_job_steps(
         }
         checkout.observe(step, condition, inputs, &environment);
         if continue_on_error && uses_action {
-            if condition == StaticBool::True {
-                step_outcomes.record_with_conclusion(
-                    step,
-                    StaticValue::Unknown,
-                    StaticValue::String("success".to_string()),
-                );
-                if step.get("id").is_some() {
-                    indeterminate = true;
-                    break;
-                }
-            }
+            record_tolerated_step(&mut step_outcomes, step, condition);
             continue;
         }
         if uses_action && condition == StaticBool::True {
             step_outcomes.record(step, StaticValue::String("success".to_string()));
+        } else if uses_action && condition_uncertain_from_step {
+            record_uncertain_conditional_step(&mut step_outcomes, step);
         }
         if let Some(available) = local_action::available(
             step,
@@ -141,6 +140,9 @@ pub(super) fn scan_job_steps(
         if uses_action {
             continue;
         }
+        if condition_uncertain_from_step && !continue_on_error {
+            indeterminate = true;
+        }
         if run::run_step_stops_job(
             step,
             &run::RunStepConfiguration {
@@ -153,6 +155,7 @@ pub(super) fn scan_job_steps(
                 context,
                 condition,
                 continue_on_error,
+                credit_projects: !condition_uncertain_from_step,
             },
             &mut run::RunStepState {
                 projects: &mut projects,
@@ -163,6 +166,11 @@ pub(super) fn scan_job_steps(
             },
         ) {
             break;
+        }
+        if continue_on_error && !step_outcomes.has_known_outcome(step) {
+            record_tolerated_step(&mut step_outcomes, step, condition);
+        } else if condition_uncertain_from_step {
+            record_uncertain_conditional_step(&mut step_outcomes, step);
         }
     }
     StepScan::new(projects, failed, indeterminate)

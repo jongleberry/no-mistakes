@@ -1,0 +1,105 @@
+on: push
+jobs:
+  retry-not-success:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        id: first
+        continue-on-error: true
+      - uses: actions/checkout@v7
+        if: steps.first.outcome != 'success'
+      - run: pnpm exec tsc --noEmit --project retry-not-success/tsconfig.json
+  retry-on-failure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        id: checkout_primary
+        continue-on-error: true
+      - uses: actions/checkout@v7
+        if: steps.checkout_primary.outcome == 'failure'
+      - run: pnpm exec tsc --noEmit --project retry-on-failure/tsconfig.json
+  tolerated-action-no-retry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@v4
+        id: warm_cache
+        continue-on-error: true
+      - run: pnpm exec tsc --noEmit --project tolerated-action-no-retry/tsconfig.json
+  retry-with-local-action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        id: first
+        continue-on-error: true
+      - uses: actions/checkout@v7
+        if: steps.first.outcome != 'success'
+      - uses: ./.github/actions/noop
+      - run: pnpm exec tsc --noEmit --project retry-with-local-action/tsconfig.json
+  conclusion-success:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@v4
+        id: prep
+        continue-on-error: true
+      - if: steps.prep.conclusion == 'success'
+        run: pnpm exec tsc --noEmit --project conclusion-success/tsconfig.json
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        id: first
+        continue-on-error: true
+      - uses: actions/checkout@v7
+        if: steps.first.outcome != 'success'
+  downstream:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm exec tsc --noEmit --project downstream-needs/tsconfig.json
+  gated-on-success:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@v4
+        id: prep
+        continue-on-error: true
+      - if: steps.prep.outcome == 'success'
+        run: pnpm exec tsc --noEmit --project gated-on-success/tsconfig.json
+  gated-on-failure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@v4
+        id: prep
+        continue-on-error: true
+      - if: steps.prep.outcome != 'success'
+        run: pnpm exec tsc --noEmit --project gated-on-failure/tsconfig.json
+  gated-via-env:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@v4
+        id: prep
+        continue-on-error: true
+      - env:
+          PREP_OUTCOME: '${{ steps.prep.outcome }}'
+        if: env.PREP_OUTCOME == 'success'
+        run: pnpm exec tsc --noEmit --project gated-via-env/tsconfig.json
+  gated-on-retry-outcome:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        id: first
+        continue-on-error: true
+      - uses: actions/checkout@v7
+        id: second
+        if: steps.first.outcome != 'success'
+      - if: steps.second.outcome == 'success'
+        run: pnpm exec tsc --noEmit --project gated-on-retry-outcome/tsconfig.json
+  tolerated-tsc-after-retry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        id: first
+        continue-on-error: true
+      - uses: actions/checkout@v7
+        if: steps.first.outcome != 'success'
+      - continue-on-error: true
+        run: pnpm exec tsc --noEmit --project tolerated-tsc-after-retry/tsconfig.json

@@ -19,6 +19,12 @@ include!("ts_symbols/export_other.rs");
 include!("ts_symbols/commonjs.rs");
 include!("ts_symbols/pure_barrel.rs");
 
+mod reexports;
+pub use reexports::{
+    export_public_name, find_runtime_export, runtime_export_origin, runtime_exports,
+    runtime_star_sources, ExportOrigin,
+};
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "ts_symbols/commonjs_incomplete_tests.rs"]
 mod commonjs_incomplete_tests;
@@ -37,5 +43,8 @@ mod member_reads_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "ts_symbols/passed_on_tests.rs"]
 mod passed_on_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "ts_symbols/reexports_tests.rs"]
+mod reexports_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

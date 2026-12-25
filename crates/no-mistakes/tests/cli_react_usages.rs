@@ -272,3 +272,89 @@ fn react_usages_names_a_target_it_cannot_parse_and_a_dangling_link() {
     assert_eq!(unread["reason"], "operational-error");
     assert!(stderr.contains("warning: src/GonePage.js: "), "{stderr}");
 }
+
+#[test]
+fn react_usages_and_storybook_agree_on_barrel_reexports() {
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &manifest_dir
+            .join("../../test-cases/rules/require-storybook-stories/fixture/barrel-reexports"),
+    );
+    let config = no_mistakes::codebase::ts_resolver::normalize_path(&manifest_dir.join(
+        "../../test-cases/rules/require-storybook-stories/configs/stories-named-exports.yml",
+    ));
+    let root_str = root.to_str().unwrap();
+
+    let check_out = run(&[
+        "check",
+        "--root",
+        root_str,
+        "--config",
+        config.to_str().unwrap(),
+        "--format",
+        "json",
+        "--lock-timeout",
+        "120",
+    ]);
+    assert_eq!(check_out.status.code(), Some(1));
+    let check_json: serde_json::Value = serde_json::from_str(&stdout(&check_out)).unwrap();
+    let mut uncovered: Vec<&str> = check_json["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    uncovered.sort_unstable();
+    assert_eq!(
+        uncovered,
+        [
+            "components/Alert.tsx#Alert",
+            "components/Banner.tsx#Banner",
+            "components/Ghost.tsx#Ghost",
+            "components/Note.tsx#Note",
+            "components/Panel.tsx#Panel",
+            "stories/barrel.stories.tsx#All",
+        ]
+    );
+
+    for (name, renders_story, lists_story) in [
+        ("Alert", false, false),
+        ("Badge", true, true),
+        ("Banner", false, true),
+        ("Button", true, true),
+        ("Chip", true, true),
+        ("Ghost", false, false),
+        ("Note", false, false),
+        ("Panel", false, true),
+        ("Tag", true, true),
+    ] {
+        let target = format!("components/{name}.tsx#{name}");
+        let output = run(&["react", "--root", root_str, "--json", "usages", &target]);
+        assert!(output.status.success(), "{target} failed");
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let callsites: Vec<&str> = report["callsites"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["file"].as_str().unwrap())
+            .collect();
+        let stories: Vec<&str> = report["stories"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row.as_str().unwrap())
+            .collect();
+        let expected_callsites: &[&str] = if renders_story {
+            &["stories/barrel.stories.tsx"]
+        } else {
+            &[]
+        };
+        let expected_stories: &[&str] = if lists_story {
+            &["stories/barrel.stories.tsx"]
+        } else {
+            &[]
+        };
+        assert_eq!(callsites, expected_callsites, "callsites for {target}");
+        assert_eq!(stories, expected_stories, "stories for {target}");
+    }
+}

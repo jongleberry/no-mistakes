@@ -374,7 +374,12 @@ fn queue_policies_follow_the_namespace_that_the_enqueue_names_check_json_snapsho
     assert_eq!(warned(related, "does not parse"), 0, "{related}");
     assert!(incomplete(unrelated).is_empty(), "{unrelated}");
     assert_eq!(warned(unrelated, "src/db.ts:1 the queue checks skipped"), 1);
-    for report in [related, unrelated] {
-        assert_eq!(findings(report), [ORDERS], "{report}");
-    }
+    assert_eq!(findings(related), [ORDERS], "{related}");
+    // The enqueue names `queues`, and that barrel re-exports the warehouse
+    // queue. The broken `db` namespace is not that queue.
+    assert_eq!(
+        findings(unrelated),
+        [ORDERS, ("missing-job-option", "src/shipping.ts")],
+        "{unrelated}"
+    );
 }

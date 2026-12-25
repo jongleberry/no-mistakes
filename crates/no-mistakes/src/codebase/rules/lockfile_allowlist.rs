@@ -26,21 +26,7 @@ pub(crate) struct Options {
     pub(crate) banned_basenames: Vec<String>,
 }
 
-pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
-    let files =
-        crate::codebase::ts_source::discover_files(root, &config.filesystem.skip_directories);
-    let sources = super::source_access::complete_source_store_for_files(&files);
-    check_with_files_and_sources(root, config, &files, &sources)
-}
-
-pub(crate) fn check_with_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    all_files: &[PathBuf],
-) -> Result<Vec<RuleFinding>> {
-    let sources = super::source_store_for_files(all_files);
-    check_with_files_and_sources(root, config, all_files, &sources)
-}
+super::source_rule_entrypoints!(standalone);
 
 pub(crate) fn check_with_files_and_sources(
     root: &Path,
@@ -48,39 +34,35 @@ pub(crate) fn check_with_files_and_sources(
     all_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Result<Vec<RuleFinding>> {
-    super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
-        let opts: Options = rule.try_rule_options()?;
-        let files =
-            super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
-        let audit = super::allow_audit::AllowAudit::new_files(
-            root,
-            config,
-            rule,
-            Some(sources),
-            "allowed",
-            opts.allowed.len(),
-        );
-        let scope = super::allow_audit::CheckedScope::new(root, Some(sources), &files);
-        let matchers = opts
-            .allowed
-            .iter()
-            .map(|pattern| Glob::new(pattern).map(|glob| glob.compile_matcher()))
-            .collect::<Result<Vec<_>, _>>()?;
-        let mut findings = scan(root, &opts, &files, opts.allowed.is_empty())?;
-        findings.retain(|finding| {
-            !audit.usage.suppress(
-                matchers
-                    .iter()
-                    .map(|matcher| matcher.is_match(&finding.file)),
-            )
-        });
-        findings.extend(audit.finish_files(
-            |index| scope.glob(&opts.allowed[index]),
-            |index| opts.allowed[index].clone(),
-            |index| opts.allowed[index].clone(),
-        ));
-        Ok(findings)
-    })
+    super::selected_files::run_audited_rule_applications(
+        root,
+        config,
+        all_files,
+        sources,
+        (RULE_ID, "allowed"),
+        |opts: &Options| opts.allowed.len(),
+        |opts, ctx| {
+            let matchers = opts
+                .allowed
+                .iter()
+                .map(|pattern| Glob::new(pattern).map(|glob| glob.compile_matcher()))
+                .collect::<Result<Vec<_>, _>>()?;
+            let mut findings = scan(root, opts, &ctx.files, opts.allowed.is_empty())?;
+            findings.retain(|finding| {
+                !ctx.audit.usage.suppress(
+                    matchers
+                        .iter()
+                        .map(|matcher| matcher.is_match(&finding.file)),
+                )
+            });
+            findings.extend(ctx.audit.finish_files(
+                |index| ctx.scope.glob(&opts.allowed[index]),
+                |index| opts.allowed[index].clone(),
+                |index| opts.allowed[index].clone(),
+            ));
+            Ok(findings)
+        },
+    )
 }
 
 fn build_glob_set(patterns: &[&str]) -> Result<GlobSet> {

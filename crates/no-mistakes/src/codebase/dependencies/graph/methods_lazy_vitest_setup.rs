@@ -12,8 +12,7 @@ impl DepGraph {
         let mut known_files = crate::fx::PathSet::default();
         let mut tests = self
             .edges
-            .forward()
-            .keys()
+            .forward_keys()
             .filter_map(|node| match node {
                 NodeId::File(path) => {
                     known_files.insert(path.to_path_buf());
@@ -40,13 +39,18 @@ impl DepGraph {
                 .vitest_setup_projects
                 .iter()
                 .enumerate()
-                .filter(|(_, project)| project.filter.is_match(&relative))
+                .filter(|(_, project)| {
+                    project.filter.is_match(&relative) || project.any_folder_tests.contains(&test)
+                })
                 .collect::<Vec<_>>();
             let matched_refs = matched.iter().map(|(_, p)| *p).collect::<Vec<_>>();
             for (project_idx, project) in matched
                 .iter()
                 .copied()
-                .filter(|(_, project)| !vitest_project_is_dominated(project, &matched_refs))
+                .filter(|(_, project)| {
+                    project.any_folder_tests.contains(&test)
+                        || !vitest_project_is_dominated(project, &matched_refs)
+                })
             {
                 edges.extend(project.setups.iter().map(|(setup, field)| {
                     CanonicalEdge::new(

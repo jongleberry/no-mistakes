@@ -30,7 +30,7 @@ no-mistakes-rule-kernel.workspace = true
 tree-sitter = "=0.27.3"
 tree-sitter-c-sharp = "=0.24.0"
 tree-sitter-swift = "=0.7.4"
-cpd-core = "=0.1.23"
+cpd-core = "=0.1.24"
 oxc_parser = "0.163.0"
 oxc_ast = "0.163.0"
 oxc_ast_visit = "0.163.0"

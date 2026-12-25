@@ -34,7 +34,7 @@ pub(super) fn producer_scope(
 }
 
 pub(super) fn executable_dependents<'a, 'g>(
-    mut incoming: impl FnMut(&NodeId) -> Option<&'g Vec<(NodeId, EdgeKind)>>,
+    mut incoming: impl FnMut(&NodeId) -> Option<crate::codebase::dependencies::graph::DepNeighbors<'g>>,
     facts: &dyn TsFactLookup,
     table_roots: Vec<NodeId>,
     producer_scope: &FxHashSet<NodeId>,

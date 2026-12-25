@@ -112,7 +112,9 @@ Setups come from every form in
 with an imported base and callbacks with parameters. When part of a config is
 not read, the setups of the read parts still count, and the check lists the
 config under `incomplete` with its line. A test that only the unread part can own
-is not judged, because its setups are not known. Declared `tests.vitest.projects` do not
+is not judged, because its setups are not known. The same holds for every test of a
+project whose `exclude` list changes after its first value, because Vitest may leave
+the test out. Declared `tests.vitest.projects` do not
 clear that entry, because this rule still needs the config's setups; write the
 config in a form that is read. Comments and strings do not declare setups.
 Repository checks also preserve unnamed Vitest executions independently.

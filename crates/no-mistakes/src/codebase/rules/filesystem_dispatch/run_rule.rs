@@ -121,11 +121,6 @@ pub(super) fn run_rule_with_sources(request: RunRuleRequest<'_>) -> Result<Vec<R
                 root, config, files, sources,
             )
         }
-        rules::PACKAGE_JSON_WORKSPACE_COVERAGE => {
-            rules::package_json_workspace_coverage::check_with_files_and_sources(
-                root, config, files, sources,
-            )
-        }
         rules::FILE_EXTENSION_POLICY => {
             rules::file_extension_policy::check_with_files_and_sources(root, config, files, sources)
         }

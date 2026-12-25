@@ -95,12 +95,14 @@ pub(super) fn prepare_inner(
         },
     )?;
     setup_data.append(&mut unreadable.setup_data);
+    // A test that a config only can own is not judged, so its patterns add none.
     let adds_candidates = |data: &&ConfigSetupData| {
-        data.workspace
-            || data.explicit_project
-            || data.runner == super::discovery::Runner::Vitest
-            || data.runner == super::discovery::Runner::Playwright
-            || (data.runner == super::discovery::Runner::Jest && facts.is_some())
+        !data.unproven
+            && (data.workspace
+                || data.explicit_project
+                || data.runner == super::discovery::Runner::Vitest
+                || data.runner == super::discovery::Runner::Playwright
+                || (data.runner == super::discovery::Runner::Jest && facts.is_some()))
     };
     let candidates = setup_data
         .iter()

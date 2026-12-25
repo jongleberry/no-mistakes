@@ -125,6 +125,7 @@ fn configured_project(
         jest: None,
         directory_fallback: None,
         unproven_include: Vec::new(),
+        any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_setup: runtime.setups,
         module_name_mapper: runtime.mapper,

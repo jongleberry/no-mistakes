@@ -7,10 +7,7 @@ use std::collections::HashMap;
 impl ScopeVisitor<'_> {
     pub(super) fn push_scope(&mut self) {
         self.literal_objects.push_frame();
-        self.member_query_proof.next_scope_id += 1;
-        self.member_query_proof
-            .scope_ids
-            .push(self.member_query_proof.next_scope_id);
+        self.push_member_scope();
         self.scopes.push(HashMap::new());
         self.undeclared_scopes.push(HashMap::new());
         self.relative_proofs.push(HashMap::new());
@@ -164,7 +161,9 @@ impl ScopeVisitor<'_> {
 
     pub(super) fn with_control_flow(&mut self, walk: impl FnOnce(&mut Self)) {
         self.control_depth += 1;
+        self.blocks.enter();
         walk(self);
+        self.blocks.leave();
         self.control_depth = self.control_depth.saturating_sub(1);
     }
 }

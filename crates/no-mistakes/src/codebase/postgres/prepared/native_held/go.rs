@@ -14,6 +14,7 @@ mod handoff_requests;
 mod handoff_timing;
 mod handoff_uses;
 mod handoffs;
+mod literal_calls;
 mod names;
 mod nil_checks;
 mod package;
@@ -33,6 +34,8 @@ use paths::default_go_pkg_name;
 pub(super) struct GoCtx<'a> {
     pub(super) src: &'a [u8],
     pub(super) imports: BTreeMap<String, String>,
+    /// Set by each import, because every `_` import has the same key in `imports`.
+    uses_driver: bool,
     pub(super) pool_pkgs: Vec<String>,
     /// The structs of this file, which hide those another build of the package declares.
     pub(super) structs: package::StructFields,
@@ -49,6 +52,7 @@ impl<'a> GoCtx<'a> {
         Self {
             src: source.as_bytes(),
             imports: BTreeMap::new(),
+            uses_driver: false,
             pool_pkgs: Vec::new(),
             structs: BTreeMap::new(),
             package_structs: Rc::default(),
@@ -68,7 +72,7 @@ impl<'a> GoCtx<'a> {
     }
 
     pub(super) fn imports_driver(&self) -> bool {
-        self.imports.values().any(|path| types::is_driver(path))
+        self.uses_driver
     }
 
     pub(super) fn classify_type(&self, ty: &str) -> BindingKind {

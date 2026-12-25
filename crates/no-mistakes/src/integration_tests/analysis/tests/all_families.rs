@@ -34,6 +34,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
             builtin_receivers: true,
             imports: true,
             function_calls: true,
+            symbol_references: true,
             value_flow: true,
             identifier_provenance: true,
             scoped_transaction_handles: true,
@@ -95,7 +96,8 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
         let full_file = &full.ts[path];
         assert_eq!(scoped_file.ts.imports, full_file.ts.imports, "{path:?}");
         assert_eq!(
-            scoped_file.ts.function_calls, full_file.ts.function_calls,
+            scoped_file.ts.function_calls(),
+            full_file.ts.function_calls(),
             "{path:?}"
         );
         assert_eq!(scoped_file.ts.source, full_file.ts.source, "{path:?}");

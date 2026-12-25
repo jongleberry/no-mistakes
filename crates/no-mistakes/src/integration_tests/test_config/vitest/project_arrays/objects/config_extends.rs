@@ -74,6 +74,7 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
     deadline_inheritance::inherit_named_deadlines(options, &mut inherited, path);
     options.incomplete_projects |= inherited.incomplete_projects;
     options.hidden_fields |= inherited.hidden_fields;
+    options.hidden_root |= inherited.hidden_root;
     options.replaced_fields |= inherited.replaced_fields;
     options.concurrent = options.concurrent.or(inherited.concurrent);
     normalize_inherited_root(&mut inherited, path);
@@ -89,6 +90,7 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
     }
     // Vite joins the lists, so the project's own `include` does not settle it.
     options.unread_include |= inherited.unread_include;
+    options.unread_exclude |= inherited.unread_exclude;
     options.exclude = combine_excludes(inherited.exclude, options.exclude.take());
     if !options.setup_files_cleared {
         options.setup_files =

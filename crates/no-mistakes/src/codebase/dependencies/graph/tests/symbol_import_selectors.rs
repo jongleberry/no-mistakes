@@ -86,7 +86,7 @@ fn unresolved_selectors_remain_explicit_and_bounded_namespace_edges_are_retained
     let edges = graph.dependencies_of_node(&from).unwrap();
     let unknowns: Vec<_> = edges
         .iter()
-        .filter(|(_, kind)| *kind == EdgeKind::SymbolImportUnknown)
+        .filter(|(_, kind)| **kind == EdgeKind::SymbolImportUnknown)
         .collect();
     for suffix in [
         "ambiguous.mts#wanted",
@@ -240,15 +240,17 @@ fn every_unknown_selector_edge_retains_its_prepared_source_evidence() {
     let mut reasons = std::collections::BTreeSet::new();
     let unknowns: Vec<_> = graph
         .edges
-        .edges()
-        .iter()
-        .filter(|edge| edge.kind == EdgeKind::SymbolImportUnknown)
+        .iter_edges()
+        .filter(|(_, _, kind)| **kind == EdgeKind::SymbolImportUnknown)
         .collect();
     assert!(!unknowns.is_empty());
-    for edge in unknowns {
-        let importer = edge.from.as_file().unwrap();
-        let sites = graph.unknown_selector_sites(importer, &edge.to);
-        assert!(!sites.is_empty(), "missing source evidence for {edge:?}");
+    for (from, to, _) in unknowns {
+        let importer = from.as_file().unwrap();
+        let sites = graph.unknown_selector_sites(importer, to);
+        assert!(
+            !sites.is_empty(),
+            "missing source evidence for {from:?} -> {to:?}"
+        );
         for site in sites {
             assert!(
                 site.line > 0 && !site.specifier.is_empty() && !site.reason.is_empty(),
@@ -285,10 +287,9 @@ fn barrel_reexport_selectors_emit_symbol_nodes_only_for_pure_barrels() {
         DepGraph::build_with_plan(&non_pure_root, &TsConfig::default(), plan).unwrap();
     let non_pure_symbols = non_pure_graph
         .traversal_edges()
-        .edges()
-        .iter()
-        .filter(|e| {
-            matches!(e.from, NodeId::Symbol { .. }) || matches!(e.to, NodeId::Symbol { .. })
+        .iter_edges()
+        .filter(|(from, to, _)| {
+            matches!(from, NodeId::Symbol { .. }) || matches!(to, NodeId::Symbol { .. })
         })
         .count();
     assert_eq!(
@@ -320,13 +321,12 @@ fn barrel_reexport_selectors_emit_symbol_nodes_only_for_pure_barrels() {
     assert!(pure_index.is_pure_reexport(&barrel, &orders));
     let non_barrel_symbol_edges = pure_graph
         .traversal_edges()
-        .edges()
-        .iter()
-        .filter(|e| {
+        .iter_edges()
+        .filter(|(from, _, kind)| {
             matches!(
-                e.kind,
+                kind,
                 EdgeKind::SymbolReexport | EdgeKind::SymbolTypeReexport
-            ) && !matches!(&e.from, NodeId::Symbol { file, .. } if file.as_ref().ends_with("index.ts") || file.as_ref().ends_with("star-barrel.ts"))
+            ) && !matches!(from, NodeId::Symbol { file, .. } if file.as_ref().ends_with("index.ts") || file.as_ref().ends_with("star-barrel.ts"))
         })
         .count();
     assert_eq!(non_barrel_symbol_edges, 0);
@@ -368,14 +368,12 @@ fn barrel_reexport_selectors_cover_type_reexports_namespaces_and_inline_type_imp
     assert!(!index.triggers_fallback(&named_type_only_consumer, &barrel));
     assert!(graph
         .traversal_edges()
-        .edges()
-        .iter()
-        .any(|e| e.kind == EdgeKind::SymbolTypeReexport));
+        .iter_edges()
+        .any(|(_, _, kind)| *kind == EdgeKind::SymbolTypeReexport));
     assert!(graph
         .traversal_edges()
-        .edges()
-        .iter()
-        .any(|e| e.kind == EdgeKind::SymbolTypeImport));
+        .iter_edges()
+        .any(|(_, _, kind)| *kind == EdgeKind::SymbolTypeImport));
 }
 
 #[test]
@@ -392,7 +390,11 @@ fn vitest_barrel_runtime_skips_external_import_actual_targets() {
     let graph = DepGraph::build_with_plan(&root, &TsConfig::default(), plan).unwrap();
     let importer = NodeId::file(root.join("tests/import-actual.test.ts"));
     let barrel = NodeId::file(root.join("ambient/index.ts"));
-    let edges = graph.traversal_edges().edges();
+    let edges: Vec<_> = graph
+        .traversal_edges()
+        .iter_edges()
+        .map(|(from, to, kind)| CanonicalEdge::new(from.clone(), to.clone(), *kind))
+        .collect();
     assert!(
         edges.iter().any(|edge| {
             edge.from == importer && edge.to == barrel && edge.kind == EdgeKind::DynamicImport

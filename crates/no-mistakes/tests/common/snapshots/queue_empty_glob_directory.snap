@@ -1,0 +1,111 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "directory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "dir.yml",
+          "job": null,
+          "kind": "empty-glob",
+          "line": 6,
+          "message": "queue glob 'src' matches no files. A glob selects files, not folders: write 'src/**' for all files in 'src', or [] for a side without files",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "enqueues: [\"src\"]"
+        },
+        {
+          "file": "dir.yml",
+          "job": null,
+          "kind": "empty-glob",
+          "line": 7,
+          "message": "queue glob 'src' matches no files. A glob selects files, not folders: write 'src/**' for all files in 'src', or [] for a side without files",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "workers: [\"src\"]"
+        },
+        {
+          "file": "src/send.ts",
+          "job": "cancel",
+          "kind": "unmatched-producer",
+          "line": 5,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/send.ts",
+          "queueName": "jobs",
+          "sourceLine": "await jobs.add(\"cancel\", {});"
+        },
+        {
+          "file": "src/send.ts",
+          "job": "ship",
+          "kind": "invalid-job-id",
+          "line": 4,
+          "message": "custom jobId contains ':'; use '-' or '_' as the separator",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await jobs.add(\"ship\", {}, { jobId: \"a:b\" });"
+        },
+        {
+          "file": "src/worker.ts",
+          "job": "restock",
+          "kind": "unmatched-worker",
+          "line": 2,
+          "message": "static queue worker has no matching producer",
+          "queueFile": "src/send.ts",
+          "queueName": "jobs",
+          "sourceLine": "export const w = new Worker(\"jobs\", async (job) => {"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "matching": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/send.ts",
+          "job": "cancel",
+          "kind": "unmatched-producer",
+          "line": 5,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/send.ts",
+          "queueName": "jobs",
+          "sourceLine": "await jobs.add(\"cancel\", {});"
+        },
+        {
+          "file": "src/send.ts",
+          "job": "ship",
+          "kind": "invalid-job-id",
+          "line": 4,
+          "message": "custom jobId contains ':'; use '-' or '_' as the separator",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await jobs.add(\"ship\", {}, { jobId: \"a:b\" });"
+        },
+        {
+          "file": "src/worker.ts",
+          "job": "restock",
+          "kind": "unmatched-worker",
+          "line": 2,
+          "message": "static queue worker has no matching producer",
+          "queueFile": "src/send.ts",
+          "queueName": "jobs",
+          "sourceLine": "export const w = new Worker(\"jobs\", async (job) => {"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

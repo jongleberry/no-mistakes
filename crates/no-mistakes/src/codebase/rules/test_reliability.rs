@@ -9,19 +9,24 @@ pub(crate) use no_mistakes_rules_testing::test_reliability::{
     ast, options, Location, Shape, SourceDemand,
 };
 use no_mistakes_rules_testing::test_reliability::{
-    findings_for, workflow, Allowlist, RetryOptions, SerialOptions,
+    findings_for, Allowlist, RetryOptions, SerialOptions,
 };
 pub use no_mistakes_rules_testing::test_reliability::{PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+mod collectors;
 mod findings;
 mod scope;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
+mod unread;
 
+use collectors::{collect_native, collect_workflow};
 use findings::{source_findings, unreadable, RuleContext};
 pub use scope::required_files;
+pub use unread::advisories;
+use unread::Unread;
 
 pub(crate) fn configured(config: &NoMistakesConfig) -> bool {
     super::rule_enabled(config, TEST_NO_RETRIES)
@@ -83,13 +88,6 @@ pub(crate) fn check_prepared(
                     (selector.label(), file.map(str::to_owned).into_iter().collect())
                 }),
         );
-        let ctx = RuleContext {
-            audit: &audit,
-            id: rule_id,
-            max_retries,
-            allowlist: &allowlist,
-            fixtures: &fixtures,
-        };
         let files = super::selected_rule_files_with_sources(
             inputs.root,
             config,
@@ -97,6 +95,22 @@ pub(crate) fn check_prepared(
             inputs.files,
             inputs.sources,
         )?;
+        let ctx = RuleContext {
+            unread: Unread {
+                root: inputs.root,
+                rule,
+                files: &files,
+                paths: &paths,
+                factory_files: &factory_files,
+                facts: inputs.facts,
+                policy: config.effective_rule_analysis(rule)?.unanalyzable,
+            },
+            audit: &audit,
+            id: rule_id,
+            max_retries,
+            allowlist: &allowlist,
+            fixtures: &fixtures,
+        };
         let findings: Result<Vec<_>> = files
             .par_iter()
             .map(|path| {
@@ -180,19 +194,4 @@ pub(crate) fn check_prepared(
         )?);
         Ok(findings)
     })
-}
-
-fn collect_workflow(
-    path: &Path,
-    sources: &SourceStore,
-    commands: &[Vec<String>],
-) -> Result<Vec<Location>> {
-    let document = sources.parse_yaml_path(path)?;
-    let source = sources.read_path(path)?;
-    Ok(workflow::collect_from_parsed(&document, &source, commands))
-}
-
-fn collect_native(path: &Path, sources: &SourceStore) -> std::result::Result<Vec<Location>, String> {
-    let source = sources.read_path(path).map_err(|err| err.to_string())?;
-    no_mistakes_rules_testing::test_reliability::native::collect(path, &source)
 }

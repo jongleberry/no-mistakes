@@ -1,6 +1,7 @@
 use super::super::extract_model::{FileFacts, JobOptionFinding, JobOptionSite, RequiredJobOptions};
 use super::defaults_index::{index_defaults, DefaultsIndex};
 use super::retention;
+use crate::types::DiagnosticKind;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -46,7 +47,10 @@ pub(crate) fn judge_into_facts(
                 notes.push(Note {
                     path: path.clone(),
                     line,
-                    body: NoteBody::Abstention(RETENTION_DEFAULT_OPEN),
+                    body: NoteBody::NotJudged(
+                        RETENTION_DEFAULT_OPEN,
+                        DiagnosticKind::PolicyAbstention,
+                    ),
                 });
             };
             for note in
@@ -75,7 +79,7 @@ pub(crate) fn judge_into_facts(
                     notes.push(Note {
                         path: path.clone(),
                         line: site.line,
-                        body: NoteBody::Abstention(message),
+                        body: NoteBody::NotJudged(message, DiagnosticKind::PolicyAbstention),
                     });
                 }
             }
@@ -89,8 +93,9 @@ pub(crate) fn judge_into_facts(
     for note in notes {
         let file = facts.get_mut(&note.path).unwrap();
         match note.body {
-            NoteBody::Abstention(message) => file.check_abstentions.push((note.line, message)),
-            NoteBody::Diagnostic(message) => file.diagnostics.push((note.line, message)),
+            NoteBody::NotJudged(message, kind) => {
+                file.policy_notes.push((note.line, message, kind));
+            }
             NoteBody::Finding(finding) => file.job_option_findings.push(finding),
         }
     }
@@ -103,8 +108,7 @@ struct Note {
 }
 
 enum NoteBody {
-    Abstention(&'static str),
-    Diagnostic(String),
+    NotJudged(&'static str, DiagnosticKind),
     Finding(JobOptionFinding),
 }
 
@@ -164,11 +168,11 @@ fn missing<'a>(required: &'a [String], present: &BTreeSet<String>) -> Vec<&'a st
         .collect()
 }
 
-fn diagnostic(path: &Path, line: usize, message: &str) -> Note {
+fn diagnostic(path: &Path, line: usize, message: &'static str) -> Note {
     Note {
         path: path.to_path_buf(),
         line,
-        body: NoteBody::Diagnostic(message.to_string()),
+        body: NoteBody::NotJudged(message, DiagnosticKind::PolicyNote),
     }
 }
 

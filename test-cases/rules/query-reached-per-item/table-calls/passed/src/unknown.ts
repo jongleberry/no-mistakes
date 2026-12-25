@@ -1,6 +1,9 @@
+import { nestedOptions, options, restWithLimit } from "./helpers";
 import { load } from "./load";
 import { repeated, withConcurrency, type Task } from "./pool";
 
+declare function getLimit(): number;
+declare const extraOptions: Record<string, unknown>;
 declare function makeTask(id: string): Task<unknown>;
 declare function makeTasks(ids: string[]): Task<unknown>[];
 
@@ -16,11 +19,19 @@ export async function made(ids: string[]) {
   await repeated(makeTask("a"), 5); // advisory
   await withConcurrency(makeTasks(ids), 5); // advisory
   await withConcurrency(ids.map((id) => makeTask(id)), 5); // advisory
+  await options({ tasks: makeTasks(ids), limit: 5 }); // advisory
+  await nestedOptions({ queue: { tasks: makeTasks(ids) } }); // advisory
+  await options({ ...extraOptions, tasks: makeTasks(ids) }); // advisory
 }
 
-export async function spread(pair: [Task<unknown>, number], pool: [Task<unknown>[], number]) {
+export async function spread(
+  pair: [Task<unknown>, number],
+  pool: [Task<unknown>[], number],
+  withLimit: [number, ...Task<unknown>[]],
+) {
   await repeated(...pair); // advisory
   await withConcurrency(...pool); // advisory
+  await restWithLimit(...withLimit); // advisory
 }
 
 export async function replaced() {
@@ -42,5 +53,6 @@ export class Jobs {
   async run() {
     await repeated(this.one, 5);
     await withConcurrency(this.all, 5);
+    await options({ tasks: this.all, limit: getLimit() });
   }
 }

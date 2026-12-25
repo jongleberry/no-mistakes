@@ -71,10 +71,12 @@ fn assert_owned_route_is_filtered(
     let mut shared = prepare(&root, plan).unwrap();
     let graph = shared.canonical_graph().unwrap();
     let counts = crate::ast::finish_parse_count(&root);
-    let edges = graph
+    let edges: Vec<_> = graph
         .dependencies_of_node(&graph::NodeId::file(client))
-        .cloned()
-        .unwrap_or_default();
+        .into_iter()
+        .flatten()
+        .map(|(n, k)| (n.clone(), *k))
+        .collect();
 
     assert!(edges.iter().any(|(node, edge_kind)| {
         *edge_kind == kind && node.as_file() == Some(root.join(included).as_path())

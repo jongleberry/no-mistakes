@@ -145,6 +145,7 @@ pub(super) fn materialize_project(
         directory_fallback: None,
         declared_deadlines: options.deadlines,
         unproven_include,
+        any_folder: Default::default(),
         matcher_warnings: compiler.warnings,
         vitest_concurrent: false,
         vitest_setup: setups,

@@ -17,7 +17,7 @@ pub(crate) mod setup_resolution;
 pub(in crate::integration_tests) mod tests;
 
 use merge::{default_include, merge_options};
-pub(super) use options::{Extends, Options};
+pub(super) use options::{Extends, ListSource, Options};
 use setup_resolution::resolve_setup_dependencies;
 
 pub(in crate::integration_tests) fn parse_program_with_resolver(
@@ -81,7 +81,8 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         .collect())
 }
 
-/// A listed config that was not read, whose tests can be anywhere below its folder.
+/// A listed config that was not read. Its `root` is unknown, so tests in any folder that
+/// no project matches can be its own.
 pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>) -> ConfigProject {
     let options = project_arrays::unread_config();
     let mut project = to_project(input.config_dir, input.root, options, input.resolver);
@@ -119,8 +120,9 @@ fn to_project(
 ) -> ConfigProject {
     let config_dir = options.config_base.as_deref().unwrap_or(config_dir);
     let unproven_include = options.unproven_include();
+    let any_folder = options.any_folder();
     let mut include = options.include.unwrap_or_else(default_include);
-    if options.proven_only {
+    if options.proven_only || options.unread_exclude {
         include.retain(|pattern| !unproven_include.contains(pattern));
     }
     let project_root = options
@@ -167,6 +169,7 @@ fn to_project(
         directory_fallback: None,
         declared_deadlines: options.deadlines,
         unproven_include: prefix_globs(root, &project_root, &unproven_include),
+        any_folder,
         matcher_warnings: Vec::new(),
         vitest_concurrent: options.concurrent.unwrap_or(false),
         module_name_mapper: Vec::new(),

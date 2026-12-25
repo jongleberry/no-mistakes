@@ -37,12 +37,12 @@ fn indexed_traversal_expands_colliding_jobs_reached_transitively() {
     let queue_order = indexed
         .relationships
         .edges()
-        .iter()
+        .into_iter()
         .filter_map(|edge| match (&edge.from, &edge.to, edge.kind) {
             (RelationshipNode::File(file), RelationshipNode::Job(job), EdgeKind::QueueEnqueue)
                 if file.ends_with("producer-shared.ts") =>
             {
-                Some(job.queue_name.as_str())
+                Some(job.queue_name.clone())
             }
             _ => None,
         })

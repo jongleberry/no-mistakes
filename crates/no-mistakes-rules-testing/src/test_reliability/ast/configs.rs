@@ -1,105 +1,89 @@
-use super::{
-    bindings::Runner, property, retry_count, test_static_alternatives, Collector, Shape,
-    SourceDemand,
-};
+use super::{bindings::Runner, test_static_alternatives, Collector, Shape, SourceDemand};
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    AssignmentTarget, ExportDefaultDeclarationKind, Expression, Function, ObjectExpression,
-    Program, Statement,
-};
-use oxc_syntax::operator::AssignmentOperator;
+use oxc_ast::ast::{Expression, Program};
 
+mod changes;
 mod choices;
+mod combinations;
+mod constants;
+mod exports;
+mod functions;
 mod layers;
+mod origins;
+mod project_list;
+mod projects;
 mod read;
 mod returns;
+mod unread;
 
-use layers::{Config, Configs, Setting};
-
-/// The configurations of constants that were read before. A constant that names
-/// another one twice would double the work at each step.
-#[derive(Default)]
-pub(super) struct ReadConstants<'ast>(
-    std::cell::RefCell<rustc_hash::FxHashMap<(usize, bool), Configs<'ast>>>,
-);
-
-/// What a config file exports.
-enum Export<'ast> {
-    Value(&'ast Expression<'ast>),
-    /// `export default function ({ mode }) { ... }`, which is a declaration.
-    Callback(&'ast Function<'ast>),
-}
+pub(super) use combinations::Configs;
+pub(super) use constants::ReadConstants;
+pub(super) use functions::LocalFunction;
+use layers::{Config, Setting};
 
 impl<'ast> Collector<'_, 'ast> {
     pub(super) fn collect_config(&mut self, program: &'ast Program<'ast>, demand: SourceDemand) {
-        let Some(export) = program
-            .body
-            .iter()
-            .rev()
-            .find_map(|statement| match statement {
-                Statement::ExportDefaultDeclaration(export) => match &export.declaration {
-                    ExportDefaultDeclarationKind::FunctionDeclaration(function) => {
-                        Some(Export::Callback(function))
-                    }
-                    declaration => declaration.as_expression().map(Export::Value),
-                },
-                Statement::ExpressionStatement(statement) => self
-                    .commonjs_export(&statement.expression)
-                    .map(Export::Value),
-                _ => None,
-            })
-        else {
-            return;
-        };
+        let export = self.config_export(program);
         if demand.vitest_config {
-            for config in self.exported_configs(&export, Runner::Vitest).0 {
-                self.vitest_config(&config);
+            if let Some(projects) = self.workspace(export.as_ref()) {
+                self.vitest_projects(projects);
+            } else {
+                let configs = self.exported_configs(export.as_ref(), Runner::Vitest);
+                self.vitest_config(&configs);
             }
         }
         if demand.playwright_config {
-            for config in self.exported_configs(&export, Runner::Playwright).0 {
-                self.playwright_options(&config, None);
-                for (name, project) in self.projects_by_name(&config, Runner::Playwright) {
-                    for project in project.0 {
-                        self.playwright_options(&project, name.as_deref());
-                    }
-                }
+            let configs = self.exported_configs(export.as_ref(), Runner::Playwright);
+            self.playwright_config(&configs);
+        }
+    }
+
+    fn vitest_config(&mut self, roots: &Configs<'ast>) {
+        for test in self.vitest_tests(roots) {
+            self.vitest_retry(&test);
+            self.vitest_projects(self.projects(&test, Runner::Vitest));
+        }
+    }
+
+    fn vitest_projects(&mut self, projects: Vec<Configs<'ast>>) {
+        for project in projects {
+            for test in self.vitest_tests(&project) {
+                self.vitest_retry(&test);
             }
         }
     }
 
-    fn exported_configs(&self, export: &Export<'ast>, runner: Runner) -> Configs<'ast> {
-        match export {
-            Export::Value(expression) => self.configs(expression, runner),
-            Export::Callback(function) if runner == Runner::Vitest => {
-                self.returned_configs(function.body.as_deref(), runner)
-            }
-            Export::Callback(_) => Configs::unread(),
-        }
-    }
-
-    fn vitest_config(&mut self, root: &Config<'ast>) {
-        let test = root.nested("test");
-        self.vitest_retry(&test);
-        for project in self.projects(&test, Runner::Vitest) {
-            for project in project.0 {
-                self.vitest_retry(&project.nested("test"));
-            }
-        }
+    /// The `test` blocks of `configs`.
+    fn vitest_tests(&self, configs: &Configs<'ast>) -> Vec<Config<'ast>> {
+        let configs = configs.0.iter();
+        Configs::either(configs.map(|config| self.test_blocks(config, Runner::Vitest))).0
     }
 
     fn vitest_retry(&mut self, test: &Config<'ast>) {
         let project = test.project_name();
         for retry in test.settings("retry") {
-            self.setting_retry("Vitest test.retry", retry, project.as_deref());
+            self.setting_retry(Runner::Vitest, retry, project.as_deref());
+        }
+        self.record_unread("Vitest test.retry", test, "retry", project.as_deref());
+    }
+
+    pub(super) fn playwright_config(&mut self, configs: &Configs<'ast>) {
+        for config in &configs.0 {
+            self.playwright_options(config, None);
+            for (name, project) in self.projects_by_name(config, Runner::Playwright) {
+                for project in project.0 {
+                    self.playwright_options(&project, name.as_deref());
+                }
+            }
         }
     }
 
     fn playwright_options(&mut self, config: &Config<'ast>, project: Option<&str>) {
         for retries in config.settings("retries") {
-            self.setting_retry("Playwright retries", retries, project);
+            self.setting_retry(Runner::Playwright, retries, project);
         }
+        self.record_unread("Playwright retries", config, "retries", project);
         self.serial_setting(
             config,
             "workers",
@@ -117,12 +101,18 @@ impl<'ast> Collector<'_, 'ast> {
     }
 
     /// Records a count, as unverified when another value may replace it.
-    fn setting_retry(&mut self, target: &'static str, setting: Setting<'_>, project: Option<&str>) {
-        if setting.certain {
-            return self.property_retry(target, setting.property, project);
-        }
-        let count = setting.property.value.and_then(retry_count);
-        let shape = Shape::ReplaceableRetry(target, count);
+    fn setting_retry(&mut self, runner: Runner, setting: Setting<'ast>, project: Option<&str>) {
+        let target = match runner {
+            Runner::Vitest => "Vitest test.retry",
+            _ => "Playwright retries",
+        };
+        let value = setting.property.value;
+        let count = value.and_then(|value| self.count(value));
+        let shape = if setting.certain {
+            Shape::Retry(target, count)
+        } else {
+            Shape::ReplaceableRetry(target, count)
+        };
         self.record(shape, setting.property.key_span, project);
     }
 
@@ -147,42 +137,6 @@ impl<'ast> Collector<'_, 'ast> {
             }
         }
     }
-
-    fn commonjs_export(
-        &self,
-        expression: &'ast Expression<'ast>,
-    ) -> Option<&'ast Expression<'ast>> {
-        let Expression::AssignmentExpression(assignment) = unwrap_ts_wrappers(expression) else {
-            return None;
-        };
-        let AssignmentTarget::StaticMemberExpression(member) = &assignment.left else {
-            return None;
-        };
-        let Expression::Identifier(module) = unwrap_ts_wrappers(&member.object) else {
-            return None;
-        };
-        (assignment.operator == AssignmentOperator::Assign
-            && member.property.name == "exports"
-            && module.name == "module"
-            && self.bindings.symbol(module).is_none())
-        .then_some(&assignment.right)
-    }
-
-    fn resolve_const(&self, expression: &'ast Expression<'ast>) -> &'ast Expression<'ast> {
-        if let Expression::Identifier(identifier) = unwrap_ts_wrappers(expression) {
-            return self
-                .bindings
-                .constant_initializer(identifier)
-                .unwrap_or(expression);
-        }
-        expression
-    }
-}
-
-pub(super) fn project_name<'a>(
-    object: &'a ObjectExpression<'a>,
-) -> Option<std::borrow::Cow<'a, str>> {
-    literal_name(property(object, "name")?.value?)
 }
 
 fn literal_name<'a>(value: &'a Expression<'a>) -> Option<std::borrow::Cow<'a, str>> {

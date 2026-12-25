@@ -15,7 +15,56 @@ impl ImportCollector {
             return;
         };
         if let Some(scope) = self.callee_binding_scope(name) {
-            self.table_calls.arrays.insert((scope, name.to_string()));
+            self.table_calls
+                .arrays
+                .entry(scope)
+                .or_default()
+                .insert(name.to_string());
+        }
+    }
+
+    /// `const { [kind]: pick = fallback } = loaders`.
+    fn record_table_destructured(
+        &mut self,
+        object: &oxc_ast::ast::ObjectPattern<'_>,
+        init: &Expression<'_>,
+    ) {
+        if self.names_builtin_object(init) {
+            return;
+        }
+        for property in &object.properties {
+            let Some(key_expr) = property.key.as_expression() else {
+                continue;
+            };
+            let keys = self.literal_keys(key_expr);
+            if keys.as_ref().is_some_and(|keys| keys.len() <= 1) {
+                continue;
+            }
+            let (name, default) = match &property.value {
+                BindingPattern::BindingIdentifier(id) => (id.name.as_str(), None),
+                BindingPattern::AssignmentPattern(pat) => match &pat.left {
+                    BindingPattern::BindingIdentifier(id) => (id.name.as_str(), Some(&pat.right)),
+                    _ => continue,
+                },
+                _ => continue,
+            };
+            let Some(scope) = self.callee_binding_scope(name) else {
+                continue;
+            };
+            let mut callee = self.member_value(init, keys);
+            if let Some(default) = default {
+                let mut picked = true;
+                let fallback = self.callee_arm(default, &mut picked);
+                callee = ValueExpression::Either(
+                    std::sync::Arc::new(callee),
+                    std::sync::Arc::new(fallback),
+                );
+            }
+            self.table_calls
+                .aliases
+                .entry(scope)
+                .or_default()
+                .insert(name.to_string(), callee);
         }
     }
 
@@ -92,7 +141,9 @@ fn mark_field(
             }
             value
         }
-        _ if member.is_literal() && *value == ValueExpression::Unknown => {
+        _ if (member.is_literal() || matches!(member, Expression::TemplateLiteral(_)))
+            && *value == ValueExpression::Unknown =>
+        {
             ValueExpression::Scalar(true)
         }
         _ => return false,
@@ -101,7 +152,20 @@ fn mark_field(
     true
 }
 
-/// The callee as the code writes it, for reports and `allow` entries.
+fn object_getters<'a>(object: &'a ObjectExpression<'a>) -> impl Iterator<Item = CallableId> + 'a {
+    object
+        .properties
+        .iter()
+        .filter_map(|property| match property {
+            ObjectPropertyKind::MethodProperty(method) if method.kind == ObjectMethodKind::Get => {
+                Some(CallableId(method.value.span.start))
+            }
+            _ => None,
+        })
+}
+
+/// The callee as the code writes it (unsupported sub-expressions print as
+/// `<expression>`), for reports and `allow` entries.
 fn table_label(expr: &Expression<'_>) -> String {
     match crate::syntax_helpers::unwrap_ts_wrappers(expr) {
         Expression::Identifier(id) => id.name.to_string(),

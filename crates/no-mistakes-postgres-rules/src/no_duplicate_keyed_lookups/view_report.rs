@@ -2,7 +2,9 @@ use super::{
     views::{Classification, Kind},
     CompiledOptions, RULE_ID,
 };
-use no_mistakes_postgres_engine::{SchemaCatalog, SqlBranchJudgment, SqlStatementFileFacts};
+use no_mistakes_postgres_engine::{
+    SchemaCatalog, SqlBranchJudgment, SqlResidualReason, SqlStatementFileFacts,
+};
 use no_mistakes_postgres_sql::statement_facts::{SqlFactSite, SqlViewUseFact};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -54,7 +56,10 @@ impl<'a> ViewReport<'a> {
             }
         }
         unresolved.map_or_else(SqlBranchJudgment::clear, |reason| {
-            SqlBranchJudgment::abstain(reason.description())
+            SqlBranchJudgment::abstain(match reason {
+                Uncertainty::Kind => SqlResidualReason::UnclassifiedView,
+                Uncertainty::Columns => SqlResidualReason::UnverifiedViewColumns,
+            })
         })
     }
 

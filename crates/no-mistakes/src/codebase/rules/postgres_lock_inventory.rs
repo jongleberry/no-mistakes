@@ -78,22 +78,23 @@ pub(crate) fn check_with_files_sources_and_facts(
             |(index, (rule, options))| match collect_application(&context, index, rule, options) {
                 Ok(report) => Ok(findings::report_findings(report)),
                 Err(error) if error.is::<baseline::InvalidBaseline>() => {
-                    Ok(vec![findings::finding(
+                    Ok(vec![(Default::default(), findings::finding(
                         options.baseline_file.clone(),
                         1,
                         format!(
                             "{error:#}. Repair the baseline before comparing PostgreSQL lock sites"
                         ),
                         "invalid-baseline".into(),
-                    )])
+                    ))])
                 }
                 Err(error) => Err(error),
             },
         )
         .collect::<Result<Vec<_>>>()?;
     let mut findings: Vec<_> = application_findings.into_iter().flatten().collect();
-    super::sort_findings(&mut findings);
-    Ok(findings)
+    findings.sort_by(|(row, left), (other, right)| left.cmp(right).then(row.cmp(other)));
+    findings.dedup();
+    Ok(findings.into_iter().map(|(_, finding)| finding).collect())
 }
 
 fn collect_application(

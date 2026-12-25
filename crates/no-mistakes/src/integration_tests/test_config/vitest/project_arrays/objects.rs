@@ -34,6 +34,8 @@ use config_extends::resolve_config_extends;
 use merge::merge_options;
 pub(super) use object_expressions::{expression_object_options, unprove_deadlines};
 use object_expressions::{imported_options, spread_options};
+use pattern_arrays::sources;
+pub(super) use pattern_arrays::sources::changes_export;
 use setup_dependencies::setup_dependencies;
 
 fn object_call_ops() -> ObjectCallOps<Options> {
@@ -56,6 +58,10 @@ fn object_member_ops() -> ObjectMemberOps<Options> {
         expression_object,
         project_options,
         imported_options,
+        add_export: |options, object, member, ctx| {
+            sources::add_export_holders(options, object, Some(member), ctx);
+        },
+        add_reexport: sources::add_reexport_holders,
         import_bindings: super::import_bindings,
         default_identifier_reexport: true,
         exclude_written_objects: false,
@@ -109,6 +115,8 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
                         options.incomplete_projects |= unresolved.is_some() || getter_spread;
                         if spread_keys::hides_fields(object, index, spread, ctx) {
                             options.hidden_fields = true;
+                            options.hidden_root |=
+                                spread_keys::hides_root(object, index, spread, ctx);
                             options.replaced_fields |=
                                 spread_keys::replaces_fields(object, index, ctx);
                         }

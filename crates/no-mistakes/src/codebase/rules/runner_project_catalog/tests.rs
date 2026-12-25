@@ -13,6 +13,7 @@ fn project(name: &str, concurrent: bool) -> ConfigProject {
         jest: None,
         directory_fallback: None,
         unproven_include: Vec::new(),
+        any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),

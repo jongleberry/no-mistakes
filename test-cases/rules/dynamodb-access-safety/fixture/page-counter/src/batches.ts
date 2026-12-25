@@ -80,3 +80,25 @@ export async function otherNameInCallback(items) {
     [items].forEach((items) => { items = left; });
   } while (Object.keys(items).length);
 }
+
+export async function waitsWithJitter(items) {
+  let n = 0;
+  do {
+    const r = await client.send(new BatchWriteItemCommand({ RequestItems: items }));
+    items = r.UnprocessedItems;
+    n++;
+    await pause(Math.random() * 100 * 2 ** n);
+  } while (items && n < 5);
+  return items;
+}
+
+export async function fullBatchClearedAfterSuccess(items) {
+  do {
+    const r = await client.send(new BatchWriteItemCommand({ RequestItems: items }));
+    if (!r.UnprocessedItems) {
+      Object.keys(items).forEach((t) => { items[t] = []; });
+      break;
+    }
+    await pause(100);
+  } while (Object.keys(items).length);
+}

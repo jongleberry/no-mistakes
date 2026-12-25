@@ -130,6 +130,12 @@ fn query_reached_per_item_table_shapes_check_json_snapshot() {
             ),
         ),
         (
+            "src/members.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/members.ts"
+            ),
+        ),
+        (
             "src/picked.ts",
             include_str!(
                 "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/picked.ts"
@@ -145,6 +151,12 @@ fn query_reached_per_item_table_shapes_check_json_snapshot() {
             "src/shapes.ts",
             include_str!(
                 "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/shapes.ts"
+            ),
+        ),
+        (
+            "src/writes.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/writes.ts"
             ),
         ),
     ];
@@ -168,8 +180,8 @@ fn marked(sources: &[(&str, &str)], mark: &str) -> Vec<(String, u64)> {
         .collect()
 }
 
-/// A table that is a parameter is judged at the calls that pass it, with the
-/// answer that one function gets there. No line of a helper is reported.
+/// A table that is a parameter is judged at the calls that pass it. A helper's
+/// own line is reported, under `report` only, when its table cannot be followed.
 #[test]
 fn query_reached_per_item_passed_tables_check_json_snapshot() {
     let dir = "query-reached-per-item/table-calls/passed";
@@ -184,9 +196,27 @@ fn query_reached_per_item_passed_tables_check_json_snapshot() {
     );
     let sources = [
         (
+            "src/buckets.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/passed/src/buckets.ts"
+            ),
+        ),
+        (
             "src/helper-callers.ts",
             include_str!(
                 "../../../test-cases/rules/query-reached-per-item/table-calls/passed/src/helper-callers.ts"
+            ),
+        ),
+        (
+            "src/helpers.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/passed/src/helpers.ts"
+            ),
+        ),
+        (
+            "src/ns-callback.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/passed/src/ns-callback.ts"
             ),
         ),
         (
@@ -208,10 +238,19 @@ fn query_reached_per_item_passed_tables_check_json_snapshot() {
             ),
         ),
     ];
-    // `unanalyzable` changes nothing here, as for a callback parameter.
+    let mut expected_report = marked(&sources, "// finding");
+    expected_report.extend(marked(&sources, "// unanalyzable"));
+    expected_report.sort();
+    assert_eq!(
+        places(&result["report"]["report"], "rules"),
+        expected_report
+    );
+    assert_eq!(
+        places(&result["ignore"]["report"], "rules"),
+        marked(&sources, "// finding")
+    );
     for policy in ["report", "ignore"] {
         let report = &result[policy]["report"];
-        assert_eq!(places(report, "rules"), marked(&sources, "// finding"));
         assert_eq!(
             places(report, "advisories"),
             marked(&sources, "// advisory")

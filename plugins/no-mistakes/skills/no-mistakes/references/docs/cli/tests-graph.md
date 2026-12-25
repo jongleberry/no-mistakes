@@ -21,3 +21,6 @@ omit `changedFiles`.
 JSON graph edges retain optional `detail` provenance for `resource` edges,
 including their consumer file and literal call-site line. Mermaid output stays
 compact and renders only the edge label.
+
+A Markdown page that the plan names in an `unreadable-markdown` warning is an
+`intermediate` node, not a `changed` one, unless the page itself changed.

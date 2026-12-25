@@ -177,6 +177,8 @@ fn analyze_project_react_analysis_names_an_unread_file_despite_check_only_direct
     let unread = &result["reports"][0]["result"]["incompleteFiles"];
     assert_eq!(unread.as_array().map(Vec::len), Some(1), "{output}");
     assert_eq!(unread[0]["reason"], "parse-error");
+    let message = unread[0]["message"].as_str().unwrap();
+    assert!(message.contains(": syntax error: "), "{message}");
 }
 
 #[test]

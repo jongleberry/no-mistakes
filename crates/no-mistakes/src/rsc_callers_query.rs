@@ -135,7 +135,7 @@ pub(crate) fn run_with_prepared(
         // Reverse runtime-import edges of a file always resolve to file importers.
         let file_importers = importers
             .iter()
-            .filter(|(_, kind)| runtime_edge(*kind))
+            .filter(|(_, kind)| runtime_edge(**kind))
             .filter_map(|(importer, _)| importer.as_file().map(|path| (importer, path)));
         for (importer, path) in file_importers {
             if !visited.insert(importer.clone()) {

@@ -75,7 +75,8 @@ impl RequestCache {
                 let Some(detail) = self.programs.parse_error(path) else {
                     continue;
                 };
-                let parse_error = format!("failed to parse {}: {detail}", path.display());
+                let parse_error =
+                    no_mistakes_ts_facts::syntax_error::located(path.display(), &detail);
                 self.helper_facts.insert(
                     path.clone(),
                     crate::codebase::check_facts::CheckFileFacts {

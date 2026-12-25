@@ -9,24 +9,9 @@ pub fn build_report(
 ) -> LockInventoryReport {
     rows.sort_unstable_by(|(left, _), (right, _)| left.cmp(right));
     let mut report = LockInventoryReport {
-        sites: Vec::new(),
-        reason_counts: BTreeMap::new(),
-        counts: BTreeMap::new(),
-        unanalyzed: Vec::new(),
-        unanalyzed_by_reason: BTreeMap::new(),
-        unanalyzed_by_directory: BTreeMap::new(),
         baseline_file: baseline_file.to_owned(),
         baseline_unanalyzed,
-        added: Vec::new(),
-        removed: Vec::new(),
-        unmarked: Vec::new(),
-        unanalyzed_added: Vec::new(),
-        unanalyzed_removed: Vec::new(),
-        baseline_updated: false,
-        failed_scans: Vec::new(),
-        legacy_sites: BTreeMap::new(),
-        original_keys: BTreeMap::new(),
-        observed_parse_failures: Vec::new(),
+        ..Default::default()
     };
     for (file, row) in rows {
         append_file(&mut report, &file, row, reason_window);
@@ -124,6 +109,12 @@ fn append_file(
                     entry.other = reason.other.clone();
                 }
             } else {
+                if site.inserted_row != 0 {
+                    let id = (entry.file.clone(), entry.key.clone());
+                    report
+                        .inserted_rows
+                        .insert(id, (site.column, site.inserted_row));
+                }
                 report.unmarked.push(entry.clone());
             }
         }

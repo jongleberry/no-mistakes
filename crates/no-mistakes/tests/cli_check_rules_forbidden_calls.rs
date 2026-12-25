@@ -44,7 +44,7 @@ fn forbidden_calls_valid_root_ignores_unrelated_parse_errors() {
     let out = check(&root, &root.join(".no-mistakes.yml"));
     let body = format!("{}{}", stdout(&out), stderr(&out));
     assert!(body.contains("setTimeout"), "{body}");
-    assert!(!body.contains("failed to parse"), "{body}");
+    assert!(!body.contains("syntax error: "), "{body}");
     assert!(!body.contains("unrelated-broken"), "{body}");
 }
 
@@ -58,6 +58,6 @@ fn forbidden_calls_malformed_root_fails_closed() {
     let out = check(&root, &config);
     let body = format!("{}{}", stdout(&out), stderr(&out));
     assert!(!out.status.success(), "expected failure: {body}");
-    assert!(body.contains("failed to parse"), "{body}");
+    assert!(body.contains("syntax error: "), "{body}");
     assert!(body.contains("src/broken.mts"), "{body}");
 }

@@ -19,7 +19,7 @@ fn parser_reports_invalid_sources_and_extensions() {
             .err()
             .unwrap()
             .to_string()
-            .contains("failed to parse")
+            .contains("syntax error: ")
     );
 
     let _ = with_program(Path::new("non-existent.ts"), "", |_, _| ());

@@ -44,6 +44,15 @@ pub struct UnreadJestOption {
     pub reason: UnreadJestReason,
 }
 
+/// Patterns of a Vitest config whose `root` was not read. They match below every
+/// folder, so they count only for a test that no project matches.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AnyFolder {
+    pub include: Vec<String>,
+    /// Only the exclusions that hold below every folder.
+    pub exclude: Vec<String>,
+}
+
 #[derive(Debug, Clone)]
 pub struct ConfigProject<W, S, D, P> {
     pub config: Option<String>,
@@ -67,6 +76,7 @@ pub struct ConfigProject<W, S, D, P> {
     /// not fully read. One that is also in `include` is a guess that rules accept:
     /// the folder of a plain config whose `root` was not read.
     pub unproven_include: Vec<String>,
+    pub any_folder: AnyFolder,
     pub exclude: Vec<String>,
     /// True when the project is kept only for config/policy identity because its
     /// effective test directory could not be resolved statically.
@@ -93,6 +103,7 @@ impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
             scope: None,
             include: Vec::new(),
             unproven_include: Vec::new(),
+            any_folder: AnyFolder::default(),
             exclude: Vec::new(),
             jest: None,
             directory_fallback: None,
@@ -154,6 +165,7 @@ pub fn merge_explicit_project<W, S, D, P>(
     if !project.include.is_empty() {
         existing.include = project.include;
         existing.unproven_include = project.unproven_include;
+        existing.any_folder = project.any_folder;
         existing.exclude = project.exclude;
     } else if !project.exclude.is_empty() {
         existing.exclude = project.exclude;

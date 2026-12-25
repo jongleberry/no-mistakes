@@ -156,7 +156,7 @@ fn index_closed_callable_assignments(
                             .and_then(|uses| uses.get(binding_scope))
                             .is_some_and(|uses| uses.contains(binding))
                 })
-            || file.function_calls.iter().any(|call| {
+            || file.function_calls().iter().any(|call| {
                 call.callee_binding_scope == Some(scope)
                     && call.callee == name
                     && call.caller_id.is_some()

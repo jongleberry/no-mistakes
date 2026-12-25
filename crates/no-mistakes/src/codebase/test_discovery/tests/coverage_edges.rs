@@ -30,6 +30,7 @@ fn project(include: &str, exclude: &str) -> ConfigProject {
             vec![exclude.to_string()]
         },
         unproven_include: Vec::new(),
+        any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         jest: None,
         directory_fallback: None,

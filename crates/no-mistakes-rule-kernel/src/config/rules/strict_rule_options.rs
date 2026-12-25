@@ -1,4 +1,5 @@
 use super::RuleDef;
+use crate::config::option_shapes::plain_expectation;
 use crate::validate_options::{ConfigPath, OptionLocation};
 use serde::de::{Deserializer, Visitor};
 use serde_yaml::Value;
@@ -55,7 +56,7 @@ pub(super) fn option_location_from_error(
         format!(
             "invalid options for rule `{}`{name} at {location}: {}",
             rule.rule,
-            error.inner()
+            plain_expectation(&error.inner().to_string())
         ),
     )
 }

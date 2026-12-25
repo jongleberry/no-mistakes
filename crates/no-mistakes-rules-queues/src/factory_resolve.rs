@@ -81,10 +81,7 @@ fn pending_updates<R: ImportResolverFacade>(
             }
         }
         for (index, worker) in file.workers.iter().enumerate() {
-            if worker.queue_name.is_some() {
-                continue;
-            }
-            let Some(local) = &worker.queue_name_import else {
+            let (None, Some(local)) = (&worker.queue_name, &worker.queue_name_import) else {
                 continue;
             };
             if let Some(queue_name) =
@@ -118,7 +115,9 @@ fn apply_update(facts: &mut HashMap<PathBuf, FileFacts>, update: Update) -> bool
                 .queue_bindings
                 .insert(binding.clone(), queue_name.clone())
                 .is_none();
-            file.queue_exports.insert(binding, queue_name);
+            if file.exported_values.contains(&binding) {
+                file.queue_exports.insert(binding, queue_name);
+            }
             inserted
         }
         Update::Export {

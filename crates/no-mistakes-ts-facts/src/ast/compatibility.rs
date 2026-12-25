@@ -11,7 +11,7 @@ pub fn with_recovered_typescript_program_observed<T>(
     let cache = current_request_parse_cache().unwrap_or_default();
     cache
         .with_recovered_typescript_program_observed(path, source, on_parse, analyze)
-        .map_err(|detail| anyhow::anyhow!("failed to parse {}: {detail}", path.display()))
+        .map_err(|error| anyhow::anyhow!(crate::syntax_error::located(path.display(), &error)))
 }
 
 /// Parse with the historical symbols source type: TypeScript for every file
@@ -26,5 +26,5 @@ pub fn with_legacy_symbols_program_observed<T>(
     let cache = current_request_parse_cache().unwrap_or_default();
     cache
         .with_legacy_symbols_program_observed(path, source, on_parse, analyze)
-        .map_err(|detail| anyhow::anyhow!("failed to parse {}: {detail}", path.display()))
+        .map_err(|error| anyhow::anyhow!(crate::syntax_error::located(path.display(), &error)))
 }

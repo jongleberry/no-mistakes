@@ -1,0 +1,34 @@
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: psycopg2
+      include: ['src/**/*.py']
+      executorNames: [execute, executemany]
+      unanalyzableSql: fail
+  - rule: postgres-explicit-columns
+    scope: repository
+    options:
+      importSpecifier: psycopg2
+      include: ['src/**/*.py']
+      executorNames: [execute, executemany]
+      schemaCatalogPath: schema.json
+      unanalyzableSql: fail
+      relations: [accounts]
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      importSpecifier: psycopg2
+      include: ['src/**/*.py']
+      executorNames: [execute, executemany]
+      schemaCatalogPath: schema.json
+      unanalyzableSql: fail
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    options:
+      importSpecifier: psycopg2
+      include: ['src/**/*.py']
+      executorNames: [execute, executemany]
+      schemaCatalogPath: schema.json
+      unanalyzableSql: fail

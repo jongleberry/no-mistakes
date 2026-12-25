@@ -1,6 +1,6 @@
 use super::catalog_schema::{resolve_target, TargetSchema};
 use super::{arbiter, convergence, generated, stable_columns, trigger, Catalog};
-use crate::{SqlBranchJudgment, SqlVerdictStatus};
+use crate::{SqlBranchJudgment, SqlResidualReason, SqlVerdictStatus};
 use no_mistakes_postgres_sql::statement_facts::{
     SqlFactSite, SqlInsertFact, SqlOnConflictAction, SqlStatementFileFacts,
 };
@@ -104,7 +104,7 @@ fn judge_insert(
     }
     if check == "trigger-replay" && insert.guarded_select {
         if !known_table(insert, insert_path, catalog, true) {
-            return SqlBranchJudgment::abstain("unknown-schema-table");
+            return SqlBranchJudgment::abstain(SqlResidualReason::UnknownSchemaTable);
         }
         return outcome(trigger::judge_guarded_select(insert, insert_path, catalog));
     }
@@ -116,7 +116,7 @@ fn judge_insert(
     };
     if check == "trigger-replay" && conflict.action == SqlOnConflictAction::DoNothing {
         if !known_table(insert, insert_path, catalog, true) {
-            return SqlBranchJudgment::abstain("unknown-schema-table");
+            return SqlBranchJudgment::abstain(SqlResidualReason::UnknownSchemaTable);
         }
         return outcome(trigger::judge(insert, conflict, insert_path, catalog));
     }
@@ -134,7 +134,7 @@ fn judge_insert(
         "volatility" => convergence::judge(conflict, &[], false, true),
         "generated-arbiter" => {
             if !known_table(insert, insert_path, catalog, false) {
-                return SqlBranchJudgment::abstain("unknown-schema-table");
+                return SqlBranchJudgment::abstain(SqlResidualReason::UnknownSchemaTable);
             }
             match catalog.schema_catalog {
                 Some(sc) => super::generated_catalog::judge(
@@ -156,11 +156,11 @@ fn judge_insert(
         }
         "trigger-replay" => {
             if !known_table(insert, insert_path, catalog, true) {
-                return SqlBranchJudgment::abstain("unknown-schema-table");
+                return SqlBranchJudgment::abstain(SqlResidualReason::UnknownSchemaTable);
             }
             trigger::judge(insert, conflict, insert_path, catalog)
         }
-        _ => return SqlBranchJudgment::abstain("unknown-enabled-subcheck"),
+        _ => return SqlBranchJudgment::abstain(SqlResidualReason::UnknownEnabledSubcheck),
     };
     outcome(result)
 }
@@ -192,7 +192,7 @@ fn outcome(result: Option<String>) -> SqlBranchJudgment {
         Some(message)
             if message.contains("cannot prove") || message.contains("missing from schema") =>
         {
-            SqlBranchJudgment::abstain("unresolved-replay-safety")
+            SqlBranchJudgment::abstain(SqlResidualReason::UnresolvedReplaySafety)
         }
         Some(_) => SqlBranchJudgment::violation(false),
         None => SqlBranchJudgment::clear(),

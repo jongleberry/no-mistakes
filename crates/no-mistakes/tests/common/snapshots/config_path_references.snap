@@ -266,7 +266,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": ".github/workflows/unread.yml",
-          "line": 11,
+          "line": 10,
+          "message": ".github/workflows/unread.yml: cannot check the folder in pnpm selector `{./apps/gone}`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm $FLAGS --filter '{./apps/gone}' build",
+          "target": "{./apps/gone}"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 14,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-cd` from `pnpm filter 0`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: cd apps && pnpm --filter ./gone-after-cd build",
@@ -274,7 +282,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 12,
+          "line": 15,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-option` from `pnpm filter 1`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: pnpm -C apps --filter ./gone-option build",
@@ -282,7 +290,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 13,
+          "line": 16,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-unknown` from `pnpm filter 2`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: cd \"$FOLDER\" && pnpm --filter ./gone-unknown build",
@@ -290,7 +298,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 14,
+          "line": 17,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-popd` from `pnpm filter 3`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: pushd apps && popd && pnpm --filter ./gone-popd build",
@@ -298,7 +306,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 15,
+          "line": 18,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-setting` from `pnpm filter 4`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: pnpm --filter ./gone-setting build",
@@ -306,7 +314,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 17,
+          "line": 20,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-in-bash-c` from `pnpm filter 5`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: bash -c \"cd apps && pnpm --filter ./gone-in-bash-c build\"",
@@ -314,7 +322,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 18,
+          "line": 21,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./web` from `pnpm filter 6`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: cd \"$(dirname \"$f\")\" && pnpm --filter ./web build",
@@ -322,7 +330,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 19,
+          "line": 22,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./web` from `pnpm filter 7`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: cd apps/$(pick) && pnpm --filter ./web build",
@@ -343,6 +351,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "config-path-references",
           "sourceLine": "- run: pnpm --filter=./apps/${{ matrix.app }} build",
           "target": "./apps/${{matrix.app}}"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 8,
+          "message": ".github/workflows/unread.yml: cannot check the folder in pnpm selector `./apps/gone`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm $FLAGS --filter ./apps/gone build",
+          "target": "./apps/gone"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 9,
+          "message": ".github/workflows/unread.yml: cannot check the folder in pnpm selector `./apps/gone`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm ${{ inputs.flags }} --filter ./apps/gone build",
+          "target": "./apps/gone"
         }
       ],
       "codebase": [],
@@ -624,7 +648,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 24,
+          "line": 27,
           "message": ".github/workflows/unread.yml: config path `./apps/gone-root-again` from `pnpm filter 8` does not exist; correct the path, or remove the entry if the file is gone for good",
           "rule": "config-path-references",
           "sourceLine": "- run: cd apps/web && cd ../.. && pnpm --filter ./apps/gone-root-again build",
@@ -917,7 +941,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 24,
+          "line": 27,
           "message": ".github/workflows/unread.yml: config path `./apps/gone-root-again` from `pnpm filter 8` does not exist; correct the path, or remove the entry if the file is gone for good",
           "rule": "config-path-references",
           "sourceLine": "- run: cd apps/web && cd ../.. && pnpm --filter ./apps/gone-root-again build",
@@ -1210,7 +1234,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 11,
+          "line": 10,
+          "message": ".github/workflows/unread.yml: cannot check the folder in pnpm selector `{./apps/gone}`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm $FLAGS --filter '{./apps/gone}' build",
+          "target": "{./apps/gone}"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 14,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-cd` from `pnpm filter 0`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: cd apps && pnpm --filter ./gone-after-cd build",
@@ -1218,7 +1250,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 12,
+          "line": 15,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-option` from `pnpm filter 1`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: pnpm -C apps --filter ./gone-option build",
@@ -1226,7 +1258,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 13,
+          "line": 16,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-unknown` from `pnpm filter 2`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: cd \"$FOLDER\" && pnpm --filter ./gone-unknown build",
@@ -1234,7 +1266,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 14,
+          "line": 17,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-popd` from `pnpm filter 3`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: pushd apps && popd && pnpm --filter ./gone-popd build",
@@ -1242,7 +1274,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 15,
+          "line": 18,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-setting` from `pnpm filter 4`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: pnpm --filter ./gone-setting build",
@@ -1250,7 +1282,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 17,
+          "line": 20,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-in-bash-c` from `pnpm filter 5`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: bash -c \"cd apps && pnpm --filter ./gone-in-bash-c build\"",
@@ -1258,7 +1290,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 18,
+          "line": 21,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./web` from `pnpm filter 6`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: cd \"$(dirname \"$f\")\" && pnpm --filter ./web build",
@@ -1266,7 +1298,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 19,
+          "line": 22,
           "message": ".github/workflows/unread.yml: cannot check pnpm selector `./web` from `pnpm filter 7`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
           "rule": "config-path-references",
           "sourceLine": "- run: cd apps/$(pick) && pnpm --filter ./web build",
@@ -1274,7 +1306,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 24,
+          "line": 27,
           "message": ".github/workflows/unread.yml: config path `./apps/gone-root-again` from `pnpm filter 8` does not exist; correct the path, or remove the entry if the file is gone for good",
           "rule": "config-path-references",
           "sourceLine": "- run: cd apps/web && cd ../.. && pnpm --filter ./apps/gone-root-again build",
@@ -1295,6 +1327,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "config-path-references",
           "sourceLine": "- run: pnpm --filter=./apps/${{ matrix.app }} build",
           "target": "./apps/${{matrix.app}}"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 8,
+          "message": ".github/workflows/unread.yml: cannot check the folder in pnpm selector `./apps/gone`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm $FLAGS --filter ./apps/gone build",
+          "target": "./apps/gone"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 9,
+          "message": ".github/workflows/unread.yml: cannot check the folder in pnpm selector `./apps/gone`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm ${{ inputs.flags }} --filter ./apps/gone build",
+          "target": "./apps/gone"
         }
       ],
       "warnings": []

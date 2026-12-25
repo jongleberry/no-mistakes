@@ -80,6 +80,7 @@ jobs:
       - run: pnpm dlx some-tool --filter ./gone
       - run: pnpm -- build --filter ./gone
       - run: pnpm -r build --filter ./gone
+      - run: pnpm --filter ./apps/web --fail-if-no-match test --filter ./gone
   guarded:
     runs-on: ubuntu-latest
     steps:
@@ -110,6 +111,11 @@ jobs:
       - run: bash -c 'cd apps && pnpm --filter ./web build'
       - run: cd "$(dirname "$f")" && pnpm --filter ./apps/web build
       - run: cd apps/$(pick) && pnpm --filter ./apps/web build
+      - run: LIST=$(cd apps && pnpm ls -F ./web)
+      - run: LIST="$(cd apps && pnpm ls -F ./web)"
+      - run: echo $(cd apps && pnpm ls -F ./web)
+      - run: echo "$(cd apps && pnpm ls -F ./web)"
+      - run: LIST=`cd apps && pnpm ls -F ./web`
   other_default_folder:
     runs-on: ubuntu-latest
     defaults:

@@ -24,7 +24,13 @@ const BOOLEAN_FLAGS: &[&str] = &[
     "-s",
     "--silent",
     "--if-present",
+    "--fail-if-no-match",
+    "--no-fail-if-no-match",
+    "--report-summary",
     "--parallel",
+    "--sequential",
+    "--include-workspace-root",
+    "--reporter-hide-prefix",
     "--stream",
     "--aggregate-output",
     "--bail",
@@ -115,6 +121,8 @@ pub(super) struct Selector<'a> {
     pub(super) text: &'a str,
     /// Whether the shell or GitHub puts in a part of the text.
     pub(super) dynamic: bool,
+    /// Whether a dynamic word appeared before this selector while no command was known.
+    pub(super) after_dynamic: bool,
 }
 
 pub(super) fn arguments(words: &[Word]) -> Arguments<'_> {
@@ -122,6 +130,7 @@ pub(super) fn arguments(words: &[Word]) -> Arguments<'_> {
     let mut words = words.iter();
     let mut command = None;
     let mut after_unknown_option = false;
+    let mut after_dynamic = false;
     while let Some(word) = words.next() {
         let text = word.text.as_str();
         if text == "--" {
@@ -141,6 +150,9 @@ pub(super) fn arguments(words: &[Word]) -> Arguments<'_> {
                     command = Some(text);
                 }
                 None if after_option => {}
+                None if word.dynamic => {
+                    after_dynamic = true;
+                }
                 None => break,
             }
             continue;
@@ -163,7 +175,11 @@ pub(super) fn arguments(words: &[Word]) -> Arguments<'_> {
         if is_folder {
             found.folder = Some(text);
         } else if is_selector {
-            found.selectors.push(Selector { text, dynamic });
+            found.selectors.push(Selector {
+                text,
+                dynamic,
+                after_dynamic,
+            });
         }
     }
     found

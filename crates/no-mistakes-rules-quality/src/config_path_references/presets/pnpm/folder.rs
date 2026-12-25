@@ -55,9 +55,11 @@ pub(super) fn at(source: &str, pnpm_start: usize, mut folder: Option<String>) ->
 
 /// Where a `cd` command goes. The inner `None` is a target that is not written.
 fn change(words: &[Word]) -> Option<Option<&str>> {
-    let mut words = words
-        .iter()
-        .map(|word| word.text.trim_matches(['(', ')']))
+    let (first, rest) = after_open_substitution(words);
+    let mut words = first
+        .into_iter()
+        .chain(rest.iter().map(|word| word.text.as_str()))
+        .map(|text| text.trim_matches(['(', ')']))
         .filter(|text| !text.is_empty())
         .skip_while(|text| matches!(*text, "{" | "if" | "then" | "else" | "do" | "command"));
     match words.next()? {
@@ -65,4 +67,16 @@ fn change(words: &[Word]) -> Option<Option<&str>> {
         "popd" => Some(None),
         _ => None,
     }
+}
+
+/// Start after the last open `$(` or backtick; closed substitutions are already blanked.
+fn after_open_substitution(words: &[Word]) -> (Option<&str>, &[Word]) {
+    for (index, word) in words.iter().enumerate().rev() {
+        let after_dollar = word.text.rfind("$(").map(|pos| pos + 2);
+        let after_tick = word.text.rfind('`').map(|pos| pos + 1);
+        if let Some(offset) = after_dollar.into_iter().chain(after_tick).max() {
+            return (Some(&word.text[offset..]), &words[index + 1..]);
+        }
+    }
+    (None, words)
 }

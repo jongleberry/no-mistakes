@@ -94,6 +94,17 @@ fn workspace_filters_in_script(
                     }
                     continue;
                 }
+                selector::Target::Path(path) if word.after_dynamic => {
+                    if !guard::is_guarded(source, pnpm_start, word.text)
+                        && !guard::is_guarded(source, pnpm_start, path)
+                    {
+                        filters.push(WorkspaceFilter::Dynamic {
+                            at: at.clone(),
+                            selector: word.text.to_string(),
+                        });
+                    }
+                    continue;
+                }
                 selector::Target::Path(path) => path,
             };
             if guard::is_guarded(source, pnpm_start, path) {

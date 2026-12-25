@@ -5,6 +5,9 @@ jobs:
     steps:
       - run: pnpm --filter "./$APP" build
       - run: pnpm --filter=./apps/${{ matrix.app }} build
+      - run: pnpm $FLAGS --filter ./apps/gone build
+      - run: pnpm ${{ inputs.flags }} --filter ./apps/gone build
+      - run: pnpm $FLAGS --filter '{./apps/gone}' build
   other_folder:
     runs-on: ubuntu-latest
     steps:

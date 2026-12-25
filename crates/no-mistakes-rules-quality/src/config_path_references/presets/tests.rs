@@ -358,3 +358,105 @@ jobs:
         WorkspaceFilter::Elsewhere { reference, folder: None } if reference.value == "./web"
     ));
 }
+
+#[test]
+fn dynamic_words_before_filter_route_to_dynamic_and_stay_scoped() {
+    let document = serde_yaml::from_str(
+        r#"
+jobs:
+  check:
+    steps:
+      - run: pnpm $FLAGS --filter ./apps/gone build
+      - run: pnpm ${{ inputs.flags }} --filter ./apps/gone build
+      - run: pnpm $FLAGS --filter '{./apps/gone}' build
+      - run: pnpm --filter ./apps/gone $FLAGS build
+      - run: pnpm $FLAGS --filter web build
+      - run: pnpm $FLAGS run build --filter ./gone
+"#,
+    )
+    .unwrap();
+    let filters = workspace_filters(&document);
+    assert_eq!(filters.len(), 4, "expected 4 filters");
+    assert!(matches!(
+        &filters[0],
+        WorkspaceFilter::Dynamic { selector, .. } if selector == "./apps/gone"
+    ));
+    assert!(matches!(
+        &filters[1],
+        WorkspaceFilter::Dynamic { selector, .. } if selector == "./apps/gone"
+    ));
+    assert!(matches!(
+        &filters[2],
+        WorkspaceFilter::Dynamic { selector, .. } if selector == "{./apps/gone}"
+    ));
+    assert!(matches!(
+        &filters[3],
+        WorkspaceFilter::FromRoot(r) if r.value == "./apps/gone"
+    ));
+}
+
+#[test]
+fn cd_inside_open_substitution_sets_starting_folder() {
+    let document = serde_yaml::from_str(
+        r#"
+jobs:
+  check:
+    steps:
+      - run: LIST=$(cd apps && pnpm ls -F ./web)
+      - run: LIST="$(cd apps && pnpm ls -F ./web)"
+      - run: echo $(cd apps && pnpm ls -F ./web)
+      - run: echo "$(cd apps && pnpm ls -F ./web)"
+      - run: LIST=`cd apps && pnpm ls -F ./web`
+      - run: cd "$(dirname "$f")" && pnpm --filter ./web build
+      - run: cd apps/$(pick) && pnpm --filter ./web build
+"#,
+    )
+    .unwrap();
+    let filters = workspace_filters(&document);
+    assert_eq!(filters.len(), 7, "expected 7 filters");
+    for (index, filter) in filters[..5].iter().enumerate() {
+        assert!(
+            matches!(
+                filter,
+                WorkspaceFilter::Elsewhere { reference, folder: Some(folder) }
+                    if reference.value == "./web" && folder == "apps"
+            ),
+            "filter {index} did not resolve folder apps"
+        );
+    }
+    for (index, filter) in filters[5..].iter().enumerate() {
+        assert!(
+            matches!(
+                filter,
+                WorkspaceFilter::Elsewhere { reference, folder: None } if reference.value == "./web"
+            ),
+            "closed substitution filter {index} should be unknown"
+        );
+    }
+}
+
+#[test]
+fn extra_pnpm_boolean_flags_do_not_consume_script_name() {
+    let document = serde_yaml::from_str(
+        r#"
+jobs:
+  check:
+    steps:
+      - run: pnpm --filter ./apps/web --fail-if-no-match test --filter ./gone
+      - run: pnpm --filter ./apps/web --no-fail-if-no-match test --filter ./gone
+      - run: pnpm --filter ./apps/web --report-summary test --filter ./gone
+      - run: pnpm --filter ./apps/web --sequential test --filter ./gone
+      - run: pnpm --filter ./apps/web --include-workspace-root test --filter ./gone
+      - run: pnpm --filter ./apps/web --reporter-hide-prefix test --filter ./gone
+"#,
+    )
+    .unwrap();
+    let filters = workspace_filters(&document);
+    assert_eq!(filters.len(), 6, "expected 6 filters");
+    for (index, filter) in filters.iter().enumerate() {
+        assert!(
+            matches!(filter, WorkspaceFilter::FromRoot(r) if r.value == "./apps/web"),
+            "filter {index} leaked script --filter flag"
+        );
+    }
+}

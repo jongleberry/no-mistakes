@@ -1,0 +1,78 @@
+use super::Step;
+use crate::extract::FileFacts;
+
+pub(super) fn decide(file: &FileFacts, export: &str, stable: bool) -> Step {
+    if file.exported_values.contains(export) {
+        let local = file
+            .exported_initializers
+            .get(export)
+            .map_or(export, String::as_str);
+        if let Some((specifier, imported)) = imported_binding(file, local) {
+            return Step::Follow(specifier.to_string(), imported.to_string());
+        }
+        return Step::Origin {
+            binding: export.to_string(),
+            export: export.to_string(),
+        };
+    }
+    if let Some((specifier, imported)) = file.export_from.get(export) {
+        return Step::Follow(specifier.clone(), imported.clone());
+    }
+    if export == "default" {
+        return file
+            .default_export_alias
+            .as_deref()
+            .map_or(Step::Done, |local| alias_step(file, local, export));
+    }
+    if let Some((_, local)) = file
+        .reexports
+        .iter()
+        .find(|(exported, _)| exported == export)
+    {
+        return alias_step(file, local, export);
+    }
+    if stable && file.explicit_enqueue_exports.contains(export) {
+        return Step::Done;
+    }
+    Step::Stars(file.star_exports.clone())
+}
+
+fn alias_step(file: &FileFacts, local: &str, exported: &str) -> Step {
+    if let Some((specifier, imported)) = imported_binding(file, local) {
+        return Step::Follow(specifier.to_string(), imported.to_string());
+    }
+    Step::Origin {
+        binding: local.to_string(),
+        export: canonical_local_export(file, local, exported).to_string(),
+    }
+}
+
+fn imported_binding<'a>(file: &'a FileFacts, local: &str) -> Option<(&'a str, &'a str)> {
+    if let Some((specifier, imported)) = file.string_imports.get(local) {
+        return Some((specifier.as_str(), imported.as_str()));
+    }
+    file.imports
+        .iter()
+        .find(|binding| binding.local == local)
+        .map(|binding| (binding.source.as_str(), binding.imported.as_str()))
+}
+
+fn canonical_local_export<'a>(file: &'a FileFacts, local: &'a str, exported: &'a str) -> &'a str {
+    if file.exported_values.contains(local) {
+        return local;
+    }
+    if file
+        .reexports
+        .iter()
+        .any(|(exp, loc)| exp == local && loc == local && !file.export_from.contains_key(exp))
+    {
+        return local;
+    }
+    file.reexports
+        .iter()
+        .filter(|(exp, loc)| loc == local && !file.export_from.contains_key(exp))
+        .map(|(exp, _)| exp.as_str())
+        .chain((file.default_export_alias.as_deref() == Some(local)).then_some("default"))
+        .min()
+        .unwrap_or(exported)
+}

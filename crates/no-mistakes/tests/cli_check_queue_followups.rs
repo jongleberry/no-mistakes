@@ -1,5 +1,63 @@
 use std::{collections::BTreeMap, path::PathBuf, process::Command};
 
+fn hop(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/queue-ast-hop")
+        .join(name)
+        .join("fixture")
+}
+
+fn queues_json(name: &str, command: &str) -> serde_json::Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "--lock-timeout",
+            "0",
+            "--jobs",
+            "1",
+            "queues",
+            "--root",
+            hop(name).to_str().unwrap(),
+            "--format",
+            "json",
+            command,
+        ])
+        .output()
+        .expect("queues command");
+    serde_json::from_slice(&output.stdout).expect("queues json")
+}
+
+#[test]
+fn queue_export_origin_reports_the_default_reexport_and_not_the_false_names() {
+    let check = queues_json("default-reexport", "check");
+    let jobs = check
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["kind"] == "missing-job-option")
+        .map(|row| row["job"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(jobs, ["assign"], "{check}");
+    let edges = queues_json("default-reexport", "edges");
+    assert!(edges.to_string().contains("assign"), "{edges}");
+
+    for name in ["explicit-export-wins", "private-queue-export"] {
+        let check = queues_json(name, "check");
+        assert!(
+            check
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|row| row["kind"] != "missing-job-option"),
+            "{name}: {check}"
+        );
+        let edges = queues_json(name, "edges");
+        assert!(!edges.to_string().contains("row"), "{name} edges: {edges}");
+        if name == "private-queue-export" {
+            assert!(edges.to_string().contains("pack"), "{name} edges: {edges}");
+        }
+    }
+}
+
 #[test]
 fn queue_lexical_and_flow_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

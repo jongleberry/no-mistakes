@@ -144,6 +144,7 @@ fn extract_queue_facts<'a>(
     visitor.visit_program(program);
     visitor.workers.settle(&mut visitor.facts);
     visitor.bind_class_fields();
+    super::extract_factory::publish_reexported_queues(&mut visitor.facts);
     super::single_flight::finish(&mut visitor);
     if !visitor.non_queue_declarations.is_empty() {
         // Job options and producer edges must agree on proven non-queue receivers.

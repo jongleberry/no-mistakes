@@ -7,7 +7,7 @@ use crate::codebase::check_facts::{quoted_specifiers, QUEUE_PACKAGES};
 use crate::codebase::ts_resolver::ImportResolverFacade;
 use crate::codebase::ts_source::FrozenPathRemapper;
 use crate::config::v2::NoMistakesConfig;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 mod references;
@@ -115,35 +115,37 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
         unread: &BTreeSet<PathBuf>,
     ) -> Option<PathBuf> {
         let mut found = None;
-        let mut visited = HashSet::new();
-        let mut pending = import_sources(file, name)
-            .into_iter()
-            .map(|(specifier, imported)| (path.to_path_buf(), specifier, imported))
-            .collect::<Vec<_>>();
-        while let Some((importer, specifier, name)) = pending.pop() {
-            let Some(target) = self.resolve(&specifier, &importer) else {
+        for (specifier, imported) in import_sources(file, name) {
+            let Some(target) = self.resolve(&specifier, path) else {
                 continue;
             };
-            if !visited.insert((target.clone(), name.clone())) {
-                continue;
-            }
-            if unread.contains(&target) {
-                found.get_or_insert(target);
-                continue;
-            }
-            let Some(file) = self.facts.get(&target) else {
-                continue;
-            };
-            if references::declares(file, &name) {
-                return None;
-            }
-            pending.extend(
-                references::forwarded(file, &name)
-                    .into_iter()
-                    .map(|(specifier, imported)| (target.clone(), specifier, imported)),
+            let followed = no_mistakes_rules_queues::follow_export(
+                self.facts,
+                self.resolver,
+                &ExportRemap(&self.remapper),
+                &target,
+                &imported,
+                no_mistakes_rules_queues::FollowKind::Value,
             );
+            match followed.end {
+                Some(no_mistakes_rules_queues::ExportEnd::NoFacts { file })
+                    if unread.contains(&file) =>
+                {
+                    found.get_or_insert(file);
+                }
+                Some(no_mistakes_rules_queues::ExportEnd::Origin(_)) => return None,
+                _ => {}
+            }
         }
         found
+    }
+}
+
+struct ExportRemap<'a>(&'a FrozenPathRemapper);
+
+impl no_mistakes_rules_queues::PathRemapper for ExportRemap<'_> {
+    fn remap(&self, path: &Path) -> Option<PathBuf> {
+        self.0.remap(path)
     }
 }
 

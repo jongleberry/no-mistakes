@@ -104,9 +104,13 @@ impl QueueVisitor<'_> {
                     self.facts
                         .queue_bindings
                         .insert(name.to_string(), queue_name.clone());
-                    self.facts
-                        .queue_exports
-                        .insert(name.to_string(), queue_name.clone());
+                    // `export { name }` copies this binding later. A private queue
+                    // is not the export that reuses its name.
+                    if self.facts.exported_values.contains(name) {
+                        self.facts
+                            .queue_exports
+                            .insert(name.to_string(), queue_name.clone());
+                    }
                 }
                 LocalQueue::ImportedName(imported) => {
                     self.facts

@@ -19,6 +19,12 @@ quiet. A worker whose queue only a class field declares is not judged as
 unused, because such a queue can be reached in ways the checks do not read.
 Workers declared as classes count, so a job they handle is not reported.
 
+A direct default import follows `export default <name>` to the queue, including
+when another file re-exports that default. An inline `export default new Queue(...)`
+has no binding, so a call on that import stays unresolved. An explicit export of
+a name is that name, not a star export of the same name. A queue that is not
+exported is not an export that reuses its name.
+
 ## Overlapping ordering keys
 
 The `single-flight-ordering` finding names two enqueue locations and their

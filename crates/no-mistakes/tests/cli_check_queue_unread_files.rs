@@ -258,9 +258,10 @@ fn queue_policies_follow_each_kind_of_imported_value_check_json_snapshot() {
     assert_eq!(findings(broken), [letters, ORDERS, uploads], "{broken}");
     let exports = ("single-flight-ordering", "src/exports.ts");
     let tenants = ("single-flight-ordering", "src/tenants.ts");
+    let riders = ("missing-job-option", "src/riders.ts");
     assert_eq!(
         findings(fixed),
-        [letters, ORDERS, exports, tenants, uploads],
+        [letters, ORDERS, riders, exports, tenants, uploads],
         "{fixed}"
     );
     let mut files = incomplete(broken);

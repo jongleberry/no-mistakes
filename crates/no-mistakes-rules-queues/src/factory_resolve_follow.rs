@@ -1,4 +1,8 @@
-use super::{FileFacts, ImportResolverFacade};
+use super::FileFacts;
+use crate::facts::class_fields::BOUND_DEFAULT;
+use crate::{follow_export, ExportEnd, ExportOrigin, FollowKind};
+use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy)]
@@ -12,18 +16,24 @@ pub(crate) enum Want<'a> {
 }
 
 pub(crate) fn lookup<R: ImportResolverFacade>(
-    facts: &std::collections::HashMap<PathBuf, FileFacts>,
+    facts: &HashMap<PathBuf, FileFacts>,
     resolver: &R,
     remapper: &dyn crate::PathRemapper,
     path: &Path,
     local: &str,
     want: Want<'_>,
 ) -> Option<String> {
-    Follow::new(facts, resolver, remapper).resolve(path, local, want)
+    let file = facts.get(path)?;
+    let (specifier, imported) = file
+        .string_imports
+        .get(local)
+        .or_else(|| file.export_from.get(local))?
+        .clone();
+    lookup_export(facts, resolver, remapper, path, &specifier, &imported, want)
 }
 
 pub(super) fn reexport_queue<R: ImportResolverFacade>(
-    facts: &std::collections::HashMap<PathBuf, FileFacts>,
+    facts: &HashMap<PathBuf, FileFacts>,
     resolver: &R,
     remapper: &dyn crate::PathRemapper,
     path: &Path,
@@ -49,7 +59,7 @@ pub(super) fn reexport_queue<R: ImportResolverFacade>(
 }
 
 pub(crate) fn lookup_export<R: ImportResolverFacade>(
-    facts: &std::collections::HashMap<PathBuf, FileFacts>,
+    facts: &HashMap<PathBuf, FileFacts>,
     resolver: &R,
     remapper: &dyn crate::PathRemapper,
     path: &Path,
@@ -57,7 +67,8 @@ pub(crate) fn lookup_export<R: ImportResolverFacade>(
     imported: &str,
     want: Want<'_>,
 ) -> Option<String> {
-    Follow::new(facts, resolver, remapper).follow_source(path, specifier, imported, want)
+    let origin = origin_of(facts, resolver, remapper, path, specifier, imported, want)?;
+    read_origin(facts, &origin, want)
 }
 
 pub(crate) struct QueueOrigin {
@@ -67,24 +78,42 @@ pub(crate) struct QueueOrigin {
 }
 
 pub(crate) fn lookup_queue_origin<R: ImportResolverFacade>(
-    facts: &std::collections::HashMap<PathBuf, FileFacts>,
+    facts: &HashMap<PathBuf, FileFacts>,
     resolver: &R,
     remapper: &dyn crate::PathRemapper,
     path: &Path,
     local: &str,
 ) -> Option<QueueOrigin> {
-    let mut follow = Follow::new(facts, resolver, remapper);
-    let queue_name = follow.resolve(path, local, Want::Definition)?;
+    let file = facts.get(path)?;
+    let (specifier, imported) = file
+        .string_imports
+        .get(local)
+        .or_else(|| file.export_from.get(local))?
+        .clone();
+    let origin = origin_of(
+        facts,
+        resolver,
+        remapper,
+        path,
+        &specifier,
+        &imported,
+        Want::Definition,
+    )?;
+    let queue_name = facts
+        .get(&origin.file)?
+        .queue_bindings
+        .get(&origin.binding)?
+        .clone();
     Some(QueueOrigin {
-        path: follow.origin?,
-        binding: follow.origin_binding?,
+        path: origin.file,
+        binding: origin.binding,
         queue_name,
     })
 }
 
 /// Whether an import holds a queue, with or without a file that declares it.
 pub(crate) fn names_a_queue<R: ImportResolverFacade>(
-    facts: &std::collections::HashMap<PathBuf, FileFacts>,
+    facts: &HashMap<PathBuf, FileFacts>,
     resolver: &R,
     remapper: &dyn crate::PathRemapper,
     path: &Path,
@@ -93,6 +122,52 @@ pub(crate) fn names_a_queue<R: ImportResolverFacade>(
     lookup(facts, resolver, remapper, path, binding, Want::Queue).is_some()
 }
 
-#[path = "factory_resolve_follower.rs"]
-mod follower;
-use follower::Follow;
+fn origin_of<R: ImportResolverFacade>(
+    facts: &HashMap<PathBuf, FileFacts>,
+    resolver: &R,
+    remapper: &dyn crate::PathRemapper,
+    path: &Path,
+    specifier: &str,
+    imported: &str,
+    want: Want<'_>,
+) -> Option<ExportOrigin> {
+    let target = resolver
+        .resolve(specifier, path)
+        .and_then(|next| remapper.remap(&next))?;
+    let kind = if export::stable_query(want) {
+        FollowKind::Stable
+    } else {
+        FollowKind::Value
+    };
+    match follow_export(facts, resolver, remapper, &target, imported, kind).end? {
+        ExportEnd::Origin(origin) => Some(origin),
+        ExportEnd::NoFacts { .. } => None,
+    }
+}
+
+fn read_origin(
+    facts: &HashMap<PathBuf, FileFacts>,
+    origin: &ExportOrigin,
+    want: Want<'_>,
+) -> Option<String> {
+    let file = facts.get(&origin.file)?;
+    export::direct_export(file, &origin.export, want)
+        .or_else(|| binding_queue_name(file, &origin.binding, want))
+        .or_else(|| {
+            (origin.export == "default")
+                .then(|| export::direct_export(file, BOUND_DEFAULT, want))
+                .flatten()
+        })
+}
+
+fn binding_queue_name(file: &FileFacts, binding: &str, want: Want<'_>) -> Option<String> {
+    match want {
+        Want::Queue | Want::Either | Want::Definition | Want::StableName => {
+            file.queue_bindings.get(binding).cloned()
+        }
+        Want::Property(_) | Want::StableString => None,
+    }
+}
+
+#[path = "factory_resolve_export.rs"]
+mod export;

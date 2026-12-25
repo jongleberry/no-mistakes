@@ -93,51 +93,69 @@ fn test_filter_with_targets(
     // Selected runner projects already carry their effective include/exclude
     // pairs. Re-reading raw config exclusions here would let one project veto
     // a test executed by another project in the same config file.
+    let mut unusable_config = false;
     for config_file in config_files.iter().filter(|_| alternatives.is_empty()) {
         let source = match sources {
-            Some(sources) => {
-                no_mistakes_rule_kernel::source_access::read_language_source(sources, &config_file.path)
-                    .ok_or_else(|| {
-                        anyhow::anyhow!("failed to read {}", config_file.path.display())
-                    })?
-                    .to_string()
-            }
+            Some(sources) => no_mistakes_rule_kernel::source_access::read_language_source(
+                sources,
+                &config_file.path,
+            )
+            .ok_or_else(|| anyhow::anyhow!("failed to read {}", config_file.path.display()))?
+            .to_string(),
             None => std::fs::read_to_string(&config_file.path)?,
         };
-        let (base, drop_root_dir) =
-            super::root_dir::matcher_base(&config_file.path, &source, root);
-        let base = base.as_path();
-        config_includes.extend(super::normalize_matcher_patterns(
+        // A config whose rootDir cannot be read while a pattern uses <rootDir>
+        // selects nothing: its tests cannot be checked against a partial setup
+        // list, and the default test names are no answer for it either.
+        // `<rootDir>` is a Jest token: Vitest and Playwright configs extract
+        // flat, exactly as before, and are never parsed for this.
+        let reading = (config_file.runner == super::discovery::Runner::Jest).then(|| {
+            crate::integration_tests::test_config::jest::root_dir::read_jest_config(
+                &config_file.path,
+                &source,
+            )
+        });
+        if reading
+            .as_ref()
+            .is_some_and(|reading| super::root_dir::config_unusable(reading, &source))
+        {
+            unusable_config = true;
+            continue;
+        }
+        let drop_root_dir = reading
+            .as_ref()
+            .is_some_and(super::root_dir::drop_root_dir_patterns);
+        let groups = match reading.as_ref() {
+            Some(reading) => {
+                super::matcher_groups::matcher_groups(&config_file.path, &source, root, reading)
+            }
+            None => super::matcher_groups::flat_groups(&config_file.path, &source, root),
+        };
+        config_includes.extend(super::matcher_groups::anchored_patterns(
             root,
-            base,
-            super::root_dir::keep_readable(
-                extract_test_property_strings(&source, "include"),
-                drop_root_dir,
-            ),
+            &groups,
+            drop_root_dir,
+            |text| extract_test_property_strings(text, "include"),
         ));
-        config_includes.extend(super::normalize_matcher_patterns(
+        config_includes.extend(super::matcher_groups::anchored_patterns(
             root,
-            base,
-            super::root_dir::keep_readable(
-                extract_property_strings(&source, "testMatch"),
-                drop_root_dir,
-            ),
+            &groups,
+            drop_root_dir,
+            |text| extract_property_strings(text, "testMatch"),
         ));
         include_regex.extend(extract_test_regexes(&source));
-        excludes.extend(super::normalize_matcher_patterns(
+        excludes.extend(super::matcher_groups::anchored_patterns(
             root,
-            base,
-            super::root_dir::keep_readable(
-                extract_test_property_strings(&source, "exclude"),
-                drop_root_dir,
-            ),
+            &groups,
+            drop_root_dir,
+            |text| extract_test_property_strings(text, "exclude"),
         ));
     }
     if has_rule_target_includes {
         include_regex.clear();
     } else if !config_includes.is_empty() || !include_regex.is_empty() {
         includes = config_includes;
-    } else {
+    } else if !unusable_config {
         includes = crate::codebase::dependencies::VITEST_JEST_TEST_GLOBS
             .iter()
             .map(|s| (*s).to_string())

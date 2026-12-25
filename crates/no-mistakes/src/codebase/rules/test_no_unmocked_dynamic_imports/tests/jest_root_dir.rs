@@ -47,12 +47,11 @@ fn literal_jest_root_dir_reanchors_root_dir_matchers() {
 fn unreadable_jest_root_dir_is_reported_and_never_guessed() {
     let root = runner_fixture("jest-root-dir-unreadable");
     for findings in every_path(&root, None) {
-        let config_findings = findings
-            .iter()
-            .filter(|finding| finding.file == "config/jest.config.cjs")
-            .collect::<Vec<_>>();
-        assert_eq!(config_findings.len(), 1, "{findings:?}");
-        let finding = config_findings[0];
+        // All findings: the config is unusable, so no test is checked against
+        // a dropped setup and the only finding is the one on the config.
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        let finding = &findings[0];
+        assert_eq!(finding.file, "config/jest.config.cjs");
         assert_eq!(finding.line, 1);
         assert!(
             finding.message.contains("rootDir") && finding.message.contains("unanalyzable"),
@@ -67,11 +66,70 @@ fn unreadable_jest_root_dir_is_reported_and_never_guessed() {
 fn unreadable_jest_root_dir_follows_the_unanalyzable_option() {
     let root = runner_fixture("jest-root-dir-unreadable");
     for findings in every_path(&root, Some(".no-mistakes-ignore.yml")) {
+        assert!(findings.is_empty(), "{findings:?}");
+    }
+}
+
+#[test]
+fn vitest_only_selection_reports_no_jest_config() {
+    let root = runner_fixture("jest-root-dir-unreadable");
+    for findings in every_path(&root, Some(".no-mistakes-vitest-only.yml")) {
         assert!(
             findings
                 .iter()
                 .all(|finding| finding.file != "config/jest.config.cjs"),
             "{findings:?}"
         );
+    }
+}
+
+#[test]
+fn esm_dirname_and_path_join_read_root_dir() {
+    let root = runner_fixture("jest-root-dir-esm");
+    for findings in every_path(&root, None) {
+        // `path.join(__dirname, "..")` over the ESM `__dirname` reads as the
+        // fixture root: the test is checked, its setup mocks the external
+        // import, and only the unmocked target is reported.
+        let files = findings
+            .iter()
+            .map(|finding| finding.file.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(files, vec!["tests/sample.test.mts"], "{findings:?}");
+        assert_eq!(findings[0].target.as_deref(), Some("src/target.mts"));
+    }
+}
+
+#[test]
+fn inline_project_without_root_dir_reads_from_the_config_folder() {
+    let root = runner_fixture("jest-root-dir-inline");
+    for findings in every_path(&root, None) {
+        let files = findings
+            .iter()
+            .map(|finding| finding.file.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(files, vec!["config/unit/login.check.mts"], "{findings:?}");
+    }
+}
+
+#[test]
+fn json_root_dir_reads_and_broken_json_is_unreadable() {
+    let root = runner_fixture("jest-root-dir-json");
+    for findings in every_path(&root, None) {
+        let test_findings = findings
+            .iter()
+            .filter(|finding| finding.file == "tests/login.check.mts")
+            .count();
+        assert_eq!(test_findings, 1, "{findings:?}");
+        let config_findings = findings
+            .iter()
+            .filter(|finding| finding.file == "config/jest-broken.config.json")
+            .collect::<Vec<_>>();
+        assert_eq!(config_findings.len(), 1, "{findings:?}");
+        assert!(
+            config_findings[0].message.contains("unanalyzable"),
+            "{}",
+            config_findings[0].message
+        );
+        assert_eq!(findings.len(), 2, "{findings:?}");
     }
 }

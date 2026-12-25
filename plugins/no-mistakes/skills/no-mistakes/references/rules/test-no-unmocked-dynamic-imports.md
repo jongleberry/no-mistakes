@@ -120,12 +120,23 @@ Explicit Vitest configs do not suppress automatic Jest config discovery.
 `<rootDir>` in a Jest config's `testMatch` and setup files resolves against the
 config's literal `rootDir`, resolved from the config file's folder, the way the
 test planner reads it: plain strings, static template literals, `const` aliases,
-local object spreads, and `__dirname` for the config file's own folder. Without
-a `rootDir` it is the config file's folder. A `rootDir` that cannot be read is
-never guessed: `<rootDir>` patterns are dropped, and the config is reported
-through the shared `unanalyzable` policy when a matcher or setup file uses
-`<rootDir>`; write `rootDir` as a literal string. `preset`, a spread of an
-imported object, and the `jest` key of `package.json` are not read.
+local object spreads, `__dirname` for the config file's own folder in both
+module systems (the CommonJS global or `dirname(fileURLToPath(import.meta.url))`),
+and `path.join`/`path.resolve` over that folder with literal segments. Without
+a `rootDir` it is the config file's folder. `jest.config.json` reads as JSON; a
+file that does not parse, and a config whose exported object cannot be found,
+are unreadable rather than "no `rootDir`". A `rootDir` that cannot be read is
+never guessed: the config is reported through the shared `unanalyzable` policy
+when a matcher or setup file uses `<rootDir>`, and the config is not used at
+all, so no test is checked against a setup file that was dropped; write
+`rootDir` as a literal string.
+Each object written inline in `projects` reads with the planner's reading: its
+matchers and setup files resolve `<rootDir>` against its own literal `rootDir`,
+and an inline project without `rootDir` reads from the parent config file's
+folder. An inline `rootDir` that cannot be read makes the whole config
+unusable. Inline projects in a JSON config read with the top-level base.
+`preset`, a spread of an imported object, and the `jest` key of `package.json`
+are not read.
 An explicit named policy replaces the recovered project's include/exclude
 matcher while retaining its runner setups. Broad checks include explicit
 project matchers even when their test filenames use custom conventions.

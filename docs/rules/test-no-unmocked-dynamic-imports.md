@@ -29,9 +29,12 @@ that project stay production files, for this rule and for every other rule and
 command.
 
 `<rootDir>` in a Jest config's matchers resolves against the config's literal
-`rootDir`, as Jest resolves it. A `rootDir` that cannot be read is never
-guessed: it follows the rule's `unanalyzable` option when a pattern uses
-`<rootDir>`.
+`rootDir`, as Jest resolves it, including the `__dirname` and
+`path.join`/`path.resolve` forms in both module systems. Each inline project
+in `projects` reads against its own `rootDir`, or the config file's folder
+when it writes none. A `rootDir` that cannot be read is never guessed: the
+config is not used, and it follows the rule's `unanalyzable` option when a
+pattern uses `<rootDir>`.
 
 ## Valid example
 

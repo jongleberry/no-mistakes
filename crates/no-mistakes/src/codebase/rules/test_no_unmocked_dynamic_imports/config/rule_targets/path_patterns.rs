@@ -58,11 +58,6 @@ fn append_prefixed(root: &str, globs: Vec<String>, out: &mut Vec<String>) {
 fn prefix_globs(root: &str, globs: &[String]) -> Vec<String> {
     globs
         .iter()
-        .map(|glob| {
-            glob_in_directory(
-                root.trim_start_matches("./"),
-                glob.trim_start_matches("./"),
-            )
-        })
+        .map(|glob| glob_in_directory(root.trim_start_matches("./"), glob.trim_start_matches("./")))
         .collect()
 }

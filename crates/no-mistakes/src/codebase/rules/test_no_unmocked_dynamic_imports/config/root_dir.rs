@@ -3,25 +3,29 @@
 use super::discovery::{extract_property_strings, extract_test_property_strings, Runner};
 use crate::codebase::rules::RuleFinding;
 use crate::integration_tests::test_config::jest::root_dir::{
-    read_root_dir, resolve_effective_root_dir, RootDirReading,
+    read_jest_config, JestConfigReading, RootDirReading,
 };
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-/// The base that `<rootDir>` in one config's matchers resolves against, and
-/// whether `<rootDir>` patterns have to be dropped. Jest resolves `<rootDir>`
-/// against the config's `rootDir`; a `rootDir` that cannot be read is never
-/// guessed, so `<rootDir>` patterns are dropped rather than pointed at the
-/// wrong folder.
-pub(super) fn matcher_base(config_path: &Path, source: &str, root: &Path) -> (PathBuf, bool) {
-    let config_dir = config_path.parent().unwrap_or(root);
-    match read_root_dir(config_path, source) {
-        RootDirReading::Absent => (config_dir.to_path_buf(), false),
-        RootDirReading::Literal(root_dir) => (
-            resolve_effective_root_dir(config_dir, Some(&root_dir)),
-            false,
-        ),
-        RootDirReading::Unreadable { .. } => (config_dir.to_path_buf(), true),
-    }
+/// Whether `<rootDir>` patterns of one config have to be dropped: its
+/// `rootDir` cannot be read and is never guessed, so the patterns cannot be
+/// pointed at the right folder.
+pub(super) fn drop_root_dir_patterns(reading: &JestConfigReading) -> bool {
+    matches!(reading.root_dir, RootDirReading::Unreadable { .. })
+}
+
+/// Whether one config cannot be used at all: its `rootDir` cannot be read
+/// while a matcher or setup file uses `<rootDir>`. The config then contributes
+/// no matchers and no setup files and does not fall back to the default test
+/// names, because a test checked against a partial setup list, or selected by
+/// a name Jest would not use, is a false finding.
+pub(super) fn config_unusable(reading: &JestConfigReading, source: &str) -> bool {
+    (matches!(reading.root_dir, RootDirReading::Unreadable { .. })
+        || reading
+            .inline_projects
+            .iter()
+            .any(|project| matches!(project.root_dir, RootDirReading::Unreadable { .. })))
+        && uses_root_dir(source)
 }
 
 /// Drops `<rootDir>` patterns when the config's `rootDir` cannot be read.
@@ -47,31 +51,44 @@ pub(super) fn unreadable_findings(
         .iter()
         .filter(|file| file.runner == Runner::Jest)
     {
-        let Some(source) = no_mistakes_rule_kernel::source_access::read_language_source(
-            sources, &file.path,
-        ) else {
+        let Some(source) =
+            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path)
+        else {
             continue;
         };
-        let RootDirReading::Unreadable { line } = read_root_dir(&file.path, &source) else {
-            continue;
-        };
-        if !uses_root_dir(&source) {
+        let reading = read_jest_config(&file.path, &source);
+        let mut lines: Vec<u32> = Vec::new();
+        if let RootDirReading::Unreadable { line } = reading.root_dir {
+            lines.push(line);
+        }
+        lines.extend(
+            reading
+                .inline_projects
+                .iter()
+                .filter_map(|project| match project.root_dir {
+                    RootDirReading::Unreadable { line } => Some(line),
+                    _ => None,
+                }),
+        );
+        if lines.is_empty() || !uses_root_dir(&source) {
             continue;
         }
         let rel = crate::codebase::ts_source::relative_slash_path(root, &file.path);
-        let line = line as usize;
-        findings.push(RuleFinding {
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-            rule: super::super::RULE_ID.to_string(),
-            file: rel.clone(),
-            line,
-            message: format!(
-                "{rel}:{line}: Jest `rootDir` is unanalyzable, so `<rootDir>` in its matchers is not resolved and the tests it names are not checked; write `rootDir` as a literal string"
-            ),
-            import: None,
-            target: Some("rootDir".to_string()),
-        });
+        for line in lines {
+            let line = line as usize;
+            findings.push(RuleFinding {
+                causes: Vec::new(),
+                uncovered_lines: Vec::new(),
+                rule: super::super::RULE_ID.to_string(),
+                file: rel.clone(),
+                line,
+                message: format!(
+                    "{rel}:{line}: Jest `rootDir` is unanalyzable, so `<rootDir>` in its matchers is not resolved and the tests it names are not checked; write `rootDir` as a literal string"
+                ),
+                import: None,
+                target: Some("rootDir".to_string()),
+            });
+        }
     }
     findings
 }

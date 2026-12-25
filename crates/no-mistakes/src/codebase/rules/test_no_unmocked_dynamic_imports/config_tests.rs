@@ -1,8 +1,9 @@
 use super::discovery::config_files;
 use super::{
     build_globset, build_regexes, extract_test_property_strings, extract_test_regexes,
-    normalize_matcher_patterns, NoMistakesConfig, Path, PathBuf, Result, TestFilter,
+    NoMistakesConfig, Path, PathBuf, Result, TestFilter,
 };
+use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::paths::normalize_matcher_patterns;
 
 fn setup_files_for_test(
     root: &Path,
@@ -29,7 +30,10 @@ fn setup_files_for_test(
         if filter.is_match(&rel_path) {
             files.extend(super::setup_files_from_configs_inner(
                 root,
-                vec![config_file.path],
+                vec![(
+                    config_file.path.clone(),
+                    config_file.runner == super::discovery::Runner::Jest,
+                )],
                 None,
                 None,
             )?);

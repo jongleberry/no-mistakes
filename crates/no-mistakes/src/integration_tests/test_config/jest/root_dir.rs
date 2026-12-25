@@ -4,11 +4,18 @@
 use super::super::shared;
 use super::ast::factory::returned_object;
 use crate::codebase::ts_resolver::normalize_path;
-use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
+use crate::codebase::ts_source::line_number;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+
+mod inline;
+mod json;
+mod value;
+
+pub(crate) use inline::inline_project_objects;
+pub(crate) use value::evaluate_root_dir_value;
 
 /// How the `rootDir` of one Jest config reads.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,26 +24,69 @@ pub(crate) enum RootDirReading {
     Absent,
     /// A literal `rootDir`, resolved against the config file's folder.
     Literal(String),
-    /// A `rootDir` is written but is not a literal the reader supports.
+    /// A `rootDir` is written but is not a literal the reader supports, or the
+    /// config itself cannot be read, so whether one is written is unknown.
     Unreadable { line: u32 },
 }
 
-/// The `rootDir` of the exported configuration object, read the way the test
-/// planner reads it: the default export or a parameterless factory's return,
-/// local object spreads, `const` aliases, plain strings and static template
-/// literals, and `__dirname` for the config file's own folder.
-pub(crate) fn read_root_dir(path: &Path, source: &str) -> RootDirReading {
-    crate::ast::with_program(path, source, |program, source| {
+/// One inline project object of the `projects` array: its byte span in the
+/// config source and the reading of its own `rootDir`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct InlineProjectReading {
+    pub start: usize,
+    pub end: usize,
+    pub root_dir: RootDirReading,
+}
+
+/// Everything the rules read from one Jest config, computed in one parse:
+/// the top-level `rootDir` reading and the inline projects of its `projects`
+/// array. Repeated calls reuse the invocation's cached parse.
+#[derive(Debug, Clone)]
+pub(crate) struct JestConfigReading {
+    pub root_dir: RootDirReading,
+    pub inline_projects: Vec<InlineProjectReading>,
+}
+
+/// Read one Jest config once. JSON is data: its inline projects read with the
+/// top-level base, so no objects are sliced here. A file that does not parse,
+/// and a config whose exported object cannot be found, are unreadable rather
+/// than "no `rootDir`".
+pub(crate) fn read_jest_config(path: &Path, source: &str) -> JestConfigReading {
+    if path.extension().and_then(|extension| extension.to_str()) == Some("json") {
+        return JestConfigReading {
+            root_dir: json::read_json_root_dir(source),
+            inline_projects: Vec::new(),
+        };
+    }
+    crate::integration_tests::runner_config::with_program(path, source, |program, source| {
         let bindings = shared::top_level_object_bindings(program);
         let Some(object) = shared::default_export_object(program, &bindings)
             .or_else(|| returned_object(program, &bindings))
         else {
-            return RootDirReading::Absent;
+            return JestConfigReading {
+                root_dir: RootDirReading::Unreadable { line: 1 },
+                inline_projects: Vec::new(),
+            };
         };
-        root_dir_in_object(object, &bindings, source, &mut BTreeSet::new())
-            .unwrap_or(RootDirReading::Absent)
+        let root_dir = root_dir_in_object(object, &bindings, source, &mut BTreeSet::new())
+            .unwrap_or(RootDirReading::Absent);
+        let inline_projects = inline_project_objects(&bindings, object)
+            .iter()
+            .map(|inline| InlineProjectReading {
+                start: inline.span().start as usize,
+                end: inline.span().end as usize,
+                root_dir: read_object_root_dir(inline, &bindings, source),
+            })
+            .collect();
+        JestConfigReading {
+            root_dir,
+            inline_projects,
+        }
     })
-    .unwrap_or(RootDirReading::Absent)
+    .unwrap_or(JestConfigReading {
+        root_dir: RootDirReading::Unreadable { line: 1 },
+        inline_projects: Vec::new(),
+    })
 }
 
 fn root_dir_in_object<'a>(
@@ -71,14 +121,15 @@ fn root_dir_in_object<'a>(
     reading
 }
 
-/// The literal of one `rootDir` value after `const` aliases are resolved, as
-/// the test planner reads it: `__dirname` is the config file's own folder.
-pub(crate) fn evaluate_root_dir_value(value: &Expression<'_>, source: &str) -> Option<String> {
-    let value = unwrap_ts_wrappers(value);
-    if matches!(value, Expression::Identifier(id) if id.name == "__dirname") {
-        return Some(".".to_string());
-    }
-    shared::optional_string(value, source)
+/// The `rootDir` reading of one configuration object, such as an inline
+/// project, with the same file's top-level bindings.
+pub(crate) fn read_object_root_dir<'a>(
+    object: &ObjectExpression<'a>,
+    bindings: &BTreeMap<String, &Expression<'a>>,
+    source: &str,
+) -> RootDirReading {
+    root_dir_in_object(object, bindings, source, &mut BTreeSet::new())
+        .unwrap_or(RootDirReading::Absent)
 }
 
 fn evaluate_root_dir(value: &Expression<'_>, source: &str) -> RootDirReading {

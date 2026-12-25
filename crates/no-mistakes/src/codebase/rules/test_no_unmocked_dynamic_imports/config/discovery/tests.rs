@@ -1,5 +1,5 @@
-use super::super::tests::{setup_files, test_filter};
 use super::super::discovery;
+use super::super::tests::{setup_files, test_filter};
 use super::{config_files, NoMistakesConfig, PathBuf};
 #[test]
 fn explicit_config_files_skip_default_discovery() {

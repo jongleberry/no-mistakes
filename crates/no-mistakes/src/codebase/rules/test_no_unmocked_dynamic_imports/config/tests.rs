@@ -119,7 +119,7 @@ fn scoped_glob_leaves_root_project_includes_unprefixed() {
 pub(super) fn setup_files(root: &Path, config: &NoMistakesConfig) -> Result<Vec<PathBuf>> {
     let cfg_files = config_files(root, config)
         .into_iter()
-        .map(|config| config.path)
+        .map(|config| (config.path, config.runner == super::discovery::Runner::Jest))
         .collect::<Vec<_>>();
     super::setup_files_from_configs_inner(root, cfg_files, None, None)
 }

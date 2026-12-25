@@ -8,3 +8,7 @@ rules:
       executorFactoryNames: [beginTransaction, transaction]
       executorTypeNames: [TransactionQuery]
       unanalyzable: report
+      libraryFunctions:
+        - { name: cursorRows, statementArgument: 0 }
+        - { name: namedRows, statementArgument: 1 }
+        - { name: advisoryLock }

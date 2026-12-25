@@ -72,6 +72,12 @@ fn projection_id(profile: &EmbeddedSqlOptions, projection: &str) -> String {
     push_tags(&mut parts, "trustedSqlTags", &profile.trusted_sql_tags);
     push_tags(&mut parts, "rawSqlTags", &profile.raw_sql_tags);
     push_assertions(&mut parts, &profile.sql_identifier_assertions);
+    for function in &profile.library_functions {
+        parts.push(format!(
+            "libraryFunctions={}:{:?}",
+            function.name, function.statement_argument
+        ));
+    }
     push_list(
         &mut parts,
         "sqlLiteralHelpers",

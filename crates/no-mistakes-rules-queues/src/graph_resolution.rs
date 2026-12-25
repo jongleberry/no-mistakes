@@ -142,7 +142,7 @@ fn reachable_worker_files<R: ImportResolverFacade>(
             .imports
             .iter()
             .map(|imp| imp.source.as_str())
-            .chain(file.namespace_import_sources.iter().map(String::as_str))
+            .chain(file.namespace_imports.values().map(String::as_str))
             .chain(file.export_from.values().map(|(source, _)| source.as_str()))
             .chain(file.star_exports.iter().map(String::as_str));
         for specifier in sources {

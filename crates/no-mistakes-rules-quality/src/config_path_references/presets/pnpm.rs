@@ -81,23 +81,25 @@ fn workspace_filters_in_script(
             continue;
         }
         let command_text = shell_words::bash_bounds::command_slice(source, pnpm_start);
-        let command_text = shell_words::bash_bounds::collapse_substitutions(&command_text);
-        let commands = shell_words::commands(&command_text).commands;
+        let collapsed = shell_words::bash_bounds::collapse_substitutions(&command_text);
+        let commands = shell_words::commands(&collapsed.text).commands;
         let words = commands.first().map_or(&[][..], |words| &words[1..]);
         let arguments = command::arguments(words);
         let mut start = folder::at(source, pnpm_start, folder.clone());
         if let Some(option) = arguments.folder {
-            start = folder::enter(start.as_deref(), option);
+            let option = collapsed.restore(option);
+            start = folder::enter(start.as_deref(), &option);
         }
         for word in arguments.selectors {
-            let path = match selector::classify(word.text, word.dynamic) {
+            let selector_text = collapsed.restore(word.text);
+            let before = word.after_dynamic.map(|text| collapsed.restore(text));
+            let path = match selector::classify(&selector_text, word.dynamic, word.unquoted_brace) {
                 selector::Target::Ignore => continue,
                 selector::Target::Dynamic => {
-                    if !guard::is_guarded(source, pnpm_start, word.text) {
-                        let selector = word.text.to_string();
+                    if !guard::is_guarded(source, pnpm_start, &selector_text) {
                         filters.push(WorkspaceFilter::Dynamic {
                             at: at.clone(),
-                            selector,
+                            selector: selector_text.into_owned(),
                         });
                     }
                     continue;
@@ -105,8 +107,7 @@ fn workspace_filters_in_script(
                 selector::Target::Path(path) => path,
             };
             if guard::is_guarded(source, pnpm_start, path)
-                || (word.after_dynamic.is_some()
-                    && guard::is_guarded(source, pnpm_start, word.text))
+                || (before.is_some() && guard::is_guarded(source, pnpm_start, &selector_text))
             {
                 continue;
             }
@@ -117,11 +118,11 @@ fn workspace_filters_in_script(
                 base_dir: BaseDir::Root,
                 value: path.to_string(),
             };
-            filters.push(match (word.after_dynamic, &start) {
+            filters.push(match (before, &start) {
                 (Some(before), folder) => WorkspaceFilter::AfterDynamic {
                     reference,
                     folder: folder.clone(),
-                    before: before.to_string(),
+                    before: before.into_owned(),
                 },
                 (None, Some(folder)) if folder.is_empty() => WorkspaceFilter::FromRoot(reference),
                 (None, folder) => WorkspaceFilter::Elsewhere {

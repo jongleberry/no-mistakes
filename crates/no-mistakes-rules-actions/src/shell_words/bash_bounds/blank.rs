@@ -44,31 +44,78 @@ fn collect_closed(node: Node<'_>, limit: usize, out: &mut Vec<(Range<usize>, boo
     }
 }
 
-pub(super) fn collapse_substitutions_in_tree<'a>(source: &'a str, tree: &Tree) -> Cow<'a, str> {
+/// Command text with closed substitutions collapsed into indexed dynamic
+/// placeholders that [`Collapsed::restore`] maps back to the written text.
+pub struct Collapsed<'a> {
+    pub text: Cow<'a, str>,
+    originals: Vec<&'a str>,
+}
+
+impl<'a> Collapsed<'a> {
+    pub(super) fn borrowed(source: &'a str) -> Self {
+        Self {
+            text: Cow::Borrowed(source),
+            originals: Vec::new(),
+        }
+    }
+
+    pub fn restore<'b>(&self, text: &'b str) -> Cow<'b, str> {
+        if self.originals.is_empty() || !text.contains('\x00') {
+            return Cow::Borrowed(text);
+        }
+        let mut out = String::with_capacity(text.len());
+        let mut rest = text;
+        while let Some(start) = rest.find("$\x00") {
+            out.push_str(&rest[..start]);
+            let after = &rest[start + 2..];
+            if let Some(end) = after.find('\x00') {
+                if let Some(original) = after[..end]
+                    .parse::<usize>()
+                    .ok()
+                    .and_then(|index| self.originals.get(index))
+                {
+                    out.push_str(original);
+                    rest = &after[end + 1..];
+                    continue;
+                }
+            }
+            out.push_str("$\x00");
+            rest = after;
+        }
+        out.push_str(rest);
+        Cow::Owned(out)
+    }
+}
+
+pub(super) fn collapse_substitutions_in_tree<'a>(source: &'a str, tree: &Tree) -> Collapsed<'a> {
     let mut ranges = Vec::new();
     collect_substitutions(tree.root_node(), &mut ranges);
-    if ranges.is_empty() {
-        return Cow::Borrowed(source);
+    if ranges.is_empty() || source.contains('\x00') {
+        return Collapsed::borrowed(source);
     }
     ranges.sort_by_key(|range| range.start);
     let mut out = String::with_capacity(source.len());
+    let mut originals = Vec::with_capacity(ranges.len());
     let mut cursor = 0;
     for range in ranges {
         out.push_str(&source[cursor..range.start]);
-        let placeholder = if source[range.clone()].starts_with('`') {
-            "`...`"
-        } else {
-            "$(...)"
-        };
-        out.push_str(placeholder);
+        out.push_str(&format!("$\x00{}\x00", originals.len()));
+        originals.push(&source[range.clone()]);
         cursor = range.end;
     }
     out.push_str(&source[cursor..]);
-    Cow::Owned(out)
+    Collapsed {
+        text: Cow::Owned(out),
+        originals,
+    }
 }
 
 fn collect_substitutions(node: Node<'_>, out: &mut Vec<Range<usize>>) {
-    if node.kind() == "command_substitution" && !node.has_error() {
+    if matches!(
+        node.kind(),
+        "command_substitution" | "arithmetic_expansion"
+    ) && !node.has_error()
+    {
         out.push(node.byte_range());
         return;
     }

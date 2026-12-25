@@ -17,7 +17,7 @@ pub(super) enum Target<'a> {
 /// markers, then a location, then `{dir}`. A selector that starts with `./` is
 /// a path as a whole, so `[ref]` stays part of it. For a braced selector, only
 /// `$` or a backtick inside `{dir}` makes it dynamic.
-pub(super) fn classify(selector: &str, dynamic: bool) -> Target<'_> {
+pub(super) fn classify(selector: &str, dynamic: bool, unquoted_brace: bool) -> Target<'_> {
     if selector.starts_with('!') {
         return Target::Ignore;
     }
@@ -33,7 +33,9 @@ pub(super) fn classify(selector: &str, dynamic: bool) -> Target<'_> {
         let prefix = &core[..dir.start() - 1];
         (!prefix.ends_with('$')).then_some(dir.as_str())
     }) {
-        if dir.contains(['$', '`']) {
+        if unquoted_brace && is_shell_brace_expansion(dir) {
+            Target::Ignore
+        } else if dir.contains(['$', '`']) {
             Target::Dynamic
         } else {
             static_target(dir)
@@ -43,6 +45,10 @@ pub(super) fn classify(selector: &str, dynamic: bool) -> Target<'_> {
     } else {
         Target::Ignore
     }
+}
+
+fn is_shell_brace_expansion(inner: &str) -> bool {
+    inner.contains(',') || inner.contains("..")
 }
 
 fn strip_graph_markers(selector: &str) -> &str {

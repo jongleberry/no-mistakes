@@ -29,9 +29,10 @@ command when it was a target.
   message, and `reactCheck()` returned an empty array. The call now rejects, as it
   already did in `analyzeProject()`, unless `includeDiagnostics` is set. Fix the
   file that the message names.
-- **Exit 2 where it was 0:** `react check --assert-no-fetch` without a target, when
-  a `.mjs` or `.cjs` file does not parse. These files are now read by default, as
-  they are by `react analyze`. Name the targets to leave them out.
+- **Exit 2 where it was 0:** `react check --assert-no-fetch` without a target, or
+  with a glob such as `src/**` that matches it, when a `.mjs` or `.cjs` file does
+  not parse. These files are now read, as they are by `react analyze`. Use a
+  narrower glob to leave them out.
 - **More findings:** `react check --assert-no-fetch` and the `assert-no-fetch`
   rule can report components in `.js` files, and calls behind them.
 
@@ -44,11 +45,12 @@ an existing, valid tsconfig, or remove the option.
 ### Imports through aliases and packages can change results
 
 `react usages` lists callsites, stories and tests it missed before. It also reads
-`.js` files that contain JSX, which it left out without a word. A file that
-cannot be read or parsed, the target included, is named in the new
-`incompleteFiles`, and on stderr by the CLI. In `analyzeProject()` such a target
-keeps the `propTypes` that can still be read, as in `reactUsages()`; the list was
-empty before.
+`.js` files that contain JSX, which it left out without a word. A scanned file, or
+a barrel that an import reaches, is named in the new `incompleteFiles` when it
+cannot be read or parsed, and on stderr by the CLI. In `analyzeProject()` a target that does not parse keeps the
+`propTypes` that can still be read, as in `reactUsages()`; the list was empty
+before. A target that the scan leaves out is named only when prop types are asked
+for and none can be read.
 
 `react usages`, `react analyze`, `react check` and the `assert-no-fetch` rule now
 also take `.mjs` and `.cjs` files, by default and in a glob or path you pass.

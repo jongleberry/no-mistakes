@@ -17,8 +17,9 @@ pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
     };
     let output = crate::perf_trace::trace("tests_plan.render", || {
         super::super::plan_output::render(&plan, format, "tests plan")
-    })?;
+    });
     crate::invocation::commit_timeout()?;
+    // Before a failed render: the warning can name the tests that made it fail.
     crate::perf_trace::trace("tests_plan.render", || {
         for warning in super::super::unresolved_config::stderr_diagnostics(&plan) {
             eprintln!("Warning: {warning}");
@@ -26,7 +27,8 @@ pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
         if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {
             crate::tests::stderr_warnings::print(&plan.warnings);
         }
-        print!("{output}");
-    });
+        print!("{}", output?);
+        anyhow::Ok(())
+    })?;
     Ok(ExitCode::SUCCESS)
 }

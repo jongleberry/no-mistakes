@@ -462,11 +462,18 @@ fn plain_output_names_the_gap_on_stderr() {
         assert!(stdout.contains("src/broken.test.ts"), "{args}: {stdout}");
     }
 
-    // This plan has no run targets, so the format fails after the warning.
-    let (code, _, stderr) = run(page, "tests impact docs/setup.md --format commands");
-    assert_eq!(code, Some(2), "{stderr}");
-    assert!(stderr.contains(warning), "{stderr}");
-    assert!(stderr.contains("framework execution targets"), "{stderr}");
+    // These plans have no run targets, so the format fails after the warning. For
+    // docs/index.md, the test behind the page is the only selected one.
+    for args in [
+        "tests plan --changed-file docs/index.md --format commands",
+        "tests impact docs/index.md --format commands",
+        "tests impact docs/setup.md --format commands",
+    ] {
+        let (code, stdout, stderr) = run(page, args);
+        assert_eq!((code, stdout.as_str()), (Some(2), ""), "{args}: {stderr}");
+        let (before, _) = stderr.split_once("framework execution targets").unwrap();
+        assert!(before.contains(warning), "{args}: {stderr}");
+    }
 
     let (code, stdout, stderr) = run(
         "../../fixtures/unreadable-launch-plan",

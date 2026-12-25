@@ -659,7 +659,9 @@ depends on the page is selected, with the page as `changed_file` in the reason. 
 the page (restore it, make it readable, or save it as UTF-8) to narrow the
 selection again. A changed file that only such a page could account for stays in
 `unaccounted_changed_files`. `--format commands` and `--format paths` print the
-warning on `stderr`.
+warning on `stderr`. Without a framework, `--format commands` then exits 2,
+because the selected tests have no run targets: name the framework, as in
+`tests plan vitest`.
 
 For `dotnet-msbuild-fallback` in `warnings`, fix the read, XML or first MSBuild
 error shown for the project or imported MSBuild file in `file`, or restore the

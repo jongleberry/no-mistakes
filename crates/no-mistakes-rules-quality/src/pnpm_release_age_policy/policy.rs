@@ -18,6 +18,8 @@ pub enum FileKind {
     Workspace,
     Dependabot,
     Lockfile,
+    /// One item of an option list in the no-mistakes config.
+    Config(&'static str, usize),
 }
 
 pub struct Snapshot {

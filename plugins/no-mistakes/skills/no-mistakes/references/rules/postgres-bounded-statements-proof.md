@@ -325,6 +325,19 @@ Every key element must have a finite pin. Supported index shapes include:
   a bounded relation's value: `lower(t.name) = $1` matches `UNIQUE (lower(name))`.
   Relation aliases are resolved before matching. A changed expression does not
   inherit another expression's uniqueness.
+  A list fixes the expression as it fixes a plain column: `lower(name) = ANY($1)`,
+  `lower(name) IN ($1, $2)`, and `IN` with a bounded subquery match the same index.
+  A list of the scanned row's own values (`ANY(ARRAY[t.alias])`), an unbounded
+  subquery, `NOT`, `NOT IN` and `<> ANY` do not. The subquery of such a list is
+  judged on its own too, also when another key already bounds the outer query. This
+  holds for any expression over the columns of one table, such as `id::text` or
+  `COALESCE(a, b)`. That subquery is bounded when a key of its own table equals a value
+  of the outer row: `h.id = m.id`, `h.name = LOWER(m.city)`, `lower(h.name) = m.city`
+  with a matching index or `CHECK`, or a list such as `h.id IN (m.id, m.parent)`.
+  Qualify the outer column. After an expression, a subquery that reads an outer column
+  without a qualifier (`h.id = parent`) is not judged; after a plain column it reports.
+  A row comparison fixes each of its columns: `(id, note) = ($1, $2)`, and `IN` with a
+  list of rows.
   Raw equality on a column also fixes an allowlisted function of that column.
   Equal inputs produce one result, so a unique index on the function admits at
   most one row. Recognized functions are unquoted `lower`, `upper`, and
@@ -335,6 +348,15 @@ Every key element must have a finite pin. Supported index shapes include:
   null keys.
   `username = $1` matches `UNIQUE (lower(username))`. The reverse does not:
   `lower(col) = $1` against a unique index on raw `col` can match many inputs.
+  The exception is a table with `CHECK (col = lower(col))`: each stored value then
+  equals its lower-case form, so `lower(col)` fixes `col`, with `=`, `IN` and `ANY`,
+  also as one column of a composite key. The check must be validated and enforced,
+  and the equality must stand alone or be joined with `AND`. The function must be
+  the one in the query. Either side may be written first, and `(col)::text` counts as
+  `col`, because PostgreSQL stores a `varchar` check that way. A check with `OR`,
+  `NOT VALID`, or a cast that can change the value (`varchar(3)`) proves nothing.
+  The column must be `text` or `varchar`. On a `citext`, `char` or domain column the
+  check does not clear the finding.
   A cast of one bare column is recognized when the catalog column type and the
   cast target share an equality family. The families are `text`, `varchar`,
   `character varying`, and `char varying`; `smallint`, `integer`, `bigint`,
@@ -357,7 +379,9 @@ Every key element must have a finite pin. Supported index shapes include:
   `lower` of a user-defined type, `lower` of an integer, `char`, and a column the
   catalog does not list do not: that overload need not be strict. `lower(username) = lower($1)`
   therefore pins `UNIQUE (lower(username))` and proves `username IS NOT NULL` when
-  `username` is `text`. `coalesce` is not strict. `IS NOT DISTINCT FROM` can match
+  `username` is `text`. `IN` and `= ANY` prove it too, and an `OR` arm proves it for
+  itself: `id = ANY($1) OR lower(username) = $2` is bounded with
+  `UNIQUE (lower(username)) WHERE username IS NOT NULL`. `coalesce` is not strict. `IS NOT DISTINCT FROM` can match
   null, so it does not. A quoted name, another schema, a filter, a window, or an extra
   argument stays unrecognized. The call is recorded for a base table the condition
   restricts (`WHERE`, or the filtered side of a join). An outer join `ON` does not

@@ -65,22 +65,23 @@ pub fn print_violations(violations: &[Violation]) {
     print!("{}", render_violations(violations));
 }
 
+const NO_FETCH_FIX: &str = "components here must not fetch while they render, so load the data in a route or loader and pass it as props";
+
 fn render_violations(violations: &[Violation]) -> String {
     let mut out = String::new();
     for violation in violations {
+        let _ = write!(
+            out,
+            "{}#{}: {}",
+            violation.file, violation.component, violation.rule
+        );
         if let Some(detail) = &violation.detail {
-            let _ = writeln!(
-                out,
-                "{}#{}: {} {detail}",
-                violation.file, violation.component, violation.rule
-            );
-        } else {
-            let _ = writeln!(
-                out,
-                "{}#{}: {}",
-                violation.file, violation.component, violation.rule
-            );
+            let _ = write!(out, " {detail}");
         }
+        if let Some(fetch) = &violation.fetch {
+            let _ = write!(out, " at {}:{}", fetch.file, fetch.line);
+        }
+        let _ = writeln!(out, "; {NO_FETCH_FIX}");
     }
     out
 }

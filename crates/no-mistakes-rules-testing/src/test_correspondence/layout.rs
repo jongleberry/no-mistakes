@@ -2,6 +2,7 @@ use super::options::{Language, Options};
 use std::path::{Path, PathBuf};
 
 mod paths;
+mod suggested;
 use paths::configured;
 
 const JS_EXTENSIONS: &[&str] = &["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"];

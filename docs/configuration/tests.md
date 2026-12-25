@@ -22,6 +22,16 @@ plan.
 A supported Playwright matcher can confirm inclusion in a mixed list. An
 unknown exclusion makes the remaining selection provisional.
 
+Playwright `baseURL` and `testIdAttribute` decide route and selector
+attribution, so they are read statically. A spread only hides a setting when
+it can hold that setting's key: a conditional or static object spread whose
+keys are all foreign, such as `...(process.env.CI ? { launchOptions: { slowMo:
+50 } } : {})`, keeps the root value, however opaque its values are. A spread
+that calls a helper, a conditional spread whose condition is a call, a computed
+key, or a branch that holds the key itself leaves the setting unknown.
+[`playwright check`](../cli/playwright-check.md#settings-that-cannot-be-read)
+and test plans warn about an unknown setting only when it costs a match.
+
 Playwright discovery rejects an effective `testDir` getter, setter, method
 or unresolved expression such as `getDirectory()`. A later opaque spread
 cannot prove that the invalid directory was replaced. A known override

@@ -84,7 +84,8 @@ on an indexed column or a comparison on the leading column of a primary or uniqu
 using a configured `windowFunctions` function (including equality). A predicate
 on a bounded driver also bounds a lookup joined through its full primary key
 or a nonpartial unique key, using the key proof shared with
-`postgres-bounded-statements`. Every column of a composite lookup key must be
+`postgres-bounded-statements`: a join on `lower(n.name)` counts too when
+`CHECK (name = lower(name))` keeps the unique column in lower case. Every column of a composite lookup key must be
 equated to bounded inputs or scalar constants in every predicate alternative,
 with at least one key column supplied by a bounded driver. Constants can
 complete a composite lookup key; they do not establish a window alone.

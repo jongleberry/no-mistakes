@@ -1,0 +1,16 @@
+version: 2
+projects:
+  extra:
+    root: extra
+rules:
+  - rule: package-json-nested-workspace-coverage
+    scope: repository
+    include: ["extra/**"]
+    options:
+      roots: [invalid-utf8]
+      dependencyNamePrefixes: ['@shared/']
+  - rule: package-json-nested-workspace-coverage
+    projects: [extra]
+    options:
+      roots: [invalid-utf8]
+      dependencyNamePrefixes: ['@shared/']

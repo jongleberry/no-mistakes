@@ -1,0 +1,10 @@
+version: 2
+projects:
+  shop:
+    type: nextjs
+    root: .
+tests:
+  playwright:
+    configs: [playwright.lost.config.ts]
+testPlan:
+  unresolvedConfig: error

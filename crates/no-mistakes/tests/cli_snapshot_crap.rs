@@ -84,7 +84,6 @@ fn crap_json_matches_snapshot() {
     assert_eq!(findings.len(), 2, "{stale}");
     assert!(findings.iter().all(|finding| {
         finding["file"] == "stale-baseline.json"
-            && finding["line"] == 1
             && finding["target"] == "stale-baseline"
             && finding["message"]
                 .as_str()

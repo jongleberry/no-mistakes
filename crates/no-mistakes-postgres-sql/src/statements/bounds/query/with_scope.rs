@@ -88,6 +88,8 @@ pub(in crate::statements::bounds) fn with_scope_visiting_writes<'a>(
         if size(&bound) > MAX_BOUND_ITEMS {
             bound = compact(&bound, start(cte.query.span()));
         }
+        // `q(a, b)` renames the columns that a `*` returns.
+        bound.item_columns &= cte.alias.columns.is_empty();
         for (output, alias) in bound.outputs.iter_mut().zip(&cte.alias.columns) {
             output.name = Some(ident_key(&alias.name));
         }
@@ -134,6 +136,7 @@ fn opaque(at: (usize, usize)) -> SqlBoundQuery {
     SqlBoundQuery {
         input_mode: Default::default(),
         outputs: Vec::new(),
+        item_columns: false,
         capped: false,
         items: vec![items::opaque(at)],
         group_constant: false,

@@ -87,7 +87,9 @@ fn scan_reports_eval_findings_suppresses_allowed_and_flags_stale_allow_entries()
     .unwrap();
     let stale_findings = check_with_files(&pass_root, &stale, &[pass_file]).unwrap();
     assert_eq!(stale_findings.len(), 1, "{stale_findings:?}");
-    assert!(stale_findings[0]
-        .message
-        .contains("stale markdown-eval-tests allowlist entry"));
+    assert_eq!(stale_findings[0].file, ".no-mistakes.yml");
+    assert_eq!(
+        stale_findings[0].message,
+        format!("stale markdown-eval-tests allow entry: {pass_rel}; nothing needs it, so remove the entry")
+    );
 }

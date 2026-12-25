@@ -90,41 +90,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "acme-cli-*"
         },
         {
-          "file": "pnpm-lock.yaml",
-          "line": 1,
-          "message": "pnpm-lock.yaml: \"missing-*\" is registered but matches no package in manifests or the lockfile",
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-glob.yml",
+          "line": 10,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-glob.yml: \"acme-cli-*\" must use either name or pattern in permanentPackages",
           "rule": "pnpm-release-age-policy",
-          "sourceLine": "lockfileVersion: '9.0'",
+          "sourceLine": "- name: acme-cli-linux",
+          "target": "acme-cli-*"
+        },
+        {
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-glob.yml",
+          "line": 7,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-glob.yml: \"missing-*\" is registered but matches no package in manifests or the lockfile; remove the entry",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "- pattern: 'missing-*'",
           "target": "missing-*"
         },
         {
-          "file": "pnpm-workspace.yaml",
-          "line": 1,
-          "message": "pnpm-workspace.yaml: \"\" must be a non-empty package-name pattern without a version",
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-glob.yml",
+          "line": 8,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-glob.yml: \"\" must be a non-empty package-name pattern without a version",
           "rule": "pnpm-release-age-policy",
-          "sourceLine": "minimumReleaseAgeExclude:",
+          "sourceLine": "- pattern: ''",
           "target": ""
         },
         {
-          "file": "pnpm-workspace.yaml",
-          "line": 1,
-          "message": "pnpm-workspace.yaml: \"acme-cli-*@1.0.0\" must be a non-empty package-name pattern without a version",
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-glob.yml",
+          "line": 9,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-glob.yml: \"acme-cli-*@1.0.0\" must be a non-empty package-name pattern without a version",
           "rule": "pnpm-release-age-policy",
-          "sourceLine": "minimumReleaseAgeExclude:",
+          "sourceLine": "- pattern: 'acme-cli-*@1.0.0'",
           "target": "acme-cli-*@1.0.0"
         },
         {
           "file": "pnpm-workspace.yaml",
           "line": 1,
           "message": "pnpm-workspace.yaml: \"acme-cli-*\" matches lockfile package \"acme-cli-linux\" outside permanentPackages",
-          "rule": "pnpm-release-age-policy",
-          "sourceLine": "minimumReleaseAgeExclude:",
-          "target": "acme-cli-*"
-        },
-        {
-          "file": "pnpm-workspace.yaml",
-          "line": 1,
-          "message": "pnpm-workspace.yaml: \"acme-cli-*\" must use either name or pattern in permanentPackages",
           "rule": "pnpm-release-age-policy",
           "sourceLine": "minimumReleaseAgeExclude:",
           "target": "acme-cli-*"

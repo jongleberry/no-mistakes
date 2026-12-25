@@ -345,6 +345,26 @@ test("reports a selected-platform resolver failure before attempting to spawn", 
   assert.equal(stringIo.error, "unavailable\n");
 });
 
+test("runs the CLI in-process via addon.runCli when available", async () => {
+  const received = [];
+  const io = { exitCode: undefined, stderr: { write: (value) => (io.error = value) } };
+  await launchNative(
+    ["--version"],
+    undefined,
+    io,
+    process.kill,
+    () => ({ addonPath: "/virtual/no-mistakes.node", cliPath: undefined }),
+    () => ({
+      runCli: async (args) => {
+        received.push(args);
+        return 0;
+      },
+    }),
+  );
+  assert.deepEqual(received, [["no-mistakes", "--version"]]);
+  assert.equal(io.exitCode, 0);
+});
+
 test(
   "the real addon writes dependency, dependent, symbol, and plan artifacts",
   { skip: !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node"), timeout: 20_000 },

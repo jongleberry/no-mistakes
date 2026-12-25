@@ -6,7 +6,7 @@ use no_mistakes::invocation::{CliErrorOutput, InvocationGuard as ExecutionGuard}
 use std::{process::ExitCode, sync::Arc};
 
 /// Use validated command arguments, never values that only resemble output flags.
-pub(super) fn wants_json(matches: &clap::ArgMatches) -> bool {
+pub fn wants_json(matches: &clap::ArgMatches) -> bool {
     let json = matches.try_get_one::<bool>("json").ok().flatten() == Some(&true);
     let format = matches
         .try_get_raw("format")
@@ -34,7 +34,7 @@ pub(super) fn ensure_root(matches: &clap::ArgMatches) -> Result<()> {
 }
 
 /// Print the error, plus a JSON error object when JSON output was requested, and pick the exit code.
-pub(super) fn report_error(error: &anyhow::Error, output: &CliErrorOutput) -> ExitCode {
+pub fn report_error(error: &anyhow::Error, output: &CliErrorOutput) -> ExitCode {
     let message = format!("error: {}\n", escape_error_log(&format!("{error:#}")));
     eprint!("{message}");
     if let Some(report) = output.report_or_wait(error) {
@@ -44,7 +44,7 @@ pub(super) fn report_error(error: &anyhow::Error, output: &CliErrorOutput) -> Ex
     ExitCode::from(no_mistakes::invocation::exit_code(error))
 }
 
-fn escape_error_log(value: &str) -> String {
+pub fn escape_error_log(value: &str) -> String {
     let mut escaped = String::with_capacity(value.len());
     for line in value.split_inclusive('\n') {
         let (body, newline) = line
@@ -58,12 +58,11 @@ fn escape_error_log(value: &str) -> String {
     escaped
 }
 
-#[cfg(all(test, unix))]
-pub(super) fn run(cli: Cli) -> Result<ExitCode> {
+pub fn run(cli: Cli) -> Result<ExitCode> {
     run_with_output(cli, CliErrorOutput::new(false))
 }
 
-pub(super) fn run_with_output(cli: Cli, output: CliErrorOutput) -> Result<ExitCode> {
+pub fn run_with_output(cli: Cli, output: CliErrorOutput) -> Result<ExitCode> {
     let observer = cli.diagnostics.observer();
     let _diagnostics_guard = observer
         .as_ref()
@@ -107,7 +106,3 @@ pub(super) fn run_with_output(cli: Cli, output: CliErrorOutput) -> Result<ExitCo
     drop(execution_guard);
     result
 }
-
-#[cfg(all(test, unix))]
-#[path = "invocation/tests.rs"]
-mod tests;

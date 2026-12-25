@@ -110,6 +110,26 @@ test("fails when the native addon, CLI, or version output is wrong", async () =>
   );
 });
 
+test("smoke-tests single-binary native packages via addon.runCli", async () => {
+  const seen = [];
+  const result = await smokePublishedNative({
+    name: "no-mistakes-darwin-arm64",
+    version: "1.2.3",
+    cwd: "/virtual",
+    exists: () => false,
+    load: () => ({
+      version: async () => "1.2.3",
+      runCli: async (args) => {
+        seen.push(args);
+        return 0;
+      },
+    }),
+  });
+  assert.deepEqual(seen, [["no-mistakes", "--version"]]);
+  assert.equal(result.addon, "no-mistakes-darwin-arm64");
+  assert.match(result.output, /1\.2\.3/);
+});
+
 test("loads the published root package launcher", async () => {
   const cwd = mkdtempSync(join(tmpdir(), "smoke-root-"));
   try {

@@ -21,21 +21,24 @@ async function regularFile(path) {
 
 async function stageNative({ packageName, binary, addon, platform = process.platform }) {
   const destination = join(repositoryRoot, "packages", packageName, "bin");
-  await Promise.all([regularFile(binary), regularFile(addon)]);
+  await regularFile(addon);
+  if (binary) await regularFile(binary);
   await mkdir(destination, { recursive: true });
-  const cli = join(destination, platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
-  await Promise.all([
-    copyFile(binary, cli),
-    copyFile(addon, join(destination, "no-mistakes.node")),
-  ]);
-  if (platform !== "win32") await chmod(cli, 0o755);
-  return { cli, addon: join(destination, "no-mistakes.node") };
+  const addonTarget = join(destination, "no-mistakes.node");
+  await copyFile(addon, addonTarget);
+  let cli;
+  if (binary) {
+    cli = join(destination, platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+    await copyFile(binary, cli);
+    if (platform !== "win32") await chmod(cli, 0o755);
+  }
+  return { cli, addon: addonTarget };
 }
 
 async function main() {
   const result = await stageNative({
     packageName: argument("package"),
-    binary: argument("binary"),
+    binary: argument("binary", process.argv.slice(2), true),
     addon: argument("addon"),
     platform: argument("platform", process.argv.slice(2), true),
   });

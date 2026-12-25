@@ -17,6 +17,7 @@ mod baseline_file_io;
 #[doc(hidden)]
 pub mod benchmark_support;
 pub mod changes;
+mod check;
 #[doc(hidden)]
 pub mod check_discovery;
 #[doc(hidden)]
@@ -27,20 +28,43 @@ pub mod check_runner;
 pub mod check_tasks;
 pub mod ci;
 pub mod cli;
+#[doc(hidden)]
+pub mod cli_entry;
+#[cfg(test)]
+pub(crate) use cli_entry::{Cli, Command};
 pub mod codebase;
+#[path = "main/common_graph_args.rs"]
+mod common_graph_args;
 pub mod config;
+mod config_cmd;
+mod data_pw;
 pub mod data_pw_query;
 pub mod diagnostics;
+mod dynamodb;
 pub mod dynamodb_api;
 pub(crate) mod edge_index;
 mod effect_provenance;
+mod effects;
 pub mod effects_query;
 pub mod fetch;
 #[doc(hidden)]
 pub mod fetches;
+mod flow;
 pub mod flow_query;
 #[doc(hidden)]
 pub mod fx;
+mod human_findings;
+mod infra;
+mod lockfile;
+mod postgres;
+#[path = "main/query_render.rs"]
+mod query_render;
+mod queues;
+mod react;
+mod registry_extension;
+mod rsc_callers;
+mod server;
+mod swift;
 pub use tests::impacted_checks;
 pub mod import_shape;
 pub mod imports;

@@ -43,6 +43,7 @@ pub use typescript_modules::analyze_typescript_modules_json;
 mod project;
 pub mod queries;
 mod queue;
+mod run_cli;
 
 use async_task::{JsonValueTask, VersionTask};
 pub(crate) use cli_parity::{
@@ -156,6 +157,11 @@ include!("postgres_bindings.rs");
 include!("dynamodb_bindings.rs");
 
 include!("skills_bindings.rs");
+
+#[cfg_attr(not(test), napi(js_name = "runCli"))]
+pub fn run_cli(args: Vec<String>) -> AsyncTask<run_cli::RunCliTask> {
+    AsyncTask::new(run_cli::RunCliTask::new(args))
+}
 
 #[cfg(test)]
 mod dynamodb_bindings_tests;

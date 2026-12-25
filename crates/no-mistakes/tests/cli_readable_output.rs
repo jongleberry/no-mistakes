@@ -56,6 +56,15 @@ fn a_finding_shows_its_location_once() {
 }
 
 #[test]
+fn a_new_baseline_row_keeps_the_column_of_its_message() {
+    for format in ["human", "md", "paths"] {
+        let (code, stdout, stderr) = run("new-baseline-rows", &["check", "--format", format]);
+        assert_eq!(code, Some(1), "{stderr}");
+        assert_snapshot(&format!("readable_new_baseline_row_{format}"), &stdout);
+    }
+}
+
+#[test]
 fn json_messages_keep_their_location() {
     let (code, stdout, stderr) = run("human-locations", &["check", "--format", "json"]);
     assert_eq!(code, Some(1), "{stderr}");
@@ -125,6 +134,32 @@ fn a_syntax_error_gives_the_line_and_the_path_from_the_root() {
         let (code, stdout, stderr) = run("syntax-errors", command);
         assert_eq!(code, Some(2), "{command:?}: {stdout}{stderr}");
         assert_eq!(stderr.trim_end(), format!("error: {error}"), "{command:?}");
+    }
+}
+
+#[test]
+fn a_playwright_syntax_error_gives_the_path_from_the_root() {
+    for (name, args, error) in [
+        (
+            "page",
+            &["playwright", "check"][..],
+            "web/app/page.tsx:1:14",
+        ),
+        (
+            "page",
+            &["check", "--config", "unique-test-ids.yml"],
+            "web/app/page.tsx:1:14",
+        ),
+        ("spec", &["playwright", "check"], "tests/save.spec.ts:3:7"),
+    ] {
+        let case_name = format!("playwright-syntax-errors/{name}");
+        let (_, stdout, stderr) = run(&case_name, args);
+        let root = case(&case_name);
+        assert!(
+            stderr.contains(&format!("{error}: syntax error: Unexpected token")),
+            "{args:?}: {stdout}{stderr}"
+        );
+        assert!(!stderr.contains(root.to_str().unwrap()), "{stderr}");
     }
 }
 

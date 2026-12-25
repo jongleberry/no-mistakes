@@ -1,4 +1,4 @@
-use super::text::{diagnostic_line, site_message};
+use super::text::{diagnostic_line, site_column, site_message};
 use super::SafeText;
 use super::{has_literal_baseline_fields, has_literal_finding_fields};
 use crate::human_findings::without_location_prefix;
@@ -88,9 +88,10 @@ fn format_new_baseline_line(site: &no_mistakes::check_ratchet::BaselineSite) -> 
     if has_literal_baseline_fields(&site.kind) {
         let detail = MarkdownText(site_message(site));
         return format!(
-            "New {} at {} — {detail}",
+            "New {} at {}{} — {detail}",
             MarkdownText(&site.kind),
-            format_baseline_location(site)
+            format_baseline_location(site),
+            site_column(site)
         );
     }
     let detail = match site.kind.as_str() {
@@ -101,9 +102,10 @@ fn format_new_baseline_line(site: &no_mistakes::check_ratchet::BaselineSite) -> 
         _ => site_message(site),
     };
     format!(
-        "New {} at {} — {}",
+        "New {} at {}{} — {}",
         SafeText(&site.kind),
         SafeText(&super::text::site_location(site)),
+        site_column(site),
         MarkdownText(detail)
     )
 }

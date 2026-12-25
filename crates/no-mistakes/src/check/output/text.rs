@@ -1,5 +1,5 @@
 use super::SafeText;
-use crate::human_findings::without_location_prefix;
+use crate::human_findings::{without_location_prefix, MessageWithoutLocation};
 use std::borrow::Cow;
 
 macro_rules! diagnostic_line {
@@ -61,10 +61,22 @@ pub(super) fn site_location(
     }
 }
 
+fn site_parts(site: &no_mistakes::check_ratchet::BaselineSite) -> MessageWithoutLocation<'_> {
+    let message = site.message.as_deref().unwrap_or_default();
+    without_location_prefix(&site.file, site.line.unwrap_or_default(), message)
+}
+
 /// The message of a new baseline row, without the location the row already shows.
 pub(super) fn site_message(site: &no_mistakes::check_ratchet::BaselineSite) -> &str {
-    let message = site.message.as_deref().unwrap_or_default();
-    without_location_prefix(&site.file, site.line.unwrap_or_default(), message).text
+    site_parts(site).text
+}
+
+/// `:column` for the end of a row's location, when its message gives one. The
+/// paths format stays `file:line`, so `site_location` leaves it out.
+pub(super) fn site_column(site: &no_mistakes::check_ratchet::BaselineSite) -> String {
+    site_parts(site)
+        .column
+        .map_or_else(String::new, |column| format!(":{column}"))
 }
 
 pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport) {
@@ -95,9 +107,10 @@ pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport
             _ => site_message(site),
         };
         diagnostic_line!(
-            "New {} at {} — {}",
+            "New {} at {}{} — {}",
             SafeText(&site.kind),
             SafeText(&site_location(site)),
+            site_column(site),
             SafeText(detail)
         );
     }

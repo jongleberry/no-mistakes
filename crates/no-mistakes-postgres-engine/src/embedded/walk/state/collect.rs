@@ -122,6 +122,7 @@ pub(crate) fn collect_calls<'a>(
         caught_effect_depth: 0,
         caught_try: None,
         try_leaving_given: Vec::new(),
+        break_targets: Vec::new(),
         loop_depth: 0,
         execution_loop: None,
         innermost_loop: None,

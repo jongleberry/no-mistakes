@@ -271,7 +271,8 @@ object, destructured, whole-entry, and defaulted context parameters, across
 all helper shapes including destructured-parameter helpers with branches), and
 statement parameters typed as `SQLStatement | string`
 or `{ text: string }` — or that passes only those plain values to a function or
-logger of its module (`logger.debug(statement.text.trim())`). Like a literal
+logger of its module (`logger.debug(statement.text.trim())`). A constant or an import of
+that module may be passed too, also inside an object (`format({ ...DEFAULTS, value })`). Like a literal
 `sql` statement, any other call or unmodeled reference to a helper's statement —
 including storing the statement in an object or array, assigning it to a
 property, reading a property other than `.text`, `.sql`, or `.values`, iterating over it in a loop or

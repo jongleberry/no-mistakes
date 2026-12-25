@@ -90,10 +90,11 @@ fn consumed_rel(rel: &str, name: &str) -> bool {
         return name == "default" || names::is_pages_router_export(name);
     }
     if stem == "proxy" && is_app_root(parent) {
-        return matches!(name, "default" | "proxy" | "config");
+        // Next.js reads the proxy function as a default export or named `proxy`.
+        return name == "default" || names::root_module_export(stem, name);
     }
     if stem == "instrumentation-client" && is_app_root(parent) {
-        return name == "onRouterTransitionStart";
+        return names::root_module_export(stem, name);
     }
     names::is_app_entry_stem(stem) && under_app(parent) && names::app_consumed_export(stem, name)
 }

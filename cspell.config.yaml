@@ -222,6 +222,7 @@ words:
   - typmods
   - tsconfig
   - tsgolint
+  - tfvars
   - UESCAPE
   - unconstructed
   - ungated

@@ -47,7 +47,7 @@ impl HelperResolver {
             file,
             callable_id: caller_id,
         };
-        self.helpers.repo_value(key).is_some_and(|slots| {
+        self.helpers.definition_value(key).is_some_and(|slots| {
             project.file(file).parameters.iter().any(|param| {
                 param.owner == caller_id
                     && param.index == slots.callback_argument

@@ -1,4 +1,4 @@
-pub(super) use super::evaluate::{finding, unknown, unknown_for_reason};
+pub(super) use super::evaluate::{finding, unknown, unknown_for_reason, unparsed};
 use super::evaluate::{raw_advice, sites};
 use super::evaluate::{Columns, UNOBSERVED_EXPRESSION_INDEX};
 use super::{CompiledOptions, RULE_ID};
@@ -66,7 +66,7 @@ pub(super) fn scan(
                     statement,
                     site,
                     source.as_deref(),
-                    unknown(&rel, line),
+                    unparsed(&rel, line),
                 );
             }
         }
@@ -89,14 +89,14 @@ pub(super) fn scan(
                     }
                 }
                 Err(reason) => {
-                    residuals.entry(use_.line).or_insert(reason);
-                    if opts.fail_unanalyzable && reason != UNOBSERVED_EXPRESSION_INDEX {
+                    residuals.entry(use_.line).or_insert(reason.code());
+                    if opts.fail_unanalyzable && reason.code() != UNOBSERVED_EXPRESSION_INDEX {
                         dedup.push(
                             &mut findings,
                             statement,
                             SqlFactSite::TransformedColumn(index),
                             source.as_deref(),
-                            unknown_for_reason(&rel, use_.line, reason),
+                            unknown_for_reason(&rel, use_.line, reason.code()),
                         );
                     }
                 }

@@ -2,10 +2,28 @@
 //! their errors already went past.
 use super::super::model::Handler;
 use super::control::{FlowState, Mode};
+use super::exits::merge_opt_state;
 use std::collections::{BTreeMap, BTreeSet};
+
+/// An undecided point nested in a statement of the body leaves no state of its own there. The
+/// checkouts from before the `try` that were held at such a point are carried as one more error.
+pub(super) fn carry_nested<S: FlowState>(
+    st: &S,
+    errors: &mut Option<S>,
+    undecided: &BTreeMap<usize, BTreeSet<String>>,
+) {
+    if errors.is_none() || undecided.is_empty() {
+        return;
+    }
+    let mut nested = st.clone();
+    nested.held_mut().retain(|id, _| undecided.contains_key(id));
+    nested.deferred_mut().passed.clone_from(undecided);
+    merge_opt_state(errors, Some(nested));
+}
 
 /// Adds the state before the `try` to what its errors carry. It is no error of its own, so it holds
 /// only what an error or an enclosing handler holds, and takes the types that errors went past.
+/// With no errors at all, the state before the `try` is kept whole.
 pub(super) fn with_entry<S: FlowState>(st: &S, errors: Option<S>, settled: &BTreeSet<usize>) -> S {
     let mut entry = st.clone();
     let Some(mut errors) = errors else {
@@ -46,8 +64,8 @@ pub(super) fn go_past<S: FlowState>(
 }
 
 /// Drops the checkouts that no error of the handler's types carries. An inner handler for the same
-/// types took such an error. Other types may be related, so there a checkout counts only when a
-/// statement of the `try` body itself left it held.
+/// types took such an error. Other types may be related, so there a checkout counts only when it was
+/// held before the `try` or a statement of the `try` body itself left it held.
 pub(super) fn enter<S: FlowState>(state: &mut S, handler: &Handler, seen: &BTreeSet<usize>) {
     let passed = std::mem::take(&mut state.deferred_mut().passed);
     if handler.types.is_none() {

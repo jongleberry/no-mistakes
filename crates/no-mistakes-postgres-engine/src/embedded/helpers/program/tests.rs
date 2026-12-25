@@ -69,6 +69,12 @@ impl Callees for Module<'_> {
             None => Callee::Failed,
         }
     }
+
+    fn keeps_builders(&mut self, name: &str, args: &[super::CallArg]) -> bool {
+        self.programs
+            .get(name)
+            .is_some_and(|program| program.keeps_builders_with(args))
+    }
 }
 
 pub(super) fn lit(text: &str) -> SiteArg {

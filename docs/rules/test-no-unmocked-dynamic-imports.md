@@ -28,6 +28,11 @@ Scoping the rule to a project limits which tests it checks. Production files of
 that project stay production files, for this rule and for every other rule and
 command.
 
+A test that no matcher names would go unchecked without a word, and a mock in an
+unread setup file would look like a missing one. So a Jest matcher, setup file or
+`rootDir` that is written but cannot be read is reported, and so is a config that does
+not parse. The imports of its tests are not judged when it has setup files.
+
 ## Valid example
 
 ```ts

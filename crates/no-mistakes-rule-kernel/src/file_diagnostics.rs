@@ -1,3 +1,4 @@
+use crate::config::rules::entry_message::with_message;
 use crate::finding::{sort_findings, RuleFinding};
 use crate::rule_ids::UNUSED_ALLOW_ENTRY;
 use crate::suppression::SuppressedFinding;
@@ -11,6 +12,23 @@ pub enum Unanalyzable {
     Advise,
     Ignore,
     Error,
+}
+
+impl Unanalyzable {
+    /// The one that fails more: `report`, `error`, `advise`, then `ignore`.
+    pub fn stricter(self, other: Self) -> Self {
+        let rank = |policy| match policy {
+            Self::Ignore => 0,
+            Self::Advise => 1,
+            Self::Error => 2,
+            Self::Report => 3,
+        };
+        if rank(other) > rank(self) {
+            other
+        } else {
+            self
+        }
+    }
 }
 
 /// Low-tier adopters route unsupported shapes through the same resolved policy.
@@ -56,9 +74,7 @@ pub fn route_application(
             diagnostics.findings.push(finding);
             continue;
         }
-        if let Some(message) = message {
-            finding.message = message.to_owned();
-        }
+        finding.message = with_message(message, finding.message);
         if finding.target.as_deref() == Some("unanalyzable") && uncertain(&finding) {
             diagnostics.unanalyzable(policy, finding);
         } else {

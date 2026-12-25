@@ -67,20 +67,7 @@ pub(super) fn object_is_thenable(expr: &ValueExpression) -> bool {
 }
 
 pub(super) fn has_builtin_mutator_call(ts: &TsFileFacts, name: &str, scope: usize) -> bool {
-    ts.value_flow.calls.iter().any(|call| {
-        let ValueExpression::Member(base, method) = &call.callee else {
-            return false;
-        };
-        let target_call = matches!(base.as_ref(), ValueExpression::Named { name: obj, scope: None, .. }
-            if (obj == "Object" && matches!(method.as_str(), "assign" | "defineProperty" | "defineProperties" | "setPrototypeOf"))
-                || (obj == "Reflect" && matches!(method.as_str(), "set" | "defineProperty" | "setPrototypeOf")));
-        target_call
-            && matches!(
-                call.arguments.first(),
-                Some(ValueExpression::Named { name: target, scope: Some(target_scope), .. })
-                    if target == name && *target_scope == scope
-            )
-    })
+    super::tables::has_direct_builtin_mutator(ts, name, scope)
 }
 
 pub(super) fn has_callable_mutation(ts: &TsFileFacts, name: &str, scope: usize) -> bool {

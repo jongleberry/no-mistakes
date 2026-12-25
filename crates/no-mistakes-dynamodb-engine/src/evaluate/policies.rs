@@ -103,11 +103,11 @@ pub(super) fn check_item_policies(
                         ),
                     );
                 }
-            } else if let (Some(prefix), Some(lit)) = (
-                &tk.required_prefix,
-                fact.written_string_attributes.get(&tk.attribute),
-            ) {
-                if !lit.starts_with(prefix) {
+            } else if let Some(prefix) = &tk.required_prefix {
+                for lit in fact
+                    .string_values(&tk.attribute)
+                    .filter(|lit| !lit.starts_with(prefix))
+                {
                     emit(
                         "missing-tenant-key",
                         fact.line,

@@ -109,11 +109,7 @@ pub fn run(args: ImpactedChecksArgs) -> Result<ExitCode> {
     )
     .map(|()| {
         if matches!(format, Format::Paths) {
-            for warning in &report.warnings {
-                if crate::tests::plan::beside_paths(warning) {
-                    eprintln!("warning: {}: {}", warning.file, warning.message);
-                }
-            }
+            crate::tests::stderr_warnings::print(&report.warnings);
         }
         if args.diagnose_empty {
             if let Some(empty_result) = &report.empty_result {

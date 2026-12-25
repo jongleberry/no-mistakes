@@ -120,11 +120,29 @@ fn github_actions_run_command_policy_wrapper_except_json_matches_snapshot() {
     };
     let (gaps, gaps_config) = own("require-wrapper-gaps");
     let (paths, paths_config) = own("require-wrapper-variable-path");
+    let (workspace, workspace_config) = own("require-wrapper-workspace-script");
     assert_saved_fixture(
         "github_actions_run_command_policy_wrapper_except",
         &[
             ("issue", gaps, gaps_config),
             ("variable-path", paths, paths_config),
+            ("workspace-script", workspace, workspace_config),
+        ],
+    );
+}
+
+#[test]
+fn github_actions_run_command_policy_wrapper_max_per_step_json_matches_snapshot() {
+    let fixture = |name: &str| rules_path(RULE, "fixture", name);
+    let config = |name: &str| rules_path(RULE, "configs", &format!("require-wrapper-{name}.yml"));
+    let steps = fixture("require-wrapper-max-per-step");
+    let own = steps.join(".no-mistakes.yml");
+    assert_saved_fixture(
+        "github_actions_run_command_policy_wrapper_max_per_step",
+        &[
+            ("issue", fixture("require-wrapper-gaps"), config("max-one")),
+            ("one", steps.clone(), own),
+            ("two", steps, config("max-two")),
         ],
     );
 }

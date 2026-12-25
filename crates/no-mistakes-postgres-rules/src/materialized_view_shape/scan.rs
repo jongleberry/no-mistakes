@@ -1,6 +1,7 @@
 use super::{Compiled, RULE_ID};
 use no_mistakes_postgres_engine::{CatalogIndexInfo, CatalogObjectRef, CatalogView, SchemaCatalog};
 use no_mistakes_rule_kernel::allow_usage::AllowUsage;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -90,7 +91,7 @@ pub fn evaluate_audited(
     }
     if let Some(prefix) = message {
         for finding in &mut findings {
-            finding.message = format!("{prefix} {}", finding.message);
+            finding.message = with_message(Some(prefix), std::mem::take(&mut finding.message));
         }
     }
     (findings, !incomplete.into_inner())

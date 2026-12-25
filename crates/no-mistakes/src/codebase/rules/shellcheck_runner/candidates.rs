@@ -1,6 +1,12 @@
-use super::shebang::has_bash_shebang_source;
 use super::Options;
 use std::path::{Path, PathBuf};
+
+fn has_bash_shebang_source(header: &str) -> bool {
+    matches!(
+        no_mistakes_rules_actions::shebang::interpreter(header).as_deref(),
+        Some("bash" | "sh")
+    )
+}
 
 const SHEBANG_BYTES: usize = 256;
 

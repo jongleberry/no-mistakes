@@ -11,12 +11,13 @@ pub fn with_recovered_typescript_program_observed<T>(
     let cache = current_request_parse_cache().unwrap_or_default();
     cache
         .with_recovered_typescript_program_observed(path, source, on_parse, analyze)
-        .map_err(|detail| anyhow::anyhow!("failed to parse {}: {detail}", path.display()))
+        .map_err(|error| anyhow::anyhow!(crate::syntax_error::located(path.display(), &error)))
 }
 
 /// Parse with the historical symbols source type: TypeScript for every file
-/// except `.tsx` and `.jsx`, which use TSX. Recovered diagnostics remain
-/// available to the caller; only a parser panic is fatal.
+/// except `.tsx` and `.jsx`, which use TSX. `.js`, `.mjs` and `.cjs` files are
+/// read with JSX first, and as plain TypeScript when that fails. Recovered
+/// diagnostics remain available to the caller; only a parser panic is fatal.
 pub fn with_legacy_symbols_program_observed<T>(
     path: &Path,
     source: Arc<str>,
@@ -26,5 +27,5 @@ pub fn with_legacy_symbols_program_observed<T>(
     let cache = current_request_parse_cache().unwrap_or_default();
     cache
         .with_legacy_symbols_program_observed(path, source, on_parse, analyze)
-        .map_err(|detail| anyhow::anyhow!("failed to parse {}: {detail}", path.display()))
+        .map_err(|error| anyhow::anyhow!(crate::syntax_error::located(path.display(), &error)))
 }

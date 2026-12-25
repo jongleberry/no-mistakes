@@ -18,6 +18,7 @@ pub(super) fn resolve_project_entries(
     root_options: &JestRawOptions,
     entries: &[JestProjectEntry],
     visible_files: Option<&PathSet>,
+    with_matchers: bool,
 ) -> Result<Vec<ConfigProject>> {
     let parent_root_dir =
         resolve_effective_root_dir(input.config_dir, root_options.root_dir.as_deref());
@@ -28,6 +29,7 @@ pub(super) fn resolve_project_entries(
         config_dir: input.config_dir,
         visible_files,
         resolver: input.resolver,
+        with_matchers,
     };
     // Jest answers with the listing config only when it is started in that folder, and with
     // the folder's default config elsewhere. Away from the plan root, both are planned.
@@ -112,6 +114,7 @@ pub(super) fn resolve_project_entries(
                             path: input.path,
                             root_dir: &parent_root_dir,
                         }),
+                        with_matchers,
                     )?);
                 }
             }

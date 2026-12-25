@@ -1,0 +1,69 @@
+//! The Jest projects of this rule, as the parser behind `tests plan jest` reads them.
+
+use super::{build_globset, ConfigSetupData, TestFilter};
+use crate::codebase::check_facts::RunnerConfigFacts;
+use crate::integration_tests::types::{ConfigProject, Framework, JestMatchers};
+use anyhow::Result;
+use std::path::Path;
+
+/// `None` for a config that does not parse, such as broken JSON.
+pub(super) fn projects(path: &Path, facts: &RunnerConfigFacts) -> Option<Vec<ConfigProject>> {
+    facts.get(path)?.projects_for(Framework::Jest)?.ok()
+}
+
+pub(super) fn matchers(project: &ConfigProject) -> &JestMatchers {
+    project.jest.as_deref().expect("a Jest project has its matchers")
+}
+
+/// Whether a config has a written `testMatch` or `testRegex` pattern, even one that cannot be
+/// compiled, so that a default name is no reason to check a file.
+pub(super) fn name_their_tests(paths: &[&Path], facts: &RunnerConfigFacts) -> bool {
+    paths.iter().any(|path| {
+        projects(path, facts)
+            .is_some_and(|projects| projects.iter().any(|project| matchers(project).names_tests))
+    })
+}
+
+/// A project with an unread setup file gives no data here. See [`super::unjudged`].
+pub(super) fn setup_data(
+    path: &Path,
+    visible: &crate::fx::PathSet,
+    facts: &RunnerConfigFacts,
+) -> Result<Vec<ConfigSetupData>> {
+    projects(path, facts)
+        .unwrap_or_default()
+        .iter()
+        .map(matchers)
+        .filter(|matchers| !matchers.setups_unread)
+        .map(|matchers| {
+            let mut seen = crate::fx::FxHashSet::default();
+            let setup_files = matchers.setup_files.iter();
+            Ok(ConfigSetupData {
+                workspace: false,
+                filter: filter(matchers)?,
+                setup_files: setup_files
+                    .filter(|path| visible.contains(*path) && seen.insert(*path))
+                    .cloned()
+                    .collect(),
+                explicit_project: false,
+                runner: super::discovery::Runner::Jest,
+                project_name: None,
+                unproven: false,
+            })
+        })
+        .collect()
+}
+
+pub(super) fn filter(matchers: &JestMatchers) -> Result<TestFilter> {
+    Ok(TestFilter {
+        alternatives: Vec::new(),
+        include: build_globset(&matchers.include)?,
+        include_regex: Vec::new(),
+        exclude: build_globset(&matchers.exclude)?,
+        required: None,
+    })
+}
+
+pub(super) fn has_setups(matchers: &JestMatchers, visible: &crate::fx::PathSet) -> bool {
+    matchers.setups_unread || matchers.setup_files.iter().any(|path| visible.contains(path))
+}

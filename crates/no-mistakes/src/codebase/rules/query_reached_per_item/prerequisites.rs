@@ -75,6 +75,20 @@ pub(super) fn require_reachable<'a>(
     )
 }
 
+/// Sources that the functions of a table can run.
+pub(super) fn require_nodes<'a>(
+    graph: &DepGraph,
+    nodes: impl Iterator<Item = &'a NodeId>,
+    excluded: &[NodeId],
+    session: Option<&AnalysisSession>,
+) -> Result<()> {
+    if graph.parse_errors().next().is_none() {
+        return Ok(());
+    }
+    let reachable = reachable_sources(graph, nodes.cloned().collect(), excluded);
+    require_files(graph, reachable, session)
+}
+
 fn record_failed_call_sources(
     graph: &DepGraph,
     site: &ResolvedCallSite,
@@ -102,7 +116,7 @@ fn incomplete_callers(
             pending.extend(
                 edges
                     .iter()
-                    .filter(|(caller, kind)| *kind == EdgeKind::Call && reachable.contains(caller))
+                    .filter(|(caller, kind)| **kind == EdgeKind::Call && reachable.contains(caller))
                     .map(|(caller, _)| caller.clone()),
             );
         }
@@ -153,7 +167,7 @@ fn reachable_sources(
             pending.extend(
                 edges
                     .iter()
-                    .filter(|(_, kind)| *kind == EdgeKind::Call)
+                    .filter(|(_, kind)| **kind == EdgeKind::Call)
                     .map(|(node, _)| node.clone()),
             );
         }

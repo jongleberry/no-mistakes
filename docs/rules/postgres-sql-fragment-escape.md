@@ -124,7 +124,8 @@ whose local code target is missing, while unmapped `#` specifiers and other
 unknown bare imports stay silent.
 A use of the configured trusted tag itself is not a fragment; other
 bindings from the same project specifier still follow the ordinary fragment
-checks. `check` exits 1 when the report contains an incomplete entry, even if
+checks. A gap says what could not be judged, so the `unanalyzable` policy decides
+it. Under the default, `check` exits 1 when the report contains an incomplete entry, even if
 the report has zero findings.
 
 ## Valid example

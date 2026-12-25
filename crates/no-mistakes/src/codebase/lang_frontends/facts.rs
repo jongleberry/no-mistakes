@@ -136,31 +136,6 @@ pub(crate) fn index_parsed_files(mut files: Vec<LangFileFacts>) -> LangFactMap {
     facts
 }
 
-pub(crate) fn collect_files_parallel<F>(files: Vec<PathBuf>, parse: F) -> LangFactMap
-where
-    F: Fn(&Path) -> Option<LangFileFacts> + Sync,
-{
-    let scanned_files = files.len();
-    use rayon::prelude::*;
-    let parsed: Vec<(PathBuf, Option<LangFileFacts>)> = files
-        .par_iter()
-        .map(|path| (path.clone(), parse(path)))
-        .collect();
-    let mut unread_files = BTreeSet::new();
-    let mut parsed_files = Vec::new();
-    for (path, file) in parsed {
-        if let Some(file) = file {
-            parsed_files.push(file);
-        } else {
-            unread_files.insert(path);
-        }
-    }
-    let mut facts = index_parsed_files(parsed_files);
-    facts.scanned_files = scanned_files;
-    facts.unread_files = unread_files;
-    facts
-}
-
 pub(crate) fn files_under(
     all_files: &[PathBuf],
     roots: &[PathBuf],

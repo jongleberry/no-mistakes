@@ -15,26 +15,45 @@ fn projected_view_types_check_json_snapshot() {
 
 include!("cli_postgres_part2.rs");
 
+#[path = "cli_check_postgres_supplement.rs"]
+mod cli_check_postgres_supplement;
+#[path = "cli_check_postgres_supplement_drops.rs"]
+mod cli_check_postgres_supplement_drops;
+#[path = "cli_check_postgres_supplement_exprs.rs"]
+mod cli_check_postgres_supplement_exprs;
+#[path = "cli_check_postgres_supplement_fallbacks.rs"]
+mod cli_check_postgres_supplement_fallbacks;
+#[path = "cli_check_postgres_supplement_indexes.rs"]
+mod cli_check_postgres_supplement_indexes;
+#[path = "cli_check_postgres_supplement_objects.rs"]
+mod cli_check_postgres_supplement_objects;
+#[path = "cli_check_postgres_supplement_scoping.rs"]
+mod cli_check_postgres_supplement_scoping;
+#[path = "cli_check_postgres_supplement_skip_pk.rs"]
+mod cli_check_postgres_supplement_skip_pk;
+#[path = "cli_check_postgres_supplement_static_pk.rs"]
+mod cli_check_postgres_supplement_static_pk;
+#[path = "cli_check_postgres_supplement_trigger_fn.rs"]
+mod cli_check_postgres_supplement_trigger_fn;
 #[path = "cli_check_postgres_supplement_views.rs"]
 mod cli_check_postgres_supplement_views;
 
-#[path = "cli_postgres_snapshot_identifier_issue_3501.rs"]
-mod cli_postgres_snapshot_identifier_issue_3501;
+#[path = "cli_postgres_snapshot_identifier_issues.rs"]
+mod cli_postgres_snapshot_identifier_issues;
 
 #[path = "cli_postgres_snapshot_issue_3505.rs"]
 mod cli_postgres_snapshot_issue_3505;
 
-#[path = "cli_postgres_snapshot_redundant_index_same_file.rs"]
-mod cli_postgres_snapshot_redundant_index_same_file;
-
+#[path = "cli_postgres_snapshot_expanded_line_positions.rs"]
+mod cli_postgres_snapshot_expanded_line_positions;
 #[path = "cli_postgres_snapshot_redundant_index_names.rs"]
 mod cli_postgres_snapshot_redundant_index_names;
-
-#[path = "cli_postgres_snapshot_shared_columns.rs"]
-mod cli_postgres_snapshot_shared_columns;
-
+#[path = "cli_postgres_snapshot_redundant_index_same_file.rs"]
+mod cli_postgres_snapshot_redundant_index_same_file;
 #[path = "cli_postgres_snapshot_redundant_index_session.rs"]
 mod cli_postgres_snapshot_redundant_index_session;
+#[path = "cli_postgres_snapshot_shared_columns.rs"]
+mod cli_postgres_snapshot_shared_columns;
 
 #[path = "cli_postgres_snapshot_grouping_unanalyzable.rs"]
 mod cli_postgres_snapshot_grouping_unanalyzable;
@@ -76,6 +95,9 @@ mod cli_postgres_snapshot_closed_sql_expansion;
 
 #[path = "cli_postgres_snapshot_skipped_forms.rs"]
 mod cli_postgres_snapshot_skipped_forms;
+
+#[path = "cli_postgres_snapshot_spread_options.rs"]
+mod cli_postgres_snapshot_spread_options;
 
 #[path = "cli_postgres_snapshot_lock_opened.rs"]
 mod cli_postgres_snapshot_lock_opened;
@@ -147,6 +169,8 @@ mod cli_postgres_snapshot_sql_statement_policy_manifest_objects;
 #[path = "cli_postgres_snapshot_inheritance_siblings.rs"]
 mod cli_postgres_snapshot_inheritance_siblings;
 
+#[path = "cli_postgres_snapshot_caller_alias.rs"]
+mod cli_postgres_snapshot_caller_alias;
 #[path = "cli_postgres_snapshot_domain_cast_cascade.rs"]
 mod cli_postgres_snapshot_domain_cast_cascade;
 #[path = "cli_postgres_snapshot_domain_identity.rs"]
@@ -157,6 +181,8 @@ mod cli_postgres_snapshot_explicit_columns_row_wildcards;
 mod cli_postgres_snapshot_idempotent_insert_unread_ddl;
 #[path = "cli_postgres_snapshot_migration_order.rs"]
 mod cli_postgres_snapshot_migration_order;
+#[path = "cli_postgres_type_narrowing.rs"]
+mod cli_postgres_type_narrowing;
 
 #[test]
 fn generated_schema_move_check_json_snapshot() {
@@ -225,89 +251,6 @@ fn equality_guards_check_json_snapshot() {
         "equality_guards",
         &[("members", root.clone(), root.join(".no-mistakes.yml"))],
     );
-}
-
-#[test]
-fn narrowing_exits_check_json_snapshot() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres/narrowing-exits");
-    check_json_snapshot::assert_saved_fixture(
-        "narrowing_exits",
-        &[("members", root.clone(), root.join(".no-mistakes.yml"))],
-    );
-}
-
-#[test]
-fn narrowing_runtime_union_check_json_snapshot() {
-    let root = check_json_snapshot::rules_path(
-        "postgres-no-unbounded-sql-identifier",
-        "fixture",
-        "runtime-union",
-    );
-    check_json_snapshot::assert_saved_fixture(
-        "narrowing_runtime_union",
-        &[("guards", root.clone(), root.join(".no-mistakes.yml"))],
-    );
-}
-
-#[test]
-fn exported_paired_find_check_json_snapshot() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres/exported-paired-find");
-    let demo = root.with_file_name("exported-paired-find-demo");
-    check_json_snapshot::assert_saved_fixture_with_env_and_args(
-        "exported_paired_find",
-        &[
-            ("demo", demo.clone(), demo.join(".no-mistakes.yml")),
-            ("importers", root.clone(), root.join(".no-mistakes.yml")),
-        ],
-        &[],
-        &["--include-sql-verdicts"],
-    );
-}
-
-#[test]
-fn imported_element_type_check_json_snapshot() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres/imported-element-type");
-    let demo = root.with_file_name("imported-element-type-demo");
-    check_json_snapshot::assert_saved_fixture_with_env_and_args(
-        "imported_element_type",
-        &[
-            ("demo", demo.clone(), demo.join(".no-mistakes.yml")),
-            ("imports", root.clone(), root.join(".no-mistakes.yml")),
-        ],
-        &[],
-        &["--include-sql-verdicts"],
-    );
-}
-
-#[test]
-fn imported_element_type_followups_check_json_snapshot() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres/imported-element-type-followups");
-    let reports = check_json_snapshot::assert_saved_fixture_report(
-        "imported_element_type_followups",
-        &[
-            ("unscoped", root.clone(), root.join("unscoped.yml")),
-            (
-                "unscoped_no_offset",
-                root.clone(),
-                root.join("unscoped-no-offset.yml"),
-            ),
-            (
-                "scoped_no_offset",
-                root.clone(),
-                root.join("scoped-no-offset.yml"),
-            ),
-        ],
-        &[],
-        &["--include-sql-verdicts"],
-    );
-    let scoped = &reports["scoped_no_offset"]["report"];
-    let unscoped = &reports["unscoped_no_offset"]["report"];
-    assert_eq!(scoped["rules"], unscoped["rules"]);
-    assert_eq!(scoped["sqlVerdicts"], unscoped["sqlVerdicts"]);
 }
 
 #[test]
@@ -423,39 +366,6 @@ fn postgres_lock_reason_category_trim_check_json_snapshot() {
 }
 
 #[test]
-fn caller_alias_check_json_snapshot() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres/caller-alias");
-    check_json_snapshot::assert_saved_fixture(
-        "caller_alias",
-        &[("members", root.clone(), root.join(".no-mistakes.yml"))],
-    );
-}
-
-#[test]
-fn caller_alias_offset_check_json_snapshot() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres/caller-alias-offset");
-    check_json_snapshot::assert_saved_fixture(
-        "caller_alias_offset",
-        &[
-            ("ignore", root.clone(), root.join("ignore.yml")),
-            ("advise", root.clone(), root.join("advise.yml")),
-        ],
-    );
-}
-
-#[test]
-fn caller_alias_offset_latin1_check_json_snapshot() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres/caller-alias-offset-latin1");
-    check_json_snapshot::assert_saved_fixture(
-        "caller_alias_offset_latin1",
-        &[("advise", root.clone(), root.join("advise.yml"))],
-    );
-}
-
-#[test]
 fn partial_locks_check_json_snapshot() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres/partial-locks");
@@ -496,4 +406,19 @@ fn conditional_export_trust_check_json_snapshot() {
     );
     assert!(files("control").contains(&"kit/standard.mts"), "{reports}");
     assert!(!files("control").contains(&"kit/bun.mts"), "{reports}");
+}
+
+#[test]
+fn postgres_bounded_statements_scalar_subquery_key_snapshot() {
+    let root = check_json_snapshot::rules_path(
+        "postgres-bounded-statements",
+        "fixture",
+        "scalar-subquery-key",
+    );
+    let config = root.join(".no-mistakes.yml");
+    let cases = [("scalar_subquery_key", root, config)];
+    check_json_snapshot::assert_saved_fixture(
+        "postgres_bounded_statements_scalar_subquery_key",
+        &cases,
+    );
 }

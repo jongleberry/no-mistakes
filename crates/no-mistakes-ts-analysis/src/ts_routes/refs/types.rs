@@ -44,7 +44,7 @@ pub fn extract_route_refs(source: &str, file: &str) -> Vec<RouteRef> {
 
 pub fn extract_route_ref_facts(source: &str, file: &str) -> RouteRefFacts {
     let allocator = Allocator::default();
-    let source_type = SourceType::from_path(Path::new(file)).unwrap_or(SourceType::tsx());
+    let source_type = no_mistakes_ts_facts::ast::source_type(Path::new(file)).unwrap_or(SourceType::tsx());
     let ret = no_mistakes_ts_facts::ast::parse(Path::new(file), &allocator, source, source_type);
 
     extract_route_ref_facts_from_program(&ret.program, source, file)
@@ -63,10 +63,26 @@ pub fn extract_route_ref_facts_from_program(
     source: &str,
     file: &str,
 ) -> RouteRefFacts {
+    let fetch_env = crate::fetch_method::FetchMethodEnv::from_program(program, source);
+    extract_route_ref_facts_from_program_with_env(program, source, file, &fetch_env)
+}
+
+pub fn extract_route_ref_facts_from_program_with_env<'a>(
+    program: &Program<'a>,
+    source: &str,
+    file: &str,
+    fetch_env: &crate::fetch_method::FetchMethodEnv<'_, 'a>,
+) -> RouteRefFacts {
     let route_helper_imports = collect_route_helper_imports(program);
     let route_helpers = collect_route_helpers(program, &route_helper_imports);
-    let (route_refs, route_helper_refs) =
-        collect_program_refs(program, source, file, &route_helpers, &route_helper_imports);
+    let (route_refs, route_helper_refs) = collect_program_refs(
+        program,
+        source,
+        file,
+        &route_helpers,
+        &route_helper_imports,
+        fetch_env,
+    );
 
     RouteRefFacts {
         route_refs,

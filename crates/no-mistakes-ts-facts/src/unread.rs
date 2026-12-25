@@ -1,11 +1,7 @@
 //! Reports that go on without a file they could not read, and name it.
 
-use crate::syntax_helpers::format_parse_diagnostic;
-use oxc_allocator::Allocator;
-use oxc_ast::ast::Program;
-use oxc_span::SourceType;
+use crate::syntax_error::{split_position, unlocated};
 use serde::{Deserialize, Serialize};
-use std::path::Path;
 
 /// Why nothing is known about a file.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -25,7 +21,16 @@ pub struct IncompleteFile {
 impl IncompleteFile {
     /// The file and the reason, for a message on stderr or in an error.
     pub fn line(&self) -> String {
-        format!("{}: {}", self.file, self.message)
+        let (place, text) = self.place();
+        format!("{place}: {text}")
+    }
+
+    /// The file, with the position of a syntax error behind it, and the reason.
+    pub fn place(&self) -> (String, &str) {
+        match split_position(&self.message) {
+            (Some(position), text) => (format!("{}:{position}", self.file), text),
+            (None, text) => (self.file.clone(), text),
+        }
     }
 }
 
@@ -38,11 +43,14 @@ impl Unread {
         }
     }
 
-    /// The file was read, but does not parse.
+    /// The file was read, but does not parse. The message starts at the position
+    /// of the syntax error, because the report names the file.
     pub fn syntax(message: impl Into<String>) -> Self {
+        let message = message.into();
+        let message = unlocated(&message).map_or(message.clone(), str::to_owned);
         Self {
             reason: "parse-error",
-            message: message.into(),
+            message,
         }
     }
 
@@ -62,26 +70,4 @@ impl Unread {
             message: self.message.clone(),
         }
     }
-}
-
-/// Whether the shared parser rejects JSX in `file`, although JSX is common there:
-/// `.js`, `.mjs` and `.cjs`.
-pub fn may_hide_jsx(file: &Path) -> bool {
-    SourceType::from_path(file).is_ok_and(|kind| kind.is_javascript() && !kind.is_jsx())
-}
-
-/// Parse a file for which [`may_hide_jsx`] holds once more, now with JSX.
-pub fn parse_with_jsx<T>(
-    file: &Path,
-    source: &str,
-    collect: impl for<'a> FnOnce(&Program<'a>, &str) -> T,
-) -> Result<T, Unread> {
-    let source_type = SourceType::from_path(file).unwrap_or_default();
-    let allocator = Allocator::default();
-    let parsed = crate::ast::parse(file, &allocator, source, source_type.with_jsx(true));
-    if parsed.fatal_error || !parsed.diagnostics.is_empty() {
-        let message = format_parse_diagnostic(file, &parsed.diagnostics);
-        return Err(Unread::syntax(message));
-    }
-    Ok(collect(&parsed.program, source))
 }

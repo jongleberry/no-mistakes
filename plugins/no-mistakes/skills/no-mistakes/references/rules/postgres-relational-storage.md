@@ -130,8 +130,8 @@ rules:
   both; list own ids in `compositePrimaryKeys`, for example with the pattern
   `\.id$`. Setting it while `checkCompositePrimaryKeys` is `false` fails at
   startup.
-- Application-level `message` replaces the policy text only. Stale and
-  mismatched-alias text stay fixed. The default severity is `error`. Set
+- Application-level `message` is shown before the text of every finding, stale
+  and mismatched-alias reports included. The default severity is `error`. Set
   `severity: advisory` to adopt without failing `check`.
 
 Type names are trimmed, stripped of one leading `pg_catalog.`, stripped of
@@ -278,7 +278,7 @@ stale:
 `{config}: stale postgres-relational-storage <opaqueIds|opaqueJson|aliases|sharedPrimaryKeys|compositePrimaryKeys|encodedIdNamePatterns> entry: <object-or-pattern>; nothing needs it, so remove the entry`
 
 The stale finding is on the line of the entry in the config file, and its
-`target` is the object or pattern. A custom `message` does not replace it.
+`target` is the object or pattern. A custom `message` is shown before it.
 
 ## Counterexample
 

@@ -1,0 +1,9 @@
+queues:
+  requiredJobOptions: [attempts]
+  unboundedJobRetention: true
+  factories:
+    enqueue:
+      - callee: send
+        queue: 0
+        job: 1
+        options: 3

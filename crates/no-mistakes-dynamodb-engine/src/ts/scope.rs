@@ -80,16 +80,15 @@ impl<'a> TsCollector<'a> {
             }
             AssignmentTarget::StaticMemberExpression(m) => {
                 self.assign_member_client_from_expr(&assign.left, &assign.right, assign.operator);
-                self.invalidate_member_target(
-                    &m.object,
-                    Some(m.property.name.as_str().to_owned()),
-                    false,
-                );
+                let prop = Some(m.property.name.as_str().to_owned());
+                let value = self.assigned_member_value(assign);
+                self.invalidate_member_target(&m.object, prop, value);
             }
             AssignmentTarget::ComputedMemberExpression(m) => {
                 self.assign_member_client_from_expr(&assign.left, &assign.right, assign.operator);
                 let prop = super::member_mut::computed_prop_name(&m.expression);
-                self.invalidate_member_target(&m.object, prop, false);
+                let value = self.assigned_member_value(assign);
+                self.invalidate_member_target(&m.object, prop, value);
             }
             AssignmentTarget::PrivateFieldExpression(_) => {
                 self.assign_member_client_from_expr(&assign.left, &assign.right, assign.operator);
@@ -105,7 +104,7 @@ impl<'a> TsCollector<'a> {
         propagate: bool,
         walk_fn: impl FnOnce(&mut Self),
     ) {
-        self.with_fn_scope_inner(propagate, |this| {
+        self.with_fn_scope_inner(params.span.start, propagate, |this| {
             let enclosing = this.current_fn.clone();
             this.bind_parameters(params, named);
             walk_fn(this);

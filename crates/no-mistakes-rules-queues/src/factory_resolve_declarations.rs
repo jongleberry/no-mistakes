@@ -132,12 +132,15 @@ pub(crate) fn definition_files(
 mod field_only;
 pub(crate) use field_only::field_only_queue_names;
 
+#[path = "factory_resolve_defaults.rs"]
+mod defaults;
+
 pub(super) fn star_and_job_updates<R: ImportResolverFacade>(
     facts: &std::collections::HashMap<PathBuf, FileFacts>,
     resolver: &R,
     remapper: &dyn crate::PathRemapper,
 ) -> Vec<Update> {
-    let mut updates = Vec::new();
+    let mut updates = defaults::default_export_updates(facts, resolver, remapper);
     for (path, file) in facts {
         for specifier in &file.star_exports {
             let Some(target_path) = resolver
@@ -148,7 +151,7 @@ pub(super) fn star_and_job_updates<R: ImportResolverFacade>(
             };
             let other = &facts[&target_path];
             for (name, queue_name) in &other.queue_exports {
-                if file.queue_exports.contains_key(name) {
+                if !defaults::export_star_copies(file, name) {
                     continue;
                 }
                 updates.push(Update::Export {

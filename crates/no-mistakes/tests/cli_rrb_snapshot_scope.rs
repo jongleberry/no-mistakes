@@ -7,6 +7,9 @@ mod cli_rrb_callback_selection;
 #[path = "cli_rrb_language_call_policy.rs"]
 mod cli_rrb_language_call_policy;
 
+#[path = "cli_rrb_table_calls.rs"]
+mod cli_rrb_table_calls;
+
 #[path = "cli_rrb_production_dependency_declarations.rs"]
 mod cli_rrb_production_dependency_declarations;
 

@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -97,13 +98,15 @@ fn diagnostics(
             );
         }
         let factory_at = factories::lookup(projected, &compiled.transaction_factories);
+        let helper_matches =
+            factories::rollback_helper_lookup(projected, &compiled.rollback_helpers);
         for path in selected_embedded_for_rule(root, config, rule, &compiled, files, sources)? {
             let file = relative_slash_path(root, &path);
             let embedded = facts.embedded_sql(&path, &compiled.embedded)?;
             no_mistakes_postgres_rules::explain_write_rollback::evaluate_embedded(
                 &file,
                 embedded,
-                &compiled.rollback_helpers,
+                &|span, arg| helper_matches(&path, span, arg),
                 &|offset| factory_at(&path, offset),
                 &mut findings,
                 &mut unanalyzable,
@@ -111,7 +114,7 @@ fn diagnostics(
         }
         if let Some(prefix) = &rule.message {
             for finding in findings.iter_mut().chain(unanalyzable.iter_mut()) {
-                finding.message = format!("{prefix} {}", finding.message);
+                finding.message = with_message(Some(prefix), std::mem::take(&mut finding.message));
             }
         }
         if !defer_suppression {

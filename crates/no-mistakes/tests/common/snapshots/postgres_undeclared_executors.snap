@@ -1700,7 +1700,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 15,
-          "message": "undeclared-executor-types.ts:15: postgres-require-query-annotation application #0 has unresolved SQL for undeclared-executor-type: undeclared executor type `PoolClient` from `@example/db`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
+          "message": "undeclared-executor-types.ts:15: undeclared executor type `PoolClient` from `@example/db`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "omitted.query('SELECT 9');",
           "target": "undeclared-executor-type"
@@ -1708,7 +1708,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 18,
-          "message": "undeclared-executor-types.ts:18: postgres-require-query-annotation application #0 has unresolved SQL for undeclared-executor-type: undeclared executor type `PoolClient` from `@example/db/client`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
+          "message": "undeclared-executor-types.ts:18: undeclared executor type `PoolClient` from `@example/db/client`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query('SELECT 10');",
           "target": "undeclared-executor-type"
@@ -1716,7 +1716,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 20,
-          "message": "undeclared-executor-types.ts:20: postgres-require-query-annotation application #0 has unresolved SQL for undeclared-executor-type: undeclared executor type `PoolClient` from `@example/db`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
+          "message": "undeclared-executor-types.ts:20: undeclared executor type `PoolClient` from `@example/db`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "annotated.query('SELECT 11');",
           "target": "undeclared-executor-type"
@@ -1724,7 +1724,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 21,
-          "message": "undeclared-executor-types.ts:21: postgres-require-query-annotation application #0 has unresolved SQL for undeclared-executor-type: undeclared executor type `PoolClient` from `@example/db`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
+          "message": "undeclared-executor-types.ts:21: undeclared executor type `PoolClient` from `@example/db`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "const arrow = (receiver: Client) => receiver.query('SELECT 12');",
           "target": "undeclared-executor-type"
@@ -1732,7 +1732,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 36,
-          "message": "undeclared-executor-types.ts:36: postgres-require-query-annotation application #0 has unresolved SQL for undeclared-executor-type: undeclared executor type `PoolClient` from `@example/db/client`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
+          "message": "undeclared-executor-types.ts:36: undeclared executor type `PoolClient` from `@example/db/client`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "alias.query('SELECT 13');",
           "target": "undeclared-executor-type"
@@ -1740,7 +1740,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 48,
-          "message": "undeclared-executor-types.ts:48: postgres-require-query-annotation application #0 has unresolved SQL for unresolved-configured-executor-receiver: configured executor receiver of type `Executor` from `@example/db` cannot be resolved; use an explicitly typed parameter/helper (supported shape) so its SQL is checked",
+          "message": "undeclared-executor-types.ts:48: configured executor receiver of type `Executor` from `@example/db` cannot be resolved; use an explicitly typed parameter/helper (supported shape) so its SQL is checked",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "explicitlyDeclared.query('SELECT unresolved');",
           "target": "unresolved-configured-executor-receiver"
@@ -1748,7 +1748,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 7,
-          "message": "undeclared-executor-types.ts:7: postgres-require-query-annotation application #0 has unresolved SQL for undeclared-executor-type: undeclared executor type `PoolClient` from `@example/db`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
+          "message": "undeclared-executor-types.ts:7: undeclared executor type `PoolClient` from `@example/db`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "omitted.query('SELECT 2');",
           "target": "undeclared-executor-type"
@@ -1756,7 +1756,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 8,
-          "message": "undeclared-executor-types.ts:8: postgres-require-query-annotation application #0 has unresolved SQL for undeclared-executor-type: undeclared executor type `PoolClient` from `@example/db`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
+          "message": "undeclared-executor-types.ts:8: undeclared executor type `PoolClient` from `@example/db`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "omitted['query']('SELECT 3');",
           "target": "undeclared-executor-type"
@@ -1764,7 +1764,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 9,
-          "message": "undeclared-executor-types.ts:9: postgres-require-query-annotation application #0 has unresolved SQL for undeclared-executor-type: undeclared executor type `PoolClient` from `@example/db`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
+          "message": "undeclared-executor-types.ts:9: undeclared executor type `PoolClient` from `@example/db`; add `PoolClient` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "omitted.execute('SELECT 4');",
           "target": "undeclared-executor-type"

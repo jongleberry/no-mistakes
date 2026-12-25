@@ -18,6 +18,14 @@ be resolved. Passing it to an opaque method such as `adapter.lock(query)`
 also produces one gap. Missing or excluded helpers with unknown effects
 report at the nearest in-scope call.
 
+A transaction keeps its `.query` after a call to a configured executor or to a
+helper that was read completely and does not write to or return the
+transaction, so later static `tx.query(...)` calls are still read and any
+`FOR UPDATE` there is listed as a lock. A helper that assigns `tx.query`,
+returns the transaction, or cannot be read (including a helper taking the
+transaction in a rest parameter or reading `arguments`) still leaves later
+`tx.query(...)` calls unresolved.
+
 An unrecognized use of a tracked transaction produces a gap at that use.
 Examples include `let run = tx.query`, `new Repo(tx)` and `tx.execute(sql)`,
 both in a helper and in the function that opens the transaction. So does passing
@@ -28,10 +36,27 @@ static, because the rule does not read SQL run through `tx.client`.
 Truth, null, `typeof` and `in` tests, sibling option fields, returning the
 handle or options, and no-argument controls such as `commit()` are quiet. The inventory
 follows a transaction through options objects, object spreads and a fallback
-such as `options.query ?? write` or `tx.query || write`. Passing it to a function imported from
+such as `options.query ?? write` or `tx.query || write`. A value written after a
+spread, as in `{ ...options, query: other }`, takes the place of the transaction only when it is
+known to be another executor: a configured executor import, `null`, `undefined`, another opened
+transaction, or a parameter that existed before the transaction was opened. Any other value may
+be made from the same transaction. The rule then lists the lock behind the call or leaves a gap.
+The same holds for a value that an object brings with it, as `last` does in
+`{ ...options, ...last }`. It counts only while the object is what its `const` declared: no
+property is assigned or deleted anywhere, and the object is not given to a call, such as
+`Object.assign(last, extra)`, or to another name before the spread.
+A gap in a copy such as `const quiet = { ...options, notify: false }` is reported once, where
+the copy is made. A later spread or computed key that may replace the executor leaves a gap
+too, also in `{ query: tx, ...extra }`. Passing a
+transaction to a function imported from
 `importSpecifier` does not by itself add a gap. The rule trusts that library
-boundary and does not inspect the library's implementation. Queries in a
-visible transaction callback still count.
+boundary and does not inspect the library's implementation. A project can
+declare which argument of a library function is SQL, so the locks written there
+are listed and a key or a label is never read as a statement. Queries in a
+visible transaction callback still count, also when the callback joins the open
+transaction: `beginTransaction({ query: tx }, async (inner) => ...)`. The options
+object may be written at the call, built before it, or made with a spread, as in
+`{ ...settings }`, in a helper and in the function that opens the transaction.
 
 When a partially parsed SQL file contains a recovered routine or procedural
 statement, the check also reports top-level locks and configured helper calls
@@ -96,6 +121,17 @@ once and used by several queries. The inventory follows the call and reads the
 fragments, so a `FOR SHARE` in any part of the query is listed where it is
 written, and a query without one needs no baseline entry. A fragment whose text
 is not known leaves a gap at the query.
+
+A helper can pick between constant texts by an option, such as one conditional
+that chooses one of two `sql` templates. Every combination of the constant
+choices is a form of the statement, and the inventory reads each form, so a
+lock that exists in only one of them is still found. The number of forms is
+bounded; a statement whose constant choices multiply past the bound stays
+unresolved, but its gap says "executor SQL alternatives exceed the analysis limit"
+instead of "executor SQL could not be resolved", so a bounded explosion can
+be told apart from genuinely dynamic SQL. The bound is 16 forms. A statement
+composed from a frozen object record has a separate bound of 64 forms; a
+statement past that bound stays unresolved with the generic reason.
 
 ## Valid example
 

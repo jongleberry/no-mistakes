@@ -1,0 +1,108 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "email": { "dataType": "text", "nullable": false, "ordinalPosition": 2 },
+        "name": { "dataType": "text", "nullable": false, "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "accounts_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX accounts_pkey",
+          "keys": [{ "column": "id", "expression": "id" }]
+        },
+        "accounts_email_key": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX accounts_email_key",
+          "keys": [{ "column": "email", "expression": "email" }]
+        }
+      }
+    },
+    "orders": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "account_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 },
+        "status": { "dataType": "text", "nullable": false, "ordinalPosition": 3 },
+        "account_ids": { "dataType": "uuid[]", "nullable": false, "ordinalPosition": 4 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "orders_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX orders_pkey",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "memberships": {
+      "relationKind": "table",
+      "columns": {
+        "org_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "user_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 },
+        "role": { "dataType": "text", "nullable": false, "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["org_id", "user_id"] },
+      "indexes": {
+        "memberships_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX memberships_pkey",
+          "keys": [
+            { "column": "org_id", "expression": "org_id" },
+            { "column": "user_id", "expression": "user_id" }
+          ]
+        }
+      }
+    }
+  },
+  "functions": {},
+  "enums": {},
+  "views": {
+    "order_view": {
+      "materialized": false,
+      "definition": "SELECT id, account_id, status FROM orders"
+    },
+    "membership_view": {
+      "materialized": false,
+      "definition": "SELECT org_id, user_id, role FROM memberships"
+    }
+  }
+}

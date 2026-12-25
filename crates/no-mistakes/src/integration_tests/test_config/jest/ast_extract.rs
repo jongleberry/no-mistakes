@@ -50,6 +50,15 @@ pub(super) fn extract_setup_list(
     let mut deps = Vec::new();
     for element in &array.elements {
         if let ArrayExpressionElement::SpreadElement(spread) = element {
+            let constant = unwrap_ts_wrappers(shared::expression_value(&spread.argument, bindings));
+            // One level is enough, and a constant that spreads itself has no end.
+            if let Expression::ArrayExpression(items) = constant {
+                if !items.elements.iter().any(|item| item.is_spread()) {
+                    let items = extract_setup_list(constant, bindings, source, path, field);
+                    deps.extend(items);
+                    continue;
+                }
+            }
             let spread_line = line_number(source, spread.span().start) as u32;
             deps.push(dynamic_setup(
                 field,
@@ -67,6 +76,10 @@ pub(super) fn extract_setup_list(
         let item_line = line_number(source, expr.span().start) as u32;
         if let Some(specifier) = shared::optional_string(resolved, source) {
             deps.push(literal_setup(field, specifier, path, item_line));
+        } else if let Some(file) = super::ast::root_dir::evaluate_file(resolved, bindings) {
+            let mut dep = literal_setup(field, file, path, item_line);
+            dep.resolution_base = path.parent().unwrap_or(path).to_path_buf();
+            deps.push(dep);
         } else {
             deps.push(dynamic_setup(field, source, expr, path, item_line));
         }

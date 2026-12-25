@@ -33,8 +33,13 @@ fn postgres_no_generated_column_writes_positional_advise_snapshot() {
         "return write(`INSERT INTO votes VALUES ($1, $2)`)"
     );
     let message = advisory[0]["message"].as_str().unwrap();
-    assert!(message.contains("generated-write"), "{message}");
-    assert!(message.contains("positional-column-order"), "{message}");
+    let target = advisory[0]["target"].as_str().unwrap();
+    assert!(target.contains("generated-write"), "{target}");
+    assert!(target.contains("positional-column-order"), "{target}");
+    assert!(
+        message.contains("an explicit column list is required for `votes`"),
+        "{message}"
+    );
     assert!(report["embedded_advise"]["report"]["rules"]
         .as_array()
         .unwrap()
@@ -44,14 +49,14 @@ fn postgres_no_generated_column_writes_positional_advise_snapshot() {
     assert_eq!(variant[0]["file"], "write.ts");
     assert_eq!(variant[0]["line"], 4);
     assert_eq!(variant[0]["sourceLine"], "return query(");
-    let variant_message = variant[0]["message"].as_str().unwrap();
+    let variant_target = variant[0]["target"].as_str().unwrap();
     assert!(
-        variant_message.contains("generated-write"),
-        "{variant_message}"
+        variant_target.contains("generated-write"),
+        "{variant_target}"
     );
     assert!(
-        variant_message.contains("positional-column-order"),
-        "{variant_message}"
+        variant_target.contains("positional-column-order"),
+        "{variant_target}"
     );
     assert_eq!(report["executor_disable"]["exitCode"], 0);
     assert!(report["executor_disable"]["report"]["advisories"]

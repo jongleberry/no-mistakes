@@ -1,10 +1,10 @@
+#[path = "cli_test_plan_lang/encodings.rs"]
+mod encodings;
 #[path = "cli_test_plan_lang/pytest.rs"]
 mod pytest;
 #[path = "cli_test_plan_lang/python.rs"]
 mod python;
-
 use crate::common;
-
 use common::{fixture, run, stdout};
 
 fn selected_files(plan: &serde_json::Value) -> Vec<&str> {

@@ -84,7 +84,7 @@ fn visit_if_with_execution(
     statement: &oxc_ast::ast::IfStatement<'_>,
 ) {
     record_import_inactive_branch(collector, statement);
-    collector.visit_expression(&statement.test);
+    collector.visit_if_test(statement);
     let truthy = literal_truthiness(&statement.test);
     record_dead_branch(collector, truthy, &statement.consequent, statement.alternate.as_ref());
     with_conditional_execution(collector, truthy != Some(true), |collector| {
@@ -101,7 +101,7 @@ fn visit_conditional_with_execution(
     collector: &mut ImportCollector,
     expression: &oxc_ast::ast::ConditionalExpression<'_>,
 ) {
-    collector.visit_expression(&expression.test);
+    collector.visit_conditional_test(expression);
     let truthy = literal_truthiness(&expression.test);
     with_conditional_execution(collector, truthy != Some(true), |collector| {
         collector.visit_expression(&expression.consequent);

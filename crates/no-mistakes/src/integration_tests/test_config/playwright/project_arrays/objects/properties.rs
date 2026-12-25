@@ -2,13 +2,16 @@ use super::{shared, Ctx, Options};
 use crate::codebase::playwright_facts::test_patterns::Patterns;
 use crate::integration_tests::test_config::deadlines;
 use anyhow::Result;
-use no_mistakes_playwright::playwright_config::spread_omits_key;
+use no_mistakes_playwright::playwright_config::{
+    project_use_urls, spread_omits_key, supplied_urls, BrowserSetting,
+};
 use oxc_ast::ast::{Expression, SpreadElement};
 use std::collections::BTreeSet;
 
 mod browser;
 mod merge;
 pub(super) use browser::unreadable;
+use browser::unreadable_with;
 pub(super) use merge::merge_options;
 
 fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
@@ -72,7 +75,7 @@ pub(super) fn merge_property(
 }
 
 pub(super) fn obscure_selection(options: &mut Options, ctx: &Ctx<'_, '_>, span: oxc_span::Span) {
-    obscure_browser_settings(options, ctx, span, |_| false);
+    obscure_browser_settings(options, ctx, span, |_| false, None);
     obscure_test_files(options, ctx, span);
 }
 
@@ -84,7 +87,7 @@ pub(super) fn obscure_by_spread<'a>(
     spread: &'a SpreadElement<'a>,
 ) {
     let omits = |key: &str| project_spread_omits(&spread.argument, key, ctx);
-    obscure_browser_settings(options, ctx, spread.span, omits);
+    obscure_browser_settings(options, ctx, spread.span, omits, Some(&spread.argument));
     obscure_test_files(options, ctx, spread.span);
 }
 
@@ -107,21 +110,45 @@ fn project_spread_omits<'a>(expression: &'a Expression<'a>, key: &str, ctx: &Ctx
     )
 }
 
-fn obscure_browser_settings(
+fn extend_unknown_urls(prev: Option<&BrowserSetting>, urls: &mut Vec<String>) {
+    if let Some(BrowserSetting::Unknown(reading)) = prev {
+        urls.extend(reading.written_urls.iter().cloned());
+        urls.sort();
+        urls.dedup();
+    }
+}
+
+fn obscure_browser_settings<'a>(
     options: &mut Options,
-    ctx: &Ctx<'_, '_>,
+    ctx: &Ctx<'a, '_>,
     span: oxc_span::Span,
     omits: impl Fn(&str) -> bool,
+    spread: Option<&'a Expression<'a>>,
 ) {
     let offset = span.start as usize;
+    // A spread that supplies the whole `use` keeps the origins it spells out
+    // recorded, so a spec with that absolute URL does not lose its match
+    // without a warning. The same holds for a direct `baseURL` key inside the
+    // spread.
     if !omits("use") {
+        let mut base_urls = spread.map_or_else(Vec::new, |argument| {
+            project_use_urls(argument, "baseURL", &ctx.bindings)
+        });
+        extend_unknown_urls(options.browser_use.as_ref().map(|(b, _)| b), &mut base_urls);
+        let id_urls = spread.map_or_else(Vec::new, |argument| {
+            project_use_urls(argument, "testIdAttribute", &ctx.bindings)
+        });
         options.browser_use = Some((
-            unreadable("baseURL", ctx, offset),
-            unreadable("testIdAttribute", ctx, offset),
+            unreadable_with("baseURL", ctx, offset, base_urls),
+            unreadable_with("testIdAttribute", ctx, offset, id_urls),
         ));
     }
     if !omits("baseURL") {
-        options.base_url = Some(unreadable("baseURL", ctx, offset));
+        let mut urls = spread.map_or_else(Vec::new, |argument| {
+            supplied_urls(argument, "baseURL", &ctx.bindings)
+        });
+        extend_unknown_urls(options.base_url.as_ref(), &mut urls);
+        options.base_url = Some(unreadable_with("baseURL", ctx, offset, urls));
     }
     if !omits("testIdAttribute") {
         options.test_id_attribute = Some(unreadable("testIdAttribute", ctx, offset));

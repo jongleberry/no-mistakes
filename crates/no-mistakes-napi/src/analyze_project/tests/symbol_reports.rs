@@ -65,7 +65,11 @@ fn analyze_project_list_symbols_matches_legacy_standalone_parse_semantics_once()
         .to_string(),)
     )
     .unwrap_err();
-    assert!(error.reason.contains("failed to parse TypeScript source"));
+    assert!(
+        error.reason.starts_with("src/invalid.mts:"),
+        "{error}"
+    );
+    assert!(error.reason.contains(": syntax error: "), "{error}");
 }
 
 #[test]

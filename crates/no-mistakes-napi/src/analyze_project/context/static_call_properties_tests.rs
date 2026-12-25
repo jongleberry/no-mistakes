@@ -78,7 +78,9 @@ fn symbols_and_call_sites_beside_it_keep_the_extension_based_parse() {
         "callees": [{ "name": "Setting" }],
         "properties": ["key"],
     }));
-    assert_eq!(report["calls"], json!([]));
+    let calls = report["calls"].as_array().unwrap();
+    assert_eq!(calls.len(), 1, "{report:#}");
+    assert_eq!(calls[0]["file"], JSX_IN_JS);
 }
 
 #[test]
@@ -154,12 +156,9 @@ fn analyze(reports: &[Value]) -> Result<Value, String> {
 pub(super) fn assert_parity(mut query: Value) -> Value {
     query["files"] = json!([DECLARATIONS, JSX_IN_JS]);
     let alone = analyze(std::slice::from_ref(&query)).unwrap();
-    // OXC reads no JSX from `.js`, alone or in a batch; the file is reported.
-    assert_eq!(alone["incompleteFiles"].as_array().unwrap().len(), 1);
-    assert_eq!(alone["incompleteFiles"][0]["file"], JSX_IN_JS);
-    assert_eq!(alone["incompleteFiles"][0]["reason"], "parse-error");
+    assert_eq!(alone["partial"], false, "{alone:#}");
 
-    let symbols = json!({ "type": "symbols", "files": [DECLARATIONS] });
+    let symbols = json!({ "type": "symbols", "files": [DECLARATIONS, JSX_IN_JS] });
     let call_sites = json!({ "type": "callSites", "file": DECLARATIONS, "exportName": "declared" });
     let dependencies = json!({ "type": "dependencies", "files": [JSX_IN_JS] });
     for others in [
@@ -177,14 +176,12 @@ pub(super) fn assert_parity(mut query: Value) -> Value {
         assert_eq!(analyze(&reports).unwrap(), alone, "beside {others:?}");
     }
 
-    // The symbols parse gives up on JSX in `.js`, which fails the whole request
-    // whether or not the query is in it.
+    // Alone or in a batch, the symbols parse reads JSX in `.js` too.
     let symbols = json!({ "type": "symbols", "files": [JSX_IN_JS] });
     let call_sites = json!({ "type": "callSites", "file": JSX_IN_JS, "exportName": "setting" });
     for other in [symbols, call_sites] {
-        let expected = analyze(std::slice::from_ref(&other)).unwrap_err();
-        assert!(expected.contains("widget.js"), "{expected}");
-        assert_eq!(analyze(&[query.clone(), other]).unwrap_err(), expected);
+        analyze(std::slice::from_ref(&other)).unwrap();
+        assert_eq!(analyze(&[query.clone(), other]).unwrap(), alone);
     }
     alone
 }

@@ -38,7 +38,9 @@ For each package directory in `packages`, runtime package imports in the
 published-entry closure must each have a matching `name > specifier`
 include. The specifier is the import text, subpath included. A Node built-in
 still matches by its package name. The closure starts at the dot, `module`, or `main` entry and at
-every other file the package `exports` map publishes. Exact subpath keys
+every other file the package `exports` map publishes. An entry that leaves out
+the extension uses the extension and directory-index fallbacks of a relative
+TypeScript import; a file that itself has no extension stays outside the closure. Exact subpath keys
 and wildcard keys such as `"./*": "./*.ts"` are entries even when the dot
 entry does not import them. Wildcard targets use the shared package export
 resolver under the `import` condition. From each of those files the check

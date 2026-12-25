@@ -5,7 +5,7 @@
 //! hides the tests that use it.
 
 use super::python_layout::{is_python_test_name, PythonLayout};
-use crate::codebase::ts_source::SourceStore;
+use crate::codebase::{lang_frontends::source_text::read_frontend_source, ts_source::SourceStore};
 use rayon::prelude::*;
 use ruff_python_ast::statement_visitor::{walk_stmt, StatementVisitor};
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtClassDef, StmtFunctionDef, StmtImportFrom};
@@ -46,7 +46,7 @@ fn python_support_files(
     let is_support = |path: &Path| {
         let name = path.file_name().and_then(OsStr::to_str).unwrap_or_default();
         !is_python_test_name(name)
-            && match sources.read_path(path) {
+            && match read_frontend_source(path, sources) {
                 Ok(source) if name == "conftest.py" => !layout.runs_doctests(path, &source),
                 Ok(source) => {
                     let module = sources.python_module(path, &source);

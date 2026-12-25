@@ -96,24 +96,9 @@ pub fn evaluate_application(
         }
         app.append(scan);
     }
-    if let Some(message) = &rule.message {
-        for item in app.findings.iter_mut().chain(&mut app.advisories) {
-            if item.message != suppressed_budget::SUPPRESSION_AUDIT_MESSAGE
-                && !item
-                    .message
-                    .ends_with(dockerfile_budget::BYTE_BUDGET_MESSAGE)
-                && !item
-                    .message
-                    .ends_with(workflow::YAML_IMAGE_FINDING_BUDGET_MESSAGE)
-                && !item
-                    .message
-                    .ends_with(workflow::YAML_IMAGE_ADVISORY_BUDGET_MESSAGE)
-                && !item
-                    .message
-                    .ends_with(workflow::YAML_IMAGE_TRAVERSAL_BUDGET_MESSAGE)
-            {
-                item.message.clone_from(message);
-            }
+    for item in app.findings.iter_mut().chain(&mut app.advisories) {
+        if item.message != suppressed_budget::SUPPRESSION_AUDIT_MESSAGE {
+            item.message = rule.with_message(std::mem::take(&mut item.message));
         }
     }
     Ok(app)

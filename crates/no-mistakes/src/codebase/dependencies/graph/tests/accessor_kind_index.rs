@@ -58,7 +58,8 @@ fn own_static_accessor_descriptor_blocks_inherited_kind() {
                 callee_binding_scope: Some(0),
                 static_arg: None,
             },
-        ],
+        ]
+        .into(),
         ..Default::default()
     };
     let index = CallableFileIndex::from_facts(&facts);

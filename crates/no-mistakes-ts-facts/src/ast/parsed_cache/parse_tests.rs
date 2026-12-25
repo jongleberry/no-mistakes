@@ -45,20 +45,15 @@ fn commonjs_retry_uses_pinned_new_target_diagnostic_only_in_top_level_return_mod
     })
     .expect("parse with top-level return");
     retried.with_dependent(|_, parsed| {
-        assert!(parsed.strict_error.is_none(), "{:?}", parsed.strict_error);
-        assert!(
-            parsed.diagnostic_error.is_none(),
-            "{:?}",
-            parsed.diagnostic_error
-        );
-        assert!(parsed.panic_error.is_none(), "{:?}", parsed.panic_error);
+        assert!(parsed.syntax_error.is_none(), "{:?}", parsed.syntax_error);
+        assert!(!parsed.panicked);
         assert!(parsed.program.source_type.is_commonjs());
     });
 
     let standard = parse_program(&path, source, ParseMode::Standard).expect("parse standard");
     standard.with_dependent(|_, parsed| {
         let error = parsed
-            .strict_error
+            .syntax_error
             .as_deref()
             .expect("standard mode must not retry CommonJS new.target");
         assert!(error.contains(UNEXPECTED_NEW_TARGET_DIAGNOSTIC), "{error}");

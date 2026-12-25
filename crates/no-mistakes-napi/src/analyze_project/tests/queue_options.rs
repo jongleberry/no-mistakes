@@ -217,6 +217,9 @@ fn queue_empty_globs_match_in_prepared_reports() {
         ("empty-glob-typescript", "fixed.yml", 0),
         ("empty-glob-python", ".no-mistakes.yml", 0),
         ("empty-glob-python", "typo.yml", 1),
+        ("empty-glob-directory", ".no-mistakes.yml", 3),
+        // Two empty globs, which narrow nothing, and the same three as above.
+        ("empty-glob-directory", "dir.yml", 5),
     ] {
         let root = fixtures.join(directory).join("fixture");
         let case = format!("{directory} {config}");
@@ -255,24 +258,21 @@ fn queue_empty_globs_match_in_prepared_reports() {
             }
         }
         let reports = batch(&["queueCheck", "check"]);
-        let empty_globs = |findings: &Value| {
-            findings
-                .as_array()
-                .unwrap()
-                .iter()
-                .filter(|finding| finding["kind"] == "empty-glob")
-                .cloned()
-                .collect::<Vec<_>>()
+        assert_eq!(reports[0]["result"], standalone, "{case}");
+        // Aggregate `check` orders its findings differently.
+        let sorted = |findings: &Value| {
+            let mut lines: Vec<_> = findings.as_array().unwrap().iter().collect();
+            // Not `finding.to_string()`: the two reports write their keys in another order.
+            lines.sort_by_key(|finding| {
+                ["file", "line", "kind", "job"].map(|key| finding[key].to_string())
+            });
+            lines.into_iter().cloned().collect::<Vec<_>>()
         };
-        assert_eq!(
-            empty_globs(&reports[0]["result"]),
-            empty_globs(&standalone),
-            "{case}"
-        );
-        assert!(
-            empty_globs(&reports[1]["result"]["queues"]).is_empty(),
-            "{case}"
-        );
+        let aggregate = &reports[1]["result"]["queues"];
+        assert_eq!(sorted(aggregate), sorted(&standalone), "{case}");
+        let check = crate::check_json_impl(options()).unwrap();
+        let check: Value = serde_json::from_str(&check).unwrap();
+        assert_eq!(sorted(&check["queues"]), sorted(&standalone), "{case}");
     }
 }
 
@@ -296,6 +296,8 @@ fn queue_policies_keep_findings_beside_unread_files() {
         ("with-globs-languages", 1, 2, 0),
         ("imported-values", 3, 4, 3),
         ("test-files", 1, 0, 1),
+        ("namespaces-shared-member", 1, 1, 0),
+        ("namespaces-shared-member-unrelated", 2, 0, 1),
     ] {
         let root = fixtures.join(directory);
         let standalone = standalone_check_result(&root);
@@ -326,5 +328,41 @@ fn queue_policies_keep_findings_beside_unread_files() {
         for channel in ["queues", "advisories", "warnings", "incomplete"] {
             assert_eq!(prepared[channel], standalone[channel], "{directory}");
         }
+    }
+}
+
+/// Each `check` report of a batch reads a `.js` file with JSX for the factories of
+/// its own configuration.
+#[test]
+fn queue_factories_of_one_report_stay_out_of_another_in_javascript_jsx() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/queue-unread-files/javascript-jsx-factories");
+    let jobs = |report: &Value| {
+        let mut jobs = report["queues"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["job"].as_str().unwrap().to_string())
+            .collect::<Vec<_>>();
+        jobs.sort_unstable();
+        jobs
+    };
+    let expected = [
+        ("enqueue-job.yml", ["place", "retry"]),
+        ("send-job.yml", ["notify", "place"]),
+    ];
+    for (config, expected) in expected {
+        let options = json!({ "root": root, "config": config }).to_string();
+        let alone = crate::check_json_impl(crate::options::test_json_arg(options)).unwrap();
+        let alone: Value = serde_json::from_str(&alone).unwrap();
+        assert_eq!(jobs(&alone), expected, "{config}: {alone}");
+    }
+    let reports = expected.map(|(config, _)| json!({ "type": "check", "config": config }));
+    let options = json!({ "root": root, "reports": reports }).to_string();
+    let batch = analyze_project_json_impl(crate::options::test_json_arg(options)).unwrap();
+    let batch: Value = serde_json::from_str(&batch).unwrap();
+    for (index, (config, expected)) in expected.into_iter().enumerate() {
+        let report = &batch["reports"][index]["result"];
+        assert_eq!(jobs(report), expected, "{config}: {batch}");
     }
 }

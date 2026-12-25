@@ -66,3 +66,16 @@ fn a_leading_command_substitution_does_not_hide_docker() {
         assert_eq!(publish_hits(script).len(), 1, "{script}");
     }
 }
+
+#[test]
+fn quoted_env_unset_and_time_forms_behave_accurately() {
+    let (hits, unknown) = publish::publish_scan("env -u \"$DROP\" docker run -p 5432:5432 image");
+    assert_eq!((hits.len(), unknown.len()), (1, 0));
+    let (hits, unknown) = publish::publish_scan("env -u $DROP docker run -p 5432:5432 image");
+    assert_eq!((hits.len(), unknown.len()), (0, 1));
+    assert!(publish_hits("time -o timing.log docker run -p 5432:5432 image").is_empty());
+    assert_eq!(
+        publish_hits("/usr/bin/time -o timing.log docker run -p 5432:5432 image").len(),
+        1
+    );
+}

@@ -55,7 +55,7 @@ impl LocalClientIndex {
     }
 
     /// Declared once and never written, so a use of it means that declaration.
-    fn names_one_value(&self, binding: u32) -> bool {
+    pub(in crate::ts) fn names_one_value(&self, binding: u32) -> bool {
         self.is_stable_key(binding) && !self.redeclared.contains(&binding)
     }
 }

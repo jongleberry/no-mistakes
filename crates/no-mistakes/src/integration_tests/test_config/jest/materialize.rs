@@ -1,5 +1,6 @@
 use super::mapper::{expand_root_dir_in_value, ModuleNameMapperResolver};
 use super::matchers::build_match_globs;
+use super::project_paths::resolve_roots;
 use super::JestRawOptions;
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
 use crate::codebase::ts_source::relative_slash_path;
@@ -16,6 +17,7 @@ pub(super) struct MaterializeContext<'a> {
     pub(super) config_dir: &'a Path,
     pub(super) visible_files: Option<&'a PathSet>,
     pub(super) resolver: &'a dyn ImportResolution,
+    pub(super) with_matchers: bool,
 }
 
 pub(super) fn resolve_effective_root_dir(config_dir: &Path, root_dir: Option<&str>) -> PathBuf {
@@ -54,6 +56,7 @@ pub(super) fn materialize_project(
     ctx: MaterializeContext<'_>,
     mut options: JestRawOptions,
 ) -> Result<ConfigProject> {
+    let written = options.written.take();
     if let Some(patterns) = &mut options.test_match {
         for pattern in patterns {
             *pattern = super::test_match::normalize_pattern(pattern);
@@ -61,7 +64,7 @@ pub(super) fn materialize_project(
     }
     let effective_root_dir =
         resolve_effective_root_dir(ctx.config_dir, options.root_dir.as_deref());
-    let effective_roots = resolve_roots(&effective_root_dir, options.roots.as_deref());
+    let effective_roots = resolve_roots(ctx.root, &effective_root_dir, options.roots.as_deref());
     let scope_dir = if effective_roots.len() == 1 {
         &effective_roots[0]
     } else {
@@ -86,6 +89,13 @@ pub(super) fn materialize_project(
         ctx.visible_files,
         &mut compiler,
     )?;
+    let unproven_include = if options.widen_for_plan {
+        super::test_match::widen_roots_globs(ctx.root, &effective_roots)
+    } else {
+        Vec::new()
+    };
+
+    let for_rules = written.map_or_else(|| options.clone(), |written| *written);
 
     let module_name_mapper = options
         .module_name_mapper
@@ -105,12 +115,14 @@ pub(super) fn materialize_project(
         .collect::<Vec<_>>();
     let mapper_resolver = ModuleNameMapperResolver::new(ctx.resolver, &module_name_mapper)?;
 
+    let jest = ctx
+        .with_matchers
+        .then(|| super::judged::judged(&ctx, for_rules, &mapper_resolver))
+        .transpose()?
+        .map(Box::new);
+
     let mut setups = Vec::new();
-    for mut setup in options.setup_files {
-        normalize_and_resolve_setup(&mut setup, &effective_root_dir, ctx.root, &mapper_resolver);
-        setups.push(setup);
-    }
-    for mut setup in options.global_setup {
+    for mut setup in options.setup_files.into_iter().chain(options.global_setup) {
         let base = if setup.resolution_base.as_os_str().is_empty() {
             effective_root_dir.clone()
         } else {
@@ -129,9 +141,11 @@ pub(super) fn materialize_project(
         scope: Some(scope),
         include,
         exclude,
+        jest,
         directory_fallback: None,
         declared_deadlines: options.deadlines,
-        unproven_include: Vec::new(),
+        unproven_include,
+        any_folder: Default::default(),
         matcher_warnings: compiler.warnings,
         vitest_concurrent: false,
         vitest_setup: setups,
@@ -139,7 +153,7 @@ pub(super) fn materialize_project(
     })
 }
 
-fn normalize_and_resolve_setup(
+pub(super) fn normalize_and_resolve_setup(
     setup: &mut VitestSetupDependency,
     base: &Path,
     root: &Path,
@@ -167,22 +181,4 @@ fn expand_setup_specifier(specifier: &str, root_dir: &Path) -> String {
         return expand_root_dir_in_value(specifier, root_dir);
     }
     specifier.to_string()
-}
-
-fn resolve_roots(effective_root_dir: &Path, roots: Option<&[String]>) -> Vec<PathBuf> {
-    let Some(roots) = roots.filter(|roots| !roots.is_empty()) else {
-        return vec![effective_root_dir.to_path_buf()];
-    };
-    roots
-        .iter()
-        .map(|entry| {
-            let expanded = expand_root_dir_in_value(entry, effective_root_dir);
-            let path = Path::new(&expanded);
-            if path.is_absolute() {
-                normalize_path(path)
-            } else {
-                normalize_path(&effective_root_dir.join(path))
-            }
-        })
-        .collect()
 }

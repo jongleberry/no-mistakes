@@ -230,3 +230,64 @@ fn single_document_error_preserves_empty_multi_doc_and_syntax_locations() {
     assert_eq!(syntax.line(), 1);
     assert_eq!(syntax.syntax_line(), 4);
 }
+
+#[test]
+fn comment_and_block_scalar_ranges_respects_comment_buffer_limit() {
+    let overflow = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/github-actions-pinned-hash/fixture/cases/many-comments/.github/workflows/ci.yml"
+    ));
+    let clean = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/github-actions-pinned-hash/fixture/cases/buffered-comments-clean/.github/workflows/ci.yml"
+    ));
+    assert!(super::comment_and_block_scalar_ranges(overflow).is_none());
+    let ranges = super::comment_and_block_scalar_ranges(clean).expect("100 comments parse");
+    let comments = ranges
+        .iter()
+        .filter(|range| matches!(range, super::SourceRange::Comment(_)))
+        .count();
+    assert_eq!(comments, 101);
+}
+
+#[test]
+fn flow_sequence_empty_explicit_key_matches_flow_mapping() {
+    let cases = [
+        (
+            "flow-empty-explicit-key",
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../test-cases/codebase-analysis/yaml/flow-empty-explicit-key.yml"
+            )),
+        ),
+        (
+            "flow-explicit-key-clean",
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../test-cases/codebase-analysis/yaml/flow-explicit-key-clean.yml"
+            )),
+        ),
+    ];
+    for (name, source) in cases {
+        let doc = Document::parse_with_scalars(source).expect(name);
+        let root = doc.roots()[0];
+        for (field, expected_value) in [("empty_pair", None), ("empty_key_value", Some("value"))] {
+            let seq = doc.field(root, field).expect(field);
+            let items = doc.sequence(seq).expect(field);
+            assert_eq!(items.len(), 1, "{name}:{field}");
+            let pairs = doc.mapping(items[0]).expect(field);
+            assert_eq!(pairs.len(), 2, "{name}:{field}");
+            assert_eq!(doc.scalar(pairs[0]), None, "{name}:{field} empty key");
+            assert_eq!(
+                doc.scalar_or_primitive(pairs[0]),
+                None,
+                "{name}:{field} empty key"
+            );
+            assert_eq!(doc.scalar(pairs[1]), expected_value, "{name}:{field}");
+        }
+        assert!(
+            super::comment_and_block_scalar_ranges(source).is_some(),
+            "{name} comment scan"
+        );
+    }
+}

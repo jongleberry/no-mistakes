@@ -54,9 +54,20 @@ impl BrowserSetting {
     }
 
     pub fn combine(self, direct: Option<Self>) -> Self {
-        match self {
-            Self::Missing => direct.unwrap_or_default(),
-            setting => setting,
+        match (self, direct) {
+            (Self::Missing, direct) => direct.unwrap_or_default(),
+            (Self::Unknown(mut use_reading), Some(Self::Unknown(direct_reading)))
+                if !direct_reading.written_urls.is_empty() =>
+            {
+                let reading = std::sync::Arc::make_mut(&mut use_reading);
+                reading
+                    .written_urls
+                    .extend(direct_reading.written_urls.iter().cloned());
+                reading.written_urls.sort();
+                reading.written_urls.dedup();
+                Self::Unknown(use_reading)
+            }
+            (setting, _) => setting,
         }
     }
 

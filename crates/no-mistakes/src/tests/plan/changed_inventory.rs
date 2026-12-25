@@ -35,6 +35,7 @@ pub(crate) fn generate_plan_with_prepared(
         plan.changed_files = prepared.changed_file_inventory();
         plan.inventory = Some(prepared.plan_inventory());
         append_unique_warnings(&mut plan.warnings, prepared.inventory_warnings());
+        append_unique_warnings(&mut plan.warnings, &prepared.queue_glob_warnings());
     });
     if let (None, Some(input)) = (
         args.framework,
@@ -73,6 +74,13 @@ pub(crate) fn generate_plan_with_prepared(
             &mut plan.warnings,
             &prepared.python_warnings(args.framework),
         );
+        let unread = super::unread_sources::warnings(
+            &prepared.root,
+            args.framework,
+            prepared.source_store(),
+            &plan.warnings,
+        );
+        plan.warnings.extend(unread);
         plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
         prepared.apply_native_filters(&mut plan);
         Ok(())

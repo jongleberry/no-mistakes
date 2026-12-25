@@ -1,10 +1,10 @@
 use super::{
-    is_labelable, jsx, normalize_locator_text, AppTextKind, AppTextVisitor,
-    ScopedStaticIdentifierDefault, SelectorRef,
+    is_labelable, jsx, normalize_locator_text, AppTextKind, AppTextVisitor, ScopedDefaults,
+    SelectorRef,
 };
 use crate::analysis::app_text::controls::input_type;
 
-impl AppTextVisitor<'_> {
+impl AppTextVisitor<'_, '_, '_> {
     pub(super) fn collect_accessible_attr_targets(
         &mut self,
         opening: &oxc_ast::ast::JSXOpeningElement<'_>,
@@ -26,12 +26,7 @@ impl AppTextVisitor<'_> {
             self.push(AppTextKind::Title, role.clone(), text.clone(), refs);
         }
         if let Some(text) = alt.as_ref().filter(|_| {
-            alt_supports_accessible_name(
-                opening,
-                tag,
-                self.source,
-                self.scoped_static_identifier_defaults,
-            )
+            alt_supports_accessible_name(opening, tag, self.source, self.scoped_defaults)
         }) {
             self.push(AppTextKind::Alt, role.clone(), (*text).clone(), refs);
         }
@@ -46,12 +41,7 @@ impl AppTextVisitor<'_> {
                 text.clone(),
                 refs,
             );
-            if is_labelable(
-                opening,
-                tag,
-                self.source,
-                self.scoped_static_identifier_defaults,
-            ) {
+            if is_labelable(opening, tag, self.source, self.scoped_defaults) {
                 self.push(AppTextKind::Label, role, text, refs);
             }
             return;
@@ -60,12 +50,7 @@ impl AppTextVisitor<'_> {
             return;
         }
         if let Some(text) = alt.filter(|_| {
-            alt_supports_accessible_name(
-                opening,
-                tag,
-                self.source,
-                self.scoped_static_identifier_defaults,
-            )
+            alt_supports_accessible_name(opening, tag, self.source, self.scoped_defaults)
         }) {
             self.push(AppTextKind::AccessibleName, role, text, refs);
         } else if !visible_name_exists {
@@ -98,10 +83,9 @@ fn alt_supports_accessible_name(
     opening: &oxc_ast::ast::JSXOpeningElement<'_>,
     tag: Option<&str>,
     source: &str,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
+    scoped_defaults: &ScopedDefaults<'_, '_>,
 ) -> bool {
     matches!(tag, Some("img" | "area"))
         || (tag == Some("input")
-            && input_type(opening, source, scoped_static_identifier_defaults)
-                .eq_ignore_ascii_case("image"))
+            && input_type(opening, source, scoped_defaults).eq_ignore_ascii_case("image"))
 }

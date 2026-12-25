@@ -9,6 +9,9 @@ mod assignments;
 #[path = "closed_identifier_guards.rs"]
 mod guards;
 
+#[path = "closed_identifier_interfaces.rs"]
+mod interfaces;
+
 #[path = "closed_identifier_types.rs"]
 mod types;
 pub use types::*;
@@ -45,23 +48,24 @@ pub fn unique_closed_collection(flow: &ValueFlowFacts, name: &str, kind: Registr
 }
 
 impl ImportCollector {
+    fn builtin_visible(&self, name: &str) -> bool {
+        self.callee_binding_scope(name).is_none()
+            && !self
+                .call_import_bindings
+                .iter()
+                .any(|binding| !binding.is_type_only && binding.local == name)
+    }
+
     fn registry_builtins_visible(&self, init: &Expression<'_>, kind: RegistryKind) -> bool {
-        let visible = |name: &str| {
-            self.callee_binding_scope(name).is_none()
-                && !self
-                    .call_import_bindings
-                    .iter()
-                    .any(|binding| !binding.is_type_only && binding.local == name)
-        };
         let constructor = match kind {
-            RegistryKind::Set => visible("Set"),
-            RegistryKind::Map => visible("Map"),
+            RegistryKind::Set => self.builtin_visible("Set"),
+            RegistryKind::Map => self.builtin_visible("Map"),
             _ => true,
         };
         constructor
             && (registries::frozen_argument(crate::syntax_helpers::unwrap_ts_wrappers(init))
                 .is_none()
-                || visible("Object"))
+                || self.builtin_visible("Object"))
     }
 
     pub fn note_closed_identifier(
@@ -78,6 +82,15 @@ impl ImportCollector {
             .callee_binding_scope(&name)
             .unwrap_or_else(|| self.current_lexical_scope_id());
         rows::note_binding(self, &name, scope, init);
+        if scope == 0
+            && declarator.type_annotation.is_none()
+            && const_objects::static_key_object(init, self.builtin_visible("Object"))
+        {
+            self.value_flow
+                .identifiers
+                .static_key_objects
+                .insert(name.clone());
+        }
         if let Some((kind, keys)) = registries::registry(init)
             .filter(|(kind, _)| self.registry_builtins_visible(init, *kind))
         {
@@ -92,7 +105,9 @@ impl ImportCollector {
                     declared_at,
                     keys,
                     kind,
-                    const_tuple: declarator.type_annotation.is_none() && const_tuple(init),
+                    const_tuple: declarator.type_annotation.is_none()
+                        && (const_tuple(init)
+                            || (kind == RegistryKind::Object && const_objects::const_object(init))),
                 });
         }
         if let Some(source) = self.bounded_source(init) {
@@ -116,6 +131,8 @@ mod generated;
 #[path = "closed_identifier_hex.rs"]
 mod hex;
 pub use generated::GeneratedIdentifierReturn;
+#[path = "closed_identifier_const_objects.rs"]
+mod const_objects;
 #[path = "closed_identifier_metadata.rs"]
 pub(super) mod metadata;
 #[path = "closed_identifier_metadata_mutations.rs"]

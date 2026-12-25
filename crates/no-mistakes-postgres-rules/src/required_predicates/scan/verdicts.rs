@@ -1,6 +1,7 @@
 use super::{catalog, columns, CompiledOptions};
 use no_mistakes_postgres_engine::{
-    SchemaCatalog, SqlBranchJudgment, SqlRelationPredicateFact, SqlStatementFileFacts,
+    SchemaCatalog, SqlBranchJudgment, SqlRelationPredicateFact, SqlResidualReason,
+    SqlStatementFileFacts,
 };
 mod partition;
 enum Obligation<'a> {
@@ -94,12 +95,14 @@ fn judge(
                         continue;
                     }
                     let Some(catalog) = catalog else {
-                        return SqlBranchJudgment::abstain("missing-relation-catalog");
+                        return SqlBranchJudgment::abstain(
+                            SqlResidualReason::MissingRelationCatalog,
+                        );
                     };
                     if !columns::known_relation(catalog, &relation.table)
                         && catalog.runtime_table_columns(&relation.table).is_none()
                     {
-                        uncertainty.get_or_insert("unknown-relation");
+                        uncertainty.get_or_insert(SqlResidualReason::UnknownRelation);
                         continue;
                     }
                     let effective = columns::effective_columns(relations, index, Some(catalog));
@@ -109,7 +112,7 @@ fn judge(
                             || (columns::unqualified_candidate(relation, catalog, required)
                                 && columns::unknown_peer(relations, index, catalog))
                         {
-                            uncertainty.get_or_insert("unknown-relation-owner");
+                            uncertainty.get_or_insert(SqlResidualReason::UnknownRelationOwner);
                             continue;
                         }
                         return SqlBranchJudgment::violation(false);

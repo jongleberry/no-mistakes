@@ -43,27 +43,8 @@ pub(super) fn parse_program(
     };
     CachedProgram::try_new(owner, |owner| {
         let parsed = parse_with_source_type(path, owner, mode);
-        let strict_error = if parsed.fatal_error || !parsed.diagnostics.is_empty() {
-            Some(
-                parsed
-                    .diagnostics
-                    .first()
-                    .map(|error| format!("{error:?}"))
-                    .unwrap_or("unknown error (parser panicked)".to_string()),
-            )
-        } else {
-            None
-        };
-        let diagnostic_error = (parsed.fatal_error || !parsed.diagnostics.is_empty())
-            .then(|| crate::syntax_helpers::format_parse_diagnostic(path, &parsed.diagnostics));
-        let panic_error = parsed.fatal_error.then(|| {
-            let detail = parsed
-                .diagnostics
-                .first()
-                .map(|error| format!("{error:?}"))
-                .unwrap_or("unknown error (parser panicked)".to_string());
-            format!("failed to parse TypeScript source: {detail}")
-        });
+        let syntax_error = (parsed.fatal_error || !parsed.diagnostics.is_empty())
+            .then(|| crate::syntax_error::describe(&owner.source, &parsed.diagnostics));
         let diagnostic_offset = parsed
             .diagnostics
             .first()
@@ -73,9 +54,8 @@ pub(super) fn parse_program(
             diagnostic_offset,
             program: parsed.program,
             tokens: crate::ast::token_demand::requested(path).then_some(parsed.tokens),
-            strict_error,
-            diagnostic_error,
-            panic_error,
+            syntax_error,
+            panicked: parsed.fatal_error,
         })
     })
 }
@@ -85,6 +65,9 @@ fn parse_with_source_type<'a>(
     owner: &'a ProgramOwner,
     mode: ParseMode,
 ) -> crate::ast::ParserReturn<'a> {
+    if mode == ParseMode::LegacySymbols {
+        return crate::ast::parse_symbols(path, &owner.allocator, &owner.source, owner.source_type);
+    }
     let parse = |source_type| crate::ast::parse(path, &owner.allocator, &owner.source, source_type);
     let parsed = parse(owner.source_type);
     // Inference preserves static imports for runner-transpiled .js files.
@@ -106,9 +89,9 @@ fn parse_with_source_type<'a>(
 fn source_type(path: &Path, mode: ParseMode) -> anyhow::Result<SourceType> {
     match mode {
         ParseMode::Standard | ParseMode::WithTopLevelReturn => {
-            SourceType::from_path(path).map_err(Into::into)
+            crate::ast::source_type(path).map_err(Into::into)
         }
-        ParseMode::TypeScriptFallback => SourceType::from_path(path).or(Ok(SourceType::ts())),
+        ParseMode::TypeScriptFallback => crate::ast::source_type(path).or(Ok(SourceType::ts())),
         ParseMode::LegacySymbols => {
             let is_tsx = matches!(
                 path.extension().and_then(|extension| extension.to_str()),

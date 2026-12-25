@@ -31,7 +31,7 @@ pub use self::sleep::unix::sleep;
 #[cfg(windows)]
 pub use self::sleep::windows::sleep;
 
-// Not followed yet: a glob import brings in the module of another build.
+// A glob import brings in the module of another build.
 #[cfg(not(windows))]
 mod unix;
 #[cfg(not(windows))]

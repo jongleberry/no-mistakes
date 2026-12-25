@@ -33,7 +33,7 @@ fn annotation_fail_ignore_and_advise_keep_proven_findings_and_residuals_distinct
     assert_eq!(advise.advisories.len(), 1, "{:?}", advise.advisories);
     assert!(advise.advisories[0]
         .message
-        .contains("unresolved-leading-sql"));
+        .contains("leading SQL text is not statically visible"));
     assert!(!json_value(&advise)
         .as_object()
         .unwrap()

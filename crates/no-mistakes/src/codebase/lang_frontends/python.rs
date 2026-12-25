@@ -1,5 +1,6 @@
 use super::declaration_lines::named_declarations;
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
+use super::source_text::{collect_files_parallel, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
 #[path = "python_imports.rs"]
 mod imports;
@@ -28,21 +29,21 @@ pub(crate) fn collect_python_facts(
     let files = files_under(all_files, &roots, "py");
     let layout = PythonLayout::new(root, sources);
     let fixtures = dashmap::DashMap::new();
+    let language = SourceLanguage::Python;
     let absolute = dashmap::DashSet::new();
-    let mut facts = super::facts::collect_files_parallel(files, |path| {
-        let source = sources
-            .read_path(path)
-            .map_err(|error| sources.record_python_error(path, error.to_string()))
-            .ok()?;
-        if let Some(parsed) = super::pytest::extract(path, &source, sources, &layout) {
+    let mut facts = collect_files_parallel(files, language, sources, |path, source| {
+        if let Some(parsed) = super::pytest::extract(path, source, sources, &layout) {
             fixtures.insert(path.to_owned(), parsed);
         }
-        let (file, names) = parse_python_file(root, path, &roots, packages, &source);
+        let (file, names) = parse_python_file(root, path, &roots, packages, source);
         for name in names.into_iter().filter(|name| name.contains('.')) {
             absolute.insert(name);
         }
-        Some(file)
+        file
     });
+    for (path, error) in sources.unread_sources(|_, unread| unread == language) {
+        sources.record_python_error(&path, error);
+    }
     let fixtures = fixtures.into_iter().collect();
     let super::pytest::Links {
         providers,

@@ -57,7 +57,25 @@ fn parameterized_low_results_do_not_borrow_max_sql_or_source_positions() {
             .cloned()
             .collect::<Vec<_>>()
     };
-    assert_eq!(low_advisories(&mixed), low_advisories(&baseline));
+    let strip_app_index = |rows: Vec<Value>| {
+        rows.into_iter()
+            .map(|mut row| {
+                let message = row["message"].as_str().unwrap();
+                let (prefix, rest) = message
+                    .split_once(" (#")
+                    .unwrap_or_else(|| panic!("expected multi-application index: {message}"));
+                let (_, tail) = rest
+                    .split_once("): ")
+                    .unwrap_or_else(|| panic!("expected closing index paren: {message}"));
+                row["message"] = Value::String(format!("{prefix}: {tail}"));
+                row
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        strip_app_index(low_advisories(&mixed)),
+        low_advisories(&baseline)
+    );
     let source = std::fs::read_to_string(root.join("src/query.mts")).unwrap();
     let line = |marker: &str| {
         source

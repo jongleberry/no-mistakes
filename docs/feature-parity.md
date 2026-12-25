@@ -971,7 +971,8 @@ configured packages, is reported, not guessed. Every plan says so, because a tes
 left out for that reason looks the same as one that is not affected.
 
 Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
-`psycopg2` cursor (`execute` and `executemany`) executors.
+`psycopg2` cursor (`execute` and `executemany`) executors, including literal
+queries that pass bind arguments.
 
 Django settings, middleware, and model graphs are out of scope for the first
 cut unless they are needed to resolve a static import or route.

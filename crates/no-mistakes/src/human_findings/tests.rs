@@ -25,6 +25,18 @@ fn strips_only_an_exact_redundant_location_prefix() {
 }
 
 #[test]
+fn strips_a_file_prefix_without_a_line() {
+    let text = |file, message| super::without_location_prefix(file, 7, message).text;
+    assert_eq!(text("app.yml", "app.yml: explain"), "explain");
+    assert_eq!(text("app.yml", "app.yml:explain"), "app.yml:explain");
+    assert_eq!(
+        text("app.yml", "app.yml.bak: explain"),
+        "app.yml.bak: explain"
+    );
+    assert_eq!(text("", ": explain"), ": explain");
+}
+
+#[test]
 fn strips_a_column_bearing_location_prefix_without_dropping_the_column() {
     let exact = super::without_location_prefix("src/a.sql", 7, "src/a.sql:7:12: explain");
     assert_eq!(exact.text, "explain");

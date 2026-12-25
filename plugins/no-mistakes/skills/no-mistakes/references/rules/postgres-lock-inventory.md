@@ -89,6 +89,14 @@ be resolved. Passing it to an opaque method such as `adapter.lock(query)`
 also produces one gap. Missing or excluded helpers with unknown effects
 report at the nearest in-scope call.
 
+A transaction keeps its `.query` after a call to a configured executor or to a
+helper that was read completely and does not write to or return the
+transaction, so later static `tx.query(...)` calls are still read and any
+`FOR UPDATE` there is listed as a lock. A helper that assigns `tx.query`,
+returns the transaction, or cannot be read (including a helper taking the
+transaction in a rest parameter or reading `arguments`) still leaves later
+`tx.query(...)` calls unresolved.
+
 An unrecognized use of a tracked transaction produces a gap at that use.
 Examples include `let run = tx.query`, `new Repo(tx)` and `tx.execute(sql)`,
 both in a helper and in the function that opens the transaction. So does passing
@@ -100,10 +108,47 @@ static, because the rule does not read SQL run through `tx.client`. Run it with
 Truth, null, `typeof` and `in` tests, sibling option fields, returning the
 handle or options, and no-argument controls such as `commit()` are quiet. The inventory
 follows a transaction through options objects, object spreads and a fallback
-such as `options.query ?? write` or `tx.query || write`. Passing it to a function imported from
+such as `options.query ?? write` or `tx.query || write`. A value written after a
+spread, as in `{ ...options, query: other }`, takes the place of the transaction only when it is
+known to be another executor: a configured executor import, `null`, `undefined`, another opened
+transaction, or a parameter that existed before the transaction was opened. Any other value may
+be made from the same transaction. The rule then lists the lock behind the call or leaves a gap.
+The same holds for a value that an object brings with it, as `last` does in
+`{ ...options, ...last }`. It counts only while the object is what its `const` declared: no
+property is assigned or deleted anywhere, and the object is not given to a call, such as
+`Object.assign(last, extra)`, or to another name before the spread.
+To close such a gap, write the value after the spread instead of changing the
+object: `{ ...options, query: other }`. A gap in a copy such as `const quiet = { ...options, notify: false }` is reported once, where
+the copy is made. A later spread or computed key that may replace the executor leaves a gap
+too, also in `{ query: tx, ...extra }`. Passing a
+transaction to a function imported from
 `importSpecifier` does not by itself add a gap. The rule trusts that library
-boundary and does not inspect the library's implementation. Queries in a
-visible transaction callback still count.
+boundary and does not inspect the library's implementation. Declare which
+argument of a library function is SQL, as for
+[`postgres-lock-reason`](postgres-lock-reason.md#helpers-that-take-an-executor):
+
+```yaml
+# Partial: under the rule's `options`
+libraryFunctions:
+  - { name: cursorRows, statementArgument: 0 }
+  - { name: advisoryLock } # no argument is SQL
+```
+
+That SQL, with only the transaction and literal values beside it, is read like
+executor SQL, so its locks are listed. An undeclared function is not read, and
+passing it a value adds no gap. Queries in a visible transaction callback still
+count, also when the callback joins the open transaction:
+`beginTransaction({ query: tx }, async (inner) => ...)`. In that callback, SQL that
+cannot be read is a gap. The options object may be written at the call, built
+before it, or made with a spread, as in `{ ...settings }`, in a helper and in the
+function that opens the transaction.
+
+Some declared SQL is left out with no gap, so a missing lock site is not proof
+that there is no lock. See "What is still not seen" in
+[`postgres-lock-reason`](postgres-lock-reason.md#helpers-that-take-an-executor):
+it lists a namespace call, another value beside the SQL, a spread there whose
+properties are not all known, SQL that cannot be read in full, and SQL given by
+the name of a constant in a helper.
 
 ## What it catches
 
@@ -144,7 +189,16 @@ routine does not duplicate its locks unless the call itself is a configured help
 
 A query built with conditional appends is complete when the analyzer finds at
 most 16 alternatives; past that the site reports "executor SQL alternatives are
-incomplete". Recognized tests that must agree count once: `p`, `!p`, `p ? a : b` and
+incomplete". A helper can also pick between constant texts by an option: each
+combination of the constant choices is one form of the statement, every form
+is read, and a lock that exists in only one form is still found. When the
+forms pass the bound and no form can be read at all, the gap is "executor SQL
+alternatives exceed the analysis limit" rather than "executor SQL could not
+be resolved" — reduce the number of independent conditional options that
+multiply one statement's forms, or write the statement at the call. The bound
+is 16 forms. A statement composed from a frozen object record has a separate
+bound of 64 forms; past that bound the statement stays unresolved with the
+generic reason. Recognized tests that must agree count once: `p`, `!p`, `p ? a : b` and
 `p && x` for a `const` or a parameter that the function never writes, and
 `=== undefined`, `=== null` or `== null` comparisons of it with their negations.
 A lock that needs one of these to both pass and fail cannot run and is not
@@ -192,8 +246,8 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   calls anything: compute that default inside the helper's body;
 - the helper calls a function only for its effect, that call cannot be followed (its
   object has a spread, for example), and the function may change SQL. It may when it
-  appends, uses an SQL tag or calls anything, or when its body is not known: list the
-  properties, or make that call outside the helper if it does not change SQL;
+  appends, uses an SQL tag or calls anything but `console`, or when its body is not
+  known: list the properties, or pass it `statement.text`;
 - the query needs such a helper, and a `trustedSqlTags` tag other than
   `sql-template-strings` interpolates a value that is not known, which may be a
   fragment: keep the baseline entry;
@@ -205,14 +259,45 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   fragment inside the helper. A `const` of a number, text or boolean in the same file
   is read as a value, so declare an imported page size there.
 
-A helper, imported or in the same file, with plain parameters and given no fragment
-may call a function that cannot be followed, such as a logger. The query is still
-read, unless that call is given a statement or fragment whose text is part of the
-query, in an object with a spread for example: it may append to it. PostgreSQL rules
-that report unresolved SQL then report the query, also when it takes no lock. Leave
-the statement out of the object, or make the call outside the helper if it does not
-change the statement: a call there that appends to a helper's result can still hide
-a lock.
+A call may be given the statement that a helper returned, inside a helper or beside
+the query (`const s = orderById(id); log(s); await query(s);`). The call is
+followed when its body can be read: a lock that it appends is listed, also when
+only one branch makes the call. Global `console.*` and global `JSON.stringify(s)` (without a replacer function)
+change nothing, and neither does a sync or `async` function in the repository
+that only reads the statement — including calling string/array methods or chains
+on `statement.text`, `statement.sql`, or `statement.values`, keeping them in
+`const` locals or `{ text, values }` destructuring, `await`ing read-only calls,
+`try`/`catch`/`finally` without `throw`, pure callbacks over
+`statement.values`, non-builder context parameters (including optional,
+object, destructured, whole-entry, and defaulted context parameters, across
+all helper shapes including destructured-parameter helpers with branches), and
+statement parameters typed as `SQLStatement | string`
+or `{ text: string }` — or that passes only those plain values to a function or
+logger of its module (`logger.debug(statement.text.trim())`). A constant or an import of
+that module may be passed too, also inside an object (`format({ ...DEFAULTS, value })`). Like a literal
+`sql` statement, any other call or unmodeled reference to a helper's statement —
+including storing the statement in an object or array, assigning it to a
+property, reading a property other than `.text`, `.sql`, or `.values`, iterating over it in a loop or
+array callback, passing it to `new`, or capturing the return value of a helper
+that received it — leaves the query unresolved, so PostgreSQL rules that report
+unresolved SQL report the query, also when it takes no lock. This also includes
+a function from a package receiving the statement itself, a method such as
+`logger.info({ statement })`, `statement.strings`, an object with a property or
+a spread that holds a builder, parameter defaults that reference a builder
+(such as `copy = statement`), mutating module-level state (such as `queries += 1`), calling a
+parameter or a method on a non-scalar parameter (`writer.flush(statement.text)`),
+a `try` block with `throw`, a `JSON.stringify` replacer callback, a
+mutating or builder-returning callback, and a call that appends in a callback or
+in a loop that starts after the statement was made. Note that
+`postgres-explain-write-rollback`, `postgres-json-relation-ids`, and any rule
+with `unanalyzableSql: ignore` drop findings for queries that become unresolved.
+Helpers that return a string, direct aliases, `.append(...)` on a known builder, `.text`/`.sql`/`.values` reads,
+SQL template holes, and executors remain read.
+Make the call beside the query and pass it `statement.text`, or make it after the
+query. A helper itself is only read past such a call when the call gets plain
+values, as in `log(id)`. A statement that is written beside the query itself
+(``const s = sql`…`; ``) is stricter: any call that gets it, also `console.log(s)`,
+leaves the query unresolved.
 
 ## Options and defaults
 
@@ -264,7 +349,9 @@ contents produce an `invalid-baseline` finding at the baseline path during
 Set `requireReasonComment` to a comment prefix such as `"lock-reason:"` to
 require a reason at every inventoried lock site. `reasonCommentWindow` sets the
 number of preceding physical lines to search, including comments on the lock
-line. It defaults to `1`. A site already in the baseline still needs a marker.
+line. It defaults to `1`. In a query that holds inserted text, such as an
+interpolated constant, the lines of a marker written in the SQL are counted in
+the SQL, not in the file. A site already in the baseline still needs a marker.
 The `NOWAIT` and `SKIP LOCKED` modifier counts use the marker belonging to their
 row lock. For example, set `requireReasonComment: "deadlock-safe:"` and use the
 same prefix in `postgres-lock-ordering.options.safeDirective` to share a comment.

@@ -1,0 +1,8 @@
+{
+  "name": "import-forms",
+  "private": true,
+  "dependencies": {
+    "react": "19.0.0",
+    "some-external-pkg": "1.0.0"
+  }
+}

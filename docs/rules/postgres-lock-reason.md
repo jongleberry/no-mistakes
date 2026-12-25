@@ -170,6 +170,28 @@ call needs no reason and no advisory. Functions of the configured
 `postgres-lock-inventory`: they are not read, and passing only a transaction,
 names and values to one raises no advisory. Every other package keeps it.
 
+The library is trusted for its own code, not for SQL given to it. The rules do
+not read the library, so `libraryFunctions` declares which argument of a
+function carries the statement, or that none does. Only that argument can be
+SQL, so a lock key or a label is never mistaken for a statement, whatever its
+text. The declared SQL, with only the transaction and literal values beside it,
+is judged like executor SQL: a lock there needs its reason, and SQL that cannot
+be read in full keeps the advisory. Inside a helper, only a string or template
+written at the call is read. A function that is not declared is not read, and a
+value given to it that can be SQL keeps the advisory. A declared function is
+read when it is imported from `importSpecifier` or a subpath of it, not from a
+local file that re-exports it.
+
+An object built by a `const` that holds the transaction, without a spread, and is
+given to the transaction function with a missing or unread callback is reported
+as not resolved, plain or not: `{ query, label }` and
+`{ query: options.query }` included.
+
+Some uses of a transaction cannot lock, so they raise nothing where the code
+proves what receives it: `assert` or `ok` imported from `node:assert`, `assert`
+or `http-assert`, the key given to a `Map`, `Set`, `WeakMap` or `WeakSet` that
+a `const` of the file builds, and an error built in a `throw`.
+
 Each call is judged, also a later one in the same transaction. A call keeps an
 advisory when some of that SQL is judged nowhere else:
 
@@ -185,6 +207,14 @@ advisory when some of that SQL is judged nowhere else:
 The function that opens a transaction is held to the same standard: a use of the
 transaction that `postgres-lock-inventory` counts as a gap there is an advisory
 here too.
+
+A transaction keeps its `.query` after a call to a configured executor or to a
+helper that was read completely and does not write to or return the
+transaction, so later static `tx.query(...)` calls are still checked and any
+`FOR UPDATE` there requires a `lock-reason:` comment. A helper that assigns
+`tx.query`, returns the transaction, or cannot be read (including a helper
+taking the transaction in a rest parameter or reading `arguments`) still causes
+`cannot verify` on later `tx.query(...)` calls.
 
 An argument can be SQL unless its shape shows that it is not. These cannot be: a
 number, a boolean, `null`, `undefined`, a regular expression, a comparison or
@@ -211,6 +241,24 @@ What is still not seen:
 - A local helper that runs SQL it receives as a parameter keeps its advisory
   inside the helper only, not at the caller that wrote the SQL.
 - SQL passed to a library function as a parameter or a property of one.
+- At the call that opens the transaction: declared SQL beside a value that is
+  neither the transaction nor a literal, as in
+  `cursorRows(sql, { query, batchSize: size })`, or beside an object with a spread or
+  a built object whose properties are not all known; declared SQL that cannot be read
+  in full, such as a partly interpolated template; and a function called through a
+  namespace. The inventory records no gap for these. When the properties are known,
+  as in `{ ...settings }` after `const settings = { query }`, the lock is in the
+  inventory and this rule gives an advisory.
+- A declared function imported from a local file that re-exports it.
+- Inside a helper, declared SQL given by the name of a constant.
+- An object built by a `const` is followed into the library only in its plain
+  form, the transaction by name and, besides it, strings, numbers and booleans,
+  or as a copy of an options parameter, as in `{ ...options, label: 'a' }`.
+  A transaction beside a spread, another built object, a property value, `null`
+  and a template literal are judged where the object is built.
+- A plain object built by a `const` that is returned by one of its members
+  (`return next.query`) or given to the transaction function through a namespace
+  (`db.transaction(next, runClaim)`).
 - A callback given to a library function is judged by what it runs, not by text
   it returns.
 - A rest parameter, `arguments` or `this` used other than by spread.
@@ -223,6 +271,15 @@ What is still not seen:
   `fill(options)` followed by `options.sql`.
 - An object a library function builds from the transaction, as in
   `wrap(query).run('...')`.
+- SQL given to a library function that is not declared, or through a namespace
+  such as `db.cursorRows(...)`: the call keeps the advisory a helper would give
+  it, and at the call that opens the transaction nothing is read.
+- A lock run on what a map keyed by the transaction gives back, as in
+  `clients.get(query)!.query(...)`.
+- SQL given to a library function with the client of a transaction held in
+  options, as in `{ client: options.query.client }`.
+- Where the transaction opens, `{ client: query.client }` beside a value that is
+  not a literal, and a spread of a parameter, as in `{ ...options, query }`.
 
 ## Valid example
 

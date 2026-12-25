@@ -1,17 +1,8 @@
 use super::*;
 
-const EXPECTED_FILES: usize = 263;
-const EXPECTED_PARSED: usize = 71;
-// The renamed self::mail::Welcome and its re-export share one source path.
-const EXPECTED_IMPORTS: usize = 66;
-const EXPECTED_ENQUEUES: usize = 7;
-const EXPECTED_WORKERS: usize = 6;
-const EXPECTED_ROUTES: usize = 89;
-// The raw count repeats a Go use that both the package link and the name match
-// report. The graph keeps one.
-const EXPECTED_EDGES: usize = 490;
-const EXPECTED_QUEUE_EDGES: usize = 266;
-const EXPECTED_GLOB_MATCHES: usize = 263;
+// In `expected.json`:
+// - `imports`: the renamed self::mail::Welcome and its re-export share one source path.
+// - `edges`: the raw count repeats a Go use that both the package link and name match report.
 
 #[test]
 fn language_frontend_adapters_drive_production_collectors() {
@@ -20,35 +11,10 @@ fn language_frontend_adapters_drive_production_collectors() {
     let edges = collect_language_frontend_edges(&fixture);
     let globs = match_language_frontend_queue_globs(&fixture);
     assert_distinct_edges(&fixture);
-    assert_eq!(
-        facts,
-        LanguageFrontendSummary {
-            files: EXPECTED_FILES,
-            parsed_files: EXPECTED_PARSED,
-            imports: EXPECTED_IMPORTS,
-            enqueues: EXPECTED_ENQUEUES,
-            workers: EXPECTED_WORKERS,
-            route_handlers: EXPECTED_ROUTES,
-            ..LanguageFrontendSummary::default()
-        }
-    );
-    assert_eq!(
-        edges,
-        LanguageFrontendSummary {
-            files: EXPECTED_FILES,
-            edges: EXPECTED_EDGES,
-            queue_edges: EXPECTED_QUEUE_EDGES,
-            ..LanguageFrontendSummary::default()
-        }
-    );
-    assert_eq!(
-        globs,
-        LanguageFrontendSummary {
-            files: EXPECTED_FILES,
-            glob_matches: EXPECTED_GLOB_MATCHES,
-            ..LanguageFrontendSummary::default()
-        }
-    );
+    let expected = LanguageFrontendSummary::expected();
+    assert_eq!(facts, expected.facts_only());
+    assert_eq!(edges, expected.edges_only());
+    assert_eq!(globs, expected.globs_only());
     assert_eq!(
         collect_language_frontend_facts(&fixture),
         facts,

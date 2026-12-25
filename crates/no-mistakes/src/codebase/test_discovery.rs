@@ -1,3 +1,4 @@
+mod any_folder;
 mod cargo_targets;
 mod dotnet_ownership;
 mod dotnet_projects;
@@ -27,7 +28,10 @@ pub use super::testing_analysis::plan::FrameworkPreparationPlan;
 pub use cargo_targets::cargo_base_command;
 pub(crate) use dotnet_ownership::could_own_with_facts;
 pub use dotnet_ownership::dotnet_failure_could_own;
-pub(crate) use filters::{compile_candidate_filter, compile_project_filter, fallback_runner_match};
+pub(crate) use filters::{
+    compile_any_folder_filter, compile_candidate_filter, compile_project_filter,
+    fallback_runner_match,
+};
 pub use filters::{fallback_test_path, ProjectTestFilter};
 pub(crate) use named_projects::NamedProjects;
 pub use named_projects::RunnerProjects;

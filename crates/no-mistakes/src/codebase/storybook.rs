@@ -3,14 +3,17 @@ use oxc_ast::ast::{ImportDeclarationSpecifier, Program};
 use std::collections::HashSet;
 
 mod dynamic;
+mod wrappers;
 
 pub(crate) use crate::codebase::storybook_mdx::extract_mdx_source;
 pub(crate) use dynamic::DynamicStoryImports;
+pub(crate) use wrappers::{Shape, WrappedExport, WrapperFacts};
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct StorybookFileFacts {
     pub(crate) used_runtime_imports: Vec<UsedRuntimeImport>,
     pub(crate) side_effect_imports: Vec<StorybookSideEffectImport>,
+    pub(crate) wrappers: WrapperFacts,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,6 +81,7 @@ pub(crate) fn extract_program_with_references(
     StorybookFileFacts {
         used_runtime_imports,
         side_effect_imports,
+        wrappers: wrappers::extract(program),
     }
 }
 

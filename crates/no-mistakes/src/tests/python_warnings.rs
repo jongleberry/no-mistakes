@@ -20,8 +20,19 @@ impl PreparedTestPlanRequest {
 
     /// The warnings of a plan for `framework`, or for no framework.
     pub(crate) fn python_warnings(&self, framework: Option<TestFramework>) -> Vec<Warning> {
+        let sources = self.source_store();
         let errors = match framework {
-            None | Some(TestFramework::Python) => self.source_store().python_fixture_errors(),
+            Some(TestFramework::Python) => sources.python_fixture_errors(),
+            None => {
+                use no_mistakes::codebase::lang_frontends::source_text::SourceLanguage;
+                let unread =
+                    sources.unread_sources(|_, language| language == SourceLanguage::Python);
+                sources
+                    .python_fixture_errors()
+                    .into_iter()
+                    .filter(|(path, _)| !unread.contains_key(path))
+                    .collect()
+            }
             Some(_) => Default::default(),
         };
         let fixtures = errors.iter().map(|(path, error)| {

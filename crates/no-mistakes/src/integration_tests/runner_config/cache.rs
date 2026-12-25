@@ -16,7 +16,7 @@ mod playwright_projects;
 mod vitest_json;
 pub(crate) use jest_gaps::take_jest_gaps;
 pub(in crate::integration_tests) use jest_gaps::{
-    forget_ignored_jest_projects, record_jest_gap, record_unresolved_jest_config,
+    forget_ignored_jest_projects, record_jest_gap, record_unresolved_jest_config, without_jest_gaps,
 };
 pub(in crate::integration_tests) use playwright_projects::record_unresolved_projects;
 pub(crate) use playwright_projects::take_unresolved_projects;
@@ -75,7 +75,8 @@ impl RequestCache {
                 let Some(detail) = self.programs.parse_error(path) else {
                     continue;
                 };
-                let parse_error = format!("failed to parse {}: {detail}", path.display());
+                let parse_error =
+                    no_mistakes_ts_facts::syntax_error::located(path.display(), &detail);
                 self.helper_facts.insert(
                     path.clone(),
                     crate::codebase::check_facts::CheckFileFacts {

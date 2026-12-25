@@ -24,6 +24,16 @@ fn print_contracts(
                     mismatch.missing_params.join(", ")
                 );
             }
+            for item in &report.unjudged {
+                println!(
+                    "- unjudged `{}`:{} `{}` params `{}` ({})",
+                    item.file,
+                    item.line,
+                    item.route,
+                    item.query_params.join(", "),
+                    item.reason
+                );
+            }
         }
         Format::Paths => {
             let paths: BTreeSet<&str> = report
@@ -59,6 +69,16 @@ fn print_contracts(
                     mismatch.route,
                     mismatch.matched_route,
                     mismatch.missing_params.join(", ")
+                );
+            }
+            for item in &report.unjudged {
+                println!(
+                    "note: {}:{} {} query params not judged ({}): {}",
+                    item.file,
+                    item.line,
+                    item.route,
+                    item.reason,
+                    item.query_params.join(", ")
                 );
             }
         }

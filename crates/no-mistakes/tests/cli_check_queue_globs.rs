@@ -9,7 +9,10 @@ fn fixture(relative: &str) -> PathBuf {
         .unwrap()
 }
 
-/// `file:line message` of each `empty-glob` finding of `queues check`.
+const REMEDY: &str = ". A glob selects files, not folders: write 'src/**' for all files in 'src', or [] for a side without files";
+
+/// `file:line message` of each `empty-glob` finding of `queues check`, without
+/// the remedy that every message ends with.
 fn empty_globs(root: &std::path::Path, config: Option<&str>, filters: &[&str]) -> Vec<String> {
     let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
     command.args(["--lock-timeout", "0", "queues", "--root"]);
@@ -24,15 +27,34 @@ fn empty_globs(root: &std::path::Path, config: Option<&str>, filters: &[&str]) -
     let output = command.output().unwrap();
     let findings: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout)
         .unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&output.stderr)));
+    empty_glob_lines(&findings)
+}
+
+/// The same lines from the `queues` findings of aggregate `check`.
+fn aggregate_empty_globs(root: &std::path::Path, config: Option<&str>) -> Vec<String> {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+    command.args(["--lock-timeout", "0", "check", "--root"]);
+    command.arg(root).args(["--format", "json"]);
+    if let Some(config) = config {
+        command.args(["--config", config]);
+    }
+    let output = command.output().unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout)
+        .unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&output.stderr)));
+    empty_glob_lines(report["queues"].as_array().unwrap())
+}
+
+fn empty_glob_lines(findings: &[serde_json::Value]) -> Vec<String> {
     findings
         .iter()
         .filter(|finding| finding["kind"] == "empty-glob")
         .map(|finding| {
+            let message = finding["message"].as_str().unwrap();
             format!(
                 "{}:{} {}",
                 finding["file"].as_str().unwrap(),
                 finding["line"],
-                finding["message"].as_str().unwrap()
+                message.strip_suffix(REMEDY).expect(message)
             )
         })
         .collect()
@@ -126,7 +148,35 @@ fn queue_globs_ignore_the_command_line_filter() {
     }
 }
 
-/// Aggregate `check` leaves `empty-glob` to `queues check`.
+#[test]
+fn queue_empty_globs_of_aggregate_check_match_queues_check() {
+    let python = fixture("test-cases/queue-ast-hop/empty-glob-python/fixture");
+    let fragment = fixture("test-cases/queue-ast-hop/empty-glob-fragment/fixture");
+    let go = fixture("fixtures/lang-frontends/go-asynq");
+    let go_config = fixture("test-cases/queue-ast-hop/empty-glob-languages/go-asynq.yml");
+    let typescript = fixture("test-cases/queue-ast-hop/empty-glob-typescript/fixture");
+    let subfolder = typescript.join("jobs");
+    let outside = typescript.join(".no-mistakes.yml");
+    let directory = fixture("test-cases/queue-ast-hop/empty-glob-directory/fixture");
+    for (root, config) in [
+        (&python, Some("typo.yml")),
+        (&fragment, None),
+        (&go, go_config.to_str()),
+        (&subfolder, outside.to_str()),
+        (&directory, Some("dir.yml")),
+    ] {
+        let expected = empty_globs(root, config, &[]);
+        assert!(!expected.is_empty(), "{}", root.display());
+        assert_eq!(
+            aggregate_empty_globs(root, config),
+            expected,
+            "{}",
+            root.display()
+        );
+    }
+}
+
+/// Aggregate `check` reports the `empty-glob` findings of `queues check`.
 #[test]
 fn queue_empty_glob_check_json_snapshot() {
     let typescript = fixture("test-cases/queue-ast-hop/empty-glob-typescript/fixture");
@@ -150,13 +200,56 @@ fn queue_empty_glob_check_json_snapshot() {
         &[],
         &[],
     );
-    for case in [
-        "typescript_typo",
-        "typescript_fixed",
-        "python",
-        "python_typo",
+    for (case, findings) in [
+        ("typescript_typo", 1),
+        ("typescript_fixed", 0),
+        ("python", 0),
+        ("python_typo", 1),
     ] {
-        assert_eq!(reports[case]["exitCode"], 0, "{case}: {}", reports[case]);
-        assert_eq!(reports[case]["report"]["queues"], serde_json::json!([]));
+        let queues = reports[case]["report"]["queues"].as_array().unwrap();
+        assert_eq!(queues.len(), findings, "{case}: {}", reports[case]);
+        assert_eq!(reports[case]["exitCode"], i32::from(findings > 0), "{case}");
+        assert!(queues.iter().all(|finding| finding["kind"] == "empty-glob"));
+    }
+}
+
+/// A glob that names a folder matches no file. Alone on its side it narrows
+/// nothing, so the other findings stay.
+#[test]
+fn queue_directory_glob_check_json_snapshot() {
+    let root = fixture("test-cases/queue-ast-hop/empty-glob-directory/fixture");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_empty_glob_directory",
+        &[
+            ("matching", root.clone(), root.join(".no-mistakes.yml")),
+            ("directory", root.clone(), root.join("dir.yml")),
+        ],
+        &[],
+        &[],
+    );
+    for (case, expected) in [
+        (
+            "matching",
+            &["unmatched-producer", "invalid-job-id", "unmatched-worker"][..],
+        ),
+        (
+            "directory",
+            &[
+                "empty-glob",
+                "empty-glob",
+                "unmatched-producer",
+                "invalid-job-id",
+                "unmatched-worker",
+            ][..],
+        ),
+    ] {
+        let kinds: Vec<_> = reports[case]["report"]["queues"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["kind"].as_str().unwrap())
+            .collect();
+        assert_eq!(kinds, expected, "{case}");
+        assert_eq!(reports[case]["exitCode"], 1, "{case}");
     }
 }

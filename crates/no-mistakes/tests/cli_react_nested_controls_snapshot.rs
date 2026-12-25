@@ -33,6 +33,161 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "configs", "parse-error.yml"),
             ),
             (
+                "shared_components",
+                rules_path(RULE, "shared-components", "."),
+                rules_path(RULE, "configs", "check.yml"),
+            ),
+            (
+                "shared_components_outside_include",
+                rules_path(RULE, "shared-components", "."),
+                rules_path(RULE, "configs", "pages-only.yml"),
+            ),
+            (
+                "issue_8754",
+                rules_path(RULE, "issue-8754", "."),
+                rules_path(RULE, "configs", "check.yml"),
+            ),
+            (
+                "other_renders",
+                rules_path(RULE, "other-renders", "."),
+                rules_path(RULE, "configs", "check.yml"),
+            ),
+            (
+                "possible_controls",
+                rules_path(RULE, "possible-controls", "."),
+                rules_path(RULE, "configs", "possible-controls.yml"),
+            ),
+            (
+                "workspace_subpath",
+                rules_path(RULE, "workspace-subpath", "."),
+                rules_path(RULE, "configs", "workspace-subpath.yml"),
+            ),
+            (
+                "workspace_subpath_wrapper",
+                rules_path(RULE, "workspace-subpath-wrapper", "."),
+                rules_path(RULE, "configs", "workspace-subpath.yml"),
+            ),
+            (
+                "bundler_alias",
+                rules_path(RULE, "bundler-alias", "."),
+                rules_path(RULE, "configs", "bundler-alias.yml"),
+            ),
+            (
+                "import_forms",
+                rules_path(RULE, "import-forms", "."),
+                rules_path(RULE, "configs", "import-forms.yml"),
+            ),
+            (
+                "wrappers_and_defaults",
+                rules_path(RULE, "wrappers-and-defaults", "."),
+                rules_path(RULE, "configs", "wrappers-and-defaults.yml"),
+            ),
+            (
+                "unselected_uses",
+                rules_path(RULE, "unselected-uses", "."),
+                rules_path(RULE, "configs", "ui-only.yml"),
+            ),
+            (
+                "dynamic_loads_and_aliases",
+                rules_path(RULE, "dynamic-loads-and-aliases", "."),
+                rules_path(RULE, "configs", "dynamic-loads.yml"),
+            ),
+            (
+                "dynamic_loads_opaque",
+                rules_path(RULE, "dynamic-loads-opaque", "."),
+                rules_path(RULE, "configs", "ui-only.yml"),
+            ),
+            (
+                "issue_9237_workspace",
+                rules_path(RULE, "issue-9237/workspace", "."),
+                rules_path(RULE, "issue-9237/workspace", "check.yml"),
+            ),
+            (
+                "issue_9237_alias",
+                rules_path(RULE, "issue-9237/alias", "."),
+                rules_path(RULE, "issue-9237/alias", "check.yml"),
+            ),
+            (
+                "issue_9237_alias_unmatched",
+                rules_path(RULE, "issue-9237/alias-unmatched", "."),
+                rules_path(RULE, "issue-9237/alias-unmatched", "check.yml"),
+            ),
+            (
+                "issue_9237_glob",
+                rules_path(RULE, "issue-9237/glob", "."),
+                rules_path(RULE, "issue-9237/glob", "check.yml"),
+            ),
+            (
+                "issue_9237_glob_unread",
+                rules_path(RULE, "issue-9237/glob-unread", "."),
+                rules_path(RULE, "issue-9237/glob-unread", "check.yml"),
+            ),
+            (
+                "issue_9237_computed",
+                rules_path(RULE, "issue-9237/computed", "."),
+                rules_path(RULE, "issue-9237/computed", "check.yml"),
+            ),
+            (
+                "issue_9237_selected",
+                rules_path(RULE, "issue-9237/selected", "."),
+                rules_path(RULE, "issue-9237/selected", "check.yml"),
+            ),
+            (
+                "issue_9237_quiet_loads",
+                rules_path(RULE, "issue-9237/quiet-loads", "."),
+                rules_path(RULE, "issue-9237/quiet-loads", "check.yml"),
+            ),
+            (
+                "issue_9237_exact_and_wildcard",
+                rules_path(RULE, "issue-9237/exact-and-wildcard", "."),
+                rules_path(RULE, "issue-9237/exact-and-wildcard", "check.yml"),
+            ),
+            (
+                "issue_9237_dotted_module_name",
+                rules_path(RULE, "issue-9237/dotted-module-name", "."),
+                rules_path(RULE, "issue-9237/dotted-module-name", "check.yml"),
+            ),
+            (
+                "issue_9237_exact_alias_and_scope",
+                rules_path(RULE, "issue-9237/exact-alias-and-scope", "."),
+                rules_path(RULE, "issue-9237/exact-alias-and-scope", "check.yml"),
+            ),
+            (
+                "issue_9237_imports_redirect",
+                rules_path(RULE, "issue-9237/imports-redirect", "."),
+                rules_path(RULE, "issue-9237/imports-redirect", "check.yml"),
+            ),
+            (
+                "issue_9237_root_package_prefix",
+                rules_path(RULE, "issue-9237/root-package-prefix", "."),
+                rules_path(RULE, "issue-9237/root-package-prefix", "check.yml"),
+            ),
+            (
+                "issue_9237_bare_scope_prefix",
+                rules_path(RULE, "issue-9237/bare-scope-prefix", "."),
+                rules_path(RULE, "issue-9237/bare-scope-prefix", "check.yml"),
+            ),
+            (
+                "issue_9237_exact_and_unbuilt_wildcard",
+                rules_path(RULE, "issue-9237/exact-and-unbuilt-wildcard", "."),
+                rules_path(RULE, "issue-9237/exact-and-unbuilt-wildcard", "check.yml"),
+            ),
+            (
+                "issue_9237_exact_and_unbuilt_paths",
+                rules_path(RULE, "issue-9237/exact-and-unbuilt-paths", "."),
+                rules_path(RULE, "issue-9237/exact-and-unbuilt-paths", "check.yml"),
+            ),
+            (
+                "issue_9237_narrower_paths_alias",
+                rules_path(RULE, "issue-9237/narrower-paths-alias", "."),
+                rules_path(RULE, "issue-9237/narrower-paths-alias", "check.yml"),
+            ),
+            (
+                "issue_9237_require_condition",
+                rules_path(RULE, "issue-9237/require-condition", "."),
+                rules_path(RULE, "issue-9237/require-condition", "check.yml"),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),
@@ -89,6 +244,11 @@ fn check_json_snapshot_native_button_and_link_nesting() {
     assert_eq!(
         reports["parse_error"]["report"]["advisories"],
         serde_json::json!([])
+    );
+    // Components outside `include` are still followed from the selected uses.
+    assert_eq!(
+        reports["shared_components_outside_include"]["report"]["rules"],
+        reports["shared_components"]["report"]["rules"]
     );
     assert_eq!(reports["default_off"]["exitCode"], 0);
     assert_eq!(

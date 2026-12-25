@@ -1,5 +1,7 @@
 use super::history::Catalogs;
-use no_mistakes_postgres_engine::{SqlBranchJudgment, SqlStatementFileFacts, SqlWriteColumns};
+use no_mistakes_postgres_engine::{
+    SqlBranchJudgment, SqlResidualReason, SqlStatementFileFacts, SqlWriteColumns,
+};
 use no_mistakes_postgres_sql::dml::writes::positional_hits;
 
 pub fn judge<'a>(
@@ -60,7 +62,7 @@ pub fn judge<'a>(
         }
     }
     if unknown {
-        SqlBranchJudgment::abstain("unknown-relation-or-write-width")
+        SqlBranchJudgment::abstain(SqlResidualReason::UnknownRelationOrWriteWidth)
     } else {
         SqlBranchJudgment::clear()
     }

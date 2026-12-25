@@ -7,11 +7,11 @@ use crate::codebase::check_facts::{quoted_specifiers, QUEUE_PACKAGES};
 use crate::codebase::ts_resolver::ImportResolverFacade;
 use crate::codebase::ts_source::FrozenPathRemapper;
 use crate::config::v2::NoMistakesConfig;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 mod references;
-use references::{import_sources, queue_references};
+use references::{import_source, queue_references};
 
 pub(super) struct Relevance<'a, R> {
     root: &'a Path,
@@ -100,7 +100,7 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
             .flat_map(|(path, file)| {
                 queue_references(file)
                     .into_iter()
-                    .filter_map(|name| self.unread_origin(path, file, name, unread))
+                    .flat_map(|name| self.unread_origin(path, file, name, unread))
             })
             .collect()
     }
@@ -113,37 +113,43 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
         file: &FileFacts,
         name: &str,
         unread: &BTreeSet<PathBuf>,
-    ) -> Option<PathBuf> {
-        let mut found = None;
-        let mut visited = HashSet::new();
-        let mut pending = import_sources(file, name)
-            .into_iter()
-            .map(|(specifier, imported)| (path.to_path_buf(), specifier, imported))
-            .collect::<Vec<_>>();
-        while let Some((importer, specifier, name)) = pending.pop() {
-            let Some(target) = self.resolve(&specifier, &importer) else {
-                continue;
-            };
-            if !visited.insert((target.clone(), name.clone())) {
-                continue;
-            }
-            if unread.contains(&target) {
-                found.get_or_insert(target);
-                continue;
-            }
-            let Some(file) = self.facts.get(&target) else {
-                continue;
-            };
-            if references::declares(file, &name) {
-                return None;
-            }
-            pending.extend(
-                references::forwarded(file, &name)
+    ) -> Vec<PathBuf> {
+        let Some((specifier, imported)) = import_source(file, name) else {
+            return Vec::new();
+        };
+        let Some(target) = self.resolve(&specifier, path) else {
+            return Vec::new();
+        };
+        let followed = no_mistakes_rules_queues::follow_export(
+            self.facts,
+            self.resolver,
+            &ExportRemap(&self.remapper),
+            &target,
+            &imported,
+            no_mistakes_rules_queues::FollowKind::Value,
+        );
+        match followed.end {
+            Some(no_mistakes_rules_queues::ExportEnd::NoFacts { file }) => {
+                let files = if followed.unread.is_empty() {
+                    vec![file]
+                } else {
+                    followed.unread
+                };
+                files
                     .into_iter()
-                    .map(|(specifier, imported)| (target.clone(), specifier, imported)),
-            );
+                    .filter(|file| unread.contains(file))
+                    .collect()
+            }
+            Some(no_mistakes_rules_queues::ExportEnd::Origin(_)) | None => Vec::new(),
         }
-        found
+    }
+}
+
+struct ExportRemap<'a>(&'a FrozenPathRemapper);
+
+impl no_mistakes_rules_queues::PathRemapper for ExportRemap<'_> {
+    fn remap(&self, path: &Path) -> Option<PathBuf> {
+        self.0.remap(path)
     }
 }
 

@@ -15,6 +15,9 @@ export function alias(kind: Alias) {
   const captured = kind;
   return read(`SELECT id FROM ${captured}_widgets LIMIT 10`);
 }
+export function optional(kind?: Variety) {
+  return read(`SELECT id FROM ${kind}_widgets LIMIT 10`);
+}
 export function validated(kind: string) {
   if (!VARIETIES.includes(kind)) throw new Error("Unknown variety");
   return read(`SELECT id FROM ${kind}_widgets LIMIT 10`);

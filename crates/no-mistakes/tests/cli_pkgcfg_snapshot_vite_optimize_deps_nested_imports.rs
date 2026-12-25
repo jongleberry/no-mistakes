@@ -48,6 +48,8 @@ fn vite_optimize_deps_nested_imports_json_matches_snapshot() {
         case("exported_styles", "exported-styles"),
         case("const_includes", "const-includes"),
         case("specifier_subpaths", "specifier-subpaths"),
+        case("extensionless_main", "extensionless-main"),
+        case("extensionless_main_clean", "extensionless-main-clean"),
     ];
     assert_saved_fixture("vite_optimize_deps_nested_imports", &cases);
 }

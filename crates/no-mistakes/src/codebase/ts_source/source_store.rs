@@ -1,6 +1,6 @@
 use super::{FileId, FileInventory};
+use crate::codebase::lang_frontends::source_text::SourceLanguage;
 use dashmap::{DashMap, DashSet};
-use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::sync::{atomic::AtomicUsize, Arc, OnceLock};
 mod config_locations;
@@ -37,6 +37,7 @@ type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<y
 #[doc(hidden)]
 pub struct SourceStore {
     python_diagnostics: python::Diagnostics,
+    pub(crate) unread_sources: OnceLock<DashMap<(PathBuf, SourceLanguage), String>>,
     inventory: Arc<FileInventory>,
     complete_inventory: bool,
     inferred_roots: roots::InferredRootSlots,
@@ -86,6 +87,7 @@ impl SourceStore {
             reads: (0..inventory.len()).map(|_| OnceLock::new()).collect(),
             inventory,
             python_diagnostics: Default::default(),
+            unread_sources: OnceLock::new(),
             complete_inventory: false,
             inferred_roots: OnceLock::new(),
             observer,
@@ -138,7 +140,7 @@ impl SourceStore {
         let path = self.inventory.path(id)?;
         let slot = self.reads.get(id.index())?;
         self.increment("source.requests", 1);
-        let physical_read = Cell::new(false);
+        let physical_read = std::cell::Cell::new(false);
         let result = slot
             .get_or_init(|| {
                 physical_read.set(true);
@@ -171,7 +173,7 @@ impl SourceStore {
         }
         let cell = once_lock_slot(&self.supplemental_reads, path.clone());
         self.increment("source.requests", 1);
-        let physical_read = Cell::new(false);
+        let physical_read = std::cell::Cell::new(false);
         let result = cell
             .get_or_init(|| {
                 physical_read.set(true);

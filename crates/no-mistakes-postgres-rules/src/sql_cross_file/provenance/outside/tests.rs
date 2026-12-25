@@ -104,7 +104,7 @@ fn outside_holes_drop_immutable_parameter_alias_chains() {
 }
 
 #[test]
-fn outside_aliases_keep_mutation_cycles_members_and_non_parameters() {
+fn outside_aliases_keep_mutation_cycles_and_env_but_drop_parameter_members() {
     let mut mutable = binding("alias", named("uid"));
     mutable.immutable = false;
     let mut invalidated = binding("alias", named("uid"));
@@ -116,10 +116,6 @@ fn outside_aliases_keep_mutation_cycles_members_and_non_parameters() {
             binding("alias", named("cycle")),
             binding("cycle", named("alias")),
         ],
-        vec![binding(
-            "alias",
-            ValueExpression::Member(Arc::new(named("uid")), "column".into()),
-        )],
         vec![binding("alias", process_env("COLUMN"))],
     ] {
         expect(
@@ -130,16 +126,23 @@ fn outside_aliases_keep_mutation_cycles_members_and_non_parameters() {
             vec![reference("alias")],
         );
     }
-    let mut member = reference("alias");
-    if let Provenance::Reference { members, .. } = &mut member {
-        members.push("column".into());
-    }
+    // A member of a plain parameter is a bind value, as the parameter is.
+    expect(
+        vec![binding(
+            "alias",
+            ValueExpression::Member(Arc::new(named("uid")), "column".into()),
+        )],
+        named("alias"),
+        vec![],
+        &[],
+        vec![],
+    );
     expect(
         vec![binding("alias", named("uid"))],
         ValueExpression::Member(Arc::new(named("alias")), "column".into()),
         vec![],
         &[],
-        vec![member],
+        vec![],
     );
 }
 

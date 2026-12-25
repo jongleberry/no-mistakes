@@ -81,7 +81,9 @@ fn owns_view_column(
     catalog: &SchemaCatalog,
 ) -> Option<bool> {
     if aliases.is_empty() {
-        return None;
+        return catalog
+            .view_column_names(name)
+            .map(|columns| columns.contains(requested));
     }
     let columns = catalog.view_column_layout(name)?;
     (aliases.len() <= columns.len()).then(|| {

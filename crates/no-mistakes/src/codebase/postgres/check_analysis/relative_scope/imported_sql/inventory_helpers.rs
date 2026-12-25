@@ -2,15 +2,14 @@ use super::locate::Locator;
 use super::program::Shared;
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::postgres::embedded::walk::inventory_helpers::{
-    GapPath, InventoryHelperCall, InventoryHelperInvocation,
+    GapPath, HelperCallee, InventoryHelperCall, InventoryHelperInvocation,
 };
-use crate::codebase::postgres::{
-    EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlKind, EmbeddedSqlOptions,
-};
+use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlOptions};
 use crate::codebase::ts_source::FileIdMap;
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
 
+mod deferred;
 mod imports;
 mod resolve;
 
@@ -24,6 +23,7 @@ struct Batch {
     unread: Vec<GapPath>,
     result_type: Option<(u32, u32)>,
     covered: bool,
+    receiver_escaped: bool,
 }
 
 pub(super) fn project(
@@ -34,7 +34,14 @@ pub(super) fn project(
         let mut shared = Shared::new(files, Locator::new(files, resolve));
         collect_batches(&mut shared)
     };
+    let mut clean_spans: FxHashMap<(PathBuf, usize), FxHashSet<(u32, u32)>> = FxHashMap::default();
     for batch in batches {
+        if !batch.receiver_escaped {
+            clean_spans
+                .entry((batch.path.clone(), batch.profile))
+                .or_default()
+                .insert(batch.span);
+        }
         let embedded = &mut files
             .get_mut(&batch.path)
             .unwrap()
@@ -59,6 +66,7 @@ pub(super) fn project(
         }
         embedded.inventory_helper_invocations.clear();
     }
+    deferred::apply(files, &clean_spans);
 }
 
 fn collect_batches(
@@ -88,6 +96,7 @@ fn collect_batches(
                     .is_some_and(|c| c.library(&embedded.inventory_helpers.library));
                 let mut gaps = Vec::new();
                 let mut unread = Vec::new();
+                let mut receiver_escaped = false;
                 // A library function is not read, so SQL passed to it stays unread.
                 if library
                     && !proven
@@ -102,20 +111,41 @@ fn collect_batches(
                     profile,
                     span,
                     line: chunk[0].call.line,
-                    calls: if proven || library {
+                    calls: if proven || (library && !chunk.iter().any(is_statement)) {
                         Vec::new()
                     } else {
-                        resolve_chunk(shared, path, options, chunk, (&mut gaps, &mut unread))
+                        resolve_chunk(
+                            shared,
+                            path,
+                            options,
+                            chunk,
+                            (&mut gaps, &mut unread, &mut receiver_escaped),
+                        )
                     },
                     gaps,
                     unread,
                     result_type: chunk[0].call.result_type_range,
                     covered: !proven,
+                    receiver_escaped,
                 });
             }
         }
     }
     batches
+}
+
+fn is_statement(item: &InventoryHelperInvocation) -> bool {
+    matches!(item.callee, Some(HelperCallee::Statement(_)))
+}
+
+fn embedded_sql<'a>(
+    shared: &Shared<'a, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+    path: &Path,
+    options: &EmbeddedSqlOptions,
+) -> Option<&'a EmbeddedSqlFileFacts> {
+    let mut profiles = shared.files.get(path)?.postgres().embedded_sql.iter();
+    let (_, embedded) = profiles.find(|(profile, _)| profile == options)?;
+    Some(embedded)
 }
 
 // Receiver spelling does not establish an executor. Use the prepared call
@@ -130,18 +160,21 @@ fn resolve_chunk(
     path: &Path,
     options: &EmbeddedSqlOptions,
     chunk: &[InventoryHelperInvocation],
-    (gaps, unread): (&mut Vec<GapPath>, &mut Vec<GapPath>),
+    (gaps, unread, receiver_escaped): (&mut Vec<GapPath>, &mut Vec<GapPath>, &mut bool),
 ) -> Vec<InventoryHelperCall> {
     if chunk.iter().any(|item| item.call.callback_transport) {
         return Vec::new();
     }
+    let statement = chunk.iter().any(is_statement);
     let template = &chunk[0].call;
     let mut out = Vec::new();
-    let mut route = vec![(path.to_owned(), chunk[0].span)];
     let mut seen_sql: FxHashSet<(PathBuf, (u32, u32))> = FxHashSet::default();
-    for item in chunk {
+    // Beside its declared SQL, a library call hands the transaction to nobody else.
+    for item in chunk.iter().filter(|item| !statement || is_statement(item)) {
+        let mut route = vec![(path.to_owned(), item.gap.unwrap_or(item.span))];
         let (Some(callee), Some(slot)) = (&item.callee, &item.slot) else {
-            gaps.push(route.clone());
+            *receiver_escaped = true;
+            gaps.push(route);
             continue;
         };
         let mut visited = FxHashSet::default();
@@ -154,33 +187,11 @@ fn resolve_chunk(
             gaps,
             unread,
             route: &mut route,
+            receiver_escaped,
         };
         resolve::walk_helper(shared, path, callee, slot, 0, &mut ctx);
     }
     out
 }
 
-pub(super) fn anchor_call(source: &EmbeddedSqlCall, template: &EmbeddedSqlCall) -> EmbeddedSqlCall {
-    let mut call = template.clone();
-    call.sql_text = source.sql_text.clone();
-    call.kind = if source.variants.is_empty() && !source.is_unanalyzable() {
-        EmbeddedSqlKind::Inline
-    } else {
-        source.kind
-    };
-    call.variants = source
-        .variants
-        .iter()
-        .map(|variant| {
-            let mut cloned = variant.clone();
-            cloned.line = template.line;
-            cloned.sql_source_positions.clear();
-            cloned.sql_source_offsets = Default::default();
-            cloned
-        })
-        .collect();
-    call.declaration_line = None;
-    call.sql_source_positions.clear();
-    call.sql_source_offsets = Default::default();
-    call
-}
+use deferred::anchor_call;

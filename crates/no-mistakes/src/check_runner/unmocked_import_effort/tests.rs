@@ -82,9 +82,13 @@ fn unmocked_lines(rows: &[no_mistakes::codebase::rules::RuleFinding], file: &str
 fn prepared_max_matches_unprepared_output_on_the_existing_fixture() {
     let root = corpus_root();
     let config = load_v2_config(&root, None).unwrap();
-    let unprepared =
+    let mut unprepared =
         no_mistakes::codebase::rules::test_no_unmocked_dynamic_imports::check(&root, &config, None)
             .unwrap();
+    // The aggregate check adds the entry's message to the rule's own text.
+    for row in &mut unprepared {
+        row.message = config.rules[0].with_message(std::mem::take(&mut row.message));
+    }
     let prepared = run(&root, None, None);
     let explicit = run(&root, None, Some(Effort::Max));
     let prepared_json = serde_json::to_string(&prepared.rules).unwrap();

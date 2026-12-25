@@ -11,7 +11,6 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
 include!("plan_extra_inputs.rs");
-
 #[path = "plan_vitest_setup.rs"]
 mod plan_vitest_setup;
 
@@ -32,9 +31,10 @@ mod launch_warnings;
 mod run;
 pub(crate) mod swift_warnings;
 mod trace_changed;
+pub(crate) mod unread_sources;
 mod warnings;
 pub(crate) use global_config::global_config_trigger;
-pub(crate) use run::{beside_paths, run};
+pub(crate) use run::run;
 
 include!("plan/generate.rs");
 

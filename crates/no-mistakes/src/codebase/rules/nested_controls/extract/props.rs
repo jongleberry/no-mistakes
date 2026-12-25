@@ -1,6 +1,6 @@
 use oxc_ast::ast::{
     Expression, JSXAttribute, JSXAttributeItem, JSXAttributeName, JSXAttributeValue, JSXChild,
-    JSXElementName, JSXExpression, JSXOpeningElement,
+    JSXElementName, JSXExpression, JSXOpeningElement, JSXSpreadAttribute,
 };
 
 pub(crate) struct Location {
@@ -8,6 +8,7 @@ pub(crate) struct Location {
     pub(crate) kind: Kind,
 }
 
+#[derive(PartialEq)]
 pub(crate) enum Kind {
     Nested {
         inner: &'static str,
@@ -16,10 +17,23 @@ pub(crate) enum Kind {
     Unanalyzable(UnanalyzableReason),
 }
 
+#[derive(Clone, PartialEq)]
 pub(crate) enum UnanalyzableReason {
     UncertainHref,
+    UncertainPlacement,
     ChildExpression,
     ChildSpread,
+    DynamicLoad,
+    UnreadGlob,
+    UnfollowedDynamicLoad {
+        file: String,
+        line: usize,
+        has_prefix: bool,
+    },
+    UnfollowedUnreadGlob {
+        file: String,
+        line: usize,
+    },
     WrapperTag(Option<String>),
 }
 
@@ -27,8 +41,14 @@ impl UnanalyzableReason {
     pub(crate) fn message(&self) -> String {
         match self {
             Self::UncertainHref => "<a> has a non-literal or spread-overwritten href, so control nesting cannot be proven. Use a literal href string, remove the trailing spread, or suppress with a reason.".into(),
+            Self::UncertainPlacement => "A link or button is passed to a component that may render its children inside a button or link, so control nesting cannot be proven. Pass the control as a sibling, or suppress with a reason.".into(),
             Self::ChildExpression => "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.".into(),
             Self::ChildSpread => "JSX spread inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.".into(),
+            Self::DynamicLoad => "Dynamic import() or require() with a non-literal specifier cannot be followed to check shared button or link components. Use a static string literal specifier or suppress with a reason.".into(),
+            Self::UnreadGlob => "import.meta.glob() with unreadable patterns, options, or an unknown alias cannot be followed to check shared button or link components. Use static literal patterns and configured aliases, or suppress with a reason.".into(),
+            Self::UnfollowedDynamicLoad { file, line, has_prefix: false } => format!("JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at {file}:{line} cannot be followed. Give the load a literal path prefix, use static imports, or suppress here with a reason."),
+            Self::UnfollowedDynamicLoad { file, line, has_prefix: true } => format!("JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at {file}:{line} cannot be followed. Use static imports or literal specifiers, or suppress here with a reason."),
+            Self::UnfollowedUnreadGlob { file, line } => format!("JSX child expression inside a button or link cannot be proven free of nested controls because an import.meta.glob() call at {file}:{line} cannot be read. Use static literal patterns and configured aliases, or suppress here with a reason."),
             Self::WrapperTag(Some(name)) => format!("<{name}> inside a button or link is outside the supported static wrapper tags (a, button, div, em, span, strong), so nested controls cannot be proven absent. Use a supported native wrapper, move controls to siblings, or suppress with a reason."),
             Self::WrapperTag(None) => "Unresolved JSX element inside a button or link cannot be proven free of nested controls. Use a supported native wrapper, move controls to siblings, or suppress with a reason.".into(),
         }
@@ -39,6 +59,8 @@ impl UnanalyzableReason {
 pub(super) enum Ancestor {
     Definite(&'static str),
     UncertainLink,
+    /// Children passed to a component: its file decides what surrounds them.
+    Deferred(usize),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -48,10 +70,10 @@ enum HrefStatus {
     Uncertain,
 }
 
-pub(super) enum ChildrenProp<'a> {
+pub(super) enum ChildrenProp<'b, 'a> {
     Absent,
-    Spread,
-    Attribute(usize, &'a JSXAttribute<'a>),
+    Spread(&'b JSXSpreadAttribute<'a>),
+    Attribute(usize, &'b JSXAttribute<'a>),
 }
 
 pub(super) fn is_allowed_wrapper(tag: Option<&str>) -> bool {
@@ -132,10 +154,10 @@ fn is_ignored_jsx_whitespace(text: &str) -> bool {
     text.is_empty() || (text.contains(['\n', '\r']) && text.trim().is_empty())
 }
 
-pub(super) fn children_prop<'a>(opening: &'a JSXOpeningElement<'a>) -> ChildrenProp<'a> {
+pub(super) fn children_prop<'b, 'a>(opening: &'b JSXOpeningElement<'a>) -> ChildrenProp<'b, 'a> {
     for (index, item) in opening.attributes.iter().enumerate().rev() {
         match item {
-            JSXAttributeItem::SpreadAttribute(_) => return ChildrenProp::Spread,
+            JSXAttributeItem::SpreadAttribute(spread) => return ChildrenProp::Spread(spread),
             JSXAttributeItem::Attribute(attribute) if matches!(&attribute.name, JSXAttributeName::Identifier(name) if name.name == "children") =>
             {
                 return ChildrenProp::Attribute(index, attribute);
@@ -155,5 +177,5 @@ pub(super) fn is_safe_literal_child(expr: &Expression<'_>) -> bool {
             | Expression::BooleanLiteral(_)
             | Expression::NullLiteral(_)
             | Expression::BigIntLiteral(_)
-    )
+    ) || matches!(expr, Expression::Identifier(id) if id.name == "undefined")
 }

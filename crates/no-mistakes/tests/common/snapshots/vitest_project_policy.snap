@@ -142,7 +142,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vitest.config.ts",
           "line": 2,
-          "message": "Declare both worker settings so project execution stays consistent.",
+          "message": "Declare both worker settings so project execution stays consistent. Vitest project missing-workers: test.fileParallelism and test.maxWorkers must be declared together (found false); declare literal test properties to keep project policy statically verifiable",
           "rule": "vitest-project-policy",
           "sourceLine": "{ test: { name: 'missing-workers', fileParallelism: false } },"
         }
@@ -1871,7 +1871,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "invalid-kind": {
     "exitCode": 2,
-    "stderr": "error: invalid-kind.yml:9: invalid options for rule `vitest-project-policy` at options.declared.forbidLiteralKinds.maxWorkers[0]: invalid type: unit value, expected a Value::Tagged enum\n"
+    "stderr": "error: invalid-kind.yml:9: invalid options for rule `vitest-project-policy` at options.declared.forbidLiteralKinds.maxWorkers[0]: invalid type: null, expected a string\n"
   },
   "known-namespace-member": {
     "exitCode": 0,

@@ -15,12 +15,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "python_typo": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
-      "queues": [],
+      "queues": [
+        {
+          "file": "typo.yml",
+          "job": null,
+          "kind": "empty-glob",
+          "line": 7,
+          "message": "queue glob 'jobs/taks/**/*.py' matches no files. A glob selects files, not folders: write 'src/**' for all files in 'src', or [] for a side without files",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "workers: [\"taks/**/*.py\"]"
+        }
+      ],
       "react": [],
       "rules": [],
       "warnings": []
@@ -39,12 +50,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "typescript_typo": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
-      "queues": [],
+      "queues": [
+        {
+          "file": ".no-mistakes.yml",
+          "job": null,
+          "kind": "empty-glob",
+          "line": 7,
+          "message": "queue glob 'jobs/wrokers/**' matches no files. A glob selects files, not folders: write 'src/**' for all files in 'src', or [] for a side without files",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "workers: [\"wrokers/**\"]"
+        }
+      ],
       "react": [],
       "rules": [],
       "warnings": []

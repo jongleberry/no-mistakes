@@ -6,23 +6,32 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct StepEnv {
     pub(super) names: BTreeSet<String>,
     pub(super) unknown: bool,
+    pub(super) env_mapping_unknown: bool,
 }
 
 impl StepEnv {
     fn merge(&self, mapping: Option<&Mapping>, malformed: bool) -> Self {
         let mut names = self.names.clone();
         let mut unknown = self.unknown || malformed;
+        let mut env_mapping_unknown = self.env_mapping_unknown || malformed;
         if let Some(mapping) = mapping {
             for key in mapping.keys() {
                 match key.as_str() {
-                    Some("<<") | None => unknown = true,
+                    Some("<<") | None => {
+                        unknown = true;
+                        env_mapping_unknown = true;
+                    }
                     Some(name) => {
                         names.insert(name.to_string());
                     }
                 }
             }
         }
-        Self { names, unknown }
+        Self {
+            names,
+            unknown,
+            env_mapping_unknown,
+        }
     }
 }
 
@@ -57,6 +66,7 @@ pub(super) fn workflow_steps(value: &Value, action: bool) -> BTreeMap<(String, u
                 .unwrap_or(StepEnv {
                     names: job_env.names.clone(),
                     unknown: true,
+                    env_mapping_unknown: true,
                 });
             env.unknown |= exported;
             exported |= can_export(step);
@@ -79,6 +89,7 @@ fn composite_steps(value: &Value) -> BTreeMap<(String, usize), StepEnv> {
     let caller = StepEnv {
         names: BTreeSet::new(),
         unknown: true,
+        env_mapping_unknown: false,
     };
     let Some(steps) = value
         .get("runs")

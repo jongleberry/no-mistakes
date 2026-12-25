@@ -1,0 +1,7 @@
+{
+  "name": "vitest-plan-cd-prefix",
+  "private": true,
+  "devDependencies": {
+    "vitest": "^3.0.0"
+  }
+}

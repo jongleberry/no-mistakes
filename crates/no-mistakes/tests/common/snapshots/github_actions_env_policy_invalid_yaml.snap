@@ -26,7 +26,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 2,
-          "message": "Repair the example workflow so its environment can be checked.",
+          "message": "Repair the example workflow so its environment can be checked. cannot verify github-actions-env-policy: YAML could not be parsed (did not find expected node content at line 2 column 13, while parsing a flow node); repair source syntax so this check can verify the file",
           "rule": "github-actions-env-policy",
           "sourceLine": "example: [}",
           "target": "unanalyzable"

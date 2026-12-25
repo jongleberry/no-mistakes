@@ -1,7 +1,7 @@
 use super::super::program::Shared;
 use crate::codebase::postgres::embedded::walk::inventory_helpers::{
     EffectResolution, ExecutorSlot, HelperCallee, InventoryEffect, InventoryHelper,
-    InventoryHelperCall, SqlSummary,
+    InventoryHelperCall,
 };
 use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlOptions};
 use crate::fx::FxHashSet;
@@ -24,6 +24,7 @@ pub(super) struct ResolveCtx<'a> {
     pub route: &'a mut super::GapPath,
     pub gaps: &'a mut Vec<super::GapPath>,
     pub unread: &'a mut Vec<super::GapPath>,
+    pub receiver_escaped: &'a mut bool,
 }
 
 pub(super) fn walk_helper(
@@ -35,15 +36,25 @@ pub(super) fn walk_helper(
     ctx: &mut ResolveCtx<'_>,
 ) {
     if depth >= MAX_DEPTH {
+        *ctx.receiver_escaped = true;
         ctx.gaps.push(ctx.route.clone());
         return;
     }
-    let Some((target_path, key, helper, embedded)) =
-        lookup_helper(shared, from, callee, ctx.options)
-    else {
-        ctx.gaps.push(ctx.route.clone());
+    if let HelperCallee::Statement(span) = callee {
+        if let Some(embedded) = super::embedded_sql(shared, from, ctx.options) {
+            record_direct_sql(embedded, from, *span, ctx);
+        }
         return;
-    };
+    }
+    let (target_path, key, helper, embedded) =
+        match lookup_helper(shared, from, callee, ctx.options) {
+            Some(found) => found,
+            None => {
+                *ctx.receiver_escaped = true;
+                ctx.gaps.push(ctx.route.clone());
+                return;
+            }
+        };
     if !ctx.visited.insert((target_path.clone(), key, slot.clone())) {
         return;
     }
@@ -51,10 +62,14 @@ pub(super) fn walk_helper(
         walk_helper(shared, &target_path, alias, slot, depth + 1, ctx);
         return;
     }
+    if helper.reads_arguments {
+        *ctx.receiver_escaped = true;
+    }
     if helper
         .rest_param
         .is_some_and(|rest| slot.arg_index() >= rest)
     {
+        *ctx.receiver_escaped = true;
         for &span in &helper.rest_uses {
             ctx.route.push((target_path.clone(), span));
             ctx.gaps.push(ctx.route.clone());
@@ -68,13 +83,8 @@ pub(super) fn walk_helper(
             if super::recorded_call(embedded,*call_span)
                 .is_some_and(|call| !call.lock_helper_origin));
         let resolution = effect.resolve_for_slot(slot, recorded);
-        let span = match effect {
-            InventoryEffect::ForwardCall { call_span, .. }
-            | InventoryEffect::DirectSql { call_span, .. }
-            | InventoryEffect::Unresolved { call_span, .. }
-            | InventoryEffect::UnreadUse { call_span, .. } => *call_span,
-        };
-        ctx.route.push((target_path.clone(), span));
+        ctx.route
+            .push((target_path.clone(), effect.place(&resolution)));
         match resolution {
             EffectResolution::Unrelated => {}
             EffectResolution::DirectSql { call_span } => {
@@ -91,33 +101,18 @@ pub(super) fn walk_helper(
                 depth + 1,
                 ctx,
             ),
-            EffectResolution::Unresolved => ctx.gaps.push(ctx.route.clone()),
+            EffectResolution::Unresolved => {
+                *ctx.receiver_escaped = true;
+                ctx.gaps.push(ctx.route.clone());
+            }
             EffectResolution::Unread => {
-                if passes_sql(shared, &target_path, ctx.options, effect) {
+                if super::imports::passes_sql(shared, &target_path, ctx.options, effect) {
+                    *ctx.receiver_escaped = true;
                     ctx.unread.push(ctx.route.clone());
                 }
             }
         }
         ctx.route.pop();
-    }
-}
-
-/// A library call inside a helper may pass only imported names.
-fn passes_sql(
-    shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
-    from: &Path,
-    options: &EmbeddedSqlOptions,
-    effect: &InventoryEffect,
-) -> bool {
-    let InventoryEffect::UnreadUse { imports, .. } = effect else {
-        return true;
-    };
-    imports.is_empty() || {
-        let passed = SqlSummary {
-            possible: false,
-            names: imports.iter().cloned().collect(),
-        };
-        super::imports::can_be_sql(shared, from, options, &passed)
     }
 }
 
@@ -151,16 +146,13 @@ fn lookup_helper<'a>(
             let (origin, local) = shared.find(from, ns, Some(prop))?;
             (origin, HelperKey::Top(local))
         }
+        HelperCallee::Statement(_) => return None,
     };
     let file = shared.files.get(&target_path)?;
     if file.ts.parse_error.is_some() || file.ts.operational_error.is_some() {
         return None;
     }
-    let (_, embedded) = file
-        .postgres()
-        .embedded_sql
-        .iter()
-        .find(|(profile, _)| profile == options)?;
+    let embedded = super::embedded_sql(shared, &target_path, options)?;
     let helper = match &key {
         HelperKey::Top(name) => embedded.inventory_helpers.top_level.get(name)?,
         HelperKey::Scoped(start) => embedded.inventory_helpers.scoped.get(start)?,
@@ -194,6 +186,7 @@ fn record_direct_sql(
             sql_file: target_path.to_path_buf(),
         });
     } else {
+        *ctx.receiver_escaped = true;
         ctx.gaps.push(ctx.route.clone());
     }
 }

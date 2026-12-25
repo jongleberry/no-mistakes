@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use super::allow_audit::AllowAudit;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
@@ -69,7 +70,7 @@ pub fn diagnostics_prepared(
                 .chain(app_diag.advisories.iter_mut())
             {
                 if f.rule == RULE_ID {
-                    f.message = format!("{prefix}: {}", f.message);
+                    f.message = with_message(Some(prefix), std::mem::take(&mut f.message));
                 }
             }
         }

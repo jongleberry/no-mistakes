@@ -1,0 +1,206 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "root_id": { "dataType": "uuid", "nullable": true, "ordinalPosition": 2 },
+        "name": { "dataType": "text", "nullable": true, "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "pkey": { "accessMethod": "btree", "unique": true, "primary": true, "valid": true, "ready": true, "keys": [{ "column": "id", "expression": "id" }] }
+      }
+    },
+    "notes": {
+      "relationKind": "table",
+      "columns": {
+        "item_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "author_id": { "dataType": "uuid", "nullable": true, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["item_id"] },
+      "indexes": {
+        "pkey": { "accessMethod": "btree", "unique": true, "primary": true, "valid": true, "ready": true, "keys": [{ "column": "item_id", "expression": "item_id" }] }
+      }
+    },
+    "authors": {
+      "relationKind": "table",
+      "columns": { "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 } },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "pkey": { "accessMethod": "btree", "unique": true, "primary": true, "valid": true, "ready": true, "keys": [{ "column": "id", "expression": "id" }] }
+      }
+    },
+    "tags": {
+      "relationKind": "table",
+      "columns": {
+        "item_id": { "dataType": "uuid", "nullable": true, "ordinalPosition": 1 },
+        "root_id": { "dataType": "uuid", "nullable": true, "ordinalPosition": 2 }
+      }
+    },
+    "events": {
+      "relationKind": "partitioned table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "root_id": { "dataType": "uuid", "nullable": true, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "pkey": { "accessMethod": "btree", "unique": true, "primary": true, "valid": true, "ready": true, "keys": [{ "column": "id", "expression": "id" }] }
+      },
+      "physicalPartition": { "key": "RANGE (id)" }
+    },
+    "pairs": {
+      "relationKind": "table",
+      "columns": {
+        "tenant": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 },
+        "root_id": { "dataType": "uuid", "nullable": true, "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["tenant", "id"] },
+      "indexes": {
+        "pkey": { "accessMethod": "btree", "unique": true, "primary": true, "valid": true, "ready": true, "keys": [{ "column": "tenant", "expression": "tenant" }, { "column": "id", "expression": "id" }] }
+      }
+    },
+    "parents": {
+      "relationKind": "table",
+      "hasDescendants": true,
+      "columns": { "item_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 } },
+      "primaryKey": { "columns": ["item_id"] },
+      "indexes": {
+        "pkey": { "accessMethod": "btree", "unique": true, "primary": true, "valid": true, "ready": true, "keys": [{ "column": "item_id", "expression": "item_id" }] }
+      }
+    },
+    "children": {
+      "relationKind": "table",
+      "inheritedFrom": ["parents"],
+      "columns": { "item_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 } }
+    },
+    "slugs": {
+      "relationKind": "table",
+      "columns": {
+        "code": { "dataType": "text", "nullable": false, "ordinalPosition": 1 },
+        "root_id": { "dataType": "uuid", "nullable": true, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["code"] },
+      "indexes": {
+        "pkey": { "accessMethod": "btree", "unique": true, "primary": true, "valid": true, "ready": true, "keys": [{ "column": "code", "expression": "code" }] }
+      },
+      "checkConstraints": {
+        "slugs_code_check": { "definition": "CHECK (code = lower(code))", "validated": true }
+      }
+    },
+    "slug_notes": {
+      "relationKind": "table",
+      "columns": {
+        "code": { "dataType": "text", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["code"] },
+      "indexes": {
+        "pkey": { "accessMethod": "btree", "unique": true, "primary": true, "valid": true, "ready": true, "keys": [{ "column": "code", "expression": "code" }] }
+      }
+    }
+  },
+  "functions": {
+    "label": {
+      "definition": "CREATE FUNCTION public.label(value text) RETURNS text LANGUAGE sql AS 'SELECT value'"
+    },
+    "labels": {
+      "definition": "CREATE FUNCTION public.labels(value text) RETURNS SETOF text LANGUAGE sql AS 'SELECT value'"
+    }
+  },
+  "enums": {},
+  "views": {
+    "v_plain": {
+      "materialized": false,
+      "definition": "SELECT id, root_id FROM public.items"
+    },
+    "v_sub": {
+      "materialized": false,
+      "definition": "SELECT id, root_id, (SELECT 1) AS one FROM public.items"
+    },
+    "v_join": {
+      "materialized": false,
+      "definition": "SELECT i.id, i.root_id FROM public.items i JOIN public.notes n ON n.item_id = i.id"
+    },
+    "v_left": {
+      "materialized": false,
+      "definition": "SELECT i.id, i.root_id FROM public.items i LEFT JOIN public.notes n ON n.item_id = i.id"
+    },
+    "v_join_column": {
+      "materialized": false,
+      "definition": "SELECT i.id, i.root_id, n.item_id AS note FROM public.items i JOIN public.notes n ON n.item_id = i.id"
+    },
+    "v_left_column": {
+      "materialized": false,
+      "definition": "SELECT i.id, i.root_id, n.item_id AS note FROM public.items i LEFT JOIN public.notes n ON n.item_id = i.id"
+    },
+    "v_partitioned": {
+      "materialized": false,
+      "definition": "SELECT e.id, e.root_id, n.item_id AS note FROM public.events e LEFT JOIN public.notes n ON n.item_id = e.id"
+    },
+    "v_computed": {
+      "materialized": false,
+      "definition": "SELECT id, root_id, lower(name) AS lowered, public.label(name) AS labelled FROM public.items"
+    },
+    "v_chain": {
+      "materialized": false,
+      "definition": "SELECT i.id, i.root_id, a.id AS author FROM public.items i JOIN public.notes n ON n.item_id = i.id JOIN public.authors a ON a.id = n.author_id"
+    },
+    "v_composite": {
+      "materialized": false,
+      "definition": "SELECT tenant, id, root_id, (SELECT 1) AS one FROM public.pairs"
+    },
+    "v_slug_join": {
+      "materialized": false,
+      "definition": "SELECT s.code AS key, s.root_id FROM public.slugs s JOIN public.slug_notes n ON n.code = s.code"
+    },
+    "v_many": {
+      "materialized": false,
+      "definition": "SELECT i.id, i.root_id FROM public.items i JOIN public.tags t ON t.item_id = i.id"
+    },
+    "v_unnest": {
+      "materialized": false,
+      "definition": "SELECT id, root_id, unnest(ARRAY[1, 2]) AS n FROM public.items"
+    },
+    "v_set_function": {
+      "materialized": false,
+      "definition": "SELECT id, root_id, public.labels(name) AS n FROM public.items"
+    },
+    "v_unknown": {
+      "materialized": false,
+      "definition": "SELECT id, root_id, mystery(name) AS n FROM public.items"
+    },
+    "v_aggregate": {
+      "materialized": false,
+      "definition": "SELECT max(id::text)::uuid AS id, max(root_id::text)::uuid AS root_id FROM public.items"
+    },
+    "v_cross": {
+      "materialized": false,
+      "definition": "SELECT i.id, i.root_id FROM public.items i CROSS JOIN public.notes n"
+    },
+    "v_or": {
+      "materialized": false,
+      "definition": "SELECT i.id, i.root_id FROM public.items i JOIN public.notes n ON n.item_id = i.id OR n.item_id = i.root_id"
+    },
+    "v_inherited": {
+      "materialized": false,
+      "definition": "SELECT i.id, i.root_id FROM public.items i JOIN public.parents p ON p.item_id = i.id"
+    },
+    "v_self_join_unaliased": {
+      "materialized": false,
+      "definition": "SELECT items.id, items.root_id FROM public.items JOIN public.items children ON children.root_id = items.id AND items.id = '00000000-0000-0000-0000-000000000001'"
+    },
+    "v_self_join_aliased_base": {
+      "materialized": false,
+      "definition": "SELECT items.id, items.root_id FROM public.items children LEFT JOIN public.items ON items.id = children.root_id"
+    },
+    "v_self_join_aliased_base_key": {
+      "materialized": false,
+      "definition": "SELECT children.id, children.root_id FROM public.items children LEFT JOIN public.items ON items.id = children.root_id"
+    }
+  }
+}

@@ -71,6 +71,14 @@ fn a_fragment_given_to_an_imported_helper_is_read() {
         "src/defaults.mts",
         "src/forms.mts",
         "src/forwarded.mts",
+        "src/given.mts",
+        "src/given-branches.mts",
+        "src/given-breaks.mts",
+        "src/given-callbacks.mts",
+        "src/given-constants.mts",
+        "src/given-globals.mts",
+        "src/given-leaving-try.mts",
+        "src/given-table.mts",
         "src/kept.mts",
         "src/skipped.mts",
         "src/statements.mts",
@@ -85,6 +93,31 @@ fn a_fragment_given_to_an_imported_helper_is_read() {
 fn narrowing_keeps_the_locks_of_the_files_that_stay() {
     let root = fixture("imported-fragments");
     assert_marked(&root, "project.yml", &APPLICATION);
+    assert_marked(
+        &root,
+        "given.yml",
+        &["src/given.mts", "src/given-table.mts"],
+    );
+    assert_marked(
+        &root,
+        "issue-9236.yml",
+        &[
+            "src/given-leaving-try.mts",
+            "src/given-callbacks.mts",
+            "src/given-globals.mts",
+        ],
+    );
+    assert_marked(
+        &root,
+        "issue-9284.yml",
+        &["src/given-breaks.mts", "src/given-constants.mts"],
+    );
+    let issue_sites = report(&root, "issue-9236.yml").sites;
+    let unique: BTreeSet<_> = issue_sites
+        .iter()
+        .map(|site| (site.file.as_str(), site.line))
+        .collect();
+    assert_eq!(issue_sites.len(), unique.len(), "duplicate lock site");
     assert_marked(&root, "skipped.yml", &["src/skipped.mts"]);
     let mut files = APPLICATION.to_vec();
     files.push("src/forms.mts");

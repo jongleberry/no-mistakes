@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "test-helpers/write.mts",
           "line": 14,
-          "message": "test-helpers/write.mts:14: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: invalid-sql",
+          "message": "test-helpers/write.mts:14: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await query(sql`INSERT INTO impacts (id, ${config.column}) VALUES ($1, $2)`);",
           "target": "test-state-mutation"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "test-helpers/write.mts",
           "line": 21,
-          "message": "test-helpers/write.mts:21: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: invalid-sql",
+          "message": "test-helpers/write.mts:21: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await query(sql`INSERT INTO impacts (id, ${config.column}) VALUES ($1, $2)`);",
           "target": "test-state-mutation"

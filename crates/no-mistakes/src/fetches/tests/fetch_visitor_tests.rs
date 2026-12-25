@@ -28,9 +28,12 @@ fn test_visitor_complex_variants() {
     let parsed = oxc_parser::Parser::new(&allocator, source, source_type).parse();
     let mut visitor = FetchVisitor::new(source, "test.ts", false, false);
     visitor.visit_program(&parsed.program);
-    assert_eq!(visitor.fetches.len(), 5);
+    let methods: Vec<&str> = visitor.fetches.iter().map(|f| f.method.as_str()).collect();
+    assert_eq!(
+        methods,
+        vec!["unknown", "GET", "unknown", "unknown", "unknown"]
+    );
     for fetch in &visitor.fetches {
-        assert_eq!(fetch.method, "GET");
         assert!(fetch.dynamic);
         assert!(fetch.line > 0);
     }

@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      unanalyzable: advise
+      sets:
+        - { name: IDENTIFIER, file: src/unknown.ts, kind: ts-array-literal, target: IDENTIFIER }
+        - { name: SPREAD, file: src/unknown.ts, kind: ts-array-literal, target: SPREAD }
+        - { name: ui, file: src/ui.ts, kind: ts-array-literal, target: STATUS }
+      comparisons:
+        - { left: IDENTIFIER, right: ui }
+        - { left: SPREAD, right: ui }

@@ -33,7 +33,7 @@ impl AllowUsage {
 }
 
 /// Per-application reporting inputs threaded through rule scans: how
-/// unproven shapes are reported, the custom rule message override, and the
+/// unproven shapes are reported, the custom rule message prefix, and the
 /// usage tracker for exception entries. Bundling keeps scan signatures inside
 /// the argument-count lint as usage tracking reaches more rules.
 #[derive(Clone, Copy, Default)]

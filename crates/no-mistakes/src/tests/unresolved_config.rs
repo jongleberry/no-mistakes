@@ -1,10 +1,8 @@
-use super::prepared_plan::PreparedTestPlanRequest;
-use super::{PlanArgs, TestFramework, TestPlan, Warning};
+use super::{prepared_plan::PreparedTestPlanRequest, PlanArgs, TestFramework, TestPlan, Warning};
 use crate::config::v2::schema::UnresolvedTestConfig;
 use anyhow::Result;
-use std::collections::BTreeSet;
-
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
+use std::collections::BTreeSet;
 
 pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
     match kind {
@@ -15,12 +13,19 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::UnresolvedPlaywrightProjects => WARNING_TYPE,
         TsConfigDiagnosticKind::DotnetMsbuildFallback => "dotnet-msbuild-fallback",
         TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
+        TsConfigDiagnosticKind::UnreadableSource => "unreadable-source",
         TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
         TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
+        TsConfigDiagnosticKind::SwiftManifestIncomplete => "swift-manifest-incomplete",
+        TsConfigDiagnosticKind::SwiftXcodeIncomplete => "swift-xcode-incomplete",
+        TsConfigDiagnosticKind::EmptyQueueGlob => super::queue_globs::WARNING_TYPE,
+        TsConfigDiagnosticKind::UnreadableMarkdown => "unreadable-markdown",
     }
 }
 
 pub(super) mod jest;
+pub(super) mod runner_warnings;
+pub(in crate::tests) use runner_warnings::{apply_project_warnings, apply_vitest_project_warnings};
 const WARNING_TYPE: &str = "test-config-fallback";
 
 pub(super) fn warning(file: String, line: u32, message: String) -> Warning {
@@ -97,63 +102,6 @@ pub(super) fn apply(
     Ok(())
 }
 
-pub(super) fn apply_project_warnings(
-    root: &std::path::Path,
-    configs: &[no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightProject],
-    plan: &mut TestPlan,
-) {
-    let entries = configs
-        .iter()
-        .map(|issue| (issue.path.as_path(), issue.line, issue.plan_message()));
-    push_runner_warnings(
-        root,
-        entries,
-        "Playwright projects could not be resolved statically",
-        plan,
-    );
-}
-
-pub(super) fn apply_vitest_project_warnings(
-    root: &std::path::Path,
-    configs: &[(std::path::PathBuf, u32)],
-    plan: &mut TestPlan,
-) {
-    let message = no_mistakes::codebase::rules::UNRESOLVED_VITEST_PROJECTS;
-    let entries = configs
-        .iter()
-        .map(|(path, line)| (path.as_path(), *line, message.to_string()));
-    push_runner_warnings(
-        root,
-        entries,
-        "Vitest projects could not be resolved statically",
-        plan,
-    );
-}
-
-fn push_runner_warnings<'a>(
-    root: &std::path::Path,
-    entries: impl Iterator<Item = (&'a std::path::Path, u32, String)>,
-    reason: &str,
-    plan: &mut TestPlan,
-) {
-    let mut iter = entries.peekable();
-    if iter.peek().is_none() {
-        return;
-    }
-    plan.fallback_triggered = true;
-    plan.fallback_reason = Some(plan.fallback_reason.take().map_or_else(
-        || reason.to_string(),
-        |previous| format!("{previous}; {reason}"),
-    ));
-    plan.warnings
-        .extend(iter.map(|(path, line, message)| Warning {
-            r#type: WARNING_TYPE.into(),
-            file: super::plan::relative_path(root, path),
-            line: Some(line),
-            message,
-        }));
-}
-
 impl PreparedTestPlanRequest {
     fn playwright_matcher_fallbacks(&self, plan: &TestPlan) -> Result<Vec<Warning>> {
         let Some(projects) = self.playwright_projects() else {
@@ -167,20 +115,13 @@ impl PreparedTestPlanRequest {
             return Ok(Vec::new());
         }
         let discovered = self.discover_tests(TestFramework::Playwright)?;
-        let fallback_project_indices = plan
+        let by_path = &discovered.matcher_fallback_projects_by_path;
+        let warnings: BTreeSet<_> = plan
             .selected_tests
             .iter()
-            .filter_map(|test| {
-                discovered
-                    .matcher_fallback_projects_by_path
-                    .get(&self.root.join(&test.test_file))
-            })
+            .filter_map(|test| by_path.get(&self.root.join(&test.test_file)))
             .flatten()
-            .copied()
-            .collect::<BTreeSet<_>>();
-        let warnings = fallback_project_indices
-            .into_iter()
-            .flat_map(|index| &projects[index].matcher_warnings)
+            .flat_map(|&index| &projects[index].matcher_warnings)
             .map(|pattern| {
                 (
                     super::plan::relative_path(&self.root, &pattern.path),

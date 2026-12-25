@@ -53,10 +53,7 @@ pub(super) fn unknown_constructs(
 }
 
 fn message(application: &RuleDef, detail: &str) -> String {
-    application.message.as_deref().map_or_else(
-        || detail.to_string(),
-        |custom| format!("{custom}: {detail}"),
-    )
+    application.with_message(detail.to_string())
 }
 
 fn constructor_subject(callee: &str, expression: Option<&str>) -> String {

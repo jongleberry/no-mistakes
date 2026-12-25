@@ -135,6 +135,9 @@ pub struct SqlStatementFileFacts {
     #[doc(hidden)]
     pub query_shapes: Vec<SqlQueryShapeFact>,
     pub parse_failed: bool,
+    /// `opaque_sql_prefix` dropped a parse failure at or after the last proved terminator.
+    #[doc(hidden)]
+    pub opaque_prefix_parse_failed: bool,
     /// Recovery found no complete source statement after a parse error.
     pub no_complete_statements: bool,
     /// Source-ordered failed statement starts from the existing recovery pass.

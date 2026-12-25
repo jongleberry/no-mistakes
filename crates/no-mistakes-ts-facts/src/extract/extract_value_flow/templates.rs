@@ -1,7 +1,7 @@
 use super::{
-    simple_callee_name, visit_tagged_template_expression_with_imports, walk, write_targets,
-    BindingPattern, CallExpression, Expression, FxHashMap, ImportCollector, ObjectPropertyKind,
-    TaggedTemplateExpression, ValueCall, ValueExpression,
+    simple_callee_name, visit_tagged_template_expression_with_imports, walk, BindingPattern,
+    CallExpression, Expression, FxHashMap, ImportCollector, TaggedTemplateExpression, ValueCall,
+    ValueExpression,
 };
 
 #[path = "text_origin_facts.rs"]
@@ -34,6 +34,7 @@ impl ImportCollector {
         };
         if let Some(initializer) = initializer {
             self.note_opaque_text_default(first, initializer, value);
+            self.note_parameter_default_origin(first, initializer, value);
         }
     }
 
@@ -126,7 +127,7 @@ impl ImportCollector {
     }
 }
 
-fn literal_argument(value: &Expression<'_>) -> bool {
+pub(super) fn literal_argument(value: &Expression<'_>) -> bool {
     match crate::syntax_helpers::unwrap_ts_wrappers(value) {
         Expression::StringLiteral(_)
         | Expression::NumericLiteral(_)

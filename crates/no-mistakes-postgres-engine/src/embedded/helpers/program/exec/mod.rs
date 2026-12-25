@@ -7,8 +7,10 @@
 //! builder fails the whole run, so the call stays `Dynamic`.
 
 mod alias;
+mod applied;
 mod bind;
 mod call;
+mod call_arg;
 mod columns;
 mod expr;
 mod forms;
@@ -60,8 +62,9 @@ pub struct Outcome {
 /// Result of asking for a helper by name.
 pub enum Callee {
     /// No program of that name, or one that destructures a parameter and could
-    /// not be run. It may change SQL, so only a run that is not strict may
-    /// skip the call, and then the text of every builder it can reach is lost.
+    /// not be run. It may change SQL. A statement call is skipped in a strict
+    /// run when `keeps_builders` accepts it, and otherwise only in a run that
+    /// is not strict, losing the text of every builder it can reach.
     Unresolved,
     /// Not run either, but its whole body is known and cannot change any SQL.
     Silent,
@@ -86,6 +89,10 @@ impl Callee {
 pub trait Callees {
     /// `strict` is the caller's (see [`run`]).
     fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee;
+
+    /// Whether the helper is known to append to no builder for these call-site
+    /// arguments ([`Program::keeps_builders_with`]).
+    fn keeps_builders(&mut self, name: &str, args: &[super::CallArg]) -> bool;
 }
 
 pub(super) struct Machine<'a> {
@@ -116,7 +123,7 @@ pub fn run<'a>(
     strict: bool,
 ) -> Option<Vec<Outcome>> {
     let given = |arg: &SiteArg| arg.holds_fragment() && !matches!(arg, SiteArg::OpenObject(_));
-    if !strict && (program.destructures() || args.iter().any(given)) {
+    if program.read_only || (!strict && (program.destructures() || args.iter().any(given))) {
         return None;
     }
     let mut machine = Machine {
@@ -141,5 +148,6 @@ pub fn run<'a>(
             outcomes.push(outcome);
         }
     }
-    (outcomes.len() <= MAX_EMBEDDED_SQL_VARIANTS).then_some(outcomes)
+    (!crate::embedded::forms_limit::over(outcomes.len(), MAX_EMBEDDED_SQL_VARIANTS))
+        .then_some(outcomes)
 }

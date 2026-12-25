@@ -45,5 +45,27 @@ pub(super) fn run<'a>(
         })?);
         super::handled::mark(remaining.to_mut(), |rule| rule == id);
     }
+    let id = rules::VITEST_CI_PATH_COVERAGE;
+    if rules::rule_enabled(config, id) {
+        let workflows = prepared
+            .workflow_documents
+            .map(|inputs| inputs.workflow_documents.as_ref());
+        let run = |files: &[PathBuf]| {
+            rules::vitest_ci_path_coverage::diagnostics_with_files_from_snapshot_catalog_sources_and_workflows(
+                root,
+                config,
+                files,
+                prepared.snapshot,
+                prepared.vitest_catalog,
+                &prepared.sources,
+                workflows,
+                defer_suppression,
+            )
+        };
+        diagnostics.append(no_mistakes::perf_trace::filesystem_rule(id, || {
+            prepared.run_with_advisories(root, config, id, files, facts, run)
+        })?);
+        super::handled::mark(remaining.to_mut(), |rule| rule == id);
+    }
     Ok((remaining, diagnostics))
 }

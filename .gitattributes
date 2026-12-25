@@ -83,6 +83,10 @@ fixtures/postgres/prepared-projection-low/src/low.ts -text -whitespace
 test-cases/rules/postgres-no-transformed-uuid-predicates/fixture/crlf.ts -text -whitespace
 test-cases/rules/postgres-ddl-unanalyzable/fixture/copy/migrations/crlf.sql -text -whitespace
 fixtures/analysis-dataset/source-store/invalid-utf8.ts -text -whitespace
+test-cases/codebase-analysis/latin1-sources/** -text -whitespace
+test-cases/codebase-analysis/rejected-manifests/** -text -whitespace
+test-cases/codebase-analysis/rejected-sources/** -text -whitespace
+test-cases/codebase-analysis/unread-http-callers/** -text -whitespace
 test-cases/rules/postgres-fk-index/invalid-utf8/** -text -whitespace
 test-cases/rules/postgres-grouping-not-aggregation/invalid-utf8/** -text -whitespace
 test-cases/rules/postgres-json-relation-ids/invalid-utf8/** -text -whitespace
@@ -110,6 +114,9 @@ test-cases/rules/github-actions-no-insta-snapshot-updates/fixture/unreadable/.gi
 
 test-cases/rules/github-actions-cache-setup-policy/fixture/unavailable/.github/workflows/invalid-utf8.yml -text -whitespace
 fixtures/coverage/** -text -whitespace
+test-cases/codebase-analysis/markdown-unread/fixture/docs/broken.md -text -whitespace
+test-cases/codebase-analysis/markdown-unread/cargo-fixture/docs/broken.md -text -whitespace
+fixtures/rules/unused-allow-unread-markdown/docs/broken.md -text -whitespace
 test-cases/rules/test-no-duplicate-bodies/review/include-scope/spec/crlf.test.js -text whitespace=cr-at-eol
 test-cases/rules/test-no-duplicate-bodies/review/include-scope/spec/lf.test.js text eol=lf
 

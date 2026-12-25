@@ -1,17 +1,7 @@
 use super::{generate_plan_and_request, PlanArgs};
-use crate::tests::{PlanFormat, Warning};
+use crate::tests::PlanFormat;
 use anyhow::Result;
 use std::process::ExitCode;
-
-/// Whether a report of paths or commands prints `warning` on stderr: it can mean
-/// that the list lacks a test.
-pub(crate) fn beside_paths(warning: &Warning) -> bool {
-    let kind = warning.r#type.as_str();
-    matches!(
-        kind,
-        "dotnet-msbuild-fallback" | "python-import-unresolved" | "unreadable-launch-folder"
-    )
-}
 
 pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
     let (plan, request) = generate_plan_and_request(&args)?;
@@ -27,20 +17,18 @@ pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
     };
     let output = crate::perf_trace::trace("tests_plan.render", || {
         super::super::plan_output::render(&plan, format, "tests plan")
-    })?;
+    });
     crate::invocation::commit_timeout()?;
+    // Before a failed render: the warning can name the tests that made it fail.
     crate::perf_trace::trace("tests_plan.render", || {
         for warning in super::super::unresolved_config::stderr_diagnostics(&plan) {
             eprintln!("Warning: {warning}");
         }
         if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {
-            for warning in &plan.warnings {
-                if beside_paths(warning) {
-                    eprintln!("warning: {}: {}", warning.file, warning.message);
-                }
-            }
+            crate::tests::stderr_warnings::print(&plan.warnings);
         }
-        print!("{output}");
-    });
+        print!("{}", output?);
+        anyhow::Ok(())
+    })?;
     Ok(ExitCode::SUCCESS)
 }

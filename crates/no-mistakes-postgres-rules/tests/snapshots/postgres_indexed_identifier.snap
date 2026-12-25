@@ -131,7 +131,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "negative.ts",
           "import": "kind",
-          "line": 36,
+          "line": 37,
           "message": "Unbounded identifier source `kind` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return read(`SELECT id FROM ${kind} LIMIT 10`);",
@@ -140,7 +140,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "negative.ts",
           "import": "kind",
-          "line": 40,
+          "line": 41,
           "message": "Unbounded identifier source `kind` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return read(`SELECT id FROM ${kind} LIMIT 10`);",
@@ -149,7 +149,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "negative.ts",
           "import": "kind",
-          "line": 44,
+          "line": 45,
           "message": "Unbounded identifier source `kind` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return read(`SELECT id FROM ${kind} LIMIT 10`);",
@@ -158,7 +158,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "negative.ts",
           "import": "kind",
-          "line": 48,
+          "line": 49,
           "message": "Unbounded identifier source `kind` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return read(`SELECT id FROM ${kind} LIMIT 10`);",
@@ -167,7 +167,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "negative.ts",
           "import": "kind",
-          "line": 52,
+          "line": 53,
           "message": "Unbounded identifier source `kind` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return read(`SELECT id FROM ${kind} LIMIT 10`);",
@@ -176,7 +176,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "negative.ts",
           "import": "kind",
-          "line": 56,
+          "line": 58,
           "message": "Unbounded identifier source `kind` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return read(`SELECT id FROM ${kind} LIMIT 10`);",
@@ -185,7 +185,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "negative.ts",
           "import": "kind",
-          "line": 61,
+          "line": 62,
           "message": "Unbounded identifier source `kind` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return read(`SELECT id FROM ${kind} LIMIT 10`);",
@@ -194,7 +194,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "negative.ts",
           "import": "kind",
-          "line": 65,
+          "line": 66,
           "message": "Unbounded identifier source `kind` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return read(`SELECT id FROM ${kind} LIMIT 10`);",
@@ -203,7 +203,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "negative.ts",
           "import": "kind",
-          "line": 69,
+          "line": 70,
           "message": "Unbounded identifier source `kind` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return read(`SELECT id FROM ${kind} LIMIT 10`);",
@@ -212,7 +212,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "negative.ts",
           "import": "kind",
-          "line": 73,
+          "line": 74,
           "message": "Unbounded identifier source `kind` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return read(`SELECT id FROM ${kind} LIMIT 10`);",
@@ -221,7 +221,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "negative.ts",
           "import": "kind",
-          "line": 77,
+          "line": 78,
           "message": "Unbounded identifier source `kind` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return read(`SELECT id FROM ${kind} LIMIT 10`);",
@@ -230,16 +230,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "negative.ts",
           "import": "kind",
-          "line": 81,
-          "message": "Unbounded identifier source `kind` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
-          "rule": "postgres-no-unbounded-sql-identifier",
-          "sourceLine": "return read(`SELECT id FROM ${kind} LIMIT 10`);",
-          "target": "kind"
-        },
-        {
-          "file": "negative.ts",
-          "import": "kind",
-          "line": 85,
+          "line": 82,
           "message": "Unbounded identifier source `kind` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return read(`SELECT id FROM ${kind} LIMIT 10`);",

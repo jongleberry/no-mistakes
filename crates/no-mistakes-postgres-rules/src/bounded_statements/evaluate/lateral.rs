@@ -17,7 +17,10 @@ pub(super) fn dependencies(
             .lateral_reads
             .iter()
             .flat_map(|read| &read.tables)
-            .any(|table| catalog.relation(&table.name).is_none())
+            .any(|table| {
+                catalog.relation(&table.name).is_none()
+                    && catalog.view_column_names(&table.name).is_none()
+            })
     {
         return None;
     }
@@ -38,10 +41,9 @@ pub(super) fn qualified_dependencies(
         // Only complete known local scopes permit matching a preceding driver alias.
         if read.scopes.iter().any(|scope| {
             scope.unknown
-                || scope
-                    .tables
-                    .iter()
-                    .any(|table| catalog.relation(table).is_none())
+                || scope.tables.iter().any(|table| {
+                    catalog.relation(table).is_none() && catalog.view_relation(table).is_none()
+                })
         }) {
             return None;
         }

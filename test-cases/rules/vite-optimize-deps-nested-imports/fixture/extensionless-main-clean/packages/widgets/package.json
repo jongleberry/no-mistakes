@@ -1,0 +1,9 @@
+{
+  "name": "widgets",
+  "version": "1.0.0",
+  "main": "./index",
+  "dependencies": {
+    "items": "1.0.0",
+    "orders": "1.0.0"
+  }
+}

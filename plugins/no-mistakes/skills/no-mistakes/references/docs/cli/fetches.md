@@ -8,17 +8,31 @@ no-mistakes fetches /users web/app/users/page.tsx --format md
 ```
 
 Use this to understand page-to-API coupling and route ownership without running
-Next.js. Unproven fetch URLs are still reported. A non-literal argument uses
+Next.js. Unproven fetch URLs are still reported. A non-literal argument other
+than a static `new Request(...)` (inline or unescaped local `const`) uses
 `path` `"dynamic"`. A template uses its text and is marked dynamic when it
 contains expressions. Those calls also appear in `unsupported` with `reason`
-`"dynamic-path"` and `rawPath`. A `method` that is not a string literal is
-reported as `GET`.
+`"dynamic-path"` and `rawPath`. Absent options or options that provably omit
+`method` report `GET`; a static literal or local `const` reports that method in
+upper case; unreadable options, spreads that may set `method`, non-closed
+method expressions, or an input visibly typed or created as a `Request` that
+cannot be followed statically (such as a `let`/`var` `Request`, `.clone()`, or
+a `Request`-typed parameter) report `unknown` unless options set `method`.
+URL strings and `URL` objects stay `GET`.
 
 A page's fetches include those of the modules it imports and renders or calls. A
 module is followed whole: importing one helper lists every call the module can
-reach through `import` statements. Barrel files (`export ... from`) are not
-followed: a call behind a component imported through one is not listed, so an
-empty result does not show that the page makes no call. Imports resolve as they do for `dependencies` and `dependents`: relative paths,
+reach through `import` statements. A route lists each call site once for each
+side it runs on, however many imported modules lead to it. A `"use client"` or
+`"use server"` file runs on one side, so a page and a client component that
+both import it list that call once. A file with no directive runs on the side
+that imports it. When both a page and a client component import that file, the
+call is listed twice, once for each side.
+Two calls written in one file are both listed. The order in which routes are
+analyzed does not change the list. Barrel files
+(`export ... from`) are not followed: a call behind a component imported through
+one is not listed, so an empty result does not show that the page makes no call.
+Imports resolve as they do for `dependencies` and `dependents`: relative paths,
 `.js` names for TypeScript sources, tsconfig `paths` and `baseUrl`, and
 workspace package names, each with the tsconfig of the importing file. A dotted
 name is part of the file name: `./Button.client` is `Button.client.tsx`, never

@@ -1,4 +1,3 @@
-use crate::codebase::ts_source::discover_files;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_invocation::RepoPath;
@@ -13,20 +12,7 @@ use no_mistakes_rules_quality::file_extension_policy::{
     audited, check_file, escaping_scope_findings,
 };
 
-pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
-    let files = discover_files(root, &config.filesystem.skip_directories);
-    let sources = super::source_access::complete_source_store_for_files(&files);
-    check_with_files_and_sources(root, config, &files, &sources)
-}
-
-pub(crate) fn check_with_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    all_files: &[PathBuf],
-) -> Result<Vec<RuleFinding>> {
-    let sources = super::source_store_for_files(all_files);
-    check_with_files_and_sources(root, config, all_files, &sources)
-}
+super::source_rule_entrypoints!(standalone);
 
 pub(crate) fn check_with_files_and_sources(
     root: &Path,
@@ -34,41 +20,37 @@ pub(crate) fn check_with_files_and_sources(
     all_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Result<Vec<RuleFinding>> {
-    super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
-        let opts: Options = rule.try_rule_options()?;
-        let files =
-            super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
-        let config_file = super::configured_root::config_file_for_rule(root, config, rule);
-        let audit = super::allow_audit::AllowAudit::new_files(
-            root,
-            config,
-            rule,
-            Some(sources),
-            "allowlist",
-            opts.allowlist.len(),
-        );
-        let scope = super::allow_audit::CheckedScope::new(root, Some(sources), &files);
-        let mut findings = scan(root, &opts, &files, &config_file, &audit);
-        findings.extend(audit.finish_files(
-            |index| {
-                scope.exact(&opts.allowlist[index])
-                    && RepoPath::parse(&opts.allowlist[index])
-                        .is_ok_and(|entry| audited(&entry, &opts.scopes))
-            },
-            |index| {
-                let file = &opts.allowlist[index];
-                if RepoPath::from_root_or_relative(root, file)
-                    .is_ok_and(|path| audited(&path, &opts.scopes))
-                {
-                    file.clone()
-                } else {
-                    String::new()
-                }
-            },
-            |index| opts.allowlist[index].clone(),
-        ));
-        Ok(findings)
-    })
+    super::selected_files::run_audited_rule_applications(
+        root,
+        config,
+        all_files,
+        sources,
+        (RULE_ID, "allowlist"),
+        |opts: &Options| opts.allowlist.len(),
+        |opts, ctx| {
+            let config_file = super::configured_root::config_file_for_rule(root, config, ctx.rule);
+            let mut findings = scan(root, opts, &ctx.files, &config_file, &ctx.audit);
+            findings.extend(ctx.audit.finish_files(
+                |index| {
+                    ctx.scope.exact(&opts.allowlist[index])
+                        && RepoPath::parse(&opts.allowlist[index])
+                            .is_ok_and(|entry| audited(&entry, &opts.scopes))
+                },
+                |index| {
+                    let file = &opts.allowlist[index];
+                    if RepoPath::from_root_or_relative(root, file)
+                        .is_ok_and(|path| audited(&path, &opts.scopes))
+                    {
+                        file.clone()
+                    } else {
+                        String::new()
+                    }
+                },
+                |index| opts.allowlist[index].clone(),
+            ));
+            Ok(findings)
+        },
+    )
 }
 
 fn scan(

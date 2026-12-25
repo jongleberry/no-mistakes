@@ -399,3 +399,29 @@ fn queue_factory_forwarding_check_json_snapshot() {
         "each unbounded value needs a finding"
     );
 }
+
+/// An out-of-scope file that sorts before an in-scope file must not swallow the
+/// queue's single "not judged" row.
+#[test]
+fn queue_not_judged_out_of_scope_file_does_not_swallow_in_scope_row() {
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_not_judged_file_scope",
+        &[("scoped", fixture("scoped-queue-note"), PathBuf::new())],
+        &[],
+        &[],
+    );
+    let result = &reports["scoped"];
+    assert_eq!(result["exitCode"], 1, "{result}");
+    let report = &result["report"];
+    assert_eq!(report["advisories"], serde_json::json!([]), "{result}");
+    assert_eq!(report["warnings"], serde_json::json!([]), "{result}");
+    let findings = report["queues"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0]["kind"], "unanalyzable");
+    assert_eq!(findings[0]["file"], "src/orders.ts");
+    assert_eq!(findings[0]["line"], 4);
+    assert_eq!(
+        findings[0]["message"],
+        "job options were not judged because defaultJobOptions is not statically known"
+    );
+}

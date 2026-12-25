@@ -114,6 +114,14 @@ pub(crate) fn judge_into_facts(
                 message,
                 scope: NotJudgedScope::Queue(identity),
             } => {
+                if !crate::file_scope::policy_in_scope(
+                    root,
+                    &note.path,
+                    crate::QueueSide::Enqueues,
+                    test_scope,
+                ) {
+                    continue;
+                }
                 let candidate = (relative_string(root, &note.path), note.line);
                 by_queue
                     .entry((identity, message))

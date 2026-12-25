@@ -2,8 +2,11 @@
 //! The rules never read the library, so an undeclared function may take SQL
 //! anywhere.
 
+use crate::embedded::scoped_bindings::from_configured_module;
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::{Argument, CallExpression, ImportDeclarationSpecifier, Program, Statement};
+use oxc_ast::ast::{
+    Argument, CallExpression, ImportDeclaration, ImportDeclarationSpecifier, Program, Statement,
+};
 
 /// By local name: the position of the statement, or `None` for no statement.
 pub type LibraryStatements = FxHashMap<String, Option<usize>>;
@@ -20,9 +23,7 @@ pub(super) fn library_statements(
         let Statement::ImportDeclaration(import) = statement else {
             continue;
         };
-        if no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref()
-            != options.import_specifier
-        {
+        if !from_library(import, options) {
             continue;
         }
         for specifier in import.specifiers.iter().flatten() {
@@ -45,6 +46,13 @@ pub(super) fn library_statements(
     out
 }
 
+/// The configured module or a subpath of it.
+fn from_library(import: &ImportDeclaration<'_>, options: &crate::EmbeddedSqlOptions) -> bool {
+    let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
+    !options.import_specifier.is_empty()
+        && from_configured_module(source.as_ref(), &options.import_specifier)
+}
+
 /// The local names of the library's configured executor factories.
 pub(super) fn openers(
     program: &Program<'_>,
@@ -55,9 +63,7 @@ pub(super) fn openers(
         let Statement::ImportDeclaration(import) = statement else {
             continue;
         };
-        if no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref()
-            != options.import_specifier
-        {
+        if !from_library(import, options) {
             continue;
         }
         for specifier in import.specifiers.iter().flatten() {

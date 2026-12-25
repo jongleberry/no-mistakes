@@ -178,7 +178,14 @@ text. The declared SQL, with only the transaction and literal values beside it,
 is judged like executor SQL: a lock there needs its reason, and SQL that cannot
 be read in full keeps the advisory. Inside a helper, only a string or template
 written at the call is read. A function that is not declared is not read, and a
-value given to it that can be SQL keeps the advisory.
+value given to it that can be SQL keeps the advisory. A declared function is
+read when it is imported from `importSpecifier` or a subpath of it, not from a
+local file that re-exports it.
+
+An object built by a `const` that holds the transaction, without a spread, and is
+given to the transaction function with a missing or unread callback is reported
+as not resolved, plain or not: `{ query, label }` and
+`{ query: options.query }` included.
 
 Some uses of a transaction cannot lock, so they raise nothing where the code
 proves what receives it: `assert` or `ok` imported from `node:assert`, `assert`
@@ -225,8 +232,10 @@ What is still not seen:
 - At the call that opens the transaction: declared SQL beside a value that is
   neither the transaction nor a literal, as in
   `cursorRows(sql, { query, batchSize: size })`, beside an object with a spread,
-  or beside a built object that is not plain; declared SQL that cannot be read at
-  all; and a function called through a namespace.
+  or beside a built object that is not plain; declared SQL that cannot be read in
+  full, such as a partly interpolated template; and a function called through a
+  namespace. The inventory records no gap for these.
+- A declared function imported from a local file that re-exports it.
 - Inside a helper, declared SQL given by the name of a constant.
 - An object built by a `const` is followed into the library only in its plain
   form: the transaction by name and, besides it, strings, numbers and booleans.

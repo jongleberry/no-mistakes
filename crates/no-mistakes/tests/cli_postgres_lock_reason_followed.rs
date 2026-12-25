@@ -1,5 +1,9 @@
 use super::check_json_snapshot::{assert_saved_fixture_checked, rules_path};
 
+// Positional callers of `takenFree`, `takenLocked` and both `destructured` ones.
+const TYPE_WRONG_OPTIONS: &[u64] = &[61, 71, 112, 120];
+const TYPE_WRONG_QUERY: &[u64] = &[];
+
 #[test]
 fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
     let root = rules_path("postgres-lock-reason", "fixture", "followed-helpers");
@@ -112,6 +116,28 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
             // and the nested object (66, 76, 81) and the rest cases stay quiet.
             assert_eq!(lines("src/built-as-before.mts"), [51, 56, 61, 71]);
             assert_eq!(lines("src/spread-options.mts"), [26, 31, 36]);
+
+            // A subpath of the library module is the library.
+            assert_eq!(lines("src/library-subpath.mts"), [9, 27, 37, 42]);
+            // Every form of the argument, with both kinds of caller. A lock-free
+            // statement is never incomplete where the caller type-checks: an
+            // options object for `library-options.mts`, the transaction for
+            // `library-query.mts`. What is left comes from a caller that does not.
+            for (file, incomplete) in [
+                ("src/library-options.mts", TYPE_WRONG_OPTIONS),
+                ("src/library-query.mts", TYPE_WRONG_QUERY),
+            ] {
+                let mut found: Vec<u64> = reports["inventory"]["report"]["rules"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|finding| finding["file"] == file)
+                    .filter(|finding| finding["message"].as_str().unwrap().contains("incomplete"))
+                    .map(|finding| finding["line"].as_u64().unwrap())
+                    .collect();
+                found.sort_unstable();
+                assert_eq!(found, incomplete, "{file}");
+            }
 
             // A plain built object is judged like the same literal written inline.
             for (case, section) in [

@@ -98,8 +98,8 @@ export async function labelled() {
   await named(query)
 }
 
-// A first argument that is not SQL written at the call is not read. The inventory
-// stays quiet, and a caller keeps its advisory unless the value is an object.
+// A `cursorRows` statement not written at the call is not read: the caller keeps
+// its advisory unless it is an object. `advisoryLock` keys are never read.
 declare function hashKey(id: string): number
 const JOBS = 'SELECT id FROM jobs'
 

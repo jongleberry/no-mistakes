@@ -1348,19 +1348,25 @@ findings are held back. See the
   [saved example](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/library-sql.mts).
 
   The inventory can also report that it is incomplete, where declared SQL
-  written at the call cannot be read in full. Inside a helper, an argument given
-  by name, by a call or as an object is not read, and the inventory says nothing
-  about it. Without the option nothing given to a library function is read, and
-  a key or a label is never read, whatever its text.
+  written at the call inside a helper cannot be read in full. At the call that
+  opens the transaction, declared SQL that cannot be read in full, such as a
+  partly interpolated template, is not recorded. Inside a helper, SQL given by
+  name, by a call or as an object is not read, and the inventory says nothing
+  about it. A declared function is read when it is imported from
+  `importSpecifier` or a subpath of it, not from a local file that re-exports
+  it. Without the option nothing given to a library function is read, and a key
+  or a label is never read, whatever its text.
 
   Both rules also follow a plain object built once into the library, without
   `libraryFunctions` too: a `const` holding the transaction by name and, besides
   it, only strings, numbers and booleans, given to the transaction function. A
   lock reached through it can now be reported, and a saved baseline can gain a
   lock site: add the reason, or review the site and accept it with
-  `--write-baseline --allow-growth`. Such an object given to the transaction
-  function with a missing or unread callback, as in
-  `transaction(next, runClaim)`, gives an incomplete inventory and an advisory.
+  `--write-baseline --allow-growth`. Any built object that holds the
+  transaction, without a spread, plain or not (`{ query, label }`, `{ query:
+  options.query }`), given to the transaction function with a missing or unread
+  callback, as in `transaction(next, runClaim)`, gives an incomplete inventory
+  and an advisory.
 
   A helper that calls `transaction(options ?? {}, ...)` or
   `transaction(options || {}, ...)` is now followed, so its lock can be reported.

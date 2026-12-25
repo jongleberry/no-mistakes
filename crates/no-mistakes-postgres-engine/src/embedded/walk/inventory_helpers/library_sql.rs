@@ -1,8 +1,9 @@
 //! A library function declared to take SQL, given that and, besides it, only the
 //! transaction and literals: the SQL is judged like the SQL of an executor call.
 
-use super::body::BodyWalker;
-use super::library_built::{is_literal, literal, value as single, Literal, Property, Value};
+use super::body::{BodyWalker, TrackedBinding};
+use super::library_built::{is_literal, literal, query_of, value as single};
+use super::library_built::{Literal, Property, Value};
 use super::model::ExecutorOrigin;
 use crate::embedded::walk::{resolve, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -33,6 +34,22 @@ fn other_values<'a, 'b>(
         }
     }
     Some(out)
+}
+
+/// Where the caller puts the transaction that this value holds.
+fn supplied(binding: TrackedBinding, member: bool) -> ExecutorOrigin {
+    match &binding.origin {
+        // `query.client` is the transaction's own, `options.batchSize` is not:
+        // which one this is depends on what the caller passes.
+        ExecutorOrigin::ParamProp(index, key) if member && key != "query" => {
+            ExecutorOrigin::ParamMember(*index, key.clone())
+        }
+        // A rest that took `query` out cannot hold it.
+        ExecutorOrigin::Rest(_, taken) if taken.iter().any(|key| key == "query") => binding.origin,
+        // Options passed whole carry it as `query`.
+        _ if !member => query_of(binding).origin,
+        _ => binding.origin,
+    }
 }
 
 /// Inside a helper: the transaction the library runs the SQL on. Only SQL
@@ -73,17 +90,7 @@ pub(super) fn helper_origins(
                 Value::Executor { binding, member } => (binding, member),
                 Value::Other => return None,
             };
-            let mut origin = binding.origin;
-            // `query.client` is the transaction's own, `options.batchSize` is
-            // not: which one this is depends on what the caller passes.
-            if member {
-                if let ExecutorOrigin::ParamProp(index, key) = &origin {
-                    if key != "query" {
-                        origin = ExecutorOrigin::ParamMember(*index, key.clone());
-                    }
-                }
-            }
-            origins.push(origin);
+            origins.push(supplied(binding, member));
         }
     }
     (!origins.is_empty()).then_some(origins)

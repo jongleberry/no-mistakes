@@ -258,7 +258,9 @@ libraryFunctions:
   - { name: advisoryLock } # no argument is SQL: a key
 ```
 
-`name` is the exported name; import it by name. `statementArgument` counts from
+`name` is the exported name; import it by name from `importSpecifier` or a
+subpath of it. A local file that re-exports it is not read, and nothing says so,
+so import from the library where it matters. `statementArgument` counts from
 zero. Only that argument can be SQL, however another one is written. A function
 that is not listed may take SQL anywhere, so a helper that passes it a value
 that can be SQL keeps its advisory.
@@ -276,12 +278,15 @@ a parameter of its own.
 An object built once by a `const` is followed into the library (the transaction
 function, or a declared function) only in its plain form: an object literal that
 holds the transaction by name and, besides it, only strings, numbers and
-booleans. Every other form is judged where the object is built, so write the
-object at the call to have it followed. Not plain: a spread
+booleans. Every other form is not followed, so write the object at the call to
+have it followed. Not plain: a spread
 (`{ ...options, query }`), another built object inside it, a property value
-(`{ query: options.query }`), `null` and a template literal. A plain object
+(`{ query: options.query }`), `null` and a template literal.
+
+Any object built by a `const` that holds the transaction, without a spread, and
 given to the transaction function (one of `executorFactoryNames`, imported by
-name) with a missing or unread callback is reported as not resolved.
+name) with a missing or unread callback is reported as not resolved, plain or
+not: `{ query, label }` and `{ query: options.query }` included.
 
 In the options written at the call of the transaction function, a later `query`
 wins over an earlier spread, and where two or more properties can supply
@@ -340,8 +345,9 @@ What is still not seen:
   neither the transaction nor a literal, as in
   `cursorRows(sql, { query, batchSize: size })`, beside an object with a spread,
   or beside a built object that is not plain.
-- At the call that opens the transaction, declared SQL that cannot be read at
-  all, as in `cursorRows(buildClaimSql(), { query })`.
+- At the call that opens the transaction, declared SQL that cannot be read in
+  full, such as `cursorRows(buildClaimSql(), { query })` or a partly
+  interpolated template. No lock site and no "incomplete" entry is recorded.
 - Inside a helper, declared SQL given by the name of a constant. The advisory
   stays.
 - A plain object built by a `const` that is returned by one of its members

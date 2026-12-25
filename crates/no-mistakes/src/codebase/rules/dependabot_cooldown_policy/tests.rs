@@ -292,8 +292,11 @@ fn co_configured_pnpm_release_age_policy_reuses_the_dependabot_parse() {
         &root, &config, &files, &sources,
     )
     .unwrap();
-    // The npm entry excludes `example-library` through a merge key.
-    assert!(pnpm.is_empty(), "{pnpm:?}");
+    assert_eq!(pnpm.len(), 1, "{pnpm:?}");
+    assert_eq!(pnpm[0].file, FILE);
+    assert!(pnpm[0]
+        .message
+        .contains("is not covered by npm cooldown.exclude"));
     let cached = sources.parse_yaml_path(&files[0]).unwrap();
     assert!(cached["updates"][0]["cooldown"]["<<"].is_mapping());
     assert_eq!(sources.physical_read_count(), files.len());

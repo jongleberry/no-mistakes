@@ -30,7 +30,7 @@ fn conflict_entries_skip_exclude_drift() {
             ExcludeEntry::Conflict,
             ExcludeEntry::Name("other".to_string()),
         ],
-        cooldowns: Vec::new(),
+        cooldown: None,
         manifest_names: HashSet::new(),
         lockfile_keys: None,
     };

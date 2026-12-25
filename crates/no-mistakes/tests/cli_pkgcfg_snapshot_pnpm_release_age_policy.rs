@@ -156,18 +156,3 @@ fn pnpm_release_age_policy_bunfig_matches_snapshot() {
     ];
     assert_saved_fixture("pnpm_release_age_policy_bunfig", &cases);
 }
-
-#[test]
-fn pnpm_release_age_policy_dependabot_entries_match_snapshot() {
-    let cases = [
-        "dependabot-entries",
-        "dependabot-yaml",
-        "dependabot-both-names",
-    ]
-    .map(|name| {
-        let root = rules_path(RULE, "fixture", name);
-        let config = root.join(".no-mistakes.yml");
-        (name, root, config)
-    });
-    assert_saved_fixture("pnpm_release_age_policy_dependabot_entries", &cases);
-}

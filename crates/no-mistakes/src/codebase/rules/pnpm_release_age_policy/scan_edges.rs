@@ -61,7 +61,7 @@ fn missing_dependabot_source_reports_an_io_error() {
     let missing =
         no_mistakes_invocation::RepoPath::resolve_os_path(&root, ".github/dependabot.yml");
     let sources = source_store_for_files(std::slice::from_ref(&missing));
-    let error = super::dependabot::npm_cooldowns(&sources, &missing)
+    let error = super::inputs::cooldown(&sources, &missing)
         .err()
         .expect("the fixture has no Dependabot file");
     assert!(!error.contains("failed to parse YAML"), "{error}");

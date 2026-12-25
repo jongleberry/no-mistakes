@@ -1141,13 +1141,6 @@ findings are held back. See the
   advisory and no longer stops the rule. The
   [saved example](../test-cases/rules/config-path-references/pnpm-selectors/.github/workflows/missing.yml)
   holds each form.
-- [`pnpm-release-age-policy`](rules/pnpm-release-age-policy.md) now compares every
-  Dependabot npm entry that covers the repository root, also through
-  `directories`, and reads `.github/dependabot.yaml`. A permanent package that
-  such an entry does not exclude is a new finding: add it to `cooldown.exclude`
-  of that entry. The
-  [saved example](../test-cases/rules/pnpm-release-age-policy/fixture/dependabot-entries/dependabot/second-entry-missing.yml)
-  has a second entry without the exclusion.
 
 - [`test-no-retries`](rules/test-no-retries.md) now reads a Vitest `retry`
   written through `each`, `for`, `skipIf`, `runIf`, `extend`, `suite` or a local

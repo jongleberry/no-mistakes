@@ -1,6 +1,8 @@
+use super::policy::CooldownEntry;
 use super::{ClassifiedFinding, Path, PathBuf, Result, RULE_ID};
 use crate::codebase::ts_source::SourceStore;
 use serde_json::Value as Json;
+use serde_yaml::Value as Yaml;
 use std::collections::HashSet;
 
 const DEP_FIELDS: [&str; 4] = [
@@ -9,6 +11,40 @@ const DEP_FIELDS: [&str; 4] = [
     "optionalDependencies",
     "peerDependencies",
 ];
+
+pub(super) fn cooldown(
+    sources: &SourceStore,
+    path: &Path,
+) -> Result<Option<Vec<CooldownEntry>>, String> {
+    let yaml = sources.parse_yaml_path(path).map_err(|error| {
+        if error.is_io() {
+            error.to_string()
+        } else {
+            format!("failed to parse YAML: {error}")
+        }
+    })?;
+    let Some(updates) = yaml.get("updates").and_then(Yaml::as_sequence) else {
+        return Ok(None);
+    };
+    let Some(npm) = updates.iter().find(|entry| {
+        entry.get("package-ecosystem").and_then(Yaml::as_str) == Some("npm")
+            && entry.get("directory").and_then(Yaml::as_str) == Some("/")
+    }) else {
+        return Ok(None);
+    };
+    Ok(Some(
+        match npm.get("cooldown").and_then(|c| c.get("exclude")) {
+            Some(Yaml::Sequence(seq)) => seq
+                .iter()
+                .map(|entry| match entry.as_str() {
+                    Some(pattern) => CooldownEntry::Pattern(pattern.to_string()),
+                    None => CooldownEntry::Other,
+                })
+                .collect(),
+            _ => Vec::new(),
+        },
+    ))
+}
 
 pub(super) fn active_names(
     root: &Path,

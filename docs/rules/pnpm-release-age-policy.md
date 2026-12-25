@@ -40,11 +40,6 @@ exceptions must identify a package version, reason, and removal date. A local
 root workspace file and the included file both claim the setting, the check
 reports the conflict and skips the policy comparison for that list.
 
-Dependabot applies `cooldown` separately for each entry, so every npm entry that
-updates the root manifest is compared: one that names `/` in `directory` or
-`directories`, or whose pattern includes the root. An entry for another folder
-says nothing about the root.
-
 ### Package-name patterns
 
 The registry, pnpm `minimumReleaseAgeExclude`, and Dependabot npm

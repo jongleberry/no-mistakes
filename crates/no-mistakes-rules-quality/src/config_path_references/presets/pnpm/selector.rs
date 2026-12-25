@@ -31,9 +31,41 @@ pub(super) fn path(selector: &str) -> Option<&str> {
 }
 
 /// Whether a selector with a part that is not known yet names a folder. A name
-/// such as `$PACKAGE` does not.
+/// such as `$PACKAGE` or `${PACKAGE}` does not; `@acme/*{./apps/$APP}` does.
 pub(super) fn names_folder(selector: &str) -> bool {
-    let selector = selector.strip_prefix("...").unwrap_or(selector);
-    let selector = selector.strip_prefix('^').unwrap_or(selector);
-    selector.starts_with("./") || selector.starts_with('{')
+    if selector.starts_with('!') {
+        return false;
+    }
+    let selector = selector
+        .strip_suffix("...")
+        .map_or(selector, |rest| rest.strip_suffix('^').unwrap_or(rest));
+    let selector = selector
+        .strip_prefix("...")
+        .map_or(selector, |rest| rest.strip_prefix('^').unwrap_or(rest));
+    selector.starts_with("./") || has_folder_brace(selector)
+}
+
+fn has_folder_brace(selector: &str) -> bool {
+    let mut chars = selector.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '$' && chars.peek() == Some(&'{') {
+            chars.next();
+            let mut depth = 1usize;
+            for inner in chars.by_ref() {
+                match inner {
+                    '{' => depth += 1,
+                    '}' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        } else if ch == '{' {
+            return true;
+        }
+    }
+    false
 }

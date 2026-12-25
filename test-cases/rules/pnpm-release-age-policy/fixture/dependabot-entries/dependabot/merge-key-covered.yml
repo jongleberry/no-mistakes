@@ -1,8 +1,0 @@
-version: 2
-x-npm: &npm
-  schedule: { interval: weekly }
-  cooldown: { default-days: 7, exclude: [acme-lib] }
-updates:
-  - <<: *npm
-    package-ecosystem: npm
-    directory: /

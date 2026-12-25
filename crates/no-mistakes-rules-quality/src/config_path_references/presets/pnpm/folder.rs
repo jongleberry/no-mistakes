@@ -39,14 +39,35 @@ pub(super) fn enter(base: Option<&str>, folder: &str) -> Option<String> {
 }
 
 /// The folder after the commands in `script`, which starts in `folder`.
-pub(super) fn after(script: &str, folder: Option<String>) -> Option<String> {
+/// A `cd` inside a closed subshell `(...)` does not leak out.
+pub(super) fn after(script: &str, mut folder: Option<String>) -> Option<String> {
     let commands = shell_words::commands(script).commands;
-    commands
-        .iter()
-        .fold(folder, |folder, words| match change(words) {
-            Some(target) => enter(folder.as_deref(), target?),
-            None => folder,
-        })
+    let mut subshells = Vec::new();
+    for words in &commands {
+        let mut opens = 0usize;
+        let mut closes = 0usize;
+        for word in words {
+            let text = word.text.as_str();
+            if text.starts_with('(') {
+                opens += text.bytes().take_while(|&b| b == b'(').count();
+            }
+            if text.ends_with(')') && !text.contains('=') {
+                closes += text.bytes().rev().take_while(|&b| b == b')').count();
+            }
+        }
+        for _ in 0..opens {
+            subshells.push(folder.clone());
+        }
+        if let Some(target) = change(words) {
+            folder = target.and_then(|target| enter(folder.as_deref(), target));
+        }
+        for _ in 0..closes {
+            if let Some(saved) = subshells.pop() {
+                folder = saved;
+            }
+        }
+    }
+    folder
 }
 
 /// Where a `cd` command goes. The inner `None` is a target that is not written.

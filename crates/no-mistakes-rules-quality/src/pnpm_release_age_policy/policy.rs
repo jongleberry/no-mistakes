@@ -22,7 +22,7 @@ pub enum FileKind {
 
 pub struct Snapshot {
     pub exclude: Vec<ExcludeEntry>,
-    pub cooldowns: Vec<NpmCooldown>,
+    pub cooldown: Option<Vec<CooldownEntry>>,
     pub manifest_names: HashSet<String>,
     pub lockfile_keys: Option<Vec<String>>,
 }
@@ -31,13 +31,6 @@ pub enum ExcludeEntry {
     Name(String),
     Other,
     Conflict,
-}
-
-/// `cooldown.exclude` of one Dependabot npm entry that covers the root.
-pub struct NpmCooldown {
-    /// Position in `updates`.
-    pub update: usize,
-    pub exclude: Vec<CooldownEntry>,
 }
 
 pub enum CooldownEntry {
@@ -70,14 +63,8 @@ pub fn check_with_complete_names(
         &registry,
         opts.exclude_key(),
     );
-    for cooldown in &snapshot.cooldowns {
-        let first = issues.len();
-        checks::dependabot(&mut issues, &cooldown.exclude, &registry);
-        if snapshot.cooldowns.len() > 1 {
-            for issue in &mut issues[first..] {
-                issue.message += &format!(" (updates[{}])", cooldown.update);
-            }
-        }
+    if let Some(cooldown) = &snapshot.cooldown {
+        checks::dependabot(&mut issues, cooldown, &registry);
     }
     checks::graph(
         &mut issues,

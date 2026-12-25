@@ -166,3 +166,41 @@ fn workspace_filter_checks_only_supplied_files() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].target.as_deref(), Some("./command-wrapper"));
 }
+
+#[test]
+fn closed_subshell_cd_does_not_leak_and_dynamic_names_folder_matches_path_rules() {
+    let document = serde_yaml::from_str(
+        r#"
+jobs:
+  check:
+    steps:
+      - run: (cd apps && echo hi) && pnpm --filter ./apps/gone build
+      - run: (cd apps && pnpm --filter ./web build)
+      - run: pnpm --filter '@acme/*{./apps/$APP}' build
+      - run: pnpm --filter '{./apps/${{ matrix.app }}}' build
+      - run: pnpm --filter '!./apps/$APP' build
+      - run: pnpm --filter '${PACKAGE}' build
+      - run: pnpm --filter '$PACKAGE' build
+"#,
+    )
+    .unwrap();
+    let filters = workspace_filters(&document);
+    assert_eq!(filters.len(), 4, "expected 4 filters");
+    assert!(matches!(
+        &filters[0],
+        WorkspaceFilter::FromRoot(reference) if reference.value == "./apps/gone"
+    ));
+    assert!(matches!(
+        &filters[1],
+        WorkspaceFilter::Elsewhere { reference, folder: Some(folder) }
+            if reference.value == "./web" && folder == "apps"
+    ));
+    assert!(matches!(
+        &filters[2],
+        WorkspaceFilter::Dynamic(selector) if selector == "@acme/*{./apps/$APP}"
+    ));
+    assert!(matches!(
+        &filters[3],
+        WorkspaceFilter::Dynamic(selector) if selector.contains("./apps/")
+    ));
+}

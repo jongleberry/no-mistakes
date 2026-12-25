@@ -123,7 +123,7 @@ impl CallSiteResolution<'_, '_> {
     /// call already records the same site.
     fn unknown_sites(&self, file: &TsFileFacts) -> Vec<ResolvedCallSite> {
         let recorded = file
-            .function_calls
+            .function_calls()
             .iter()
             .filter(|call| is_traversable_call(self.index, call))
             .map(|call| (call.caller_id, call.offset, call.invocation))
@@ -168,7 +168,7 @@ impl CallSiteResolution<'_, '_> {
         let mut edges = Vec::new();
         let mut classes = Vec::new();
         for (call, (class_id, scope)) in file
-            .function_calls
+            .function_calls()
             .iter()
             .filter_map(|call| class_base_owner(call).map(|owner| (call, owner)))
         {

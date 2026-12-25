@@ -1,5 +1,7 @@
 //! Typed INSERT, SELECT, and trigger facts from PostgreSQL SQL.
 #[doc(hidden)]
+pub use bounds::expression_keeps_rows;
+#[doc(hidden)]
 pub use bounds::functions::{SCALAR as SCALAR_BUILTINS, SET_RETURNING as SET_RETURNING_BUILTINS};
 #[doc(hidden)]
 pub use bounds::BindValues;

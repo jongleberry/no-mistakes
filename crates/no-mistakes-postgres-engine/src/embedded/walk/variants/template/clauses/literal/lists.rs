@@ -34,11 +34,17 @@ impl ScopeVisitor<'_> {
         };
         let Some(name) = receiver(call) else { return };
         let items = call.arguments.iter().map(|item| item.as_expression());
-        let versions = self
-            .lookup(name)
-            .and_then(|binding| binding.variants)
-            .and_then(|list| self.with_items(list, items, separator, Some(call.span.start)));
-        self.set_variants(name, versions);
+        let (versions, variants_limit) = crate::embedded::forms_limit::capture(|| {
+            self.lookup(name)
+                .map(|binding| {
+                    if binding.variants_limit {
+                        crate::embedded::forms_limit::note();
+                    }
+                    binding.variants
+                })
+                .and_then(|list| self.with_items(list?, items, separator, Some(call.span.start)))
+        });
+        self.set_variants(name, versions, variants_limit);
     }
 
     fn with_items<'e, 'a: 'e>(
@@ -48,6 +54,8 @@ impl ScopeVisitor<'_> {
         separator: &str,
         site: Option<u32>,
     ) -> Option<Vec<Recovered>> {
+        // No finding reads this line: `joined` places the list's whole text,
+        // separators included, on the line of the `join`.
         let mut between = Recovered::empty(1);
         between.sql = separator.to_owned();
         between.origins = vec![0; separator.len()];

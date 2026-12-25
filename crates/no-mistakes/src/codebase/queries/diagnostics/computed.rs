@@ -5,11 +5,12 @@ use super::{QueryDiagnostics, QueryIncompleteFile, Reason};
 use crate::codebase::dependencies::extract::{ComputedGlob, ImportKind};
 use crate::codebase::dependencies::graph::GlobMatchInputs;
 use crate::codebase::queries::shared::rel_str;
-use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::facts::{TsFactMap, TsFileFacts};
 use std::path::Path;
 
 mod glob;
+use glob::may_load;
+pub(crate) use glob::may_load_glob as glob_may_load;
 
 const CALL_MESSAGE: &str = "An import() or require() builds its path at run time; reverse results \
                             may omit its target";
@@ -66,8 +67,9 @@ fn may_match_unresolved(
             specifier: String::new(),
             patterns: inputs.unresolved_patterns(file, glob),
             rooted: false,
+            import_name: None,
         };
-        glob::may_match(&unresolved, target)
+        !unresolved.patterns.is_empty() && glob_may_load(file, &unresolved, target)
     })
 }
 
@@ -85,34 +87,9 @@ fn computed_load(file: &Path, facts: &TsFileFacts, target: &Path) -> Option<&'st
             .find(|glob| glob.line == import.line && glob.specifier == import.specifier);
         match glob {
             None if may_load(file, &import.specifier, target) => return Some(CALL_MESSAGE),
-            Some(glob) if glob.patterns.is_empty() => {
-                if may_load(file, &import.specifier, target) {
-                    found = Some(GLOB_MESSAGE);
-                }
-            }
-            Some(glob) if glob::may_match(glob, target) => found = Some(GLOB_MESSAGE),
+            Some(glob) if glob_may_load(file, glob, target) => found = Some(GLOB_MESSAGE),
             _ => {}
         }
     }
     found
-}
-
-/// Only a template that starts with a relative path narrows the targets. Any
-/// other computed path (a variable, a concatenation, an alias) may name any file.
-fn may_load(importer: &Path, specifier: &str, target: &Path) -> bool {
-    let Some((fixed, _)) = specifier.split_once("${}") else {
-        return true;
-    };
-    if !fixed.starts_with("./") && !fixed.starts_with("../") {
-        return true;
-    }
-    let (folder, start) = fixed.rsplit_once('/').unwrap_or((fixed, ""));
-    let base = importer.parent().unwrap_or(importer).join(folder);
-    target
-        .strip_prefix(normalize_path(&base))
-        .is_ok_and(|rest| {
-            rest.as_os_str()
-                .as_encoded_bytes()
-                .starts_with(start.as_bytes())
-        })
 }

@@ -45,6 +45,7 @@ fn extend_identifier_cases_1(
     // fail-alias-chain line 4 b;
     // fail-env-object-alias line 3 process.env.SCHEMA;
     // fail-process-namespace line 3 process.env.SCHEMA;
+    // fail-process-parameter-alias line 4 e;
     // fail-destructured-rows line 3 rows;
     // fail-destructured-row line 4 schema;
     // fail-array-destructured-row line 5 id;
@@ -63,6 +64,7 @@ fn extend_identifier_cases_1(
             "fail-alias-chain",
             "fail-env-object-alias",
             "fail-process-namespace",
+            "fail-process-parameter-alias",
             "fail-destructured-rows",
             "fail-destructured-row",
             "fail-array-destructured-row",
@@ -92,7 +94,6 @@ fn extend_identifier_cases_1(
             "pass-alias-shadow",
             "pass-finite-alias",
             "pass-process-namespace-shadow",
-            "pass-env-alias-process-parameter",
         ],
     );
     // One finding, file src/query.ts. Lines and targets:

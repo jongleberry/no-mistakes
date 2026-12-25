@@ -20,7 +20,10 @@ fn a_partition_key_without_a_catalog_abstains() {
         None,
     );
     assert_eq!(judgment.status, SqlVerdictStatus::Abstain);
-    assert_eq!(judgment.reason, Some("missing-relation-catalog"));
+    assert_eq!(
+        judgment.reason,
+        Some(no_mistakes_postgres_engine::SqlResidualReason::MissingRelationCatalog)
+    );
 }
 
 #[test]
@@ -180,7 +183,10 @@ fn pending_comparisons_reject_self_columns_and_resolve_peers_against_catalog() {
     ] {
         let judgment = check(abstain_sql, "topic_posts", "account_id");
         assert_eq!(judgment.status, SqlVerdictStatus::Abstain, "{abstain_sql}");
-        assert_eq!(judgment.reason, Some("unknown-relation-owner"));
+        assert_eq!(
+            judgment.reason,
+            Some(no_mistakes_postgres_engine::SqlResidualReason::UnknownRelationOwner)
+        );
     }
 
     for builtin_sql in [
@@ -189,7 +195,10 @@ fn pending_comparisons_reject_self_columns_and_resolve_peers_against_catalog() {
     ] {
         let judgment = check(builtin_sql, "pg_class", "oid");
         assert_eq!(judgment.status, SqlVerdictStatus::Abstain, "{builtin_sql}");
-        assert_eq!(judgment.reason, Some("unknown-relation-owner"));
+        assert_eq!(
+            judgment.reason,
+            Some(no_mistakes_postgres_engine::SqlResidualReason::UnknownRelationOwner)
+        );
     }
 }
 
@@ -452,7 +461,10 @@ fn lateral_output_copy_stays_uncertain_with_catalog_and_parameter_control_clears
 
     let lateral = check(predicate_input!("lateral-copy.sql"));
     assert_eq!(lateral.status, SqlVerdictStatus::Abstain);
-    assert_eq!(lateral.reason, Some("unknown-relation-owner"));
+    assert_eq!(
+        lateral.reason,
+        Some(no_mistakes_postgres_engine::SqlResidualReason::UnknownRelationOwner)
+    );
 
     let control = check(predicate_input!("lateral-parameter.sql"));
     assert_eq!(control.status, SqlVerdictStatus::ProvenClear);

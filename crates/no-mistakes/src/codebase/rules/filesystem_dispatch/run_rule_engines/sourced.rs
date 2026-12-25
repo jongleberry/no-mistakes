@@ -2,12 +2,13 @@ use super::super::{
     config_path_references, declared_payload_compatibility, dependency_license_policy,
     dynamodb_access_budgets, integration_test_no_mocks, markdown_eval_tests,
     markdown_link_display_text, no_empty_or_comments_only_files, no_mistakes_config,
-    structured_config_policy, test_fixture_size_cap, tsconfig_file_coverage,
-    vite_optimize_deps_nested_imports, Result, RuleFinding, CONFIG_PATH_REFERENCES,
-    CONTAINER_IMAGE_POLICY, DECLARED_PAYLOAD_COMPATIBILITY, DEPENDENCY_LICENSE_POLICY,
-    DYNAMODB_ACCESS_BUDGETS, GITHUB_ACTIONS_CACHE_KEY_POLICY, INTEGRATION_TEST_NO_MOCKS,
-    MARKDOWN_EVAL_TESTS, MARKDOWN_LINK_DISPLAY_TEXT, NO_EMPTY_OR_COMMENTS_ONLY_FILES,
-    NO_MISTAKES_CONFIG, STRUCTURED_CONFIG_POLICY, TEST_FIXTURE_SIZE_CAP, TSCONFIG_FILE_COVERAGE,
+    package_json_workspace_coverage, structured_config_policy, test_fixture_size_cap,
+    tsconfig_file_coverage, vite_optimize_deps_nested_imports, Result, RuleFinding,
+    CONFIG_PATH_REFERENCES, CONTAINER_IMAGE_POLICY, DECLARED_PAYLOAD_COMPATIBILITY,
+    DEPENDENCY_LICENSE_POLICY, DYNAMODB_ACCESS_BUDGETS, GITHUB_ACTIONS_CACHE_KEY_POLICY,
+    INTEGRATION_TEST_NO_MOCKS, MARKDOWN_EVAL_TESTS, MARKDOWN_LINK_DISPLAY_TEXT,
+    NO_EMPTY_OR_COMMENTS_ONLY_FILES, NO_MISTAKES_CONFIG, PACKAGE_JSON_WORKSPACE_COVERAGE,
+    STRUCTURED_CONFIG_POLICY, TEST_FIXTURE_SIZE_CAP, TSCONFIG_FILE_COVERAGE,
     VITE_OPTIMIZE_DEPS_NESTED_IMPORTS,
 };
 use crate::codebase::ts_source::SourceStore;
@@ -69,9 +70,16 @@ pub(super) fn run(
         NO_MISTAKES_CONFIG => {
             no_mistakes_config::check_with_files_and_sources(root, config, files, sources)
         }
-        INTEGRATION_TEST_NO_MOCKS => integration_test_no_mocks::check_with_files_and_sources(
-            root, config, files, sources, snapshot,
-        ),
+        INTEGRATION_TEST_NO_MOCKS => integration_test_no_mocks::diagnostics_prepared(
+            root,
+            config,
+            files,
+            sources,
+            snapshot,
+            session,
+            defer_suppression,
+        )
+        .map(|output| output.findings),
         MARKDOWN_LINK_DISPLAY_TEXT => {
             markdown_link_display_text::check_with_files_and_sources(root, config, files, sources)
         }
@@ -85,6 +93,15 @@ pub(super) fn run(
         }
         DEPENDENCY_LICENSE_POLICY => {
             dependency_license_policy::check_with_files_sources_and_deferred_suppression(
+                root,
+                config,
+                files,
+                sources,
+                defer_suppression,
+            )
+        }
+        PACKAGE_JSON_WORKSPACE_COVERAGE => {
+            package_json_workspace_coverage::check_with_files_sources_and_deferred_suppression(
                 root,
                 config,
                 files,

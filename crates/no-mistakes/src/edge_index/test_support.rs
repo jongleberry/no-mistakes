@@ -1,5 +1,5 @@
-use super::adjacency::{into_adjacency_map, push_ordinal};
-use super::{CanonicalEdge, EdgeIndex};
+use super::build::{intern_node, rebuild_csr};
+use super::{csr_slice, CanonicalEdge, EdgeIndex, IndexedEdge};
 use crate::fx::FxHashMap;
 use std::cmp::Ordering;
 use std::collections::HashSet;
@@ -18,27 +18,81 @@ where
     ) -> Self {
         assert_adjacency_maps_are_consistent(&forward, &reverse);
 
-        let mut edges = Vec::with_capacity(forward.values().map(Vec::len).sum());
+        let mut raw_edges = Vec::with_capacity(forward.values().map(Vec::len).sum());
         for (from, adjacent) in &forward {
             for (to, kind) in adjacent {
-                edges.push(CanonicalEdge::new(from.clone(), to.clone(), kind.clone()));
+                raw_edges.push(CanonicalEdge::new(from.clone(), to.clone(), kind.clone()));
             }
         }
-        edges.sort_by(&mut compare);
-        edges.dedup();
+        raw_edges.sort_by(&mut compare);
+        raw_edges.dedup();
 
-        let mut forward = into_adjacency_map(forward);
-        let mut reverse = into_adjacency_map(reverse);
-        for (ordinal, edge) in edges.iter().enumerate() {
-            push_ordinal(&mut forward, &edge.from, ordinal);
-            push_ordinal(&mut reverse, &edge.to, ordinal);
+        let mut index = Self::default();
+        for node in forward.keys() {
+            let id = intern_node(
+                &mut index.nodes,
+                &mut index.node_ids,
+                &mut index.has_forward,
+                &mut index.has_reverse,
+                node.clone(),
+            );
+            index.has_forward[id as usize] = true;
         }
+        for node in reverse.keys() {
+            let id = intern_node(
+                &mut index.nodes,
+                &mut index.node_ids,
+                &mut index.has_forward,
+                &mut index.has_reverse,
+                node.clone(),
+            );
+            index.has_reverse[id as usize] = true;
+        }
+        for edge in raw_edges {
+            let from = intern_node(
+                &mut index.nodes,
+                &mut index.node_ids,
+                &mut index.has_forward,
+                &mut index.has_reverse,
+                edge.from,
+            );
+            let to = intern_node(
+                &mut index.nodes,
+                &mut index.node_ids,
+                &mut index.has_forward,
+                &mut index.has_reverse,
+                edge.to,
+            );
+            index.edges.push(IndexedEdge {
+                from,
+                to,
+                kind: edge.kind,
+            });
+        }
+        let (fo, fv, ro, rv) = rebuild_csr(index.nodes.len(), &index.edges);
+        index.forward_offsets = fo;
+        index.forward_ordinals = fv;
+        index.reverse_offsets = ro;
+        index.reverse_ordinals = rv;
+        index
+    }
 
-        Self {
-            edges,
-            forward,
-            reverse,
-        }
+    pub(crate) fn edges_vec(&self) -> Vec<CanonicalEdge<Node, Kind>> {
+        self.iter_edges()
+            .map(|(from, to, kind)| CanonicalEdge::new(from.clone(), to.clone(), kind.clone()))
+            .collect()
+    }
+
+    pub(crate) fn forward_ordinals_of(&self, node: &Node) -> Option<&[u32]> {
+        let &id = self.node_ids.get(node)?;
+        self.has_forward[id as usize]
+            .then(|| csr_slice(&self.forward_offsets, &self.forward_ordinals, id))
+    }
+
+    pub(crate) fn reverse_ordinals_of(&self, node: &Node) -> Option<&[u32]> {
+        let &id = self.node_ids.get(node)?;
+        self.has_reverse[id as usize]
+            .then(|| csr_slice(&self.reverse_offsets, &self.reverse_ordinals, id))
     }
 }
 

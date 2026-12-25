@@ -110,13 +110,10 @@ fn repeated_seen_assignment_is_not_an_open_identifier() {
         .filter(|completed_at| *completed_at <= call.end)
         .max()
         .unwrap_or_else(|| panic!("missing assignment for {name} in scope {scope}"));
-    let mut seen = Seen {
-        bindings: no_mistakes_ts_facts::fx::fx_set(),
-        calls: no_mistakes_ts_facts::fx::fx_set(),
-    };
+    let mut seen = Seen::default();
     seen.bindings.insert((scope, name.clone(), completed_at));
     assert_eq!(
-        bindings.assignment_unbounded(&file, scope, name, call.end, &mut seen),
+        bindings.assignment_unbounded(&file, scope, name, call.end, &[], &mut seen),
         Some(false)
     );
 }
@@ -150,4 +147,5 @@ fn row_projection_drops_invalidated_and_not_yet_declared_iterations() {
     let missing = PathBuf::from("missing.ts");
     assert!(!bindings.parameter(&missing, 1, "input"));
     assert!(!bindings.closed_parameter(&missing, 1, "input"));
+    assert!(bindings.rewritten(&missing, 1, "input").is_none());
 }

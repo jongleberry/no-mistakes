@@ -660,7 +660,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "broken.ts",
           "line": 1,
-          "message": "Cannot verify dynamodb-access-safety: parsing broken.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 156, end: 157 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }",
+          "message": "Cannot verify dynamodb-access-safety: 5:30: syntax error: Unexpected token",
           "rule": "dynamodb-access-safety",
           "sourceLine": "import { DynamoDBClient, QueryCommand, ScanCommand } from \"@aws-sdk/client-dynamodb\";",
           "target": "unanalyzable"

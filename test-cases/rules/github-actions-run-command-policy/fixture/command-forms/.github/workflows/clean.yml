@@ -19,6 +19,10 @@ jobs:
       - name: subshell-body
         run: |
           run_it() (tar --verbose -xf a.tar)
+      - name: plain-subshell
+        run: (cd dist && tar -cf ../a.tar --verbose)
+      - name: plain-subshell-redirect
+        run: (cd dist && tar -cf ../a.tar --verbose) > log
       - name: here-document
         run: |
           cat <<'EOF'

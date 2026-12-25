@@ -69,7 +69,7 @@ impl DepGraph {
             .map(|(id, scope)| (id.0, (*id, scope.as_str())))
             .collect();
         let arguments: FxHashMap<_, _> = file
-            .function_calls
+            .function_calls()
             .iter()
             .filter_map(|call| call.static_arg.as_deref().map(|arg| (call.offset, arg)))
             .collect();

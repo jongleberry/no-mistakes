@@ -46,7 +46,7 @@ export interface PlaywrightRelatedOptions extends PlaywrightOptions {
 export interface PlaywrightCoverageReport extends PlaywrightIncompleteFiles {
   /** Config-file and property-line diagnostics, omitted for fully known matchers. */
   warnings?: string[];
-  /** Matches lost to an unread `baseURL` or `testIdAttribute`. The CLI still exits 0. */
+  /** Matches lost to an unread `baseURL` or `testIdAttribute`. They leave the exit code unchanged. */
   browserSettingWarnings?: string[];
   summary: PlaywrightCoverageSummary;
   routes: PlaywrightCoverageRoute[];

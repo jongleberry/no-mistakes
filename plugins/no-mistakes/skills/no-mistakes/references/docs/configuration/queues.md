@@ -16,7 +16,9 @@ string literals, no-substitution template literals, same-file constants, or
 imported string constants. A queue object may be aliased
 (`export const adminImports = background`), re-exported
 (`export { queue as alias } from "./queues"` or `export * from "./queues"`),
-or passed as a namespace member (`queues.email`). A producer whose job does
+or used as a member of a namespace import: passed to a wrapper
+(`queues.email`), or called directly (`queues.email.add("send", {})`, also
+`queues["email"]`). A producer whose job does
 not resolve abstains: [`queues check`](../cli/queues-check.md) does not report
 that queue's handlers as dead.
 

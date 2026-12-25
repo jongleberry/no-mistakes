@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: config-path-references
+    scope: repository
+    options:
+      presets: [pnpm-workspace-filters]
+  - rule: github-actions-job-timeouts
+    scope: repository

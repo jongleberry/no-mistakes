@@ -15,7 +15,7 @@ fn paths_escape_only_runner_policy_findings() {
     };
     assert_eq!(
         RulePath(&finding).to_string(),
-        r"workflow\u{3a}:notice\n\u{23}#[group]:7"
+        r"workflow::notice\n\u{23}#[group]:7"
     );
     finding.rule = "other-rule".into();
     assert_eq!(

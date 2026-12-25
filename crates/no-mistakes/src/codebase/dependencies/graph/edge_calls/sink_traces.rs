@@ -29,7 +29,7 @@ impl DepGraph {
         excluded: &FxHashSet<&NodeId>,
         excluded_edges: Option<&CallEdgeExclusions>,
     ) -> CallSinkSearch {
-        let edges = self.traversal_edges().forward();
+        let edges = self.traversal_edges();
         let mut out = Vec::new();
         let mut reached = fx_set();
         for root in normalize_nodes(&self.resolve_display_callable(root)) {
@@ -44,8 +44,8 @@ impl DepGraph {
             let mut cursor = 0;
             while cursor < queue.len() {
                 let node = queue[cursor].0;
-                if let Some(neighbors) = edges.get(node) {
-                    for (neighbor, kind) in &neighbors.neighbors {
+                if let Some(neighbors) = edges.forward_neighbors(node) {
+                    for (neighbor, kind) in neighbors {
                         if *kind != EdgeKind::Call
                             || excluded.contains(neighbor)
                             || excluded_edges.is_some_and(|excluded| {

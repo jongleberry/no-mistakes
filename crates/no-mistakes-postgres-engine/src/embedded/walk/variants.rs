@@ -7,9 +7,12 @@ mod append_effects;
 mod conditional;
 pub(in crate::embedded::walk) mod conditions;
 pub(super) mod control;
+pub(in crate::embedded::walk) use control::GivenExits;
 mod effects;
-mod escape_effects;
+pub(super) mod escape_effects;
 mod expression;
+mod given_calls;
+pub(in crate::embedded::walk) use given_calls::GivenTexts;
 mod guarded;
 mod helper;
 mod helper_alias;
@@ -182,6 +185,7 @@ fn combine(left: Vec<Recovered>, right: Vec<Recovered>) -> Option<Vec<Recovered>
             value.append_sql(suffix);
             out.push(value);
             if !append && out.len() > MAX_EMBEDDED_SQL_VARIANTS {
+                crate::embedded::forms_limit::note();
                 return None;
             }
         }

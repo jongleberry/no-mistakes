@@ -49,7 +49,7 @@ fn owner_widened_neighbor_allowed(
     test_filter: &TestFileFilter,
     graph: &DepGraph,
     neighbor: &NodeId,
-    neighbors: &[(NodeId, EdgeKind)],
+    neighbors: crate::codebase::dependencies::graph::DepNeighbors<'_>,
 ) -> bool {
     let NodeId::File(path) = neighbor else {
         return false;
@@ -58,7 +58,10 @@ fn owner_widened_neighbor_allowed(
         || (!has_symbol_neighbor_for_file(path, neighbors) && !file_has_owned_symbol(graph, path))
 }
 
-fn has_symbol_neighbor_for_file(path: &Path, neighbors: &[(NodeId, EdgeKind)]) -> bool {
+fn has_symbol_neighbor_for_file(
+    path: &Path,
+    neighbors: crate::codebase::dependencies::graph::DepNeighbors<'_>,
+) -> bool {
     neighbors.iter().any(
         |(candidate, _)| matches!(candidate, NodeId::Symbol { file, .. } if file.as_ref() == path),
     )

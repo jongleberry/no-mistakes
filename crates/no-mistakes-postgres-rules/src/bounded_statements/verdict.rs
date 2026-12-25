@@ -3,7 +3,7 @@ use super::options::{BodyPolicy, CompiledOptions};
 use super::view_bounds::ViewBounds;
 use no_mistakes_postgres_engine::{
     SchemaCatalog, SqlBoundItemKind, SqlBoundKind, SqlBoundQuery, SqlBranchJudgment,
-    SqlStatementFileFacts,
+    SqlResidualReason, SqlStatementFileFacts,
 };
 use no_mistakes_postgres_sql::statements::project_bounds;
 
@@ -43,7 +43,7 @@ pub fn judge_statement(
         }
     }
     if unknown_relation {
-        SqlBranchJudgment::abstain("unknown-relation")
+        SqlBranchJudgment::abstain(SqlResidualReason::UnknownRelation)
     } else {
         SqlBranchJudgment::clear()
     }

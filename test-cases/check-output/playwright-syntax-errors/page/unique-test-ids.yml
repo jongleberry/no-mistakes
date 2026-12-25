@@ -1,0 +1,7 @@
+version: 2
+tests:
+  playwright:
+    frontendRoot: web/app
+rules:
+  - rule: playwright-unique-test-ids
+    scope: repository

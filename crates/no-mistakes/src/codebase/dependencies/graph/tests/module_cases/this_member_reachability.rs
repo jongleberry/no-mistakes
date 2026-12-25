@@ -207,7 +207,7 @@ fn mixed_instance_and_static_run_keep_this_member_kind() {
         .map(|(_, _, id)| *id)
         .expect("static load");
     let instance_run = file_facts
-        .function_calls
+        .function_calls()
         .iter()
         .find(|call| call.callee == "this.load" && call.caller_id != Some(static_run))
         .and_then(|call| call.caller_id)

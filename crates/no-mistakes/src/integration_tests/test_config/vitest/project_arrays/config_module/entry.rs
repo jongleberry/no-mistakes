@@ -44,6 +44,7 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn project
         if let Some(config) = named {
             options.incomplete_projects |= config.gap.is_some();
             options.unread_include |= config.options.unread_include;
+            options.unread_root |= config.options.unread_root;
             options.proven_only |= config.partial;
         }
         return Ok(options);

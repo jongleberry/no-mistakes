@@ -1,4 +1,4 @@
-use super::CompiledOptions;
+use super::{fragments::relocate, CompiledOptions};
 use crate::codebase::postgres::prepared::PreparedSqlFragment;
 use crate::codebase::postgres::statements::SqlFactSite;
 use crate::codebase::rules::LocatedRuleFinding;
@@ -17,23 +17,14 @@ pub(super) fn findings(
         ..Default::default()
     };
     let suppressed = fragment.suppressed_executor_line(source, super::RULE_ID);
-    let line_at =
-        |line: usize| suppressed.unwrap_or(fragment.line.saturating_sub(1) as usize + line);
+    let line_at = |line: usize| fragment.line.saturating_sub(1) as usize + line;
     let locate = |(site, mut finding): (_, no_mistakes_rule_kernel::finding::RuleFinding)| {
         let source_offset = fragment.fragment_source_position(source, site);
-        if let Some((source, offset)) = source.zip(source_offset).filter(|_| suppressed.is_none()) {
-            let line = crate::codebase::ts_source::byte_offset_to_line(source, offset) as usize;
-            let prefix = format!("{}:{}:", finding.file, finding.line);
-            finding.message = format!(
-                "{}:{line}:{}",
-                finding.file,
-                &finding.message[prefix.len()..]
-            );
-            finding.line = line;
-        }
+        let inserted_row = relocate(&mut finding, fragment, source, source_offset, suppressed);
         LocatedRuleFinding {
             finding,
             source_offset,
+            inserted_row,
         }
     };
     let mut output: Vec<_> = super::super::functions::located_findings(

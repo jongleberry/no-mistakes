@@ -101,10 +101,12 @@ impl<'a> BodyWalker<'a, '_> {
 
     pub(super) fn walk_function_scoped(&mut self, func: &Function<'a>) {
         self.push_scope();
+        self.nested_fn_depth += 1;
         self.walk_params_and_shadow(&func.params);
         if let Some(body) = &func.body {
             self.walk_statements(&body.statements);
         }
+        self.nested_fn_depth -= 1;
         self.pop_scope();
     }
 
@@ -129,6 +131,7 @@ impl<'a> BodyWalker<'a, '_> {
             self.visit_formal_parameter_rest(rest);
             self.record_shadowed_pattern(&rest.rest.argument);
         }
+        self.mark_parameters();
     }
 
     pub(super) fn walk_var_decl(&mut self, decl: &VariableDeclaration<'a>) {

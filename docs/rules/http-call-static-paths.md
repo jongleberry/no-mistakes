@@ -8,7 +8,7 @@ Use this rule when callers should connect to backend routes only through literal
 
 ## What it requires
 
-A call is eligible when it is `fetch(literal)` or `<receiver>.<verb>(literal)` for `get`, `post`, `put`, `patch`, `delete`, `head`, or `options`, and the path starts with a resolved prefix. A template literal counts only when it has no interpolations. Any other path is skipped.
+A call is eligible when it is `fetch(literal)`, `fetch(new Request(literal, ...))` (including an unescaped local `const` `Request`), or `<receiver>.<verb>(literal)` for `get`, `post`, `put`, `patch`, `delete`, `head`, or `options`, and the path starts with a resolved prefix. A template literal counts only when it has no interpolations. Any other path is skipped.
 
 When `backendPrefixes` is non-empty, those prefixes replace `route-consistency`'s `backendPrefixes` for this match. When it is empty, the `route-consistency` list is used. If the resolved list is empty, no HTTP calls are extracted.
 

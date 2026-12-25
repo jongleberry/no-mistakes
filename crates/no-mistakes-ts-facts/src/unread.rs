@@ -1,5 +1,6 @@
 //! Reports that go on without a file they could not read, and name it.
 
+use crate::syntax_error::{split_position, unlocated};
 use serde::{Deserialize, Serialize};
 
 /// Why nothing is known about a file.
@@ -20,7 +21,16 @@ pub struct IncompleteFile {
 impl IncompleteFile {
     /// The file and the reason, for a message on stderr or in an error.
     pub fn line(&self) -> String {
-        format!("{}: {}", self.file, self.message)
+        let (place, text) = self.place();
+        format!("{place}: {text}")
+    }
+
+    /// The file, with the position of a syntax error behind it, and the reason.
+    pub fn place(&self) -> (String, &str) {
+        match split_position(&self.message) {
+            (Some(position), text) => (format!("{}:{position}", self.file), text),
+            (None, text) => (self.file.clone(), text),
+        }
     }
 }
 
@@ -33,11 +43,14 @@ impl Unread {
         }
     }
 
-    /// The file was read, but does not parse.
+    /// The file was read, but does not parse. The message starts at the position
+    /// of the syntax error, because the report names the file.
     pub fn syntax(message: impl Into<String>) -> Self {
+        let message = message.into();
+        let message = unlocated(&message).map_or(message.clone(), str::to_owned);
         Self {
             reason: "parse-error",
-            message: message.into(),
+            message,
         }
     }
 

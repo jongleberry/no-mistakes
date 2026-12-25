@@ -1,4 +1,4 @@
-use super::{CanonicalEdge, EdgeDirection, EdgeIndex, NodeAliases};
+use super::{csr_slice, CanonicalEdge, EdgeDirection, EdgeIndex, NodeAliases};
 use std::collections::{BTreeSet, HashSet};
 use std::hash::Hash;
 
@@ -19,9 +19,6 @@ where
     }
 
     /// Traverse while treating each mapped node as equivalent to its aliases.
-    ///
-    /// Aliases affect reachability only: returned edges always come from the
-    /// canonical index and never include synthetic equivalence edges.
     pub(crate) fn traverse_with_aliases(
         &self,
         roots: &[Node],
@@ -49,15 +46,26 @@ where
         for _ in 0..max_depth {
             let mut arcs = BTreeSet::new();
             for node in &frontier {
-                if matches!(direction, EdgeDirection::Dependencies | EdgeDirection::Both) {
-                    if let Some(adj) = self.forward.get(node) {
-                        arcs.extend(adj.ordinals.iter().map(|ordinal| (*ordinal, false)));
-                    }
+                let Some(&id) = self.node_ids.get(node) else {
+                    continue;
+                };
+                if matches!(direction, EdgeDirection::Dependencies | EdgeDirection::Both)
+                    && self.has_forward[id as usize]
+                {
+                    arcs.extend(
+                        csr_slice(&self.forward_offsets, &self.forward_ordinals, id)
+                            .iter()
+                            .map(|&ord| (ord as usize, false)),
+                    );
                 }
-                if matches!(direction, EdgeDirection::Dependents | EdgeDirection::Both) {
-                    if let Some(adj) = self.reverse.get(node) {
-                        arcs.extend(adj.ordinals.iter().map(|ordinal| (*ordinal, true)));
-                    }
+                if matches!(direction, EdgeDirection::Dependents | EdgeDirection::Both)
+                    && self.has_reverse[id as usize]
+                {
+                    arcs.extend(
+                        csr_slice(&self.reverse_offsets, &self.reverse_ordinals, id)
+                            .iter()
+                            .map(|&ord| (ord as usize, true)),
+                    );
                 }
             }
 
@@ -68,9 +76,15 @@ where
                 }
                 let edge = &self.edges[ordinal];
                 let (from, to) = if reversed {
-                    (&edge.to, &edge.from)
+                    (
+                        &self.nodes[edge.to as usize],
+                        &self.nodes[edge.from as usize],
+                    )
                 } else {
-                    (&edge.from, &edge.to)
+                    (
+                        &self.nodes[edge.from as usize],
+                        &self.nodes[edge.to as usize],
+                    )
                 };
                 let projected = CanonicalEdge::new(from.clone(), to.clone(), edge.kind.clone());
                 if emitted_edges.insert(projected.clone()) {

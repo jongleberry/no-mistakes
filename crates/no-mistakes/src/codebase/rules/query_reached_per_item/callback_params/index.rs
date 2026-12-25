@@ -132,7 +132,7 @@ impl PerItemParamIndex {
             }
             if let Some(iter_invocations) = file_iter_invocations.get(file) {
                 let lines: FxHashMap<_, _> = ts
-                    .function_calls
+                    .function_calls()
                     .iter()
                     .map(|call| (call.offset, call.line))
                     .collect();
@@ -188,9 +188,7 @@ impl PerItemParamIndex {
                 root, config, graph, facts, session,
             ),
             file_eager,
-            mutated_exported_objects: super::resolve_member::collect_mutated_exported_objects(
-                graph, facts,
-            ),
+            mutated_exports: super::resolve_member::collect_mutated_exports(graph, facts),
         }
     }
 }

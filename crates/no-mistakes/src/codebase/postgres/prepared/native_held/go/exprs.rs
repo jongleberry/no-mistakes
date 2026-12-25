@@ -1,8 +1,10 @@
 //! Go expression and call lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
-use super::paths::{call_arg_names, lower_arg_effects, selector_call, selector_path};
+use super::captures::{extract_literal_value, mark_captured_releases};
+use super::literal_calls::lower_literal_call;
+use super::package_io::record_assigned;
+use super::paths::{call_arg_names, lower_arg_effects, push_handoff, selector_call, selector_path};
 use super::receivers::lower_computed_call;
-use super::stmts::extract_block;
 use super::types::{is_acquire_method, is_query_method, is_release_method};
 use super::GoCtx;
 use tree_sitter::Node;
@@ -32,6 +34,7 @@ pub(super) fn extract_assign(
             }
             if ctx.is_sync_ctor(&recv) {
                 lower_arg_effects(expr, ctx, out);
+                record_assigned(expr, (&recv, &method), ctx, out);
                 if let Some(binding) = target {
                     out.push(StmtIr::NonPool { binding });
                 }
@@ -73,6 +76,11 @@ pub(super) fn extract_expr_effects(expr: Node<'_>, ctx: &GoCtx<'_>, out: &mut Ve
         return extract_call_expr(expr, None, BindingKind::Unknown, ctx, out);
     }
     if expr.kind() == "func_literal" {
+        mark_captured_releases(expr, ctx, out);
+        return;
+    }
+    if expr.kind() == "literal_value" {
+        extract_literal_value(expr, ctx, out);
         return;
     }
     let mut cur = expr.walk();
@@ -104,14 +112,7 @@ pub(super) fn lower_call(
         return;
     };
     if func.kind() == "func_literal" {
-        if let Some(body) = func.child_by_field_name("body") {
-            out.push(StmtIr::Block {
-                body: extract_block(body, ctx),
-                runs_defers: true,
-                propagates_return: false,
-            });
-        }
-        return;
+        return lower_literal_call(func, expr, ctx, out);
     }
     let line = expr.start_position().row + 1;
     let arg_names = call_arg_names(expr, ctx);
@@ -140,6 +141,7 @@ pub(super) fn lower_call(
                 requires_pool_release: false,
                 requires_await_release: false,
             });
+            push_handoff(arg_names, out);
             return;
         }
         if is_query_method(&method) {
@@ -148,6 +150,7 @@ pub(super) fn lower_call(
                 callee,
                 pool: recv,
             });
+            push_handoff(arg_names, out);
             push_binding_fallback(target, kind, out);
             return;
         }
@@ -157,6 +160,7 @@ pub(super) fn lower_call(
                 pool: None,
                 awaited: true,
             });
+            push_handoff(arg_names, out);
             return;
         }
         out.push(StmtIr::Call(CallIr {
@@ -179,6 +183,9 @@ pub(super) fn lower_call(
         }));
     } else if func.kind() == "selector_expression" {
         lower_computed_call(expr, func, ctx, out);
+        push_handoff(arg_names, out);
+    } else {
+        push_handoff(arg_names, out);
     }
     push_binding_fallback(target, kind, out);
 }

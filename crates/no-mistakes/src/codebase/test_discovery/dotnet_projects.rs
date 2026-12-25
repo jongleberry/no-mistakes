@@ -96,6 +96,7 @@ fn collect_projects(
             directory_fallback: None,
             declared_deadlines: Default::default(),
             unproven_include: Vec::new(),
+            any_folder: Default::default(),
             matcher_warnings: Vec::new(),
             vitest_concurrent: false,
             vitest_setup: Vec::new(),

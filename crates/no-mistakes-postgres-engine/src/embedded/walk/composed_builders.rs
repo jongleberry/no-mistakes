@@ -3,6 +3,7 @@
 use super::super::{placeholders, EmbeddedSqlKind, EmbeddedSqlSourcePosition};
 use super::{BindingState, ScopeVisitor};
 
+pub(super) mod blocks;
 mod depth;
 mod unread;
 
@@ -16,6 +17,8 @@ pub struct ComposedBuilder {
     pub positions: Vec<EmbeddedSqlSourcePosition>,
     /// Where the chain starts in the source, for one no binding holds.
     pub chain: Option<u32>,
+    /// More may come before this text, or it may not be there at all.
+    pub partial: bool,
 }
 
 impl ScopeVisitor<'_> {
@@ -49,5 +52,6 @@ fn composed(binding: &BindingState) -> Option<ComposedBuilder> {
         line: binding.line,
         positions: binding.sql_source_positions.clone(),
         chain: None,
+        partial: false,
     })
 }

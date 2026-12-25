@@ -26,6 +26,8 @@ fn missing_sql_text_or_value_facts_never_create_identifier_findings() {
     let collected = collect_ts_facts(
         std::slice::from_ref(&file),
         TsFactPlan {
+            function_calls: true,
+            symbol_references: true,
             value_flow: true,
             identifier_provenance: true,
             ..TsFactPlan::imports()

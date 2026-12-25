@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.sql",
           "line": 2,
-          "message": "queries.sql:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
+          "message": "queries.sql:2: a table's runtime index inventory is missing from the schema catalog; supply a complete schemaCatalogPath snapshot including indexes",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text = $1;",
           "target": "uuid-predicates"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.sql",
           "line": 5,
-          "message": "queries.sql:5: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "queries.sql:5: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT id FROM public.parcels_other WHERE lower(label) = $1;",
           "target": "uuid-predicates"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.sql",
           "line": 8,
-          "message": "queries.sql:8: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
+          "message": "queries.sql:8: a table's runtime index inventory is missing from the schema catalog; supply a complete schemaCatalogPath snapshot including indexes",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id = $1 AND p.id::text LIKE $2;",
           "target": "uuid-predicates"
@@ -79,7 +79,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.sql",
           "line": 2,
-          "message": "queries.sql:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
+          "message": "queries.sql:2: a table's runtime index inventory is missing from the schema catalog; supply a complete schemaCatalogPath snapshot including indexes",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text = $1;",
           "target": "uuid-predicates"
@@ -87,7 +87,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.sql",
           "line": 5,
-          "message": "queries.sql:5: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "queries.sql:5: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT id FROM public.parcels_other WHERE lower(label) = $1;",
           "target": "uuid-predicates"
@@ -95,7 +95,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.sql",
           "line": 8,
-          "message": "queries.sql:8: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
+          "message": "queries.sql:8: a table's runtime index inventory is missing from the schema catalog; supply a complete schemaCatalogPath snapshot including indexes",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id = $1 AND p.id::text LIKE $2;",
           "target": "uuid-predicates"

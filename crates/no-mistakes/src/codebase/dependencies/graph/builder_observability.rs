@@ -7,10 +7,12 @@ fn record_graph_observability(
     };
     let mut nodes = HashSet::new();
     let mut edges = 0_u64;
-    for (from, neighbors) in graph.edges.forward() {
+    for from in graph.edges.forward_keys() {
         nodes.insert(from);
-        edges += neighbors.len() as u64;
-        nodes.extend(neighbors.iter().map(|(to, _)| to));
+        if let Some(neighbors) = graph.edges.forward_neighbors(from) {
+            edges += neighbors.len() as u64;
+            nodes.extend(neighbors.iter().map(|(to, _)| to));
+        }
     }
     observer.increment("graph.nodes", nodes.len() as u64);
     observer.increment("graph.edges", edges);

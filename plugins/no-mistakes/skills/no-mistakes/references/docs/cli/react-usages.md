@@ -28,7 +28,10 @@ name is part of the file name: `./Button.client` is `Button.client.tsx`, never
 `Button.tsx`.
 
 Barrel files are followed, through `export { X } from`, `export * from`, and an
-import that is exported again. A barrel can also be the target. When a barrel
+import that is exported again. Type-only re-exports (`export type { X } from`,
+`export type * from`, and re-exports of `import type` bindings) are not
+followed, and a type-only export does not hide a later runtime `export * from`
+of the same name. A barrel can also be the target. When a barrel
 exports a namespace by name (`export * as ui from`), `<ui.Button>` counts for
 `Button` and `<ui.Card>` does not.
 

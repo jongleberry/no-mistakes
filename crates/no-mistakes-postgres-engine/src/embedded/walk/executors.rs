@@ -151,7 +151,7 @@ impl ScopeVisitor<'_> {
 mod choices;
 mod detached;
 mod namespace;
-pub(super) use namespace::MemberQueryProof;
+pub(super) use namespace::{MemberQueryProof, Origin};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

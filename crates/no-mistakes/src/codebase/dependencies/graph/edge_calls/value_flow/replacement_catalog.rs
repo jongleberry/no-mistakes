@@ -80,7 +80,7 @@ impl ReplacementCatalog {
                 sites.get(path.as_path()).map_or(&[], Vec::as_slice),
                 facts
                     .get_ts_facts(path)
-                    .map_or(&[], |facts| facts.symbol_references.as_slice()),
+                    .map_or(&[], |facts| facts.symbol_references()),
             );
             let writes =
                 index::PreparedReplacements::new(std::sync::Arc::clone(replacements), &receivers);

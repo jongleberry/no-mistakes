@@ -75,8 +75,8 @@ fn malformed_and_opaque_shapes_report_unanalyzable_at_their_lines() {
                 (14, "unanalyzable"),
                 (15, "unanalyzable"),
                 (16, "unanalyzable"),
-                (17, "unanalyzable"),
-                (18, "unanalyzable"),
+                (17, "accept"),
+                (18, "--accept"),
                 (19, "unanalyzable"),
                 (22, "unanalyzable"),
                 (23, "unanalyzable"),
@@ -145,4 +145,57 @@ fn opaque_shell_scripts_report_unanalyzable() {
         [(7, Some("unanalyzable"))],
         "{found:?}"
     );
+}
+
+#[test]
+fn heredoc_trailing_commands_time_subshells_and_backticks_report_findings() {
+    let root = rule_root().join("fixture/heredoc-and-time");
+    let bad = findings(&root, ".github/workflows/bad.yml");
+    let rows: Vec<_> = bad
+        .iter()
+        .map(|f| (f.line, f.target.as_deref().unwrap_or_default()))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            (8, "accept"),
+            (13, "--accept"),
+            (18, "unanalyzable"),
+            (23, "unanalyzable"),
+            (28, "accept"),
+            (30, "accept"),
+        ],
+        "{bad:?}"
+    );
+    let clean = findings(&root, ".github/workflows/clean.yml");
+    assert!(clean.is_empty(), "{clean:?}");
+}
+
+#[test]
+fn redirects_process_subs_parameter_defaults_and_arithmetic_report_findings() {
+    let root = rule_root().join("fixture/redirects-and-expansions");
+    let bad = findings(&root, ".github/workflows/bad.yml");
+    let rows: Vec<_> = bad
+        .iter()
+        .map(|f| (f.line, f.target.as_deref().unwrap_or_default()))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            (8, "accept"),
+            (11, "accept"),
+            (14, "accept"),
+            (17, "accept"),
+            (20, "accept"),
+            (22, "--accept"),
+            (24, "accept"),
+            (26, "accept"),
+            (28, "accept"),
+            (30, "accept"),
+            (32, "unanalyzable"),
+        ],
+        "{bad:?}"
+    );
+    let clean = findings(&root, ".github/workflows/clean.yml");
+    assert!(clean.is_empty(), "{clean:?}");
 }

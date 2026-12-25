@@ -1,38 +1,49 @@
-//! A config whose `paths` may be in a package that was not read must not pass as
+//! A config whose `paths` may be in a base that was not read must not pass as
 //! one that has no aliases. It is not a proven violation either, so each finding is
 //! marked `unanalyzable` and follows `options.unanalyzable`.
 use super::make_finding;
-use crate::codebase::ts_resolver::UnloadedPackage;
+use crate::codebase::ts_resolver::{UnloadedBase, UnloadedBaseReason};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
-pub(super) fn findings(file: &str, unloaded: &[UnloadedPackage]) -> Vec<RuleFinding> {
+pub(super) fn findings(file: &str, unloaded: &[UnloadedBase]) -> Vec<RuleFinding> {
     let mut seen = BTreeSet::new();
     unloaded
         .iter()
-        .filter(|package| seen.insert(package.specifier.as_str()))
-        .map(|package| {
-            let (state, install) = if package.installed {
-                (
+        .filter(|base| seen.insert(base.specifier.as_str()))
+        .map(|base| {
+            let message = match base.reason {
+                UnloadedBaseReason::PackageUnreadable => package_message(
+                    file,
+                    &base.specifier,
                     "is installed but could not be loaded (see the warning)",
                     "repair the installed dependencies",
-                )
-            } else {
-                (
+                ),
+                UnloadedBaseReason::PackageNotInstalled => package_message(
+                    file,
+                    &base.specifier,
                     "is not installed",
                     "install the dependencies before the check",
-                )
+                ),
+                UnloadedBaseReason::ConfigDirExtends => format!(
+                    "{file}: extends base `{}`, which was skipped because TypeScript does not \
+                     expand `${{configDir}}` in `extends`, so alias mappings were not checked; \
+                     write the path relative to the config, such as `./base.json`",
+                    base.specifier
+                ),
             };
-            let message = format!(
-                "{file}: extends package `{}`, which {state}, so alias mappings were not \
-                 checked; {install}, or set the rule's `tsconfig` option to the config that \
-                 holds the `paths`",
-                package.specifier
-            );
             RuleFinding {
                 target: Some("unanalyzable".to_string()),
                 ..make_finding(file, 1, &message)
             }
         })
         .collect()
+}
+
+fn package_message(file: &str, specifier: &str, state: &str, install: &str) -> String {
+    format!(
+        "{file}: extends package `{specifier}`, which {state}, so alias mappings were not \
+         checked; {install}, or set the rule's `tsconfig` option to the config that \
+         holds the `paths`"
+    )
 }

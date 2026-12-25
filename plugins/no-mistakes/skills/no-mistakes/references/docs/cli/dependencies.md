@@ -8,10 +8,23 @@ warns on stderr and keeps the edges from static parsing. JSON and YAML include
 reported build error, or install the required SDK if it is missing. The warning
 leaves the exit code unchanged. Import-only traversals omit it.
 
+A Markdown page that is locked, gone or invalid UTF-16 is in `diagnostics` with
+kind `unreadable-markdown`, its `file` and the reason in `detail`, and on stderr.
+Only a page that the query reached is named. Its links are missing from the
+result. Fix the page (restore it, make it readable, or save it as UTF-8) and run
+the query again. The exit code is unchanged, and a query whose `--relationship`
+leaves out `md` does not report it.
+
 When Playwright project discovery is incomplete, JSON reports include an
 `unresolved-playwright-projects` diagnostic for the affected config. Known
 edges remain visible. Route and selector relationships may be missing.
 Import-only queries are unaffected.
+
+When a scanned Swift package manifest cannot be read completely, JSON and YAML
+reports include a `swift-manifest-incomplete` diagnostic naming the manifest
+and, where known, the line of the unreadable declaration. Known edges remain
+visible; the exit code is unchanged. Every format also prints the gaps on
+stderr. See [`dependents`](dependents.md).
 
 ```sh
 no-mistakes dependencies src/api.mts --root . --format json

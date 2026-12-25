@@ -328,7 +328,7 @@ fn imported_setup_helper_fact_failures_are_reported() {
                 parse_error: Some("fixture parse error".to_string()),
                 ..Default::default()
             }),
-            "failed to parse imported setup helper",
+            "web-mocks.mts: fixture parse error",
         ),
         (
             Some(crate::codebase::check_facts::CheckFileFacts::default()),

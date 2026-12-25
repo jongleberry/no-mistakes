@@ -794,7 +794,9 @@ const options = { query };
 await write('UPDATE items SET active = true WHERE id = $1', [id], options);
 ```
 
-Unknown values, getters, computed properties, spreads, mutations, and conflicting executor
+A copy such as `{ ...options, notify: false }` keeps the transaction of that `const` object.
+
+Unknown values, getters, computed properties, other spreads, mutations, and conflicting executor
 overrides follow the unanalyzable policy; they never establish autocommit
 membership. Use a static object and the configured transaction binding to make
 routing clear.

@@ -80,6 +80,7 @@ fn public_call_versions_are_readable_and_legacy_construction_is_explicit() {
         sql_source_positions: call.sql_source_positions.clone(),
         sql_source_offsets: Default::default(),
         recovered_placeholder_positions: call.recovered_placeholder_positions.clone(),
+        forms_limit_exceeded: false,
     };
     let defaulted = EmbeddedSqlCall {
         line: explicit.line,

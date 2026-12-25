@@ -36,7 +36,7 @@ pub fn splice_grouped(
                 EmbeddedSqlVariant::push_unique(&mut variants, filled);
             }
         }
-        if variants.len() > budget {
+        if crate::embedded::forms_limit::over(variants.len(), budget) {
             return None;
         }
         let mut call = EmbeddedSqlCall {

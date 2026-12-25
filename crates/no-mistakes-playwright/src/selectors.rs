@@ -1,21 +1,19 @@
 #[cfg(test)]
 mod app_tests;
 mod call_shapes;
-mod code_only_text;
 mod css;
-pub mod dynamic_values;
 pub mod extract_app;
 pub mod extract_playwright;
 pub mod helper_references;
 mod jsx_resolve;
 mod regex_mod;
 pub mod scoped_defaults;
-mod shadowing;
 mod status_visitor;
 #[cfg(test)]
 mod tests;
 mod text_locator_calls;
 pub mod text_locators;
+mod values;
 use crate::facts::selectors as types;
 
 pub trait ModuleMatcher {
@@ -27,11 +25,11 @@ pub trait ModuleMatcher {
     ) -> bool;
 }
 
-pub use dynamic_values::cross_file::{collect_static_export_values, resolve_deferred_import};
 pub use extract_app::{
     collect_app_selectors_from_candidates, extract_app_selectors,
     extract_app_selectors_from_program_from_visible_deferred, extract_app_selectors_with_regexes,
     extract_app_selectors_with_regexes_from_visible,
+    extract_app_selectors_with_regexes_from_visible_cached,
 };
 pub use extract_playwright::{
     extract_playwright_selector_occurrences_and_wrapper_calls_from_program,
@@ -44,6 +42,10 @@ pub use types::HTML_ID_ATTRIBUTE;
 pub use types::{
     AppSelector, AppSelectorValue, PlaywrightSelector, SelectorMatcher, SelectorRegexes,
     TemplatePattern,
+};
+pub use values::{
+    collect_static_export_values, resolve_deferred_import, DeferredValues, FileValues,
+    StaticExportCache, StaticValue,
 };
 
 const SOURCE_EXTS: &[&str] = &["ts", "tsx", "js", "jsx", "mts", "cts", "mjs", "cjs"];

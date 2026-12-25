@@ -1,0 +1,11 @@
+# `web` has a readable matcher. The one of `mobile` belongs to no selected project.
+version: 2
+tests:
+  jest:
+    configs: ["*/jest.config.js"]
+projects:
+  web:
+    root: web
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [web]

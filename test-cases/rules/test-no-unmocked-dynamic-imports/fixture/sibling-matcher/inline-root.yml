@@ -1,0 +1,10 @@
+version: 2
+tests:
+  jest:
+    configs: ["config/inline-root.config.js"]
+projects:
+  web:
+    root: web
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [web]

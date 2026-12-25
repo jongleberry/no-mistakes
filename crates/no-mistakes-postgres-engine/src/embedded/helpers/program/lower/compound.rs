@@ -15,23 +15,33 @@ pub(super) fn member_expression(scope: &mut Scope<'_, '_>, node: &Expression<'_>
             Box::new(lower(scope, &member.object)),
             member.property.name.to_string(),
         ),
-        Expression::ComputedMemberExpression(member) => {
-            match unwrap_ts_wrappers(&member.expression) {
-                Expression::StringLiteral(key) => Expr::Member(
-                    Box::new(lower(scope, &member.object)),
-                    no_mistakes_ts_facts::ast::js_literal(key).into_owned(),
-                ),
-                _ => Expr::Opaque,
-            }
-        }
+        Expression::ComputedMemberExpression(member) => computed_member(scope, member),
         Expression::ChainExpression(chain) => match &chain.expression {
             ChainElement::StaticMemberExpression(member) => Expr::Member(
                 Box::new(lower(scope, &member.object)),
                 member.property.name.to_string(),
             ),
+            ChainElement::ComputedMemberExpression(member) => computed_member(scope, member),
+            ChainElement::CallExpression(call) => super::expr::call_expression(scope, call),
             _ => Expr::Opaque,
         },
         _ => Expr::Opaque,
+    }
+}
+
+fn computed_member(
+    scope: &mut Scope<'_, '_>,
+    member: &oxc_ast::ast::ComputedMemberExpression<'_>,
+) -> Expr {
+    match unwrap_ts_wrappers(&member.expression) {
+        Expression::StringLiteral(key) => Expr::Member(
+            Box::new(lower(scope, &member.object)),
+            no_mistakes_ts_facts::ast::js_literal(key).into_owned(),
+        ),
+        other => Expr::ComputedMember(
+            Box::new(lower(scope, &member.object)),
+            Box::new(lower(scope, other)),
+        ),
     }
 }
 
@@ -88,7 +98,12 @@ pub(super) fn binary_expression(
                 Box::new(lower(scope, &binary.right)),
             );
         }
-        _ => return Expr::Opaque,
+        _ => {
+            return Expr::ReadOnly(vec![
+                lower(scope, &binary.left),
+                lower(scope, &binary.right),
+            ]);
+        }
     };
     Expr::Eq(
         Box::new(lower(scope, &binary.left)),

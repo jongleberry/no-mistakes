@@ -17,6 +17,10 @@ pub(super) struct ChildFiles<'a> {
 }
 
 impl<'a> ChildFiles<'a> {
+    pub(super) fn all(&self) -> impl Iterator<Item = &'a Path> + '_ {
+        self.plain.iter().chain(&self.conditional).copied()
+    }
+
     pub(super) fn add(&mut self, file: &'a Path, conditional: bool) {
         let files = if conditional {
             &mut self.conditional
@@ -68,7 +72,7 @@ impl<'a> Modules<'a> {
     }
 
     /// The places that can declare a child of `module`, itself first.
-    fn parts(&self, module: &Module<'a>) -> impl Iterator<Item = Module<'a>> {
+    pub(super) fn parts(&self, module: &Module<'a>) -> impl Iterator<Item = Module<'a>> {
         [module.clone()].into_iter().chain(self.included(module))
     }
 

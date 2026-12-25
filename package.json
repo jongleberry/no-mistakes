@@ -1,6 +1,6 @@
 {
   "name": "no-mistakes-monorepo",
-  "version": "0.117.0",
+  "version": "0.118.0",
   "private": true,
   "description": "Deterministic AST-based codebase intelligence for humans and AI agents",
   "homepage": "https://github.com/jongleberry/no-mistakes#readme",
@@ -48,8 +48,8 @@
     "mdast-util-from-markdown": "^2.1.0",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
-    "oxlint-tsgolint": "7.0.2009",
-    "playwright": "1.66.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "playwright": "1.66.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "storybook": "11.0.7",

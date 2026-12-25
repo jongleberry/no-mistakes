@@ -84,6 +84,16 @@ fn no_empty_or_comments_only_files_json_matches_snapshot() {
                 rules_path(RULE, "configs", "default-extensions.yml"),
             ),
             (
+                "comment_only_languages",
+                case("comment-only-languages"),
+                rules_path(RULE, "configs", "languages.yml"),
+            ),
+            (
+                "content_languages",
+                case("content-languages"),
+                rules_path(RULE, "configs", "languages.yml"),
+            ),
+            (
                 "unknown_extension",
                 case("unknown-extension-treated-as-raw-content"),
                 rules_path(RULE, "configs", "xml.yml"),

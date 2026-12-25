@@ -63,7 +63,7 @@ pub(super) fn record_declarator(
     let sql_source_positions = if visitor.head_calls_only {
         Vec::new()
     } else {
-        super::compose::helper_provenance(init, visitor)
+        let mut positions = super::compose::helper_provenance(init, visitor)
             .filter(|provenance| sql.as_deref() == Some(provenance.sql.as_str()))
             .map(|provenance| provenance.positions)
             .unwrap_or_else(|| {
@@ -75,7 +75,11 @@ pub(super) fn record_declarator(
                     sql.as_deref(),
                     &visitor.literal_objects.expansions.borrow(),
                 )
-            })
+            });
+        if let Some(text) = sql.as_deref() {
+            super::compose::pin_closed_join(init, visitor, text, line, &mut positions);
+        }
+        positions
     };
     let builder_identity = visitor.builder_identity_for_init(init);
     let namespace_executor = is_const && visitor.namespace_expression(init);

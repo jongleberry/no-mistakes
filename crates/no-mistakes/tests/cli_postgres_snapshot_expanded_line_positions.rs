@@ -28,6 +28,9 @@ fn postgres_expanded_line_positions_check_json_snapshot() {
         found,
         [
             ("src/after-hole.mts", 12),
+            ("src/array-join.mts", 9),
+            ("src/array-join.mts", 12),
+            ("src/array-join.mts", 20),
             ("src/changed-constant.mts", 12),
             // The append, then the call whose SQL is not fully known.
             ("src/conditional-append.mts", 20),

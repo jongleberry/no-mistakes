@@ -14,9 +14,11 @@ mod parameter_positions;
 pub(in crate::embedded::walk) use builder::{
     appended_builder_fragment, builder_binding_recovered, builder_fragment, is_builder_append,
 };
-pub(in crate::embedded::walk) use parameter_positions::contains_parameter_helper;
 pub(super) use parameter_positions::parameter_source_positions;
 pub(super) use parameter_positions::{append_chain_source_positions, binding_source_positions};
+pub(in crate::embedded::walk) use parameter_positions::{
+    contains_parameter_helper, pin_closed_join,
+};
 
 pub(super) const DYNAMIC_SQL_FRAGMENT: &str = "sql_dynamic_outer.column";
 
@@ -179,14 +181,9 @@ pub(super) fn untrusted_tag(expr: &Expression<'_>, visitor: &ScopeVisitor<'_>) -
     )
 }
 
-/// Whether `name` is untrustworthy as a tagged template's own trusted-tag
-/// reference — either a lexical shadow at a nested scope
-/// ([`ScopeVisitor::shadowed_locally`]), or a top-level rebinding away from a
-/// same-file helper's trusted meaning ([`functions::LocalFunctions::is_tag_shadowed`]).
-/// Resolution routed through an intermediate same-file helper body already
-/// combines both checks (`functions::resolve_named`'s own `is_shadowed`);
-/// this mirrors that for calls and tags resolved directly here, without an
-/// intermediate helper.
+/// Whether `name` is shadowed locally or rebound at top level away from a
+/// same-file helper's trusted tag meaning. Mirrors `functions::resolve_named`
+/// for calls and tags resolved directly here.
 pub(in crate::embedded::walk) fn tag_shadowed(name: &str, visitor: &ScopeVisitor<'_>) -> bool {
     visitor.shadowed_locally(name) || visitor.functions.is_tag_shadowed(name)
 }

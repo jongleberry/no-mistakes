@@ -141,3 +141,18 @@ fn mentions_binding(expr: &Expression<'_>) -> bool {
         _ => false,
     }
 }
+
+pub(in crate::embedded::walk) fn pin_closed_join(
+    expr: &Expression<'_>,
+    visitor: &ScopeVisitor<'_>,
+    sql: &str,
+    line: u32,
+    positions: &mut Vec<crate::embedded::EmbeddedSqlSourcePosition>,
+) {
+    if matches!(
+        unwrap_ts_wrappers(expr),
+        Expression::CallExpression(call) if visitor.closed_join(call).is_some()
+    ) {
+        crate::embedded::source_positions::pin_unmapped(positions, sql, line);
+    }
+}

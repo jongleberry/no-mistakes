@@ -120,6 +120,15 @@ pub(super) fn legacy_executor_call(
             {
                 sql_source_positions = positions;
             }
+            if let Some(text) = sql.as_deref() {
+                super::super::compose::pin_closed_join(
+                    argument,
+                    visitor,
+                    text,
+                    line,
+                    &mut sql_source_positions,
+                );
+            }
             super::super::exact_origins::fill(
                 visitor,
                 argument,

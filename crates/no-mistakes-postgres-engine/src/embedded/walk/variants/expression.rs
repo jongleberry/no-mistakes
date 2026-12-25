@@ -147,7 +147,7 @@ fn recover_member(
 fn literal(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, line: u32) -> Option<Vec<Recovered>> {
     let sql = compose::static_fragment(expr, visitor)?;
     let helper = compose::helper_provenance(expr, visitor).filter(|value| value.sql == sql);
-    let (line, positions, origins, mut invocations) = helper.map_or_else(
+    let (line, mut positions, origins, mut invocations) = helper.map_or_else(
         || {
             (
                 line,
@@ -172,6 +172,7 @@ fn literal(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, line: u32) -> Opti
             )
         },
     );
+    compose::pin_closed_join(expr, visitor, &sql, line, &mut positions);
     // Const splicing inlines hole text, while origin walks still count a placeholder.
     // Stamp the expression when those lengths diverge so publish cannot panic.
     let origins = if origins.len() == sql.len() {

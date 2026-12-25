@@ -23,7 +23,10 @@ pub fn dedup_findings(findings: &mut Vec<super::RuleFinding>) {
 }
 
 /// The configured policy, or advisories for a rule that does not fail by default.
-pub(crate) fn unanalyzable_or_advise(config: &NoMistakesConfig, rule: &RuleDef) -> Result<Unanalyzable> {
+pub(crate) fn unanalyzable_or_advise(
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+) -> Result<Unanalyzable> {
     let resolved = config.effective_rule_analysis(rule)?.unanalyzable;
     if rule.options.get("unanalyzable").is_some() || config.unanalyzable.is_some() {
         Ok(resolved)

@@ -4,11 +4,19 @@ use super::resolve::looks_like_file_path;
 use super::runtime::{basename, runtime, Runtime};
 
 mod flag;
+mod folder;
 mod head;
 mod loose;
-use flag::{read_flag, Flag};
-use head::{head, Head};
+#[cfg(test)]
+mod tests;
+mod words;
+use flag::{is_force, read_flag, Flag};
+pub(super) use folder::is_folder_flag;
+use folder::Folder;
+use head::{after_runner, head, Head};
 use loose::loose_launch;
+pub(super) use loose::shell_launch;
+pub(super) use words::ShellWords;
 
 /// One word of a command.
 pub(super) enum Element {
@@ -16,6 +24,10 @@ pub(super) enum Element {
     /// A value that cannot be read statically.
     Unknown,
     Spread,
+    /// Where one shell command ends; only command strings have one.
+    Operator,
+    /// The words of a `$(…)` or backtick substitution, after all the others.
+    Substitution(Vec<Element>),
 }
 
 /// What an array launch does when its command or a spread hides which word is
@@ -32,8 +44,13 @@ pub(super) enum Unreadable {
 #[derive(Default)]
 pub(super) struct Launch {
     pub(super) script: Option<String>,
-    /// Modules and configs the runtime loads besides the script.
+    /// Modules and configs the runtime loads besides the script, and the
+    /// scripts of substitutions.
     pub(super) loaded: Vec<String>,
+    /// Files named under a folder that cannot be read.
+    pub(super) unreadable: Vec<String>,
+    /// Where a flag moved the launch; applied before the launch is returned.
+    folder: Folder,
 }
 
 /// The files run by an argument array, whose first element is the command.
@@ -42,21 +59,35 @@ pub(super) fn argv_launch(
     unreadable: Unreadable,
     is_file: &dyn Fn(&str) -> bool,
 ) -> Launch {
-    match head(elements, is_file) {
+    let (head, folder, at) = head(elements, is_file);
+    let is_file = |token: &str| is_file(&folder.path(token));
+    // Where an unknown program may stand in front of the runtime.
+    let wrapped = || wrapped_launch(elements, at.max(1), unreadable, &is_file);
+    let launch = match head {
         Head::Runtime(runtime, name, start) => {
-            runtime_launch(&elements[start..], runtime, name, unreadable, is_file)
+            runtime_launch(&elements[start..], runtime, name, unreadable, &is_file)
         }
-        Head::Script(script) => wrapped_launch(elements, unreadable, is_file)
+        Head::Script(script) => wrapped()
             .filter(|_| !is_file(script))
-            .unwrap_or_else(|| Launch {
-                script: Some(script.to_string()),
-                loaded: Vec::new(),
-            }),
-        Head::Unreadable(start) if unreadable == Unreadable::KeepLink => {
-            loose_launch(&elements[start..], Some(Runtime::Node), is_file)
-        }
-        Head::Nothing => wrapped_launch(elements, unreadable, is_file).unwrap_or_default(),
+            .unwrap_or_else(|| Launch::script(Some(script.to_string()))),
+        Head::Unreadable(start) if unreadable == Unreadable::KeepLink => loose_launch(
+            &elements[start..],
+            Some(Runtime::Node),
+            Folder::Same,
+            &is_file,
+        ),
+        Head::Nothing => wrapped().unwrap_or_default(),
         Head::Unreadable(_) => Launch::default(),
+    };
+    folder.apply(launch)
+}
+
+impl Launch {
+    pub(super) fn script(script: Option<String>) -> Self {
+        Self {
+            script,
+            ..Self::default()
+        }
     }
 }
 
@@ -64,30 +95,26 @@ pub(super) fn argv_launch(
 /// array an unknown program in front of a known runtime runs what follows it.
 fn wrapped_launch(
     elements: &[Element],
+    from: usize,
     unreadable: Unreadable,
     is_file: &dyn Fn(&str) -> bool,
 ) -> Option<Launch> {
     if unreadable != Unreadable::KeepLink {
         return None;
     }
-    let mut later = elements.iter().enumerate().skip(1);
+    let mut later = elements.iter().enumerate().skip(from);
     later.find_map(|(index, element)| {
         let Element::Word(word) = element else {
             return None;
         };
+        // A runner that changes the folder is read as a whole.
+        let moves = after_runner(basename(word), elements, index + 1).1;
+        if !matches!(moves, Folder::Same) && runtime(word).is_none() {
+            return Some(argv_launch(&elements[index..], unreadable, is_file));
+        }
         let rest = &elements[index + 1..];
         runtime(word).map(|found| runtime_launch(rest, found, basename(word), unreadable, is_file))
     })
-}
-
-/// The files run by a shell command string. Any program may name the script,
-/// so only the flags of a known runtime are interpreted.
-pub(super) fn shell_launch<'a>(
-    words: impl Iterator<Item = &'a str>,
-    is_file: &dyn Fn(&str) -> bool,
-) -> Launch {
-    let elements: Vec<_> = words.map(|word| Element::Word(word.to_string())).collect();
-    loose_launch(&elements, None, is_file)
 }
 
 fn runtime_launch(
@@ -100,6 +127,7 @@ fn runtime_launch(
     let mut launch = Launch::default();
     let mut required = runtime.required_subcommand();
     let (mut index, mut subcommand_open) = (0, true);
+    let mut installing = false;
     let (mut after_flag, mut flags_ended) = (false, false);
     while let Some(element) = elements.get(index) {
         index += 1;
@@ -113,13 +141,19 @@ fn runtime_launch(
                 after_flag = false;
                 continue;
             }
-            Element::Unknown | Element::Spread => break,
+            Element::Unknown | Element::Spread | Element::Operator | Element::Substitution(_) => {
+                break
+            }
         };
         if !flags_ended {
             if subcommand_open && runtime.is_subcommand(name, word) {
                 subcommand_open = false;
+                installing = word == "install";
                 required = required.filter(|required| *required != word);
                 after_flag = false;
+                continue;
+            }
+            if is_force(runtime, installing, word) {
                 continue;
             }
             if word == "--" {
@@ -148,7 +182,7 @@ fn runtime_launch(
         }
         break;
     }
-    launch
+    std::mem::take(&mut launch.folder).apply(launch)
 }
 
 /// Whether the runtime runs `word`, the first word that is no flag or value.

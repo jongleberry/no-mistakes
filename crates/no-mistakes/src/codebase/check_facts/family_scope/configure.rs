@@ -69,12 +69,22 @@ fn symbols_scope(
     storybook: bool,
 ) -> Result<FamilyPathScope> {
     // unique-exports follows reexport origins that can sit outside projects.
-    let unique = scoped_or_closure(
-        root,
-        files,
-        sources,
-        from_rule_ids(root, files, config, &[UNIQUE_EXPORTS])?,
-    );
+    let mut seeds = from_rule_ids(root, files, config, &[UNIQUE_EXPORTS])?;
+    if let FamilyPathScope::Only(paths) = &mut seeds {
+        for application in config.rule_applications(UNIQUE_EXPORTS) {
+            Arc::make_mut(paths).extend(
+                crate::codebase::unique_exports::files_read_through_own_include(
+                    root,
+                    config,
+                    application,
+                    files,
+                )?
+                .iter()
+                .map(|path| crate::codebase::ts_resolver::normalize_path(path)),
+            );
+        }
+    }
+    let unique = scoped_or_closure(root, files, sources, seeds);
     if !storybook {
         return Ok(unique);
     }

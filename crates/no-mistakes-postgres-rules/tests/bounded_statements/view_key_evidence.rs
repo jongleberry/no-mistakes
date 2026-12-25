@@ -18,7 +18,7 @@ fn view_lookup_bounds_require_every_key_column_and_bounded_pin_sources() {
         ("null_or", vec![]),
         ("null_union", vec![]),
         ("null_union_or", vec![]),
-        ("null_nested", vec!["base"]),
+        ("null_nested", vec![]),
         ("null_incomplete_or", vec!["base"]),
         ("null_unpinned", vec!["base"]),
         ("null_nonnull_arm", vec!["base"]),

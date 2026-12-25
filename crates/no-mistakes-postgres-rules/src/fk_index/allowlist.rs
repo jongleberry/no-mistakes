@@ -20,31 +20,17 @@ pub fn directive_on_line(source: &str, line: usize, directive: &str) -> bool {
 }
 
 pub(super) fn stale_allowlist(opts: &Options, used: &UsedEntries) -> Vec<RuleFinding> {
-    let mut findings = Vec::new();
-    for column in &opts.allowed_columns {
-        if used.columns.contains(column) {
-            continue;
-        }
-        findings.push(stale("allowedColumns", column));
-    }
-    for table in &opts.allowed_tables {
-        if used.tables.contains(table) {
-            continue;
-        }
-        findings.push(stale("allowedTables", table));
-    }
-    findings
-}
-
-fn stale(kind: &str, entry: &str) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: entry.to_string(),
-        line: 1,
-        message: format!("stale postgres-fk-index {kind} entry: {entry}"),
-        import: None,
-        target: Some(entry.to_string()),
-    }
+    let lists = [
+        ("allowedColumns", &opts.allowed_columns, &used.columns),
+        ("allowedTables", &opts.allowed_tables, &used.tables),
+    ];
+    lists
+        .into_iter()
+        .flat_map(|(option, entries, used)| {
+            entries
+                .iter()
+                .filter(|(entry, _)| !used.contains(*entry))
+                .map(move |(entry, index)| opts.config.stale(RULE_ID, option, *index, entry))
+        })
+        .collect()
 }

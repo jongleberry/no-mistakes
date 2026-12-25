@@ -113,7 +113,7 @@ pub(super) fn stale_extras(
             emit(
                 index,
                 format!(
-                    "stale postgres-generated-column-predicates extraGeneratedColumns entry: {}.{}",
+                    "stale postgres-generated-column-predicates extraGeneratedColumns entry: {}.{}; the catalog already lists the column as generated, so remove the entry",
                     extra.table.trim(),
                     extra.column.trim()
                 ),

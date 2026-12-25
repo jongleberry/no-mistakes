@@ -19,6 +19,8 @@ mod bindings;
 mod enqueue_calls;
 mod helpers;
 mod import_reference;
+mod owners;
+pub(super) use owners::WorkerOwners;
 mod queue_bindings;
 mod rate_limit;
 pub(super) use rate_limit::State as RateLimitState;
@@ -59,12 +61,10 @@ pub(super) struct QueueVisitor<'a> {
     pub sweep_labels: Vec<String>,
     pub single_flight: super::single_flight::State,
     pub namespace_imports: HashMap<String, String>,
-    pub processor_spans: Vec<(u32, u32, usize)>, // (start, end, worker index)
+    pub processor_spans: Vec<(u32, u32, u32)>, // (start, end, worker declaration start)
     pub claimed_processors: Vec<usize>,
     pub active_processor: Option<u32>, // Function start of its parameters.
-    pub worker_stack: Vec<usize>,
-    pub dispatch_jobs: HashMap<usize, Vec<String>>,
-    pub dispatch_dynamic_workers: HashSet<usize>,
+    pub workers: WorkerOwners,
     pub dispatch_scopes: HashSet<u32>, // Functions that noted a job.
     pub function_stack: Vec<u32>,
     pub top_level_callables: u32,

@@ -46,6 +46,7 @@ fn omitted_sources_preserve_browser_edges_and_do_not_credit_integration_requests
             settings,
             Default::default(),
             Default::default(),
+            false,
             &snapshot,
         )
         .unwrap()
@@ -134,6 +135,7 @@ fn source_configuration_fails_closed_for_missing_owners_and_noncanonical_routes(
                 &invalid,
                 Default::default(),
                 Default::default(),
+                false,
                 &snapshot,
             )
             .err()

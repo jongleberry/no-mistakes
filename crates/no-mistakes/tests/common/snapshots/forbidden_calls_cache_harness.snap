@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/direct.test.ts",
           "import": "cache.evict",
           "line": 4,
-          "message": "forbidden call (use-prepare-cold-read, application #1): exact `cache.evict`",
+          "message": "forbidden call (use-prepare-cold-read, application #1): exact `cache.evict`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "cache.evict(\"sample\");",
           "target": "exact `cache.evict`"
@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/direct.test.ts",
           "import": "clock.freeze",
           "line": 3,
-          "message": "forbidden call (use-prepare-cold-read, application #1): exact `clock.freeze`",
+          "message": "forbidden call (use-prepare-cold-read, application #1): exact `clock.freeze`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "clock.freeze();",
           "target": "exact `clock.freeze`"

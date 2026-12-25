@@ -215,7 +215,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "numeric.ts",
           "line": 14,
-          "message": "numeric.ts:14: executed SQL is not statically recoverable for statement policy",
+          "message": "numeric.ts:14: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await query(`SELECT ${condition ? 1 : 2} FROM accounts FOR UPDATE !!!`);",
           "target": "unanalyzable-sql"
@@ -947,7 +947,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "string.ts",
           "line": 14,
-          "message": "string.ts:14: executed SQL is not statically recoverable for statement policy",
+          "message": "string.ts:14: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await query(`SELECT ${condition ? \"1\" : \"2\"} FROM accounts FOR UPDATE !!!`);",
           "target": "unanalyzable-sql"

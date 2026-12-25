@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/branches-interpolated.mts",
           "line": 7,
-          "message": "issue-8663/branches-interpolated.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "issue-8663/branches-interpolated.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(selectSql(page, all))",
           "target": "unanalyzable"
@@ -38,7 +38,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/interpolated.mts",
           "line": 7,
-          "message": "issue-8663/interpolated.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "issue-8663/interpolated.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(selectSql(region))",
           "target": "unanalyzable"
@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/literal-arms-over-interpolated.mts",
           "line": 11,
-          "message": "issue-8663/literal-arms-over-interpolated.mts:11: executed SQL is not statically recoverable for required predicates",
+          "message": "issue-8663/literal-arms-over-interpolated.mts:11: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(selectSql(color, size))",
           "target": "unanalyzable"
@@ -62,7 +62,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/literal-arms.mts",
           "line": 11,
-          "message": "issue-8663/literal-arms.mts:11: executed SQL is not statically recoverable for required predicates",
+          "message": "issue-8663/literal-arms.mts:11: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(selectSql(table, page))",
           "target": "unanalyzable"
@@ -102,7 +102,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/ternary-interpolated.mts",
           "line": 10,
-          "message": "issue-8663/ternary-interpolated.mts:10: executed SQL is not statically recoverable for required predicates",
+          "message": "issue-8663/ternary-interpolated.mts:10: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(selectSql(color, size))",
           "target": "unanalyzable"
@@ -134,7 +134,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/together-interpolated.mts",
           "line": 10,
-          "message": "issue-8663/together-interpolated.mts:10: executed SQL is not statically recoverable for required predicates",
+          "message": "issue-8663/together-interpolated.mts:10: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(selectSql(color, size))",
           "target": "unanalyzable"
@@ -150,7 +150,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/typed-table-interpolated.mts",
           "line": 9,
-          "message": "issue-8663/typed-table-interpolated.mts:9: executed SQL is not statically recoverable for required predicates",
+          "message": "issue-8663/typed-table-interpolated.mts:9: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(selectSql(table, region))",
           "target": "unanalyzable"
@@ -174,7 +174,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/unrecognized.mts",
           "line": 10,
-          "message": "issue-8663/unrecognized.mts:10: executed SQL is not statically recoverable for required predicates",
+          "message": "issue-8663/unrecognized.mts:10: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(selectSql(current(), region))",
           "target": "unanalyzable"
@@ -182,7 +182,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/unrecognized.mts",
           "line": 13,
-          "message": "issue-8663/unrecognized.mts:13: executed SQL is not statically recoverable for required predicates",
+          "message": "issue-8663/unrecognized.mts:13: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(selectSql(admin ? 'cats' : 'dogs', region))",
           "target": "unanalyzable"
@@ -190,7 +190,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/unrecognized.mts",
           "line": 16,
-          "message": "issue-8663/unrecognized.mts:16: executed SQL is not statically recoverable for required predicates",
+          "message": "issue-8663/unrecognized.mts:16: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(selectSql(table, region))",
           "target": "unanalyzable"
@@ -206,7 +206,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/wide-dropped.mts",
           "line": 10,
-          "message": "issue-8663/wide-dropped.mts:10: executed SQL is not statically recoverable for required predicates",
+          "message": "issue-8663/wide-dropped.mts:10: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(selectSql(page, table))",
           "target": "unanalyzable"
@@ -2145,7 +2145,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/literal-arms-over-interpolated.mts",
           "line": 11,
-          "message": "issue-8663/literal-arms-over-interpolated.mts:11: executed SQL is not statically recoverable for bounded statements",
+          "message": "issue-8663/literal-arms-over-interpolated.mts:11: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return read(selectSql(color, size))",
           "target": "unanalyzable"
@@ -2495,7 +2495,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "truthy/derived-bare-and.mts",
           "line": 7,
-          "message": "truthy/derived-bare-and.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "truthy/derived-bare-and.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM derived_bare_and_${target.name}`)",
           "target": "unanalyzable"
@@ -2503,7 +2503,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "truthy/derived-bare.mts",
           "line": 7,
-          "message": "truthy/derived-bare.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "truthy/derived-bare.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM derived_bare_${target.name}`)",
           "target": "unanalyzable"
@@ -2543,7 +2543,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "truthy/lacking-set.mts",
           "line": 7,
-          "message": "truthy/lacking-set.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "truthy/lacking-set.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM lacking_set_${target.name}`)",
           "target": "unanalyzable"
@@ -2551,7 +2551,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "truthy/lacking-unset.mts",
           "line": 7,
-          "message": "truthy/lacking-unset.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "truthy/lacking-unset.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM lacking_unset_${target.name}`)",
           "target": "unanalyzable"
@@ -2559,7 +2559,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "truthy/literal-bare-and.mts",
           "line": 7,
-          "message": "truthy/literal-bare-and.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "truthy/literal-bare-and.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM literal_bare_and_${target.name}`)",
           "target": "unanalyzable"
@@ -2567,7 +2567,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "truthy/literal-bare.mts",
           "line": 7,
-          "message": "truthy/literal-bare.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "truthy/literal-bare.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM literal_bare_${target.name}`)",
           "target": "unanalyzable"
@@ -2607,7 +2607,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "truthy/local-bare-and.mts",
           "line": 7,
-          "message": "truthy/local-bare-and.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "truthy/local-bare-and.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM local_bare_and_${target.name}`)",
           "target": "unanalyzable"
@@ -2615,7 +2615,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "truthy/local-bare.mts",
           "line": 7,
-          "message": "truthy/local-bare.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "truthy/local-bare.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM local_bare_${target.name}`)",
           "target": "unanalyzable"
@@ -2631,7 +2631,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "truthy/local-set.mts",
           "line": 7,
-          "message": "truthy/local-set.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "truthy/local-set.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM local_set_${target.name}`)",
           "target": "unanalyzable"
@@ -2647,7 +2647,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "truthy/local-unset.mts",
           "line": 7,
-          "message": "truthy/local-unset.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "truthy/local-unset.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM local_unset_${target.name}`)",
           "target": "unanalyzable"
@@ -2655,7 +2655,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "truthy/object-set.mts",
           "line": 7,
-          "message": "truthy/object-set.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "truthy/object-set.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM object_set_${target.name}`)",
           "target": "unanalyzable"
@@ -2663,7 +2663,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "truthy/object-unset.mts",
           "line": 7,
-          "message": "truthy/object-unset.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "truthy/object-unset.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM object_unset_${target.name}`)",
           "target": "unanalyzable"
@@ -2671,7 +2671,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "truthy/strings-field.mts",
           "line": 7,
-          "message": "truthy/strings-field.mts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "truthy/strings-field.mts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM strings_${target}`)",
           "target": "unanalyzable"
@@ -4502,7 +4502,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/asserted-index.mts",
           "line": 8,
-          "message": "issue-8565/asserted-index.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/asserted-index.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT * FROM ${table}`)",
           "target": "unanalyzable-sql"
@@ -4510,7 +4510,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/cast-index.mts",
           "line": 8,
-          "message": "issue-8565/cast-index.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/cast-index.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT * FROM ${table}`)",
           "target": "unanalyzable-sql"
@@ -4518,7 +4518,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/computed-index.mts",
           "line": 8,
-          "message": "issue-8565/computed-index.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/computed-index.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT * FROM ${table}`)",
           "target": "unanalyzable-sql"
@@ -4526,7 +4526,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/escaped-import.mts",
           "line": 7,
-          "message": "issue-8565/escaped-import.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/escaped-import.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT * FROM ${table}`)",
           "target": "unanalyzable-sql"
@@ -4534,7 +4534,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/forms.mts",
           "line": 30,
-          "message": "issue-8565/forms.mts:30: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/forms.mts:30: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT * FROM ${table}`)",
           "target": "unanalyzable-sql"
@@ -4542,7 +4542,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/forms.mts",
           "line": 35,
-          "message": "issue-8565/forms.mts:35: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/forms.mts:35: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "else return read(`SELECT * FROM ${table}`)",
           "target": "unanalyzable-sql"
@@ -4550,7 +4550,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/forms.mts",
           "line": 40,
-          "message": "issue-8565/forms.mts:40: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/forms.mts:40: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT * FROM ${table}`)",
           "target": "unanalyzable-sql"
@@ -4558,7 +4558,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/forms.mts",
           "line": 46,
-          "message": "issue-8565/forms.mts:46: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/forms.mts:46: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT * FROM ${table}`)",
           "target": "unanalyzable-sql"
@@ -4566,7 +4566,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/forms.mts",
           "line": 51,
-          "message": "issue-8565/forms.mts:51: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/forms.mts:51: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "if (table) return read(`SELECT * FROM ${table}`)",
           "target": "unanalyzable-sql"
@@ -4574,7 +4574,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/mutated-import.mts",
           "line": 6,
-          "message": "issue-8565/mutated-import.mts:6: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/mutated-import.mts:6: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT * FROM ${table}`)",
           "target": "unanalyzable-sql"
@@ -4582,7 +4582,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/pushed.mts",
           "line": 7,
-          "message": "issue-8565/pushed.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/pushed.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT * FROM ${table}`)",
           "target": "unanalyzable-sql"
@@ -4590,7 +4590,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/row-written.mts",
           "line": 7,
-          "message": "issue-8565/row-written.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/row-written.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT * FROM ${page.table}`)",
           "target": "unanalyzable-sql"
@@ -4598,7 +4598,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/unguarded.mts",
           "line": 7,
-          "message": "issue-8565/unguarded.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/unguarded.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT * FROM ${table}`)",
           "target": "unanalyzable-sql"
@@ -4606,7 +4606,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/widened-import.mts",
           "line": 6,
-          "message": "issue-8565/widened-import.mts:6: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/widened-import.mts:6: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT * FROM ${table}`)",
           "target": "unanalyzable-sql"
@@ -4614,7 +4614,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8565/written.mts",
           "line": 7,
-          "message": "issue-8565/written.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8565/written.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT * FROM ${page.table}`)",
           "target": "unanalyzable-sql"
@@ -4622,7 +4622,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/annotated.mts",
           "line": 7,
-          "message": "issue-8568/annotated.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/annotated.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT '${target.type}' FROM ${target.table}`)",
           "target": "unanalyzable-sql"
@@ -4630,7 +4630,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/computed.mts",
           "line": 7,
-          "message": "issue-8568/computed.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/computed.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT '${target.type}' FROM ${target.table}`)",
           "target": "unanalyzable-sql"
@@ -4638,7 +4638,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/exporter-write.mts",
           "line": 7,
-          "message": "issue-8568/exporter-write.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/exporter-write.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT '${target.type}' FROM ${target.table}`)",
           "target": "unanalyzable-sql"
@@ -4646,7 +4646,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/field-guarded.mts",
           "line": 11,
-          "message": "issue-8568/field-guarded.mts:11: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/field-guarded.mts:11: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT id FROM ${target.table} WHERE id = $1`, [1])",
           "target": "unanalyzable-sql"
@@ -4654,7 +4654,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/field-refused-read.mts",
           "line": 10,
-          "message": "issue-8568/field-refused-read.mts:10: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/field-refused-read.mts:10: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT id FROM ${target.schema} WHERE id = $1`, [1])",
           "target": "unanalyzable-sql"
@@ -4662,7 +4662,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/field-unresolved-read.mts",
           "line": 10,
-          "message": "issue-8568/field-unresolved-read.mts:10: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/field-unresolved-read.mts:10: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT id FROM ${target.schema} WHERE id = $1`, [1])",
           "target": "unanalyzable-sql"
@@ -4670,7 +4670,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/importer-write.mts",
           "line": 8,
-          "message": "issue-8568/importer-write.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/importer-write.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT '${target.type}' FROM ${target.table}`)",
           "target": "unanalyzable-sql"
@@ -4678,7 +4678,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/let-record.mts",
           "line": 7,
-          "message": "issue-8568/let-record.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/let-record.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT '${target.type}' FROM ${target.table}`)",
           "target": "unanalyzable-sql"
@@ -4686,7 +4686,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/list-passed.mts",
           "line": 8,
-          "message": "issue-8568/list-passed.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/list-passed.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT '${target.type}' FROM ${target.table}`)",
           "target": "unanalyzable-sql"
@@ -4694,7 +4694,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/local-write.mts",
           "line": 8,
-          "message": "issue-8568/local-write.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/local-write.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT '${target.type}' FROM ${target.table}`)",
           "target": "unanalyzable-sql"
@@ -4702,7 +4702,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/missing-field.mts",
           "line": 7,
-          "message": "issue-8568/missing-field.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/missing-field.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT '${target.type}' FROM ${target.table}`)",
           "target": "unanalyzable-sql"
@@ -4710,7 +4710,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/nested.mts",
           "line": 8,
-          "message": "issue-8568/nested.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/nested.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT 1 FROM ${found.cats}`)",
           "target": "unanalyzable-sql"
@@ -4718,7 +4718,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/passed.mts",
           "line": 8,
-          "message": "issue-8568/passed.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/passed.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT '${target.type}' FROM ${target.table}`)",
           "target": "unanalyzable-sql"
@@ -4726,7 +4726,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/row-passed.mts",
           "line": 7,
-          "message": "issue-8568/row-passed.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/row-passed.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return register(target) && read(`SELECT '${target.type}' FROM ${target.table}`)",
           "target": "unanalyzable-sql"
@@ -4734,7 +4734,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/row-written.mts",
           "line": 8,
-          "message": "issue-8568/row-written.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/row-written.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT '${target.type}' FROM ${target.table}`)",
           "target": "unanalyzable-sql"
@@ -4742,7 +4742,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/spread.mts",
           "line": 7,
-          "message": "issue-8568/spread.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/spread.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT '${target.type}' FROM ${target.table}`)",
           "target": "unanalyzable-sql"
@@ -4750,7 +4750,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/strings-filter.mts",
           "line": 6,
-          "message": "issue-8568/strings-filter.mts:6: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/strings-filter.mts:6: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await read(`SELECT id FROM ${table}`)",
           "target": "unanalyzable-sql"
@@ -4758,7 +4758,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8568/third-party.mts",
           "line": 7,
-          "message": "issue-8568/third-party.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8568/third-party.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT '${target.type}' FROM ${target.table}`)",
           "target": "unanalyzable-sql"
@@ -4766,7 +4766,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8571/forms.mts",
           "line": 14,
-          "message": "issue-8571/forms.mts:14: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8571/forms.mts:14: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(select(prefix))",
           "target": "unanalyzable-sql"
@@ -4774,7 +4774,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8571/forms.mts",
           "line": 18,
-          "message": "issue-8571/forms.mts:18: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8571/forms.mts:18: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(select(prefix))",
           "target": "unanalyzable-sql"
@@ -4782,7 +4782,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8571/forms.mts",
           "line": 23,
-          "message": "issue-8571/forms.mts:23: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8571/forms.mts:23: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(select(prefix))",
           "target": "unanalyzable-sql"
@@ -4790,7 +4790,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8571/forms.mts",
           "line": 27,
-          "message": "issue-8571/forms.mts:27: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8571/forms.mts:27: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(select(prefix))",
           "target": "unanalyzable-sql"
@@ -4798,7 +4798,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8585/callback-leaks.mts",
           "line": 7,
-          "message": "issue-8585/callback-leaks.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8585/callback-leaks.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT id FROM retained_${target.name}`)",
           "target": "unanalyzable-sql"
@@ -4806,7 +4806,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8585/callback-writes.mts",
           "line": 7,
-          "message": "issue-8585/callback-writes.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8585/callback-writes.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT id FROM retained_${target.name}`)",
           "target": "unanalyzable-sql"
@@ -4814,7 +4814,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8585/config-write.mts",
           "line": 7,
-          "message": "issue-8585/config-write.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8585/config-write.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT id FROM retained_${target.name}`)",
           "target": "unanalyzable-sql"
@@ -4822,7 +4822,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8585/exporter-write.mts",
           "line": 7,
-          "message": "issue-8585/exporter-write.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8585/exporter-write.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT id FROM retained_${target.name}`)",
           "target": "unanalyzable-sql"
@@ -4830,7 +4830,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8585/filtered-passed.mts",
           "line": 8,
-          "message": "issue-8585/filtered-passed.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8585/filtered-passed.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT id FROM retained_${target.name}`)",
           "target": "unanalyzable-sql"
@@ -4838,7 +4838,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8585/filtered-write.mts",
           "line": 8,
-          "message": "issue-8585/filtered-write.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8585/filtered-write.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT id FROM retained_${target.name}`)",
           "target": "unanalyzable-sql"
@@ -4846,7 +4846,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8585/none-enabled.mts",
           "line": 7,
-          "message": "issue-8585/none-enabled.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8585/none-enabled.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT id FROM retained_${target.name}`)",
           "target": "unanalyzable-sql"
@@ -4854,7 +4854,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8585/open-config.mts",
           "line": 7,
-          "message": "issue-8585/open-config.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8585/open-config.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT id FROM retained_${target.name}`)",
           "target": "unanalyzable-sql"
@@ -4862,7 +4862,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8585/third-party.mts",
           "line": 7,
-          "message": "issue-8585/third-party.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8585/third-party.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT id FROM retained_${target.name}`)",
           "target": "unanalyzable-sql"
@@ -4870,7 +4870,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8585/unbound.mts",
           "line": 8,
-          "message": "issue-8585/unbound.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8585/unbound.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT id FROM retained_${target.name}`)",
           "target": "unanalyzable-sql"
@@ -4878,7 +4878,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/copy-written.mts",
           "line": 10,
-          "message": "issue-8594/copy-written.mts:10: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/copy-written.mts:10: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4886,7 +4886,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/find-after.mts",
           "line": 8,
-          "message": "issue-8594/find-after.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/find-after.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${picked.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4894,7 +4894,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/forms.mts",
           "line": 21,
-          "message": "issue-8594/forms.mts:21: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/forms.mts:21: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4902,7 +4902,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/forms.mts",
           "line": 26,
-          "message": "issue-8594/forms.mts:26: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/forms.mts:26: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4910,7 +4910,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/forms.mts",
           "line": 31,
-          "message": "issue-8594/forms.mts:31: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/forms.mts:31: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4918,7 +4918,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/forms.mts",
           "line": 36,
-          "message": "issue-8594/forms.mts:36: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/forms.mts:36: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4926,7 +4926,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/forms.mts",
           "line": 42,
-          "message": "issue-8594/forms.mts:42: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/forms.mts:42: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4934,7 +4934,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/forms.mts",
           "line": 48,
-          "message": "issue-8594/forms.mts:48: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/forms.mts:48: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4942,7 +4942,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/forms.mts",
           "line": 54,
-          "message": "issue-8594/forms.mts:54: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/forms.mts:54: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4950,7 +4950,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/forms.mts",
           "line": 59,
-          "message": "issue-8594/forms.mts:59: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/forms.mts:59: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4958,7 +4958,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/forms.mts",
           "line": 64,
-          "message": "issue-8594/forms.mts:64: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/forms.mts:64: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4966,7 +4966,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/forms.mts",
           "line": 69,
-          "message": "issue-8594/forms.mts:69: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/forms.mts:69: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(separator)}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4974,7 +4974,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/forms.mts",
           "line": 74,
-          "message": "issue-8594/forms.mts:74: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/forms.mts:74: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4982,7 +4982,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/index-after.mts",
           "line": 8,
-          "message": "issue-8594/index-after.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/index-after.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${picked.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4990,7 +4990,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/indexed-filter.mts",
           "line": 6,
-          "message": "issue-8594/indexed-filter.mts:6: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/indexed-filter.mts:6: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -4998,7 +4998,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/long-list.mts",
           "line": 7,
-          "message": "issue-8594/long-list.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/long-list.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(name => `EXISTS (SELECT 1 FROM ${name}_items)`).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -5006,7 +5006,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8594/written.mts",
           "line": 7,
-          "message": "issue-8594/written.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8594/written.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
@@ -5014,7 +5014,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8616/join-effect-statement.mts",
           "line": 8,
-          "message": "issue-8616/join-effect-statement.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8616/join-effect-statement.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "export const run = () => read(locked())",
           "target": "unanalyzable-sql"
@@ -5022,7 +5022,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8616/join-effect.mts",
           "line": 8,
-          "message": "issue-8616/join-effect.mts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8616/join-effect.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "export const run = () => read(locked())",
           "target": "unanalyzable-sql"
@@ -5030,7 +5030,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8616/open-join.mts",
           "line": 7,
-          "message": "issue-8616/open-join.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8616/open-join.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(q.text, q.values)",
           "target": "unanalyzable-sql"
@@ -5038,7 +5038,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8616/written-queries.mts",
           "line": 4,
-          "message": "issue-8616/written-queries.mts:4: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8616/written-queries.mts:4: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "read(`SELECT * FROM (${names.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
           "target": "unanalyzable-sql"
@@ -5046,7 +5046,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/branches-interpolated.mts",
           "line": 7,
-          "message": "issue-8663/branches-interpolated.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8663/branches-interpolated.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(selectSql(page, all))",
           "target": "unanalyzable-sql"
@@ -5054,7 +5054,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/interpolated.mts",
           "line": 7,
-          "message": "issue-8663/interpolated.mts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8663/interpolated.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(selectSql(region))",
           "target": "unanalyzable-sql"
@@ -5062,7 +5062,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/literal-arms-over-interpolated.mts",
           "line": 11,
-          "message": "issue-8663/literal-arms-over-interpolated.mts:11: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8663/literal-arms-over-interpolated.mts:11: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(selectSql(color, size))",
           "target": "unanalyzable-sql"
@@ -5070,7 +5070,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/literal-arms.mts",
           "line": 11,
-          "message": "issue-8663/literal-arms.mts:11: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8663/literal-arms.mts:11: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(selectSql(table, page))",
           "target": "unanalyzable-sql"
@@ -5078,7 +5078,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/ternary-interpolated.mts",
           "line": 10,
-          "message": "issue-8663/ternary-interpolated.mts:10: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8663/ternary-interpolated.mts:10: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(selectSql(color, size))",
           "target": "unanalyzable-sql"
@@ -5086,7 +5086,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/together-interpolated.mts",
           "line": 10,
-          "message": "issue-8663/together-interpolated.mts:10: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8663/together-interpolated.mts:10: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(selectSql(color, size))",
           "target": "unanalyzable-sql"
@@ -5094,7 +5094,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/typed-table-interpolated.mts",
           "line": 9,
-          "message": "issue-8663/typed-table-interpolated.mts:9: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8663/typed-table-interpolated.mts:9: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(selectSql(table, region))",
           "target": "unanalyzable-sql"
@@ -5102,7 +5102,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/unrecognized.mts",
           "line": 10,
-          "message": "issue-8663/unrecognized.mts:10: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8663/unrecognized.mts:10: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(selectSql(current(), region))",
           "target": "unanalyzable-sql"
@@ -5110,7 +5110,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/unrecognized.mts",
           "line": 13,
-          "message": "issue-8663/unrecognized.mts:13: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8663/unrecognized.mts:13: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(selectSql(admin ? 'cats' : 'dogs', region))",
           "target": "unanalyzable-sql"
@@ -5118,7 +5118,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/unrecognized.mts",
           "line": 16,
-          "message": "issue-8663/unrecognized.mts:16: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8663/unrecognized.mts:16: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(selectSql(table, region))",
           "target": "unanalyzable-sql"
@@ -5126,7 +5126,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "issue-8663/wide-dropped.mts",
           "line": 10,
-          "message": "issue-8663/wide-dropped.mts:10: executed SQL is not statically recoverable for statement policy",
+          "message": "issue-8663/wide-dropped.mts:10: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(selectSql(page, table))",
           "target": "unanalyzable-sql"

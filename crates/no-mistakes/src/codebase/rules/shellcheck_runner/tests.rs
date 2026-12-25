@@ -1,7 +1,7 @@
 use super::candidates::{
     collect_shell_files, collect_shell_files_with_sources, filtered_shell_files, has_bash_shebang,
 };
-use super::execution::{handle_shellcheck_result, parse_affected_files};
+use super::execution::{handle_shellcheck_result, parse_issues};
 use super::*;
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
@@ -368,41 +368,49 @@ fn explicit_shell_files_respect_rule_path_filters() {
 }
 
 #[test]
-fn parse_affected_files_empty_stdout_returns_empty() {
+fn parse_issues_empty_stdout_returns_empty() {
     let files: Vec<std::path::PathBuf> = vec![];
-    assert!(parse_affected_files("", &files).is_empty());
+    assert!(parse_issues("", &files).is_empty());
 }
 
 #[test]
-fn parse_affected_files_line_without_colon_skipped() {
+fn parse_issues_line_without_colon_skipped() {
     let sh = fixture_root("parse-affected").join("a.sh");
     let stdout = "no colon here\n";
-    let result = parse_affected_files(stdout, std::slice::from_ref(&sh));
+    let result = parse_issues(stdout, std::slice::from_ref(&sh));
     assert!(result.is_empty());
 }
 
 #[test]
-fn parse_affected_files_unknown_file_skipped() {
+fn parse_issues_unknown_file_skipped() {
     let sh = fixture_root("parse-affected").join("a.sh");
     let stdout = format!(
         "{}:1:1: warning: blah [SC2086]\n/tmp/unknown.sh:1:1: warning: blah [SC2086]\n",
         sh.display()
     );
-    let result = parse_affected_files(&stdout, std::slice::from_ref(&sh));
-    assert_eq!(result, vec![sh]);
+    let result = parse_issues(&stdout, std::slice::from_ref(&sh));
+    assert_eq!(result.into_keys().collect::<Vec<_>>(), vec![sh]);
 }
 
 #[test]
-fn parse_affected_files_deduplicates() {
+fn parse_issues_groups_the_problems_of_one_file() {
     let sh = fixture_root("parse-affected").join("a.sh");
     let stdout = format!(
         "{}:1:1: warning: blah [SC2086]\n{}:2:1: warning: blah2 [SC2087]\n",
         sh.display(),
         sh.display()
     );
-    let result = parse_affected_files(&stdout, std::slice::from_ref(&sh));
-    assert_eq!(result.len(), 1);
-    assert_eq!(result[0], sh);
+    let result = parse_issues(&stdout, std::slice::from_ref(&sh));
+    assert_eq!(
+        result.into_iter().collect::<Vec<_>>(),
+        vec![(
+            sh,
+            vec![
+                "line 1 SC2086 (warning) blah".to_string(),
+                "line 2 SC2087 (warning) blah2".to_string(),
+            ]
+        )]
+    );
 }
 
 #[path = "tests/incomplete.rs"]

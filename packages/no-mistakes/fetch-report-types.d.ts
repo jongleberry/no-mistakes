@@ -1,3 +1,5 @@
+import type { QueryIncompleteFile } from "./query-types";
+
 export type FetchSourceType =
   | "page"
   | "layout"
@@ -63,6 +65,11 @@ export interface FetchReport {
   routes: FetchRouteReport[];
   duplicates: DuplicateApiCall[];
   unsupported: UnsupportedApiCall[];
+  /**
+   * Files that could not be read or parsed, so their calls are missing.
+   * Omitted when every file was read.
+   */
+  incompleteFiles?: QueryIncompleteFile[];
 }
 
 export interface DuplicateApiCall {

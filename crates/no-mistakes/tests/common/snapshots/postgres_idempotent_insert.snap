@@ -1185,7 +1185,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 8,
-          "message": "src/query.ts:8: executed SQL is not statically recoverable for statement policy",
+          "message": "src/query.ts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
           "target": "unanalyzable-sql"
@@ -1303,7 +1303,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 4,
-          "message": "src/query.ts:4: executed INSERT SQL is not statically recoverable",
+          "message": "src/query.ts:4: executed INSERT SQL is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "return query(`INSERT INTO ${table} (id) VALUES (1)`);",
           "target": "insert"

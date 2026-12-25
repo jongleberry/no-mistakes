@@ -376,3 +376,113 @@ fn check_with_files_reports_a_config_finding_when_workspace_roots_is_omitted() {
     assert_eq!(findings.len(), 1);
     assert!(findings[0].message.contains("workspaceRoots"));
 }
+
+/// Builds a repository-scope entry with the fixture-root `workspaceRoots` and
+/// the entry-level `include`/`exclude` under test.
+fn config_with_entry(include: &[&str], exclude: &[&str]) -> NoMistakesConfig {
+    let mut config = NoMistakesConfig::default();
+    config.rules.push(RuleDef {
+        rule: RULE_ID.to_string(),
+        scope: Some(RuleScope::Repository),
+        include: include.iter().map(|pattern| pattern.to_string()).collect(),
+        exclude: exclude.iter().map(|pattern| pattern.to_string()).collect(),
+        options: serde_yaml::from_str("workspaceRoots: [\".\"]\n").unwrap(),
+        ..Default::default()
+    });
+    config
+}
+
+fn include_exclude_fixture_files(root: &Path) -> Vec<PathBuf> {
+    scenario_files(
+        root,
+        &[
+            "packages/app/package.json",
+            "packages/app/index.mts",
+            "packages/lib/package.json",
+            "packages/lib/index.mts",
+            "packages/lib/src/slug.mts",
+            "packages/lib/src/deep.mts",
+        ],
+    )
+}
+
+#[test]
+fn rule_exclude_drops_only_the_matching_file_findings() {
+    let root = fixture_root("include-exclude-filtering");
+    let files = include_exclude_fixture_files(&root);
+    let config = config_with_entry(&[], &["packages/lib/src/slug.mts"]);
+
+    let findings = check_with_files(&root, &config, &files).unwrap();
+
+    assert_eq!(
+        findings.iter().map(|finding| finding.file.as_str()).collect::<Vec<_>>(),
+        ["packages/lib/src/deep.mts"]
+    );
+}
+
+#[test]
+fn rule_include_outside_the_findings_reports_nothing() {
+    let root = fixture_root("include-exclude-filtering");
+    let files = include_exclude_fixture_files(&root);
+    let config = config_with_entry(&["packages/app/**"], &[]);
+
+    let findings = check_with_files(&root, &config, &files).unwrap();
+
+    assert!(findings.is_empty(), "{findings:#?}");
+}
+
+#[test]
+fn rule_include_and_exclude_narrow_reporting_together() {
+    let root = fixture_root("include-exclude-filtering");
+    let files = include_exclude_fixture_files(&root);
+    let config = config_with_entry(&["packages/lib/**"], &["packages/lib/src/slug.mts"]);
+
+    let findings = check_with_files(&root, &config, &files).unwrap();
+
+    assert_eq!(
+        findings.iter().map(|finding| finding.file.as_str()).collect::<Vec<_>>(),
+        ["packages/lib/src/deep.mts"]
+    );
+}
+
+#[test]
+fn rule_include_reports_only_matching_files() {
+    let root = fixture_root("include-exclude-filtering");
+    let files = include_exclude_fixture_files(&root);
+    let config = config_with_entry(&["packages/lib/src/slug.mts"], &[]);
+
+    let findings = check_with_files(&root, &config, &files).unwrap();
+
+    assert_eq!(
+        findings.iter().map(|finding| finding.file.as_str()).collect::<Vec<_>>(),
+        ["packages/lib/src/slug.mts"]
+    );
+}
+
+#[test]
+fn excluded_importer_still_seeds_production_reachability() {
+    // `packages/app/index.mts` is the only production entry into `@acme/lib`
+    // in this fixture. Excluding it must hide nothing: the filters decide
+    // which files are reported, never which files join the traversal, so the
+    // violation in `packages/lib/index.mts` remains reported.
+    let root = fixture_root("dev-only-production-import");
+    let files = scenario_files(
+        &root,
+        &[
+            "packages/app/package.json",
+            "packages/app/index.mts",
+            "packages/lib/package.json",
+            "packages/lib/index.mts",
+            "packages/tool/package.json",
+            "packages/tool/index.mts",
+        ],
+    );
+    let config = config_with_entry(&[], &["packages/app/index.mts"]);
+
+    let findings = check_with_files(&root, &config, &files).unwrap();
+
+    assert_eq!(
+        findings.iter().map(|finding| finding.file.as_str()).collect::<Vec<_>>(),
+        ["packages/lib/index.mts"]
+    );
+}

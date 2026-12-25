@@ -17,7 +17,7 @@ fn plain_check(
     targets: &[String],
     facts: &crate::codebase::check_facts::CheckFactMap,
     prepared: &PreparedReactCheck,
-) -> Result<Vec<Violation>> {
+) -> Result<Reported<Violation>> {
     with_resolution(root, facts, |resolution| {
         run_check_with_prepared_facts(root, targets, facts, prepared, resolution)
     })
@@ -83,14 +83,14 @@ fn run_check_with_facts_skips_when_assert_no_fetch_is_disabled() {
     )
     .unwrap();
 
-    assert!(findings.is_empty());
+    assert!(findings.items.is_empty());
 }
 
 #[test]
 fn run_check_reports_violations_when_assert_no_fetch_is_enabled() {
     let root = assert_no_fetch_root();
     let violations = run_check(&root, None, &[], true).unwrap();
-    assert!(!violations.is_empty(), "expected fetch violations");
+    assert!(!violations.items.is_empty(), "expected fetch violations");
 }
 
 #[test]
@@ -161,7 +161,7 @@ fn run_check_with_facts_reports_violations_when_assert_no_fetch_is_enabled() {
     };
     let facts = collect_check_facts(&root, vec![fetcher], plan);
     let violations = run_check_with_facts(&root, None, &[], true, &facts).unwrap();
-    assert!(!violations.is_empty(), "expected fetch violations");
+    assert!(!violations.items.is_empty(), "expected fetch violations");
 }
 
 #[test]
@@ -181,7 +181,7 @@ fn prepared_check_and_aggregate_sidecar_cover_enabled_and_disabled_paths() {
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
     let enabled = prepare_check_from_loaded_config(&config, true);
     let violations = plain_check(&root, &[], &facts, &enabled).unwrap();
-    assert!(!violations.is_empty());
+    assert!(!violations.items.is_empty());
 
     let disabled = prepare_file_config(FileConfig::default(), false);
     let aggregate = aggregate_check(&root, &[], &facts, &disabled).unwrap();
@@ -257,7 +257,7 @@ fn public_prepared_check_matches_aggregate_findings_for_fetch_fixture() {
     let aggregate = aggregate_check(&root, &[], &facts, &prepared).unwrap();
 
     assert_eq!(
-        serde_json::to_value(public).unwrap(),
+        serde_json::to_value(public.items).unwrap(),
         serde_json::to_value(aggregate.findings).unwrap(),
         "the public prepared-facts check must not require suppression sidecars"
     );
@@ -288,7 +288,7 @@ fn prepared_check_uses_frozen_visible_files_after_source_is_removed() {
     let prepared = prepare_check_from_loaded_config(&config, false);
     std::fs::remove_file(&fetcher).unwrap();
 
-    let violations = plain_check(&root, &[], &facts, &prepared).unwrap();
+    let violations = plain_check(&root, &[], &facts, &prepared).unwrap().items;
 
     assert_eq!(violations.len(), 1);
     assert_eq!(violations[0].rule, "assert-no-fetch");

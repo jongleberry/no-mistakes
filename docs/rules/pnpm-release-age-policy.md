@@ -40,6 +40,21 @@ exceptions must identify a package version, reason, and removal date. A local
 root workspace file and the included file both claim the setting, the check
 reports the conflict and skips the policy comparison for that list.
 
+### Package-name patterns
+
+The registry, pnpm `minimumReleaseAgeExclude`, and Dependabot npm
+`cooldown.exclude` use the same package-name matcher. `*` matches any
+sequence of characters, `?` matches one character, and a leading `!`
+negates that entry. All other characters are literal. The matcher evaluates
+each entry independently against the whole package name, including any scope
+and its `/`. Quote YAML patterns.
+
+Either a literal name or a matching glob in each exclusion list can cover a
+registered permanent package. An exclusion glob is reported if it covers no
+registered permanent package or matches any lockfile package outside the
+permanent registry. Temporary entries still require exact `package@version`
+selectors in pnpm. A temporary selector authorizes only that package version.
+
 ### Dependabot entries
 
 The Dependabot comparison reads `.github/dependabot.yml`, or
@@ -59,21 +74,6 @@ read. An empty or absent `include` list delays every package. When the list
 has entries, only the listed names are delayed at all, so a registered package
 outside `include` needs no exclusion, while one named by `include` must still
 appear in `exclude`.
-
-### Package-name patterns
-
-The registry, pnpm `minimumReleaseAgeExclude`, and Dependabot npm
-`cooldown.exclude` use the same package-name matcher. `*` matches any
-sequence of characters, `?` matches one character, and a leading `!`
-negates that entry. All other characters are literal. The matcher evaluates
-each entry independently against the whole package name, including any scope
-and its `/`. Quote YAML patterns.
-
-Either a literal name or a matching glob in each exclusion list can cover a
-registered permanent package. An exclusion glob is reported if it covers no
-registered permanent package or matches any lockfile package outside the
-permanent registry. Temporary entries still require exact `package@version`
-selectors in pnpm. A temporary selector authorizes only that package version.
 
 ## Valid example
 

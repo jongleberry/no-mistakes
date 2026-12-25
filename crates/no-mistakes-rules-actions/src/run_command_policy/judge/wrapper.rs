@@ -28,6 +28,7 @@ mod starts;
 #[cfg(test)]
 mod tests;
 mod under;
+mod variable;
 mod words;
 
 /// What one text is checked against, and how it is reached.
@@ -59,13 +60,21 @@ struct Script<'a> {
 }
 
 impl Script<'_> {
-    fn report(&self, word: &Word, reason: Option<String>, hits: &mut Vec<Hit>) {
+    /// `except` is the name an entry needs, or `None` when no entry can help.
+    fn report(
+        &self,
+        word: &Word,
+        reason: Option<String>,
+        except: Option<String>,
+        hits: &mut Vec<Hit>,
+    ) {
         hits.push(Hit {
             line: word.line,
             kind: HitKind::Unwrapped {
                 command: word.text.clone(),
                 wrapper: self.context.wrapper.command.clone(),
                 reason,
+                except,
             },
         });
     }

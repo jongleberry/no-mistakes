@@ -27,7 +27,7 @@ fn multiple_root_dependabot_entries_name_their_update_index() {
             },
         ]),
         manifest_names: HashSet::from(["acme-lib".to_string()]),
-        lockfile_keys: None,
+        ..Default::default()
     };
 
     let messages = policy::check_with_complete_names(&opts, &snapshot, true)
@@ -68,7 +68,7 @@ fn cooldown_include_delays_only_listed_packages() {
             update_index: 0,
         }]),
         manifest_names: HashSet::from(["acme-lib".to_string(), "acme-other".to_string()]),
-        lockfile_keys: None,
+        ..Default::default()
     };
 
     let messages = policy::check_with_complete_names(&opts, &snapshot, true)
@@ -106,7 +106,7 @@ fn multiple_root_entries_name_the_entry_in_glob_findings() {
             },
         ]),
         manifest_names: HashSet::from(["acme-lib".to_string()]),
-        lockfile_keys: None,
+        ..Default::default()
     };
 
     let messages = policy::check_with_complete_names(&opts, &snapshot, true)

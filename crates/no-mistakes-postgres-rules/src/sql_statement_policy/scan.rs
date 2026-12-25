@@ -112,9 +112,9 @@ pub fn unanalyzable(file: &str, line: usize) -> RuleFinding {
         rule: RULE_ID.into(),
         file: file.into(),
         line,
-        message: format!(
+        message: no_mistakes_postgres_engine::rule_options::unrecoverable_sql(&format!(
             "{file}:{line}: executed SQL is not statically recoverable for statement policy"
-        ),
+        )),
         import: None,
         target: Some("unanalyzable-sql".into()),
     }

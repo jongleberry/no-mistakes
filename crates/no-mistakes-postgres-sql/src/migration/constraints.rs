@@ -43,6 +43,7 @@ pub(super) fn collect_create_table_fks(
 
 pub(super) fn collect_alter_table(
     line: usize,
+    source_order: usize,
     alter: &sqlparser::ast::AlterTable,
     facts: &mut SqlSchemaFileFacts,
 ) {
@@ -65,16 +66,20 @@ pub(super) fn collect_alter_table(
                         facts
                             .indexes
                             .push(super::indexes::covering_from_index_columns(
-                                &index_table,
+                                &alter.name,
                                 &unique.columns,
+                                line,
+                                source_order,
                             ));
                     }
                     TableConstraint::PrimaryKey(primary) => {
                         facts
                             .indexes
                             .push(super::indexes::covering_from_index_columns(
-                                &index_table,
+                                &alter.name,
                                 &primary.columns,
+                                line,
+                                source_order,
                             ));
                     }
                     _ => {}

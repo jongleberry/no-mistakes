@@ -59,4 +59,6 @@ pub(crate) struct RunnerConfigFileFacts {
     pub(crate) results: Vec<ProjectResult>,
     pub(crate) analyses: BTreeMap<PathBuf, FileAnalysis>,
     pub(crate) has_config_export: bool,
+    /// Vitest configs behind these results whose projects are not proven.
+    pub(crate) unresolved_vitest: BTreeMap<PathBuf, u32>,
 }

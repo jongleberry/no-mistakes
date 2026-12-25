@@ -1,0 +1,23 @@
+tests:
+  vitest:
+    configs: vitest.package.config.ts
+    projects:
+      unit:
+        include: ['src/**/*.test.ts', 'checks/**/*.check.ts']
+rules:
+  - rule: vitest-project-mapping
+    scope: repository
+    options:
+      explicitProjectsOnly: true
+  - rule: vitest-ci-path-coverage
+    scope: repository
+    options:
+      includeVitestProjectGlobs: false
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots:
+        - vitest: [unit]
+      targets:
+        - global: setTimeout
+      unknownCalls: ignore

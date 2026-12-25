@@ -83,7 +83,7 @@ pub(super) fn dependabot(
     );
     let include_location = location(update_index, "include");
     let includes = collect_include(issues, &cooldown.include, &include_location, multiple);
-    for name in &registry.permanent {
+    for name in registry.permanent.keys() {
         let delayed = includes.is_empty() || includes.covers(name);
         if delayed && !exemptions.covers(name) {
             push(

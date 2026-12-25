@@ -1,5 +1,5 @@
 use super::super::playwright_provenance::{ImportRef, WrapperCall};
-use super::bindings::Runner::{Bun, Jest, Playwright, Vitest};
+use super::bindings::Runner::{Bun, Jest, Playwright};
 use super::playwright_bindings::ValueTrace;
 use super::{literal_object, literal_string_is, property, retry_count, Collector, Origin, Shape};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -60,18 +60,18 @@ impl Collector<'_, '_> {
         &self,
         call: &CallExpression<'_>,
     ) -> Option<(TestCall, Origin, Option<PendingPlaywright>)> {
-        let Some((runner, members, vitest_global)) = self.bindings.call(&call.callee) else {
+        if let Some(global) = self.bindings.vitest_registration(&call.callee) {
+            let origin = if global {
+                Origin::VitestGlobal
+            } else {
+                Origin::Standard
+            };
+            return Some((TestCall::RetryOptions("Vitest retry"), origin, None));
+        }
+        let Some((runner, members)) = self.bindings.call(&call.callee) else {
             return self.playwright_fixture_call(call);
         };
         let (kind, origin) = match (runner, members.as_slice()) {
-            (Vitest, ["test" | "it" | "describe", ..]) => {
-                let origin = if vitest_global {
-                    Origin::VitestGlobal
-                } else {
-                    Origin::Standard
-                };
-                (TestCall::RetryOptions("Vitest retry"), origin)
-            }
             (Bun, ["test" | "it"] | ["test" | "it", "only" | "skip"]) => {
                 (TestCall::RetryOptions("Bun retry"), Origin::Standard)
             }

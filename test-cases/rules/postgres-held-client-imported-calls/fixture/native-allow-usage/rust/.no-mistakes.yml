@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    reportUnusedAllowEntries: report
+    options:
+      externalModules: [courier]
+      # courier hides a call below. beacon hides nothing.
+      allowModules: [courier, beacon]

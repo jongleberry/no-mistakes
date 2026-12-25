@@ -169,7 +169,6 @@ pub(super) fn origin_for_export(
     let suppression_location = super::collector::current_suppression_location(file, export);
     ExportOrigin {
         file: file.rel.clone(),
-        line: export.line,
         name: export.name.clone(),
         bucket,
         suppressed: suppression_location.is_some(),

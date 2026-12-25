@@ -255,8 +255,8 @@ Table names in `table:` and `column:` entries use PostgreSQL identifier
 identity. For example, `column:"orders".secret` matches the same catalog object
 as `column:orders.secret`. Use the exact catalog spelling for the column.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
+A stale allow entry is reported at its own line in the config file, with the
+severity of the rule. Remove the entry to clear the finding. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 

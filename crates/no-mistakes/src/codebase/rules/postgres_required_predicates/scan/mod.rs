@@ -33,11 +33,9 @@ pub(super) fn scan(
         statements.extend(context.postgres_statements(path, None)?.iter());
     }
     let native_statement_count = statements.len();
-    for path in files.iter().filter(|path| {
-        crate::codebase::dependencies::extract::is_indexable(path)
-            || (!context.is_low_sql()
-                && crate::codebase::postgres::prepared::rust_sql::supports(path, &opts.embedded))
-    }) {
+    for path in
+        &crate::codebase::rules::ts_and_rust_sql_files(files.to_vec(), &opts.embedded, context)
+    {
         embedded.push(context.embedded_sql(path, &opts.embedded)?);
         statements.extend(
             context
@@ -139,7 +137,7 @@ fn append_unrecoverable_embedded(
             findings.push(evaluator::sql_finding(
                 &rel,
                 call.line.max(1) as usize,
-                &context.sql_unanalyzable_message(
+                &context.unrecoverable_sql_message(
                     "executed SQL is not statically recoverable for required predicates",
                 ),
                 Some("unanalyzable"),

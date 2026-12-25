@@ -36,8 +36,8 @@ const doc = "runbook.md";
 safe, declarative fence language; [`shellcheck-runner`](shellcheck-runner.md)
 checks real shell files.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
+A stale `allow` entry is reported at its line in the config file; remove the
+entry there. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/suppressions.md#allow-entry-hygiene).
 

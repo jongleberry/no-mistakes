@@ -19,8 +19,11 @@ pub enum FileKind {
     Workspace,
     Dependabot,
     Lockfile,
+    /// One item of an option list in the no-mistakes config.
+    Config(&'static str, usize),
 }
 
+#[derive(Default)]
 pub struct Snapshot {
     pub exclude: Vec<ExcludeEntry>,
     pub cooldown: Option<Vec<CooldownPolicy>>,

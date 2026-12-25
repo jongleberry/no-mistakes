@@ -1,6 +1,6 @@
 use super::{named_rule, DisableDirective, HostDirective, Misplacement, Region};
 use crate::codebase::ts_source::{
-    disable_file_directive_line_at, next_line_rule_part, rule_reason, text_directives,
+    block_is_alone, disable_file_directive_line_at, next_line_rule_part, text_directives,
 };
 use std::ops::Range;
 
@@ -26,7 +26,7 @@ pub(super) fn judge(
         previous = range.start;
         match region {
             Region::Comment(range) => {
-                found.extend(comment(source, range, line, blocks_suppress));
+                found.extend(comment(source, range, line, blocks_suppress).into_iter().flatten());
             }
             Region::Text {
                 range,
@@ -52,7 +52,7 @@ fn comment(
     range: Range<usize>,
     line: u32,
     blocks_suppress: bool,
-) -> Option<HostDirective> {
+) -> Option<Vec<HostDirective>> {
     let text = &source[range.clone()];
     let block = text.starts_with("/*");
     let body = if let Some(body) = text.strip_prefix("/*") {
@@ -70,9 +70,6 @@ fn comment(
     let (suffix, part) = body.trim().strip_prefix(PREFIX)?.split_once(' ')?;
     let part = part.trim();
     let rule = named_rule(part);
-    if rule.is_empty() {
-        return None;
-    }
     let directive = match suffix {
         "file" => DisableDirective::File { line },
         "line" => DisableDirective::Line { line },
@@ -95,7 +92,8 @@ fn comment(
             .is_none()
             .then_some(Misplacement::AfterCode),
         "next-line" if block => {
-            (!matches!(before, "" | "{")).then_some(Misplacement::NextLineAfterCode)
+            let after = source[range.end..end].trim();
+            (!block_is_alone(before, after)).then_some(Misplacement::NextLineAfterCode)
         }
         "next-line" => {
             let physical = source[start..end].trim_start_matches('\u{FEFF}');
@@ -105,11 +103,5 @@ fn comment(
         }
         _ => None,
     };
-    Some(HostDirective {
-        rule: rule.into(),
-        reason: rule_reason(part, rule).map(Into::into),
-        directive,
-        misplaced,
-        audited: true,
-    })
+    Some(HostDirective::read(part, directive, misplaced))
 }

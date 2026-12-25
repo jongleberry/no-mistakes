@@ -170,7 +170,8 @@ collection diagnostics: `partial` and `incompleteFiles` (exported types
 `QueryDiagnostics`, `QueryIncompleteFile`, and `QueryIncompleteReason`). A file
 entry contains its root-relative path, a reason (`operational-error`,
 `parse-error`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, or `incomplete-cjs-exports`), and a message. Parser
+`computed-created-require`, `computed-import`, `unresolved-glob`, or
+`incomplete-cjs-exports`), and a message. Parser
 recovery can retain known imports while marking the result partial. These
 warnings cover the prepared candidate inventory, including files whose relevance
 cannot be determined from failed import facts. `partial: false` only means no

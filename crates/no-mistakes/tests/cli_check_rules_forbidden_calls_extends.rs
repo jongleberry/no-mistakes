@@ -33,9 +33,11 @@ fn an_extends_clause_never_matches_a_forbidden_call_target() {
             "blocking findings (3):",
             "check failed: 3 blocking findings, 0 advisories",
             "forbidden-calls src/direct.ts:4 forbidden call (construct-target, application #2): \
-             exact `Base`",
+             exact `Base`; use its replacement, or exclude \
+             this file in the rule",
             "forbidden-calls src/direct.ts:4 forbidden call (function-target, application #1): \
-             repository function `src/base.ts#Base`",
+             repository function `src/base.ts#Base`; use its replacement, or exclude \
+             this file in the rule",
             // The same run resolved the hierarchy: `Orphan` reaches `Error`
             // through `Base` in another file.
             "unconstructed-error-class src/child.ts:6 exported error class `Orphan` is never \

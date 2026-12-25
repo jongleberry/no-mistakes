@@ -31,9 +31,10 @@ pub(crate) struct Ref {
     pub(crate) glob: Option<String>,
 }
 
-pub(crate) fn references(config: &NoMistakesConfig) -> Vec<Ref> {
+/// Every path the config names. `origins` adds each one's path in the merged config.
+pub(crate) fn references(config: &NoMistakesConfig, origins: bool) -> Vec<Ref> {
     let mut refs = Vec::new();
-    collect::collect(config, &mut refs, false);
+    collect::collect(config, &mut refs, origins);
     refs
 }
 

@@ -25,10 +25,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "packages/api/package.json",
-          "line": 1,
+          "line": 4,
           "message": "packages/api/package.json: workspace package cycle detected: @x/api -> @x/domain -> @x/api",
           "rule": "workspace-package-cycles",
-          "sourceLine": "{",
+          "sourceLine": "\"@x/domain\": \"workspace:*\"",
           "target": "@x/api -> @x/domain -> @x/api"
         }
       ],
@@ -70,10 +70,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "packages/a/package.json",
-          "line": 1,
+          "line": 5,
           "message": "packages/a/package.json: workspace package cycle detected: a -> b -> a",
           "rule": "workspace-package-cycles",
-          "sourceLine": "{",
+          "sourceLine": "\"b\": \"file:../b\"",
           "target": "a -> b -> a"
         }
       ],
@@ -103,10 +103,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "packages/a/package.json",
-          "line": 1,
+          "line": 5,
           "message": "packages/a/package.json: workspace package cycle detected: a -> b -> a",
           "rule": "workspace-package-cycles",
-          "sourceLine": "{",
+          "sourceLine": "\"b\": \"link:../b\"",
           "target": "a -> b -> a"
         }
       ],
@@ -136,10 +136,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "packages/a/package.json",
-          "line": 1,
+          "line": 5,
           "message": "packages/a/package.json: workspace package cycle detected: a -> b -> a",
           "rule": "workspace-package-cycles",
-          "sourceLine": "{",
+          "sourceLine": "\"b\": \"portal:../b\"",
           "target": "a -> b -> a"
         }
       ],
@@ -157,10 +157,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "packages/a/package.json",
-          "line": 1,
+          "line": 5,
           "message": "packages/a/package.json: workspace package cycle detected: a -> b -> a",
           "rule": "workspace-package-cycles",
-          "sourceLine": "{",
+          "sourceLine": "\"b\": \"^1.0.0\"",
           "target": "a -> b -> a"
         }
       ],
@@ -207,10 +207,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "packages/a/package.json",
-          "line": 1,
+          "line": 5,
           "message": "packages/a/package.json: workspace package cycle detected: a -> b -> a",
           "rule": "workspace-package-cycles",
-          "sourceLine": "{",
+          "sourceLine": "\"b\": \"*\"",
           "target": "a -> b -> a"
         }
       ],
@@ -240,10 +240,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "packages/a/package.json",
-          "line": 1,
+          "line": 5,
           "message": "packages/a/package.json: workspace package cycle detected: a -> b -> a",
           "rule": "workspace-package-cycles",
-          "sourceLine": "{",
+          "sourceLine": "\"b\": \"workspace:../b\"",
           "target": "a -> b -> a"
         }
       ],
@@ -261,10 +261,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "packages/storybook/package.json",
-          "line": 1,
+          "line": 4,
           "message": "packages/storybook/package.json: workspace package cycle detected: storybook -> storybook",
           "rule": "workspace-package-cycles",
-          "sourceLine": "{",
+          "sourceLine": "\"storybook\": \"workspace:*\"",
           "target": "storybook -> storybook"
         }
       ],

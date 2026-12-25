@@ -486,8 +486,11 @@ summaries are computed once bottom-up and memoized across the request.
 
 An `allowModules` entry is used when it suppresses a proven external-call
 finding while a pooled client is held, including calls reached through a helper.
+Calls in Go, C#, Swift, Python and Rust files count too. In the first four, an entry
+is also used when it silences a call that gets the held pool.
 Calls outside the held window leave the entry unused. A complete check reports
-stale entries as `unused-allow-entry`. Set `reportUnusedAllowEntries: report` to
+stale entries as `unused-allow-entry`. A file in scope that cannot be read leaves
+them unreported. Set `reportUnusedAllowEntries: report` to
 fail the check on stale entries.
 
 ## SQLx
@@ -582,7 +585,9 @@ of a `try` or `do` block: an error before that line, also from `yield conn` or
 between the checkout and an inner `try`, such as `cur = conn.cursor()`: move it
 inside. A release in `except` or `catch` counts for every error only when the
 handler takes every error, not one type; in Python, release in `finally` or
-`except BaseException` when an outer handler takes `CancelledError`. An inner
+`except BaseException` when an outer handler takes `CancelledError`. In Swift,
+where the file declares its own `Error` in scope, `catch let error as Error`
+takes only that type: use `as Swift.Error` or a plain `catch`. An inner
 handler for one type that releases keeps an outer handler for that type quiet,
 with the checkout before the outer `try` or `do` or inside its body; a handler
 for another type can still be reported, so release in `finally` there. A `try`

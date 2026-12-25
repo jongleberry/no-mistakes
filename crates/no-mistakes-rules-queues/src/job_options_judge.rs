@@ -1,5 +1,5 @@
 use super::super::extract_model::{FileFacts, JobOptionFinding, JobOptionSite, RequiredJobOptions};
-use super::defaults::{index_defaults, DefaultsIndex};
+use super::defaults_index::{index_defaults, DefaultsIndex};
 use super::retention;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};

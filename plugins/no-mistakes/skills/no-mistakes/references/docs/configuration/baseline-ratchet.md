@@ -74,8 +74,8 @@ When a call takes its SQL from a local variable, the fingerprint covers every
 value assigned to that variable, through aliases, `+=`, a builder call, and the
 `text` of a query object. It does not cover a destructured variable, a parameter
 default, a part interpolated into a template, or SQL held in a Rust or Python
-variable. At low effort it also leaves out a query object held in a variable. Editing
-the SQL in these places keeps the old allowance, so review such edits by hand.
+variable. Editing the SQL in these places keeps the old allowance, so review such
+edits by hand.
 
 A finding about a whole file, such as a size limit, an uncovered route or a
 missing `package.json` field, has no line of its own. Its fingerprint uses what

@@ -11,9 +11,12 @@ It reports missing, extra, or mis-scoped nested workspace entries relative to
 the configured dependency package inventory.
 
 The filters of the rule entry and of its projects choose which roots are
-reported, never which manifests are read. A package that they leave out still
-shows what the reported roots depend on. Otherwise, a filter could hide a missing
-entry or make a needed one look unused.
+reported. A readable package that they leave out still shows what the reported
+roots depend on. Otherwise, a filter could hide a missing entry or make a needed
+one look unused. For the same reason, a manifest below a reported root that
+cannot be read is reported even when `include` does not match it. Only an
+explicit `exclude`, `projects` or a skipped directory leaves it out, so that a
+template that is not JSON can be set aside.
 
 ## Valid example
 

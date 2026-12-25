@@ -68,3 +68,20 @@ fn package_json_nested_workspace_coverage_filters_json_matches_snapshot() {
     });
     assert_saved_fixture("package_json_nested_workspace_coverage_filters", &cases);
 }
+
+/// `portal` cannot be parsed. It is reported while its root is, also when
+/// `include` names only the root, and `exclude` leaves it out.
+#[test]
+fn package_json_nested_workspace_coverage_unparsed_filters_json_matches_snapshot() {
+    let cases = ["include", "exclude-child", "exclude", "project-exclude"].map(|name| {
+        (
+            name,
+            root("filters-unparsed"),
+            config(&format!("filters-{name}.yml")),
+        )
+    });
+    assert_saved_fixture(
+        "package_json_nested_workspace_coverage_unparsed_filters",
+        &cases,
+    );
+}

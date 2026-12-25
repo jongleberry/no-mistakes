@@ -9,7 +9,7 @@ needs it where reviewers can see the scope of the grant.
 
 ## What it catches
 
-The rule parses selected `.tf` files and inspects `statement` blocks in
+The rule parses selected `.tf` and `.tofu` files and inspects `statement` blocks in
 `data "aws_iam_policy_document"` declarations. It reports a `resources`
 attribute as a definite finding when the effect is explicitly `Allow` or
 defaults to `Allow` and any literal array entry—or any literal segment of an
@@ -37,10 +37,10 @@ rather than passing silently:
   `inline_policy`) whose `policy` attribute is not a reference to a
   `data "aws_iam_policy_document"` declared in the same file (for example
   `jsonencode(...)` or an external data source)
-- Selected `.tf.json` files
+- Selected `.tf.json` and `.tofu.json` files
 
 The check does not run Terraform or evaluate the effective deployed policy.
-Unreadable or malformed selected `.tf` files appear in `incomplete`. Other
+Unreadable or malformed selected `.tf` or `.tofu` files appear in `incomplete`. Other
 files continue to produce findings.
 
 ## Valid example

@@ -1,18 +1,27 @@
 //! Every query about name references says what unread code could add, and a path
 //! in a macro only gets the argument of its own parameter.
+use crate::cli_borrowed_rust_files::unreadable_fixture;
 use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
+use std::path::Path;
 
-fn query(root: &str, args: &[&str]) -> std::process::Output {
-    let root = fixture(root);
+fn query_at(root: &Path, args: &[&str]) -> std::process::Output {
     let mut full = args.to_vec();
     full.extend(["--root", root.to_str().unwrap()]);
     run(&full)
 }
 
-fn report(root: &str, args: &[&str]) -> Value {
-    let output = query(root, &[args, &["--format", "json"]].concat());
+fn query(root: &str, args: &[&str]) -> std::process::Output {
+    query_at(&fixture(root), args)
+}
+
+fn report_at(root: &Path, args: &[&str]) -> Value {
+    let output = query_at(root, &[args, &["--format", "json"]].concat());
     serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+fn report(root: &str, args: &[&str]) -> Value {
+    report_at(&fixture(root), args)
 }
 
 fn impact(root: &str, file: &str, symbol: &str) -> Value {
@@ -257,19 +266,22 @@ fn impacted_checks_select_the_same_cargo_tests_as_a_plan() {
         let all = all.map(|file| file.as_str().unwrap().to_string());
         all.collect::<std::collections::BTreeSet<_>>()
     };
+    let unreadable = unreadable_fixture();
+    let part = "crates/kit/src/part.rs";
     let changed = [
-        ("borrowed-rust-files-unreadable", "crates/kit/src/part.rs"),
-        (UNREAD, "crates/kit/src/part.rs"),
-        (ARGUMENTS, "crates/kit/src/embedded.rs"),
-        ("borrowed-rust-files", "crates/kit/src/moved.rs"),
+        (unreadable.path().to_path_buf(), part),
+        (fixture(UNREAD), part),
+        (fixture(ARGUMENTS), "crates/kit/src/embedded.rs"),
+        (fixture("borrowed-rust-files"), "crates/kit/src/moved.rs"),
     ];
-    for (root, file) in changed {
-        let plan = report(root, &["tests", "plan", "cargo", "--changed-file", file]);
-        let checks = report(root, &["impacted-checks", file]);
+    for (root, file) in &changed {
+        let plan = report_at(root, &["tests", "plan", "cargo", "--changed-file", file]);
+        let checks = report_at(root, &["impacted-checks", file]);
         let expected = files(&plan, "selected_tests", "test_file");
-        assert_eq!(files(&checks, "checks", "files"), expected, "{root}");
+        let selected = files(&checks, "checks", "files");
+        assert_eq!(selected, expected, "{}", root.display());
     }
-    let unreadable = report(changed[0].0, &["impacted-checks", changed[0].1]);
+    let unreadable = report_at(unreadable.path(), &["impacted-checks", part]);
     let odd = "crates/odd/tests/flow.rs";
     assert!(files(&unreadable, "checks", "files").contains(odd));
 }

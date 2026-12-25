@@ -11,7 +11,12 @@ fn test_no_skips_mounts_check_json_snapshot() {
 
 #[test]
 fn test_no_skips_child_failures_check_json_snapshot() {
-    let root = rules_path("test-no-skips", "child-failures", "");
+    let source = rules_path("test-no-skips", "child-failures", "");
+    let copy = super::saved_fixture::materialize_path(&source);
+    let root = copy.path().to_path_buf();
+    // Saved under another name, so that no committed module is unreadable.
+    let harness = root.join("unreadable/harness.rs");
+    std::fs::rename(harness.with_extension("rs.fixture"), harness).unwrap();
     assert_saved_fixture(
         "test_no_skips_child_failures",
         &[("default", root.clone(), root.join(".no-mistakes.yml"))],

@@ -2,111 +2,6 @@
 
 ## Breaking
 
-### Queue globs now limit TypeScript producers and workers
-
-`projects.<name>.queues.enqueues` and `workers` had no effect on BullMQ
-producers and workers in TypeScript and JavaScript. They now do, as they were
-documented to. For files outside the globs, `queues check` and `check` report
-fewer findings, `queues edges` and `queues related` print fewer edges, and the
-`queues` report lists fewer producers and workers. The TypeScript queue edges of
-`tests plan`, `dependents` and `dependencies`, which the
-`queue-dashboard-reachability` rule configures, follow the globs too, so
-`tests plan` can select fewer tests. A saved baseline can have entries that are
-now stale.
-
-```yaml
-version: 2
-projects:
-  jobs:
-    type: server
-    root: services
-    queues:
-      enqueues: ["src/**"]
-      workers: ["src/**"]
-```
-
-With this configuration, `services/scripts/backfill.ts` is outside `enqueues`.
-An `unmatched-producer` finding in it and its queue edges disappear, and a
-change to the worker of its job no longer selects the tests of the script
-through the queue.
-
-A worker file that also enqueues jobs needs to be in `enqueues` too. With
-`enqueues: ["producers/**"]` and `workers: ["workers/**"]`, a job that a
-processor in `workers/` enqueues loses its edge, so the chain of jobs breaks
-there, and producer findings such as `debounce-ttl` in that file disappear. Add
-`"workers/**"` to `enqueues` to keep them. `self-dedup-enqueue` and
-`queue-cycle` judge the processor, so they follow `workers`.
-
-A queue definition with `defaultJobOptions` needs to be in `enqueues` too. With
-the globs above, `new Queue("orders", { defaultJobOptions: { removeOnComplete:
-false } })` in `queues.ts` loses its `unbounded-job-retention` and `debounce-ttl`
-findings, and `check` can exit 0. Add `"queues.ts"` to `enqueues` to keep them.
-
-The policies with their own key (`requiredJobOptions`,
-`requiredJobOptionsByQueue`, `singleFlight`, `unboundedJobRetention` and
-`jobStateAsRecord`) are now narrowed by a glob in `enqueues` that matches a file.
-`jobStateAsRecord` often reports an admin or cron file that is neither a producer
-nor a worker. Add that file to `enqueues`, for example `"admin/**"`, to keep its
-findings.
-
-`worker-rate-limit-per-process` is reported at the `.rateLimit()` call. When that
-call is in a processor file outside `workers`, such as `processors/email.ts`, add
-`"processors/**"` to `workers` to keep it.
-
-Warnings and diagnostics that a check "was not judged" disappear for files outside
-the globs as well.
-
-`queues.includeTests` only lifts the exclusion of test files. A test file must
-still match the globs to take part.
-
-The globs of all projects form one set per side. When one of them matches no file,
-or none matches a TypeScript or JavaScript file, the side is not narrowed for these
-languages. So a typo hides nothing, also next to correct globs, and globs that only
-name another language's files, such as `**/tasks.py`, change no TypeScript result.
-Correcting the typo can then remove findings, edges and tests of files outside the
-globs.
-
-Once one project sets a side, the files of every project that does not set it
-are out of scope on that side. For example, with `enqueues` set only on a
-`jobs` project, an enqueue in an `api` project no longer takes part.
-
-When you upgrade: to keep the old results, widen the globs to cover the files
-(`["**"]` under a project rooted at `.`). Do not remove the keys: `check` then
-reports only the [policies that need no globs](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/queues.md#policies-that-need-no-globs),
-and only `queues check` reports the rest. A list of `[]` switches its side off,
-except for those policies: they run whenever their own key is set. To prune stale
-baseline entries, run `check --write-baseline` and review the change. See
-[File scope](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/queues.md#file-scope).
-
-`check` now reports `empty-glob` too, because a glob that matches no file does not
-select what it was written for. `queues edges`, `queues related`, `dependents`,
-`dependencies`, `tests plan` and `tests impact` warn about such a glob and keep
-their exit code.
-
-Who starts to fail: every project whose `enqueues` or `workers` list has a glob
-that matches no visible file, for any language, also when another glob in the
-list matches. `check` exited 0 for such a glob when it had no other finding.
-`queues check` already failed. A negated glob (`!src/x/**`) is read literally,
-so `check` now reports it too.
-
-`check` can also start to fail where a finding is now out of scope. A baseline
-entry for an advisory finding (`job-state-as-record`) becomes stale; a baseline
-has no entries for other queue findings. In a run with a `rules` entry, a
-`queues-check` disable comment that no longer hides anything is reported as
-`invalid-disable-directive`, which fails under
-`reportUnusedDisableDirectives: report`, or as new debt under a baseline.
-
-A baseline cannot accept `empty-glob`: `check --write-baseline` records nothing
-for it. A `no-mistakes-disable-next-line queues-check` comment above the glob, or
-a `no-mistakes-disable-file queues-check` comment, hides it from `check` but not
-from `queues check`. It hides the finding, not its effect.
-
-When you upgrade: correct the glob in the file and line that the finding names
-(`src/**`, not `src`). Remove a glob only when the list keeps another one, and
-write `[]` for a side without files. Do not delete both lists: `check` then
-reports only the queue policies that need no globs. See
-[Queue globs that match nothing](cli/queues-check.md#queue-globs-that-match-nothing).
-
 ### A path in `filesystem.skipDirectories` now applies to `complexity` and `unique-exports`
 
 A repository-relative entry such as `web/gen` already left that folder out of
@@ -311,6 +206,48 @@ is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
 `tests.vitest` or `tests.playwright`, so it can report findings for the first
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
+
+### Playwright selector rules read more values and report uncertain ones
+
+[Playwright coverage](rules/playwright-coverage.md),
+[unique test ids](rules/playwright-unique-test-ids.md) and
+[unique HTML ids](rules/playwright-unique-html-ids.md) can now fail where they
+passed. They also read:
+
+- a constant at the top of a file, and one written in backticks
+- a member of an object map: `IDS.save`, `IDS[KEY]` or `const { save } = IDS`
+- a direct call of a helper, and what a helper returns inside `switch`, a loop
+  or `try`
+- a name exported with `export { NAME }`
+
+Give the element a locator or its own id, as for any other value.
+
+Inside a function or block, a write that always runs now starts the name again
+from what it gives. After `let id = "draft"; id = "final"`, only `final` is read,
+so a test plan no longer selects a spec that looks for `draft`. A string stays
+when the name may keep it, as in the head of a loop, or when the new value is
+made from it, as in `id += "-x"`, where it is uncertain.
+
+An element may never get one of several results of a call with parameters, a
+member picked by an imported key, or the first value of a name at the top of a
+module that something writes. Such a value is now reported as unanalyzable, also
+at `effort: max`. The first message is from the coverage rule, the second from
+the two unique rules:
+
+```text
+selector [data-testid="row-empty"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant
+selector [data-testid="row-empty"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant
+```
+
+Use a literal, or set `options.unanalyzable` to `advise` or `ignore`. Some of
+these values were ordinary findings before. A constant that a prop or parameter
+of the same name shadows is no longer read. A baseline keyed on a target such as
+`{makeId()}` needs updating.
+
+`playwright check --assert-unique-test-ids` and `--assert-unique-html-ids` read
+the same values. They can list more repeats in `duplicateSelectors` and exit 1
+where they exited 0. An uncertain repeat is in `possibleDuplicateSelectors`
+instead. They exit 0 for it, where some of them exited 1.
 
 ### `tsconfig-alias-folder-mapping` reads `baseDir` from the repository root
 
@@ -518,14 +455,23 @@ the config file or the baseline file that holds it:
   `postgres-redundant-index`, `postgres-relational-storage`,
   `postgres-required-comments`, `postgres-required-predicates`,
   `postgres-status-with-lifecycle-timestamps` and `postgres-table-shape`
+- `crap`: a `scope.paths` entry that matches no file, which was reported at the
+  missing file. A custom `message` now stands before the problem and no longer
+  replaces it
+- `postgres-catalog-counts`: a baseline shape that is no longer configured, now
+  at its line in the baseline file
+- `pnpm-release-age-policy`: a selector in `temporaryGroups`, at its own line and
+  not at the group
 
 To update, run `no-mistakes check` and move each comment that it reports as
 unused to the new line of the finding. For an entry in the config, put
 `no-mistakes-disable-next-line <rule>` above the entry, or remove the entry.
 JSON takes no comment. For `complexity`, `crap`, `markdown-reachability` and
 `markdown-structure-budget`, a `no-mistakes-disable-file` comment in the file
-that an entry names still hides its stale entry. Then run the same check with
-`--write-baseline`, review the diff and commit it.
+that an entry names still hides its stale entry. It does not hide the
+`scope.paths` finding of `crap`: correct or remove that path, or put
+`no-mistakes-disable-next-line crap` above it in the config. Then run the same
+check with `--write-baseline`, review the diff and commit it.
 
 Code that reads the JSON or N-API report must also handle these changes:
 
@@ -533,6 +479,8 @@ Code that reads the JSON or N-API report must also handle these changes:
   `forbidden-workspace-closure` names the package. It was
   `stale <kind> permission: <dependency>` and is now
   `stale <kind> permission: <package> -> <dependency>`.
+- The `target` of a `postgres-array-columns` finding about an `allow` entry that
+  cannot excuse its column is now the entry as the config spells it.
 - Invalid entries of `pnpm-release-age-policy` that shared one location, and so
   appeared as one finding, now appear one by one.
 - `file` is an absolute path when the finding is in a config that `--config`
@@ -891,6 +839,12 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
+- [`assert-no-fetch`](rules/assert-no-fetch.md) now follows a component of the
+  same file that is not exported. It also follows `createElement`,
+  `const Body = Loader`, `memo(Loader)`, `forwardRef(Loader)`, and `lazy` or
+  `dynamic` around an `import()`. A page with a `fetch` behind one of these
+  passed before and now exits 1. `react analyze` lists these in `children` and in
+  `inheritedFromChildren`. A child that is not exported has no entry of its own.
 - [`test-no-skips`](rules/test-no-skips.md) and
   [`test-no-duplicate-bodies`](rules/test-no-duplicate-bodies.md) now find Swift
   tests in a class that inherits `XCTestCase` through another class or a type
@@ -1085,9 +1039,7 @@ findings are held back. See the
   An `unmatched-producer` for a job that such a worker class handles goes away.
   In a file with a `new bullmq.Worker(...)` on a namespace import, the jobs a
   named processor handles now belong to the right worker. Wrong `unmatched-*`
-  findings on that file go away, and a missing worker can be reported. So can an
-  `unmatched-worker` for a job that the named processor dispatches and nothing
-  enqueues.
+  findings on that file go away, and a missing worker can be reported.
   `queues check` and `check` can exit 1 where they previously exited 0, with no
   new configuration: `unmatched-producer`, `invalid-job-id`, `debounce-ttl`,
   `mixed-priority`, `queue-cycle`, `self-dedup-enqueue` and
@@ -1398,7 +1350,10 @@ findings are held back. See the
   `#[rustfmt::skip]` or `#[cfg_attr(unix, allow(dead_code))]` does not count as
   a test. A change to a file that replaces a module in unit tests runs the
   package's tests also when an integration test mounts that file. A module that
-  an `include!`d file declares again keeps the tests that use it.
+  an `include!`d file declares again keeps the tests that use it. So does an
+  import that shares its name with a module under another `cfg`. A change to one
+  of two files of a module keeps its tests also when both reach the used item
+  through the same glob re-export.
 - [Go test plans](cli/tests-plan.md) can now select more tests, and in some cases
   fewer:
   - **More.** When a program (`package main`) uses the changed file, the tests of
@@ -1680,6 +1635,32 @@ findings are held back. See the
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
+- Seven file-selection rules now report a spelling they skipped, so a repository
+  that already configures one can go from exit 0 to exit 1:
+  - [`package-json-workspace-coverage`](rules/package-json-workspace-coverage.md)
+    without `packageRoots` reports workspace entries that match no package and
+    `packages` conflicts, and lists an unreadable workspace configuration as
+    incomplete.
+  - [`pnpm-overrides-ban`](rules/pnpm-overrides-ban.md) reports `resolutions`
+    in a root `package.json`, which pnpm 10 applies as overrides. A workspace
+    member's `resolutions` is not reported.
+  - [`pnpm-release-age-policy`](rules/pnpm-release-age-policy.md) checks the
+    policy when `scopedPrefixes` is the only option. Every active package under
+    a prefix is then reported as missing from `permanentPackages`, with or
+    without an exclusion list, not counting `workspace:`, `link:` and `file:`
+    dependencies, named directly or through a catalog. Listed release-age
+    exclusions are reported as unregistered, and so is an exclusion glob such
+    as `@acme/*`.
+  - [`file-extension-policy`](rules/file-extension-policy.md) matches an entry
+    with more than one dot, such as `.test.js`.
+  - [`banned-renamed-files`](rules/banned-renamed-files.md) matches an entry with
+    no `extensions`, its own or rule-wide, with any single extension or none.
+  - [`no-empty-or-comments-only-files`](rules/no-empty-or-comments-only-files.md)
+    reports a file that holds only a byte order mark, and comment-only Python,
+    shell, YAML, HTML and SCSS files whose extensions you list in `extensions`.
+  - [`terraform-iam-no-undocumented-wildcards`](rules/terraform-iam-no-undocumented-wildcards.md)
+    analyzes `.tofu` files. A `.tofu.json` file is not analyzed: like
+    `.tf.json`, it gets the `unanalyzable` finding.
 - [`tsconfig-alias-folder-mapping`](rules/tsconfig-alias-folder-mapping.md) now
   reports a package in `extends` that is not installed or cannot be loaded, when
   no config that was read defines `paths`. A package without `paths`, such as
@@ -1762,6 +1743,16 @@ findings are held back. See the
 
 ## Migration notes
 
+- [`rust-max-lines-per-file`](rules/rust-max-lines-per-file.md) now counts one
+  line less for a Rust file that starts with a `#!` shebang line or a UTF-8 byte
+  order mark before a comment, a `#!` line, or a blank first line (`#![...]`
+  inner attributes still count). A file that was one line over its limit no
+  longer triggers a finding. Where the rule uses `baselineRatchet`, the row for
+  such a finding becomes stale and `check` exits 1 until `--write-baseline`
+  prunes it; a `no-mistakes-disable-file` comment for such a file becomes unused
+  and makes `check` exit 1 under `reportUnusedDisableDirectives: report`. The
+  [saved example](../test-cases/rules/rust-max-lines-per-file/fixture/line-counts/shebang_and_bom.rs)
+  shows a file with both a byte order mark and a `#!` line.
 - [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) no longer
   reports a lookup by a list of lower-case keys that a unique index covers, such as
   `LOWER(handle) = ANY($1)` or `id = ANY($1) OR LOWER(handle) = $2`. A unique column
@@ -1809,6 +1800,18 @@ findings are held back. See the
   `check` that passed then exits 1. Delete the comment. The
   [saved example](../test-cases/rules/production-dependency-declarations/filtered-suppression)
   has one.
+- [`package-json-nested-workspace-coverage`](rules/package-json-nested-workspace-coverage.md)
+  now applies `include` and `exclude`, which it ignored before. Findings go away
+  for a root `package.json` that the filters of the entry or of its project leave
+  out, or that is outside the entry's `projects`, and a `check` can exit 0 where
+  it exited 1. To keep such a finding, change the filter or add the project. A
+  manifest that is left out is still read, so the other roots keep their
+  findings. One that cannot be read or parsed is reported below every reported
+  root, also when `include` names only the root. `exclude` and `projects` still
+  leave it out, and an unreadable manifest of a root that is not reported is no
+  longer reported. The
+  [saved example](../test-cases/rules/package-json-nested-workspace-coverage/filters)
+  has one root for each side.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
   Python, C# and Swift: a handler no longer reports a connection that was
   checked out before its `try` or `do` when every error of the body left it

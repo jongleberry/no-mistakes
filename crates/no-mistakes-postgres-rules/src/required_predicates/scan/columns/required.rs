@@ -3,13 +3,14 @@ use crate::required_predicates::scan::sql_finding;
 use crate::required_predicates::CompiledRelation;
 use no_mistakes_postgres_sql::SqlNullColumn;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-
-mod write_exempt;
+use std::collections::BTreeSet;
 
 /// What one statement filters by: its table instances and its predicate text.
 pub(in super::super) struct Read<'a> {
     relations: &'a [SqlRelationPredicateFact],
     predicate_sql: &'a str,
+    /// Every name the statement of an `UPDATE` or `DELETE` uses.
+    write_names: Option<&'a BTreeSet<String>>,
 }
 
 impl<'a> Read<'a> {
@@ -17,17 +18,31 @@ impl<'a> Read<'a> {
         Self {
             relations: &select.relations,
             predicate_sql: &select.predicate_sql,
+            write_names: None,
         }
     }
 
     /// The relation instances of one `UPDATE` or `DELETE`.
     pub(in super::super) fn write(group: &'a [SqlRelationPredicateFact]) -> Self {
-        let write = group.first().and_then(|r| r.write.as_deref());
+        let write = group.first().and_then(|r| r.write.as_ref());
         Self {
             relations: group,
-            predicate_sql: write.map_or("", |write| &write.predicate_sql),
+            predicate_sql: write.map_or("", |(predicate, _)| predicate),
+            write_names: write.map(|(_, names)| names.as_ref()),
         }
     }
+}
+
+/// The column of a `col IS NULL` or `col IS NOT NULL` fragment.
+fn null_test_column(needle: &str) -> Option<&str> {
+    let column = needle
+        .strip_suffix(" is not null")
+        .or_else(|| needle.strip_suffix(" is null"))?;
+    let simple = !column.is_empty()
+        && column
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    simple.then_some(column)
 }
 
 /// The textual `require` fragments of `configured` that `read` does not include.
@@ -90,7 +105,14 @@ pub(in super::super) fn contains_predicate(
     catalog: Option<&SchemaCatalog>,
 ) -> bool {
     let needle = normalize(required);
-    if let Some((column, is_null)) = write_exempt::null_fragment(&needle) {
+    // A write is reported only when it never names the column: claims, restores
+    // and purges are right in too many spellings to judge one by one.
+    if let (Some(names), Some(column)) = (read.write_names, null_test_column(&needle)) {
+        return names.contains(column);
+    }
+    if let Some(column) = needle.strip_suffix(" is null").filter(|name| {
+        !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    }) {
         let mut matches = read
             .relations
             .iter()
@@ -98,23 +120,16 @@ pub(in super::super) fn contains_predicate(
             .filter(|(_, r)| table_matches(&r.table, table))
             .peekable();
         if matches.peek().is_some() {
-            let all = matches.all(|(index, relation)| {
-                let proven_null = || {
-                    relation.null_columns.iter().any(|(test, proven)| {
-                        let occurrence = occurrence(read.relations, index, test, catalog);
-                        occurrence.physical_name(&test.name) == Some(column)
-                            && (*proven
-                                || catalog.is_some_and(|catalog| {
-                                    owns_column(read.relations, index, test, catalog)
-                                }))
-                    })
-                };
-                (is_null && proven_null())
-                    || write_exempt::exempt(read.relations, index, required, column, catalog)
+            return matches.all(|(index, relation)| {
+                relation.null_columns.iter().any(|(test, proven)| {
+                    let occurrence = occurrence(read.relations, index, test, catalog);
+                    occurrence.physical_name(&test.name) == Some(column)
+                        && (*proven
+                            || catalog.is_some_and(|catalog| {
+                                owns_column(read.relations, index, test, catalog)
+                            }))
+                })
             });
-            if is_null || all {
-                return all;
-            }
         }
     }
     normalize(read.predicate_sql).contains(&needle)

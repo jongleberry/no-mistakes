@@ -1,3 +1,4 @@
+use std::{collections::BTreeSet, sync::Arc};
 /// One `SELECT` that names relations in FROM/JOIN.
 #[derive(Clone, PartialEq, Eq)]
 pub struct SqlSelectFact {
@@ -155,9 +156,9 @@ pub struct SqlRelationPredicateFact {
     pub inner_scope_predicates: Option<Box<SqlInnerScopePredicateFact>>,
     #[doc(hidden)]
     pub uncertain_unqualified_columns: Vec<String>,
-    /// Set when an `UPDATE` or `DELETE` holds this instance.
+    /// For an `UPDATE` or `DELETE`: WHERE and JOIN ON text, and the names used.
     #[doc(hidden)]
-    pub write: Option<Box<super::SqlWriteRelationFact>>,
+    pub write: Option<(Arc<str>, Arc<BTreeSet<String>>)>,
     pub line: usize,
 }
 

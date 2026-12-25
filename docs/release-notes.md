@@ -1048,9 +1048,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   already configures one can get new findings:
   - [`postgres-required-predicates`](rules/postgres-required-predicates.md)
     checks a textual `require` on `UPDATE` and `DELETE` too, and `table: posts`
-    matches `public.posts` and `posts` in any other schema. A write that puts its
-    own condition on the required column, or takes its rows from a `WITH` item
-    of the same table with the predicate, is not a finding.
+    matches `public.posts` and `posts` in any other schema. For a `col IS NULL`
+    or `col IS NOT NULL` entry, a write is a finding only when its statement
+    never names the column.
   - [`postgres-require-query-annotation`](rules/postgres-require-query-annotation.md)
     no longer exempts a batch that runs more than `BEGIN`, `COMMIT` and
     `ROLLBACK`, and an empty first comment no longer borrows a later one. A

@@ -11,12 +11,6 @@ fn postgres_skipped_forms_check_json_snapshot() {
             ".no-mistakes.yml",
         ),
         (
-            "required_predicates_catalog",
-            "postgres-required-predicates",
-            "skipped-forms",
-            "catalog.yml",
-        ),
-        (
             "query_annotation",
             "postgres-require-query-annotation",
             "batch-annotations",

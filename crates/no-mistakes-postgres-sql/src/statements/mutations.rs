@@ -1,8 +1,7 @@
-mod claims;
-mod conditions;
 mod conflict;
 mod factor;
 mod merge;
+mod named;
 mod query;
 mod returning;
 mod side_queries;
@@ -14,10 +13,8 @@ use sqlparser::ast::Statement;
 
 type PlaceholderPositions<'a> = super::value::PlaceholderPositions<'a>;
 
-struct Collector<'sql, 'positions, 'out, 'ast> {
+struct Collector<'sql, 'positions, 'out> {
     sql: &'sql str,
-    /// `WITH` items visible to the statement being walked, outermost first.
-    with_items: Vec<&'ast sqlparser::ast::Cte>,
     updates: &'out mut Vec<Vec<SqlRelationPredicateFact>>,
     deletes: &'out mut Vec<Vec<SqlRelationPredicateFact>>,
     selects: &'out mut Vec<SqlSelectFact>,
@@ -34,20 +31,22 @@ pub(super) fn collect(
     column_uses: &mut Vec<super::SqlColumnUseFact>,
     positions: PlaceholderPositions<'_>,
 ) {
+    let (first_update, first_delete) = (updates.len(), deletes.len());
     Collector {
         sql,
-        with_items: Vec::new(),
-        updates,
-        deletes,
+        updates: &mut *updates,
+        deletes: &mut *deletes,
         selects,
         column_uses,
         positions,
     }
     .collect_in_scope(statement, &[]);
+    let groups = updates[first_update..].iter_mut();
+    named::record(statement, groups.chain(&mut deletes[first_delete..]));
 }
 
-impl<'ast> Collector<'_, '_, '_, 'ast> {
-    pub(super) fn collect_in_scope(&mut self, statement: &'ast Statement, ctes: &[String]) {
+impl Collector<'_, '_, '_> {
+    pub(super) fn collect_in_scope(&mut self, statement: &Statement, ctes: &[String]) {
         match statement {
             Statement::Update(update) => {
                 let from = update.from.as_ref().map(from_tables).unwrap_or(&[]);
@@ -66,7 +65,6 @@ impl<'ast> Collector<'_, '_, '_, 'ast> {
                     &tables,
                     update.selection.as_ref(),
                     ctes,
-                    &self.with_items,
                     self.positions,
                     self.updates,
                 );
@@ -121,7 +119,6 @@ impl<'ast> Collector<'_, '_, '_, 'ast> {
                     &tables,
                     delete.selection.as_ref(),
                     ctes,
-                    &self.with_items,
                     self.positions,
                     self.deletes,
                 );

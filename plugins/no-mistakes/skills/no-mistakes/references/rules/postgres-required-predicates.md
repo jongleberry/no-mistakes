@@ -139,25 +139,17 @@ whitespace-normalized substrings.
 for `requireColumns`: `table: posts` also matches `public.posts` and the
 `posts` table of any other schema.
 
-For a `col IS NULL` or `col IS NOT NULL` entry, an `UPDATE` or `DELETE` is also
-clear, with no suppression, in two cases.
+For a `col IS NULL` or `col IS NOT NULL` entry, an `UPDATE` or `DELETE` is
+reported only when its statement never names the column. Naming it anywhere
+clears the write: `SET`, `WHERE`, `RETURNING`, a subquery, a derived table or a
+`WITH` item. A string or a comment that spells the name does not count. To fix a
+finding, add the predicate; if the write is meant to reach those rows too, say
+so with a suppression and a reason.
 
-- Its `WHERE` puts a condition on the column in a top-level `AND` term: `=`,
-  `<>`, `<`, `>`, `<=`, `>=`, `BETWEEN`, `IN`, `= ANY`, `IS NULL` or
-  `IS NOT NULL` (an `OR` counts when every arm has one). This covers a restore
-  and a purge. Inner `JOIN ... ON` terms count for `FROM` and `USING` tables. The
-  column may be bare or qualified with the written table or its alias. A bare
-  column does not count when `schemaCatalogPath` shows it is another table's.
-- It joins the target to a `WITH` item, `posts.id = next.id`, or compares the
-  column with a subquery on it, `id IN (SELECT id FROM next)`. The item is a
-  `SELECT` that outputs that same-named column of the same table and has the
-  predicate itself. This covers a job claim.
-
-Limits: the rule does not judge which rows the condition selects (`deleted_at =
-$1` clears the write) or whether the joined column is unique. It does not read
-`NOT (...)`, `NOT IN`, a `UNION` or recursive `WITH` item, or an item that takes
-its rows from another item. Those are still findings. Rewrite the condition, or
-suppress the statement with a reason.
+Limit: the rule does not judge how the column is used, so these pass although
+they can reach the wrong rows: `SET deleted_at = now() WHERE id = $1`,
+`deleted_at IS NULL` on another table, one arm of an `OR`, and `RETURNING
+deleted_at`.
 
 In a `SELECT`, an equality never satisfies a `require: ["col IS NULL"]` entry. `col = $1`,
 `col IN (...)`, and `col = ANY(...)` match only rows where `col` is not NULL,

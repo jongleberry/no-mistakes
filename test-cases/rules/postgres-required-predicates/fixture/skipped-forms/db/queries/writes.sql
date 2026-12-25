@@ -1,14 +1,9 @@
-UPDATE posts SET views = s.views FROM stats s WHERE posts.id = s.post_id AND s.deleted_at IS NULL;
+UPDATE posts SET views = s.views FROM stats s WHERE posts.id = s.post_id;
 DELETE FROM posts USING authors a WHERE posts.author_id = a.id;
-UPDATE posts SET views = s.views FROM (SELECT post_id, views, deleted_at FROM stats) s WHERE posts.id = s.post_id AND s.deleted_at IS NULL;
-UPDATE posts SET title = a.name FROM authors a JOIN stats s ON s.author_id = a.id AND deleted_at IS NULL WHERE posts.author_id = a.id;
-UPDATE posts SET deleted_at = NULL WHERE id = $1 AND archived_at IS NOT NULL;
+UPDATE posts SET locked_at = now() WHERE id = (SELECT id FROM posts WHERE locked_at IS NULL LIMIT 1);
+UPDATE posts SET locked_at = now() WHERE id IN (SELECT id FROM posts WHERE locked_at IS NULL LIMIT 10);
+UPDATE posts SET locked_at = now() FROM (SELECT id FROM posts LIMIT 1) next WHERE posts.id = next.id;
+WITH next AS (SELECT id FROM posts LIMIT 1) UPDATE posts SET locked_at = now() FROM next WHERE posts.id = next.id;
 DELETE FROM posts WHERE created_at < now() - interval '30 days';
-DELETE FROM posts USING stats s WHERE posts.id = s.post_id AND s.deleted_at < now();
-UPDATE posts SET title = $2 WHERE id = $1 AND (deleted_at IS NULL OR $3);
-WITH next AS (SELECT id FROM posts WHERE locked_at IS NULL LIMIT 1) UPDATE posts SET locked_at = now() FROM next WHERE posts.id = next.id;
-WITH live AS (SELECT id FROM drafts WHERE deleted_at IS NULL) DELETE FROM posts USING live WHERE live.id = posts.id;
-WITH next AS (SELECT id FROM posts WHERE deleted_at IS NULL LIMIT 1) UPDATE posts SET locked_at = now() FROM next WHERE posts.author_id = next.id;
-WITH next AS (SELECT a.id FROM authors a JOIN posts p ON p.author_id = a.id WHERE p.deleted_at IS NULL) UPDATE posts SET locked_at = now() WHERE id IN (SELECT id FROM next);
-WITH next AS (SELECT author_id AS id FROM posts WHERE deleted_at IS NULL) UPDATE posts SET locked_at = now() WHERE id = (SELECT id FROM next);
-WITH next AS (SELECT id FROM posts WHERE deleted_at IS NULL LIMIT 1) UPDATE posts SET locked_at = now() FROM next WHERE posts.id = next.id OR posts.id = $1;
+-- A comment or a string that spells deleted_at does not name the column.
+UPDATE posts SET title = 'deleted_at' WHERE id = $1;

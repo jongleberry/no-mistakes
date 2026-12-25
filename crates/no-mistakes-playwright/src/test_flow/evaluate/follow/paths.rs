@@ -33,12 +33,13 @@ impl<'a> Frame<'a> {
             (line, reason, self.helper.clone())
         });
         effects.uncertain_action = effects.uncertain_action.take().or(conditional);
+        let pending_changed = paths.pending != effects.pending;
         effects.merge_nested(&paths);
         outcome?;
         if paths.navigations != effects.navigations {
             return Err("could not follow a navigation inside a branch, loop or try");
         }
-        if paths.pending != effects.pending {
+        if pending_changed {
             return Err("could not establish whether an assertion inside the helper runs");
         }
         Ok(Runtime::Other)

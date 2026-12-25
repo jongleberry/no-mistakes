@@ -138,7 +138,7 @@ pub enum Value {
     Member(Box<Value>, String),
     Call(Box<Value>, Vec<Value>, bool),
     Spread(Box<Value>),
-    Callback(ContainerReferences),
+    Callback(ContainerReferences, bool),
     PromiseAll(Vec<Value>, bool),
     New(Option<ImportRef>, Vec<Value>),
     Template(ContainerReferences, Vec<TemplatePart>),

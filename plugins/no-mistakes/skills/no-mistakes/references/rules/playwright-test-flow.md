@@ -77,26 +77,29 @@ as `` { name: `Panel ${page.url()}` } `` makes the flow `incomplete` because
 evaluating the option can run code.
 
 Common test-callback forms are lowered directly: `Promise.all([...])`,
-inline callbacks that do not capture a tracked or custom test fixture (such as
-`page.route` handlers), simple `const` array and object destructuring
+inline callbacks that do not capture a tracked or custom test fixture (and do
+not navigate on their own parameter or listen for page `popup` / context `page`
+events, such as `page.route` handlers), simple `const` array and object destructuring
 (without nested or rest patterns), `for…of` loops over non-empty literal
 arrays, and `try`/`finally` without `catch`. Tests with `if`, `switch`,
 `try`/`catch`, and other loops are also lowered and evaluated: proved findings
 before an uncertain control-flow block (and non-navigating branches/loops or
 `try`/`finally` without `catch`) report, while navigations pending before an
 uncertain branch, loop, or `try`/`catch` that may confirm or navigate stay
-`incomplete`. `for…of` loops over non-literal iterables bind their loop
-variable as an untracked value so awaited calls or assertions on it stay
-`incomplete` rather than emitting false findings. A conditional early `return`
-inside an `if`, `switch`, loop, or `try`/`catch` after a navigation leaves
-later assertions and user actions conditional, so the test reports
-`incomplete`; a conditional `throw` aborts the test instead, so a guard that
-throws before an assertion or action stays clean. To avoid `incomplete`, guard
-with `test.skip(...)` before navigating or `throw` when a precondition fails.
-Calls and assertions on custom test fixtures or hook-constructed untracked page
-objects stay `incomplete` when they may perform a user action or confirm a
-navigation. When a statement or expression cannot be lowered, the `incomplete`
-entry names it and its line.
+`incomplete`. `for…of` loops over non-literal iterables bind every name in the
+loop head as an untracked value (including defaults, nested patterns, rest,
+reassigned variables, and bare assignment targets) so awaited calls or
+assertions on them stay `incomplete` rather than emitting false findings. A
+conditional early `return` inside an `if`, `switch`, loop, or `try`/`catch`
+after a navigation leaves later assertions and user actions conditional, so the
+test reports `incomplete`; a conditional `throw` aborts the test instead, so a
+guard that throws before an assertion or action stays clean. To avoid
+`incomplete`, guard with `test.skip(...)` before navigating or `throw` when a
+precondition fails. Calls and assertions on custom test fixtures or
+hook-constructed untracked page objects stay `incomplete` when they may perform
+a user action or confirm a navigation. When a test callback contains a
+statement or expression that cannot be lowered, the `incomplete` entry names it
+and its line.
 
 ### Helper functions
 

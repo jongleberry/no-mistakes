@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 156
 ---
 {
   "actions": {
@@ -2690,12 +2691,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 378: the helper takes a page, frame, or locator the check does not track at the statement on line 379, in the call to `page_listener_arrow`"
+          "message": "test on line 378: could not analyze Playwright operations inside an inline callback at the statement on line 379, in the call to `page_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 382: the helper takes a page, frame, or locator the check does not track at the statement on line 383, in the call to `context_listener_arrow`"
+          "message": "test on line 382: could not analyze Playwright operations inside an inline callback at the statement on line 383, in the call to `context_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -4649,12 +4650,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 378: the helper takes a page, frame, or locator the check does not track at the statement on line 379, in the call to `page_listener_arrow`"
+          "message": "test on line 378: could not analyze Playwright operations inside an inline callback at the statement on line 379, in the call to `page_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 382: the helper takes a page, frame, or locator the check does not track at the statement on line 383, in the call to `context_listener_arrow`"
+          "message": "test on line 382: could not analyze Playwright operations inside an inline callback at the statement on line 383, in the call to `context_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -5968,12 +5969,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 378: the helper takes a page, frame, or locator the check does not track at the statement on line 379, in the call to `page_listener_arrow`"
+          "message": "test on line 378: could not analyze Playwright operations inside an inline callback at the statement on line 379, in the call to `page_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 382: the helper takes a page, frame, or locator the check does not track at the statement on line 383, in the call to `context_listener_arrow`"
+          "message": "test on line 382: could not analyze Playwright operations inside an inline callback at the statement on line 383, in the call to `context_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",

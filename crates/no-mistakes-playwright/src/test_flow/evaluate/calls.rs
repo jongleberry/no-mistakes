@@ -1,9 +1,12 @@
 mod values;
-use super::handles::{page_event, untracked, PageEvent, UNTRACKED};
+use super::handles::{page_event, untracked, PageEvent, INLINE_CALLBACK, UNTRACKED};
 use super::helpers::{HelperValue, OPAQUE_SPREAD};
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::Value;
-use values::{any_opaque, expect_value, is_tracked, record_user_action, user_action, web_first};
+use values::{
+    any_opaque, expect_value, is_tracked, page_listener_callback, record_user_action, user_action,
+    web_first,
+};
 pub(super) use values::{
     carries_fixture, check_thrown, container_fixture, is_opaque, tracked_container_fixture, unknown,
 };
@@ -78,6 +81,9 @@ impl<'a> Frame<'a> {
         if self.helper.is_some() && untracked(receiver.handle(), method) {
             return Err(UNTRACKED);
         }
+        if page_listener_callback(&receiver, method, args) {
+            return Err(INLINE_CALLBACK);
+        }
         if awaited && user_action(&receiver, method) {
             record_user_action(effects, &receiver, method, args, line, &self.helper);
             return Ok(Runtime::Other);
@@ -86,16 +92,14 @@ impl<'a> Frame<'a> {
             return Ok(locator);
         }
         match receiver {
-            Runtime::Locator(location) if matches!(method, "and" | "or") => {
-                return if matches!(args, [Runtime::Locator(other)] if location.same_frame(other)) {
-                    Ok(Runtime::Locator(location.select("composition", args)))
+            Runtime::Locator(loc) if matches!(method, "and" | "or") => {
+                return if matches!(args, [Runtime::Locator(o)] if loc.same_frame(o)) {
+                    Ok(Runtime::Locator(loc.select("composition", args)))
                 } else {
                     Err("could not establish a shared page and frame for composed locators")
                 };
             }
-            Runtime::Locator(location) if method == "page" => {
-                return Ok(Runtime::Page(location.page));
-            }
+            Runtime::Locator(loc) if method == "page" => return Ok(Runtime::Page(loc.page)),
             Runtime::Page(_) if method == "context" => return Ok(Runtime::Context),
             Runtime::Page(_) if method == "mainFrame" => {
                 return Err("could not analyze navigation or actions through a main frame");
@@ -108,9 +112,7 @@ impl<'a> Frame<'a> {
                 let line = line.ok_or("the navigation location is unavailable")?;
                 effects.note_navigation(page, line, self.helper.as_ref());
             }
-            Runtime::Page(page) if method == "waitForURL" && awaited => {
-                effects.confirm_page(page);
-            }
+            Runtime::Page(page) if method == "waitForURL" && awaited => effects.confirm_page(page),
             Runtime::Page(page) if method == "waitForEvent" => {
                 let Some(Runtime::Text(event)) = args.first() else {
                     return Ok(Runtime::UnknownEvent);
@@ -170,13 +172,11 @@ impl<'a> Frame<'a> {
                     .run(body, modules, effects)
                     .map_err(|(_, reason)| reason);
             }
-            Runtime::ContainerWithFixture { .. } => {
-                return Err("could not resolve a call on a container holding a Playwright fixture");
-            }
-            Runtime::Sequence(items) if items.iter().any(carries_fixture) => {
-                return Err("could not resolve a call on a container holding a Playwright fixture");
-            }
-            Runtime::Record(record) if record.any(carries_fixture) => {
+            receiver
+                if matches!(receiver, Runtime::ContainerWithFixture { .. })
+                    || matches!(&receiver, Runtime::Sequence(items) if items.iter().any(carries_fixture))
+                    || matches!(&receiver, Runtime::Record(record) if record.any(carries_fixture)) =>
+            {
                 return Err("could not resolve a call on a container holding a Playwright fixture");
             }
             receiver => {

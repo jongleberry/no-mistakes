@@ -1,10 +1,6 @@
 use super::{record::is_plain_literal_array, Syntax};
-use crate::test_flow::{
-    containers, BindingTarget, LowerError, Statement as Event, SwitchCase, Trial,
-};
-use oxc_ast::ast::{
-    ArrayExpressionElement, Expression, ForStatementLeft, Statement, SwitchStatement, TryStatement,
-};
+use crate::test_flow::{containers, LowerError, Statement as Event, SwitchCase, Trial};
+use oxc_ast::ast::{ArrayExpressionElement, Expression, Statement, SwitchStatement, TryStatement};
 
 impl Syntax<'_, '_> {
     pub(super) fn control_flow_statement(
@@ -68,11 +64,13 @@ impl Syntax<'_, '_> {
                 let binding = if !stmt.r#await && is_plain_literal_array(&stmt.right) {
                     None
                 } else {
-                    Some(self.for_of_binding(&stmt.left, self.line(stmt.span.start))?)
+                    super::patterns::collect_for_of_symbols(&stmt.left, self.semantic)
                 };
+                let mut header = containers::collect(self, &stmt.right, Trial::Absent).references;
+                super::patterns::collect_for_of_defaults(self, &stmt.left, &mut header);
                 (
                     stmt.span.start,
-                    containers::collect(self, &stmt.right, Trial::Absent).references,
+                    header,
                     containers::collect(self, &stmt.right, Trial::Absent).references,
                     binding,
                     &stmt.body,
@@ -113,22 +111,6 @@ impl Syntax<'_, '_> {
             body: self.single_statement(body)?,
             non_empty,
         })
-    }
-
-    fn for_of_binding(
-        &self,
-        left: &ForStatementLeft<'_>,
-        line: u32,
-    ) -> Result<BindingTarget, LowerError> {
-        let item = match left {
-            ForStatementLeft::VariableDeclaration(decl) => decl.declarations.first(),
-            _ => None,
-        }
-        .ok_or(LowerError {
-            line,
-            reason: "could not lower a for...of binding",
-        })?;
-        self.binding_target(&item.id, line)
     }
 
     fn switch_statement(&self, stmt: &SwitchStatement<'_>) -> Result<Event, LowerError> {

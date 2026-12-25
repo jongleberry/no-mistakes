@@ -4,6 +4,9 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::config::v2::NoMistakesConfig;
 use std::path::Path;
 
+#[path = "tests/review_fixes.rs"]
+mod review_fixes;
+
 #[test]
 fn missing_prepared_inputs_are_a_failure_in_both_check_modes() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -230,7 +233,7 @@ fn disallowed_navigation_target_patterns_validate_and_merge() {
     assert_eq!(merged.disallowed_navigation_targets.len(), 2);
 }
 
-fn run_flow_fixture(
+pub(super) fn run_flow_fixture(
     root: &Path,
     config: &NoMistakesConfig,
 ) -> (

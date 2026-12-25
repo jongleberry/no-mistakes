@@ -108,8 +108,24 @@ pub(super) fn is_tracked(value: &Runtime<'_>) -> bool {
             | Runtime::Boolean(_)
             | Runtime::Absent
             | Runtime::Registrar
+            | Runtime::Callback
             | Runtime::OpaqueFixture
     )
+}
+
+pub(super) fn page_listener_callback(
+    receiver: &Runtime<'_>,
+    method: &str,
+    args: &[Runtime<'_>],
+) -> bool {
+    use crate::test_flow::evaluate::handles::is_page_listener;
+    use crate::test_flow::evaluate::helpers::HelperValue;
+    let event = match args.first() {
+        Some(Runtime::Text(text)) => Some(text.as_ref()),
+        _ => None,
+    };
+    matches!(args.get(1), Some(Runtime::Callback))
+        && is_page_listener(receiver.handle(), method, event)
 }
 
 pub(in crate::test_flow::evaluate) fn unknown<'a>(

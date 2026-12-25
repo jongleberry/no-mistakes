@@ -57,6 +57,7 @@ enum Runtime<'a> {
     Object(Rc<Object<'a>>),
     Expect,
     Registrar,
+    Callback,
     OpaqueFixture,
     OpaqueAssertion,
     Assertion(Option<(u32, bool)>),

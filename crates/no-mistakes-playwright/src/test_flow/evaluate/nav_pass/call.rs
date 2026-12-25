@@ -2,11 +2,13 @@ use super::{
     args::{is_tracked, returned_value},
     expr::{
         carries_fixture, check_unknown_args, is_fixture_container, nav_locator_chain,
-        nav_user_action,
+        nav_user_action, page_listener_callback,
     },
     NavCount, NavFrame, NavObject, NavPass, NavValue,
 };
-use crate::test_flow::evaluate::handles::{page_event, untracked, PageEvent, UNTRACKED};
+use crate::test_flow::evaluate::handles::{
+    page_event, untracked, PageEvent, INLINE_CALLBACK, UNTRACKED,
+};
 use crate::test_flow::evaluate::helpers::{HelperValue, OPAQUE_SPREAD};
 use crate::test_flow::Value;
 use std::rc::Rc;
@@ -24,8 +26,12 @@ impl<'a> NavPass<'a, '_, '_> {
             let (callee_val, c_nav) = self.eval_value(frame, callee, line)?;
             let (expanded, a_nav) = self.expand_args(frame, values, awaited, line)?;
             let (result, call_nav) = match callee_val {
-                NavValue::Expect if expanded.opaque_spread => return Err(OPAQUE_SPREAD),
-                NavValue::Expect => (NavValue::Assertion, NavCount::Exact(0)),
+                NavValue::Expect => {
+                    if expanded.opaque_spread {
+                        return Err(OPAQUE_SPREAD);
+                    }
+                    (NavValue::Assertion, NavCount::Exact(0))
+                }
                 NavValue::OpaqueFixture => {
                     check_unknown_args(&expanded.evaluated)?;
                     (NavValue::OpaqueFixture, NavCount::Exact(0))
@@ -62,6 +68,9 @@ impl<'a> NavPass<'a, '_, '_> {
         if frame.helper.is_some() && untracked(receiver.handle(), method) {
             return Err(UNTRACKED);
         }
+        if page_listener_callback(&receiver, method, args) {
+            return Err(INLINE_CALLBACK);
+        }
         if awaited && nav_user_action(&receiver, method) {
             return Ok((NavValue::Other, NavCount::Exact(0)));
         }
@@ -69,22 +78,17 @@ impl<'a> NavPass<'a, '_, '_> {
             return Ok((locator, NavCount::Exact(0)));
         }
         match receiver {
-            NavValue::Locator(location) if method == "page" => {
-                Ok((NavValue::Page(location.page), NavCount::Exact(0)))
+            NavValue::Locator(loc) if method == "page" => {
+                Ok((NavValue::Page(loc.page), NavCount::Exact(0)))
             }
-            NavValue::Locator(location) if matches!(method, "and" | "or") => {
-                if matches!(args, [NavValue::Locator(other)] if location.same_frame(other)) {
-                    Ok((
-                        NavValue::Locator(location.select_arg(
-                            "composition",
-                            args.is_empty(),
-                            None,
-                        )),
-                        NavCount::Exact(0),
-                    ))
-                } else {
-                    Err("could not establish a shared page and frame for composed locators")
+            NavValue::Locator(loc) if matches!(method, "and" | "or") => {
+                if !matches!(args, [NavValue::Locator(o)] if loc.same_frame(o)) {
+                    return Err(
+                        "could not establish a shared page and frame for composed locators",
+                    );
                 }
+                let next = loc.select_arg("composition", args.is_empty(), None);
+                Ok((NavValue::Locator(next), NavCount::Exact(0)))
             }
             NavValue::Page(page) => self.eval_page_call(frame, (page, method), args, awaited, line),
             NavValue::Expect if matches!(method, "soft" | "poll") => {
@@ -97,12 +101,10 @@ impl<'a> NavPass<'a, '_, '_> {
                 check_unknown_args(args)?;
                 Ok((NavValue::OpaqueFixture, NavCount::Exact(0)))
             }
-            NavValue::Assertion => {
-                if args.iter().any(|arg| matches!(arg, NavValue::UnknownEvent)) {
-                    return Err("could not resolve the Playwright event name");
-                }
-                Ok((NavValue::Other, NavCount::Exact(0)))
+            NavValue::Assertion if args.iter().any(|a| matches!(a, NavValue::UnknownEvent)) => {
+                Err("could not resolve the Playwright event name")
             }
+            NavValue::Assertion => Ok((NavValue::Other, NavCount::Exact(0))),
             NavValue::UnknownEvent => Err("could not resolve the Playwright event name"),
             NavValue::Context if method == "newPage" => {
                 if !awaited {
@@ -134,6 +136,7 @@ impl<'a> NavPass<'a, '_, '_> {
         awaited: bool,
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        let zero = NavCount::Exact(0);
         match method {
             "goto" | "reload" => {
                 if !awaited {
@@ -144,29 +147,26 @@ impl<'a> NavPass<'a, '_, '_> {
                 }
                 Ok((NavValue::Other, NavCount::Exact(1)))
             }
-            "context" => Ok((NavValue::Context, NavCount::Exact(0))),
+            "context" => Ok((NavValue::Context, zero)),
             "mainFrame" => Err("could not analyze navigation or actions through a main frame"),
-            "waitForURL" if awaited => Ok((NavValue::Other, NavCount::Exact(0))),
+            "waitForURL" if awaited => Ok((NavValue::Other, zero)),
             "waitForEvent" => match args.first() {
+                Some(NavValue::Text(ev)) if ev.as_ref() == "popup" && awaited => {
+                    Ok((self.new_page(), zero))
+                }
                 Some(NavValue::Text(ev)) if ev.as_ref() == "popup" => {
-                    if !awaited {
-                        return Err("could not establish when the popup promise completes");
-                    }
-                    Ok((self.new_page(), NavCount::Exact(0)))
+                    Err("could not establish when the popup promise completes")
                 }
-                Some(NavValue::Text(event)) => {
-                    let value = match page_event(event) {
-                        PageEvent::SamePage if frame.helper.is_some() => NavValue::Page(page),
-                        PageEvent::Frame if frame.helper.is_some() => return Err(UNTRACKED),
-                        _ => NavValue::Other,
-                    };
-                    Ok((value, NavCount::Exact(0)))
-                }
-                _ => Ok((NavValue::UnknownEvent, NavCount::Exact(0))),
+                Some(NavValue::Text(ev)) => match (page_event(ev), frame.helper.is_some()) {
+                    (PageEvent::SamePage, true) => Ok((NavValue::Page(page), zero)),
+                    (PageEvent::Frame, true) => Err(UNTRACKED),
+                    _ => Ok((NavValue::Other, zero)),
+                },
+                _ => Ok((NavValue::UnknownEvent, zero)),
             },
             _ => {
                 check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
-                Ok((NavValue::Other, NavCount::Exact(0)))
+                Ok((NavValue::Other, zero))
             }
         }
     }

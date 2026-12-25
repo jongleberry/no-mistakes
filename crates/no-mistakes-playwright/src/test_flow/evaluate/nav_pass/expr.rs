@@ -46,13 +46,11 @@ impl<'a> NavPass<'a, '_, '_> {
                 };
                 Ok((val, NavCount::Exact(0)))
             }
-            Value::Callback(references) => {
-                if frame.references_fixture(references) {
-                    return Err(
-                        "could not analyze Playwright operations inside an inline callback",
-                    );
+            Value::Callback(references, navigates_param) => {
+                if *navigates_param || frame.references_fixture(references) {
+                    return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
                 }
-                Ok((NavValue::Other, NavCount::Exact(0)))
+                Ok((NavValue::Callback, NavCount::Exact(0)))
             }
             Value::OpaqueFixture => Ok((NavValue::OpaqueFixture, NavCount::Exact(0))),
             Value::PromiseAll(elements, awaited) => {
@@ -142,4 +140,19 @@ pub(super) fn nav_locator_chain<'a>(
     args: &[NavValue<'a>],
 ) -> Option<NavValue<'a>> {
     chain(receiver, method, args)
+}
+
+pub(super) fn page_listener_callback(
+    receiver: &NavValue<'_>,
+    method: &str,
+    args: &[NavValue<'_>],
+) -> bool {
+    use crate::test_flow::evaluate::handles::is_page_listener;
+    use crate::test_flow::evaluate::helpers::HelperValue;
+    let event = match args.first() {
+        Some(NavValue::Text(text)) => Some(text.as_ref()),
+        _ => None,
+    };
+    matches!(args.get(1), Some(NavValue::Callback))
+        && is_page_listener(receiver.handle(), method, event)
 }

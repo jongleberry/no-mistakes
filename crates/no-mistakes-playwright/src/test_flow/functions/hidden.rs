@@ -36,7 +36,9 @@ impl<'ast> Visit<'ast> for Hidden<'_, '_, 'ast> {
     }
 
     fn visit_assignment_pattern(&mut self, pattern: &AssignmentPattern<'ast>) {
-        self.found = true;
+        let mut calls = Calls(false);
+        calls.visit_expression(&pattern.right);
+        self.found |= calls.0;
         walk::walk_assignment_pattern(self, pattern);
     }
 

@@ -7,6 +7,7 @@ use oxc_span::GetSpan;
 
 mod control_flow;
 mod lower;
+mod patterns;
 mod record;
 mod registrar;
 use record::literal;
@@ -138,6 +139,7 @@ impl Syntax<'_, '_> {
             Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
                 Value::Callback(
                     super::containers::collect(self, expression, Trial::Absent).references,
+                    patterns::callback_navigates_own_param(expression, self.semantic),
                 )
             }
             Expression::ObjectExpression(object) => {

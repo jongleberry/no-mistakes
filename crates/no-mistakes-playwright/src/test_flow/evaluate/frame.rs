@@ -51,13 +51,11 @@ impl<'a> Frame<'a> {
             Value::Container(container) => {
                 self.eval_container(container, line, modules, effects)?
             }
-            Value::Callback(references) => {
-                if self.references_fixture(references) {
-                    return Err(
-                        "could not analyze Playwright operations inside an inline callback",
-                    );
+            Value::Callback(references, navigates_param) => {
+                if *navigates_param || self.references_fixture(references) {
+                    return Err(super::handles::INLINE_CALLBACK);
                 }
-                Runtime::Other
+                Runtime::Callback
             }
             Value::OpaqueFixture => Runtime::OpaqueFixture,
             Value::PromiseAll(elements, awaited) => {

@@ -35,6 +35,7 @@ enum NavValue<'a> {
     Object(Rc<NavObject<'a>>),
     Expect,
     Registrar,
+    Callback,
     OpaqueFixture,
     Assertion,
     Text(Arc<str>),

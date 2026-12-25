@@ -84,6 +84,16 @@ const UNTRACKED_ROUTES: &[(Handle, &[&str])] = &[
 
 pub(super) const UNTRACKED: &str =
     "the helper takes a page, frame, or locator the check does not track";
+pub(super) const INLINE_CALLBACK: &str =
+    "could not analyze Playwright operations inside an inline callback";
+
+pub(super) fn is_page_listener(handle: Option<Handle>, method: &str, event: Option<&str>) -> bool {
+    LISTENERS.contains(&method)
+        && matches!(
+            (handle, event),
+            (Some(Page), Some("popup")) | (Some(Context), Some("page"))
+        )
+}
 
 pub(super) fn untracked(handle: Option<Handle>, method: &str) -> bool {
     UNTRACKED_ROUTES

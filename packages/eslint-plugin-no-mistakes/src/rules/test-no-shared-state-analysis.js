@@ -62,7 +62,14 @@ function isResetAssignment(node, isMutableInitializer) {
 }
 
 function walkSharedMutations(node, handlers) {
-  if (isFunctionNode(node) && !isCalledFunction(node, handlers.context)) return;
+  // A named suite is not a direct call, so the tests declared inside it are reached on replay.
+  if (
+    isFunctionNode(node) &&
+    !isCalledFunction(node, handlers.context) &&
+    !isInlineTestCallback(node)
+  ) {
+    return;
+  }
   if (node.type === "AssignmentExpression") {
     handlers.onAssignment(node);
   } else if (node.type === "UpdateExpression") {
@@ -134,13 +141,16 @@ function createRegistryReports(
   isCaptured,
   suppressed = () => false,
   resets,
+  concurrentAround = (_node, recorded) => recorded,
 ) {
   const pending = [];
+  const byNode = new Map();
 
   return {
     flush() {
-      for (const { node, name, path, segments, suiteKey, concurrent } of pending) {
+      for (const { node, name, path, segments, suiteKey, concurrent: recorded } of pending) {
         // Concurrent tests share the value that the last hook call assigned.
+        const concurrent = concurrentAround(node, recorded);
         const covered = cleanupTracker.has(path, suiteKey)
           ? concurrent || !resets.hidesSharedValue(name, node)
           : !concurrent && resets.covers(name, segments, node);
@@ -161,7 +171,15 @@ function createRegistryReports(
       ) {
         const suiteKey = cleanupTracker.currentSuiteKey();
         const concurrent = cleanupTracker.isConcurrent();
-        pending.push({ node, name, path, segments, suiteKey, concurrent });
+        const earlier = byNode.get(node);
+        // One registration replayed the same test. Concurrent wins: that run shares the value.
+        if (earlier) {
+          earlier.concurrent = earlier.concurrent || concurrent;
+          return;
+        }
+        const item = { node, name, path, segments, suiteKey, concurrent };
+        byNode.set(node, item);
+        pending.push(item);
       }
     },
   };

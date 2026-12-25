@@ -23,8 +23,11 @@ when the imported type declares its own narrower `children`, such as
 
 `test-no-shared-state`, which is in the strict preset, reports a mutating call, such
 as `list.push(1)` or `map.set(key, value)`, when the same test assigns the variable a
-value that can be shared, also in a nested callback. A hook that assigns a new
-array, `Map` or `Set` no longer hides it.
+value that can be shared before that call, also in a nested callback or later in the
+same loop. An assignment that can only run after the call, such as
+`list.push(1); list = shared`, stays quiet when the hook assigns a new array, `Map`
+or `Set`. A test in a named callback of `describe.concurrent` is concurrent, so the
+reset does not hide its write.
 
 `playwright-assertion-timeout-cap`, which is in the strict preset, reads a timeout
 from a `const` of the file and from arithmetic such as `60 * SECOND`, and checks the

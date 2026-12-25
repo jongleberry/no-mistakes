@@ -29,7 +29,10 @@ const {
   registrationCall,
   setupCallbackKind,
 } = require("./test-no-shared-state-helpers");
-const { callConcurrency } = require("./test-no-shared-state-concurrency");
+const {
+  callConcurrency,
+  createNamedSuiteConcurrency,
+} = require("./test-no-shared-state-concurrency");
 const { createMutationHandlers } = require("./test-no-shared-state-mutations");
 const {
   createImportedTestAliases,
@@ -62,16 +65,22 @@ module.exports = rule(meta, (context) => {
     resolveFunctionCallback,
   } = createRuleHelpers(context, testCalleeNames, namespaces, testAliases);
   const isSuite = (call) => isDescribeCall(call) || testAliases.isDescribeAliasCall(call.callee);
+  const roles = createRoles({
+    context,
+    isSuite,
+    named,
+    namespaces,
+    testAliases,
+    testCalleeNames,
+  });
   const registryReports = createRegistryReports(
     context,
     mutableTopLevel,
     cleanupTracker,
     (name) => viMockTracker.isCaptured(name),
     suppressed,
-    createResets(
-      context,
-      createRoles({ context, isSuite, named, namespaces, testAliases, testCalleeNames }),
-    ),
+    createResets(context, roles),
+    createNamedSuiteConcurrency({ context, isSuite, named, roles }),
   );
   const mutationHandlers = createMutationHandlers({
     cleanupTracker,

@@ -1458,6 +1458,21 @@ findings are held back. See the
   `dependencies`, `dependents` and `tests impact` show the same files on
   `resource` edges.
 
+## ESLint rules
+
+- [`test-no-shared-state`](eslint-rules/test-no-shared-state.md) no longer reports
+  `list.push(1)` when the only shared assignment can run after that call, such as
+  `list.push(1); list = shared`, and the hook assigns a new array, `Map` or `Set`.
+  A write that can run first still reports: one earlier in the test, one later in
+  the same loop body, or one in a callback. A write on the other branch of
+  `if` / `else`, `try` / `catch`, or a `switch` that cannot fall through, does not.
+  A test in a named callback of `describe.concurrent` is concurrent, so a reset
+  does not hide its write. The
+  [write-order example](../test-cases/eslint-snippets/fixture/test-no-shared-state/resets/write-order.test.ts)
+  and the
+  [named-suite example](../test-cases/eslint-snippets/fixture/test-no-shared-state/resets/named-suite.test.ts)
+  show each case beside a quiet one.
+
 ## Migration notes
 
 - [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) no longer

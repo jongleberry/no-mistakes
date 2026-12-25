@@ -10,6 +10,7 @@ const {
 const { findVariable } = require("./async-target-bindings");
 const { rootIdentifier } = require("./import-member");
 const { createFreshness } = require("./test-no-shared-state-fresh");
+const { canRunBefore } = require("./test-no-shared-state-order");
 
 const ALWAYS_RUN_CHILDREN = new Set([
   "AwaitExpression",
@@ -195,13 +196,22 @@ function createResets(context, roles) {
     return keepsAll(found, null, shallow) && keepsAll(found, test, shallow);
   }
 
-  // The tests that assign the variable a value that may be shared.
-  function sharingTests({ writes }) {
-    const shared = writes.filter(({ identifier }) => {
-      const value = plainAssignment(identifier)?.right;
-      return !(value && isNew(value));
-    });
-    return new Set(shared.map(({ identifier }) => roles.testAround(identifier)));
+  // Non-new writes in one test. Built once, so judging each change stays linear in the file.
+  function writesIn(found, test) {
+    if (!found.byTest) {
+      found.byTest = new Map();
+      for (const write of found.writes) {
+        const assignment = plainAssignment(write.identifier);
+        const value = assignment?.right;
+        if (value && isNew(value)) continue;
+        const owner = roles.testAround(write.identifier);
+        const item = { node: assignment ?? write.identifier };
+        const bucket = found.byTest.get(owner);
+        if (bucket) bucket.push(item);
+        else found.byTest.set(owner, [item]);
+      }
+    }
+    return found.byTest.get(test) ?? [];
   }
 
   function findReset(name, change) {
@@ -218,12 +228,11 @@ function createResets(context, roles) {
       if (!test) return false;
       return segments === null || holdsNewValues(found, segments, test);
     },
-    // Does a reset hide that the test puts an object into the variable that may be shared?
+    // Does a reset hide a write that can put a shared object in the variable before this change?
     hidesSharedValue(name, change) {
       const { test, found } = findReset(name, change);
       if (!test) return false;
-      found.sharing ??= sharingTests(found);
-      return found.sharing.has(test);
+      return writesIn(found, test).some(({ node }) => canRunBefore(node, change, test));
     },
   };
 }

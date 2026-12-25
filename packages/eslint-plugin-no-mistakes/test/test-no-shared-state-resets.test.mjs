@@ -23,6 +23,8 @@ const files = [
   "taken-values.test.ts",
   "required-values.test.js",
   "grouped-values.test.ts",
+  "write-order.test.ts",
+  "named-suite.test.ts",
   "filled-values.test.ts",
   "later-values.test.ts",
   "every-value.test.ts",

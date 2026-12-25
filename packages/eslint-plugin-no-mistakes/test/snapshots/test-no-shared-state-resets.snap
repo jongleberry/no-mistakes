@@ -2184,6 +2184,205 @@
     "eslint": [
       {
         "column": 3,
+        "endColumn": 15,
+        "endLine": 19,
+        "file": "write-order.test.ts",
+        "line": 19,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 23,
+        "endLine": 30,
+        "file": "write-order.test.ts",
+        "line": 30,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 15,
+        "endLine": 37,
+        "file": "write-order.test.ts",
+        "line": 37,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 17,
+        "endLine": 76,
+        "file": "write-order.test.ts",
+        "line": 76,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 7,
+        "endColumn": 19,
+        "endLine": 98,
+        "file": "write-order.test.ts",
+        "line": 98,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "19 report",
+        "30 report",
+        "37 report",
+        "76 report",
+        "98 report"
+      ],
+      "oxlint": [
+        "19 report",
+        "30 report",
+        "37 report",
+        "76 report",
+        "98 report"
+      ]
+    },
+    "file": "write-order.test.ts",
+    "reported": {
+      "eslint": [
+        "19 report",
+        "30 report",
+        "37 report",
+        "76 report",
+        "98 report"
+      ],
+      "oxlint": [
+        "19 report",
+        "30 report",
+        "37 report",
+        "76 report",
+        "98 report"
+      ]
+    }
+  },
+  {
+    "eslint": [
+      {
+        "column": 5,
+        "endColumn": 12,
+        "endLine": 11,
+        "file": "named-suite.test.ts",
+        "line": 11,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 12,
+        "endLine": 31,
+        "file": "named-suite.test.ts",
+        "line": 31,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 12,
+        "endLine": 47,
+        "file": "named-suite.test.ts",
+        "line": 47,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 10,
+        "endLine": 72,
+        "file": "named-suite.test.ts",
+        "line": 72,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 12,
+        "endLine": 96,
+        "file": "named-suite.test.ts",
+        "line": 96,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 12,
+        "endLine": 105,
+        "file": "named-suite.test.ts",
+        "line": 105,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "11 report",
+        "31 report",
+        "47 report",
+        "72 report",
+        "96 report",
+        "105 report"
+      ],
+      "oxlint": [
+        "11 report",
+        "31 report",
+        "47 report",
+        "72 report",
+        "96 report",
+        "105 report"
+      ]
+    },
+    "file": "named-suite.test.ts",
+    "reported": {
+      "eslint": [
+        "11 report",
+        "31 report",
+        "47 report",
+        "72 report",
+        "96 report",
+        "105 report"
+      ],
+      "oxlint": [
+        "11 report",
+        "31 report",
+        "47 report",
+        "72 report",
+        "96 report",
+        "105 report"
+      ]
+    }
+  },
+  {
+    "eslint": [
+      {
+        "column": 3,
         "endColumn": 27,
         "endLine": 80,
         "file": "filled-values.test.ts",

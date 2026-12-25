@@ -4,6 +4,7 @@ struct ReferenceTargets<'a> {
     facts: &'a LangFactMap,
     files: Vec<&'a LangFileFacts>,
     packages: Vec<Option<Vec<&'a str>>>,
+    members: Vec<Option<&'a RustMembers>>,
     nodes: Vec<NodeId>,
     declarations: crate::fx::FxHashMap<&'a str, Vec<usize>>,
     modules: crate::fx::FxHashMap<&'a str, Vec<usize>>,
@@ -16,6 +17,7 @@ impl<'a> ReferenceTargets<'a> {
             facts,
             files: Vec::new(),
             packages: Vec::new(),
+            members: Vec::new(),
             nodes: Vec::new(),
             declarations: crate::fx::fx_map(),
             modules: crate::fx::fx_map(),
@@ -27,6 +29,7 @@ impl<'a> ReferenceTargets<'a> {
             index.files.push(file);
             let packages = compiling_packages(kind, facts, file, &[]);
             index.packages.push(packages);
+            index.members.push(facts.rust_members.get(path));
             index.nodes.push(NodeId::file_in(interner, path));
             if let Some(module) = file.module.as_deref() {
                 index.modules.entry(module).or_default().push(id);
@@ -103,14 +106,18 @@ impl ReferenceEmitter<'_> {
                     NameMatch::Module | NameMatch::Reached => false,
                     NameMatch::Never => continue,
                 };
-                let stem_visible = self.visible[target] == source
-                    || (package && same_lang_package(file, other))
-                    || other.module.as_deref().is_some_and(|module| {
-                        imports.matches_reference(module, reference, by_name)
-                    });
                 let reachable = match matched {
-                    NameMatch::Reached => written.links(other, &imports, reference),
-                    _ => stem_visible,
+                    NameMatch::Reached => {
+                        let members = self.targets.members[target];
+                        written.links(other, members, &imports, reference)
+                    }
+                    _ => {
+                        self.visible[target] == source
+                            || (package && same_lang_package(file, other))
+                            || other.module.as_deref().is_some_and(|module| {
+                                imports.matches_reference(module, reference, by_name)
+                            })
+                    }
                 };
                 if self.allowed(file, other, reference, reachable) {
                     self.emitted[target] = source;

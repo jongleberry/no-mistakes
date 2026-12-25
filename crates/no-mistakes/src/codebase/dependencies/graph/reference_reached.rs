@@ -1,6 +1,7 @@
 include!("reference_proof.rs");
 include!("reference_gaps.rs");
 include!("reference_beyond.rs");
+include!("reference_declarers.rs");
 
 /// `(package, module)` pairs a written import already reaches.
 fn reached_modules<'a>(facts: &'a LangFactMap, file: &'a LangFileFacts) -> Vec<(&'a str, &'a str)> {

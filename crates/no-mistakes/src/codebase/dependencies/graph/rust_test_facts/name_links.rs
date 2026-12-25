@@ -28,8 +28,9 @@ impl RustTestFacts {
         else {
             return self;
         };
+        let mut links_beyond = super::super::links_beyond_modules(facts);
         for file in facts.files.values() {
-            let beyond = super::super::links_beyond_modules(facts, file);
+            let beyond = links_beyond.remove(file.path.as_path()).unwrap_or_default();
             if file.named_imports.is_empty() && beyond.is_empty() {
                 continue;
             }

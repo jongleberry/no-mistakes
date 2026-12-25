@@ -35,63 +35,57 @@ impl ReferenceFacts<'_> {
 
 /// Every undecided pair of files, with the first name that leaves it open.
 pub(crate) fn rust_name_gaps(facts: &LangFactMap) -> Vec<NameGap> {
-    let kind = EdgeKind::RustUse;
+    let declarers = Declarers::new(facts);
     facts
         .files
         .values()
         .collect::<Vec<_>>()
         .par_iter()
-        .flat_map_iter(|file| file_name_gaps(kind, facts, file))
+        .flat_map_iter(|file| file_name_gaps(facts, &declarers, file))
         .collect()
 }
 
-fn file_name_gaps(kind: EdgeKind, facts: &LangFactMap, file: &LangFileFacts) -> Vec<NameGap> {
+fn file_name_gaps(
+    facts: &LangFactMap,
+    declarers: &Declarers<'_>,
+    file: &LangFileFacts,
+) -> Vec<NameGap> {
+    let kind = EdgeKind::RustUse;
     let Some(packages) = compiling_packages(kind, facts, file, &[]) else {
         return Vec::new();
     };
     let imports = ReferenceImports::for_kind(kind, file, facts);
     let written = Written::new(facts, file);
-    let mut linked: BTreeSet<&Path> = file
-        .resolved_imports
-        .iter()
-        .chain(&file.named_imports)
-        .map(PathBuf::as_path)
-        .collect();
-    let mut open: BTreeMap<&Path, &str> = BTreeMap::new();
+    let mut open: BTreeMap<usize, &str> = BTreeMap::new();
     for reference in &file.references {
-        for target in facts.declarations.get(reference).into_iter().flatten() {
-            let Some(other) = facts.files.get(target) else {
-                continue;
-            };
-            if !reaches_package(kind, facts, &packages, other) {
-                continue;
-            }
-            if written.links(other, &imports, reference) {
-                linked.insert(target);
-            } else if undecided(&written, other, &imports, reference) {
-                open.entry(target).or_insert(reference);
+        for (id, other) in declarers.of(reference) {
+            // The module test in `undecided` is the cheapest, and rules out most.
+            if !open.contains_key(&id)
+                && undecided(&written, other.file, other.members, &imports, reference)
+                && reaches_package(facts, &packages, other.packages.as_deref())
+            {
+                open.insert(id, reference);
             }
         }
     }
     open.into_iter()
-        .filter(|(target, _)| !linked.contains(target))
-        .map(|(target, name)| NameGap {
+        .map(|(id, name)| (&declarers.files[id], name))
+        // A pair that any name links is not open.
+        .filter(|(other, _)| {
+            let target = &other.file.path;
+            !file.resolved_imports.contains(target)
+                && !file.named_imports.contains(target)
+                && !other.file.declarations.iter().any(|item| {
+                    written.names().contains(item.as_str())
+                        && written.links(other.file, other.members, &imports, item)
+                })
+        })
+        .map(|(other, name)| NameGap {
             source: file.path.clone(),
-            target: target.to_path_buf(),
+            target: other.file.path.clone(),
             name: name.to_string(),
         })
         .collect()
-}
-
-/// `other` is in another package, one that `packages` can use.
-fn reaches_package(
-    kind: EdgeKind,
-    facts: &LangFactMap,
-    packages: &[&str],
-    other: &LangFileFacts,
-) -> bool {
-    let target = compiling_packages(kind, facts, other, &[]);
-    name_match(facts, Some(packages), target.as_deref()) == NameMatch::Reached
 }
 
 /// Whether `name` in `file` is one that may or may not be the one `target` declares.
@@ -102,14 +96,16 @@ fn rust_name_is_open(
     target: &LangFileFacts,
     name: &str,
 ) -> bool {
-    compiling_packages(kind, facts, file, &[])
-        .is_some_and(|packages| reaches_package(kind, facts, &packages, target))
-        && undecided(
-            &Written::new(facts, file),
-            target,
-            &ReferenceImports::for_kind(kind, file, facts),
-            name,
-        )
+    compiling_packages(kind, facts, file, &[]).is_some_and(|packages| {
+        let other = compiling_packages(kind, facts, target, &[]);
+        reaches_package(facts, &packages, other.as_deref())
+    }) && undecided(
+        &Written::new(facts, file),
+        target,
+        facts.rust_members.get(&target.path),
+        &ReferenceImports::for_kind(kind, file, facts),
+        name,
+    )
 }
 
 /// A path that `file` writes into another package does lead to a file that
@@ -123,9 +119,10 @@ fn declared_across(facts: &LangFactMap, file: &LangFileFacts, name: &str) -> boo
 }
 
 /// A match by module name alone would have linked these, and nothing rules it out.
-fn undecided(
-    written: &Written<'_>,
+fn undecided<'a>(
+    written: &Written<'a>,
     target: &LangFileFacts,
+    members: Option<&'a RustMembers>,
     imports: &ReferenceImports<'_>,
     reference: &str,
 ) -> bool {
@@ -136,13 +133,12 @@ fn undecided(
     if file.module.as_deref() != Some(module) && !imports.reaches(module, reference, false) {
         return false;
     }
-    let source = facts.rust_members.get(&file.path);
+    let source = written.source();
     let in_path = source.is_some_and(|members| members.dependency_names.contains(reference));
     if in_path && !declared_across(facts, file, reference) {
         return true;
     }
     // Only a member of an `impl` can be called on a value or through a type.
-    let members = facts.rust_members.get(&target.path);
     let is_member = members.is_some_and(|members| members.impl_members.contains_key(reference));
     // A type that this package declares is not the one in the other package.
     let foreign_owner = |owner: Owner<'_>| {
@@ -151,5 +147,5 @@ fn undecided(
     };
     is_member
         && (source.is_some_and(|members| members.method_calls.contains(reference))
-            || written.named_owners(target, reference).any(foreign_owner))
+            || written.named_owners(members, reference).any(foreign_owner))
 }

@@ -13,8 +13,8 @@ pub(in crate::integration_tests) fn property_expression_deep<'a>(
     match property_lookup_deep(object, name, bindings, &BTreeSet::new()) {
         PropertyLookup::Value(expression) => Some(expression),
         PropertyLookup::Missing
-        | PropertyLookup::Invalidated(_)
-        | PropertyLookup::OpaqueSpread(_) => None,
+        | PropertyLookup::Invalidated { .. }
+        | PropertyLookup::OpaqueSpread { .. } => None,
     }
 }
 
@@ -47,8 +47,17 @@ pub(in crate::integration_tests) fn property_lookup_literal_deep<'a>(
 pub(in crate::integration_tests) enum PropertyLookup<'a> {
     Missing,
     Value(&'a Expression<'a>),
-    Invalidated(usize),
-    OpaqueSpread(Option<usize>),
+    /// `index` is a property of the object that was looked at. `start` is where
+    /// the unreadable property stands, which can be in an object it spreads.
+    Invalidated {
+        index: usize,
+        start: u32,
+    },
+    /// `last_explicit` is the last property that defines the name.
+    OpaqueSpread {
+        last_explicit: Option<usize>,
+        start: u32,
+    },
 }
 
 fn property_expression_deep_inner<'a>(
@@ -69,7 +78,8 @@ fn property_expression_deep_inner<'a>(
                 if property.key.is_computed() {
                     if key_name.is_none() {
                         last_invalidated = Some(index);
-                        found = PropertyLookup::Invalidated(index);
+                        let start = property.span.start;
+                        found = PropertyLookup::Invalidated { index, start };
                         continue;
                     }
                     if unwrap_calls {
@@ -87,7 +97,8 @@ fn property_expression_deep_inner<'a>(
                     || key_name.as_deref() == Some(name)
                 {
                     last_invalidated = Some(index);
-                    found = PropertyLookup::Invalidated(index);
+                    let start = property.span.start;
+                    found = PropertyLookup::Invalidated { index, start };
                 }
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
@@ -108,12 +119,15 @@ fn property_expression_deep_inner<'a>(
                             last_invalidated = Some(index);
                             found = PropertyLookup::Value(expression);
                         }
-                        PropertyLookup::Invalidated(_) => {
+                        PropertyLookup::Invalidated { start, .. } => {
                             last_invalidated = Some(index);
-                            found = PropertyLookup::Invalidated(index);
+                            found = PropertyLookup::Invalidated { index, start };
                         }
-                        PropertyLookup::OpaqueSpread(_) => {
-                            found = PropertyLookup::OpaqueSpread(last_invalidated);
+                        PropertyLookup::OpaqueSpread { start, .. } => {
+                            found = PropertyLookup::OpaqueSpread {
+                                last_explicit: last_invalidated,
+                                start,
+                            };
                         }
                     }
                 } else if conditional::spread_omits_key(
@@ -122,11 +136,15 @@ fn property_expression_deep_inner<'a>(
                     bindings,
                     reassigned,
                     devices,
+                    !unwrap_calls,
                     seen,
                 ) {
                     continue;
                 } else {
-                    found = PropertyLookup::OpaqueSpread(last_invalidated);
+                    found = PropertyLookup::OpaqueSpread {
+                        last_explicit: last_invalidated,
+                        start: spread.span.start,
+                    };
                 }
             }
         }

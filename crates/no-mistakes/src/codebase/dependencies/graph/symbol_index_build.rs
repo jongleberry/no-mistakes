@@ -1,3 +1,6 @@
+include!("symbol_index_glob_readers.rs");
+include!("symbol_index_redirects.rs");
+
 impl SymbolIndex {
     fn build_index(
         glob_inputs: &GlobMatchInputs<'_>,

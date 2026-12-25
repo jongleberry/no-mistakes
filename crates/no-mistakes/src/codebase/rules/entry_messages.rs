@@ -65,7 +65,7 @@ impl<'a> EntryMessages<'a> {
         let mut messages: Vec<&str> = Vec::new();
         for entry in candidates {
             // An entry without a message may have reported it, so claim nothing.
-            let Some(message) = entry.rule.message.as_deref().map(str::trim) else {
+            let Some(message) = entry.rule.message.as_deref().map(str::trim_ascii) else {
                 return;
             };
             if text.starts_with(message) {

@@ -6,6 +6,10 @@ fn message_comes_first_and_the_generated_text_stays() {
     assert_eq!(join(Some("Ask billing")), "Ask billing: generated");
     assert_eq!(join(Some(" Ask billing. ")), "Ask billing. generated");
     assert_eq!(join(Some("  ")), "generated");
+    assert_eq!(
+        join(Some("Review\u{7f}\u{85}\u{2028}\u{2029}")),
+        "Review\u{7f}\u{85}\u{2028}\u{2029}: generated"
+    );
     assert_eq!(join(None), "generated");
 }
 

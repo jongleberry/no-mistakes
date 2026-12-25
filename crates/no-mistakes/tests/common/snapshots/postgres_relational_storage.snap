@@ -1234,7 +1234,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 3,
-          "message": "use a foreign key: <postgres-schema>: column:orders.owner_id: alias entry column:orders.owner_id is not a generated foreign-key or self-root alias",
+          "message": "use a foreign key: schema.sql: column:orders.owner_id: alias entry column:orders.owner_id is not a generated foreign-key or self-root alias",
           "rule": "postgres-relational-storage",
           "sourceLine": "owner_id uuid GENERATED ALWAYS AS ('00000000-0000-0000-0000-000000000000'::uuid) STORED,",
           "target": "column:orders.owner_id"

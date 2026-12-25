@@ -7,8 +7,8 @@ use serde_yaml::Value;
 /// when a file could not be checked.
 pub fn with_message(message: Option<&str>, generated: String) -> String {
     let Some(message) = message
-        .map(str::trim)
-        .filter(|message| !message.is_empty() && !generated.starts_with(message))
+        .map(str::trim_ascii)
+        .filter(|message| !message.trim().is_empty() && !generated.starts_with(message))
     else {
         return generated;
     };

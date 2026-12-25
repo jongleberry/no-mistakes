@@ -44,8 +44,9 @@ mod parent_fields_tests;
 mod placeholders;
 mod syntax_names;
 pub use placeholders::{
-    count_placeholders, internal_bind, internal_placeholder, publish_placeholders_with_positions,
-    renumber_placeholders, INTERNAL_BIND, INTERNAL_PLACEHOLDER,
+    count_placeholders, has_raw_hole, internal_bind, internal_placeholder,
+    publish_placeholders_with_positions, renumber_placeholders, INTERNAL_BIND,
+    INTERNAL_PLACEHOLDER,
 };
 pub use syntax_names::EmbeddedSqlSyntaxNames;
 pub mod receiver_types;

@@ -5,6 +5,16 @@ pub const INTERNAL_PLACEHOLDER: &str = "\u{10FFFF}sqlph_";
 
 pub const INTERNAL_BIND: &str = "\u{10FFFF}sqlbv_";
 
+/// Whether published `sql` holds a `sql_placeholder_N` marker: raw SQL text the extractor
+/// could not recover. A bound value publishes as `$N`, not as a marker.
+pub fn has_raw_hole(sql: &str) -> bool {
+    sql.match_indices(PLACEHOLDER_MARKER).any(|(at, marker)| {
+        sql.as_bytes()
+            .get(at + marker.len())
+            .is_some_and(u8::is_ascii_digit)
+    })
+}
+
 pub fn internal_bind(index: usize) -> String {
     format!("{INTERNAL_BIND}{index}")
 }

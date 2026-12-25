@@ -62,6 +62,12 @@ fn structured_config_policy_json_matches_snapshot() {
                 nested.clone(),
                 cfg("equals-missing-key.yml"),
             ),
+            // The compared file lacks two of the values: only `runtime.mode` names a line.
+            (
+                "equals_missing_value",
+                root("equals-file-missing-value"),
+                cfg("equals-missing-value.yml"),
+            ),
             (
                 "equals_missing_file",
                 nested.clone(),

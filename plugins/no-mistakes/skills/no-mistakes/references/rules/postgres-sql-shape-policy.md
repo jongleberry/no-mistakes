@@ -469,7 +469,9 @@ SQL and is ignored.
 
 A loop append that reaches an executor but whose SQL cannot be recovered
 or parsed follows `unanalyzableSql`. This covers an argument that is a plain
-variable or an unresolved call, such as `statement.append(arm)`.
+variable or an unresolved call, such as `statement.append(arm)`. For SQL that
+was read but does not parse on its own, the message says so: rewrite the
+appended SQL.
 
 A `no-mistakes-disable-next-line` directive on the executor call
 suppresses the finding when every executor that consumes the append is

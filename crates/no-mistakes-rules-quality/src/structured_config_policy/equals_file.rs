@@ -124,8 +124,9 @@ fn values_match(
     !actual.has_missing && actual.values == expected.values
 }
 
-/// The first value to change: the one that differs from its counterpart. Nothing when a
-/// value is missing, or when any entry of a list may match.
+/// The first value to change: the one that differs from its counterpart. Nothing when any
+/// entry of a list may match, or when either file lacks a value: the values after the gap
+/// no longer stand beside their counterparts.
 fn differing_key(
     left: &Value,
     right: &Value,
@@ -134,11 +135,11 @@ fn differing_key(
     from: Selector<'_>,
 ) -> Option<ConfigPath> {
     let actual = values_at_selector(left, selector);
-    if match_mode == MatchMode::Any || actual.has_missing {
+    let expected = values_at_selector(right, from);
+    if match_mode == MatchMode::Any || actual.has_missing || expected.has_missing {
         return None;
     }
-    let expected = values_at_selector(right, from).values;
-    let differs = |(index, value)| expected.get(index) != Some(value);
+    let differs = |(index, value)| expected.values.get(index) != Some(value);
     let index = actual.values.iter().enumerate().position(differs)?;
     actual.values.into_iter().nth(index).map(|value| value.at)
 }

@@ -159,6 +159,7 @@ fn run_prepared_filesystem_rules(
                     .capture_check_result(id, result)?
                     .unwrap_or_default(),
             );
+            outcomes::report_unresolved_vitest(config, id, vitest_catalog, session);
         } else {
             findings.extend(result?);
         }

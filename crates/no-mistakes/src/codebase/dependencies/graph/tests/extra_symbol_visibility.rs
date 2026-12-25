@@ -118,7 +118,7 @@ fn symbol_edges_reject_workspace_targets_outside_visible_files() {
         },
     );
 
-    let edges = collect_symbol_edges(
+    let (edges, _) = collect_symbol_edges(
         Path::new("/repo"),
         SymbolGraphFiles {
             indexable: std::slice::from_ref(&current),

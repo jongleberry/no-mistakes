@@ -73,6 +73,9 @@ pub struct ModuleImport {
     /// module type.
     #[serde(skip)]
     pub picked: Option<Vec<String>>,
+    /// An `import("x")` type and not an `import` declaration.
+    #[serde(skip)]
+    pub is_type_reference: bool,
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -142,8 +145,8 @@ pub struct TypeScriptModuleFacts {
     /// They stay in `diagnostics` so module completeness is unchanged.
     #[serde(skip)]
     pub importer_safe: Vec<(u32, u32)>,
-    /// Literal loads through bound and inline `createRequire(import.meta.url)` calls. Only
-    /// the importer rule reads them; public `loads` is unchanged.
+    /// Literal loads through bound and inline `createRequire(import.meta.url)` calls. The
+    /// importer rule and `module_reads` use them; public `loads` is unchanged.
     #[serde(skip)]
     pub created_requires: Vec<ModuleLoad>,
     /// Only `module_reads` uses them; their `unsupported` diagnostic is unchanged.
@@ -162,6 +165,12 @@ pub struct TypeScriptModuleFacts {
     /// Start offsets of `import()` and `require()` calls whose module is unused.
     #[serde(skip)]
     pub discarded_loads: crate::fx::FxHashSet<u32>,
+    /// Start offsets of `import()` calls that only name a module to Vitest.
+    #[serde(skip)]
+    pub mocked_loads: crate::fx::FxHashSet<u32>,
+    /// Start offsets of `typeof import("x")` types that only type a mocked module.
+    #[serde(skip)]
+    pub mocked_types: crate::fx::FxHashSet<u32>,
     /// Names an `import()` destructures and never uses, by its start offset.
     #[serde(skip)]
     pub unread_dynamic_names: crate::fx::FxHashMap<u32, Vec<String>>,

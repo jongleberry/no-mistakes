@@ -145,10 +145,12 @@ pub(super) fn build_dep_graph(
             .map_err(|error| format!("{error:#}"))
         };
         let mut graph = build(swift_seeds.as_ref())?;
-        if request.graph_plan.vitest_barrel_runtime {
-            if request.prepared_test_projects.plain_vitest_json {
-                graph.classify_json_data(&request.changed_files, &request.sources, facts);
-            }
+        if request.graph_plan.vitest_barrel_runtime
+            && request.prepared_test_projects.plain_vitest_json
+        {
+            graph.classify_json_data(&request.changed_files, &request.sources, facts);
+        }
+        if request.graph_plan.barrel_reexport_selectors {
             request.retain_removed_initializers(&mut graph, graph_files, facts);
         }
         Ok(

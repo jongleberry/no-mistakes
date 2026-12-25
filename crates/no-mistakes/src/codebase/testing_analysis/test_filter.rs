@@ -1,5 +1,6 @@
 use crate::config::v2::NoMistakesConfig;
 use globset::{Glob, GlobSet, GlobSetBuilder};
+use no_mistakes_rule_kernel::paths::without_dot_slash;
 use std::path::Path;
 
 use super::{
@@ -156,7 +157,7 @@ impl TestFileFilter {
                 continue;
             }
             if suite.matches_exclude(rel_path) {
-                excluded_by_matching_suite = true;
+                excluded_by_matching_suite |= suite.filter.rules_out(rel_path);
             } else {
                 return Some(true);
             }
@@ -186,7 +187,7 @@ fn compile_optional_globset(patterns: &[String]) -> Option<GlobSet> {
     let mut builder = GlobSetBuilder::new();
     let mut has_valid = false;
     for pattern in patterns {
-        if let Ok(glob) = Glob::new(pattern) {
+        if let Ok(glob) = Glob::new(without_dot_slash(pattern)) {
             builder.add(glob);
             has_valid = true;
         }

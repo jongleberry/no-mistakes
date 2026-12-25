@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    include: ["src/**/*.mts"]
+    exclude: ["src/findings.mts", "src/*-open.mts"]
+    options:
+      importSpecifier: "@app/db"

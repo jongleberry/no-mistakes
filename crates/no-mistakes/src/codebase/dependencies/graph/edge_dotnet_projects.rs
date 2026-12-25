@@ -27,6 +27,7 @@ fn collect_dotnet_project_edges(
         };
         // Steps from a library leave the .feature files as the tests here. A
         // scenario names no symbol, so any file of the project can hold a hook.
+        // The project file carries the packages, even with no `.cs` file here.
         let scenarios = facts
             .feature_projects
             .get(&project.project_path)
@@ -34,6 +35,11 @@ fn collect_dotnet_project_edges(
         for source in scenarios.iter().flat_map(|found| &found.files) {
             let kind = EdgeKind::DotnetProjectDependency;
             push_dotnet_file_edges(edges, source, source_files, kind, interner);
+            edges.push((
+                NodeId::file_in(interner, source),
+                NodeId::file_in(interner, &project.project_path),
+                kind,
+            ));
         }
         let mut test_files: Vec<&PathBuf> = source_files
             .iter()

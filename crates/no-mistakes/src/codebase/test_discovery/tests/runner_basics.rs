@@ -290,6 +290,7 @@ fn vitest_project_discovery_without_playwright_projects_keeps_matching_tests() {
         exclude: Vec::new(),
         directory_fallback: None,
         declared_deadlines: Default::default(),
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),

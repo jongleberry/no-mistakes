@@ -152,6 +152,7 @@ fn test_markdown_report_is_rendered() {
     use crate::fetches::report::print::write_markdown_report;
 
     let report = FinalReport {
+        incomplete_files: Vec::new(),
         summary: Summary {
             total_routes: 1,
             routes_with_api_calls: 1,

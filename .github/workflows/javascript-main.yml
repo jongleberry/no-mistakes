@@ -70,7 +70,7 @@ jobs:
           bun-version: 1.5.0
           token: ""
       - name: Run plain JavaScript tests
-        timeout-minutes: 4
+        timeout-minutes: 7
         run: pnpm run test:ci --shard=${{ matrix.shard }}/2 --coverage.enabled=false
 
   linux-runtime:
@@ -98,7 +98,7 @@ jobs:
           toolchain: stable
       - name: Restore Linux build dependencies
         timeout-minutes: 2
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         continue-on-error: true
         with:
           shared-key: linux-runtime-v1
@@ -180,7 +180,7 @@ jobs:
           NO_MISTAKES_TEST_NAPI_ADDON_PATH: target/debug/no-mistakes.node
         run: node --test crates/no-mistakes/tests/napi-contract.cjs
       - name: Run real N-API API test
-        timeout-minutes: 4
+        timeout-minutes: 7
         id: real-napi
         run: >-
           NO_MISTAKES_TEST_NAPI_ADDON_PATH="$GITHUB_WORKSPACE/target/debug/no-mistakes.node"

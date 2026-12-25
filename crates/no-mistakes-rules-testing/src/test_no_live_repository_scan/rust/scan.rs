@@ -5,6 +5,7 @@ use super::functions::collect_fn_returns;
 use super::matchers::{
     find_live_arg, has_cfg_test, has_test_attr, match_call_target, path_looks_like_test,
 };
+use super::names::FileNames;
 use super::provenance::{bind_pat, eval_expr, root_ident, FileEnv, PathKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, HashMap};
@@ -30,6 +31,7 @@ pub(super) fn scan_file(
         in_test: false,
         options,
         file_env: &file_env,
+        names: FileNames::collect(parsed),
         locals: HashMap::new(),
         commands: BTreeMap::new(),
         findings: Vec::new(),
@@ -44,6 +46,7 @@ struct Scanner<'a> {
     in_test: bool,
     options: &'a Options,
     file_env: &'a FileEnv<'a>,
+    names: FileNames,
     locals: HashMap<String, PathKind>,
     commands: BTreeMap<String, CommandTrack>,
     findings: Vec<RuleFinding>,
@@ -110,7 +113,7 @@ impl<'ast> Visit<'ast> for Scanner<'_> {
 
     fn visit_expr_call(&mut self, call: &'ast ExprCall) {
         if self.is_test_context() {
-            if let Some(target) = match_call_target(&call.func, self.options) {
+            if let Some(target) = match_call_target(&call.func, &self.names, self.options) {
                 if let Some((line, origin)) = call
                     .args
                     .iter()

@@ -49,8 +49,9 @@ fn member_call_keeps_the_page_that_imports_another_export() {
 
 #[test]
 fn identifier_wrapper_still_names_the_export() {
-    // `cache(async () => ...)` still names `getNews`. The digest page imports
-    // the other export and stays out.
+    // The local `cache` returns its argument without calling it, so `getNews`
+    // still names the export. The digest page imports the other export and
+    // stays out.
     let plan = plan_changed("backend/news.ts");
     assert_eq!(selected(&plan), ["e2e/news.spec.ts"]);
 }

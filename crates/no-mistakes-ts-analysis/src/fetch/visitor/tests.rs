@@ -1,4 +1,5 @@
 use super::*;
+use crate::fetch::helpers::HttpClientHelper;
 use oxc_ast_visit::Visit;
 use std::collections::HashSet;
 use std::path::Path;
@@ -69,10 +70,21 @@ fn anonymous_default_function_declaration_keeps_fetch_visible_inside_body() {
 
 /// Symbol ids exist only after semantic analysis. The owner recorded for a
 /// fetch is that binding, so these tests build it before walking.
-fn fetch_owner_names(source: &str) -> Vec<Option<String>> {
+fn fetch_owner_names(source: &str, helpers_only: bool) -> Vec<Option<String>> {
     no_mistakes_ts_facts::ast::with_program(Path::new("fixture.ts"), source, |program, source| {
-        let _semantic = oxc_semantic::SemanticBuilder::new().build(program);
+        let built = oxc_semantic::SemanticBuilder::new().build(program);
         let mut visitor = FetchVisitor::new(source, "fixture.ts", false, false);
+        visitor.helpers_only = helpers_only;
+        // A helpers-only walk records configured client calls, not `fetch`.
+        if helpers_only {
+            let helpers = [HttpClientHelper {
+                module: "./client".into(),
+                export: "serverApi".into(),
+                method: "get".into(),
+                url_argument: 0,
+            }];
+            visitor.configure_helpers_with_scoping(program, &helpers, built.semantic.scoping());
+        }
         visitor.visit_program(program);
         visitor
             .fetch_outer_functions
@@ -84,20 +96,59 @@ fn fetch_owner_names(source: &str) -> Vec<Option<String>> {
 }
 
 #[test]
-fn wrapped_function_argument_names_the_export() {
+fn wrapped_call_does_not_rename_a_fetch_outside_helper_ownership() {
     let names = fetch_owner_names(
         "\
 export const getNews = cache(async () => fetch('/v1/news'));
 export const getWrapped = withLog(async () => fetch('/v1/wrapped'));
 export const getCast = (cache(async () => fetch('/v1/cast')) as Loader);
+export function Page() {
+  const rows = ids.map(async () => fetch('/v1/rows'));
+  return rows;
+}
 ",
+        false,
+    );
+    assert_eq!(names, [None, None, None, Some("Page".to_string()),]);
+}
+
+#[test]
+fn helper_ownership_names_only_a_call_that_defers_its_argument() {
+    let names = fetch_owner_names(
+        "\
+import { serverApi } from './client';
+import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
+import React from 'react';
+function defer(fn) { return () => fn(); }
+function withLog(fn) { return fn(); }
+export const getNews = cache(async () => serverApi.get('/v1/news'));
+export const getDeferred = defer(async () => serverApi.get('/v1/deferred'));
+export const getWrapped = withLog(async () => serverApi.get('/v1/wrapped'));
+export const getParen = (cache)(async () => serverApi.get('/v1/paren'));
+export const getNext = unstable_cache(async () => serverApi.get('/v1/next'));
+export const getReact = React.cache(async () => serverApi.get('/v1/react'));
+export const stopSync = store.subscribe(async () => serverApi.get('/v1/sync'));
+const IDS = ['one'];
+export const listed = IDS.map(async () => serverApi.get('/v1/live'));
+export const later = Promise.resolve().then(async () => serverApi.get('/v1/later'));
+export const ticking = setInterval(async () => serverApi.get('/v1/tick'));
+",
+        true,
     );
     assert_eq!(
         names,
         [
             Some("getNews".to_string()),
-            Some("getWrapped".to_string()),
-            Some("getCast".to_string())
+            Some("getDeferred".to_string()),
+            None,
+            Some("getParen".to_string()),
+            Some("getNext".to_string()),
+            Some("getReact".to_string()),
+            None,
+            None,
+            None,
+            None,
         ]
     );
 }
@@ -105,24 +156,27 @@ export const getCast = (cache(async () => fetch('/v1/cast')) as Loader);
 #[test]
 fn member_call_does_not_name_the_export() {
     // `store.subscribe` runs or keeps the function when the module loads.
-    // A parenthesized identifier call still only wraps it.
+    // Without a React import, `(cache)(fn)` is not known to defer either.
     let names = fetch_owner_names(
         "\
 export const stopSync = store.subscribe(async () => fetch('/v1/sync'));
 export const getParen = (cache)(async () => fetch('/v1/paren'));
 ",
+        false,
     );
-    assert_eq!(names, [None, Some("getParen".to_string())]);
+    assert_eq!(names, [None, None]);
 }
 
 #[test]
 fn shared_or_nested_wrapper_does_not_name_the_export() {
     let names = fetch_owner_names(
         "\
-const loadShared = async () => fetch('/v1/shared');
+import { serverApi } from './client';
+const loadShared = async () => serverApi.get('/v1/shared');
 export const getAlpha = cache(loadShared);
-export const getNested = cache(memo(async () => fetch('/v1/nested')));
+export const getNested = cache(memo(async () => serverApi.get('/v1/nested')));
 ",
+        true,
     );
     assert_eq!(names, [Some("loadShared".to_string()), None]);
 }

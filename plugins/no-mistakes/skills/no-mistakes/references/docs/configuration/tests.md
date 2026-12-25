@@ -749,23 +749,26 @@ use the client calling that route.
 The same holds for an ordinary client module. When a helper call sits inside
 an exported top-level `function` or `const` that nothing else in the module
 references, the `http-call` edge starts at that export (`client.ts#getUser`).
-The function may be the initializer, or the first argument of an identifier
-call that initializes the export:
+The function may be the initializer. It may also be the first argument of a
+call that defers it: React's `cache`, `unstable_cache` from `next/cache`, or
+a function in the same file that returns its argument or returns a function
+which calls it, as in
 `export const getUser = cache(async () => client.get("/user"))`.
 For a named function expression such as
 `export const getUser = function loadUser() { ... }`, the export is `getUser`.
-A call that receives a name (`cache(loadUser)`), or whose first argument is
-another call, stays on the whole module. A member call such as
-`store.subscribe(async () => client.get("/sync"))` also stays on the whole
-module, because that call runs or keeps the function when the module loads.
-`cache` and `withLog` still name the export.
+Any other call keeps the whole module, because a plan prefers a test too many
+to a missed one. That includes `IDS.map`, `.then`, `setInterval`,
+`store.subscribe(async () => client.get("/sync"))`, a wrapper that calls its
+argument (`return load()`), a call that receives a name (`cache(loadUser)`),
+and a nested call.
 A backend change then selects importers of that export, including clients
 that make their own HTTP calls. Importers that cannot be narrowed keep the
 whole module:
 namespace imports, dynamic imports, and side-effect imports. A named
 `export { name } from "./source"` on a module that does not bind `name` and
 does not run code while it loads relays only that name, so a page that
-imports a different export drops out of the plan. The whole module stays
+imports a different export drops out of the plan. When that source is itself
+a barrel, the plan keeps the whole file. The whole module stays
 selected when the module binds the name, when it runs code at load, or when
 the re-export is `export *`. A spec that reaches that re-export is still a path
 to the change, including when the page imports the mixed module through a

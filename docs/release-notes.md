@@ -123,20 +123,22 @@ only adds an import to the component. A Playwright plan can also newly warn
 component that no page renders.
 
 A Playwright plan that sets `tests.playwright.httpClientHelpers` names the
-export when the helper call sits in the function passed as the first argument
-of an identifier call that initializes that export, as in
-`export const load = cache(async () => client.get("/news"))`.
-Importers of another export of that file drop out of the plan. A call that
-receives a name (`cache(loadNews)`) or a nested call still starts at the file,
-so every importer stays selected. A member call such as
-`store.subscribe(async () => client.get("/sync"))` keeps the whole file,
-because that call runs or keeps the function when the module loads, and a
-plan prefers a test too many to a missed one. `cache` and `withLog` still
-name the export.
+export when the helper call sits in the function that initializes that
+export, as in `export const load = async () => client.get("/news")`. It also
+names the export when that function is the first argument of a call known to
+defer it: React's `cache`, `unstable_cache` from `next/cache`, or a function
+in the same file that returns its argument or returns a function which calls
+it. Importers of another export of that file drop out of the plan. Any other
+call keeps the whole file, because a plan prefers a test too many to a missed
+one. That includes `IDS.map`, `.then`, `setInterval`, `store.subscribe`, a
+wrapper that calls its argument (`return load()`), a call that receives a
+name (`cache(loadNews)`), and a nested call. `fetches` still reports the same
+`functionName` as before.
 
 The same plan follows a named re-export by that name only. A module that
 re-exports `createCategory` and does not bind that name no longer pulls in a
-page that imports a different export. The page stays selected when the module
+page that imports a different export. When that source is itself a barrel,
+the plan keeps the whole file. The page stays selected when the module
 binds the name, runs code while it loads, or re-exports with `export *`.
 A spec that reaches that re-export is still a path to the change, so the plan
 does not warn `playwright-backend-unreachable` while selecting it. An unread

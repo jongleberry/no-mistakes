@@ -85,17 +85,13 @@ impl<'a> Visit<'a> for FetchVisitor<'a> {
         self.leave_function();
     }
 
+    fn visit_program(&mut self, program: &oxc_ast::ast::Program<'a>) {
+        self.prepare_deferred_callees(program);
+        walk::walk_program(self, program);
+    }
+
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
-        if let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &decl.id {
-            if decl
-                .init
-                .as_ref()
-                .is_some_and(crate::fetch::assigned_function::binding_owns_function)
-            {
-                self.pending_var_name = Some(id.name.to_string());
-                self.pending_var_symbol = id.symbol_id.get();
-            }
-        }
+        self.note_owned_binding(decl);
         walk::walk_variable_declarator(self, decl);
         self.pending_var_name = None;
         self.pending_var_symbol = None;

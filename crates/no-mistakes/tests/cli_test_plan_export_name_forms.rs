@@ -54,9 +54,10 @@ fn reason_node(plan: &Value, spec: &str, index: usize) -> String {
 
 #[test]
 fn wrapped_export_selects_only_its_importers() {
-    // `cache` and `withLog` both pass the function as the first argument, so
-    // each route names its export. A namespace import and a computed member
-    // still cannot name one export.
+    // React's `cache` defers the function, so those routes name the export.
+    // `withLog` calls its argument while the module loads, so `/v1/wrapped`
+    // keeps every importer. A namespace import and a computed member still
+    // cannot name one export.
     let community = plan_changed("backend/community.ts");
     assert_eq!(
         selected(&community),
@@ -87,6 +88,8 @@ fn wrapped_export_selects_only_its_importers() {
     assert_eq!(
         selected(&wrapped),
         [
+            "e2e/community-news.spec.ts",
+            "e2e/community.spec.ts",
             "e2e/computed.spec.ts",
             "e2e/namespace.spec.ts",
             "e2e/wrapped.spec.ts",
@@ -94,8 +97,13 @@ fn wrapped_export_selects_only_its_importers() {
     );
     assert_eq!(
         reason_hop(&wrapped, "e2e/wrapped.spec.ts"),
-        "web/http/communities.ts#getWrapped"
+        "web/http/communities.ts"
     );
+    assert!(wrapped["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|warning| warning["type"] != "playwright-backend-unreachable"));
 }
 
 #[test]

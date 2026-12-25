@@ -136,7 +136,7 @@ fn no_git_identity_mutation_json_matches_snapshot() {
             (
                 "literal_prefixes",
                 rules_path(RULE, "fixture", "literal-prefixes"),
-                empty,
+                empty.clone(),
             ),
             (
                 "literal_prefixes_managed",
@@ -147,6 +147,16 @@ fn no_git_identity_mutation_json_matches_snapshot() {
                 "literal_prefixes_excluded",
                 rules_path(RULE, "fixture", "literal-prefixes"),
                 rules_path(RULE, "configs", "exclude-mutations.yml"),
+            ),
+            (
+                "leading_redirect",
+                rules_path(RULE, "fixture/cases", "leading-redirect"),
+                empty.clone(),
+            ),
+            (
+                "leading_redirect_clean",
+                rules_path(RULE, "fixture/cases", "leading-redirect-clean"),
+                empty,
             ),
         ],
     );

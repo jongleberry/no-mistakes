@@ -1541,6 +1541,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "scripts/redirects.sh",
+          "line": 24,
+          "message": "scripts/redirects.sh:24: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": ">out.log gh api repos/x/y?m=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 25,
+          "message": "scripts/redirects.sh:25: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "2>/dev/null gh api \"repos/x/y\" -f name=foo",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/redirects.sh",
           "line": 3,
           "message": "scripts/redirects.sh:3: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
           "rule": "gh-api-argument-safety",

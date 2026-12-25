@@ -16,10 +16,11 @@ struct Refs {
     qualified_reads: Vec<SqlQualifiedRead>,
     /// Keep a qualified column of an enclosing query as a read instead of an unknown.
     correlated: bool,
+    bare_sites: Vec<sqlparser::tokenizer::Location>,
 }
 
 impl Resolver {
-    fn refs(&self, expr: &Expr, found: &mut Refs) {
+    fn refs(&self, expr: &Expr, pinned: Option<usize>, found: &mut Refs) {
         match unwrap_expr(expr) {
             // A scalar subquery is a value the statement does not size, unless it reads the row.
             Expr::Subquery(query) => {
@@ -33,12 +34,12 @@ impl Resolver {
                 if let Some((base, indexes)) =
                     super::super::array::argument_base(root, access_chain)
                 {
-                    self.refs(&base, found);
+                    self.refs(&base, pinned, found);
                     for index in indexes {
-                        self.refs(index, found);
+                        self.refs(index, pinned, found);
                     }
                 } else {
-                    visit_child_exprs(expr, &mut |child| self.refs(child, found));
+                    visit_child_exprs(expr, &mut |child| self.refs(child, pinned, found));
                 }
             }
             // An explicit collation changes what `=` matches, whatever the key's own collation
@@ -58,15 +59,32 @@ impl Resolver {
             expr @ (Expr::Identifier(_) | Expr::CompoundIdentifier(_)) => match self.column(expr) {
                 Some((item, column)) => {
                     if !self.caller_outputs[item].contains(&column) {
-                        found.items.insert(item);
+                        if self.has_outer
+                            && found.correlated
+                            && pinned == Some(item)
+                            && matches!(unwrap_expr(expr), Expr::Identifier(_))
+                        {
+                            if let Expr::Identifier(ident) = unwrap_expr(expr) {
+                                found.bare_sites.push(ident.span.start);
+                            }
+                        } else {
+                            found.items.insert(item);
+                        }
                     }
                 }
                 None => match self.outer_read(expr).filter(|_| found.correlated) {
                     Some(read) => found.qualified_reads.push(read),
+                    None if self.has_outer && found.correlated => {
+                        if let Expr::Identifier(ident) = unwrap_expr(expr) {
+                            found.bare_sites.push(ident.span.start);
+                        } else {
+                            found.unknown = true;
+                        }
+                    }
                     None => found.unknown = true,
                 },
             },
-            other => visit_child_exprs(other, &mut |child| self.refs(child, found)),
+            other => visit_child_exprs(other, &mut |child| self.refs(child, pinned, found)),
         }
     }
 
@@ -102,13 +120,20 @@ impl Resolver {
             correlated: pinned.is_some(),
             ..Refs::default()
         };
-        self.refs(value, &mut found);
+        self.refs(value, pinned, &mut found);
         found.qualified_reads.sort();
         found.qualified_reads.dedup();
+        found.bare_sites.sort();
+        found.bare_sites.dedup();
         if found.unknown || pinned.is_some_and(|pinned| found.items.contains(&pinned)) {
             return None;
         }
-        let source = if found.items.is_empty() {
+        let source = if !found.bare_sites.is_empty() {
+            SqlPinSource::BareOuter {
+                items: found.items.into_iter().collect(),
+                sites: found.bare_sites,
+            }
+        } else if found.items.is_empty() {
             SqlPinSource::Value
         } else {
             SqlPinSource::Items(found.items.into_iter().collect())

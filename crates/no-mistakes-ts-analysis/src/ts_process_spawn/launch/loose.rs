@@ -125,8 +125,10 @@ pub(super) fn loose_launch(
         installing |= current == Some(Runtime::Deno) && word == "install";
         let found = runtime(basename(word));
         let path = outer.path(&launch.folder.path(word));
-        let launchable = !cd.active || current.is_some() || direct || has_script_extension(word);
-        if launchable && looks_like_file_path(word) && (found.is_none() || is_file(&path)) {
+        if is_launchable(cd.active, current, direct, word)
+            && looks_like_file_path(word)
+            && (found.is_none() || is_file(&path))
+        {
             launch.script = Some(word.to_string());
             break;
         }
@@ -160,6 +162,10 @@ fn finish_command(mut launch: Launch, outer: &Folder, saw_cd: bool) -> Launch {
         launch.folder = Folder::Unreadable;
     }
     launch.moved(outer)
+}
+
+fn is_launchable(cd_active: bool, current: Option<Runtime>, direct: bool, word: &str) -> bool {
+    !cd_active || current.is_some() || direct || has_script_extension(word)
 }
 
 fn has_script_extension(word: &str) -> bool {

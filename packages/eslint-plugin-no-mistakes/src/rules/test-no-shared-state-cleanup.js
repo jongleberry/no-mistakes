@@ -104,6 +104,15 @@ function createCleanupTracker(options = {}) {
       if (!path || pendingBeforeAllKey === undefined) return;
       addPath(pendingBeforeAll, pendingBeforeAllKey, path);
     },
+    // Walks a suite or a test that stands in the replayed callback.
+    replayInside({ concurrent, isSerial, isSuite }, walk) {
+      const outer = [replaySuiteKey, replayConcurrent];
+      if (isSuite) replaySuiteKey = `${replaySuiteKey ? `${replaySuiteKey}/` : ""}${nextSuiteId++}`;
+      if (isSerial) serialSuites.add(replaySuiteKey);
+      replayConcurrent = concurrent ?? replayConcurrent;
+      walk();
+      [replaySuiteKey, replayConcurrent] = outer;
+    },
     setReplaySuite(suiteKey, concurrent) {
       replaySuiteKey = suiteKey;
       replayConcurrent = concurrent;

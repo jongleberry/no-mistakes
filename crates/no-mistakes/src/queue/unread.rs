@@ -1,7 +1,8 @@
 //! Queue source files that `check` could not read. With producer or worker globs
 //! each of them makes the check incomplete. When only the policies run, a file
 //! that cannot change their answer is a warning. The findings of the files that
-//! were read are kept in every case.
+//! were read are kept, except that one an unread file could disprove becomes a
+//! warning.
 use super::extract::FileFacts;
 use super::graph_model::ProjectReport;
 use super::test_scope::ConfiguredTestScope;
@@ -18,20 +19,21 @@ mod disprove;
 mod files;
 mod jsx;
 mod relevance;
-use disprove::Disprovable;
-pub(super) use files::{collect, failures, UnreadFile};
+use disprove::{Disprovable, Verdict};
+pub(super) use files::{collect, failures, with_source_failures, UnreadFile};
 pub(super) use jsx::read_again;
 use relevance::Relevance;
 
 const SKIPPED: &str = "the queue checks skipped this file because it does not parse. No link to a queue was found in its text, so the other files are judged without it. This file itself is not checked until it parses.";
+const SKIPPED_TEST: &str = "the queue checks skipped this file because it does not parse. It is a test file, and the queue policies do not judge test files unless queues.includeTests selects them.";
 
 #[derive(Default)]
 pub(super) struct UnreadOutcome {
     root: PathBuf,
     /// Files that can change the answer.
     blocking: Vec<UnreadFile>,
-    /// Files that cannot.
-    skipped: Vec<UnreadFile>,
+    /// Files that cannot, each with the warning that says why.
+    skipped: Vec<(PathBuf, &'static str)>,
     disprovable: Disprovable,
 }
 
@@ -70,8 +72,10 @@ impl UnreadOutcome {
                 };
             if can_change {
                 blocking.push(file);
+            } else if tests.is_match(root, &file.path) {
+                skipped.push((file.path, SKIPPED_TEST));
             } else {
-                skipped.push(file);
+                skipped.push((file.path, SKIPPED));
             }
         }
         Self {
@@ -96,7 +100,7 @@ impl UnreadOutcome {
         let skipped = self
             .skipped
             .iter()
-            .map(|file| &file.path)
+            .map(|(path, _)| path)
             .collect::<BTreeSet<_>>();
         let inputs = inputs
             .into_iter()
@@ -109,9 +113,10 @@ impl UnreadOutcome {
     /// the skipped files: the worker of an unmatched producer can be in any file.
     fn doubts(&self, policy: bool) -> String {
         let skipped = self.skipped.iter().filter(|_| !policy);
-        let files = self.blocking.iter().chain(skipped);
+        let files = self.blocking.iter().map(|file| &file.path);
         files
-            .map(|file| relative_string(&self.root, &file.path))
+            .chain(skipped.map(|(path, _)| path))
+            .map(|path| relative_string(&self.root, path))
             .collect::<Vec<_>>()
             .join(", ")
     }
@@ -120,21 +125,33 @@ impl UnreadOutcome {
     /// disprove into abstentions.
     pub(super) fn apply(&self, report: &mut ProjectReport) {
         let (policy, other) = (self.doubts(true), self.doubts(false));
-        for finding in std::mem::take(&mut report.check) {
+        for mut finding in std::mem::take(&mut report.check) {
             let (unread, kind) = if finding.is_standalone_policy() {
                 (&policy, DiagnosticKind::PolicyAbstention)
             } else {
                 (&other, DiagnosticKind::CheckAbstention)
             };
-            if unread.is_empty() || !self.disprovable.contains(&finding) {
-                report.check.push(finding);
-                continue;
-            }
+            let verdict = match unread.is_empty() {
+                true => Verdict::Holds,
+                false => self.disprovable.judge(&finding),
+            };
+            let part = match verdict {
+                Verdict::Holds => {
+                    report.check.push(finding);
+                    continue;
+                }
+                Verdict::HoldsInPart(message) => {
+                    finding.message = message;
+                    report.check.push(finding.clone());
+                    " for missing options"
+                }
+                Verdict::Disprovable => "",
+            };
             report.diagnostics.push(Diagnostic {
                 kind,
                 severity: Severity::Warning,
                 message: format!(
-                    "{} was not judged because {unread} could not be read",
+                    "{} was not judged{part} because {unread} could not be read",
                     finding.kind
                 ),
                 file: finding.file,
@@ -143,13 +160,13 @@ impl UnreadOutcome {
         }
         report
             .diagnostics
-            .extend(self.skipped.iter().map(|file| Diagnostic {
+            .extend(self.skipped.iter().map(|(path, message)| Diagnostic {
                 // Reported with and without producer or worker globs.
                 kind: DiagnosticKind::PolicyAbstention,
                 severity: Severity::Warning,
-                file: relative_string(&self.root, &file.path),
+                file: relative_string(&self.root, path),
                 line: 1,
-                message: SKIPPED.to_string(),
+                message: message.to_string(),
             }));
         report.diagnostics.sort();
         report.diagnostics.dedup();

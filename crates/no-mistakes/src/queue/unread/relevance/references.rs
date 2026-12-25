@@ -4,7 +4,9 @@ use crate::queue::extract_model::wrapper::{Name, Queue};
 use crate::queue::extract_model::{LocalQueue, ProducerBinding, BOUND_DEFAULT};
 use std::collections::BTreeSet;
 
-/// Local names used as a queue, a queue name or a single-flight function.
+/// Local names used as a queue, a queue name, a job name or a single-flight
+/// function. An ordering key, a `case` label and the job name of an enqueue
+/// factory do not count: the policies judge them alike when their file parses.
 pub(super) fn queue_references(file: &FileFacts) -> BTreeSet<&str> {
     let mut names = BTreeSet::new();
     let bindings = file
@@ -64,6 +66,13 @@ pub(super) fn queue_references(file: &FileFacts) -> BTreeSet<&str> {
                 Queue::Name(Name::Literal(_)) | Queue::Binding(_) | Queue::Unknown => None,
             }),
     );
+    // Only `singleFlight` reads job names, and only of enqueues with a known key.
+    names.extend(
+        file.producers
+            .iter()
+            .filter(|site| site.ordering_key.is_some())
+            .filter_map(|site| site.job_import.as_deref()),
+    );
     let configured = file
         .workers
         .iter()
@@ -114,34 +123,39 @@ fn named_import(file: &FileFacts, name: &str) -> Option<(String, String)> {
     })
 }
 
-/// A default import that a field or `const` holds follows `export default <name>`.
-fn default_name(file: &FileFacts) -> &str {
-    file.default_export_alias.as_deref().unwrap_or("default")
+/// The local name that a default import stands for, or the export name itself.
+fn local_name<'a>(file: &'a FileFacts, name: &'a str) -> &'a str {
+    if matches!(name, BOUND_DEFAULT | "default") {
+        file.default_export_alias.as_deref().unwrap_or("default")
+    } else {
+        name
+    }
 }
 
 pub(super) fn exports_a_default_queue(file: &FileFacts) -> bool {
-    [BOUND_DEFAULT, "default", default_name(file)]
+    [BOUND_DEFAULT, "default", local_name(file, "default")]
         .iter()
         .any(|&name| file.queue_exports.contains_key(name))
 }
 
 pub(super) fn declares(file: &FileFacts, name: &str) -> bool {
-    if name == BOUND_DEFAULT {
-        return file.queue_exports.contains_key(name) || declares(file, default_name(file));
-    }
+    let local = local_name(file, name);
     file.queue_exports.contains_key(name)
-        || file.exported_strings.contains_key(name)
-        || file.stable_exported_strings.contains_key(name)
-        || file.exported_values.contains(name) && forwarded_locals(file, name).is_empty()
+        || file.queue_exports.contains_key(local)
+        || file.exported_strings.contains_key(local)
+        || file.stable_exported_strings.contains_key(local)
+        || file.exported_values.contains(local) && forwarded_locals(file, local).is_empty()
 }
 
 /// Where a barrel takes an export from.
 pub(super) fn forwarded(file: &FileFacts, name: &str) -> Vec<(String, String)> {
-    if name == BOUND_DEFAULT {
-        let name = default_name(file);
+    let default = matches!(name, BOUND_DEFAULT | "default");
+    let name = local_name(file, name);
+    if default && name != "default" {
+        // `export default <name>` of an import, or of a constant that holds one.
         let imported = import_sources(file, name);
         return if imported.is_empty() {
-            forwarded(file, name)
+            forwarded_locals(file, name)
         } else {
             imported
         };

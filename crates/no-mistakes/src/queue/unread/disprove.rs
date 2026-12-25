@@ -1,11 +1,10 @@
 //! The findings that rest on what no other file contains.
 use super::super::extract::FileFacts;
-use super::super::extract_model::{
-    JobOptionSite, LocalQueue, ProducerBinding, RetentionValue, BOUND_DEFAULT,
-};
+use super::super::extract_model::{JobOptionSite, LocalQueue, ProducerBinding, BOUND_DEFAULT};
 use super::super::graph_model::CheckFinding;
+use super::super::job_options::unbounded_on_call;
 use super::super::relative_string;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 /// Findings that a file which could not be read can disprove.
@@ -18,8 +17,16 @@ use std::path::{Path, PathBuf};
 pub(super) struct Disprovable {
     /// `missing-job-option`, by file and line.
     options: BTreeSet<(String, usize)>,
-    /// `unbounded-job-retention`, by file and line.
-    retention: BTreeSet<(String, usize)>,
+    /// `unbounded-job-retention`, by file and line, with the message of the part
+    /// that holds whatever the defaults are.
+    retention: BTreeMap<(String, usize), Option<String>>,
+}
+
+pub(super) enum Verdict {
+    Holds,
+    /// Only this message holds. The defaults can set the other options.
+    HoldsInPart(String),
+    Disprovable,
 }
 
 impl Disprovable {
@@ -32,25 +39,46 @@ impl Disprovable {
                 .filter(|site| by_name(file, site))
             {
                 let at = (relative_string(root, path), site.line);
-                if !keeps_jobs(file, site) {
-                    found.retention.insert(at.clone());
-                }
+                let kept = file
+                    .unbounded_job_retention
+                    .as_ref()
+                    .and_then(|policy| unbounded_on_call(site, policy));
+                // A finding names only its line, so two enqueues there must agree.
+                found
+                    .retention
+                    .entry(at.clone())
+                    .and_modify(|other| {
+                        if *other != kept {
+                            *other = None;
+                        }
+                    })
+                    .or_insert(kept);
                 found.options.insert(at);
             }
         }
         found
     }
 
-    pub(super) fn contains(&self, finding: &CheckFinding) -> bool {
+    pub(super) fn judge(&self, finding: &CheckFinding) -> Verdict {
         let at = || (finding.file.clone(), finding.line);
-        match finding.kind.as_str() {
+        let disprovable = match finding.kind.as_str() {
             // Another enqueue with a computed priority or job name leaves the
             // queue unjudged.
             "mixed-priority" | "shared-queue-rate-limit" => true,
             "missing-job-option" => self.options.contains(&at()),
-            "unbounded-job-retention" => self.retention.contains(&at()),
+            "unbounded-job-retention" => match self.retention.get(&at()) {
+                Some(Some(kept)) if *kept != finding.message => {
+                    return Verdict::HoldsInPart(kept.clone());
+                }
+                kept => matches!(kept, Some(None)),
+            },
             // The other side of the queue.
             kind => kind.starts_with("unmatched-"),
+        };
+        if disprovable {
+            Verdict::Disprovable
+        } else {
+            Verdict::Holds
         }
     }
 }
@@ -68,12 +96,4 @@ fn by_name(file: &FileFacts, site: &JobOptionSite) -> bool {
         ),
         _ => true,
     }
-}
-
-/// The enqueue itself keeps jobs without a bound, whatever the defaults are.
-fn keeps_jobs(file: &FileFacts, site: &JobOptionSite) -> bool {
-    let policy = file.unbounded_job_retention.iter();
-    policy
-        .flat_map(|policy| &policy.require)
-        .any(|&key| site.evidence.retention.get(key) == Some(RetentionValue::Unbounded))
 }

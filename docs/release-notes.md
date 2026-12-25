@@ -838,7 +838,9 @@ findings are held back. See the
   `reportUnusedAllowEntries: report`. A file that does not parse never hides
   the findings of other files. Without globs it is a warning, or an `incomplete`
   entry with exit 1 when it can change the answer, such as a file that names
-  `bullmq`. The warning also means that nothing in that file is checked. With
+  `bullmq`. A configured test file is only a warning, unless
+  `queues.includeTests` selects it. The warning also means that nothing in that
+  file is checked. With
   producer or worker globs, such a file is still an `incomplete` entry with exit
   1, and the findings of the other files are now reported beside it. A finding
   that the file could disprove, such as a producer without a worker, is a

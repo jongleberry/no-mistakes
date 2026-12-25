@@ -223,6 +223,11 @@ fn queue_findings_that_an_unread_file_can_disprove_are_warnings_check_json_snaps
         2,
         "{broken}"
     );
+    // The enqueue sets one option itself. The defaults can set the other one.
+    let unset = "removeOnFail unset";
+    let part = "unbounded-job-retention was not judged for missing options because src/";
+    assert_eq!((warned(broken, part), warned(fixed, part)), (1, 0));
+    assert!(!broken["report"]["queues"].to_string().contains(unset));
     // These hold whatever the unread file contains.
     let kept = [
         ("queue-cycle", "src/billing.ts"),
@@ -231,6 +236,92 @@ fn queue_findings_that_an_unread_file_can_disprove_are_warnings_check_json_snaps
     ];
     assert_eq!(findings(broken), kept, "{broken}");
     assert_eq!(still_reported, kept, "{fixed}");
+}
+
+/// One unread file for each kind of value that queue code imports. The run with
+/// the `fixed` files shows which of them can change the answer of a policy.
+#[test]
+fn queue_policies_follow_each_kind_of_imported_value_check_json_snapshot() {
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_unread_imported_values",
+        &[
+            ("broken", root("imported-values"), PathBuf::new()),
+            ("fixed", root("imported-values-fixed"), PathBuf::new()),
+        ],
+        &[],
+        &[],
+    );
+    let (broken, fixed) = (&reports["broken"], &reports["fixed"]);
+    let letters = ("missing-job-option", "src/letters.ts");
+    // Two jobs call one imported function, whatever its file holds.
+    let uploads = ("single-flight-ordering", "src/uploads.ts");
+    assert_eq!(findings(broken), [letters, ORDERS, uploads], "{broken}");
+    let exports = ("single-flight-ordering", "src/exports.ts");
+    let tenants = ("single-flight-ordering", "src/tenants.ts");
+    assert_eq!(
+        findings(fixed),
+        [letters, ORDERS, exports, tenants, uploads],
+        "{fixed}"
+    );
+    let mut files = incomplete(broken);
+    files.sort_unstable();
+    assert_eq!(
+        files,
+        [
+            "src/legacy/job-names.ts",
+            "src/legacy/plain-default.ts",
+            "src/legacy/riders.ts",
+            "src/legacy/sweeps.ts",
+        ]
+    );
+    // The policies judge these three alike when their files parse.
+    for name in ["case-names", "ordering-keys", "wrapper-jobs"] {
+        let file = format!("src/legacy/{name}.ts:1 the queue checks skipped this file");
+        assert_eq!(warned(broken, &file), 1, "{name}: {broken}");
+    }
+}
+
+/// The workers of the Ruby and the Go job are links to files that do not exist.
+#[test]
+fn queue_globs_count_unread_files_of_other_languages_check_json_snapshot() {
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_unread_languages",
+        &[("workers", root("with-globs-languages"), PathBuf::new())],
+        &[],
+        &[],
+    );
+    let report = &reports["workers"];
+    let (ruby, go) = ("mail/app/workers/welcome_worker.rb", "reports/handler.go");
+    let mut files = incomplete(report);
+    files.sort_unstable();
+    files.dedup();
+    assert_eq!(files, [ruby, go], "{report}");
+    assert_eq!(findings(report), [ORDERS], "{report}");
+    let text = format!("unmatched-producer was not judged because {ruby}, {go} could not be read");
+    assert_eq!(warned(report, &text), 3, "{report}");
+}
+
+/// The policies do not judge test files unless `queues.includeTests` says so.
+#[test]
+fn queue_policies_say_why_a_test_file_is_skipped_check_json_snapshot() {
+    let tests = root("test-files");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_unread_test_files",
+        &[
+            ("skipped", tests.clone(), PathBuf::new()),
+            ("included", tests.clone(), tests.join("include-tests.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let (skipped, included) = (&reports["skipped"], &reports["included"]);
+    assert_eq!(warned(skipped, "unless queues.includeTests"), 1);
+    assert_eq!(warned(skipped, "No link to a queue"), 0, "{skipped}");
+    assert!(incomplete(skipped).is_empty(), "{skipped}");
+    assert_eq!(incomplete(included), ["src/orders.test.ts"]);
+    for report in [skipped, included] {
+        assert_eq!(findings(report), [ORDERS], "{report}");
+    }
 }
 
 /// Each form that takes a queue or its name from another file.

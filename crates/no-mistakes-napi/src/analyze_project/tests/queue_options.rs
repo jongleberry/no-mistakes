@@ -293,6 +293,9 @@ fn queue_policies_keep_findings_beside_unread_files() {
         ("wrapper-name", 1, 1, 0),
         ("with-globs", 1, 1, 0),
         ("with-globs-imports", 1, 3, 0),
+        ("with-globs-languages", 1, 2, 0),
+        ("imported-values", 3, 4, 3),
+        ("test-files", 1, 0, 1),
     ] {
         let root = fixtures.join(directory);
         let standalone = standalone_check_result(&root);

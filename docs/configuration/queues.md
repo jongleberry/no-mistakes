@@ -32,7 +32,10 @@ job option, so it is a warning. A file that names a queue library can hold a
 queue or its default options, so the check is incomplete until someone fixes the
 file. For example, `src/refunds.ts` ends in the middle of `refundsQueue.add(`.
 The missing option in `src/orders.ts` is still reported, and `src/refunds.ts` is
-listed as incomplete.
+listed as incomplete. The same goes for a file of job names when `singleFlight`
+compares the ordering keys of those jobs. A broken test file is a warning,
+because the policies leave test files out unless `queues.includeTests` selects
+them.
 
 A finding that rests on what no file contains is different. A producer without a
 worker is only a mistake when every file was read. A queue mixes priorities only

@@ -142,8 +142,8 @@ pub(super) fn analyze_with<T>(
         crate::queue::globs::record_unmatched_globs(root, config, session, &mut facts);
     }
     crate::queue::job_options::stamp(&mut facts, &config.queues);
-    let (lang_producers, lang_workers) =
-        crate::queue::lang::language_queue_sites(root, session, config, filter.as_ref())?;
+    let lang = crate::queue::lang::language_queue_sites(root, session, config, filter.as_ref())?;
+    let unread = unread::with_source_failures(unread, lang.failures);
     let mut test_scope = ConfiguredTestScope::from_session(root, config, shared.files(), session);
     test_scope.audit = crate::codebase::rules::allow_audit::queues::prepare(config);
     let extracted = &facts;
@@ -165,8 +165,8 @@ pub(super) fn analyze_with<T>(
                 // An unread file can be the one that an allow entry covers.
                 audit.incomplete.store(true, Ordering::Relaxed);
             }
-            producers.extend(lang_producers);
-            workers.extend(lang_workers);
+            producers.extend(lang.producers);
+            workers.extend(lang.workers);
             (
                 builder(root, producers, workers, facts, &test_scope),
                 unread,

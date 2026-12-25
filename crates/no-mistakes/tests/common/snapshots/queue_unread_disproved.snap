@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "keep",
           "kind": "unbounded-job-retention",
           "line": 8,
-          "message": "unbounded job retention: removeOnComplete kept without a bound; removeOnFail unset",
+          "message": "unbounded job retention: removeOnComplete kept without a bound; set a count or an age on this call",
           "queueFile": "src/queues.ts",
           "queueName": "orders",
           "sourceLine": "keep({ id }, { attempts: 2, priority: 1, removeOnComplete: false });"
@@ -54,6 +54,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "queues-check: src/orders.ts:6 missing-job-option was not judged because src/legacy.ts could not be read",
         "queues-check: src/orders.ts:6 unbounded-job-retention was not judged because src/legacy.ts could not be read",
         "queues-check: src/orders.ts:6 unmatched-producer was not judged because src/legacy.ts could not be read",
+        "queues-check: src/orders.ts:8 unbounded-job-retention was not judged for missing options because src/legacy.ts could not be read",
         "queues-check: src/orders.ts:8 unmatched-producer was not judged because src/legacy.ts could not be read",
         "queues-check: src/parcels.ts:3 mixed-priority was not judged because src/legacy.ts could not be read",
         "queues-check: src/parcels.ts:3 unmatched-producer was not judged because src/legacy.ts could not be read",
@@ -97,7 +98,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "keep",
           "kind": "unbounded-job-retention",
           "line": 8,
-          "message": "unbounded job retention: removeOnComplete kept without a bound",
+          "message": "unbounded job retention: removeOnComplete kept without a bound; set a count or an age on this call",
           "queueFile": null,
           "queueName": "orders",
           "sourceLine": "keep({ id }, { attempts: 2, priority: 1, removeOnComplete: false });"

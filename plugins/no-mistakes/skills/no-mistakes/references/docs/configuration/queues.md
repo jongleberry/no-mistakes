@@ -221,21 +221,28 @@ every finding.
 - JSX in `.js`, `.mjs` and `.cjs` files is read. `queues check` does not read
   such a file yet.
 - With producer or worker globs, every other file that does not parse is listed
-  in `incomplete`, and `check` exits 1.
+  in `incomplete`, and `check` exits 1. So is a queue file in another language
+  that cannot be read from disk.
 - Without globs, a file that does not parse and has no link to a queue in its
   text is a warning that names the file. It does not change the exit code. What
   the file itself holds is not checked: a helper that it calls can still add a
   job.
+- Without globs, a configured test file that does not parse is such a warning
+  too, also when it names a queue, because the policies do not judge test files.
+  Select it with `queues.includeTests` to have it judged like any other file. A
+  test file that other queue code imports from counts either way.
 - Without globs, a file that does not parse and can change the answer is listed
   in `incomplete`, and `check` exits 1. Such a file names `bullmq`, `glide-mq`, a
   configured factory, a `singleFlight` function, a factory's `queueName` or a
-  queue of `requiredJobOptionsByQueue`, imports a queue, or exports a queue or a
-  queue name that another file uses.
+  queue of `requiredJobOptionsByQueue`, imports a queue, or exports a queue, a
+  queue name, a `singleFlight` function or the job name of an enqueue with an
+  ordering key that another file uses.
 - A finding that a file in `incomplete` could disprove becomes a warning:
   `unmatched-*`, `mixed-priority` and `shared-queue-rate-limit`.
   `missing-job-option` and `unbounded-job-retention` become one when the enqueue
   only names its queue, because the unread file can hold the defaults. An enqueue
-  that itself turns the removal off stays a finding.
+  that itself turns the removal off stays a finding for that option. The options
+  that it leaves unset are a warning.
 - `reportUnusedAllowEntries` does not judge the queue `allowPaths` entries in a
   run with a file that does not parse.
 

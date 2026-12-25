@@ -13,7 +13,7 @@ pub(in crate::queue) struct UnreadFile {
 
 /// The inputs that have no queue facts, in path order.
 pub(in crate::queue) fn collect(shared: &CheckFactMap, inputs: &[PathBuf]) -> Vec<UnreadFile> {
-    let mut unread = inputs
+    let unread = inputs
         .iter()
         .filter_map(|path| {
             Some(UnreadFile {
@@ -22,6 +22,23 @@ pub(in crate::queue) fn collect(shared: &CheckFactMap, inputs: &[PathBuf]) -> Ve
             })
         })
         .collect::<Vec<_>>();
+    sorted(unread)
+}
+
+/// Add the files that the readers of other languages could not read from disk.
+pub(in crate::queue) fn with_source_failures(
+    mut unread: Vec<UnreadFile>,
+    failures: Vec<(PathBuf, String)>,
+) -> Vec<UnreadFile> {
+    unread.extend(failures.into_iter().map(|(path, message)| UnreadFile {
+        path,
+        failure: Unread::source(message),
+    }));
+    sorted(unread)
+}
+
+/// In path order, each file once with its first failure.
+fn sorted(mut unread: Vec<UnreadFile>) -> Vec<UnreadFile> {
     unread.sort_by(|left, right| left.path.cmp(&right.path));
     unread.dedup_by(|left, right| left.path == right.path);
     unread

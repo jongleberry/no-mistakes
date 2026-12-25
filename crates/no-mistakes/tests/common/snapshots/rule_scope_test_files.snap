@@ -2,6 +2,93 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "include-adds": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/e2e/login.e2e.ts",
+          "import": "../src/chart",
+          "line": 5,
+          "message": "dynamic import dependency `web/src/chart.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const { drawChart } = await import(\"../src/chart\");",
+          "target": "web/src/chart.ts"
+        },
+        {
+          "file": "web/src/by-name.test.ts",
+          "import": "./chart",
+          "line": 5,
+          "message": "dynamic import dependency `web/src/chart.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const { drawChart } = await import(\"./chart\");",
+          "target": "web/src/chart.ts"
+        },
+        {
+          "file": "web/src/manual.ts",
+          "import": "./chart",
+          "line": 3,
+          "message": "dynamic import dependency `web/src/chart.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const { drawChart } = await import(\"./chart\");",
+          "target": "web/src/chart.ts"
+        },
+        {
+          "file": "web/src/runner-named.check.ts",
+          "import": "./chart",
+          "line": 5,
+          "message": "dynamic import dependency `web/src/chart.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const { drawChart } = await import(\"./chart\");",
+          "target": "web/src/chart.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include-replaces": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/src/manual.ts",
+          "import": "./chart",
+          "line": 3,
+          "message": "dynamic import dependency `web/src/chart.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const { drawChart } = await import(\"./chart\");",
+          "target": "web/src/chart.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "projects": {
     "exitCode": 1,
     "report": {
@@ -11,6 +98,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "web/e2e/login.e2e.ts",
+          "import": "../src/chart",
+          "line": 5,
+          "message": "dynamic import dependency `web/src/chart.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const { drawChart } = await import(\"../src/chart\");",
+          "target": "web/src/chart.ts"
+        },
         {
           "file": "web/src/Card.tsx",
           "line": 1,

@@ -1,5 +1,5 @@
 use crate::analysis::types::SelectorRef;
-use crate::selectors::scoped_defaults::ScopedStaticIdentifierDefault;
+use crate::selectors::scoped_defaults::ScopedDefaults;
 
 #[derive(Clone)]
 pub(super) struct ControlTextTarget {
@@ -20,11 +20,10 @@ pub(super) fn is_labelable(
     opening: &oxc_ast::ast::JSXOpeningElement<'_>,
     tag: Option<&str>,
     source: &str,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
+    scoped_defaults: &ScopedDefaults<'_, '_>,
 ) -> bool {
     if tag == Some("input")
-        && input_type(opening, source, scoped_static_identifier_defaults)
-            .eq_ignore_ascii_case("hidden")
+        && input_type(opening, source, scoped_defaults).eq_ignore_ascii_case("hidden")
     {
         return false;
     }
@@ -37,9 +36,9 @@ pub(super) fn is_labelable(
 pub(super) fn input_type_uses_value_text(
     opening: &oxc_ast::ast::JSXOpeningElement<'_>,
     source: &str,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
+    scoped_defaults: &ScopedDefaults<'_, '_>,
 ) -> bool {
-    let input_type = input_type(opening, source, scoped_static_identifier_defaults);
+    let input_type = input_type(opening, source, scoped_defaults);
     ["button", "reset", "submit"]
         .iter()
         .any(|candidate| input_type.eq_ignore_ascii_case(candidate))
@@ -48,8 +47,8 @@ pub(super) fn input_type_uses_value_text(
 pub(super) fn input_type(
     opening: &oxc_ast::ast::JSXOpeningElement<'_>,
     source: &str,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
+    scoped_defaults: &ScopedDefaults<'_, '_>,
 ) -> String {
-    super::jsx::string_attr(opening, "type", source, scoped_static_identifier_defaults)
+    super::jsx::string_attr(opening, "type", source, scoped_defaults)
         .unwrap_or_else(|| "text".to_string())
 }

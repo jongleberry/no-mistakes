@@ -1,4 +1,4 @@
-use super::scoped_defaults::{scoped_static_default_for_identifier, ScopedStaticIdentifierDefault};
+use super::scoped_defaults::ScopedDefaults;
 use super::types::{AppSelectorValue, TemplatePattern};
 use super::values::{self, FileValues, ImportSource};
 use crate::ast;
@@ -8,7 +8,7 @@ use oxc_span::GetSpan;
 pub(super) struct SelectorContext<'s, 'a> {
     pub(super) source: &'s str,
     pub(super) values: &'s FileValues<'a>,
-    pub(super) defaults: &'s [ScopedStaticIdentifierDefault],
+    pub(super) defaults: &'s ScopedDefaults<'s, 'a>,
     pub(super) imports: ImportSource<'s>,
     pub(super) recover_dynamic: bool,
 }
@@ -63,12 +63,7 @@ fn expression_values<'a>(
         }
         oxc_ast::ast::JSXExpression::Identifier(identifier) => {
             // Prop defaults remain accepted at low: they match playwright-literals.
-            if let Some(value) = scoped_static_default_for_identifier(
-                identifier.name.as_str(),
-                identifier.span(),
-                context.defaults,
-                source,
-            ) {
+            if let Some(value) = context.defaults.resolve(identifier) {
                 return literal(AppSelectorValue::Exact(value));
             }
             identifier.name.to_string()

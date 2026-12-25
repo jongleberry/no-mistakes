@@ -64,6 +64,7 @@ test("PostgreSQL lock reason exports its YAML options contract", () => {
     "executorOptions?: { name: string }[];",
     "trustedSqlTags?: { module: string; name: string }[];",
     "helpers?: string[];",
+    "libraryFunctions?: { name: string; statementArgument?: number }[];",
     "marker?: string;",
     "maxUnmarked?: number;",
     "sqlInclude?: string[];",

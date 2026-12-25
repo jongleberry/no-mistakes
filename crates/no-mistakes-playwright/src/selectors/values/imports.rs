@@ -1,3 +1,4 @@
+use super::export_cache::StaticExportCache;
 use super::origin::{distinct, is_pending};
 use super::{collect_static_export_values, Access, FileValues, Resolver, StaticValue};
 use crate::facts::static_exports::StaticExportValues;
@@ -17,6 +18,8 @@ pub(in super::super) struct ImportSource<'s> {
     pub(in super::super) file: &'s Path,
     pub(in super::super) visible_files: Option<&'s PathSet>,
     pub(in super::super) sources: Option<&'s dyn SourceAccess>,
+    /// Shared per-run cache for non-deferred reads of imported files.
+    pub(in super::super) exports: Option<&'s StaticExportCache>,
     /// Leave a marker for `resolve_deferred_import` instead of reading the file.
     pub(in super::super) defer: bool,
 }
@@ -53,27 +56,34 @@ impl ImportSource<'_> {
         let Some(path) = path else {
             return Vec::new();
         };
+        let path = no_mistakes_ts_facts::path_norm::normalize_path(&path);
         if self.defer {
             let pending = Pending {
-                path: no_mistakes_ts_facts::path_norm::normalize_path(&path),
+                path,
                 exported: exported.to_string(),
                 access: access.clone(),
             };
             return vec![StaticValue::plain(marker(PENDING_PREFIX, &pending))];
         }
-        // Like an import that does not resolve, this leaves the selector dynamic.
-        // ast-grep-ignore: no-discarded-source-read
-        let Ok(source) =
-            no_mistakes_ts_analysis::source_access::read_prepared_or_open(self.sources, &path)
-        else {
-            return Vec::new();
-        };
-        let path = no_mistakes_ts_facts::path_norm::normalize_path(&path);
-        crate::ast::with_program(&path, &source, |program, _| {
-            collect_static_export_values(&FileValues::new(&path, program)).read(exported, access)
-        })
-        .unwrap_or_default()
+        let load = || load_static_exports(&path, self.sources);
+        match self.exports {
+            Some(cache) => cache.read(&path, load, exported, access),
+            None => load().read(exported, access),
+        }
     }
+}
+
+fn load_static_exports(path: &Path, sources: Option<&dyn SourceAccess>) -> StaticExportValues {
+    // Like an import that does not resolve, this leaves the selector dynamic.
+    // ast-grep-ignore: no-discarded-source-read
+    let Ok(source) = no_mistakes_ts_analysis::source_access::read_prepared_or_open(sources, path)
+    else {
+        return StaticExportValues::default();
+    };
+    crate::ast::with_program(path, &source, |program, _| {
+        collect_static_export_values(&FileValues::new(path, program))
+    })
+    .unwrap_or_default()
 }
 
 fn marker(prefix: &str, payload: &impl Serialize) -> String {

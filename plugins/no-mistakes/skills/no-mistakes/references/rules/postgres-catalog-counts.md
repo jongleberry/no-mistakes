@@ -181,15 +181,14 @@ selectors are compared per file:
 - In a file without a key in the baseline, every statement is new and is listed
   under `added objects`.
 - In any other file whose count rose, the message reads `queries/insert.sql rose
-  from 3 to 4 (not in the baseline: queries/insert.sql:7#4; a new statement can
-  also be at another line, usually just above)`. The keys are in line order.
-  Compare the file with its last reviewed version to find the new statement: one
-  inserted directly above another of the same shape often takes its key, and the
-  message then lists only the old one, which moved down.
+  from 3 to 4`. Because the baseline holds positions and not SQL text, it does
+  not list or point at individual statement positions that may only have moved.
+  Compare the file with its last reviewed version to find the new statement.
 
 A falling count lists `removed objects` for a file that has no statement left,
-and otherwise the keys that are `only in the baseline`, with their old positions.
-A statement moved to another file is listed as added there.
+and otherwise names the file with its old and new count
+(`queries/trimmed.sql fell from 2 to 1`). A statement moved to another file is
+listed as added there.
 
 To accept a rise with only `added objects`, add those keys to the baseline. When
 the message says that a file `rose from` one count to another, replace that
@@ -206,8 +205,7 @@ suppresses findings anchored to that migration.
 
 An increased count points to an added object's defining migration line when
 available. For SQL statements it points to a key under `added objects`, or else to
-the first key, in line order, that the baseline lacks in a file whose count rose,
-which can be a statement that moved. A count change with no added object points to
+line 1 of the first file whose count rose. A count change with no added object points to
 line 1 of the first migration. A baseline shape that is no longer configured is
 reported at its line in the baseline file. Use the reported line for a line directive. Prefer a targeted `exclude` for a
 generated object family that should stay outside the count.

@@ -164,10 +164,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/repeated.ts",
-          "line": 6,
-          "message": "distinct: count increased from 1 to 2; src/repeated.ts rose from 1 to 2 (not in the baseline: src/repeated.ts:6#2; a new statement can also be at another line, usually just above)",
+          "line": 1,
+          "message": "distinct: count increased from 1 to 2; src/repeated.ts rose from 1 to 2",
           "rule": "postgres-catalog-counts",
-          "sourceLine": "const fragment = sql`; SELECT DISTINCT id FROM orders`;",
+          "sourceLine": "import sql from \"sql-template-strings\";",
           "target": "distinct"
         }
       ],

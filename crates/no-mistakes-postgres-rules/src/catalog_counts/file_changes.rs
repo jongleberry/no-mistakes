@@ -5,17 +5,16 @@ use std::collections::{BTreeMap, BTreeSet};
 /// A file with statements on both sides: its changed positions can belong to
 /// statements that moved, and a changed statement can have a position that
 /// both sides share.
-struct Unclear<'a> {
+struct Unclear {
     file: String,
     larger: usize,
     smaller: usize,
-    objects: Vec<&'a String>,
 }
 
 /// Objects of `larger` that `smaller` lacks.
 pub(super) struct Surplus<'a> {
     objects: Vec<&'a String>,
-    unclear: Vec<Unclear<'a>>,
+    unclear: Vec<Unclear>,
 }
 
 /// Named objects keep their key, so each difference is a change.
@@ -48,13 +47,10 @@ pub(super) fn positions<'a>(
             objects.append(&mut all);
             continue;
         }
-        all.retain(|object| !smaller.contains(*object));
-        all.sort_by_key(|object| location(object).map(|(_, line)| line));
         unclear.push(Unclear {
             file,
             larger,
             smaller: count,
-            objects: all,
         });
     }
     objects.sort_unstable();
@@ -71,37 +67,40 @@ fn by_file(objects: &BTreeSet<String>) -> BTreeMap<String, Vec<&String>> {
 }
 
 impl<'a> Surplus<'a> {
-    /// Objects that are certain come first, so a finding prefers one of them.
     pub(super) fn iter(&self) -> impl Iterator<Item = &'a String> + '_ {
-        let unclear = self.unclear.iter().flat_map(|file| &file.objects);
-        self.objects.iter().chain(unclear).copied()
+        self.objects.iter().copied()
+    }
+
+    /// Prefer a certain statement location; otherwise point at line 1 of the first file that rose.
+    pub(super) fn location(&self) -> Option<(String, usize)> {
+        self.objects
+            .iter()
+            .find_map(|object| location(object))
+            .or_else(|| self.unclear.first().map(|file| (file.file.clone(), 1)))
     }
 
     pub(super) fn added(&self) -> String {
-        self.describe("added objects", |file, positions| {
+        self.describe("added objects", |file| {
             format!(
-                "{} rose from {} to {} (not in the baseline: {positions}; a new statement can also be at another line, usually just above)",
+                "{} rose from {} to {}",
                 file.file, file.smaller, file.larger
             )
         })
     }
 
     pub(super) fn removed(&self) -> String {
-        self.describe("removed objects", |file, positions| {
+        self.describe("removed objects", |file| {
             format!(
-                "{} fell from {} to {} (only in the baseline: {positions}; a removed statement can also have been at another line, usually just above)",
+                "{} fell from {} to {}",
                 file.file, file.larger, file.smaller
             )
         })
     }
 
-    fn describe(&self, label: &str, explain: impl Fn(&Unclear<'_>, String) -> String) -> String {
+    fn describe(&self, label: &str, explain: impl Fn(&Unclear) -> String) -> String {
         let certain =
             (!self.objects.is_empty()).then(|| format!("{label}: {}", join(&self.objects)));
-        let unclear = self
-            .unclear
-            .iter()
-            .map(|file| explain(file, join(&file.objects)));
+        let unclear = self.unclear.iter().map(explain);
         certain
             .into_iter()
             .chain(unclear)

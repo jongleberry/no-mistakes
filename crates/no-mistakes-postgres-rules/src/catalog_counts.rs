@@ -120,7 +120,7 @@ pub fn compare(inputs: CompareInputs<'_>) -> Result<Vec<RuleFinding>> {
             std::cmp::Ordering::Equal => continue,
         };
         let location = if sql_shape {
-            added.iter().find_map(|object| sql_counts::location(object))
+            added.location()
         } else {
             catalog.and_then(|catalog| count::location(catalog, &shape, added.iter()))
         };

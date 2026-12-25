@@ -25,7 +25,6 @@ crates/no-mistakes/src/codebase/lang_frontends/jvm.rs 1
 crates/no-mistakes/src/codebase/lang_frontends/kafka.rs 1
 crates/no-mistakes/src/codebase/lang_frontends/php.rs 1
 crates/no-mistakes/src/codebase/lang_frontends/ruby.rs 1
-crates/no-mistakes/src/codebase/lang_frontends/rustlang.rs 1
 crates/no-mistakes/src/codebase/postgres/check_analysis/relative_scope/declared_modules.rs 1
 crates/no-mistakes/src/codebase/rules/analysis_policy.rs 1
 crates/no-mistakes/src/codebase/rules/coverage_patch/reconcile.rs 1

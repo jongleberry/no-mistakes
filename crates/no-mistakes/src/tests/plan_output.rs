@@ -10,7 +10,10 @@ impl Warning {
     pub(crate) fn belongs_beside_plain_output(&self) -> bool {
         matches!(
             self.r#type.as_str(),
-            "dotnet-msbuild-fallback" | "go-module-not-in-go-work" | "go-work-unreadable"
+            "dotnet-msbuild-fallback"
+                | "go-module-not-in-go-work"
+                | "go-work-unreadable"
+                | "unreadable-launch-folder"
         )
     }
 }

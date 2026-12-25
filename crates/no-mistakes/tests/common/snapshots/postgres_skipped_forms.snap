@@ -1,0 +1,308 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "duplicate_function_body": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_copy_name: function body duplicates 1 other function(s) after normalizing names and literals: fn_copy_title. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_copy_name"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_copy_origin: function body duplicates 1 other function(s) after normalizing names and literals: fn_copy_source. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_copy_origin"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_copy_source: function body duplicates 1 other function(s) after normalizing names and literals: fn_copy_origin. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_copy_source"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_copy_title: function body duplicates 1 other function(s) after normalizing names and literals: fn_copy_name. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_copy_title"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_log_invoices: function body duplicates 1 other function(s) after normalizing names and literals: fn_log_orders. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_log_invoices"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_log_orders: function body duplicates 1 other function(s) after normalizing names and literals: fn_log_invoices. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_log_orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "query_annotation": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "batches.ts",
+          "line": 2,
+          "message": "batches.ts:2: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await db.query(\"SELECT id FROM jobs\");",
+          "target": "annotation"
+        },
+        {
+          "file": "batches.ts",
+          "line": 3,
+          "message": "batches.ts:3: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await db.query(\"BEGIN; DELETE FROM jobs\");",
+          "target": "annotation"
+        },
+        {
+          "file": "batches.ts",
+          "line": 4,
+          "message": "batches.ts:4: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await db.query(\"/**/ SELECT id FROM jobs /* later */\");",
+          "target": "annotation"
+        },
+        {
+          "file": "batches.ts",
+          "line": 5,
+          "message": "batches.ts:5: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await db.query(`BEGIN; DELETE FROM jobs WHERE id = '${id}'`);",
+          "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "required_predicates": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "db/queries/posts.sql",
+          "line": 1,
+          "message": "db/queries/posts.sql:1: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM posts WHERE id = $1;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/posts.sql",
+          "line": 2,
+          "message": "db/queries/posts.sql:2: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE posts SET title = $2 WHERE id = $1;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/posts.sql",
+          "line": 3,
+          "message": "db/queries/posts.sql:3: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM posts WHERE id = $1;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/posts.sql",
+          "line": 4,
+          "message": "db/queries/posts.sql:4: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM public.posts WHERE id = $1;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 1,
+          "message": "db/queries/spellings.sql:1: queries against users must include `\"deletedAt\" IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE users SET locked = false WHERE id = $1;",
+          "target": "users"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 2,
+          "message": "db/queries/spellings.sql:2: queries against users must include `\"deletedAt\" IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM users WHERE \"deletedat\" IS NULL AND id = $1;",
+          "target": "users"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 3,
+          "message": "db/queries/spellings.sql:3: queries against notes must include `is_deleted = false`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE notes SET locked = false WHERE id = $1;",
+          "target": "notes"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 4,
+          "message": "db/queries/spellings.sql:4: queries against notes must include `is_deleted = false`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM notes WHERE id = $1;",
+          "target": "notes"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 5,
+          "message": "db/queries/spellings.sql:5: queries against jobs must include `is_archived IS FALSE`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE jobs SET locked = false WHERE id = $1;",
+          "target": "jobs"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 6,
+          "message": "db/queries/spellings.sql:6: queries against jobs must include `is_archived IS FALSE`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM jobs WHERE id = $1;",
+          "target": "jobs"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 7,
+          "message": "db/queries/spellings.sql:7: queries against drafts must include `NOT is_hidden`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE drafts SET locked = false WHERE id = $1;",
+          "target": "drafts"
+        },
+        {
+          "file": "db/queries/spellings.sql",
+          "line": 8,
+          "message": "db/queries/spellings.sql:8: queries against drafts must include `NOT is_hidden`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM drafts WHERE id = $1;",
+          "target": "drafts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 1,
+          "message": "db/queries/writes.sql:1: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE posts SET views = s.views FROM stats s WHERE posts.id = s.post_id;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 2,
+          "message": "db/queries/writes.sql:2: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM posts USING authors a WHERE posts.author_id = a.id;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 3,
+          "message": "db/queries/writes.sql:3: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE posts SET locked_at = now() WHERE id = (SELECT id FROM posts WHERE locked_at IS NULL LIMIT 1);",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 4,
+          "message": "db/queries/writes.sql:4: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE posts SET locked_at = now() WHERE id IN (SELECT id FROM posts WHERE locked_at IS NULL LIMIT 10);",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 5,
+          "message": "db/queries/writes.sql:5: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE posts SET locked_at = now() FROM (SELECT id FROM posts LIMIT 1) next WHERE posts.id = next.id;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 6,
+          "message": "db/queries/writes.sql:6: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WITH next AS (SELECT id FROM posts LIMIT 1) UPDATE posts SET locked_at = now() FROM next WHERE posts.id = next.id;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 7,
+          "message": "db/queries/writes.sql:7: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM posts WHERE created_at < now() - interval '30 days';",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 9,
+          "message": "db/queries/writes.sql:9: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE posts SET title = 'deleted_at' WHERE id = $1;",
+          "target": "posts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

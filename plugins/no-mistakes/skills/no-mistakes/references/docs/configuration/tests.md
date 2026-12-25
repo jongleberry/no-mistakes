@@ -221,6 +221,16 @@ the direct literal in effect.
 A Playwright device descriptor holds neither setting, so
 `use: { ...devices["Desktop Chrome"] }` and `use: devices["Desktop Chrome"]` keep
 both root values. `devices` must come from a Playwright package.
+A spread only hides a setting when it can hold that setting's key. A
+conditional or static object spread whose keys are all foreign, such as
+`...(process.env.CI ? { launchOptions: { slowMo: 50 } } : {})`, keeps the root
+value, however opaque its values are: a value cannot add a key. A conditional
+branch that holds the key itself, a condition that is a call such as `isCI()`, a
+computed key, a call such as `...getOptions()`, and an imported object spread
+inside `use` leave the setting unknown. Test plans and `playwright check` warn
+about an unknown setting only when it costs a match; see
+[`playwright check`](../cli/playwright-check.md).
+
 An opaque `use` factory can replace either setting, so graph discovery cannot
 assume the root URL or test ID attribute still applies. If no project can be
 evaluated, graph discovery uses the runner's root scope so direct imports still

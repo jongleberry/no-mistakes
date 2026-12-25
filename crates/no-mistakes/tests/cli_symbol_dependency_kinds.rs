@@ -159,3 +159,31 @@ fn dependencies_symbols_include_asset_imports_as_files() {
     );
     assert_eq!(stdout(&output), "data.json\n");
 }
+
+#[test]
+fn a_glob_that_takes_one_name_from_a_barrel_depends_on_no_other() {
+    let root = fixture("queries-glob");
+    let dependents = |symbol: &str| {
+        let output = run(&[
+            "--lock-timeout",
+            "0",
+            "dependents",
+            symbol,
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "paths",
+        ]);
+        let error = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "stderr: {error}");
+        stdout(&output)
+    };
+    assert_eq!(
+        dependents("barrel/orders/format.ts#formatOrder"),
+        "barrel/orders/index.ts\n"
+    );
+    assert_eq!(
+        dependents("barrel/orders/routes.ts#routes"),
+        "barrel/loader.ts\nbarrel/orders/index.ts\n"
+    );
+}

@@ -115,7 +115,11 @@ fn an_allow_entry_that_suppresses_nothing_is_stale() {
     let found = findings("stale-allow.yml");
     assert_eq!(
         found,
-        [("schema.json".to_string(), 1, "table:accounts".to_string())]
+        [(
+            "stale-allow.yml".to_string(),
+            14,
+            "table:accounts".to_string()
+        )]
     );
     let body = String::from_utf8_lossy(&check("stale-allow.yml").stdout).into_owned();
     assert!(body.contains("stale postgres-bounded-statements allow entry: table:accounts"));

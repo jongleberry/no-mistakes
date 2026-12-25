@@ -16,7 +16,7 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
         .allow
         .clone()
         .bind_catalog_columns(catalog)
-        .apply_objects(path, findings);
+        .apply_objects(findings);
     sort_findings(&mut findings);
     findings
 }

@@ -16,6 +16,8 @@ mod helper_files;
 mod implicit_support;
 #[path = "cli_test_plan_dotnet/multi_framework.rs"]
 mod multi_framework;
+#[path = "cli_test_plan_dotnet/uncertain_members.rs"]
+mod uncertain_members;
 #[path = "cli_test_plan_dotnet/native_entrypoints.rs"]
 mod native_entrypoints;
 #[path = "cli_test_plan_dotnet/semantic.rs"]

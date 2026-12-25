@@ -29,10 +29,18 @@ pub struct SetupDeadline {
     pub max_minutes: u64,
 }
 
+/// A pattern that must match the whole key.
+#[derive(Debug)]
+pub struct KeyPattern {
+    /// The text from the config, for messages.
+    pub configured: String,
+    pub regex: Regex,
+}
+
 #[derive(Debug)]
 pub struct Compiled {
     pub include: Vec<String>,
-    pub caches: BTreeMap<String, BTreeMap<String, Regex>>,
+    pub caches: BTreeMap<String, BTreeMap<String, KeyPattern>>,
     pub setup: BTreeMap<String, u64>,
 }
 
@@ -67,7 +75,7 @@ pub fn compile(options: Options) -> Result<Compiled> {
             );
         }
     }
-    let mut caches = BTreeMap::<String, BTreeMap<String, Regex>>::new();
+    let mut caches = BTreeMap::<String, BTreeMap<String, KeyPattern>>::new();
     for (index, cache) in options.caches.into_iter().enumerate() {
         let field = format!("caches[{index}]");
         let uses = option_family(&field, &cache.uses)?;
@@ -93,7 +101,7 @@ pub fn compile(options: Options) -> Result<Compiled> {
                 )
             );
         }
-        let pattern = Regex::new(&format!(r"\A(?:{})\z", cache.key_pattern))
+        let regex = Regex::new(&format!(r"\A(?:{})\z", cache.key_pattern))
             .ok()
             .filter(|_| !cache.key_pattern.trim().is_empty())
             .ok_or_else(|| {
@@ -106,7 +114,8 @@ pub fn compile(options: Options) -> Result<Compiled> {
                     )
                 )
             })?;
-        entries.insert(path.to_owned(), pattern);
+        let configured = cache.key_pattern;
+        entries.insert(path.to_owned(), KeyPattern { configured, regex });
     }
     let mut setup = BTreeMap::new();
     for (index, step) in options.setup.into_iter().enumerate() {

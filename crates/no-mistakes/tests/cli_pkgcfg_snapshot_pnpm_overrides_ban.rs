@@ -64,6 +64,13 @@ fn pnpm_overrides_ban_json_matches_snapshot() {
             "both-override-forms",
             "repository.yml",
         ),
+        case("fail_resolutions", "fail-resolutions", "repository.yml"),
+        case(
+            "nested_resolutions",
+            "pass-nested-resolutions",
+            "repository.yml",
+        ),
+        case("member_resolutions", "member-resolutions", "repository.yml"),
     ];
     assert_saved_fixture("pnpm_overrides_ban", &cases);
 }

@@ -1,6 +1,7 @@
 use super::{types::type_shape, ObjectEntry, Options, PatternEntry, TypeEntry, RULE_ID};
 use anyhow::{bail, Result};
 use no_mistakes_postgres_engine::{require_catalog_path, CatalogObjectRef};
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use regex::Regex;
 use std::collections::BTreeSet;
 
@@ -16,8 +17,17 @@ pub struct Compiled {
     pub(super) check_shared_primary_keys: bool,
     pub(super) shared_primary_keys: Vec<CompiledEntry>,
     pub(super) check_composite_primary_keys: bool,
+    pub(super) check_generated_composite_primary_keys: bool,
     pub(super) composite_primary_keys: Vec<CompiledEntry>,
     pub(super) message: Option<String>,
+    pub(super) config: ConfigEntries,
+}
+
+impl Compiled {
+    /// Report stale entries at their lines in the config.
+    pub fn with_config_entries(self, config: ConfigEntries) -> Self {
+        Self { config, ..self }
+    }
 }
 
 #[derive(Debug)]
@@ -63,6 +73,9 @@ pub fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
     if !options.check_composite_primary_keys && !options.composite_primary_keys.is_empty() {
         bail!("{RULE_ID} option compositePrimaryKeys: requires checkCompositePrimaryKeys: true");
     }
+    if options.check_generated_composite_primary_keys && !options.check_composite_primary_keys {
+        bail!("{RULE_ID} option checkGeneratedCompositePrimaryKeys: requires checkCompositePrimaryKeys: true");
+    }
     Ok(Compiled {
         allowed: compile_types("allowedTypes", &options.allowed_types)?,
         encoded: compile_types("encodedIdTypes", &options.encoded_id_types)?,
@@ -77,11 +90,13 @@ pub fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
         check_shared_primary_keys: options.check_shared_primary_keys,
         shared_primary_keys: compile_entries("sharedPrimaryKeys", &options.shared_primary_keys)?,
         check_composite_primary_keys: options.check_composite_primary_keys,
+        check_generated_composite_primary_keys: options.check_generated_composite_primary_keys,
         composite_primary_keys: compile_entries(
             "compositePrimaryKeys",
             &options.composite_primary_keys,
         )?,
         message: message.filter(|text| !text.trim().is_empty()),
+        config: ConfigEntries::default(),
     })
 }
 
@@ -95,11 +110,9 @@ fn compile_types(option: &str, entries: &[TypeEntry]) -> Result<BTreeSet<String>
                 entry.type_name
             );
         }
+        let name = &entry.type_name;
         if entry.reason.trim().is_empty() {
-            bail!(
-                "{RULE_ID} option {option}: entry {} needs a reason",
-                entry.type_name
-            );
+            bail!("{RULE_ID} option {option}: entry {name} needs a reason");
         }
         if !names.insert(shape.element) {
             bail!(

@@ -100,6 +100,20 @@ pub fn retain_unsuppressed_with_index(
     });
 }
 
+/// Whether a file-level comment disables `rule` in `file`, a path as findings name it.
+///
+/// A stale entry is reported in the config or the baseline, out of reach of that comment.
+pub fn file_disabled(
+    root: &Path,
+    file: &str,
+    rule: &str,
+    sources: &impl SuppressionSources,
+) -> bool {
+    FindingSuppressions::new(root, sources)
+        .matching(file, rule, None)
+        .is_some()
+}
+
 struct FindingSuppressions<'a, S: SuppressionSources> {
     lexical_root: PathBuf,
     sources: &'a S,

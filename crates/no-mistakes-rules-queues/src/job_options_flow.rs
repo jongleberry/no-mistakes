@@ -1,4 +1,4 @@
-use super::super::extract_model::JobOptionEvidence;
+use super::super::extract_model::{JobOptionEvidence, ProducerBinding};
 use super::super::extract_visitor::QueueVisitor;
 use super::site::{member_string, push_site};
 use super::walk::read_member;
@@ -14,7 +14,7 @@ mod opts;
 pub(super) fn note_scheduler(
     visitor: &mut QueueVisitor<'_>,
     call: &CallExpression<'_>,
-    binding: String,
+    binding: ProducerBinding,
 ) {
     let (job, evidence) = scheduler_template(call, &visitor.object_bindings);
     push_site(

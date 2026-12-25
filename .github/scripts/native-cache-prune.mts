@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { collectCargoUnits } from "./native-cargo-units.mts";
 
 const HEX16_RE = /^[0-9a-f]{16}$/;
 const NEW_BUILD_UNIT_RE = /(?:^|\/)debug\/build\/([^/]+)\/([0-9a-f]{16})(?:\/|$)/;
@@ -324,29 +325,57 @@ function skipPrune(before, reason, log) {
   return { skipped: true, reason, before, after: before, stalePaths: [], staleBytes: 0, activeUnitCount: 0 };
 }
 
-function pruneDebugCache({ targetDir, diagnosticsDir, dryRun = false, log = console.log }) {
-  const debugDir = path.join(targetDir, "debug");
-  const unitsPath = path.join(diagnosticsDir, "cargo-units.json");
-  const scriptsPath = path.join(diagnosticsDir, "build-scripts.json");
+function readDiagnostics(diagnosticsDir) {
   const logPath = path.join(diagnosticsDir, "cargo.log");
+  return {
+    unitsReport: readDiagnosticJson(path.join(diagnosticsDir, "cargo-units.json"), "cargo-units.json"),
+    scriptsReport: readDiagnosticJson(
+      path.join(diagnosticsDir, "build-scripts.json"),
+      "build-scripts.json",
+    ),
+    cargoLog: fs.existsSync(logPath) ? fs.readFileSync(logPath, "utf8") : "",
+  };
+}
 
+function readCargoMessages(messagesFile, targetDir) {
+  if (!fs.existsSync(messagesFile)) {
+    const missing = { ok: false, reason: "missing Cargo messages" };
+    return { unitsReport: missing, scriptsReport: missing, cargoLog: "" };
+  }
+  const output = fs.readFileSync(messagesFile, "utf8");
+  const scope = { root: process.cwd(), targetDirectory: targetDir };
+  return {
+    unitsReport: { ok: true, value: collectCargoUnits(output, scope) },
+    scriptsReport: { ok: true, value: collectBuildScripts(output, scope) },
+    cargoLog: "",
+  };
+}
+
+function pruneDebugCache({
+  targetDir,
+  diagnosticsDir,
+  messagesFile,
+  dryRun = false,
+  log = console.log,
+}) {
+  const debugDir = path.join(targetDir, "debug");
   const before = inspectDebugUsage(debugDir);
   log(formatUsageReport("before prune", before));
 
   if (!fs.existsSync(debugDir)) {
     return skipPrune(before, "target/debug does not exist", log);
   }
-  const unitsReport = readDiagnosticJson(unitsPath, "cargo-units.json");
+  const { unitsReport, scriptsReport, cargoLog } = messagesFile
+    ? readCargoMessages(messagesFile, targetDir)
+    : readDiagnostics(diagnosticsDir);
   if (!unitsReport.ok) return skipPrune(before, unitsReport.reason, log);
   if (!Array.isArray(unitsReport.value?.units) || unitsReport.value.units.length === 0) {
     return skipPrune(before, "cargo-units.json recorded no compiler-artifact units", log);
   }
-  const scriptsReport = readDiagnosticJson(scriptsPath, "build-scripts.json");
   if (!scriptsReport.ok) return skipPrune(before, scriptsReport.reason, log);
   if (!Array.isArray(scriptsReport.value?.outDirs)) {
     return skipPrune(before, "build-scripts.json is missing outDirs", log);
   }
-  const cargoLog = fs.existsSync(logPath) ? fs.readFileSync(logPath, "utf8") : "";
 
   const active = collectActiveArtifacts({
     debugDir,
@@ -378,13 +407,15 @@ function pruneDebugCache({ targetDir, diagnosticsDir, dryRun = false, log = cons
 }
 
 function runCli(argv = process.argv.slice(2), options = {}) {
-  const [mode, targetDir, diagnosticsDir] = argv;
-  if (argv.length !== 3 || !["prune", "dry-run"].includes(mode)) {
-    throw new Error("Usage: native-cache-prune.mts {prune|dry-run} <target-dir> <diagnostics-dir>");
+  const [mode, targetDir, input] = argv;
+  if (argv.length !== 3 || !["prune", "dry-run", "prune-messages"].includes(mode)) {
+    throw new Error(
+      "Usage: native-cache-prune.mts {prune|dry-run} <target-dir> <diagnostics-dir> | prune-messages <target-dir> <cargo-messages-file>",
+    );
   }
   return pruneDebugCache({
     targetDir,
-    diagnosticsDir,
+    ...(mode === "prune-messages" ? { messagesFile: input } : { diagnosticsDir: input }),
     dryRun: mode === "dry-run",
     log: options.log ?? console.log,
   });

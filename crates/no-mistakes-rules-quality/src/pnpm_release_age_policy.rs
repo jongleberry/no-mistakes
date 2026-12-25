@@ -1,5 +1,6 @@
 use serde::Deserialize;
 mod lockfile;
+pub use lockfile::{is_local_spec, lock_key_origin};
 pub mod policy;
 pub const RULE_ID: &str = "pnpm-release-age-policy";
 
@@ -37,6 +38,7 @@ impl Options {
         !self.permanent_packages.is_empty()
             || !self.temporary_selectors.is_empty()
             || !self.temporary_groups.is_empty()
+            || !self.scoped_prefixes.is_empty()
     }
 
     pub fn validate(&self) -> anyhow::Result<()> {
@@ -72,12 +74,6 @@ impl Options {
         }
     }
 
-    pub fn dependabot_path(&self) -> &str {
-        self.dependabot_path
-            .as_deref()
-            .unwrap_or(".github/dependabot.yml")
-    }
-
     pub fn lockfile_path(&self) -> &str {
         self.lockfile_path
             .as_deref()
@@ -92,5 +88,7 @@ impl Options {
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
+mod dependabot_policy_tests;
 #[cfg(test)]
 mod policy_tests;

@@ -1,0 +1,6 @@
+{
+  "name": "shop",
+  // no-mistakes-disable-next-line package-json-nested-workspace-coverage
+  "workspaces": [],
+  "dependencies": { "@shared/ui": "workspace:*" }
+}

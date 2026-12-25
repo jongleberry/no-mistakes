@@ -12,7 +12,7 @@ pub(crate) fn check_with_files_sources_and_facts(
     root: &Path,
     config: &NoMistakesConfig,
     _all_files: &[PathBuf],
-    _sources: &crate::codebase::ts_source::SourceStore,
+    sources: &crate::codebase::ts_source::SourceStore,
     facts: &crate::codebase::check_facts::CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
     super::run_catalog_rule(
@@ -22,7 +22,9 @@ pub(crate) fn check_with_files_sources_and_facts(
         RULE_ID,
         |rule| {
             let options: Options = rule.try_rule_options()?;
-            let compiled = compile(&options, rule.message.clone())?;
+            let compiled = compile(&options, rule.message.clone())?.with_config_entries(
+                super::config_diagnostic::config_entries(root, config, sources, rule),
+            );
             Ok((options.schema_catalog_path, compiled))
         },
         |compiled, catalog, path| {

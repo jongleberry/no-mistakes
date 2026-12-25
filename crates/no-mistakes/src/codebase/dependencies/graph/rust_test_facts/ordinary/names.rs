@@ -1,12 +1,16 @@
 //! The modules of every configured target, with the names each one holds.
 //! A file mounted by several targets, or by two conditional declarations, has
 //! one module for each. An included file adds its names to the including module.
-use super::super::syntax::{DeclKind, GlobUse, Parsed, ScopedPath, Visible};
-use super::super::{modules::declared_file, OrdinaryWorkspace};
+use super::super::syntax::{GlobUse, Parsed, ScopedPath, Visible};
+use super::super::{modules::declared_files, OrdinaryWorkspace};
+use super::borrowed::TakenFiles;
 use super::ExternalPaths;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
+
+mod declare;
+mod taken;
 
 pub(super) enum Entry<'a> {
     Module(Visible),
@@ -47,6 +51,7 @@ pub(super) struct Names<'a> {
     pub(super) libraries: FxHashMap<&'a Path, usize>,
     pub(super) mounts: FxHashMap<&'a Path, FxHashMap<Vec<String>, Vec<usize>>>,
     inventory: &'a PathSet,
+    taken: &'a TakenFiles,
 }
 
 impl<'a> Names<'a> {
@@ -54,6 +59,7 @@ impl<'a> Names<'a> {
         workspace: &'a OrdinaryWorkspace,
         files: &'a [(PathBuf, ExternalPaths)],
         inventory: &'a PathSet,
+        taken: &'a TakenFiles,
     ) -> Self {
         let parsed = files
             .iter()
@@ -68,6 +74,7 @@ impl<'a> Names<'a> {
             libraries: fx_map(),
             mounts: fx_map(),
             inventory,
+            taken,
         };
         let builds = workspace.packages.values();
         let mut roots: Vec<_> = builds
@@ -89,6 +96,10 @@ impl<'a> Names<'a> {
             names.mount(file, root, true, &mut Vec::new());
         }
         names
+    }
+
+    pub(super) fn target_of(&self, node: usize) -> &Target<'a> {
+        &self.targets[self.nodes[node].target]
     }
 
     fn node(&mut self, file: &'a Path, parent: Option<usize>, target: usize) -> usize {
@@ -129,9 +140,9 @@ impl<'a> Names<'a> {
         }
         self.declare(file, parsed, &scopes);
         for module in &parsed.modules {
-            if let Some(path) = declared_file(file, module, self.inventory, owned) {
-                let child = self.child(path, scopes[&module.scope], &module.name);
-                self.mount(path, child, module.path.is_some(), above);
+            for declared in declared_files(file, module, self.inventory, owned, true) {
+                let child = self.child(declared.file, scopes[&module.scope], &module.name);
+                self.mount(declared.file, child, declared.by_path, above);
             }
         }
         let directory = file.parent().unwrap_or(file);
@@ -148,51 +159,11 @@ impl<'a> Names<'a> {
                 self.mount(path, scopes[&include.scope], true, above);
             }
         }
+        self.mount_taken(file, &scopes, owned, above);
         above.pop();
         let mounts = self.mounts.entry(file).or_default();
         for (scope, node) in scopes {
             mounts.entry(scope).or_default().push(node);
         }
-    }
-
-    fn declare(
-        &mut self,
-        file: &'a Path,
-        parsed: &'a Parsed,
-        scopes: &FxHashMap<Vec<String>, usize>,
-    ) {
-        for decl in &parsed.decls {
-            let node = scopes[&decl.scope];
-            let entry = match decl.kind {
-                DeclKind::Module => Entry::Module(decl.visible),
-                DeclKind::Item => Entry::Item(file, decl.visible),
-                DeclKind::Macro | DeclKind::ExportedMacro => Entry::Macro(file, decl.visible),
-            };
-            self.nodes[node].add(&decl.name, entry);
-            if decl.kind == DeclKind::ExportedMacro {
-                let root = self.targets[self.nodes[node].target].root;
-                self.nodes[root].add(&decl.name, Entry::Macro(file, Visible::Everywhere));
-            }
-        }
-        for binding in &parsed.bindings {
-            let entry = Entry::Import(file, &binding.path, binding.visible);
-            self.nodes[scopes[&binding.path.scope]].add(&binding.name, entry);
-        }
-        for declared in &parsed.globs {
-            let module = scopes[&declared.path.scope];
-            self.nodes[module].globs.push(self.globs.len());
-            self.globs.push(Glob {
-                module,
-                file,
-                declared,
-                targets: Vec::new(),
-            });
-        }
-    }
-}
-
-impl<'a> Node<'a> {
-    fn add(&mut self, name: &'a str, entry: Entry<'a>) {
-        self.names.entry(name).or_default().push(entry);
     }
 }

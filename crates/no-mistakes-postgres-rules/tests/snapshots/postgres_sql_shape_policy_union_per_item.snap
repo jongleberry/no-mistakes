@@ -68,7 +68,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 15,
-          "message": "src/invalid.ts:15: builder SQL is not statically recoverable for shape policy",
+          "message": "src/invalid.ts:15: builder SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "statement.append(arm)",
           "target": "union-arm-per-item"
@@ -76,7 +76,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 15,
-          "message": "src/invalid.ts:15: loop-appended SQL is not statically recoverable for shape policy",
+          "message": "src/invalid.ts:15: loop-appended SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "statement.append(arm)",
           "target": "union-arm-per-item"
@@ -84,7 +84,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 17,
-          "message": "src/invalid.ts:17: executed SQL is not statically recoverable for shape policy",
+          "message": "src/invalid.ts:17: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return query(statement)",
           "target": "union-arm-per-item"
@@ -100,7 +100,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 23,
-          "message": "src/invalid.ts:23: builder SQL is not statically recoverable for shape policy",
+          "message": "src/invalid.ts:23: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "statement.append(' UNION ALL SELECT ')",
           "target": "union-arm-per-item"
@@ -108,7 +108,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 25,
-          "message": "src/invalid.ts:25: builder SQL is not statically recoverable for shape policy",
+          "message": "src/invalid.ts:25: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "statement.append(' AS owner_id')",
           "target": "union-arm-per-item"
@@ -116,7 +116,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 27,
-          "message": "src/invalid.ts:27: executed SQL is not statically recoverable for shape policy",
+          "message": "src/invalid.ts:27: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return query(statement)",
           "target": "union-arm-per-item"
@@ -124,7 +124,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 36,
-          "message": "src/invalid.ts:36: executed SQL is not statically recoverable for shape policy",
+          "message": "src/invalid.ts:36: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return query(statement)",
           "target": "union-arm-per-item"
@@ -132,7 +132,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 42,
-          "message": "src/invalid.ts:42: builder SQL is not statically recoverable for shape policy",
+          "message": "src/invalid.ts:42: builder SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "statement.append(makeArm``)",
           "target": "union-arm-per-item"
@@ -140,7 +140,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 42,
-          "message": "src/invalid.ts:42: loop-appended SQL is not statically recoverable for shape policy",
+          "message": "src/invalid.ts:42: loop-appended SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "statement.append(makeArm``)",
           "target": "union-arm-per-item"
@@ -148,7 +148,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 44,
-          "message": "src/invalid.ts:44: executed SQL is not statically recoverable for shape policy",
+          "message": "src/invalid.ts:44: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return query(statement)",
           "target": "union-arm-per-item"
@@ -164,7 +164,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 7,
-          "message": "src/invalid.ts:7: builder SQL is not statically recoverable for shape policy",
+          "message": "src/invalid.ts:7: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "statement.append(sql` UNION ALL (SELECT ${id} FROM`)",
           "target": "union-arm-per-item"
@@ -172,7 +172,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 7,
-          "message": "src/invalid.ts:7: loop-appended SQL is not statically recoverable for shape policy",
+          "message": "src/invalid.ts:7: loop-appended SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "statement.append(sql` UNION ALL (SELECT ${id} FROM`)",
           "target": "union-arm-per-item"
@@ -180,7 +180,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 9,
-          "message": "src/invalid.ts:9: executed SQL is not statically recoverable for shape policy",
+          "message": "src/invalid.ts:9: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return query(statement)",
           "target": "union-arm-per-item"

@@ -291,7 +291,7 @@ fn check_json_honors_release_age_group_validation_suppression() {
         .unwrap()
         .iter()
         .any(|finding| {
-            finding["rule"] == "pnpm-release-age-policy" && finding["file"] == "pnpm-workspace.yaml"
+            finding["rule"] == "pnpm-release-age-policy" && finding["file"] == ".no-mistakes.yml"
         }));
 }
 

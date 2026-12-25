@@ -252,6 +252,9 @@ export interface TestPlanWarning {
    * `Directory.Build.props`) is reported once under its own `file` with the
    * configured projects it affects, and an unavailable SDK uses file `.` and
    * lists the valid projects evaluated statically.
+   * `unreadable-launch-folder` means a changed file could be the one a process
+   * launch names under a folder that cannot be read. The plan selects the tests
+   * behind that launch by a guessed link, with `unreadable-launch` in `via`.
    * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
    * `go-module-not-in-go-work` names a Go module whose test command fails,
    * because the root `go.work` (its `file`) does not list the module.

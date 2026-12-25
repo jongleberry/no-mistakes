@@ -219,7 +219,9 @@ plus both sides of detected renames and copies. They also expose `inventory`
 and `projects`) showing the files analyzed by the planner; when `projects` are
 configured, the graph is bounded by `projects.<name>.{root,include,exclude}`,
 `filesystem.skipDirectories` (single names or relative paths), active runner
-configs/framework roots, and transitive static imports from those seeds. In a
+configs/framework roots, and what those seeds load transitively: every literal
+import form, including `import x = require("./file")`, and each script named by a
+literal `new URL("./file", import.meta.url)`, such as a worker. In a
 Playwright plan, a `type: server` project that declares `routes` contributes
 only files matched by those route globs or by a backend route glob active in
 the planned graph. An HTTP backend glob applies only when backend prefixes
@@ -232,14 +234,30 @@ eligibility falls back to the project scope. Other existing, non-skipped
 the graph, including their transitive static imports, even when they are
 outside the listed roots.
 
-In a TypeScript/JavaScript workspace, omit `tsconfig` so test impact follows
-the config that owns each importing file among the discovered configs;
-otherwise the root tsconfig. Passing `tsconfig` deliberately forces a
-single config for the whole plan.
+In a TypeScript/JavaScript workspace, omit `tsconfig` so `tests plan` follows
+the nearest ancestor config whose `files`, `include`, and `exclude` cover each
+importing file; if none covers it, the nearest valid ancestor config is used. Passing
+`tsconfig` deliberately forces a single config for the whole plan.
 
 Read a plan by group: `direct` holds changed tests and tests one import hop
 away; `dependencies` holds multi-hop and resource paths. Run every group the
 plan lists (Playwright plans can also carry `coverage` and `sample`).
+
+A Vitest or Playwright plan follows only the names a file imports from a pure
+barrel, a file that does nothing but re-export. This includes components: a
+page that renders `Button` from `@/ui` is not selected when only `Modal`
+changes. When a sibling's tests are selected, look for one of these:
+
+- A namespace import, `import()` or `require()` of the barrel.
+- Code of its own in the barrel.
+- A sibling that can act while it loads, because the page loads it too. Any
+  top-level call counts, such as `register(...)` or `forwardRef(...)`, and so
+  does an imported stylesheet. To narrow the plan, import the component from its
+  own file.
+
+A Playwright plan applies the last point only to components that the page
+renders. For another export with top-level effects, such as an API client, list
+the file under `testPlan.playwright.fullSuiteTriggers`.
 
 For Vitest, a `dependencies` reason through a pure barrel can name the
 selected re-export as `file#export`. Use `tests why` to inspect a narrowed
@@ -249,7 +267,7 @@ For an initialization path, look for static runtime imports, workspace
 re-exports, or a module-scope `await import()` or `require()` of a local
 file or workspace package. Check both the TypeScript alias and the
 workspace entry when they resolve to different files. Check for imported
-assets, tracked file reads and immediately invoked functions, including
+assets, file reads and immediately invoked functions, including
 `.call` and `.apply`. An immediate call inside a deferred loader runs
 when the loader is called.
 Supply a unified diff to compare the previous initializer and the order

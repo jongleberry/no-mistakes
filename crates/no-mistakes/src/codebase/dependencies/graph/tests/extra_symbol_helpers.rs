@@ -92,7 +92,7 @@ fn symbol_edge_helpers_cover_defensive_and_workspace_paths() {
                 is_require: false,
             },
         ],
-        incomplete_cjs_exports: false,
+        ..Default::default()
     };
 
     let imported = imported_symbol_map(
@@ -187,7 +187,7 @@ fn symbol_edge_helpers_cover_defensive_and_workspace_paths() {
                     },
                 ],
                 imports: vec![],
-                incomplete_cjs_exports: false,
+                ..Default::default()
             })),
             ..TsFileFacts::default()
         },
@@ -292,7 +292,7 @@ fn star_reexport_edges_skip_invalid_default_and_unresolved_targets() {
             },
         ],
         imports: vec![],
-        incomplete_cjs_exports: false,
+        ..Default::default()
     };
     let mut facts = TsFactMap::new();
     facts.insert(
@@ -336,13 +336,13 @@ fn star_reexport_edges_skip_invalid_default_and_unresolved_targets() {
                     },
                 ],
                 imports: vec![],
-                incomplete_cjs_exports: false,
+                ..Default::default()
             })),
             ..TsFileFacts::default()
         },
     );
 
-    let edges = collect_symbol_edges(
+    let (edges, _) = collect_symbol_edges(
         Path::new("/repo"),
         SymbolGraphFiles {
             indexable: std::slice::from_ref(&current),
@@ -412,7 +412,7 @@ fn symbol_edge_helpers_cover_unreachable_export_and_barrel_fallback_paths() {
                     },
                 ],
                 imports: vec![],
-                incomplete_cjs_exports: false,
+                ..Default::default()
             })),
             ..TsFileFacts::default()
         },

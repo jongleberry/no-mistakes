@@ -11,17 +11,14 @@ const CONFIG_DIR: &str = "${configDir}";
 pub(super) struct Anchor {
     pub(super) root: PathBuf,
     folder: PathBuf,
-    has_base_url: bool,
+    pub(super) has_base_url: bool,
     config_dir: PathBuf,
 }
 
 impl Anchor {
     pub(super) fn new(root: &Path, config: &TsConfig) -> Self {
         let config_dir = normalize_path(&config.dir);
-        let folder = match &config.base_url {
-            Some(base_url) => expand_base_url(base_url, &config_dir),
-            None => normalize_path(&config.paths_dir),
-        };
+        let folder = normalize_path(config.base_url.as_ref().unwrap_or(&config.paths_dir));
         Self {
             root: normalize_path(root),
             folder,
@@ -34,10 +31,38 @@ impl Anchor {
     pub(super) fn repo_path(&self, target: &str) -> Option<String> {
         // `${configDir}` is the loaded config's folder, even in inherited `paths`.
         let target = RepoPath::expand_native_dir_placeholder(target, CONFIG_DIR, &self.config_dir);
-        let path = normalize_path(&self.folder.join(target));
-        let relative = PathBuf::from(relative_slash_path(&self.root, &path));
+        self.inside_repository(&normalize_path(&self.folder.join(target)))
+    }
+
+    fn inside_repository(&self, path: &Path) -> Option<String> {
+        let relative = PathBuf::from(relative_slash_path(&self.root, path));
         (!is_portably_absolute_path(&relative))
             .then(|| RepoPath::slash_portable_display(&relative))
+    }
+
+    /// The repository path of the checked config's folder, or `None` outside the
+    /// repository.
+    pub(super) fn config_folder(&self) -> Option<String> {
+        self.inside_repository(&self.config_dir)
+    }
+
+    /// The repository path of the folder that targets start from, or `None`
+    /// outside the repository.
+    pub(super) fn targets_folder(&self) -> Option<String> {
+        self.inside_repository(&self.folder)
+    }
+
+    /// One repository path written relative to another.
+    pub(super) fn relative(&self, from: &str, to: &str) -> String {
+        let absolute = |repo_path: &str| normalize_path(&self.root.join(repo_path));
+        relative_path_between(&absolute(from), &absolute(to))
+    }
+
+    /// Whether a repository path is a folder on disk below the repository root.
+    /// The root itself always exists, so it says nothing about a mapping.
+    pub(super) fn has_folder(&self, repo_path: &str) -> bool {
+        let path = normalize_path(&self.root.join(repo_path));
+        path != self.root && path.starts_with(&self.root) && path.is_dir()
     }
 
     /// How a repository path must be written as a target in this config.
@@ -50,15 +75,5 @@ impl Anchor {
         } else {
             format!("./{relative}")
         }
-    }
-}
-
-/// The config loader joins `baseUrl` to its folder without expanding `${configDir}`.
-fn expand_base_url(base_url: &Path, config_dir: &Path) -> PathBuf {
-    let mut parts = base_url.components();
-    if parts.any(|part| part.as_os_str() == CONFIG_DIR) {
-        normalize_path(&config_dir.join(parts.as_path()))
-    } else {
-        base_url.to_path_buf()
     }
 }

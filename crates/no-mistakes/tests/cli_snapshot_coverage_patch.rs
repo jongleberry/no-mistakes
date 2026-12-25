@@ -71,6 +71,7 @@ fn coverage_patch_json_matches_snapshot() {
         "baseline",
         "used-exception",
         "unused-exception",
+        "deleted-exception",
         "redundant-exception",
         "redundant-exception-file",
         "overlapping-exceptions",
@@ -198,7 +199,7 @@ fn coverage_patch_github_format_escapes_workflow_commands() {
     assert_eq!(github.status.code(), Some(1));
     assert_eq!(
         String::from_utf8_lossy(&github.stdout),
-        "::error file=src/main.ts,line=3,title=coverage-patch::Cover: this, now%0A100%25 please\n"
+        "::error file=src/main.ts,line=3,title=coverage-patch::Cover: this, now%0A100%25 please: test line 3: 1/2 instrumented changed lines are covered; at least 100%25 required\n"
     );
     let human = run("github-escape.yml", "human");
     assert_eq!(human.status.code(), github.status.code());

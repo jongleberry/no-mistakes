@@ -177,6 +177,7 @@ fn to_project(
     }
     ConfigProject {
         config: None,
+        run_config: None,
         workspace: false,
         policy_name: options.name.clone(),
         runner_project_arg: options.name,

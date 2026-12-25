@@ -1,4 +1,4 @@
-use super::output_syntax::unquote;
+use super::output_syntax::{is_ident, unquote};
 
 pub(super) fn wholly_single_quoted(value: &str) -> bool {
     value.len() >= 2 && value.starts_with('\'') && value.ends_with('\'')
@@ -20,6 +20,17 @@ pub(super) fn same_name_expansion(value: &str, name: &str) -> bool {
         || inner
             .strip_prefix(name)
             .is_some_and(|rest| removed(rest) || sliced(rest))
+}
+
+/// The variable whose value `${name%% *}` or `${name:0:16}` shortens.
+pub(super) fn shortened(value: &str) -> Option<&str> {
+    let value = value.trim().trim_end_matches("\\n");
+    if wholly_single_quoted(value) {
+        return None;
+    }
+    let inner = braced(unquote(value))?;
+    let (name, rest) = inner.split_at(inner.find(['%', '#', ':'])?);
+    (is_ident(name) && (removed(rest) || sliced(rest))).then_some(name)
 }
 
 fn bare_ref(value: &str) -> Option<&str> {

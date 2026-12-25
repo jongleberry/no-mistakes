@@ -33,3 +33,10 @@ test("queue factory configuration selectors are public and exported", () => {
     );
   }
 });
+
+test("graph declarations expose the queue name of a shared queue job", () => {
+  for (const file of ["traversal-types.d.ts", "flow-types.d.ts"]) {
+    const declarations = readFileSync(join(packageRoot, file), "utf8");
+    assert.match(declarations, /queueName\?: string;/, file);
+  }
+});

@@ -9,7 +9,7 @@ use std::sync::LazyLock;
 mod argv;
 mod argv_flags;
 mod argv_risk;
-mod redirect_words;
+pub(crate) mod redirect_words;
 mod shell;
 mod words;
 mod workflow;

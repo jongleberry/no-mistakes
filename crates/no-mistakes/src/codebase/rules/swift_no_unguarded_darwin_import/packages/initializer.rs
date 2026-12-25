@@ -76,7 +76,7 @@ fn package_initializer<'a, 'tree>(
         }
     }
     let (args, binding) = package?;
-    (!args.has_error()).then_some((args, binding))
+    (!no_mistakes_rule_kernel::syntax::has_syntax_error(args)).then_some((args, binding))
 }
 
 fn package_arguments<'tree>(

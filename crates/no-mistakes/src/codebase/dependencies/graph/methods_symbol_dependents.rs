@@ -24,7 +24,9 @@ impl DepGraph {
         let mut direct = self.symbol_importers(file, symbol, allowed, symbol_index, excluded);
         let reverse = self.traversal_edges().reverse();
         let queue_job = NodeId::queue_job(file, symbol);
-        if reverse.contains_key(&queue_job) {
+        let mut queue_jobs = self.named_queue_jobs(file, symbol);
+        queue_jobs.extend(reverse.contains_key(&queue_job).then_some(queue_job));
+        for queue_job in queue_jobs {
             direct.users.insert(queue_job, vec![EdgeKind::Import]);
         }
         direct.barrels.retain(|node, _| !direct.users.contains_key(node));
@@ -91,7 +93,10 @@ impl DepGraph {
                 }
             }
             for (barrel, exported, kind) in symbol_index.star_barrels_of(&source, &name) {
-                if let Some(via) = followed_import(kind, allowed).filter(|_| kept(barrel)) {
+                // The relationship narrows the importers. A barrel only passes the
+                // symbol on, so it is followed like a named re-export.
+                if kept(barrel) {
+                    let via = followed_import(kind, allowed).unwrap_or(kind);
                     let node = NodeId::file(barrel.as_ref());
                     add_via_kind_to(found.barrels.entry(node).or_default(), via);
                     let pair = (Arc::clone(barrel), Arc::clone(exported));
@@ -160,6 +165,7 @@ fn is_module_import(kind: EdgeKind) -> bool {
             | EdgeKind::DynamicImport
             | EdgeKind::ConditionalDynamicImport
             | EdgeKind::Require
+            | EdgeKind::ConditionalRequire
             | EdgeKind::RouteImport
             | EdgeKind::WorkspaceImport
             | EdgeKind::WorkspaceTypeImport

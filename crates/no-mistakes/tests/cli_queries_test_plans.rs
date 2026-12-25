@@ -1,5 +1,7 @@
 #[path = "cli_test_plan_vitest_barrel.rs"]
 mod cli_test_plan_vitest_barrel;
+#[path = "cli_test_plan_barrel_components.rs"]
+mod cli_test_plan_barrel_components;
 #[path = "cli_test_plan_changes.rs"]
 mod cli_test_plan_changes;
 #[path = "cli_test_plan_changes_fallbacks.rs"]
@@ -76,6 +78,8 @@ mod cli_tests_impact_native;
 mod cli_dotnet_encoding;
 #[path = "cli_tests_impact_rendering.rs"]
 mod cli_tests_impact_rendering;
+#[path = "cli_symbol_dependency_kinds.rs"]
+mod cli_symbol_dependency_kinds;
 #[path = "cli_tests_impact_symbol.rs"]
 mod cli_tests_impact_symbol;
 #[path = "cli_tests_impact_symbol_extra.rs"]
@@ -121,5 +125,9 @@ mod cli_config_strict_workflow;
 mod cli_test_plan_playwright_helpers;
 #[path = "cargo_live_why.rs"]
 mod cargo_live_why;
+#[path = "cargo_plan_snapshot.rs"]
+mod cargo_plan_snapshot;
 #[path = "cargo_unproven_traces.rs"]
 mod cargo_unproven_traces;
+#[path = "cli_native_plan_tsconfig.rs"]
+mod cli_native_plan_tsconfig;

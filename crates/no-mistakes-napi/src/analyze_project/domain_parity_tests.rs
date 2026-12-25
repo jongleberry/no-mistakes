@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "domain_parity_tests/batch_independence.rs"]
 mod batch_independence;
+#[path = "domain_parity_tests/tsconfig_diagnostics.rs"]
+mod tsconfig_diagnostics;
 
 fn repo_fixture(parts: &[&str]) -> PathBuf {
     let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -67,11 +69,15 @@ include!("domain_parity_tests/finite_set_consistency.rs");
 include!("domain_parity_tests/declared_payload.rs");
 include!("domain_parity_tests/check_isolation.rs");
 include!("domain_parity_tests/entry_message.rs");
+include!("domain_parity_tests/check_untracked_resource.rs");
 include!("domain_parity_tests/sql_verdicts.rs");
 include!("domain_parity_tests/repository_inventory.rs");
 include!("domain_parity_tests/playwright_react_server.rs");
+include!("domain_parity_tests/react_component_imports.rs");
+include!("domain_parity_tests/react_usage_imports.rs");
 include!("domain_parity_tests/symbols.rs");
 include!("domain_parity_tests/symbol_parse_modes.rs");
+include!("domain_parity_tests/go_exported_names.rs");
 include!("domain_parity_tests/heterogeneous.rs");
 include!("domain_parity_tests/language_rules.rs");
 

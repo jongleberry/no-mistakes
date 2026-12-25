@@ -192,6 +192,7 @@ pub(super) fn collect_with_precollected_ts_sources_and_session(
         integration_runner_configs,
     });
     map.vitest_exclude_imports = spreads;
+    map.playwright_resolution = playwright.shared_module_resolution();
     map.unproven_member_query_sql = unproven_member_query_sql;
     map
 }

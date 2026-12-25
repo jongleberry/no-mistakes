@@ -166,6 +166,7 @@ Use these source restrictions when settings must come from a computed shared
 policy rather than a hardcoded literal:
 
 ```yaml
+# Partial: in the rule's entry
 options:
   config: vitest.config.ts
   helpers: ["helpers/vitest-config/*.mts"]

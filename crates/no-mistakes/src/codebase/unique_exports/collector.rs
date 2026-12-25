@@ -38,8 +38,8 @@ pub(super) fn collect_file_exports<R: ImportResolverFacade>(
         return out;
     }
     let mut out = Vec::new();
-    for export in &file.symbols.exports {
-        if should_skip_export(file, export) {
+    for (index, export) in file.symbols.exports.iter().enumerate() {
+        if file.uncounted.contains(&index) || should_skip_export(file, export) {
             continue;
         }
         match &export.kind {
@@ -167,7 +167,7 @@ pub(super) fn current_suppression_location(
     file: &SourceFile,
     export: &Export,
 ) -> Option<(String, u32)> {
-    (file.disabled || file.disabled_lines.binary_search(&export.line).is_ok())
+    (file.disabled || file.disabled_lines.contains(&export.line))
         .then(|| (file.rel.clone(), export.line))
 }
 

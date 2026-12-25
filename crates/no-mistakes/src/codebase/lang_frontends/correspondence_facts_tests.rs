@@ -30,3 +30,28 @@ fn correspondence_facts_are_collected_only_on_demand() {
         .any(|path| parsed.kotlin(path).is_some()));
     assert!(std::ptr::eq(parsed, facts.correspondence(&store)));
 }
+
+#[test]
+fn each_go_file_is_parsed_once_for_the_graph_and_the_rule() {
+    // A fixture no other test parses, so a parallel test cannot add to the count.
+    let root = fixture("../../test-cases/codebase-analysis/go-exported-names/fixture");
+    let files = all_files(&root);
+    let config = LangFrontendConfig {
+        go_modules: vec![".".into()],
+        ..Default::default()
+    };
+    let store = store_for(&files);
+
+    crate::ast::begin_parse_count(&root);
+    let facts = collect_all_lang_facts(&root, &files, &config, &store);
+    let names = facts.correspondence(&store);
+    let counts = crate::ast::finish_parse_count(&root);
+
+    assert_eq!(counts.len(), facts.go.files.len());
+    assert!(counts.values().all(|count| *count == 1), "{counts:?}");
+    assert!(facts
+        .go
+        .files
+        .keys()
+        .all(|path| names.subject(path).is_some()));
+}

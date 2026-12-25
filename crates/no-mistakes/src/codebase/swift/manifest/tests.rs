@@ -1,5 +1,7 @@
 use super::bindings::validate_binding;
-use super::test_support::extract_test_target_names;
+use super::test_support::{
+    extract_test_target_names, parse_manifest_products, parse_manifest_targets,
+};
 use super::*;
 
 const EXTERNAL_BASE: &str = include_str!(
@@ -163,7 +165,7 @@ fn manifest_products_map_product_names_to_module_targets() {
     "#;
 
     assert_eq!(
-        parse_manifest_products(source),
+        parse_manifest_products(source).targets,
         std::collections::BTreeMap::from([
             (
                 "CoreProduct".to_string(),
@@ -338,7 +340,9 @@ fn manifest_parser_tolerates_unclosed_strings_and_overlapping_declarations() {
 
 #[test]
 fn manifest_readers_ignore_unclosed_or_pathless_declarations() {
-    assert!(parse_manifest_products(".library(name: \"Core\"").is_empty());
+    assert!(parse_manifest_products(".library(name: \"Core\"")
+        .targets
+        .is_empty());
     assert_eq!(
         parse_local_package_bindings(
             r#".package(name: "NoPath").package(path: "../Core") .package(path: "../Broken""#
@@ -366,25 +370,4 @@ fn manifest_parser_covers_macro_plugin_and_non_array_dependencies() {
             && target.dependencies.contains(&"Core".to_string())));
     assert!(targets.iter().any(|target| target.name == "Tool"));
     assert!(targets.iter().all(|target| target.name != "SkipMe"));
-}
-
-#[test]
-fn product_lists_that_are_not_literal_are_unread() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/codebase-analysis/swift-manifest-product-lists/fixture");
-    for (case, unread) in [
-        ("literal", false),
-        ("empty", false),
-        ("absent", false),
-        ("function-call", true),
-        ("helper-item", true),
-        ("variable-name", true),
-        ("appended", true),
-        ("variable-list", true),
-    ] {
-        let path = root.join(case).join("Package.swift");
-        let source = std::fs::read_to_string(path).expect("read manifest");
-        let read = parse_manifest_products(&source).len();
-        assert_eq!(has_unread_products(&source, read), unread, "{case}");
-    }
 }

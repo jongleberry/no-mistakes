@@ -33,98 +33,112 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 4,
           "message": "forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "pull_request_target:"
+          "sourceLine": "pull_request_target:",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/duplicate.yml",
           "line": 2,
           "message": "forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "on: [pull_request_target, pull_request_target]"
+          "sourceLine": "on: [pull_request_target, pull_request_target]",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/flow-mapping.yml",
           "line": 2,
           "message": "forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "on: {pull_request_target: {}}"
+          "sourceLine": "on: {pull_request_target: {}}",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/flow-sequence.yml",
           "line": 4,
           "message": "forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "pull_request_target,"
+          "sourceLine": "pull_request_target,",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/mapping.yml",
           "line": 3,
           "message": "forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "pull_request_target:"
+          "sourceLine": "pull_request_target:",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/null-mapping.yml",
           "line": 3,
           "message": "forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "pull_request_target:"
+          "sourceLine": "pull_request_target:",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/quoted-event.yml",
           "line": 3,
           "message": "forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "\"pull_request_target\":"
+          "sourceLine": "\"pull_request_target\":",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/quoted-on.yml",
           "line": 3,
           "message": "forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "pull_request_target:"
+          "sourceLine": "pull_request_target:",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/scalar.yml",
           "line": 2,
           "message": "forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "on: pull_request_target"
+          "sourceLine": "on: pull_request_target",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/sequence-block.yml",
           "line": 4,
           "message": "forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "- pull_request_target"
+          "sourceLine": "- pull_request_target",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/sequence.yml",
           "line": 2,
           "message": "forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "on: [push, pull_request_target]"
+          "sourceLine": "on: [push, pull_request_target]",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/stale-null.yml",
           "line": 3,
           "message": "forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "pull_request_target:"
+          "sourceLine": "pull_request_target:",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/stale-sequence.yml",
           "line": 3,
           "message": "forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "- pull_request_target"
+          "sourceLine": "- pull_request_target",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/tagged-on.yml",
           "line": 1,
           "message": "forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "name: widgets"
+          "sourceLine": "name: widgets",
+          "target": "forbidden workflow event: pull_request_target"
         }
       ],
       "skills": [
@@ -169,98 +183,112 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 4,
           "message": "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "pull_request_target:"
+          "sourceLine": "pull_request_target:",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/duplicate.yml",
           "line": 2,
           "message": "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "on: [pull_request_target, pull_request_target]"
+          "sourceLine": "on: [pull_request_target, pull_request_target]",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/flow-mapping.yml",
           "line": 2,
           "message": "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "on: {pull_request_target: {}}"
+          "sourceLine": "on: {pull_request_target: {}}",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/flow-sequence.yml",
           "line": 4,
           "message": "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "pull_request_target,"
+          "sourceLine": "pull_request_target,",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/mapping.yml",
           "line": 3,
           "message": "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "pull_request_target:"
+          "sourceLine": "pull_request_target:",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/null-mapping.yml",
           "line": 3,
           "message": "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "pull_request_target:"
+          "sourceLine": "pull_request_target:",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/quoted-event.yml",
           "line": 3,
           "message": "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "\"pull_request_target\":"
+          "sourceLine": "\"pull_request_target\":",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/quoted-on.yml",
           "line": 3,
           "message": "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "pull_request_target:"
+          "sourceLine": "pull_request_target:",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/scalar.yml",
           "line": 2,
           "message": "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "on: pull_request_target"
+          "sourceLine": "on: pull_request_target",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/sequence-block.yml",
           "line": 4,
           "message": "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "- pull_request_target"
+          "sourceLine": "- pull_request_target",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/sequence.yml",
           "line": 2,
           "message": "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "on: [push, pull_request_target]"
+          "sourceLine": "on: [push, pull_request_target]",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/stale-null.yml",
           "line": 3,
           "message": "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "pull_request_target:"
+          "sourceLine": "pull_request_target:",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/stale-sequence.yml",
           "line": 3,
           "message": "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "- pull_request_target"
+          "sourceLine": "- pull_request_target",
+          "target": "forbidden workflow event: pull_request_target"
         },
         {
           "file": ".github/workflows/tagged-on.yml",
           "line": 1,
           "message": "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target; remove it from on to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "name: widgets"
+          "sourceLine": "name: widgets",
+          "target": "forbidden workflow event: pull_request_target"
         }
       ],
       "skills": [

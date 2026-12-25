@@ -30,7 +30,7 @@ mod go_graph_facts;
 #[doc(hidden)]
 pub mod rust_test_facts;
 pub use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;
-pub use barrel_import_edge::is_barrel_import_edge;
+pub use barrel_import_edge::selects_barrel_exports;
 pub use barrel_index::BarrelReexportIndex;
 pub use barrel_reverse_bfs::ReverseDependencyPaths;
 
@@ -134,6 +134,7 @@ include!("edge_symbol_import_selectors_assets.rs");
 include!("edge_symbol_import_selectors_file.rs");
 include!("edge_symbol_import_selectors_namespace.rs");
 include!("edge_symbol_import_selectors_types.rs");
+include!("edge_symbols_exported_namespaces.rs");
 include!("edge_symbols_module_reads.rs");
 include!("edge_symbols_file_walk.rs");
 include!("edge_symbols_file.rs");
@@ -167,6 +168,7 @@ include!("edge_trpc.rs");
 include!("edge_queue_processors.rs");
 include!("edge_playwright_http_process.rs");
 include!("edge_react.rs");
+include!("edge_resource_types.rs");
 include!("edge_resources.rs");
 include!("edge_resource_resolution.rs");
 include!("edge_dotnet_scope.rs");

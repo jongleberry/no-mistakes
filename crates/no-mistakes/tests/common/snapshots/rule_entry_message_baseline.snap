@@ -43,7 +43,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "pages/api/orders.ts",
-            "fingerprint": "c5be5ba696c4aa4606854cee0b4460df",
+            "fingerprint": "e13744b5213723f155205f176aa34ac3",
             "kind": "advisory:nextjs-no-api-routes",
             "line": 1,
             "message": "Web routes go through the gateway: Next.js API/server routes are disabled; move server endpoints out of the Next.js app",

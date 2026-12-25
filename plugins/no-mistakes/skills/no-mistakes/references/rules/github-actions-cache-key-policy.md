@@ -99,6 +99,10 @@ The key must also prove a digest of the configured lockfile, in either of these 
   Reassigning it to a parameter expansion of itself keeps the proof: `"$digest"`, `${digest}`,
   `${digest%% *}`, `${digest%%[[:space:]]*}`, `${digest:0:16}`, and `${digest#*}`. Mixing that
   expansion with other text, or expanding a different variable, drops the proof.
+  The value written to the output may use the same expansions, as in
+  `echo "digest=${digest%% *}" >> "$GITHUB_OUTPUT"`, or run the checksum command itself, as in
+  `echo "digest=$(sha256sum widgets.lock | cut -d" " -f1)" >> "$GITHUB_OUTPUT"`. Single quotes
+  write the text as it stands, so `echo 'digest=${digest}'` does not count.
   A later step, another job, or a different output name does not count. The rule does not run
   the script. A full-line `#` comment and a trailing ` #` comment are ignored. `-` is part of a
   path token, so `not-widgets.lock` does not match `widgets.lock`. `/` is a boundary, so
@@ -295,6 +299,7 @@ Each finding line is suppressed on its own. A directive on `key` does not suppre
 and a directive on `path` suppresses only the `forbiddenPaths` finding.
 
 ```yaml
+# Partial: under the cache step's `with`
 # no-mistakes-disable-next-line github-actions-cache-key-policy
 path: ~/.local/share/example-store
 # no-mistakes-disable-next-line github-actions-cache-key-policy

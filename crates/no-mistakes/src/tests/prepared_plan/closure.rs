@@ -35,12 +35,11 @@ pub(super) fn build_prepared_graph(
         request.graph_plan,
         &request.prepared_graph_config,
     );
-    if request.graph_plan.vitest_barrel_runtime {
+    if request.graph_plan.barrel_reexport_selectors {
         fact_context.vitest_diff_files = request
             .collected
             .diff_files
             .iter()
-            .filter(|patch| !patch.removed_lines.is_empty())
             .map(|patch| patch.path.clone())
             .collect::<PathSet>()
             .into();

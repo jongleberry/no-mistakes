@@ -140,6 +140,7 @@ For an intentionally modeled callback or cross-process dispatch, configure a
 genuine ownership contract:
 
 ```yaml
+# Partial: under the rule's `options`
 ownership:
   - producer: { file: tests/coverage.mts, symbol: produceCoverage }
     owner: { file: tests/contract.mts, symbol: assertWorkerResult }

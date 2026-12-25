@@ -1,7 +1,7 @@
 use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::rules::path_filter::GlobMatcher;
+use crate::codebase::rules::{allow_audit::is_literal_file, path_filter::GlobMatcher};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
@@ -69,17 +69,20 @@ pub(crate) fn check_prepared(
             };
         let allowlist = Allowlist::compile(rule_id, allowlist)?;
         let fixtures = options::compile_fixtures(rule_id, fixtures)?;
-        let audit = super::allow_audit::ExceptionAudit::new(
+        let audit = super::allow_audit::ExceptionAudit::new_files(
             inputs.root,
             config,
             rule,
             inputs.sources,
             "allowlist",
-            &allowlist
+            allowlist
                 .selectors
                 .iter()
-                .map(options::Selector::label)
-                .collect::<Vec<_>>(),
+                .map(|selector| {
+                    // Only a path without glob syntax names a file that can be deleted.
+                    let file = Some(selector.path()).filter(|path| is_literal_file(path));
+                    (selector.label(), file.map(str::to_owned).into_iter().collect())
+                }),
         );
         let ctx = RuleContext {
             audit: &audit,

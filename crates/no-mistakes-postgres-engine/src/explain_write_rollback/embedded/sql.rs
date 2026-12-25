@@ -1,12 +1,12 @@
 //! SQL classification helpers for embedded EXPLAIN ANALYZE calls.
 use no_mistakes_postgres_sql::direct_write_kind;
 use no_mistakes_postgres_sql::source::{self, PostgresSqlExecution};
+use no_mistakes_postgres_sql::statement_start::explain_may_execute;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
 use sqlparser::{
     ast::{DescribeAlias, Statement},
     dialect::PostgreSqlDialect,
-    keywords::Keyword,
     parser::Parser,
     tokenizer::{Token, Tokenizer},
 };
@@ -27,18 +27,30 @@ pub enum EmbeddedSqlExplainOutcome {
     Unanalyzable(&'static str),
 }
 
-/// True when the first SQL token (ignoring whitespace and comments) is `EXPLAIN`.
-pub fn starts_with_explain(sql: &str) -> bool {
-    let dialect = PostgreSqlDialect {};
-    Tokenizer::new(&dialect, sql)
-        .tokenize()
-        .ok()
-        .and_then(|tokens| {
-            tokens
-                .into_iter()
-                .find(|token| !matches!(token, Token::Whitespace(_)))
+/// Whether a query whose text starts with `known`, and then cannot be read, may
+/// be an `EXPLAIN`. Nothing known, or a value in the first position, may be one.
+/// A known start that is another statement is not.
+pub fn unread_may_explain(known: &str) -> bool {
+    if explain_may_execute(known) {
+        return true;
+    }
+    let mut tokens = Vec::new();
+    // An error later in the text keeps the tokens read before it.
+    let _ =
+        Tokenizer::new(&PostgreSqlDialect {}, known).tokenize_with_location_into_buf(&mut tokens);
+    tokens
+        .iter()
+        .map(|token| &token.token)
+        .find(|token| !matches!(token, Token::Whitespace(_)))
+        .is_none_or(|token| match token {
+            Token::Placeholder(_) | Token::Char('\0') => true,
+            // The markers that stand for a value which was not read.
+            Token::Word(word) => {
+                word.value.starts_with("sql_placeholder_")
+                    || word.value.starts_with(['\u{10FFFE}', '\u{10FFFF}'])
+            }
+            _ => false,
         })
-        .is_some_and(|token| matches!(token, Token::Word(word) if word.keyword == Keyword::EXPLAIN))
 }
 
 /// Every statement of `sql`, or `None` when any of it cannot be parsed.
@@ -56,7 +68,7 @@ pub(super) fn parse(sql: &str) -> Option<Vec<Statement>> {
 /// Parse one SQL string into ordered transaction-boundary and EXPLAIN-write steps.
 pub(super) fn sql_steps(sql: &str) -> Vec<SqlStep> {
     let Some(statements) = parse(sql) else {
-        if starts_with_explain(sql) || sql.to_ascii_uppercase().contains("EXPLAIN") {
+        if explain_may_execute(sql) {
             return vec![SqlStep::Unanalyzable(
                 "SQL query could not be parsed completely",
             )];
@@ -120,7 +132,7 @@ pub(super) fn sql_steps(sql: &str) -> Vec<SqlStep> {
 
 /// Analyze one recovered SQL string for executing `EXPLAIN ANALYZE` writes.
 pub fn analyze_sql(sql: &str) -> EmbeddedSqlExplainOutcome {
-    if !starts_with_explain(sql) && !sql.to_ascii_uppercase().contains("EXPLAIN") {
+    if !explain_may_execute(sql) {
         return EmbeddedSqlExplainOutcome::Safe;
     }
     for step in sql_steps(sql) {

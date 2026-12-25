@@ -548,6 +548,10 @@ or explicitly setting it to `false` retains findings for runtime-bounded page lo
 Statically finite counters are excluded independently of this option.
 
 ```yaml
+effects:
+  postgres:
+    targets:
+      - { module: '@data-stores/psql', export: readPage, category: query }
 rules:
   - rule: query-reached-per-item
     scope: repository
@@ -730,6 +734,7 @@ A custom rule `message` is shown before the text of proven and unproven findings
 Prefer a function-scoped allowance for a reviewed exception:
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - file: src/tasks.ts
     function: backfillPage

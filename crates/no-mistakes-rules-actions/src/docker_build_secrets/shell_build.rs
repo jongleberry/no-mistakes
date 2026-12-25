@@ -1,3 +1,4 @@
+use super::env_bindings::EnvBindings;
 use super::findings::unresolved;
 use super::options::CompiledOptions;
 use super::secret_expr::mask_github_expressions;
@@ -14,6 +15,7 @@ pub(super) struct ShellScanCtx<'a> {
     pub(super) script_origin: Option<ScriptOrigin<'a>>,
     pub(super) policy: Unanalyzable,
     pub(super) options: &'a CompiledOptions,
+    pub(super) env: &'a EnvBindings,
 }
 
 impl ShellScanCtx<'_> {
@@ -52,6 +54,7 @@ pub fn check_shell_source(
         script_origin: None,
         policy,
         options,
+        env: &EnvBindings::default(),
     };
     check_script_into(&ctx, script, &mut diagnostics);
     diagnostics
@@ -105,6 +108,8 @@ pub(super) fn check_script_with_dir(
         diagnostics,
         invoked,
         directory: super::shell_walk::constants::directory(root, script, ctx.script_origin),
+        root,
+        assignments: super::shell_walk::variables::assignments(root),
         cd_functions: std::collections::BTreeSet::new(),
     }
     .walk(root, &mut dir);

@@ -153,7 +153,6 @@ fn record_class_computed_key_symbol_reference(
         invocation: InvocationKind::Call,
         target_identity: CallTargetIdentity::Unknown,
         static_arg: None,
-        static_cwd: None,
     });
 }
 

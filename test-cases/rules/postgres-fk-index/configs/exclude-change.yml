@@ -1,0 +1,7 @@
+version: 2
+rules:
+  - rule: postgres-fk-index
+    scope: repository
+    exclude: ["migrations/002_change.sql"]
+    options:
+      sqlInclude: ["migrations/**/*.sql"]

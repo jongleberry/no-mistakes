@@ -2,6 +2,7 @@ use super::{
     relative_path, DepGraph, EdgeKind, Glob, GlobSet, GlobSetBuilder, HashSet, NodeId, Path,
     Warning,
 };
+use no_mistakes_rule_kernel::paths::without_dot_slash;
 
 /// Compile the opt-in registry glob list. Returns `None` when unconfigured or
 /// when every pattern is malformed. Malformed patterns are skipped so a single
@@ -14,7 +15,7 @@ pub(super) fn compile_registry_globset(patterns: &[String]) -> Option<GlobSet> {
     let mut builder = GlobSetBuilder::new();
     let mut has_valid = false;
     for pattern in patterns {
-        if let Ok(glob) = Glob::new(pattern) {
+        if let Ok(glob) = Glob::new(without_dot_slash(pattern)) {
             builder.add(glob);
             has_valid = true;
         }

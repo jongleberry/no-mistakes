@@ -252,5 +252,86 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "shebang-forms": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scripts/bin-bash",
+          "line": 1,
+          "message": "scripts/bin-bash: shellcheck analysis is incomplete: ShellCheck executable was not found; install shellcheck and make it available on PATH. This check requires ShellCheck to validate selected shell scripts.",
+          "rule": "shellcheck-runner",
+          "sourceLine": "#!/bin/bash",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/env-options",
+          "line": 1,
+          "message": "scripts/env-options: shellcheck analysis is incomplete: ShellCheck executable was not found; install shellcheck and make it available on PATH. This check requires ShellCheck to validate selected shell scripts.",
+          "rule": "shellcheck-runner",
+          "sourceLine": "#!/bin/env -vS -u BASH_ENV LANG=C bash",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/env-split",
+          "line": 1,
+          "message": "scripts/env-split: shellcheck analysis is incomplete: ShellCheck executable was not found; install shellcheck and make it available on PATH. This check requires ShellCheck to validate selected shell scripts.",
+          "rule": "shellcheck-runner",
+          "sourceLine": "#!/usr/bin/env -S bash -eu",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/env-split-string",
+          "line": 1,
+          "message": "scripts/env-split-string: shellcheck analysis is incomplete: ShellCheck executable was not found; install shellcheck and make it available on PATH. This check requires ShellCheck to validate selected shell scripts.",
+          "rule": "shellcheck-runner",
+          "sourceLine": "#!/usr/bin/env --split-string=bash -e",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/spaced-local-sh",
+          "line": 1,
+          "message": "scripts/spaced-local-sh: shellcheck analysis is incomplete: ShellCheck executable was not found; install shellcheck and make it available on PATH. This check requires ShellCheck to validate selected shell scripts.",
+          "rule": "shellcheck-runner",
+          "sourceLine": "#! /usr/local/bin/sh -e",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/usr-bin-bash",
+          "line": 1,
+          "message": "scripts/usr-bin-bash: shellcheck analysis is incomplete: ShellCheck executable was not found; install shellcheck and make it available on PATH. This check requires ShellCheck to validate selected shell scripts.",
+          "rule": "shellcheck-runner",
+          "sourceLine": "#!/usr/bin/bash",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "shellcheck-runner"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shebang-others": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
   }
 }

@@ -26,7 +26,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 2,
-          "message": "schema.sql: column:orders.tag_names: store the values in a child table",
+          "message": "store the values in a child table: schema.sql: column:orders.tag_names: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
           "rule": "postgres-array-columns",
           "sourceLine": "tag_names text[]",
           "target": "column:orders.tag_names"

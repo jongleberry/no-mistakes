@@ -23,17 +23,15 @@ pub(super) fn may_write(write: &SqlWriteFact, candidate: &GeneratedTable) -> boo
             .iter()
             .enumerate()
             .any(|(index, column)| column_in_set(write, index, column, &candidate.generated)),
-        SqlWriteColumns::Positional(Some(width)) if *width > 0 => {
-            candidate.column_order.as_ref().map_or_else(
-                || !candidate.generated.is_empty(),
-                |order| {
-                    order
-                        .iter()
-                        .take(*width)
-                        .any(|column| candidate.generated.contains(column))
-                },
-            )
-        }
+        SqlWriteColumns::Positional(Some(width)) if *width > 0 => candidate
+            .column_order
+            .as_ref()
+            .map_or(!candidate.generated.is_empty(), |order| {
+                order
+                    .iter()
+                    .take(*width)
+                    .any(|column| candidate.generated.contains(column))
+            }),
         SqlWriteColumns::Positional(None) if !write.default_values => {
             !candidate.generated.is_empty()
         }

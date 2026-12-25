@@ -71,7 +71,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 112,
-          "message": ".github/workflows/bad.yml:112: job `build` step 26 runs `bash` outside `timeout`: the script passed to `bash -c` cannot be read. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:112: job `build` step 26 runs `bash` outside `timeout`: the script passed to `bash -c` cannot be read. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "bash -c \"$SCRIPT\"",
           "target": "bash"
@@ -151,7 +151,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 130,
-          "message": ".github/workflows/bad.yml:130: job `build` step 30 runs `bash` outside `timeout`: its script comes from standard input, which is not read. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:130: job `build` step 30 runs `bash` outside `timeout`: its script comes from standard input, which is not read. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "bash <<'EOF'",
           "target": "bash"
@@ -159,7 +159,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 135,
-          "message": ".github/workflows/bad.yml:135: job `build` step 31 runs `/bin/printf` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:135: job `build` step 31 runs `/bin/printf` outside `timeout`. Run it under `timeout`, or list `printf` in `requireWrapper.except`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "/bin/printf ready",
           "target": "/bin/printf"
@@ -255,7 +255,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 150,
-          "message": ".github/workflows/bad.yml:150: job `build` step 34 runs `$TOOL` outside `timeout`: the command name is only known at run time. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:150: job `build` step 34 runs `$TOOL` outside `timeout`: the command name is only known at run time. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "$TOOL run",
           "target": "$TOOL"
@@ -263,7 +263,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 151,
-          "message": ".github/workflows/bad.yml:151: job `build` step 34 runs `\"${BIN}/lint\"` outside `timeout`: the command name is only known at run time. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:151: job `build` step 34 runs `\"${BIN}/lint\"` outside `timeout`. Run it under `timeout`, or list `lint` in `requireWrapper.except`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "\"${BIN}/lint\" .",
           "target": "\"${BIN}/lint\""
@@ -271,7 +271,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 152,
-          "message": ".github/workflows/bad.yml:152: job `build` step 34 runs `${{ inputs.command }}` outside `timeout`: the command name is only known at run time. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:152: job `build` step 34 runs `${{ inputs.command }}` outside `timeout`: the command name is only known at run time. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "${{ inputs.command }}",
           "target": "${{ inputs.command }}"
@@ -279,7 +279,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 153,
-          "message": ".github/workflows/bad.yml:153: job `build` step 34 runs `$GITHUB_ACTION_PATH/build.sh` outside `timeout`: the command name is only known at run time. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:153: job `build` step 34 runs `$GITHUB_ACTION_PATH/build.sh` outside `timeout`. Run it under `timeout`, or list `build.sh` in `requireWrapper.except`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "$GITHUB_ACTION_PATH/build.sh",
           "target": "$GITHUB_ACTION_PATH/build.sh"
@@ -287,7 +287,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 156,
-          "message": ".github/workflows/bad.yml:156: job `build` step 35 runs `env` outside `timeout`: cannot tell which command `env` starts after its option `--split-string=tar -xf a`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:156: job `build` step 35 runs `env` outside `timeout`: cannot tell which command `env` starts after its option `--split-string=tar -xf a`. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "env --split-string='tar -xf a'",
           "target": "env"
@@ -295,7 +295,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 157,
-          "message": ".github/workflows/bad.yml:157: job `build` step 35 runs `xargs` outside `timeout`: cannot tell which command `xargs` starts after its option `--replace`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:157: job `build` step 35 runs `xargs` outside `timeout`: cannot tell which command `xargs` starts after its option `--replace`. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "xargs --replace rm",
           "target": "xargs"
@@ -319,7 +319,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 162,
-          "message": ".github/workflows/bad.yml:162: job `build` step 36 runs `git` outside `timeout`: its subcommand `$VERB` is only known at run time, so `except` cannot match it. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:162: job `build` step 36 runs `git` outside `timeout`: its subcommand `$VERB` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "git $VERB",
           "target": "git"
@@ -415,7 +415,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 191,
-          "message": ".github/workflows/bad.yml:191: job `build` step 41 runs `serve` outside `timeout`: the script defines a function of this name, but not certainly before this call. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:191: job `build` step 41 runs `serve` outside `timeout`: the script defines a function of this name, but not certainly before this call. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "serve",
           "target": "serve"
@@ -559,7 +559,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 39,
-          "message": ".github/workflows/bad.yml:39: job `build` step 9 runs `deploy` outside `timeout`: the script defines a function of this name, but not certainly before this call. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:39: job `build` step 9 runs `deploy` outside `timeout`: the script defines a function of this name, but not certainly before this call. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "deploy production",
           "target": "deploy"
@@ -567,7 +567,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 48,
-          "message": ".github/workflows/bad.yml:48: job `build` step 10 runs `lint` outside `timeout`: the script defines a function of this name, but not certainly before this call. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:48: job `build` step 10 runs `lint` outside `timeout`: the script defines a function of this name, but not certainly before this call. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "lint",
           "target": "lint"
@@ -575,7 +575,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 51,
-          "message": ".github/workflows/bad.yml:51: job `build` step 11 runs `\"$@\"` outside `timeout`: the command name is only known at run time. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:51: job `build` step 11 runs `\"$@\"` outside `timeout`: the command name is only known at run time. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "timeout() { shift; \"$@\"; }",
           "target": "\"$@\""
@@ -743,7 +743,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 99,
-          "message": ".github/workflows/bad.yml:99: job `build` step 22 runs `./server.sh` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:99: job `build` step 22 runs `./server.sh` outside `timeout`. Run it under `timeout`, or list `server.sh` in `requireWrapper.except`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "nohup ./server.sh &",
           "target": "./server.sh"
@@ -844,7 +844,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/launchers.sh",
           "line": 12,
-          "message": "Bound every command with timeout. scripts/launchers.sh:12: runs `bash` outside `timeout`: its script comes from standard input, which is not read. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": "Bound every command with timeout. scripts/launchers.sh:12: runs `bash` outside `timeout`: its script comes from standard input, which is not read. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "bash -s <<'EOF'",
           "target": "bash"
@@ -852,7 +852,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/launchers.sh",
           "line": 15,
-          "message": "Bound every command with timeout. scripts/launchers.sh:15: runs `bash` outside `timeout`: its script comes from standard input, which is not read. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": "Bound every command with timeout. scripts/launchers.sh:15: runs `bash` outside `timeout`: its script comes from standard input, which is not read. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "curl x | bash",
           "target": "bash"

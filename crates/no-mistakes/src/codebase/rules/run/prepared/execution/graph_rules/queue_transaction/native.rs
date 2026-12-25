@@ -89,10 +89,7 @@ pub(super) fn collect(
             };
             for (line, method, target) in hits {
                 let body=format!("Submission to `{target}` may run before the transaction commits. Publish after commit or use a transactional outbox.");
-                let message = rule
-                    .message
-                    .as_ref()
-                    .map_or_else(|| body.clone(), |prefix| format!("{prefix}: {body}"));
+                let message = rule.with_message(body);
                 output
                     .findings
                     .push(finding(line, message, Some(method), target));

@@ -2,6 +2,7 @@ pub(super) struct Word {
     pub(super) text: String,
     pub(super) line: usize,
     pub(super) dynamic: bool,
+    pub(super) may_split: bool,
 }
 
 #[derive(Default)]

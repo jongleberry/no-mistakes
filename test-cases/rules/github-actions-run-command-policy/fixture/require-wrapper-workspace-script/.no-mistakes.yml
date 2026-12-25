@@ -1,0 +1,13 @@
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      requireWrapper:
+        command: timeout
+        except:
+          - [bash, "$GITHUB_WORKSPACE/ci/bounded.sh"]
+          - [bash, "${GITHUB_WORKSPACE}/ci/braced.sh"]
+          - [bash, "$GITHUB_ACTION_PATH/ci/local.sh"]
+          - [bash, "${GITHUB_ACTION_PATH}/ci/local-braced.sh"]
+          - [bash, "$GITHUB_WORKSPACE/../escape.sh"]
+          - [bash, "$CUSTOM_DIR/ci/bounded.sh"]

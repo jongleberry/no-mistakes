@@ -123,10 +123,7 @@ the copy is made. A later spread or computed key that may replace the executor l
 too, also in `{ query: tx, ...extra }`. Passing a
 transaction to a function imported from
 `importSpecifier` does not by itself add a gap. The rule trusts that library
-boundary and does not inspect the library's implementation. A copy of an
-options object, `const next = { ...settings }`, is followed into a transaction callback and a
-declared SQL argument in a helper. In the function that opens the transaction it leaves a gap.
-Declare which
+boundary and does not inspect the library's implementation. Declare which
 argument of a library function is SQL, as for
 [`postgres-lock-reason`](postgres-lock-reason.md#helpers-that-take-an-executor):
 
@@ -140,13 +137,18 @@ libraryFunctions:
 That SQL, with only the transaction and literal values beside it, is read like
 executor SQL, so its locks are listed. An undeclared function is not read, and
 passing it a value adds no gap. Queries in a visible transaction callback still
-count.
+count, also when the callback joins the open transaction:
+`beginTransaction({ query: tx }, async (inner) => ...)`. In that callback, SQL that
+cannot be read is a gap. The options object may be written at the call, built
+before it, or made with a spread, as in `{ ...settings }`, in a helper and in the
+function that opens the transaction.
 
 Some declared SQL is left out with no gap, so a missing lock site is not proof
 that there is no lock. See "What is still not seen" in
 [`postgres-lock-reason`](postgres-lock-reason.md#helpers-that-take-an-executor):
-it lists a namespace call, another value or a spread beside the SQL, SQL that
-cannot be read in full, and SQL given by the name of a constant in a helper.
+it lists a namespace call, another value beside the SQL, a spread there whose
+properties are not all known, SQL that cannot be read in full, and SQL given by
+the name of a constant in a helper.
 
 ## What it catches
 
@@ -271,7 +273,8 @@ object, destructured, whole-entry, and defaulted context parameters, across
 all helper shapes including destructured-parameter helpers with branches), and
 statement parameters typed as `SQLStatement | string`
 or `{ text: string }` — or that passes only those plain values to a function or
-logger of its module (`logger.debug(statement.text.trim())`). Like a literal
+logger of its module (`logger.debug(statement.text.trim())`). A constant or an import of
+that module may be passed too, also inside an object (`format({ ...DEFAULTS, value })`). Like a literal
 `sql` statement, any other call or unmodeled reference to a helper's statement —
 including storing the statement in an object or array, assigning it to a
 property, reading a property other than `.text`, `.sql`, or `.values`, iterating over it in a loop or

@@ -1,0 +1,4 @@
+name: shop
+description: The café till.
+environment:
+  sdk: ^3.0.0

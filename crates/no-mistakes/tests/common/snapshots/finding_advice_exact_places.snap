@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "custom-message.yml",
           "line": 12,
-          "message": "Keep the changed files covered.: configured scope.paths entry `src/domain/gone.ts` matched no eligible source file; correct the path or include filters",
+          "message": "Keep the changed files covered. configured scope.paths entry `src/domain/gone.ts` matched no eligible source file; correct the path or include filters",
           "rule": "crap",
           "sourceLine": "paths: [src/domain/files.ts, src/domain/gone.ts, src/domain/moved.ts, src/domain/gone.ts]",
           "target": "unanalyzable"
@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "custom-message.yml",
           "line": 12,
-          "message": "Keep the changed files covered.: configured scope.paths entry `src/domain/moved.ts` matched no eligible source file; correct the path or include filters",
+          "message": "Keep the changed files covered. configured scope.paths entry `src/domain/moved.ts` matched no eligible source file; correct the path or include filters",
           "rule": "crap",
           "sourceLine": "paths: [src/domain/files.ts, src/domain/gone.ts, src/domain/moved.ts, src/domain/gone.ts]",
           "target": "unanalyzable"

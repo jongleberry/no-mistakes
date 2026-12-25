@@ -151,7 +151,10 @@ fn test_no_duplicate_bodies_structured_output_preserves_decoded_delimiters() {
     assert!(json["rules"][0]["file"].as_str().unwrap().contains("##["));
     let message = json["rules"][0]["message"].as_str().unwrap();
     assert!(message.contains("##["));
-    assert!(message.ends_with("Controls round trip \u{7f}\u{85}\u{9f}"));
+    assert!(
+        message.starts_with("Controls round trip \u{7f}\u{85}\u{9f}: "),
+        "{message}"
+    );
 }
 
 #[test]

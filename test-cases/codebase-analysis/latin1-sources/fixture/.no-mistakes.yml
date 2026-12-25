@@ -1,0 +1,13 @@
+tests:
+  java:
+    packages: [java]
+  kotlin:
+    packages: [kotlin]
+  php:
+    apps: [php]
+  rails:
+    apps: [ruby]
+  dart:
+    packages: [dart]
+  python:
+    packages: [python]

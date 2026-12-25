@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use super::{analysis_policy::AnalysisDiagnostics, PreparedRuleContext, RuleFinding};
 use crate::codebase::check_facts::{CheckFactMap, SqlFactContext};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -106,7 +107,7 @@ pub fn diagnostics_with_files_sources_and_facts(
                 .chain(out.placed.iter_mut().map(|(_, finding)| finding))
                 .chain(ratchet.iter_mut())
             {
-                finding.message = format!("{prefix} {}", finding.message);
+                finding.message = with_message(Some(prefix), std::mem::take(&mut finding.message));
             }
         }
         if !defer_suppression {

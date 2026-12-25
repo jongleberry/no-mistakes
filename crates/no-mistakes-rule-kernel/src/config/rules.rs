@@ -2,6 +2,7 @@ use super::analysis_policy::EffectiveRuleAnalysis;
 use serde::{Deserialize, Serialize};
 
 mod applications;
+pub mod entry_message;
 #[doc(hidden)]
 pub mod postgres_executors;
 mod postgres_polymorphic_target;

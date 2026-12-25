@@ -61,10 +61,10 @@ fn finding(
         rule: RULE_ID.to_owned(),
         file: relative_slash_path(root, file),
         line: export.line.max(1) as usize,
-        message: application.message.as_ref().map_or_else(|| format!(
+        message: application.with_message(format!(
             "production export `{}` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
             export.name,
-        ), |message| format!("{message}: `{}`", export.name)),
+        )),
         import: None,
         target: Some(export.name.clone()), uncovered_lines: Vec::new()
     }
@@ -89,10 +89,7 @@ fn uncertain(
         rule: RULE_ID.to_owned(),
         file: relative_slash_path(root, file),
         line: line.max(1),
-        message: application
-            .message
-            .as_ref()
-            .map_or_else(|| detail.clone(), |message| format!("{message}: {detail}")),
+        message: application.with_message(detail),
         import: None,
         target: Some("unanalyzable".to_owned()),
     }

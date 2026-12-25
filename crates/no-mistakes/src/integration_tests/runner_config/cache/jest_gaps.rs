@@ -8,6 +8,21 @@ pub(in crate::integration_tests) fn record_unresolved_jest_config(path: &Path, l
     record(path, JestGap::Unresolved, line);
 }
 
+/// Runs `read` without keeping the gaps that it records, for a reading that no plan uses.
+pub(in crate::integration_tests) fn without_jest_gaps<T>(read: impl FnOnce() -> T) -> T {
+    let gaps = || {
+        REQUEST_CACHES.with(|caches| caches.borrow().last().map(|cache| cache.jest_gaps.clone()))
+    };
+    let before = gaps();
+    let result = read();
+    REQUEST_CACHES.with(|caches| {
+        if let (Some(cache), Some(before)) = (caches.borrow_mut().last_mut(), before) {
+            cache.jest_gaps = before;
+        }
+    });
+    result
+}
+
 /// A gap of the whole config, which has no line of its own.
 pub(in crate::integration_tests) fn record_jest_gap(path: &Path, gap: JestGap) {
     record(path, gap, 1);

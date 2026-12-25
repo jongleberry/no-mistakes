@@ -189,7 +189,7 @@ stale:
 `{config}: stale postgres-relational-storage <list> entry: <object-or-pattern>; nothing needs it, so remove the entry`
 
 The stale finding is on the line of the entry in the config file, and its
-`target` is the object or pattern. A custom `message` does not replace it.
+`target` is the object or pattern. A custom `message` is shown before it.
 
 ## Counterexample
 

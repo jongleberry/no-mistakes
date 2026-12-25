@@ -191,10 +191,8 @@ fn env_cause_respects_report_policy_and_custom_messages() {
     assert_eq!(exit, 1, "{custom}");
     assert!(custom["advisories"].as_array().unwrap().is_empty());
     assert_eq!(custom["rules"].as_array().unwrap().len(), 1);
-    assert_eq!(
-        custom["rules"][0]["message"],
-        "Custom environment root finding."
-    );
+    let message = custom["rules"][0]["message"].as_str().unwrap();
+    assert!(message.starts_with("Custom environment root finding. unresolved root: "));
 }
 
 #[test]

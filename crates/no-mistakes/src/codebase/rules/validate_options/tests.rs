@@ -253,3 +253,44 @@ fn session_validation_falls_back_to_the_default_config_path() {
         assert!(message.contains("requires check --base"), "{message}");
     }
 }
+
+#[test]
+fn every_registered_rule_is_accepted_or_rejected_for_entry_message() {
+    use crate::codebase::rules::{entry_messages::EntryMessages, rule_ids::configurable_rule_ids};
+
+    let registered: BTreeSet<_> = configurable_rule_ids().collect();
+    assert!(!registered.is_empty());
+    let mut config = NoMistakesConfig::default();
+    for id in &registered {
+        let entry: RuleDef = serde_yaml::from_str(&format!(
+            "rule: {id}\nscope: repository\nmessage: Entry text\n"
+        ))
+        .unwrap();
+        config.rules.push(entry);
+    }
+    let root = rule_fixture_root("options-audit").join("issue-4110");
+    let stderr = validate_rule_options(&root, Path::new(".no-mistakes.yml"), &config, &|_| None)
+        .unwrap_err()
+        .to_string();
+    let messages = EntryMessages::new(&root, &config).unwrap();
+    let mut rejected = Vec::new();
+    for id in registered {
+        if stderr.contains(&format!("rule `{id}` does not support `message`")) {
+            rejected.push(id);
+            continue;
+        }
+        let mut text = "generated text".to_owned();
+        messages.apply(id, "web/src/orders.ts", &mut text);
+        assert_eq!(text, "Entry text: generated text", "{id}");
+    }
+    assert_eq!(
+        rejected,
+        [
+            "assert-no-fetch",
+            "http-call-static-paths",
+            "http-route-static-paths",
+            "queue-dashboard-reachability",
+            "route-consistency",
+        ]
+    );
+}

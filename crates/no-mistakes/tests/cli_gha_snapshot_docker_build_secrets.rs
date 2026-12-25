@@ -40,6 +40,8 @@ fn docker_build_secrets_json_matches_snapshot() {
         "env-references-clean",
         "script-unknown-cd",
         "script-unknown-cd-clean",
+        "wrappers",
+        "wrappers-clean",
     ] {
         let root = rules_path(RULE, "fixture", scenario);
         cases.push((scenario, root.clone(), root.join(".no-mistakes.yml")));

@@ -38,17 +38,15 @@ pub(super) fn render(
     site: &ResolvedCallSite,
     target: String,
 ) -> RuleFinding {
-    let (message, fix) = match application.message.as_deref() {
-        Some(message) => (message, ""),
-        None => ("forbidden call", next_step(&target)),
-    };
+    let fix = next_step(&target);
+    let detail = format!("forbidden call ({application_label}): {target}{fix}");
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, &site.file),
         line: site.line as usize,
-        message: format!("{message} ({application_label}): {target}{fix}"),
+        message: application.with_message(detail),
         import: Some(site.source_callee.clone()),
         target: Some(target),
     }

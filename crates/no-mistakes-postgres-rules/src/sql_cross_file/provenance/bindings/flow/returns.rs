@@ -40,11 +40,12 @@ impl Bindings<'_> {
         seen: &mut Seen,
     ) -> bool {
         match value {
-            ValueExpression::Object(fields, _) => path.split_first().is_some_and(|(key, rest)| {
-                fields
-                    .get(*key)
-                    .is_some_and(|field| self.read_unbounded(file, field, rest, seen))
-            }),
+            ValueExpression::Object(fields, _) => {
+                self.literal_object_field_unbounded(file, fields, &[], path, seen)
+            }
+            ValueExpression::OpenObject(fields, spreads, _) => {
+                self.literal_object_field_unbounded(file, fields, spreads, path, seen)
+            }
             ValueExpression::Awaited(inner) => self.object_field_unbounded(file, inner, path, seen),
             ValueExpression::Named {
                 name,

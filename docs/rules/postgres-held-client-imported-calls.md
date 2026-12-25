@@ -421,7 +421,7 @@ report blocks a build, and a rare miss does not. So a deferred release under a
 condition, such as `if !committed { tx.Rollback(ctx) }`, counts as run for the deferred
 calls after it. So does a call that receives the connection, such as `defer
 rollback(ctx, tx)`, because it may release it, and a test of the checkout's error that is not a plain `err != nil` right after it
-(except `case err == nil:` in a `switch` without a tag, where deferred calls still report). A call outside `defer` is still reported
+(except `case err == nil:` in a `switch` without a tag and `case nil:` in a type `switch` such as `switch err.(type)`, where deferred calls still report). A call outside `defer` is still reported
 there, except for a
 [Go request after a call that receives the connection](#a-request-after-a-call-that-receives-the-connection),
 or when the checkout is stored in a field or reaches a non-plain or non-adjacent

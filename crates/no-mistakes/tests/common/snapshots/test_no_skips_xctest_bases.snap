@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Tests/Unknown.swift",
           "line": 14,
-          "message": "Cannot tell if `IndirectTests` is an XCTest class: its base `Vendor.PlainHelper` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `Vendor.PlainHelper` to `include`. If it is in another package, review `IndirectTests` by hand and disable this line with a reason.",
+          "message": "Remove the skip. Cannot tell if `IndirectTests` is an XCTest class: its base `Vendor.PlainHelper` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `Vendor.PlainHelper` to `include`. If it is in another package, review `IndirectTests` by hand and disable this line with a reason.",
           "rule": "test-no-skips",
           "sourceLine": "final class IndirectTests: MiddleCase {",
           "target": "unanalyzable"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Tests/Unknown.swift",
           "line": 18,
-          "message": "Cannot tell if `SharedNameTests` is an XCTest class: its base `SharedCase` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `SharedCase` to `include`. If it is in another package, review `SharedNameTests` by hand and disable this line with a reason.",
+          "message": "Remove the skip. Cannot tell if `SharedNameTests` is an XCTest class: its base `SharedCase` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `SharedCase` to `include`. If it is in another package, review `SharedNameTests` by hand and disable this line with a reason.",
           "rule": "test-no-skips",
           "sourceLine": "final class SharedNameTests: SharedCase {",
           "target": "unanalyzable"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Tests/Unknown.swift",
           "line": 3,
-          "message": "Cannot tell if `OutsideTests` is an XCTest class: its base `VendorCase` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `VendorCase` to `include`. If it is in another package, review `OutsideTests` by hand and disable this line with a reason.",
+          "message": "Remove the skip. Cannot tell if `OutsideTests` is an XCTest class: its base `VendorCase` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `VendorCase` to `include`. If it is in another package, review `OutsideTests` by hand and disable this line with a reason.",
           "rule": "test-no-skips",
           "sourceLine": "final class OutsideTests: VendorCase {",
           "target": "unanalyzable"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Tests/Unknown.swift",
           "line": 8,
-          "message": "Cannot tell if `VendorTests` is an XCTest class: it is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `VendorTests` to `include`. If it is in another package, review `VendorTests` by hand and disable this line with a reason.",
+          "message": "Remove the skip. Cannot tell if `VendorTests` is an XCTest class: it is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `VendorTests` to `include`. If it is in another package, review `VendorTests` by hand and disable this line with a reason.",
           "rule": "test-no-skips",
           "sourceLine": "extension VendorTests {",
           "target": "unanalyzable"
@@ -47,7 +47,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Tests/Subclasses.swift",
           "line": 12,
-          "message": "Remove the skip.",
+          "message": "Remove the skip. XCTest `XCTSkip(...)` skips test execution.",
           "rule": "test-no-skips",
           "sourceLine": "func testItems() throws { throw XCTSkip(\"generic base\") }",
           "target": "skip"
@@ -55,7 +55,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Tests/Subclasses.swift",
           "line": 16,
-          "message": "Remove the skip.",
+          "message": "Remove the skip. XCTest `XCTSkip(...)` skips test execution.",
           "rule": "test-no-skips",
           "sourceLine": "override func setUpWithError() throws { throw XCTSkip(\"alias base\") }",
           "target": "skip"
@@ -63,7 +63,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Tests/Subclasses.swift",
           "line": 20,
-          "message": "Remove the skip.",
+          "message": "Remove the skip. XCTest `XCTSkip(...)` skips test execution.",
           "rule": "test-no-skips",
           "sourceLine": "func testInExtension() throws { throw XCTSkip(\"extension\") }",
           "target": "skip"
@@ -71,7 +71,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Tests/Subclasses.swift",
           "line": 4,
-          "message": "Remove the skip.",
+          "message": "Remove the skip. XCTest `XCTSkip(...)` skips test execution.",
           "rule": "test-no-skips",
           "sourceLine": "func testDirect() throws { throw XCTSkip(\"direct\") }",
           "target": "skip"
@@ -79,7 +79,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Tests/Subclasses.swift",
           "line": 8,
-          "message": "Remove the skip.",
+          "message": "Remove the skip. XCTest `XCTSkip(...)` skips test execution.",
           "rule": "test-no-skips",
           "sourceLine": "func testOrders() throws { throw XCTSkip(\"subclass\") }",
           "target": "skip"

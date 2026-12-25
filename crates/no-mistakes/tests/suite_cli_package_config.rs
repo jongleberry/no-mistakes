@@ -9,6 +9,8 @@ mod check_json_case;
 #[path = "common/saved_fixture.rs"]
 mod saved_fixture;
 
+#[path = "cli_check_entry_message.rs"]
+mod cli_check_entry_message;
 #[path = "cli_pkgcfg_snapshot_config_path_references.rs"]
 mod cli_pkgcfg_snapshot_config_path_references;
 #[path = "cli_pkgcfg_snapshot_forbidden_calls.rs"]

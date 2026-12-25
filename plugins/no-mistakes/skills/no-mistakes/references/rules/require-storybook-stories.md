@@ -13,11 +13,13 @@ A same-named wrapper from another package still needs a story.
 The rule keeps expressions it cannot prove are null, such as `return render()`.
 
 An export made by a custom wrapper counts as a component when the wrapper is in
-the same file or is imported from this repository, and its code returns a
+the same file or is imported from this repository (including through a namespace
+import such as `hocs.withSession(AccountView)`), and its code returns a
 function or class component: `withSession(AccountView)`, or
 `withTheme('dark')(ProfileView)` for a wrapper that is called twice. When the
-wrapper's code is not in the repository, as with `observer(MenuView)` or
-`observer(views.Menu)`, or does not show what it returns, and an argument is a
+wrapper's code is not in the repository, as with `observer(MenuView)`,
+`observer(views.Menu)`, or a wrapper around an already wrapped component such as
+`observer(Card)`, or does not show what it returns, and an argument is a
 component, the export follows `options.unanalyzable` unless a story covers it.
 
 A compound component, `Object.assign(CardRoot, { Header })`, is a component when
@@ -87,7 +89,9 @@ interactive, reviewable Storybook scenario before it is consumed by the app.
 
 Each selected exported component must be reachable from a configured story or
 an allowed covered parent. Generated components and intentionally ineligible
-exports should be excluded explicitly.
+exports should be excluded explicitly. Only components in `.tsx` and `.jsx` files
+are selected. A component in a `.js` file is not checked, even when `include` names
+the file; rename it to `.jsx` to check it.
 
 ### Incomplete analysis
 

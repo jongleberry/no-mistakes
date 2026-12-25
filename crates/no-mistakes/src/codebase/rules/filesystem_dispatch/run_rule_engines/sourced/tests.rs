@@ -33,8 +33,17 @@ fn sourced_dispatch_reports_config_workflow_and_empty_file_findings() {
             "placeholder.ts",
             vec![1],
         ),
+        (
+            PACKAGE_JSON_WORKSPACE_COVERAGE,
+            "../invalid-package-json",
+            "../configs/require-named.yml",
+            "packages/bad/package.json",
+            vec![2],
+        ),
     ] {
-        let root = crate::test_support::rule_fixture_root(rule).join(scenario);
+        let root = crate::codebase::ts_resolver::normalize_path(
+            &crate::test_support::rule_fixture_root(rule).join(scenario),
+        );
         let config: NoMistakesConfig =
             serde_yaml::from_str(&std::fs::read_to_string(root.join(configuration)).unwrap())
                 .unwrap();

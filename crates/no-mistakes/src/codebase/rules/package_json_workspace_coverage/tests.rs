@@ -50,3 +50,87 @@ fn stale_allowances_require_checked_files_and_raw_findings() {
     let findings = super::check_with_files(&root, &config, &[]).unwrap();
     assert!(findings.is_empty(), "{findings:?}");
 }
+
+#[test]
+fn unreadable_manifest_follows_policy_and_skips_stale_allowlist() {
+    let utf8_root = fixture_root("invalid-utf8-manifest");
+    let utf8_files = files_named(&utf8_root, &["package.json", "packages/bad-utf8/package.json"]);
+    let utf8_sources = super::super::source_store_for_files(&utf8_files);
+
+    let report = super::diagnostics_with_files_and_sources(
+        &utf8_root,
+        &config("packageRoots: [packages]\nrequireNamedPackage: true\n"),
+        &utf8_files,
+        &utf8_sources,
+        false,
+    )
+    .unwrap();
+    assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
+    assert_eq!(report.findings[0].file, "packages/bad-utf8/package.json");
+    assert_eq!(report.findings[0].line, 1);
+    assert_eq!(report.findings[0].target.as_deref(), Some("unanalyzable"));
+    assert!(report.findings[0]
+        .message
+        .contains("cannot be parsed as JSON, so its name and workspace coverage are not checked"));
+    assert!(report.advisories.is_empty());
+
+    let advise = super::diagnostics_with_files_and_sources(
+        &utf8_root,
+        &config("packageRoots: [packages]\nrequireNamedPackage: true\nunanalyzable: advise\n"),
+        &utf8_files,
+        &utf8_sources,
+        false,
+    )
+    .unwrap();
+    assert!(advise.findings.is_empty(), "{:?}", advise.findings);
+    assert_eq!(advise.advisories, report.findings);
+
+    let ignore = super::diagnostics_with_files_and_sources(
+        &utf8_root,
+        &config("packageRoots: [packages]\nrequireNamedPackage: true\nunanalyzable: ignore\n"),
+        &utf8_files,
+        &utf8_sources,
+        false,
+    )
+    .unwrap();
+    assert!(ignore.findings.is_empty() && ignore.advisories.is_empty());
+
+    let mut allow_utf8 = config(
+        "packageRoots: [packages]\nrequireNamedPackage: true\nallowlist: [packages/bad-utf8/package.json]\n",
+    );
+    allow_utf8.report_unused_allow_entries = crate::config::v2::DisableDirectivePolicy::Report;
+    let allowed = super::diagnostics_with_files_and_sources(
+        &utf8_root,
+        &allow_utf8,
+        &utf8_files,
+        &utf8_sources,
+        false,
+    )
+    .unwrap();
+    assert!(allowed.findings.is_empty() && allowed.advisories.is_empty());
+
+    let covered_root = fixture_root("invalid-package-json-covered");
+    let deleted_files = files_named(
+        &covered_root,
+        &[
+            "package.json",
+            "packages/deleted/package.json",
+            "packages/healthy/package.json",
+        ],
+    );
+    let deleted_sources = super::super::source_store_for_files(&deleted_files);
+    let mut allow_deleted = config(
+        "packageRoots: [packages]\nrequireNamedPackage: true\nallowlist: [packages/deleted/package.json]\n",
+    );
+    allow_deleted.report_unused_allow_entries = crate::config::v2::DisableDirectivePolicy::Report;
+    let deleted = super::diagnostics_with_files_and_sources(
+        &covered_root,
+        &allow_deleted,
+        &deleted_files,
+        &deleted_sources,
+        false,
+    )
+    .unwrap();
+    assert!(deleted.findings.is_empty(), "{:?}", deleted.findings);
+    assert!(deleted.advisories.is_empty(), "{:?}", deleted.advisories);
+}

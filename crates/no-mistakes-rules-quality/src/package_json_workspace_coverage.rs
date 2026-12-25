@@ -58,7 +58,7 @@ pub fn package_findings(
                     "{rel}: cannot be parsed as JSON, so its name and workspace coverage are not checked: {error}. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`"
                 ),
                 import: None,
-                target: Some(dir_rel.clone()),
+                target: Some("unanalyzable".to_string()),
             }];
         }
     } else if manifest().is_none() && opts.require_named_package {

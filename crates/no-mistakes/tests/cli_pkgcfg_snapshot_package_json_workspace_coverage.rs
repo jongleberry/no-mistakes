@@ -43,6 +43,41 @@ fn package_json_workspace_coverage_json_matches_snapshot() {
                 require_named.clone(),
             ),
             (
+                "malformed_named_advise",
+                root("invalid-package-json"),
+                config("require-named-advise.yml"),
+            ),
+            (
+                "malformed_named_ignore",
+                root("invalid-package-json"),
+                config("require-named-ignore.yml"),
+            ),
+            (
+                "malformed_named_covered",
+                root("invalid-package-json-covered"),
+                require_named.clone(),
+            ),
+            (
+                "malformed_named_covered_advise",
+                root("invalid-package-json-covered"),
+                config("require-named-advise.yml"),
+            ),
+            (
+                "malformed_named_covered_ignore",
+                root("invalid-package-json-covered"),
+                config("require-named-ignore.yml"),
+            ),
+            (
+                "malformed_allowlisted_named",
+                root("invalid-package-json-covered"),
+                config("allowlist-broken-named.yml"),
+            ),
+            (
+                "malformed_allowlisted_unnamed",
+                root("invalid-package-json-covered"),
+                config("allowlist-broken-unnamed.yml"),
+            ),
+            (
                 "star_does_not_cross",
                 root("unnamed-covered"),
                 require_named,

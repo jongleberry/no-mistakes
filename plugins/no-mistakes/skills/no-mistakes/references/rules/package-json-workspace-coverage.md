@@ -21,8 +21,8 @@ own: a pattern that matches a package directory is not "unmatched" when a
 later `!` exclusion removes that directory from the workspace. Negated
 patterns are not reported. An omitted package directory is reported on that package's own `package.json`.
 With `requireNamedPackage: true`, a `package.json` under `packageRoots` that
-cannot be parsed is reported on the file because its name and coverage cannot
-be judged.
+cannot be read or parsed is reported as `unanalyzable` (controlled by
+`options.unanalyzable`) because its name and workspace coverage are not checked.
 An entry that leaves the root (`../shared`) is not judged: only packages inside
 the root are listed.
 Unmatched workspace patterns, missing `packageRoots` entries, and a `packages`
@@ -93,11 +93,23 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-With `requireNamedPackage: true`, a selected `package.json` under
-`packageRoots` that cannot be read or parsed is an ordinary finding on that
-file, because its name and coverage cannot be judged; leave out a template with
-the rule entry's `exclude` or `allowlist`. Without `requireNamedPackage`,
-manifests are not parsed. `options.unanalyzable` has no effect.
+A single leading UTF-8 byte order mark in `package.json` is accepted.
+
+With `requireNamedPackage: true`, a selected, non-allowlisted `package.json`
+under `packageRoots` that cannot be read or parsed produces one
+`unanalyzable` diagnostic (`target: "unanalyzable"`) stating that its name
+and workspace coverage are not checked.
+
+`options.unanalyzable` uses the shared analysis policy: `report` (default)
+emits a failing finding, `advise` emits a non-failing advisory, and `ignore`
+omits the diagnostic. File suppression runs before policy routing: a
+malformed manifest can carry a leading
+`// no-mistakes-disable-file package-json-workspace-coverage` directive to
+suppress its diagnostic.
+
+Without `requireNamedPackage`, manifests under `packageRoots` are not parsed
+and no `unanalyzable` diagnostic is emitted. Broken manifests named in
+`allowlist` are not reported as `unused-allow-entry`.
 
 ## Suppression
 

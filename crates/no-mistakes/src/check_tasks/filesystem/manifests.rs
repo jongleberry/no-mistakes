@@ -12,6 +12,7 @@ pub(super) fn run<'a>(
     let managed = [
         rules::DEPENDENCY_LICENSE_POLICY,
         rules::PACKAGE_JSON_REQUIRED_FIELDS,
+        rules::PACKAGE_JSON_WORKSPACE_COVERAGE,
         rules::PACKAGE_JSON_REGISTRY_ONLY,
         rules::PNPM_OVERRIDES_BAN,
         rules::PNPM_RELEASE_AGE_POLICY,
@@ -43,6 +44,7 @@ pub(super) fn run<'a>(
     }
     collect!(dependency_license_policy);
     collect!(package_json_required_fields);
+    collect!(package_json_workspace_coverage);
     collect!(package_json_registry_only);
     collect!(pnpm_overrides_ban);
     collect!(pnpm_release_age_policy);

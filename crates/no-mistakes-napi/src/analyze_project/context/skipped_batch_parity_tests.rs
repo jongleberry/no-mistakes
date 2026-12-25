@@ -1,6 +1,6 @@
+use super::*;
 use crate::analyze_project::analyze_project_json_impl;
-use serde_json::{json, Value};
-use std::path::PathBuf;
+use serde_json::json;
 
 fn run(root: &PathBuf, reports: Value) -> Value {
     let raw = analyze_project_json_impl(crate::options::test_json_arg(

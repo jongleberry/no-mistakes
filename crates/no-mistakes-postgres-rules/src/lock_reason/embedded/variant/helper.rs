@@ -70,6 +70,7 @@ pub(super) fn check_embedded_helpers(
             .sql_comments
             .status_for_sql_line(sql_line, sql_column)
             .merge(check.call_status);
+        let base = check.merge_append_reasons(base, (sql_line, sql_column));
         let status = merge_local_ts_reason(
             base,
             origins::local_site(

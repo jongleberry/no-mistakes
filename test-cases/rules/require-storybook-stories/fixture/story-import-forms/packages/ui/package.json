@@ -1,0 +1,9 @@
+{
+  "name": "@acme/ui",
+  "exports": {
+    ".": "./src/index.ts",
+    "./AsyncLazy": "./src/AsyncLazy.tsx",
+    "./AsyncBlockLazy": "./src/AsyncBlockLazy.tsx",
+    "./BlockLazy": "./src/BlockLazy.tsx"
+  }
+}

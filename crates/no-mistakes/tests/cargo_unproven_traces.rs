@@ -8,6 +8,31 @@ fn plan(fixture: &str, changed: &str) -> (Vec<String>, Option<String>) {
 }
 
 fn plan_with(fixture: &str, changed: &str, narrowing: &[&str]) -> (Vec<String>, Option<String>) {
+    let plan = report(fixture, changed, narrowing);
+    let tests = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap().to_string())
+        .collect();
+    let reason = plan["fallback_reason"].as_str().map(str::to_string);
+    (tests, reason)
+}
+
+/// What each command runs, after the package.
+fn commands(fixture: &str, changed: &str) -> Vec<String> {
+    let plan = report(fixture, changed, &[]);
+    let targets = plan["execution_targets"].as_array().unwrap().iter();
+    targets
+        .map(|target| {
+            let args = target["runner_args"].as_array().unwrap();
+            let args: Vec<_> = args.iter().skip(4).filter_map(Value::as_str).collect();
+            args.join(" ")
+        })
+        .collect()
+}
+
+fn report(fixture: &str, changed: &str, narrowing: &[&str]) -> Value {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/test-plan/cargo-workspace-plan")
         .join(fixture);
@@ -25,17 +50,10 @@ fn plan_with(fixture: &str, changed: &str, narrowing: &[&str]) -> (Vec<String>, 
     args.extend_from_slice(narrowing);
     let output = run(&args);
     assert!(output.status.success(), "{output:?}");
-    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
-    let tests = plan["selected_tests"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|test| test["test_file"].as_str().unwrap().to_string())
-        .collect();
-    let reason = plan["fallback_reason"].as_str().map(str::to_string);
-    (tests, reason)
+    serde_json::from_str(&stdout(&output)).unwrap()
 }
 
+const UNTRACED: &str = "did not trace to any specific Cargo test";
 const OWN_TESTS: &str = "did not trace to a Cargo test outside its own inline tests";
 const UNIT_ONLY: &str = "is reached only by unit tests, in a package with integration tests";
 const BINARY: &str = "is used by a binary, and no integration test of its package was traced";
@@ -113,6 +131,167 @@ fn a_helper_that_only_unit_tests_compile_stays_narrow() {
     ] {
         let (tests, reason) = plan(fixture, changed);
         assert_eq!(tests, expected, "{changed}");
+        assert_eq!(reason, None, "{changed}");
+    }
+}
+
+#[test]
+fn a_mounted_file_behind_a_conditional_path_is_still_source() {
+    for (fixture, changed) in [
+        ("twin-path-modules", "src/unix.rs"),
+        ("cfg-attr-path-modules", "src/sys/unix.rs"),
+    ] {
+        let (tests, reason) = plan(fixture, changed);
+        assert_eq!(tests, ["tests/cli.rs", "tests/unit.rs"], "{fixture}");
+        assert!(reason.is_some(), "{fixture}");
+    }
+}
+
+#[test]
+fn every_file_of_a_conditional_module_keeps_its_users_in_other_packages() {
+    for (module, test, binary) in [
+        ("clock", "app/tests/clock.rs", false),
+        ("files", "tool/tests/run.rs", true),
+    ] {
+        for file in [module.to_string(), format!("{module}_windows")] {
+            let changed = format!("engine/src/{file}.rs");
+            let (tests, reason) = plan("conditional-module-users", &changed);
+            assert!(tests.iter().any(|t| t == test), "{changed}: {tests:?}");
+            let expected = "is used by a binary of another package";
+            let named = reason.as_ref().is_some_and(|r| r.contains(expected));
+            assert_eq!(named, binary, "{changed}: {reason:?}");
+        }
+    }
+    // The default file is what other packages build: they prove its change.
+    let (tests, reason) = plan("conditional-module-users", "engine/src/clock.rs");
+    assert_eq!(tests, ["app/tests/clock.rs"]);
+    assert_eq!(reason, None);
+}
+
+#[test]
+fn a_glob_brings_out_every_file_of_a_conditional_module() {
+    for changed in ["engine/src/width.rs", "engine/src/width_windows.rs"] {
+        let (tests, _) = plan("conditional-module-users", changed);
+        assert!(tests.iter().any(|t| t == "app/tests/width.rs"), "{changed}: {tests:?}");
+    }
+}
+
+#[test]
+fn a_file_that_replaces_a_module_in_tests_proves_nothing() {
+    // Neither file of the module holds a test, so a filter on it runs none.
+    for (fixture, changed) in [
+        ("stand-in-cfg-attr", "src/clock_fixed.rs"),
+        ("stand-in-cfg-attr", "src/lib.rs"),
+        ("stand-in-twins", "src/clock_fixed.rs"),
+        ("stand-in-twins", "src/lib.rs"),
+        ("testless-module", "src/clock_fixed.rs"),
+        ("testless-module", "src/lib.rs"),
+    ] {
+        let (_, reason) = plan(fixture, changed);
+        assert_eq!(commands(fixture, changed), ["--lib"], "{fixture} {changed}");
+        assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")), "{fixture}");
+    }
+}
+
+#[test]
+fn a_file_that_replaces_a_module_in_tests_widens_to_its_package() {
+    let (tests, reason) = plan("conditional-module-users", "engine/src/random.rs");
+    assert_eq!(tests, ["app/tests/random.rs"]);
+    assert_eq!(reason, None);
+
+    let changed = "engine/src/random_fixed.rs";
+    let (tests, reason) = plan("conditional-module-users", changed);
+    assert_eq!(tests, ["app/tests/random.rs", changed, "engine/tests/other.rs"]);
+    assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")));
+    let commands = commands("conditional-module-users", changed);
+    assert_eq!(commands, ["--test random", "--lib", "--test other"]);
+}
+
+#[test]
+fn a_replacing_file_with_a_test_of_its_own_proves_nothing() {
+    // `report.rs` has a test of the module that the file replaces.
+    let changed = "src/clock_fixed.rs";
+    for (fixture, all) in [
+        ("mounted-stand-in", &["--lib", "--test fixed", "--test other"][..]),
+        ("included-stand-in", &["--lib"]),
+    ] {
+        assert_eq!(commands(fixture, changed), all, "{fixture}");
+        let reason = plan(fixture, changed).1;
+        assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")), "{fixture}");
+    }
+}
+
+#[test]
+fn an_attribute_that_cannot_make_a_test_is_no_test() {
+    for (fixture, changed) in [
+        ("conditional-attributes", "src/linted.rs"),
+        ("conditional-attributes", "src/skipped.rs"),
+        ("compiler-attributes", "src/samples.rs"),
+        ("compiler-attributes", "src/exported.rs"),
+    ] {
+        assert_eq!(commands(fixture, changed), ["--lib"], "{changed}");
+        let reason = plan(fixture, changed).1;
+        assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")));
+    }
+    let (fixture, changed) = ("conditional-attributes", "src/platform.rs");
+    assert_eq!(commands(fixture, changed), ["--lib -- platform::"]);
+    assert_eq!(plan(fixture, changed).1, None);
+}
+
+#[test]
+fn a_module_declared_again_in_an_included_file_keeps_its_users() {
+    let fixture = "included-module-twin";
+    for file in ["clock", "files", "width"] {
+        let (tests, reason) = plan(fixture, &format!("engine/src/{file}.rs"));
+        assert_eq!(tests, [format!("app/tests/{file}.rs")]);
+        assert_eq!(reason, None, "{file}");
+    }
+    // The other source of each module has the same users.
+    for (file, users) in [
+        ("clock_windows", &["clock"][..]),
+        ("windows", &["files", "paths"]),
+        ("wide", &["width"]),
+    ] {
+        let changed = format!("engine/src/{file}.rs");
+        let (mut tests, reason) = plan(fixture, &changed);
+        assert_eq!(tests.pop().unwrap(), "engine/tests/other.rs", "{file}");
+        let users: Vec<_> = users.iter().map(|u| format!("app/tests/{u}.rs")).collect();
+        assert_eq!(tests, users, "{file}");
+        assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")));
+    }
+    // An import can take the name too, and is still followed.
+    let [files, paths] = ["app/tests/files.rs", "app/tests/paths.rs"];
+    let posix = "engine/src/posix.rs";
+    assert_eq!(plan(fixture, posix).0, [files, paths]);
+    // So are two imports that rival each other.
+    let (users, other) = (|c| plan("included-import-twins", c).0, "engine/tests/other.rs");
+    assert_eq!(users(posix), [files, paths, other]);
+    assert_eq!(users("engine/src/posix/names.rs"), [files, other]);
+}
+
+#[test]
+fn a_test_module_whose_tests_a_macro_makes_stays_narrow() {
+    let changed = "src/cases.rs";
+    assert_eq!(commands("attribute-macro-tests", changed), ["--lib -- cases::"]);
+    assert_eq!(plan("attribute-macro-tests", changed).1, None);
+}
+
+#[test]
+fn a_module_written_inline_beside_a_file_keeps_its_users() {
+    let (tests, _) = plan("inline-twin-module", "src/lib.rs");
+    assert_eq!(tests, ["tests/limit.rs", "tests/version.rs"]);
+    let (tests, _) = plan("inline-twin-module", "src/files.rs");
+    assert_eq!(tests, ["tests/limit.rs"]);
+}
+
+#[test]
+fn an_include_in_a_test_only_method_stays_narrow() {
+    for (changed, test) in [
+        ("tests/support/limits.rs", "tests/limit.rs"),
+        ("tests/support/bounds.rs", "tests/bound.rs"),
+    ] {
+        let (tests, reason) = plan("test-method-includes", changed);
+        assert_eq!(tests, [test], "{changed}");
         assert_eq!(reason, None, "{changed}");
     }
 }

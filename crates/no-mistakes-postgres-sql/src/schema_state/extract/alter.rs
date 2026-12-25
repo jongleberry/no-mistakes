@@ -2,7 +2,7 @@ use super::columns::{extract_column, extract_table_constraint, identity_kind};
 use super::{expression_details::opaque_alter, qualified_name};
 use crate::idents::ident_key;
 use crate::schema_state::events::{SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind};
-use crate::schema_state::model::SchemaCoverageCategory;
+use crate::schema_state::model::{harmless::UNMODELED_ADD_CONSTRAINT, SchemaCoverageCategory};
 use sqlparser::ast::{AlterColumnOperation, AlterTable, AlterTableOperation};
 
 mod mutations;
@@ -78,7 +78,7 @@ pub(super) fn extract_alter_table(
                         SchemaCoverageCategory::Constraints,
                         SchemaCoverageCategory::Indexes,
                     ],
-                    "unmodeled ADD CONSTRAINT",
+                    UNMODELED_ADD_CONSTRAINT,
                 ),
             },
             AlterTableOperation::ValidateConstraint { name } => {

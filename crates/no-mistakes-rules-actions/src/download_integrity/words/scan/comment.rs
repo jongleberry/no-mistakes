@@ -2,6 +2,16 @@ use super::super::super::url::skip_comment;
 use super::Scan;
 
 impl Scan<'_> {
+    /// An escaped newline outside quotes joins two lines.
+    pub(super) fn line_continue(&mut self, ch: char) -> bool {
+        if self.quoting.is_some() || ch != '\\' || self.chars.get(self.index + 1) != Some(&'\n') {
+            return false;
+        }
+        self.index += 2;
+        self.line += 1;
+        true
+    }
+
     /// `#` starts a comment only at the beginning of a word, outside quotes.
     /// The newline stays for `separator`, so a here-document opener on the
     /// same line still skips its body (`cat <<EOF # note`).

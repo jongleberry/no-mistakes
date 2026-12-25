@@ -116,7 +116,16 @@ pub(crate) fn collect_dotnet_facts_with_options(
             .entry(project.project_path.clone())
             .or_default()
             .extend(project.compile_files.iter().cloned());
-        for file in &project.uncertain_removed_files {
+        // Another project can own a file that a multi-framework project compiles
+        // under a condition. Its names still bind in both.
+        let conditional = project
+            .without_framework
+            .then_some(&project.speculative_files);
+        for file in project
+            .uncertain_removed_files
+            .iter()
+            .chain(conditional.into_iter().flatten())
+        {
             uncertain_resolution_projects
                 .entry(file.clone())
                 .or_default()

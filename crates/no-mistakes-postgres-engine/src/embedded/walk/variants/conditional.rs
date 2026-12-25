@@ -82,7 +82,7 @@ pub(super) fn recover(
     }
     binary_alternatives(left, right, id).map(mark)
 }
-fn mark(mut values: Vec<Recovered>) -> Vec<Recovered> {
+pub(super) fn mark(mut values: Vec<Recovered>) -> Vec<Recovered> {
     for value in &mut values {
         value.enumerated = true;
     }

@@ -1,4 +1,4 @@
-//! Static runtime filesystem resource call extraction.
+//! Static extraction of file reads, globs, and module and worker URLs.
 //!
 //! This intentionally consumes the already-parsed OXC program. It never
 //! evaluates JavaScript or loads a glob implementation.
@@ -71,6 +71,12 @@ impl ResourceCall {
         let directory = importer.parent().filter(|_| is_url)?;
         Some(normalize_path(&directory.join(&self.path.value)))
     }
+
+    /// Whether the path says that it is relative. A bundler may resolve any other
+    /// path, such as `@/worker.ts` or `package/worker.js`, as a module.
+    pub fn names_relative_path(&self) -> bool {
+        self.path.value.starts_with("./") || self.path.value.starts_with("../")
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]
@@ -97,7 +103,8 @@ pub struct ResourceFacts {
 }
 
 /// Extract resource calls from the parser-owned program. Bindings must originate
-/// from a supported module; identically named local functions are ignored.
+/// from a supported module, or be the global `URL`, `Worker` or `SharedWorker`;
+/// identically named local functions and classes are ignored.
 pub fn extract(program: &Program<'_>, source: &str) -> ResourceFacts {
     let mut visitor = ResourceVisitor {
         source,

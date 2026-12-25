@@ -123,7 +123,7 @@ pub(crate) fn validate_category_name(name: &str) -> Result<()> {
 
 pub(crate) fn compile_selection_glob(pattern: &str) -> Result<Glob> {
     ensure!(!pattern.is_empty(), "empty glob");
-    GlobBuilder::new(pattern)
+    GlobBuilder::new(no_mistakes_rule_kernel::paths::without_dot_slash(pattern))
         .literal_separator(true)
         .build()
         .map_err(|error| anyhow!("contains invalid glob `{pattern}`: {error}"))

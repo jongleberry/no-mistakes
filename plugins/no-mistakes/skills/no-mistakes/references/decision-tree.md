@@ -135,7 +135,7 @@ What are you trying to find?
 | `import-static`     | Static TS/JS value imports only                                                                                                                                                               |
 | `import-type`       | Type-only imports only                                                                                                                                                                        |
 | `import-dynamic`    | String-literal dynamic `import()` only                                                                                                                                                        |
-| `import-require`    | String-literal CommonJS `require()` only                                                                                                                                                      |
+| `import-require`    | String-literal `require()` and `require.resolve()`, and `import x = require()`                                                                                                                |
 | `route-import`      | Runtime static imports/re-exports and literal dynamic imports, conservatively including function-scoped imports for Playwright route reachability; excludes type-only imports and `require()` |
 | `workspace`         | Cross-package npm workspace imports                                                                                                                                                           |
 | `package`           | `package.json` dependency declarations to workspace entries or external module nodes                                                                                                          |
@@ -152,7 +152,7 @@ What are you trying to find?
 | `workflow-uses`     | Job/step structural path plus local reusable workflow/action use                                                                                                                              |
 | `workflow-run`      | Job/step structural path plus static run/package-script targets                                                                                                                               |
 | `workflow-artifact` | Job/step structural path plus same-run artifact upload → download                                                                                                                             |
-| `resource`          | TS/JS consumer to a tracked file read by a literal filesystem or static glob call (included in `all`)                                                                                         |
+| `resource`          | TS/JS consumer to a file that Git does not ignore, read by a literal filesystem or static glob call (included in `all`)                                                                       |
 | `http`              | HTTP client call with a static path → backend route definition                                                                                                                                |
 | `process`           | process launch → entry file ([forms](limits-and-fallbacks.md#process-launch-forms))                                                                                                                                    |
 | `asset`             | Explicit non-code asset import                                                                                                                                                                |

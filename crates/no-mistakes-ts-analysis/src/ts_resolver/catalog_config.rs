@@ -4,6 +4,10 @@ type ConfigPathMappings = (Vec<(String, Vec<String>)>, PathBuf);
 #[doc(hidden)]
 pub struct EffectiveConfig {
     dir: PathBuf,
+    /// The folder `${configDir}` names; `dir` unless this config is a base.
+    config_dir: PathBuf,
+    /// Whether this config or one of its bases holds `${configDir}`.
+    uses_config_dir: bool,
     paths: Option<ConfigPathMappings>,
     base_url: Option<PathBuf>,
     pub files: Option<BTreeSet<PathBuf>>,
@@ -34,6 +38,8 @@ impl EffectiveConfig {
         let mut identity = BTreeSet::new();
         identity.insert(path);
         Self {
+            config_dir: dir.clone(),
+            uses_config_dir: false,
             dir,
             paths: None,
             base_url: None,
@@ -64,6 +70,7 @@ impl EffectiveConfig {
         if base.module_resolution.is_some() { self.module_resolution = base.module_resolution; }
         if base.module.is_some() { self.module = base.module; }
         if base.verbatim_module_syntax.is_some() { self.verbatim_module_syntax = base.verbatim_module_syntax; }
+        self.uses_config_dir |= base.uses_config_dir;
         self.identity.extend(base.identity);
         // TypeScript does not inherit `references` through `extends`.
     }

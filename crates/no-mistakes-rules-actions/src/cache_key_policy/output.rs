@@ -48,7 +48,7 @@ pub(super) fn proven_output_names(run: &str, lockfile: &str) -> Vec<String> {
             Event::Write(write) => {
                 let vars = &scopes[scopes.len() - 1];
                 if write.expand
-                    && expression_hashes(&write.value, vars, lockfile)
+                    && write_hashes(&write.value, vars, lockfile)
                     && !names.contains(&write.name)
                 {
                     names.push(write.name);
@@ -64,6 +64,11 @@ fn rhs_hashes(rhs: &str, vars: &FxHashSet<String>, lockfile: &str) -> bool {
         return command_hashes_lockfile(cmd, lockfile);
     }
     expression_hashes(rhs, vars, lockfile)
+}
+
+fn write_hashes(value: &str, vars: &FxHashSet<String>, lockfile: &str) -> bool {
+    expression_hashes(value, vars, lockfile)
+        || super::expand::shortened(value).is_some_and(|name| vars.contains(name))
 }
 
 fn expression_hashes(value: &str, vars: &FxHashSet<String>, lockfile: &str) -> bool {
@@ -110,13 +115,7 @@ pub(super) fn events(run: &str) -> Vec<Event> {
         if let Some((name, rhs)) = shell_assignment(line) {
             remember_assign(&mut events, &mut outputs, name, rhs);
         } else if writes_output(line, &outputs) {
-            if let Some((name, value)) = command_assign(line) {
-                events.push(Event::Write(Write {
-                    name,
-                    value,
-                    expand: true,
-                }));
-            }
+            events.extend(command_assign(line).map(Event::Write));
         }
         index += 1;
     }

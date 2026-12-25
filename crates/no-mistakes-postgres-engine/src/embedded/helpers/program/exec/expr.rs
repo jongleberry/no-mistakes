@@ -1,8 +1,6 @@
 use super::super::Expr;
 use super::val::{Path, Text, Val};
 use super::{Machine, MAX_EMBEDDED_SQL_VARIANTS};
-use crate::embedded::helpers::program::Mark;
-use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 
 type Forks = Vec<(Path, Val)>;
 
@@ -10,8 +8,8 @@ impl Machine<'_> {
     /// Every value `expr` can take, each with the path that produced it.
     pub(super) fn eval(&mut self, expr: &Expr, path: Path) -> Option<Forks> {
         let forks = match expr {
+            Expr::Join(mark, end, columns) => self.eval_join(*mark, *end, columns.as_deref(), path),
             Expr::Lit(_)
-            | Expr::Join(..)
             | Expr::Bool(_)
             | Expr::Null
             | Expr::Undefined
@@ -56,23 +54,6 @@ impl Machine<'_> {
         (forks.len() <= MAX_EMBEDDED_SQL_VARIANTS).then_some(forks)
     }
 
-    /// `None` for a join that is not a recorded constant: its receiver was not
-    /// lowered, so what evaluating it does is unknown.
-    fn joined(&self, mark: Mark, end: u32) -> Option<Val> {
-        let text = self.joins.get(&(mark.origin, end))?;
-        let text_at_call = RecoveredSql {
-            origins: vec![mark.origin; text.len()],
-            sql: text.clone(),
-            line: mark.line,
-            positions: Vec::new(),
-            invocations: Default::default(),
-        };
-        Some(Val::Str(Text {
-            value: text.clone(),
-            prov: Some(self.stamped(&text_at_call)),
-        }))
-    }
-
     /// Literals and identifiers: exactly one fork, never capped.
     fn eval_leaf(&mut self, expr: &Expr, path: Path) -> Option<Forks> {
         let single = |path: Path, value: Val| Some(vec![(path, value)]);
@@ -82,10 +63,6 @@ impl Machine<'_> {
                     value: text.sql.clone(),
                     prov: Some(self.stamped(text)),
                 });
-                single(path, value)
-            }
-            Expr::Join(mark, end) => {
-                let value = self.joined(*mark, *end)?;
                 single(path, value)
             }
             Expr::Bool(value) => single(path, Val::Bool(*value)),
@@ -125,8 +102,9 @@ impl Machine<'_> {
         Some(states)
     }
 
-    /// A statement's expression: an unresolvable call that touches no builder
-    /// is ignorable, anything else is evaluated for its effects.
+    /// A statement's expression, evaluated for its effects. A call that cannot be
+    /// run is ignored when its helper is silent, and otherwise only in a run that
+    /// is not strict, which then no longer knows the builders it can reach.
     pub(super) fn eval_statement(&mut self, expr: &Expr, path: Path) -> Option<Forks> {
         match expr {
             Expr::Call(name, args, mark) => self.call(name, args, path, true, *mark),

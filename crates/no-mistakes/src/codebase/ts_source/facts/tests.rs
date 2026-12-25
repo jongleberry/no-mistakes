@@ -45,10 +45,21 @@ fn pass4b_react_graph_facts_skip_ignored_child_for_visible_fallback() {
         &context,
     );
 
-    assert_eq!(
-        facts[&parent].react_components[0].children[0].file,
-        "react/Child.ts"
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    let imports = crate::codebase::import_lookup::ImportSources::from_visible(
+        &root,
+        &visible_paths,
+        &session,
+        None,
+    )
+    .unwrap();
+    let components = crate::react_traits::analyze::link::link_components(
+        &facts[&parent].react_components,
+        &root,
+        &parent,
+        &imports.lookup(&session),
     );
+    assert_eq!(components[0].children[0].file, "react/Child.ts");
 }
 
 #[test]
@@ -345,112 +356,6 @@ fn fact_map_supports_hash_map_compatible_iteration() {
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].0, path);
     assert_eq!(entries[0].1.source.as_deref(), Some("updated"));
-}
-
-#[test]
-fn plan_empty_detection_tracks_all_flags() {
-    assert!(TsFactPlan::default().is_empty());
-
-    for plan in [
-        TsFactPlan {
-            per_item_calls: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            imports: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            symbols: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            source: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            call_sites: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            route_refs: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            backend_routes: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            queue_usage: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            queue_factory: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            http_calls: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            process_spawns: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            effect_calls: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            rsc_environment: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            trpc_router: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            trpc_calls: true,
-            ..TsFactPlan::default()
-        },
-        TsFactPlan {
-            builtin_receivers: true,
-            ..TsFactPlan::default()
-        },
-    ] {
-        assert!(!plan.is_empty());
-    }
-}
-
-#[test]
-fn plan_coverage_tracks_effect_and_rsc_facts() {
-    let available = TsFactPlan {
-        effect_calls: true,
-        rsc_environment: true,
-        ..TsFactPlan::default()
-    };
-
-    assert!(available.covers(TsFactPlan {
-        effect_calls: true,
-        ..TsFactPlan::default()
-    }));
-    assert!(available.covers(TsFactPlan {
-        rsc_environment: true,
-        ..TsFactPlan::default()
-    }));
-    assert!(!TsFactPlan::default().covers(TsFactPlan {
-        effect_calls: true,
-        ..TsFactPlan::default()
-    }));
-    assert!(!TsFactPlan::default().covers(TsFactPlan {
-        rsc_environment: true,
-        ..TsFactPlan::default()
-    }));
-    let receivers = TsFactPlan {
-        builtin_receivers: true,
-        ..TsFactPlan::default()
-    };
-    assert!(receivers.covers(receivers));
-    assert!(!TsFactPlan::default().covers(receivers));
 }
 
 #[test]

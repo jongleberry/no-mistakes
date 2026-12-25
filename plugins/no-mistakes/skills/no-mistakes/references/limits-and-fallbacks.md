@@ -56,9 +56,16 @@ type-only imports and `require()`.
 
 A literal relative URL with a direct `import.meta.url` base is a `resource` edge to the
 file it names, for example a worker script or an image. `--relationship resource`
-selects it, and an unfiltered traversal includes it. Write the URL in this form:
-`new globalThis.URL(...)`, a base stored in a variable, a computed path, and a worker
-path without its extension give no edge.
+selects it, and an unfiltered traversal includes it. A `.js` URL also has an edge to the
+TypeScript source that emits the file, whether or not the `.js` file exists. Write the
+URL in this form: `new globalThis.URL(...)`, a base stored in a variable, a computed path,
+and a worker path without its extension give no edge.
+
+A path without `./` or `../` is looked up beside the module, then through the tsconfig
+`paths` and `baseUrl` of the module, then as a workspace package. The first place that has
+the `.js` file or its TypeScript source is used. A file of an installed package gives no
+edge, and neither does an alias that only the bundler config declares: declare it in
+tsconfig `paths` too.
 
 ## CJS require()
 
@@ -125,6 +132,18 @@ A Rust method call (`store.read()`) adds no edge to the file that holds the
 `impl` block, and neither does a name inside most macro arguments. Before you
 treat an empty Rust `dependents` answer as complete, search for the method name
 with `rg`. The full list is in [Rust names](docs/graph-edges.md#rust-names).
+
+A shared name does not link a Rust or Go file to a package it cannot use: Rust
+needs the package in its Cargo dependency closure, unless that closure cannot
+be proven, and Go needs an import. Two connected Rust crates can still be linked
+by a name that only repeats, such as a method. A Go folder with no `go.mod` at or
+above it, or whose nearest one names no module, is matched by the end of the
+import path, so it can be linked by an import that only shares that end. An
+`include!` that cannot be followed and whose literals end in no file name, in a
+listed package or not, makes names match across all packages. If an expected edge
+is missing, check that each Rust crate under `tests.rust.packages` has its
+`Cargo.toml` and lists the dependency; the dependency itself need not be listed
+there. See [Names that repeat](docs/graph-edges.md#names-that-repeat).
 
 Markdown files, CI YAML workflows, Terraform/OpenTofu, and process spawn
 configs participate via their own edge kinds (`md`, `ci`, `workflow`,
@@ -257,6 +276,34 @@ so it can reach processors that it never runs.
 Text-based Playwright selector edges are approximate. Prefer exact configured
 test ID attributes and literal locator values for strong route/component
 coverage.
+
+### Route references and backend registrations
+
+Frontend route references (`route` edges) and backend route registrations are
+read from any expression or statement: inline JSX handlers, `try`, `switch`,
+loops, `await`, `new Promise`, callbacks, class members, and exported arrow or
+default functions.
+
+A name is followed by scope. A parameter or local declaration that reuses the
+name of a router, `redirect`, axios object, route helper, or backend register
+object hides it, so calls on it give nothing. All cases of a `switch` share one
+scope. Known limits:
+
+- Only a route helper declared at file level or imported is followed. A helper
+  declared inside a function or block gives no link, and it hides a helper of
+  the same name there. In two places the link to the file-level helper wrongly
+  stays: inside the body of another route helper, and in a function that
+  declares the name with a `var` two or more blocks deep, after those blocks.
+- A register object that is a function parameter, as in
+  `(app) => app.get("/users", handler)`, or is declared inside a function, gives
+  no route. Declare the object at file level and do not shadow it where the
+  routes are registered.
+- A call on the register object with exactly one argument that does not start
+  with `/`, such as `app.get("env")`, reads a setting and is not a route.
+- Any call named `fetch` with a local path counts, including a local wrapper or
+  a parameter named `fetch`.
+- A method named `fetch`, as in `client.fetch("/admin")`, is read as a request
+  too, awaited or not.
 
 `check` can follow cross-module type re-exports with `no-placeholder-never-type-reexports` and JSX component props with `playwright-consistent-component-attribute`. Unresolved exports and opaque spreads use the configured `unanalyzable` policy.
 
@@ -399,6 +446,19 @@ before resolution. Computed and unresolved cross-package relative imports follow
 the shared `unanalyzable` policy (`advise` by default, `report`, or `ignore`);
 make the specifier literal or use `resolve-check` to diagnose resolution.
 See the [rule reference](rules/no-cross-package-relative-imports.md).
+
+## Swift files that cannot be parsed
+
+`no-mistakes could not parse this Swift file` means that a rule could not
+check the whole file. Run the Swift compiler on it first:
+
+- It does not compile: fix the syntax error.
+- It compiles: the parser does not know a form in it. The usual forms of the
+  value `()`, such as `.success(())` and `return ()`, are read. Some are not,
+  for example an array that starts with it, `[()]`, a block or closure that
+  holds only it, `{ () }`, the pattern `case ():` and `() == ()`. Write
+  `Void()` for a value, and `case _:` for the pattern. This list is not
+  complete.
 
 ## Fact extraction failures
 

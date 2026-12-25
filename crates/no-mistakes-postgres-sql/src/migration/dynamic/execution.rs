@@ -2,7 +2,8 @@ use super::{Token, TokenWithSpan};
 use std::collections::BTreeSet;
 
 mod blocks;
-use blocks::{branch_header_end, starts_sql, Block};
+pub(super) use blocks::branch_header_end;
+use blocks::{starts_sql, Block};
 mod rollback;
 mod transfers;
 pub(super) use rollback::mark_rollbackable;

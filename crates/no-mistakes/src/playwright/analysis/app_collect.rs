@@ -1,6 +1,6 @@
 use crate::playwright::config::Settings;
 use crate::playwright::fsutil::{
-    build_globset, relative_string, walk_files_from_snapshot, VisiblePathSnapshot,
+    build_config_globset, relative_string, walk_files_from_snapshot, VisiblePathSnapshot,
 };
 use crate::playwright::selectors;
 use anyhow::{Context, Result};
@@ -14,8 +14,8 @@ pub(crate) fn collect_app_selector_occurrences_from_visible(
     selector_regexes: &selectors::SelectorRegexes,
     snapshot: &VisiblePathSnapshot,
 ) -> Result<Vec<selectors::AppSelector>> {
-    let include = build_globset(&settings.selector_include)?;
-    let exclude = build_globset(&settings.selector_exclude)?;
+    let include = build_config_globset(&settings.selector_include)?;
+    let exclude = build_config_globset(&settings.selector_exclude)?;
     let include_all = settings.selector_include.is_empty();
     let source_files = collect_selector_source_files_from_visible(
         root,

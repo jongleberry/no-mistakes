@@ -1,3 +1,4 @@
+use super::dependencies::dependency_arguments;
 use super::literal_helpers::LiteralHelpers;
 use super::parser::TARGET_KINDS;
 use crate::codebase::swift::source::parse_tree;
@@ -14,7 +15,7 @@ pub(super) fn is_written_out(expression: &str, literal: &mut LiteralHelpers<'_, 
     let list = root
         .named_child(0)
         .filter(|_| root.named_child_count() == 1);
-    !root.has_error()
+    !no_mistakes_rule_kernel::syntax::has_syntax_error(root)
         && list.is_some_and(|list| {
             is_list(list, &mut |callee, call| match callee.kind() {
                 "simple_identifier" if callee != call => {
@@ -129,7 +130,7 @@ pub(super) fn is_target(callee: Node<'_>, call: Node<'_>, source: &str) -> bool 
     is_named
 }
 
-/// Whether every item is a literal, or a dependency with a literal name.
+/// Whether every item is a literal, or a dependency with a literal name and package.
 pub(super) fn reads_dependencies(list: Node<'_>, source: &str) -> bool {
     is_list(list, &mut |callee, call| {
         is_dependency(callee, call, source)
@@ -137,11 +138,14 @@ pub(super) fn reads_dependencies(list: Node<'_>, source: &str) -> bool {
 }
 
 fn is_dependency(callee: Node<'_>, call: Node<'_>, source: &str) -> bool {
-    let is_kind = |name: &str| ["target", "product", "byName"].contains(&name);
     is_literal(call, source)
-        || call_arguments(callee, call, source, is_kind).is_some_and(|arguments| {
-            let mut arguments = arguments.into_iter();
-            arguments.any(|(label, value)| label == "name" && is_literal(value, source))
+        || dependency_arguments(callee, call, source).is_some_and(|arguments| {
+            arguments.iter().any(|(label, _)| *label == "name")
+                && arguments.iter().all(|(label, value)| match *label {
+                    "name" => is_literal(*value, source),
+                    "package" => value.kind() == "nil_literal" || is_literal(*value, source),
+                    _ => true,
+                })
         })
 }
 

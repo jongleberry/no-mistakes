@@ -85,6 +85,9 @@ impl<'a> ScopeVisitor<'a> {
                 self.initialize_detached_value(ident.name.as_str(), &assign.right, false);
                 self.note_transaction_candidate(ident.name.as_str(), &assign.right);
             }
+        } else if let Some(name) = self.assigned_name(&assign.left) {
+            self.mark_dynamic(&name);
+            self.set_variants(&name, variants);
         } else {
             resolve::functions::reassigned::for_each_assigned_name(&assign.left, &mut |name| {
                 self.mark_dynamic(name);

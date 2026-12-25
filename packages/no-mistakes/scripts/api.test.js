@@ -32,6 +32,7 @@ require("./api-tests/queue-single-flight");
 require("./api-tests/rust-workspace-aliases");
 require("./api-tests/declarations-executor-diagnostics");
 require("./api-tests/declarations-analysis");
+require("./api-tests/declarations-react");
 require("./api-tests/declarations-export-kind");
 require("./api-tests/declarations-sql");
 require("./api-tests/declarations-audit");

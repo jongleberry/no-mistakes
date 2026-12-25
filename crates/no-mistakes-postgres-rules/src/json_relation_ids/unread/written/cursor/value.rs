@@ -11,9 +11,9 @@ pub(super) fn asks_for_value(before: &[Token]) -> bool {
     match last {
         // Not the `*` of `SELECT *`, which a clause may follow.
         Token::Mul => before.last().is_some_and(|factor| {
-            let list = [Keyword::SELECT, Keyword::DISTINCT, Keyword::ALL];
+            let starts_a_list = [Keyword::SELECT, Keyword::DISTINCT, Keyword::ALL];
             !matches!(factor, Token::Comma | Token::Period)
-                && keyword(factor).is_none_or(|word| !list.contains(&word))
+                && keyword(factor).is_none_or(|word| !starts_a_list.contains(&word))
         }),
         Token::Eq | Token::Neq | Token::Lt | Token::Gt | Token::LtEq | Token::GtEq => true,
         Token::Plus | Token::Minus | Token::Div | Token::StringConcat | Token::Comma => true,

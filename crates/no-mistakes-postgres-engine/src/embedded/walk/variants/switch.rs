@@ -1,6 +1,6 @@
 use super::super::domain_guards::{statements_exit, string, DomainGuard};
 use super::super::{resolve, ScopeVisitor};
-use super::control::{branch_paths, Snapshot};
+use super::control::{abrupt, branch_paths, Snapshot};
 use oxc_ast::ast::{Statement, SwitchStatement};
 use oxc_ast_visit::Visit;
 mod labels;
@@ -56,6 +56,7 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
         visitor.invalidate_execution_variants();
         return;
     }
+    let break_ends_loop = std::mem::take(&mut visitor.break_ends_loop);
     let entry = visitor.variant_snapshot();
     let paths = visitor.variant_paths.clone();
     let discriminant = visitor.domain_target(&statement.discriminant);
@@ -72,6 +73,7 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
         if let Some(test) = &case.test {
             visitor.visit_expression(test);
         }
+        let direct_given = visitor.given_texts();
         let direct_state = visitor.variant_snapshot();
         if let Some(prior) = &fallthrough {
             join(
@@ -109,6 +111,15 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
             fallthrough = None;
             fallthrough_paths.clear();
         } else {
+            let mut current = current;
+            if case
+                .consequent
+                .last()
+                .is_some_and(|last| abrupt::leaves_given(last, false))
+            {
+                visitor.join_given(&current.given, &direct_given, (true, false));
+                current.given = visitor.given_texts();
+            }
             fallthrough = Some(current);
             fallthrough_paths = visitor.variant_paths.clone();
         }
@@ -145,6 +156,7 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
     visitor.restore_variants(exits.as_ref().unwrap_or(&entry));
     state::select(visitor, statement);
     visitor.variant_paths = paths;
+    visitor.break_ends_loop = break_ends_loop;
     visitor.pop_scope();
 }
 

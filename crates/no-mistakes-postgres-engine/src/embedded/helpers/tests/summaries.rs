@@ -19,6 +19,7 @@ fn literals(values: &[&str]) -> ImportedSite {
         value_used: false,
         line: 1,
         constant: None,
+        given: Vec::new(),
     }
 }
 

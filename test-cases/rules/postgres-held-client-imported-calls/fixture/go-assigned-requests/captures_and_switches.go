@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"example.invalid/mailer"
 )
 
 func withRetry(ctx context.Context, fn func() error) error {
@@ -256,4 +258,81 @@ func SwitchTypeOnErr(ctx context.Context, pool *pgxpool.Pool) error {
 		_, _ = http.Get(undecidedURL)
 		return err
 	}
+}
+
+func SwitchTaglessCaseErrNilDeferred(ctx context.Context, pool *pgxpool.Pool) error {
+	conn, err := pool.Acquire(ctx)
+	switch {
+	case err == nil:
+	default:
+		return err
+	}
+	defer conn.Release()
+	defer mailer.Send() // reported
+	return nil
+}
+
+// Deferred pool queries and external calls still run while a stored or captured connection is held.
+
+func FieldAssignWithDeferredPoolQuery(ctx context.Context, pool *pgxpool.Pool, u *unit) error {
+	tx, _ := pool.Begin(ctx)
+	defer tx.Rollback(ctx)
+	defer pool.Exec(ctx, "select 1") // reported
+	u.tx = tx
+	return nil
+}
+
+func FieldAssignWithDeferredExternal(ctx context.Context, pool *pgxpool.Pool, u *unit) error {
+	tx, _ := pool.Begin(ctx)
+	defer tx.Rollback(ctx)
+	defer mailer.Send() // reported
+	u.tx = tx
+	return nil
+}
+
+func StructLiteralWithDeferredPoolQuery(ctx context.Context, pool *pgxpool.Pool) error {
+	tx, _ := pool.Begin(ctx)
+	defer tx.Rollback(ctx)
+	defer pool.Exec(ctx, "select 1") // reported
+	_ = &unit{tx: tx}
+	return nil
+}
+
+func StructLiteralWithDeferredExternal(ctx context.Context, pool *pgxpool.Pool) error {
+	tx, _ := pool.Begin(ctx)
+	defer tx.Rollback(ctx)
+	defer mailer.Send() // reported
+	_ = &unit{tx: tx}
+	return nil
+}
+
+func ClosureCaptureWithDeferredPoolQuery(ctx context.Context, pool *pgxpool.Pool) error {
+	tx, _ := pool.Begin(ctx)
+	defer tx.Rollback(ctx)
+	defer pool.Exec(ctx, "select 1") // reported
+	_ = func() error { return tx.Commit(ctx) }
+	return nil
+}
+
+func ClosureCaptureWithDeferredExternal(ctx context.Context, pool *pgxpool.Pool) error {
+	tx, _ := pool.Begin(ctx)
+	defer tx.Rollback(ctx)
+	defer mailer.Send() // reported
+	_ = func() error { return tx.Commit(ctx) }
+	return nil
+}
+
+func ClosureSelectReceiveShadowedStillHeld(ctx context.Context, pool *pgxpool.Pool, ch <-chan pgx.Tx) error {
+	tx, _ := pool.Begin(ctx)
+	defer tx.Rollback(ctx)
+	_ = func() error {
+		select {
+		case tx := <-ch:
+			return tx.Commit(ctx)
+		default:
+			return nil
+		}
+	}
+	_, _ = http.Get(undecidedURL) // reported
+	return nil
 }

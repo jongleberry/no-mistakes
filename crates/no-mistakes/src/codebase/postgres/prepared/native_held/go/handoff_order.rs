@@ -4,19 +4,39 @@ use super::paths::named_children;
 use std::iter::successors;
 use tree_sitter::Node;
 
-/// Whether `node` is under a `defer` in `body`. Such a node is treated as running at the return,
-/// and never as proven to run before anything, although the arguments of the deferred call run
-/// at once and an earlier `defer` runs later.
-pub(super) fn is_deferred(node: Node<'_>, body: Node<'_>) -> bool {
-    successors(Some(node), Node::parent)
-        .take_while(|parent| *parent != body)
-        .any(|parent| parent.kind() == "defer_statement")
+/// Whether `node` is under a `defer` whose enclosing function also contains `other` (or
+/// `body` itself). A `defer` in an immediately called function literal runs when that literal
+/// returns, so it delays `node` past code inside the literal, not after it.
+pub(super) fn is_deferred_past(node: Node<'_>, other: Node<'_>, body: Node<'_>) -> bool {
+    let mut cur = node;
+    let mut deferred = false;
+    while cur != body {
+        let Some(parent) = cur.parent() else {
+            break;
+        };
+        if parent.kind() == "defer_statement" {
+            deferred = true;
+        } else if parent.kind() == "func_literal" {
+            if deferred && contains(parent, other) {
+                return true;
+            }
+            deferred = false;
+        }
+        cur = parent;
+    }
+    deferred
+}
+
+fn contains(outer: Node<'_>, inner: Node<'_>) -> bool {
+    outer.start_byte() <= inner.start_byte() && inner.end_byte() <= outer.end_byte()
 }
 
 /// Whether some path runs `first` and then `then`.
 pub(super) fn can_precede(first: Node<'_>, then: Node<'_>, body: Node<'_>) -> bool {
     // An argument of `first` runs before it.
-    if is_deferred(first, body) || successors(Some(then), Node::parent).any(|node| node == first) {
+    if is_deferred_past(first, then, body)
+        || successors(Some(then), Node::parent).any(|node| node == first)
+    {
         return false;
     }
     let Some(shared) = shared_ancestor(first, then) else {
@@ -37,14 +57,27 @@ pub(super) fn runs_before(first: Node<'_>, then: Node<'_>) -> bool {
         return false;
     };
     let mut child = first;
+    let mut deferred = false;
     while let Some(parent) = child.parent().filter(|parent| *parent != shared) {
-        if !runs(parent, child, first.start_byte()) {
-            return false;
+        match parent.kind() {
+            "defer_statement" => deferred = true,
+            "func_literal" => {
+                if !runs(parent, child, first.start_byte()) {
+                    return false;
+                }
+                deferred = false;
+            }
+            _ => {
+                if !runs(parent, child, first.start_byte()) {
+                    return false;
+                }
+            }
         }
         child = parent;
     }
     // In the shared part itself, an arm of an `if` is not certain to have run.
-    (shared.kind() != "if_statement" || runs(shared, child, first.start_byte()))
+    !deferred
+        && (shared.kind() != "if_statement" || runs(shared, child, first.start_byte()))
         && first.start_byte() < then.start_byte()
 }
 

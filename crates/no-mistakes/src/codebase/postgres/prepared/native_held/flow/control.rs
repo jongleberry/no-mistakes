@@ -117,6 +117,12 @@ fn eval_stmt<E: Engine>(
             }
             FlowOut::normal()
         }
+        StmtIr::Escaped { handle } => {
+            for id in targets(st, handle) {
+                st.deferred_mut().uncertain.insert(id);
+            }
+            FlowOut::normal()
+        }
         StmtIr::Absent { handle } => {
             if let Some(HandleTarget::Exact(id)) = st.handles_mut().get(handle).copied() {
                 st.held_mut().remove(&id);

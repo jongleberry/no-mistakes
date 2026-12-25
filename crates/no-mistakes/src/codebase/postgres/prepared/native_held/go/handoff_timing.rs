@@ -17,6 +17,10 @@ pub(super) fn timing(call: Node<'_>, body: Node<'_>) -> Effect {
                 deferred = true;
                 true
             }
+            "func_literal" => {
+                deferred = false;
+                runs(parent, child, start)
+            }
             _ => runs(parent, child, start),
         };
         if !runs {

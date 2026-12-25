@@ -16,6 +16,7 @@ pub(super) fn raised_before<S: FlowState>(mode: &mut Mode, stmt: &StmtIr, st: &S
         | StmtIr::Handoff { .. }
         | StmtIr::Absent { .. }
         | StmtIr::MaybeAbsent { .. }
+        | StmtIr::Escaped { .. }
         | StmtIr::ReturnsNil { .. }
         | StmtIr::Copy { .. }
         | StmtIr::Clobber { .. }

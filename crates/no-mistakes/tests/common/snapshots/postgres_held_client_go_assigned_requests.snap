@@ -12,6 +12,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "captures_and_switches.go",
+          "import": "pool.Exec",
+          "line": 280,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "defer pool.Exec(ctx, \"select 1\") // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "captures_and_switches.go",
+          "import": "pool.Exec",
+          "line": 296,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "defer pool.Exec(ctx, \"select 1\") // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "captures_and_switches.go",
+          "import": "pool.Exec",
+          "line": 312,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "defer pool.Exec(ctx, \"select 1\") // reported",
+          "target": "held-pool-query"
+        },
+        {
           "file": "mixed_helper.go",
           "import": "digest",
           "line": 28,
@@ -62,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 103,
+          "line": 105,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = http.Get(undecidedURL) // reported",
@@ -71,7 +98,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 118,
+          "line": 120,
           "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "resp, err := http.Get(undecidedURL) // unproven",
@@ -80,7 +107,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 134,
+          "line": 136,
           "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "resp, err := http.Get(undecidedURL) // unproven",
@@ -89,7 +116,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 164,
+          "line": 166,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = http.Get(undecidedURL) // reported",
@@ -98,7 +125,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 175,
+          "line": 177,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = http.Get(undecidedURL) // reported",
@@ -107,7 +134,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 202,
+          "line": 204,
           "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
@@ -116,7 +143,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 206,
+          "line": 208,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = http.Get(undecidedURL) // reported",
@@ -125,7 +152,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 222,
+          "line": 224,
           "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
@@ -134,7 +161,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 225,
+          "line": 227,
           "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
@@ -143,7 +170,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 237,
+          "line": 239,
           "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
@@ -152,7 +179,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 241,
+          "line": 243,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = http.Get(undecidedURL) // reported",
@@ -161,7 +188,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 37,
+          "line": 336,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "captures_and_switches.go",
+          "import": "http.Get",
+          "line": 39,
           "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "resp, err := http.Get(undecidedURL) // unproven",
@@ -170,7 +206,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 41,
+          "line": 43,
           "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "http.Get(undecidedURL) // unproven",
@@ -179,7 +215,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 56,
+          "line": 58,
           "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "resp, err := http.Get(undecidedURL) // unproven",
@@ -188,11 +224,74 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "captures_and_switches.go",
           "import": "http.Get",
-          "line": 90,
+          "line": 92,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = http.Get(undecidedURL) // reported",
           "target": "external-call"
+        },
+        {
+          "file": "captures_and_switches.go",
+          "import": "mailer.Send",
+          "line": 271,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "defer mailer.Send() // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "captures_and_switches.go",
+          "import": "mailer.Send",
+          "line": 288,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "defer mailer.Send() // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "captures_and_switches.go",
+          "import": "mailer.Send",
+          "line": 304,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "defer mailer.Send() // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "captures_and_switches.go",
+          "import": "mailer.Send",
+          "line": 320,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "defer mailer.Send() // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "captures_and_switches.go",
+          "import": "pool.Exec",
+          "line": 280,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "defer pool.Exec(ctx, \"select 1\") // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "captures_and_switches.go",
+          "import": "pool.Exec",
+          "line": 296,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "defer pool.Exec(ctx, \"select 1\") // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "captures_and_switches.go",
+          "import": "pool.Exec",
+          "line": 312,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "defer pool.Exec(ctx, \"select 1\") // reported",
+          "target": "held-pool-query"
         },
         {
           "file": "goroutines.go",
@@ -445,6 +544,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "commitOrTell(ctx, tx, rows) // unproven",
           "target": "unanalyzable"
+        },
+        {
+          "file": "released_order.go",
+          "import": "deferInsideClosureWithGet",
+          "line": 275,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "deferInsideClosureWithGet(ctx, tx) // reported",
+          "target": "external-call"
         },
         {
           "file": "released_order.go",
@@ -773,6 +881,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "captures_and_switches.go",
+          "import": "pool.Exec",
+          "line": 280,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "defer pool.Exec(ctx, \"select 1\") // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "captures_and_switches.go",
+          "import": "pool.Exec",
+          "line": 296,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "defer pool.Exec(ctx, \"select 1\") // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "captures_and_switches.go",
+          "import": "pool.Exec",
+          "line": 312,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "defer pool.Exec(ctx, \"select 1\") // reported",
+          "target": "held-pool-query"
+        },
         {
           "file": "mixed_helper.go",
           "import": "digest",

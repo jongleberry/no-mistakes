@@ -128,6 +128,11 @@ pub(crate) enum StmtIr {
     MaybeAbsent {
         handle: String,
     },
+    /// The checkout of `handle` escaped into a field, composite literal or closure, where its
+    /// release can no longer be followed.
+    Escaped {
+        handle: String,
+    },
     /// The return that follows leaves these names nil, which the deferred bodies can see.
     ReturnsNil {
         names: BTreeSet<String>,

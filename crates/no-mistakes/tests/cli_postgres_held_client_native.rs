@@ -23,12 +23,17 @@ fn postgres_held_client_go_assigned_requests_json_matches_snapshot() {
         let unproven = line.contains("// unproven") && finding["target"] == "unanalyzable";
         assert!(line.contains("// reported") || unproven, "{finding}");
     }
-    assert_eq!(rules("listed").len(), 77);
+    assert_eq!(rules("listed").len(), 86);
     for label in ["unlisted", "allowed"] {
-        // Acquisitions from a pool that nothing names are reported even without net/http.
-        let [helper, savepoint, computed] = &rules(label)[..] else {
+        // Deferred pool queries on escaped checkouts and acquisitions from unnamed pools are
+        // reported even without net/http.
+        let [field_q, literal_q, closure_q, helper, savepoint, computed] = &rules(label)[..] else {
             panic!("{label}: {:?}", rules(label));
         };
+        for query in [field_q, literal_q, closure_q] {
+            assert_eq!(query["file"], "captures_and_switches.go", "{label}");
+            assert_eq!(query["import"], "pool.Exec", "{label}");
+        }
         assert_eq!(helper["file"], "mixed_helper.go", "{label}");
         assert_eq!(helper["target"], "unanalyzable", "{label}");
         assert_eq!(savepoint["import"], "tx.Begin", "{label}");

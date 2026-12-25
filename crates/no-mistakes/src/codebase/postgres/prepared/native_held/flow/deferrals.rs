@@ -38,7 +38,9 @@ pub(super) struct Deferrals {
     pub(super) released: BTreeSet<usize>,
     /// The checkouts that may have failed or ended already, or that no name in the code stands for.
     pub(super) unsure: BTreeSet<usize>,
-    /// The checkouts that have no tracked name or reached a `MaybeAbsent` branch on this path.
+    /// The checkouts that have no tracked name, escaped into a field, literal or closure, or
+    /// reached a `MaybeAbsent` branch on this path. After a join, also those that each path
+    /// holding them has here, in `handed` or in `given_back`.
     pub(super) uncertain: BTreeSet<usize>,
     /// The Go checkouts that a call received and may have given back.
     pub(super) handed: BTreeSet<usize>,

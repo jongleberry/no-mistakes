@@ -128,7 +128,8 @@ fn used_names(stmt: &mut StmtIr) -> Vec<&mut String> {
         StmtIr::PoolQuery { pool: name, .. }
         | StmtIr::Release { handle: name, .. }
         | StmtIr::Absent { handle: name }
-        | StmtIr::MaybeAbsent { handle: name } => vec![name],
+        | StmtIr::MaybeAbsent { handle: name }
+        | StmtIr::Escaped { handle: name } => vec![name],
         StmtIr::Call(call) => call
             .local_name
             .iter_mut()

@@ -246,3 +246,31 @@ func Started(ctx context.Context, pool *pgxpool.Pool) {
 	go starter()() // reported
 	_ = commit(ctx, tx)
 }
+
+// A `defer` in an immediately called closure runs before later code in the helper, not before
+// code inside the closure.
+
+func deferInsideClosureThenGet(ctx context.Context, tx pgx.Tx) {
+	func() {
+		defer tx.Rollback(ctx)
+		_, _ = tx.Exec(ctx, "select 1")
+	}()
+	http.Get(placed)
+}
+
+func DeferInsideClosureThenGet(ctx context.Context, pool *pgxpool.Pool) {
+	tx, _ := pool.Begin(ctx)
+	deferInsideClosureThenGet(ctx, tx)
+}
+
+func deferInsideClosureWithGet(ctx context.Context, tx pgx.Tx) {
+	func() {
+		defer tx.Rollback(ctx)
+		http.Get(placed)
+	}()
+}
+
+func DeferInsideClosureWithGet(ctx context.Context, pool *pgxpool.Pool) {
+	tx, _ := pool.Begin(ctx)
+	deferInsideClosureWithGet(ctx, tx) // reported
+}

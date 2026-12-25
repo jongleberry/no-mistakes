@@ -25,7 +25,7 @@ pub(super) fn mark_stored_expr(mut expr: Node<'_>, ctx: &GoCtx<'_>, out: &mut Ve
         expr = child;
     }
     if let Some(handle) = selector_path(expr, ctx) {
-        out.push(StmtIr::MaybeAbsent { handle });
+        out.push(StmtIr::Escaped { handle });
     }
 }
 
@@ -58,7 +58,7 @@ pub(super) fn mark_captured_releases(literal: Node<'_>, ctx: &GoCtx<'_>, out: &m
     let mut found = BTreeSet::new();
     walk_capture(literal, &BTreeSet::new(), ctx, &mut found);
     for handle in found {
-        out.push(StmtIr::MaybeAbsent { handle });
+        out.push(StmtIr::Escaped { handle });
     }
 }
 
@@ -80,7 +80,7 @@ fn walk_capture(
                 walk_capture(body, &local, ctx, found);
             }
         }
-        "block" | "statement_list" | "if_statement" | "for_statement" => {
+        "block" | "statement_list" | "if_statement" | "for_statement" | "communication_case" => {
             let mut local = shadowed.clone();
             for child in named_children(node) {
                 walk_stmt(child, &mut local, ctx, found);

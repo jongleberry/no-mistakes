@@ -1,6 +1,6 @@
 //! Whether a helper makes its requests while it still holds the connection that it received.
 use super::super::model::Requests;
-use super::handoff_order::{can_precede, is_deferred, runs_before};
+use super::handoff_order::{can_precede, is_deferred_past, runs_before};
 use super::handoff_timing::is_uncalled;
 use super::handoffs::Known;
 use super::package_io::requests_here;
@@ -79,19 +79,23 @@ fn seen_at(call: Node<'_>, inside: Requests, body: Node<'_>, give_ups: &[GiveUp<
     if inside == Requests::Released {
         return inside;
     }
-    // Anything under a `defer` may follow any release of the body, and no release is proven to
-    // come before it.
-    let deferred = is_deferred(call, body);
+    // Anything under a `defer` may follow any release of the same function, and no release is
+    // proven to come before it.
     let mut earlier = give_ups
         .iter()
         .filter(|give_up| give_up.node != call)
-        .filter(|give_up| deferred || can_precede(give_up.node, call, body))
+        .filter(|give_up| {
+            is_deferred_past(call, give_up.node, body) || can_precede(give_up.node, call, body)
+        })
         .peekable();
     if earlier.peek().is_none() {
         return inside;
     }
-    let released =
-        !deferred && earlier.any(|give_up| give_up.releases && runs_before(give_up.node, call));
+    let released = earlier.any(|give_up| {
+        !is_deferred_past(call, give_up.node, body)
+            && give_up.releases
+            && runs_before(give_up.node, call)
+    });
     if released {
         Requests::Released
     } else {

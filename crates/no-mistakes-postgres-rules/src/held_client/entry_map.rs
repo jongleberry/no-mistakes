@@ -30,26 +30,27 @@ impl<V: Clone> EntryMap<V> {
         let mut package = FxHashMap::default();
         let mut unresolved_paths = FxHashMap::default();
         for ((module, export), value) in entries {
-            let files = paths.resolve(module);
-            if !files.is_empty() {
-                for &file_id in files {
-                    match resolve_repo_export(project, file_id, export, &mut FxHashSet::default()) {
-                        Some(ResolvedExportTarget::Callable(k)) => {
-                            repo.insert(k, value.clone());
-                        }
-                        Some(ResolvedExportTarget::Package(s, e)) => {
-                            package.insert((s, e), value.clone());
-                        }
-                        Some(ResolvedExportTarget::FileExport(f, e)) => {
-                            file_exports.insert((f, e), value.clone());
-                        }
-                        None => {
-                            file_exports.insert((file_id, export.clone()), value.clone());
-                        }
+            let (files, exact) = paths.resolve(module);
+            for &file_id in files {
+                match resolve_repo_export(project, file_id, export, &mut FxHashSet::default()) {
+                    Some(ResolvedExportTarget::Callable(k)) => {
+                        repo.insert(k, value.clone());
+                    }
+                    Some(ResolvedExportTarget::Package(s, e)) => {
+                        package.insert((s, e), value.clone());
+                    }
+                    Some(ResolvedExportTarget::FileExport(f, e)) => {
+                        file_exports.insert((f, e), value.clone());
+                    }
+                    None => {
+                        file_exports.insert((file_id, export.clone()), value.clone());
                     }
                 }
-            } else if !is_relative_specifier(module) {
+            }
+            if !exact && !is_relative_specifier(module) {
                 package.insert((module.clone(), export.clone()), value.clone());
+            }
+            if files.is_empty() {
                 let key = (
                     strip_module_ext(module.trim_end_matches('/')).to_owned(),
                     export.clone(),

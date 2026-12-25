@@ -19,3 +19,5 @@ rules:
         - { module: src/lib/plain, export: withPlain }
         - { module: src/lib/dir, export: withDir }
         - { module: src/absent/tx.ts, export: withAbsent }
+        - { module: src/db/index.ts, export: withDbTx }
+        - { module: postgres, export: withPkgRollback }

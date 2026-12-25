@@ -32,8 +32,9 @@ The rule is disabled until configured. Provide at least one scope:
   export as well as plain functions. `export` accepts `"default"` (matching
   `import name from`, `import { default as name } from`, and `import * as ns`
   with `ns.default(...)`) or a named export (matching named imports and
-  namespace member calls `ns.helper(...)`). Shadowed names, unresolved helpers,
-  and imports from other modules do not match.
+  namespace member calls `ns.helper(...)`). A relative import of an absent or
+  git-ignored file matches when its path is the configured `module`, extension
+  and `/index` aside. Shadowed names and imports from other modules do not match.
 
 - `transactionFactories`: optional list of `{ module, export,
   rollbackOnDispose?, clientProperty?, poolArgument?, endMethods? }` entries,

@@ -463,7 +463,7 @@ fn postgres_explain_write_rollback_helper_imports_json_matches_snapshot() {
         &[],
         &[],
     );
-    for (case, expected) in [("rollback-helper-imports", 6), ("rollback-helper-forms", 26)] {
+    for (case, expected) in [("rollback-helper-imports", 6), ("rollback-helper-forms", 28)] {
         let findings = reports[case]["report"]["rules"].as_array().unwrap();
         assert_eq!(findings.len(), expected, "{case}: {reports}");
         assert!(

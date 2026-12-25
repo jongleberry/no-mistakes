@@ -152,6 +152,6 @@ fn prepared_explain_write_rollback_helper_forms_check_matches_standalone() {
         .unwrap(),
     );
     let findings = standalone["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 26, "{standalone}");
+    assert_eq!(findings.len(), 28, "{standalone}");
     assert_eq!(aggregate["reports"][0]["result"], standalone);
 }

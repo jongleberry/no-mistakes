@@ -41,6 +41,10 @@ mod helpers_tests;
 mod factory_calls_tests;
 
 #[cfg(test)]
+#[path = "held_client/entry_map_tests.rs"]
+mod entry_map_tests;
+
+#[cfg(test)]
 #[path = "held_client/pool_use_tests.rs"]
 mod pool_use_tests;
 

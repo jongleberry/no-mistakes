@@ -68,7 +68,7 @@ pub struct EmbeddedExplainRollback {
     pub in_transaction: bool,
     /// Status of a write at this call across all subsequent paths in the enclosing function.
     pub post_status: RollbackStatus,
-    /// Enclosing imported helper calls that execute this call inside an inline callback.
+    /// Enclosing calls, not yet matched to a configured helper, that take this call's inline callback.
     pub enclosing_helpers: Vec<EnclosingRollbackHelper>,
     /// Leading SQL prefix when `call.sql_text` is `None` (e.g. `"EXPLAIN " + dynSql`).
     pub dynamic_prefix: Option<String>,

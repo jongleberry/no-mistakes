@@ -23,13 +23,15 @@ impl<'a> PathIndex<'a> {
         Self { exact, stripped }
     }
 
-    pub(in crate::held_client) fn resolve(&self, module: &str) -> &[FileId] {
+    pub(in crate::held_client) fn resolve(&self, module: &str) -> (&[FileId], bool) {
         if let Some(id) = self.exact.get(module) {
-            return std::slice::from_ref(id);
+            return (std::slice::from_ref(id), true);
         }
-        self.stripped
+        let files = self
+            .stripped
             .get(strip_module_ext(module.trim_end_matches('/')))
-            .map_or(&[], Vec::as_slice)
+            .map_or(&[][..], Vec::as_slice);
+        (files, false)
     }
 }
 

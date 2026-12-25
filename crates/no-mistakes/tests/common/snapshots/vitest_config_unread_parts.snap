@@ -597,6 +597,183 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "member-spread-later": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.member-spread-later.config.ts",
+          "message": "vitest.member-spread-later.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.member-spread-later.config.ts",
+          "message": "vitest.member-spread-later.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/private/token.test.ts",
+          "import": "./token",
+          "line": 4,
+          "message": "dynamic import dependency `src/private/token.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./token')).toBeDefined()",
+          "target": "src/private/token.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "member-spread-later-call": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.member-spread-later-call.config.ts",
+          "message": "vitest.member-spread-later-call.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.member-spread-later-call.config.ts",
+          "message": "vitest.member-spread-later-call.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/private/token.test.ts",
+          "import": "./token",
+          "line": 4,
+          "message": "dynamic import dependency `src/private/token.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./token')).toBeDefined()",
+          "target": "src/private/token.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "member-spread-later-key": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.member-spread-later-key.config.ts",
+          "message": "vitest.member-spread-later-key.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.member-spread-later-key.config.ts",
+          "message": "vitest.member-spread-later-key.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/private/token.test.ts",
+          "import": "./token",
+          "line": 4,
+          "message": "dynamic import dependency `src/private/token.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./token')).toBeDefined()",
+          "target": "src/private/token.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "member-spread-later-read": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "client/src/cart.test.ts",
+          "line": 1,
+          "message": "client/src/cart.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        },
+        {
+          "file": "src/private/token.test.ts",
+          "import": "./token",
+          "line": 4,
+          "message": "dynamic import dependency `src/private/token.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./token')).toBeDefined()",
+          "target": "src/private/token.ts"
+        },
+        {
+          "file": "tests/e2e/checkout.spec.ts",
+          "line": 1,
+          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from '@playwright/test'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports",
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "merge-root": {
     "exitCode": 1,
     "report": {
@@ -817,6 +994,50 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "root-custom-projects-relative": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.root-custom-projects-relative.config.ts",
+          "message": "vitest.root-custom-projects-relative.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.root-custom-projects-relative.config.ts",
+          "message": "vitest.root-custom-projects-relative.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/private/token.test.ts",
+          "import": "./token",
+          "line": 4,
+          "message": "dynamic import dependency `src/private/token.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./token')).toBeDefined()",
+          "target": "src/private/token.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

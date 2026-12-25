@@ -132,6 +132,41 @@ src/private/token.ts: fallback=true
   test-config-fallback vitest.include-written-imported.config.ts:5
 vitest.setup.ts: fallback=true
   test-config-fallback vitest.include-written-imported.config.ts:5
+## member-spread-later
+client/src/cart.ts: fallback=true
+  --config vitest.member-spread-later.config.ts client/src/cart.test.ts
+  --config vitest.member-spread-later.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.member-spread-later.config.ts:7
+src/private/token.ts: fallback=true
+  --config vitest.member-spread-later.config.ts src/private/token.test.ts
+  test-config-fallback vitest.member-spread-later.config.ts:7
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.member-spread-later.config.ts:7
+## member-spread-later-call
+client/src/cart.ts: fallback=true
+  --config vitest.member-spread-later-call.config.ts client/src/cart.test.ts
+  --config vitest.member-spread-later-call.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.member-spread-later-call.config.ts:7
+src/private/token.ts: fallback=true
+  --config vitest.member-spread-later-call.config.ts src/private/token.test.ts
+  test-config-fallback vitest.member-spread-later-call.config.ts:7
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.member-spread-later-call.config.ts:7
+## member-spread-later-key
+client/src/cart.ts: fallback=true
+  --config vitest.member-spread-later-key.config.ts client/src/cart.test.ts
+  --config vitest.member-spread-later-key.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.member-spread-later-key.config.ts:7
+src/private/token.ts: fallback=true
+  --config vitest.member-spread-later-key.config.ts src/private/token.test.ts
+  test-config-fallback vitest.member-spread-later-key.config.ts:7
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.member-spread-later-key.config.ts:7
+## member-spread-later-read
+client/src/cart.ts: fallback=false
+src/private/token.ts: fallback=false
+  --config vitest.member-spread-later-read.config.ts src/private/token.test.ts
+vitest.setup.ts: fallback=false
 ## merge-root
 client/src/cart.ts: fallback=true
   --config vitest.merge-root.config.ts client/checks/cart.check.ts
@@ -216,6 +251,16 @@ vitest.setup.ts: fallback=true
   --config vitest.root-custom.config.ts src/private/token.test.ts
   --config vitest.root-custom.config.ts tests/e2e/checkout.spec.ts
   test-config-fallback vitest.root-custom.config.ts:6
+## root-custom-projects-relative
+client/src/cart.ts: fallback=true
+  --config vitest.root-custom-projects-relative.config.ts --project unit client/src/cart.test.ts
+  --config vitest.root-custom-projects-relative.config.ts --project unit tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.root-custom-projects-relative.config.ts:6
+src/private/token.ts: fallback=true
+  --config vitest.root-custom-projects-relative.config.ts --project unit src/private/token.test.ts
+  test-config-fallback vitest.root-custom-projects-relative.config.ts:6
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.root-custom-projects-relative.config.ts:6
 ## root-custom-read
 client/src/cart.ts: fallback=false
   --config vitest.root-custom-read.config.ts client/checks/cart.check.ts

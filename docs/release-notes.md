@@ -383,11 +383,20 @@ With no change to the repository's configuration:
   When `root` is not read, also through a base from a package, that includes tests in
   any folder that no project matches. Rules do not report such a test as unmapped, and
   with an unread base they judge no test of the config.
-- `check` can list a config under `incomplete` when it spreads a config from a package
-  next to inline `projects`, in the config or in its `test`, because Vitest resolves
-  the `root` of each entry against the `root` of the config. Write `root` after the
-  spread, or an absolute `root`, such as `__dirname`, in each entry. A relative
-  `root` in an entry, such as `'.'`, is not enough.
+- `check` can list a config with inline `projects` under `incomplete`, because Vitest
+  resolves the `root` of each entry against the `root` of the config, and that one is
+  not read. This happens when:
+  - the config, or its `test`, spreads a config from a package or has a computed key;
+  - the config sets a `root` that is not read, such as `process.cwd()`, and an entry has
+    a relative `root`, such as `'.'`.
+
+  Rules then do not report a test that such an entry can own as unmapped. Write a `root`
+  that is read, such as `__dirname`, in the config, after any spread, or an absolute
+  `root` in each entry. A relative `root` in an entry is not enough.
+- `check` can report more, and `tests plan vitest` can select fewer tests, for a config
+  that spreads a member of an object with imported presets, such as `...groups.unit` with
+  `const groups = { ...presets }`. Its `include` is now read. Before, the default
+  patterns of Vitest were used.
 - `check` can list a config under `incomplete` because a statement changes a list
   that its `exclude` uses, such as `excluded.push('src/private/**')`. Rules then
   report nothing for the tests of that project. Write the list once, with every

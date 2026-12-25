@@ -1,0 +1,117 @@
+on: push
+jobs:
+  uses-remote:
+    steps:
+      - uses: vendor/publish-thing@v2
+        env:
+          REMOTE_STEP_TOKEN: value
+  uses-remote-twin:
+    steps:
+      - env:
+          REMOTE_STEP_IDLE: value
+        run: echo ok
+  uses-composite:
+    steps:
+      - uses: ./.github/actions/read-composite
+        env:
+          J_COMPOSITE: value
+          COMPOSITE_STEP_IDLE: value
+  uses-js:
+    steps:
+      - uses: ./.github/actions/read-js
+        env:
+          J_ACTION_JS: value
+          JS_STEP_IDLE: value
+  redirect:
+    env:
+      REDIRECT_TARGET: value
+      REDIRECT_IDLE: value
+    steps:
+      - run: echo done >> "$REDIRECT_TARGET"
+  nested-default:
+    env:
+      NESTED_FALLBACK: value
+      NESTED_IDLE: value
+    steps:
+      - run: echo "${PRIMARY:-$NESTED_FALLBACK}"
+  trap-action:
+    env:
+      TRAP_DIR: value
+      TRAP_IDLE: value
+    steps:
+      - run: trap 'rm -rf "$TRAP_DIR"' EXIT
+  hyphen-expression:
+    env:
+      cache-name: value
+      cache-other: value
+    steps:
+      - run: echo "${{ env.cache-name }}"
+  hyphen-bare-if:
+    env:
+      gate-name: value
+      gate-other: value
+    steps:
+      - if: env.gate-name == 'value'
+        run: echo ok
+  pwsh-drive-item:
+    env:
+      DRIVE_ITEM: value
+      DRIVE_ITEM_IDLE: value
+    steps:
+      - shell: pwsh
+        run: Get-Item Env:DRIVE_ITEM
+  pwsh-drive-whole:
+    env:
+      DRIVE_WHOLE: value
+    steps:
+      - shell: pwsh
+        run: 'Get-ChildItem Env:'
+  pwsh-drive-wildcard:
+    env:
+      DRIVE_WILDCARD: value
+    steps:
+      - shell: pwsh
+        run: Get-ChildItem Env:DRIVE_*
+  pwsh-drive-twin:
+    env:
+      DRIVE_TWIN_IDLE: value
+    steps:
+      - shell: pwsh
+        run: Get-ChildItem .
+  pwsh-net-literal:
+    env:
+      NET_LITERAL: value
+      NET_LITERAL_IDLE: value
+    steps:
+      - shell: pwsh
+        run: Write-Output ([Environment]::GetEnvironmentVariable("NET_LITERAL"))
+  pwsh-net-dynamic:
+    env:
+      NET_DYNAMIC: value
+    steps:
+      - shell: pwsh
+        run: Write-Output ([Environment]::GetEnvironmentVariable($which))
+  pwsh-net-all:
+    env:
+      NET_ALL: value
+    steps:
+      - shell: pwsh
+        run: Write-Output ([Environment]::GetEnvironmentVariables())
+  pwsh-program-path:
+    env:
+      PROGRAM_PATH: value
+    steps:
+      - shell: pwsh
+        run: ./tools/echo.exe hello
+  pwsh-program-twin:
+    env:
+      PROGRAM_IDLE: value
+    steps:
+      - shell: pwsh
+        run: echo hello
+  file-comment:
+    env:
+      FILE_COMMENT_MENTION: value
+      FILE_COMMENT_IDLE: value
+    steps:
+      - run: ./scripts/mention-only.sh

@@ -1,0 +1,127 @@
+# .oxlintrc.issue-8644-before.json lib/things.ts
+eslint
+  2: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  5: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+oxlint
+  2: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  5: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+
+# .oxlintrc.issue-8644.json lib/things.ts
+eslint
+  5: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+oxlint
+  5: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+
+# .oxlintrc.path.json path-invalid.ts
+eslint
+  4: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  7: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  10: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  13: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  16: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  22: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+oxlint
+  4: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  7: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  10: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  13: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  16: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  22: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+
+# .oxlintrc.path.json path-unknown.ts
+eslint
+  7: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  10: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  13: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  16: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  19: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  22: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  25: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  28: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  31: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  34: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  37: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  40: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  43: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  46: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  49: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  52: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  55: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  58: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  61: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+oxlint
+  7: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  10: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  13: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  16: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  19: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  22: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  25: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  28: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  31: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  34: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  37: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  40: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  43: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  46: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  49: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  52: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  55: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  58: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+  61: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+
+# .oxlintrc.path.json path-dynamic-unknown.ts
+eslint
+  4: Could not resolve whether 'this call' is the configured getter or wrapper. Use a static import.
+oxlint
+  4: Could not resolve whether 'this call' is the configured getter or wrapper. Use a static import.
+
+# .oxlintrc.path-forms.json path-forms-invalid.ts
+eslint
+  2: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  5: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  8: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  11: Wrap nullable entity fetch 'serverApi.get.call' in nullableEntity so missing entities map to null consistently.
+  14: Wrap nullable entity fetch 'serverApi.get.apply' in nullableEntity so missing entities map to null consistently.
+oxlint
+  2: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  5: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  8: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  11: Wrap nullable entity fetch 'serverApi.get.call' in nullableEntity so missing entities map to null consistently.
+  14: Wrap nullable entity fetch 'serverApi.get.apply' in nullableEntity so missing entities map to null consistently.
+
+# .oxlintrc.glob-wildcards.json path-invalid.ts
+eslint
+  4: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  7: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  10: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  13: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  16: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  22: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+oxlint
+  4: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  7: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  10: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  13: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  16: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  22: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+
+# .oxlintrc.no-path.json path-valid.ts
+eslint
+  4: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  7: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  10: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  13: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  16: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  19: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  22: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  25: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+oxlint
+  4: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  7: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  10: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  13: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  16: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  19: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  22: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  25: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.

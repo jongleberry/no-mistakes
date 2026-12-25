@@ -1,8 +1,8 @@
 use super::recover::failure::keywords::{reserved, type_reserved};
 use crate::erased_visit::VisitErased;
 use sqlparser::ast::{
-    AccessExpr, AssignmentTarget, Expr, Ident, ObjectName, ObjectNamePart, Statement, Subscript,
-    TableAlias, TableFactor, Visit, Visitor,
+    AccessExpr, AssignmentTarget, Expr, Ident, LockTableTarget, ObjectName, ObjectNamePart,
+    Statement, Subscript, TableAlias, TableFactor, Visit, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -37,6 +37,7 @@ impl Visitor for QueryIdentifiers {
                         AssignmentTarget::Tuple(names) => names.iter().all(valid_name),
                     })
             }
+            Statement::Lock(lock) => lock.tables.iter().all(valid_lock_target),
             _ => true,
         };
         if valid {
@@ -142,6 +143,18 @@ fn valid_name(name: &ObjectName) -> bool {
     name.0
         .first()
         .is_none_or(|part| matches!(part, ObjectNamePart::Identifier(ident) if valid_ident(ident)))
+}
+
+/// `ONLY name` or `name [*]` with at most `database.schema.name`; sqlparser also
+/// takes reserved and empty names that PostgreSQL rejects.
+fn valid_lock_target(target: &LockTableTarget) -> bool {
+    let parts = &target.name.0;
+    !(target.only && target.has_asterisk)
+        && parts.len() <= 3
+        && valid_name(&target.name)
+        && parts
+            .iter()
+            .all(|part| part.as_ident().is_some_and(|ident| !ident.value.is_empty()))
 }
 
 fn valid_expression_ident(ident: &Ident) -> bool {

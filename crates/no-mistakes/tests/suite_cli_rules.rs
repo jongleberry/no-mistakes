@@ -11,6 +11,8 @@ mod cli_check_integration_discovery;
 mod cli_check_partial;
 #[path = "cli_check_partial_input_scope.rs"]
 mod cli_check_partial_input_scope;
+#[path = "cli_check_playwright_setup_failure.rs"]
+mod cli_check_playwright_setup_failure;
 #[path = "cli_check_production_exports_class_extends.rs"]
 mod cli_check_production_exports_class_extends;
 #[path = "cli_check_production_exports_dynamic_selectors.rs"]
@@ -35,6 +37,8 @@ mod cli_check_terraform_iam_wildcards;
 mod cli_check_unused_allow_entries;
 #[path = "cli_diagnostics_fallback.rs"]
 mod cli_diagnostics_fallback;
+#[path = "cli_disable_directive_comments_snapshot.rs"]
+mod cli_disable_directive_comments_snapshot;
 #[path = "cli_rule_recall_audit.rs"]
 mod cli_rule_recall_audit;
 #[path = "cli_shell_compatibility.rs"]
@@ -78,6 +82,8 @@ mod cli_check_react_empty_components;
 mod cli_check_redirect_delegation;
 #[path = "cli_check_repository_inventory.rs"]
 mod cli_check_repository_inventory;
+#[path = "cli_check_rule_scope_test_files.rs"]
+mod cli_check_rule_scope_test_files;
 #[path = "cli_check_rules.rs"]
 mod cli_check_rules;
 #[path = "cli_check_rules2.rs"]
@@ -158,6 +164,8 @@ mod cli_check_rules_version_pin;
 mod cli_check_rules_workflow_topology;
 #[path = "cli_check_storybook_effort.rs"]
 mod cli_check_storybook_effort;
+#[path = "cli_check_swift_unit_value.rs"]
+mod cli_check_swift_unit_value;
 #[path = "cli_check_test_reliability.rs"]
 mod cli_check_test_reliability;
 #[path = "cli_check_unused_disable_directives.rs"]
@@ -190,8 +198,12 @@ mod cli_gha_snapshot_cache_fd_redirects;
 mod cli_gha_snapshot_cache_key_policy;
 #[path = "cli_gha_snapshot_cache_setup_policy.rs"]
 mod cli_gha_snapshot_cache_setup_policy;
+#[path = "cli_gha_snapshot_case_patterns.rs"]
+mod cli_gha_snapshot_case_patterns;
 #[path = "cli_gha_snapshot_checkout_credentials.rs"]
 mod cli_gha_snapshot_checkout_credentials;
+#[path = "cli_gha_snapshot_command_forms.rs"]
+mod cli_gha_snapshot_command_forms;
 #[path = "cli_gha_snapshot_composite_step_schema.rs"]
 mod cli_gha_snapshot_composite_step_schema;
 #[path = "cli_gha_snapshot_consistent_action_pins.rs"]
@@ -204,6 +216,8 @@ mod cli_gha_snapshot_docker_host_ports;
 mod cli_gha_snapshot_download_integrity;
 #[path = "cli_gha_snapshot_env_policy.rs"]
 mod cli_gha_snapshot_env_policy;
+#[path = "cli_gha_snapshot_escaped_quotes.rs"]
+mod cli_gha_snapshot_escaped_quotes;
 #[path = "cli_gha_snapshot_inline_script_alignment.rs"]
 mod cli_gha_snapshot_inline_script_alignment;
 #[path = "cli_gha_snapshot_inline_script_lines.rs"]
@@ -332,6 +346,8 @@ mod cli_snapshot_dependabot_cooldown_policy;
 mod cli_snapshot_complexity;
 #[path = "cli_snapshot_coverage_patch.rs"]
 mod cli_snapshot_coverage_patch;
+#[path = "cli_snapshot_coverage_patch_invalid_utf8.rs"]
+mod cli_snapshot_coverage_patch_invalid_utf8;
 #[path = "cli_snapshot_coverage_patch_lcov_globs.rs"]
 mod cli_snapshot_coverage_patch_lcov_globs;
 #[path = "cli_snapshot_coverage_patch_native.rs"]
@@ -340,6 +356,8 @@ mod cli_snapshot_coverage_patch_native;
 mod cli_snapshot_coverage_patch_range_and_eol;
 #[path = "cli_snapshot_coverage_patch_strip_prefixes.rs"]
 mod cli_snapshot_coverage_patch_strip_prefixes;
+#[path = "cli_snapshot_coverage_patch_swift_initializers.rs"]
+mod cli_snapshot_coverage_patch_swift_initializers;
 #[path = "cli_snapshot_coverage_patch_v8_reconcile.rs"]
 mod cli_snapshot_coverage_patch_v8_reconcile;
 #[path = "cli_snapshot_crap.rs"]
@@ -406,6 +424,8 @@ mod cli_check_rules_test_no_live_repository_scan_issue_3355;
 #[path = "cli_check_rules_test_no_live_repository_scan_test_origins.rs"]
 mod cli_check_rules_test_no_live_repository_scan_test_origins;
 
+#[path = "cli_check_queue_globs.rs"]
+mod cli_check_queue_globs;
 #[path = "cli_check_queue_waits.rs"]
 mod cli_check_queue_waits;
 #[path = "cli_check_rules_test_no_live_repository_scan_issue_3354.rs"]
@@ -418,6 +438,12 @@ mod cli_check_queue_wait_wrappers;
 
 #[path = "cli_check_queue_required_options.rs"]
 mod cli_check_queue_required_options;
+
+#[path = "cli_check_queue_class_fields.rs"]
+mod cli_check_queue_class_fields;
+
+#[path = "cli_check_queue_standalone_policies.rs"]
+mod cli_check_queue_standalone_policies;
 
 #[path = "cli_check_queue_followups.rs"]
 mod cli_check_queue_followups;
@@ -461,6 +487,9 @@ mod cli_react_nested_controls_snapshot;
 #[path = "cli_unreadable_rule_inputs.rs"]
 mod cli_unreadable_rule_inputs;
 
+#[path = "cli_conditional_require_consumers.rs"]
+mod cli_conditional_require_consumers;
+
 #[path = "cli_test_correspondence.rs"]
 mod cli_test_correspondence;
 
@@ -498,6 +527,8 @@ mod cli_dynamodb_access_safety_snapshot;
 mod cli_dynamodb_budgets_snapshot;
 #[path = "cli_dynamodb_local_clients.rs"]
 mod cli_dynamodb_local_clients;
+#[path = "cli_dynamodb_rust_static_clients.rs"]
+mod cli_dynamodb_rust_static_clients;
 
 #[path = "cli_go_workspace.rs"]
 mod cli_go_workspace;

@@ -45,19 +45,18 @@ impl Traversal<'_> {
                 if self.allowed.is_some_and(|allowed| !allowed.contains(kind)) {
                     continue;
                 }
+                let (from, to) = match direction {
+                    TraverseDirection::Deps => (&node, neighbor),
+                    TraverseDirection::Dependents => (neighbor, &node),
+                };
+                if self.graph.is_module_read_edge(from, to, *kind) {
+                    continue;
+                }
                 let next_depth = depth + 1;
                 insert_node(self.nodes, neighbor, self.root, next_depth);
-                let (from, to) = match direction {
-                    TraverseDirection::Deps => {
-                        (node_key(&node, self.root), node_key(neighbor, self.root))
-                    }
-                    TraverseDirection::Dependents => {
-                        (node_key(neighbor, self.root), node_key(&node, self.root))
-                    }
-                };
                 self.edges.insert(FlowEdge {
-                    from,
-                    to,
+                    from: node_key(from, self.root),
+                    to: node_key(to, self.root),
                     kind: kind.as_str(),
                 });
                 let key = node_key(neighbor, self.root);
@@ -101,6 +100,7 @@ fn flow_node(node: &NodeId, root: &Path, depth: usize) -> FlowNode {
             symbol: None,
             module: None,
             queue_file: None,
+            queue_name: None,
             job: None,
             workflow_file: None,
             step: None,
@@ -115,6 +115,7 @@ fn flow_node(node: &NodeId, root: &Path, depth: usize) -> FlowNode {
             symbol: Some(symbol.to_string()),
             module: None,
             queue_file: None,
+            queue_name: None,
             job: None,
             workflow_file: None,
             step: None,
@@ -129,26 +130,21 @@ fn flow_node(node: &NodeId, root: &Path, depth: usize) -> FlowNode {
             symbol: None,
             module: Some(module.to_string()),
             queue_file: None,
+            queue_name: None,
             job: None,
             workflow_file: None,
             step: None,
             router_file: None,
             procedure: None,
         },
-        NodeId::QueueJob { queue_file, job } => FlowNode {
-            id,
-            kind: "queue-job",
-            depth,
-            file: None,
-            symbol: None,
-            module: None,
-            queue_file: Some(relative(root, queue_file)),
-            job: Some(job.to_string()),
-            workflow_file: None,
-            step: None,
-            router_file: None,
-            procedure: None,
-        },
+        NodeId::QueueJob {
+            queue_file,
+            job,
+            queue,
+        } => {
+            let queue = queue.as_deref().map(|name| &**name);
+            queue_job_flow_node(id, depth, root, queue_file, queue, job)
+        }
         NodeId::WorkflowJob { workflow_file, job } => FlowNode {
             id,
             kind: "workflow-job",
@@ -157,6 +153,7 @@ fn flow_node(node: &NodeId, root: &Path, depth: usize) -> FlowNode {
             symbol: None,
             module: None,
             queue_file: None,
+            queue_name: None,
             job: Some(job.to_string()),
             workflow_file: Some(relative(root, workflow_file)),
             step: None,
@@ -175,6 +172,7 @@ fn flow_node(node: &NodeId, root: &Path, depth: usize) -> FlowNode {
             symbol: None,
             module: None,
             queue_file: None,
+            queue_name: None,
             job: Some(job.to_string()),
             workflow_file: Some(relative(root, workflow_file)),
             step: Some(*step),
@@ -188,6 +186,7 @@ fn flow_node(node: &NodeId, root: &Path, depth: usize) -> FlowNode {
     }
 }
 
+include!("flow_query_traverse_queue.rs");
 include!("flow_query_traverse_trpc.rs");
 
 fn node_key(node: &NodeId, root: &Path) -> String {

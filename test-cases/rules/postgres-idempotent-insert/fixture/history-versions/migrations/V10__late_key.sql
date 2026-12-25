@@ -1,0 +1,1 @@
+ALTER TABLE late ADD CONSTRAINT late_key UNIQUE (id);

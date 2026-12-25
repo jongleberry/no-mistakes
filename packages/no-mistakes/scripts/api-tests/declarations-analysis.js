@@ -16,7 +16,7 @@ test("graph declarations expose Playwright, Go and .NET diagnostics", () => {
   const declarations = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
   assert.match(
     declarations,
-    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"[^;]*"dotnet-msbuild-fallback"/,
+    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"[^;]*"unreadable-launch-folder"[^;]*"dotnet-msbuild-fallback"/,
   );
   assert.match(
     declarations,
@@ -97,19 +97,19 @@ test("declarations expose invocation controls on every analysis", () => {
   const declarations = indexDeclarations.matchAll(
     /export function (\w+)\([\s\S]*?\): Promise<[^;]+>;/g,
   );
+  const lockFree = new Set([
+    "version",
+    "parsePostgresSql",
+    "postgresIdempotentInsert",
+    "diagnosticsSnapshot",
+    "lockStatus",
+    "listSkills",
+    "getSkill",
+  ]);
   for (const [declaration, name] of declarations) {
-    if (
-      name === "version" ||
-      name === "parsePostgresSql" ||
-      name === "diagnosticsSnapshot" ||
-      name === "lockStatus" ||
-      name === "listSkills" ||
-      name === "getSkill"
-    ) {
-      assert.doesNotMatch(declaration, /WithInvocationOptions/);
-    } else {
+    if (lockFree.has(name)) assert.doesNotMatch(declaration, /WithInvocationOptions/);
+    else
       assert.match(declaration, /WithInvocationOptions/, `${name} must accept invocation options`);
-    }
   }
 });
 

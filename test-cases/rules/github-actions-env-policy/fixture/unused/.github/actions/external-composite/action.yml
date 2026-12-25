@@ -1,0 +1,11 @@
+runs:
+  using: composite
+  steps:
+    - run: gh pr list
+      shell: bash
+    - run: npm publish
+      shell: bash
+    - run: cargo build
+      shell: bash
+    - run: aws s3 ls
+      shell: bash

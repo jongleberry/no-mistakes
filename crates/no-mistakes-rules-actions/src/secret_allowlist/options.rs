@@ -8,11 +8,27 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct Options {
+    pub unlisted_workflows: UnlistedWorkflows,
     pub allowed: BTreeMap<String, Vec<String>>,
     pub built_in_exemptions: Option<Vec<String>>,
 }
 
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum UnlistedWorkflows {
+    #[default]
+    Ignore,
+    Deny,
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum Allow<'a> {
+    Listed(&'a BTreeSet<String>),
+    Unlisted(&'a str),
+}
+
 pub struct CompiledOptions {
+    deny_unlisted: bool,
     pub(super) workflow_allowed: BTreeMap<String, BTreeSet<String>>,
     pub(super) job_allowed: BTreeMap<(String, String), BTreeSet<String>>,
     pub(super) governed_workflows: BTreeSet<String>,
@@ -21,21 +37,25 @@ pub struct CompiledOptions {
 
 impl CompiledOptions {
     pub fn is_empty(&self) -> bool {
-        self.workflow_allowed.is_empty() && self.job_allowed.is_empty()
+        !self.deny_unlisted && self.workflow_allowed.is_empty() && self.job_allowed.is_empty()
     }
 
     pub fn governs_workflow(&self, rel: &str) -> bool {
-        self.governed_workflows.contains(rel)
+        self.deny_unlisted || self.governed_workflows.contains(rel)
     }
 
-    pub(super) fn for_workflow(&self, rel: &str) -> Option<&BTreeSet<String>> {
-        self.workflow_allowed.get(rel)
+    pub(super) fn for_workflow<'a>(&'a self, rel: &'a str) -> Option<Allow<'a>> {
+        self.workflow_allowed
+            .get(rel)
+            .map(Allow::Listed)
+            .or_else(|| self.deny_unlisted.then_some(Allow::Unlisted(rel)))
     }
 
-    pub(super) fn for_job(&self, rel: &str, job_id: &str) -> Option<&BTreeSet<String>> {
+    pub(super) fn for_job<'a>(&'a self, rel: &'a str, job_id: &str) -> Option<Allow<'a>> {
         self.job_allowed
             .get(&(rel.to_owned(), job_id.to_owned()))
-            .or_else(|| self.workflow_allowed.get(rel))
+            .map(Allow::Listed)
+            .or_else(|| self.for_workflow(rel))
     }
 }
 
@@ -66,6 +86,7 @@ pub fn compile_options(options: &Options) -> Result<CompiledOptions> {
         option("builtInExemptions"),
     )?;
     Ok(CompiledOptions {
+        deny_unlisted: matches!(options.unlisted_workflows, UnlistedWorkflows::Deny),
         workflow_allowed,
         job_allowed,
         governed_workflows,

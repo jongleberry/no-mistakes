@@ -1,3 +1,4 @@
+import psycopg
 from pools import b, pool
 import courier
 

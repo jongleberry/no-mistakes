@@ -1,4 +1,4 @@
-pub(super) fn expressions(text: &str) -> Vec<String> {
+pub(crate) fn expressions(text: &str) -> Vec<String> {
     let bytes = text.as_bytes();
     let mut index = 0;
     let mut found = Vec::new();

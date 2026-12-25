@@ -100,6 +100,11 @@ pub(super) fn collect(
             || session.is_none_or(|session| session.check_consumer_ready(consumer))
         {
             let result = (|| -> Result<()> {
+                if let Some(session) = session {
+                    crate::codebase::rules::postgres_no_unbounded_sql_identifier::record_input_failures(
+                        root, config, shared, session,
+                    )?;
+                }
                 findings.extend(crate::perf_trace::rule(
             "analysis.rules.postgres-no-unbounded-sql-identifier",
             || {

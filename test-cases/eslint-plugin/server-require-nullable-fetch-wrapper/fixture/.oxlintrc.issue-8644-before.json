@@ -1,0 +1,26 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "no-mistakes/server-require-nullable-fetch-wrapper": [
+      "error",
+      {
+        "getterCalleePatterns": [
+          "^serverApi\\.get$"
+        ],
+        "requiredWrapperCallee": "nullableEntity",
+        "inferNullableFromTopLevelEntityPath": true,
+        "topLevelEntityPathPatterns": [
+          "**/lib/**"
+        ]
+      }
+    ]
+  }
+}

@@ -5,8 +5,14 @@ use super::tree::{
 use std::collections::BTreeSet;
 use tree_sitter::Node;
 
-pub(super) fn first_executable_line(source: &str, added: &BTreeSet<u32>) -> Option<Option<u32>> {
-    let (tree, spans) = executable_spans(source)?;
+mod initializer;
+
+pub(super) fn first_executable_line(
+    source: &str,
+    added: &BTreeSet<u32>,
+    top_level_code: bool,
+) -> Option<Option<u32>> {
+    let (tree, spans) = executable_spans(source, top_level_code)?;
     Some(first_executable_line_from_spans(
         source,
         tree.root_node(),
@@ -16,10 +22,23 @@ pub(super) fn first_executable_line(source: &str, added: &BTreeSet<u32>) -> Opti
     ))
 }
 
-pub(super) fn executable_spans(source: &str) -> Option<(tree_sitter::Tree, Vec<(u32, u32)>)> {
+/// Lines that need an LCOV record. llvm-cov maps nothing for a global or static
+/// stored property's lazy initializer, so those count only when the file has
+/// other code that should have produced a record, or is `main.swift`
+/// (`top_level_code`), whose globals run as mapped top-level code.
+pub(super) fn executable_spans(
+    source: &str,
+    top_level_code: bool,
+) -> Option<(tree_sitter::Tree, Vec<(u32, u32)>)> {
     let tree = parse_tree(source, tree_sitter_swift::LANGUAGE.into())?;
     let mut spans = Vec::new();
-    collect_nodes(&named_children(tree.root_node()), source, &mut spans);
+    let mut unmapped = Vec::new();
+    let nodes = named_children(tree.root_node());
+    collect_nodes(&nodes, source, &mut spans, &mut unmapped);
+    if top_level_code || !spans.is_empty() {
+        spans.append(&mut unmapped);
+        spans.sort_unstable();
+    }
     Some((tree, spans))
 }
 
@@ -57,13 +76,23 @@ fn is_property_wrapper_call(node: Node<'_>, source: &str) -> bool {
     })
 }
 
-fn collect_nodes(nodes: &[Node<'_>], source: &str, spans: &mut Vec<(u32, u32)>) {
+fn collect_nodes(
+    nodes: &[Node<'_>],
+    source: &str,
+    spans: &mut Vec<(u32, u32)>,
+    unmapped: &mut Vec<(u32, u32)>,
+) {
     for &node in nodes {
-        collect_node(node, source, spans);
+        collect_node(node, source, spans, unmapped);
     }
 }
 
-fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
+fn collect_node(
+    node: Node<'_>,
+    source: &str,
+    spans: &mut Vec<(u32, u32)>,
+    unmapped: &mut Vec<(u32, u32)>,
+) {
     match node.kind() {
         "comment"
         | "multiline_comment"
@@ -77,11 +106,11 @@ fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
         "enum_entry" => collect_enum_defaults(node, source, spans),
         "class_declaration" => {
             if let Some(body) = node.child_by_field_name("body") {
-                collect_node(body, source, spans);
+                collect_node(body, source, spans, unmapped);
             }
         }
         "class_body" | "enum_class_body" => {
-            collect_nodes(&named_children(node), source, spans);
+            collect_nodes(&named_children(node), source, spans, unmapped);
         }
         "function_declaration" | "init_declaration" | "deinit_declaration" => {
             if node.child_by_field_name("body").is_some() {
@@ -93,7 +122,12 @@ fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
                 || node.child_by_field_name("computed_value").is_some()
                 || has_named_child_kind(node, "willset_didset_block")
             {
-                push_swift_span(spans, node, source);
+                let target = if initializer::is_unmapped(node, source) {
+                    unmapped
+                } else {
+                    spans
+                };
+                push_swift_span(target, node, source);
             } else {
                 collect_property_wrapper_calls(node, source, spans);
             }

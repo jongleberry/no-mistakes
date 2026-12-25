@@ -1,0 +1,11 @@
+CREATE PROCEDURE pr_secure(a integer) LANGUAGE sql SECURITY DEFINER SET search_path = public
+BEGIN ATOMIC
+  INSERT INTO foo (id) VALUES (a);
+END;
+CREATE OR REPLACE PROCEDURE pr_invoker() SECURITY INVOKER LANGUAGE sql
+BEGIN ATOMIC
+  -- INSERT INTO in a comment is not counted
+  INSERT INTO foo (id) VALUES (1);
+  INSERT INTO bar (id) VALUES (1);
+END;
+INSERT INTO foo (id) VALUES (4);

@@ -122,7 +122,8 @@ impl CompiledOptions {
 
 pub fn compile_options(options: &Options) -> Result<CompiledOptions> {
     let transaction_helpers = compile_transaction_helpers(&options.transaction_helpers)?;
-    let transaction_factories = compile_transaction_factories(&options.transaction_factories)?;
+    let transaction_factories =
+        compile_transaction_factories(RULE_ID, &options.transaction_factories)?;
     let mut pool_modules = FxHashSet::default();
     pool_modules.insert("pg".to_owned());
     for module in &options.extra_modules {

@@ -56,3 +56,23 @@ test("lock-written-rows options expose named checks, policies, exceptions and wr
     ),
   );
 });
+
+test("PostgreSQL lock reason exports its YAML options contract", () => {
+  const declaration = readFileSync(join(packageRoot, "postgres-lock-reason-types.d.ts"), "utf8");
+  assert.match(declaration, /export interface PostgresLockReasonOptions \{/);
+  for (const field of [
+    "executorOptions?: { name: string }[];",
+    "trustedSqlTags?: { module: string; name: string }[];",
+    "helpers?: string[];",
+    "marker?: string;",
+    "maxUnmarked?: number;",
+    "sqlInclude?: string[];",
+    "unanalyzable?: Unanalyzable;",
+  ]) {
+    assert.ok(declaration.includes(field), `missing ${field}`);
+  }
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/postgres-lock-reason-types";/,
+  );
+});

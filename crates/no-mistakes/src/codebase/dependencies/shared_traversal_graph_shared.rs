@@ -26,7 +26,7 @@ impl SharedTraversalContext {
         plan: graph::GraphBuildPlan,
     ) -> Result<std::sync::Arc<graph::DepGraph>> {
         let vitest_setup_projects = self.prepared_vitest_setup_projects();
-        let key = EffectiveGraphPlanKey::new(plan, &self.graph_files, self.analysis_generation);
+        let key = EffectiveGraphPlanKey::new(plan, &self.graph_files);
         let (graph, built) = self.graph_cache.get_or_build_status(key, || {
             build_canonical_graph(CanonicalGraphBuild {
                 root: &self.root,
@@ -65,7 +65,7 @@ impl SharedTraversalContext {
     }
 
     fn symbol_index_shared(&self) -> Result<std::sync::Arc<graph::SymbolIndex>> {
-        let key = GraphFileUniverseKey::new(&self.graph_files, self.analysis_generation);
+        let key = GraphFileUniverseKey::new(&self.graph_files);
         let workspace = self.dataset.workspace();
         let (index, built) = self.symbol_index_cache.get_or_build_status(key, || {
             yield_symbol_index_reentry!();

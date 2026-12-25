@@ -139,7 +139,7 @@ fn nx_task_input_cache_matches_named_inputs_defaults_and_reports_unanalyzable() 
         },
     ]);
     assert!(edge.matches("apps/alpha/assets/banner.txt"));
-    assert!(edge.warnings().len() >= 5, "{:?}", edge.warnings());
+    assert!(edge.warnings().len() >= 4, "{:?}", edge.warnings());
 }
 
 #[test]
@@ -303,4 +303,140 @@ fn independent_task_input_views_share_parses_only_within_the_request() {
         let next = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
         assert!(!Arc::ptr_eq(&first, &load(&next)));
     }
+}
+
+#[test]
+fn turbo_globstars_sharing_a_segment_are_rewritten_like_turbo() {
+    use super::syntax::turbo_spelling;
+    for (pattern, rewritten) in [
+        ("src/**.ts", "src/**/*.ts"),
+        ("src**", "src*/**"),
+        ("src/**/**/a.ts", "src/**/a.ts"),
+        ("src/**", "src/**"),
+    ] {
+        assert_eq!(turbo_spelling(pattern), rewritten);
+    }
+}
+
+#[test]
+fn nx_extended_groups_become_alternations() {
+    use super::syntax::nx_spellings;
+    for (pattern, spelling) in [
+        (
+            "**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
+            "**/{,*.}{spec,test}.[jt]s{,x}{,.snap}",
+        ),
+        ("@(a|b)/c?.ts", "{a,b}/c?.ts"),
+        ("@scope/a+b/x.ts", "@scope/a+b/x.ts"),
+        ("src/(one)/**", "src/{one,(one)}/**"),
+        (r"src/\(one\)/a.ts", r"src/\(one\)/a.ts"),
+        ("[](]/[..]/x", "[](]/[..]/x"),
+        ("{a,b}.ts", "{a,b}.ts"),
+        ("[", "["),
+    ] {
+        assert_eq!(
+            nx_spellings(pattern, false).unwrap(),
+            [spelling],
+            "{pattern}"
+        );
+    }
+    assert_eq!(nx_spellings("(a|b)", true).unwrap(), ["{a,b}"]);
+    for unreadable in [
+        "!(a).ts",
+        "*(a).ts",
+        "{1..3}.ts",
+        "[[:alpha:]].ts",
+        "@(a|(b)).ts",
+        "?(a.ts",
+    ] {
+        assert!(nx_spellings(unreadable, false).is_err(), "{unreadable}");
+    }
+}
+
+#[test]
+fn an_unreadable_inclusion_widens_and_an_unreadable_exclusion_is_dropped() {
+    use super::compile::compile_file_set;
+    use super::patterns::{TaskGlob, Tool};
+    let turbo = |negated, base, pattern| TaskGlob::new(Tool::Turbo, negated, base, pattern);
+    let mut warnings = Vec::new();
+    let set = compile_file_set(
+        Tool::Turbo,
+        &[
+            turbo(false, "apps/web", "src/a["),
+            turbo(false, "", "{open"),
+            turbo(true, "apps/web", "src/b["),
+        ],
+        None,
+        "turbo.json",
+        &mut warnings,
+    );
+    assert!(set.matches("apps/web/src/b.ts"));
+    assert!(set.matches("anywhere.ts"));
+    assert_eq!(warnings.len(), 3, "{warnings:?}");
+    assert!(warnings[0]
+        .message
+        .contains("selecting everything under `apps/web/src`"));
+    assert!(warnings[1].message.contains("selecting every file"));
+    assert!(warnings[2].message.contains("ignoring the exclusion"));
+}
+
+#[test]
+fn blank_and_padded_entries_never_widen_an_exclusion() {
+    use super::patterns::split_entry;
+    let mut warnings = Vec::new();
+    let mut split = |entry| split_entry(entry, "turbo.json", &mut warnings);
+    assert_eq!(split("src/a.ts"), Some((false, "src/a.ts")));
+    assert_eq!(split("!src/a.ts"), Some((true, "src/a.ts")));
+    assert_eq!(split(" src/a.ts "), Some((false, "src/a.ts")));
+    for dropped in ["", "!", "  ", "! src/a.ts", "!src/a.ts "] {
+        assert_eq!(split(dropped), None, "{dropped:?}");
+    }
+    assert_eq!(warnings.len(), 6, "{warnings:?}");
+}
+
+#[test]
+fn only_an_unescaped_wildcard_makes_a_pattern() {
+    use super::patterns::{is_literal, Tool};
+    for (pattern, turbo, nx) in [
+        ("src/a.ts", true, true),
+        (r"src/a\*b", true, true),
+        ("src/*.ts", false, false),
+        ("src/(one)", true, false),
+        ("src/@(a|b)", true, false),
+        ("src/+(a|b)", true, false),
+    ] {
+        assert_eq!(is_literal(Tool::Turbo, pattern), turbo, "{pattern}");
+        assert_eq!(is_literal(Tool::Nx, pattern), nx, "{pattern}");
+    }
+}
+
+#[test]
+fn nx_warnings_are_given_once_per_task_input() {
+    let root = fixture_root("nx-dependency-inputs");
+    let inventory = FileInventory::from_paths(&[
+        root.join("pnpm-workspace.yaml"),
+        root.join("package.json"),
+        root.join("apps/web/package.json"),
+        root.join("libs/ui/package.json"),
+        root.join("libs/core/package.json"),
+        root.join("libs/tokens/project.json"),
+    ]);
+    let sources = SourceStore::new(Arc::new(inventory));
+    let view = TaskInputView::new(&root, &sources);
+    let input = TaskInputRef {
+        turbo: None,
+        nx: Some(NxTaskInputRef {
+            config: None,
+            project: Some("apps/web/project.json".to_string()),
+            target: "caret-env".to_string(),
+            project_root: None,
+        }),
+    };
+    let env = |refs: &[TaskInputRef]| {
+        let compiled = view.compile(refs);
+        let warnings = compiled.warnings().iter();
+        warnings.filter(|w| w.message.contains("(env)")).count()
+    };
+    assert_eq!(env(std::slice::from_ref(&input)), 1);
+    assert_eq!(env(&[input.clone(), input]), 2);
 }

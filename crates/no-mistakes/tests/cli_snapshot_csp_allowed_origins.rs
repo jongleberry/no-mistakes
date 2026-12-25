@@ -13,6 +13,7 @@ fn csp_allowed_origins_json_matches_snapshot() {
     let const_registries = rules_path("csp-allowed-origins", "fixture", "const-registries");
     let const_registry_edges = rules_path("csp-allowed-origins", "fixture", "const-registry-edges");
     let finite_conditionals = rules_path("csp-allowed-origins", "fixture", "finite-conditionals");
+    let metadata_arrays = rules_path("csp-allowed-origins", "fixture", "metadata-arrays");
     assert_saved_fixture(
         "csp_allowed_origins",
         &[
@@ -316,6 +317,51 @@ fn csp_allowed_origins_json_matches_snapshot() {
                 "finite-conditionals-imported-overflow-excluded",
                 finite_conditionals.clone(),
                 finite_conditionals.join("imported-overflow-excluded.yml"),
+            ),
+            (
+                "metadata-arrays-issue-8528-clean",
+                metadata_arrays.clone(),
+                metadata_arrays.join("issue-8528-clean.yml"),
+            ),
+            (
+                "metadata-arrays-issue-8528-violation",
+                metadata_arrays.clone(),
+                metadata_arrays.join("issue-8528-violation.yml"),
+            ),
+            (
+                "metadata-arrays-clean-twins",
+                metadata_arrays.clone(),
+                metadata_arrays.join("clean-twins.yml"),
+            ),
+            (
+                "metadata-arrays-clean-twins-violation",
+                metadata_arrays.clone(),
+                metadata_arrays.join("clean-twins-violation.yml"),
+            ),
+            (
+                "metadata-arrays-reported-cases",
+                metadata_arrays.clone(),
+                metadata_arrays.join("reported-cases.yml"),
+            ),
+            (
+                "metadata-arrays-reported-cases-advise",
+                metadata_arrays.clone(),
+                metadata_arrays.join("reported-cases-advise.yml"),
+            ),
+            (
+                "metadata-arrays-reported-cases-ignore",
+                metadata_arrays.clone(),
+                metadata_arrays.join("reported-cases-ignore.yml"),
+            ),
+            (
+                "metadata-arrays-scope-exclude",
+                metadata_arrays.clone(),
+                metadata_arrays.join("scope-exclude.yml"),
+            ),
+            (
+                "metadata-arrays-scope-projects",
+                metadata_arrays.clone(),
+                metadata_arrays.join("scope-projects.yml"),
             ),
         ],
     );

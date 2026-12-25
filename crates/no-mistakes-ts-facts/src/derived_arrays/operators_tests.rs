@@ -70,9 +70,22 @@ fn comparisons_cover_strings_booleans_numbers_and_type_errors() {
 }
 
 #[test]
-fn filter_results_must_be_closed_booleans() {
-    let vals = deps(&[("ROWS", vec![row("users")])]);
-    assert!(error("const OUT = ROWS.filter((row) => row.table);", &vals)
+fn filter_results_use_closed_boolean_or_string_truthiness() {
+    let vals = deps(&[(
+        "ROWS",
+        vec![
+            object(&[("table", text("users")), ("empty", text(""))]),
+            object(&[("table", text("orders")), ("empty", text("yes"))]),
+        ],
+    )]);
+    assert_eq!(
+        evaluate(
+            "const OUT = ROWS.filter((row) => row.empty).map((r) => r.table);",
+            &vals
+        ),
+        Ok(vec![text("orders")])
+    );
+    assert!(error("const OUT = ROWS.filter((row) => row);", &vals)
         .contains("does not return a closed boolean"));
 }
 

@@ -1,0 +1,26 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            # `.` selects the whole document, so it is a selector.
+            - {key: ".", kind: object-shape, requiredKeys: [runtime], forbiddenKeys: [legacy]}
+            - {key: runtime.mode, kind: string-prefix, prefix: pro}
+            - {keyPath: [runtime, version], kind: positive-number}
+            - {key: "overrides.[].files", kind: string-array}
+            - {key: runtime.mode, kind: !custom string-array}
+            # Takes no selector, and an extra one is still accepted.
+            - {kind: ancestor-override-subset}
+            - {kind: ancestor-override-subset, key: unused}
+  - rule: structured-config-policy
+    name: disabled
+    scope: repository
+    enabled: false
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {requiredKeys: [settings]}

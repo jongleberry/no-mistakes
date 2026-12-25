@@ -17,6 +17,25 @@ The rule reports each configured banned statement kind, setting, and clause in
 included SQL and configured executor calls. This includes statically recoverable
 statements inside supported PL/pgSQL bodies and static `EXECUTE` strings.
 
+With `reportRawSqlLiterals: true`, the rule also reports any JavaScript or
+TypeScript string literal (including quoted JSX attributes), template literal,
+tagged template, or `+` concatenation containing a string or template literal
+in included files whose text parses as one or more PostgreSQL statements, even
+when it never reaches a configured executor. JSX text children are treated as
+prose and left alone. Only PostgreSQL statements are reported (non-PostgreSQL
+dialect forms such as `USE`, `PRINT`, `RETURN`, and `OPEN` stay quiet).
+
+UI labels often start with an SQL verb and still parse, so a statement made only
+of bare words and numbers counts as prose unless it shows a sign of SQL:
+`'Select all'`, `'Show all'`, and `'Set status to active'` stay quiet, while
+`'select id from users'` and `'delete from users'` are reported. Where one
+string could be either a label or SQL, the rule prefers to stay quiet.
+
+Tests then keep SQL inside dedicated helpers so schema changes update one place.
+Calls listed in `rawSqlExemptCalls` (such as test assertions or SQL parsers)
+remain exempt, and literals already reported by executor checks are not reported
+a second time.
+
 The rule checks the first statement after a labeled PL/pgSQL block opener
 such as `<<setup>> BEGIN` against both policies. With
 `bannedStatements: [CREATE SCHEMA]` and
@@ -32,6 +51,14 @@ on their respective SQL lines. The clause policy permits
 INSERT INTO foo (id) VALUES ('00000000-0000-0000-0000-000000000001')
   ON CONFLICT (id) DO NOTHING;
 ```
+
+SQL assembled from another module's constants, catalogs, types or builders is
+read like locally declared text when those values cannot change, so splitting a
+query across files does not hide it from the policy.
+
+The same holds for SQL that picks one value from a closed set, by index, `find`,
+ternary or `filter`: every value it can take is checked, and fields read from one
+row stay paired.
 
 ## Plan evidence for expensive shapes
 

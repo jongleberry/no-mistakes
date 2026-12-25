@@ -37,11 +37,17 @@ pub fn find_tsconfig(start: &Path) -> Option<PathBuf> {
 /// so automatic config selection does not require a second repository scan.
 #[doc(hidden)]
 pub fn find_tsconfig_from_visible(start: &Path, visible_paths: &[PathBuf]) -> Option<PathBuf> {
-    find_project_config_upward(start, true, |candidate| {
-        visible_paths
-            .iter()
-            .any(|path| normalize_path(path) == candidate)
-    })
+    // A path that ends in another name cannot be a config. One that ends in
+    // `..` has no name of its own.
+    let configs = visible_paths
+        .iter()
+        .filter(|path| {
+            path.file_name()
+                .is_none_or(|name| name == "tsconfig.json" || name == "jsconfig.json")
+        })
+        .map(|path| membership_path(path))
+        .collect();
+    find_tsconfig_from_normalized_visible(start, &configs)
 }
 
 /// Find the nearest visible `tsconfig.json` (or `jsconfig.json` when absent)
@@ -135,14 +141,15 @@ pub fn resolve_tsconfig_from_visible_and_sources(
     load_selected_tsconfig_from_sources(path, root, sources)
 }
 
-const EXTENSIONS: &[&str] = &[
+/// The source extensions an extensionless specifier may leave out.
+pub const EXTENSIONS: &[&str] = &[
     ".mts", ".ts", ".tsx", ".mjs", ".js", ".jsx", ".cjs", ".cts", ".d.ts", ".d.mts", ".d.cts",
 ];
 
 /// TypeScript source candidates for a NodeNext/ESM emitted extension.
-/// Tried before the literal file; excludes `.jsx` and declaration files,
+/// Import resolution tries these before the literal file; excludes `.jsx` and declaration files,
 /// which may only appear after the literal file (see `emitted_fallback_candidates`).
-fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
+pub fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
     match extension {
         "mjs" => &[".mts"],
         "cjs" => &[".cts"],
@@ -151,14 +158,26 @@ fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
     }
 }
 
-/// Declaration and `.jsx` fallbacks for a NodeNext/ESM emitted extension.
+/// `path`, then the TypeScript sources that emit it, in byte order. The literal
+/// file comes first, because a URL names a file and does not resolve a module.
+/// Graph edges lead to every one that exists: a build can leave both on disk.
+pub fn emitted_module_paths(path: &Path) -> Vec<PathBuf> {
+    let extension = path.extension().and_then(|extension| extension.to_str());
+    let sources = emitted_source_candidates(extension.unwrap_or_default());
+    std::iter::once(path.to_path_buf())
+        .chain(sources.iter().map(|source| path.with_extension(&source[1..])))
+        .collect()
+}
+
+/// Declaration, `.jsx` and JSX source fallbacks for a NodeNext/ESM emitted extension.
 /// Tried only when neither a TypeScript source nor the literal file exists,
-/// so the literal `.js`/`.mjs`/`.cjs` always takes priority over `.d.*` and `.jsx`.
-fn emitted_fallback_candidates(extension: &str) -> &'static [&'static str] {
+/// so a literal emitted file always takes priority over these fallbacks.
+pub fn emitted_fallback_candidates(extension: &str) -> &'static [&'static str] {
     match extension {
         "mjs" => &[".d.mts"],
         "cjs" => &[".d.cts"],
         "js" => &[".jsx", ".d.ts"],
+        "jsx" => &[".tsx", ".ts", ".d.ts"],
         _ => &[],
     }
 }

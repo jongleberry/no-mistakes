@@ -46,7 +46,7 @@ pub fn roots_for_output(args: &ImportUsagesArgs, root: &Path) -> Vec<String> {
 
 pub fn normalize_root(root: Option<&Path>, cwd: &Path) -> PathBuf {
     let root = root.unwrap_or(cwd);
-    crate::codebase::ts_resolver::normalize_path(root)
+    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(cwd, root))
 }
 
 fn scan_files_with_session(
@@ -91,7 +91,7 @@ fn file_filter(patterns: &[String]) -> Result<Option<GlobSet>> {
     Ok(Some(builder.build()?))
 }
 
-fn normalize_input_path(path: &Path, root: &Path, cwd: &Path) -> PathBuf {
+pub(crate) fn normalize_input_path(path: &Path, root: &Path, cwd: &Path) -> PathBuf {
     let base = crate::config::resolve(cwd, root);
     let path = crate::config::resolve(&base, path);
     crate::codebase::ts_resolver::normalize_path(&path)

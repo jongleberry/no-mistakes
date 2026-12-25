@@ -1,0 +1,12 @@
+version: 2
+projects:
+  app:
+    include: ["src/**/*.ts", "sql/**/*.sql"]
+    postgres:
+      schemaCatalogPath: schema.json
+      sqlInclude: ["sql/**/*.sql"]
+      executors:
+        importSpecifier: "@example/db"
+rules:
+  - rule: postgres-idempotent-insert
+    projects: [app]

@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: ["partial/*.yml"]
+          requiredKeys: ["./gone", "./there", "exports../x"]
+          bannedKeys: ["./present"]
+          requiredKeyPaths: [[exports, "a.b"]]
+          bannedKeyPaths: [[exports, "c.d"]]
+          valueAssertions:
+            - keyPath: [exports, "a.b"]
+              kind: boolean

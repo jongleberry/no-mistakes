@@ -1,0 +1,21 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: substitution left to the inner shell
+        run: bash -c "echo \"\$(tar -xf inner-substitution.tar)\""
+      - name: backticks left to the inner shell
+        run: bash -c "echo \"\`tar -xf inner-backticks.tar\`\""
+      - name: variable left to the inner shell
+        run: bash -c "tar -xf \"\$ARCHIVE\""
+      - name: clean substitution left to the inner shell
+        run: bash -c "echo \"\$(tar --verbose -xf clean-substitution.tar)\""
+      - name: clean backticks left to the inner shell
+        run: bash -c "echo \"\`tar --verbose -xf clean-backticks.tar\`\""
+      - name: clean variable left to the inner shell
+        run: bash -c "tar --verbose -xf \"\$ARCHIVE\""
+      - name: expression behind a backslash
+        run: sh -c "echo \"$X\" && tar -xf expression.tar \${{ github.sha }}"
+      - name: clean expression behind a backslash
+        run: sh -c "echo \"$X\" && tar --verbose -xf clean-expression.tar \${{ github.sha }}"

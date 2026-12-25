@@ -89,6 +89,44 @@ fn an_incomplete_source_scope_does_not_claim_a_selector_is_unused() {
     }
 }
 
+
+#[test]
+fn rust_sqlx_files_do_not_make_identifier_source_audit_incomplete() {
+    let root = fixture();
+    let mut config = NoMistakesConfig::default();
+    config.rules.push(RuleDef {
+        rule: RULE_ID.into(),
+        scope: Some(crate::config::v2::schema::RuleScope::Repository),
+        options: serde_yaml::from_str(
+            "importSpecifier: sqlx
+executorNames: [query]
+include: ['src/**/*.rs']
+identifierSources:
+  - {module: '@example/catalog', name: fixtureIdentifier}",
+        )
+        .unwrap(),
+        ..RuleDef::default()
+    });
+    let rust_file = root.join("src/queries.rs");
+    let sources = super::super::super::source_store_for_files(&[rust_file]);
+    let graph = crate::codebase::dependencies::graph::test_support::from_raw_maps(
+        root.clone(),
+        Default::default(),
+        Default::default(),
+    );
+    let findings = check(
+        &root,
+        &config,
+        &config.rules[0],
+        &graph,
+        &CheckFactMap::default(),
+        Some(&sources),
+    )
+    .unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].rule, "unused-allow-entry");
+}
+
 #[test]
 fn a_missing_source_inventory_does_not_claim_selectors_are_unused() {
     let root = fixture();

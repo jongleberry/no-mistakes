@@ -6,6 +6,7 @@ pub(in crate::statements) struct InsertSources<'a> {
     tokens: Option<&'a Tokens<'a>>,
     sql: &'a str,
     pairs: std::cell::OnceCell<Vec<Word>>,
+    variables_win: std::cell::OnceCell<bool>,
 }
 
 impl<'a> InsertSources<'a> {
@@ -14,6 +15,7 @@ impl<'a> InsertSources<'a> {
             tokens: None,
             sql,
             pairs: std::cell::OnceCell::new(),
+            variables_win: std::cell::OnceCell::new(),
         }
     }
 
@@ -22,6 +24,14 @@ impl<'a> InsertSources<'a> {
             tokens: Some(tokens),
             ..Self::new(sql)
         }
+    }
+
+    /// Whether a PL/pgSQL body here makes variables win over columns.
+    pub(in crate::statements) fn variables_win(&self) -> bool {
+        *self.variables_win.get_or_init(|| {
+            let sql = self.sql.to_ascii_lowercase();
+            sql.contains("#variable_conflict") && sql.contains("use_variable")
+        })
     }
 
     pub(in crate::statements) fn for_insert(&self, insert: &Insert, n: usize) -> &str {

@@ -1,0 +1,3 @@
+.npmrc-like: 1
+exports:
+  ./a: ~

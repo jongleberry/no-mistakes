@@ -1,0 +1,412 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "broken_build_props": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "file": "Directory.Build.props",
+          "message": "imported MSBuild file `Directory.Build.props` has invalid MSBuild XML: the root node was opened but never closed (affects billing/Billing.csproj, ledger/Ledger.csproj)"
+        },
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for billing/Billing.csproj, ledger/Ledger.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "billing/Routes/InvoicesController.cs",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return await client.GetStringAsync(upstreamUrl);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "broken_build_props_single": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "file": "Directory.Build.props",
+          "message": "imported MSBuild file `Directory.Build.props` has invalid MSBuild XML: the root node was opened but never closed (affects billing/Billing.csproj)"
+        },
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for billing/Billing.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "billing/Routes/InvoicesController.cs",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return await client.GetStringAsync(upstreamUrl);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "clean": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for ledger/Ledger.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "forbidden_dependencies": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "file": "missing/Missing.csproj",
+          "message": "configured dotnet project `missing` at `missing/Missing.csproj` could not be read: <io-error>"
+        },
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for billing/Billing.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "invalid": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "file": "invalid/Invalid.csproj",
+          "message": "configured dotnet project `invalid` at `invalid/Invalid.csproj` has invalid MSBuild XML: unexpected end of stream"
+        },
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for billing/Billing.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "billing/Routes/InvoicesController.cs",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return await client.GetStringAsync(upstreamUrl);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "file": "missing/Missing.csproj",
+          "message": "configured dotnet project `missing` at `missing/Missing.csproj` could not be read: <io-error>"
+        },
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for billing/Billing.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "billing/Routes/InvoicesController.cs",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return await client.GetStringAsync(upstreamUrl);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "narrow_excludes": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet-test-filter",
+          "file": "missing/Missing.csproj",
+          "message": "configured dotnet project `missing` at `missing/Missing.csproj` could not be read: <io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "narrow_include": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet-test-filter",
+          "file": "missing/Missing.csproj",
+          "message": "configured dotnet project `missing` at `missing/Missing.csproj` could not be read: <io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "narrow_projects": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet-test-filter",
+          "file": "missing/Missing.csproj",
+          "message": "configured dotnet project `missing` at `missing/Missing.csproj` could not be read: <io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "no_dotnet": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "solution_missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "file": "missing/Missing.csproj",
+          "message": "configured dotnet project `Missing` at `missing/Missing.csproj` could not be read: <io-error>"
+        },
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for billing/Billing.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "billing/Routes/InvoicesController.cs",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return await client.GetStringAsync(upstreamUrl);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "storybook_filter": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet-test-filter",
+          "file": "missing/Missing.csproj",
+          "message": "configured dotnet project `missing` at `missing/Missing.csproj` could not be read: <io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unreadable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "file": "unreadable/Unreadable.csproj",
+          "message": "configured dotnet project `unreadable` at `unreadable/Unreadable.csproj` could not be read: invalid utf-8 sequence of 1 bytes from index 0"
+        },
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for billing/Billing.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "billing/Routes/InvoicesController.cs",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return await client.GetStringAsync(upstreamUrl);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unrecognized": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "file": "unrecognized/ForeignNamespace.csproj",
+          "message": "configured dotnet project `foreign` at `unrecognized/ForeignNamespace.csproj` has invalid MSBuild XML: root element `<Project>` uses unrecognized XML namespace `https://example.invalid/not-msbuild`"
+        },
+        {
+          "consumer": "dotnet",
+          "file": "unrecognized/Unrecognized.csproj",
+          "message": "configured dotnet project `unrecognized` at `unrecognized/Unrecognized.csproj` has invalid MSBuild XML: root element `<CatalogManifest>` is not `<Project>`"
+        },
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for billing/Billing.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "billing/Routes/InvoicesController.cs",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return await client.GetStringAsync(upstreamUrl);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

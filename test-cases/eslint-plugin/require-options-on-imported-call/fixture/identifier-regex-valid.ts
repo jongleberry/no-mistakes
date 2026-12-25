@@ -1,0 +1,3 @@
+submit({});
+resubmitForm({});
+mail.sendMail({});

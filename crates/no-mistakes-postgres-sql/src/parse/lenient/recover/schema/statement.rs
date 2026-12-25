@@ -20,12 +20,13 @@ pub(in crate::parse::lenient::recover) fn recover(
         || start_in(tokens, procedural_body, false),
         |at| start_in(&tokens[at..], procedural_body, true).map(|start| at + start),
     )?;
-    let is_txn_action = procedural_body
+    // Statements that are complete on their own after a procedural prefix.
+    let is_own_action = procedural_body
         && matches!(
             keyword_of(&tokens[start]),
-            Some(Keyword::COMMIT | Keyword::ROLLBACK | Keyword::SET)
+            Some(Keyword::COMMIT | Keyword::ROLLBACK | Keyword::SET | Keyword::LOCK)
         );
-    if action.is_some_and(|at| !guarded_prefix(&tokens[at..start], is_txn_action)) {
+    if action.is_some_and(|at| !guarded_prefix(&tokens[at..start], is_own_action)) {
         return None;
     }
     let mut located = match original {
@@ -67,7 +68,7 @@ pub(in crate::parse::lenient::recover) fn recover(
     {
         return None;
     }
-    let utility = utility_start(tokens, start, procedural_body) || is_txn_action;
+    let utility = utility_start(tokens, start, procedural_body) || is_own_action;
     if (utility || action.is_some()) && parser.peek_token().token != Token::EOF {
         return None;
     }

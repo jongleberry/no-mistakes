@@ -1,0 +1,17 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes:
+      - billing/Routes/**
+      - invalid/Routes/**
+tests:
+  dotnet:
+    projects:
+      billing:
+        project: billing/Billing.csproj
+      invalid:
+        project: invalid/Invalid.csproj
+rules:
+  - rule: server-route-client-boundary
+    projects: [api]

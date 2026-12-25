@@ -1,0 +1,2 @@
+INSERT INTO jobs (id, a) VALUES (1, 2)
+ON CONFLICT (id) DO NOTHING;

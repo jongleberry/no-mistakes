@@ -1,0 +1,9 @@
+projects:
+  web:
+    type: server
+    root: .
+    routes:
+      - web/routes/**
+rules:
+  - rule: server-route-client-boundary
+    projects: [web]

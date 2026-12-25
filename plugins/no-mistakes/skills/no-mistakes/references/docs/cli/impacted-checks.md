@@ -10,6 +10,12 @@ reports its own `test-plan-group-truncated` warning. The warning's `file`
 identifies the framework and zero-based group, such as `vitest.groups[0]`.
 Equal counts across frameworks remain separate.
 
+When MSBuild cannot evaluate a configured .NET project, or a configured .NET
+project or imported MSBuild file is missing, unreadable or invalid,
+`impacted-checks` preserves checks from readable projects and includes the
+`dotnet-msbuild-fallback` entries in `warnings` (and prints them on `stderr` for
+`--format paths`).
+
 Generic checks are explicit: the command does not infer lint or formatting
 commands from `package.json`, linter configuration, or CI workflows. A selected
 test command does not imply that lint has been covered. Configure each local
@@ -113,10 +119,11 @@ Changed files may also be passed as positional arguments.
   returns a report with `test-config-fallback` in `warnings` and
   `fallback_triggered: true`, and `error` exits non-zero (and `impactedChecks()`
   rejects) with the unresolved-config diagnostic. Unresolved Playwright project
-  lists trigger a config-wide fallback even when only unrelated files change, so
+  lists and [Vitest configs that are not fully read](../../tests.md#vitest-config-forms)
+  trigger a config-wide fallback even when only unrelated files change, so
   configured `testPlan.unresolvedConfig: error` fails `impacted-checks` and
-  `impactedChecks()` for any non-generic run until the Playwright config uses a
-  statically readable project list (see the [Playwright migration examples](../configuration/test-plan.md#migrating-playwright-configs-for-static-project-selection)
+  `impactedChecks()` for any non-generic run until the config is
+  statically readable (see the [Playwright migration examples](../configuration/test-plan.md#migrating-playwright-configs-for-static-project-selection)
   for computed root keys, opaque spreads, and conditional `use`/`name`/`testDir`
   or call expressions). Ordinary changes without an active fallback return a
   report under either policy.

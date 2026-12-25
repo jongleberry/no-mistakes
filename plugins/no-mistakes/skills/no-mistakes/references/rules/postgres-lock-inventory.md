@@ -6,11 +6,9 @@ Enable `postgres-lock-inventory` only for explicitly selected executors, helper
 names, and SQL files. `baselineFile` defaults to
 `.no-mistakes/postgres-locks.json`; `helpers` defaults to an empty list.
 
-For a trusted registration wrapper imported from the configured module, include
-its export in `executorFactoryNames` alongside the transaction factory. For
-example, `[beginTransaction, registerAfterCommit]` excludes the registration
-`registerAfterCommit(query, () => refresh())` from unresolved SQL. Only use this
-for wrappers that transport the executor. Calls inside the callback still count.
+Set `importSpecifier` to the transaction library. Passing a handle to its
+registration hooks needs no extra factory entry. Configure the functions
+that supply transaction handles in `executorFactoryNames`.
 
 Result type arguments on unresolved calls no longer contribute to their keys.
 For a version 2 catalog written before #8062, run the following on the
@@ -79,10 +77,27 @@ Use this rule to record the lock surface of selected code and review changes to
 that surface over time. The baseline makes new lock sites visible for review;
 it does not assert that an existing lock is safe or that a project has no locks.
 
-A supported executor helper can contribute a lock site for each statically
-resolved invocation. Two awaited calls to the same helper can add two keys to
-an existing baseline. Review each reported site and its lock purpose before
-accepting the updated baseline.
+When a TypeScript helper runs SQL through a recognized executor in scope,
+passing a transaction to it adds no duplicate lock or dynamic SQL gap.
+If the query has no direct inventory entry (for example, an untyped parameter
+or an excluded helper file), each resolved call can contribute a lock.
+Helper queries use the ordinary executor SQL reader, including for tagged
+templates, local statement variables, imported constants and appended SQL.
+Fixed reads and writes without locks add nothing. A transaction reaching
+`query(buildStatement())` produces one gap at the query if the builder cannot
+be resolved. Passing it to an opaque method such as `adapter.lock(query)`
+also produces one gap. Missing or excluded helpers with unknown effects
+report at the nearest in-scope call.
+
+An unrecognized use of a tracked transaction produces a gap at that use.
+Examples include `let run = tx.query`, `new Repo(tx)` and `tx.execute(sql)`.
+Truth, null, `typeof` and `in` tests, sibling option fields, returning the
+handle or options, and no-argument controls such as `commit()` are quiet. The inventory
+follows a transaction through options objects, object spreads and a fallback
+such as `options.query ?? write` or `tx.query || write`. Passing it to a function imported from
+`importSpecifier` does not by itself add a gap. The rule trusts that library
+boundary and does not inspect the library's implementation. Queries in a
+visible transaction callback still count.
 
 ## What it catches
 
@@ -120,6 +135,78 @@ PL/pgSQL functions and procedures count at their definition, including trigger
 functions. A loop the parser cannot analyze leaves a gap alongside the resolved
 locks. Dynamic SQL and unsupported bodies can still leave gaps. Calling a
 routine does not duplicate its locks unless the call itself is a configured helper.
+
+A query built with conditional appends is complete when the analyzer finds at
+most 16 alternatives; past that the site reports "executor SQL alternatives are
+incomplete". Recognized tests that must agree count once: `p`, `!p`, `p ? a : b` and
+`p && x` for a `const` or a parameter that the function never writes, and
+`=== undefined`, `=== null` or `== null` comparisons of it with their negations.
+A lock that needs one of these to both pass and fail cannot run and is not
+listed. Each other test counts on its own, so the alternatives can outnumber the
+statements that can run. That covers any test inside `with`, a property (`o.p`), a
+call, a `let`, a destructured `const`, a written parameter, `eval` or `arguments` in the function, and
+truth next to a comparison (`p` and `p !== undefined` differ for `""`). To
+connect tests of a property, assign it to a `const` first and test that.
+
+A helper imported from another module can build the query from fragments it is
+given, positionally, in an array or in an object:
+
+```ts
+export function grantedSql({ ownerId, subjectId }: { ownerId: string; subjectId: SQLStatement }) {
+  return sql`SELECT 1 FROM members WHERE owner_id = ${ownerId} AND subject_id = `.append(subjectId);
+}
+
+await query(
+  sql`SELECT id FROM items item WHERE EXISTS (`
+    .append(grantedSql({ ownerId, subjectId: sql`item.subject_id` }))
+    .append(sql` FOR SHARE NOWAIT)`),
+);
+```
+
+The call resolves when every fragment is a literal template. A `const` built from
+them in the same function also works in an array or object, or when the call is
+made inside a helper. It stays "executor SQL could not be resolved" when:
+
+- a `const` fragment is passed on its own at the executor's own call: write the
+  template there, or pass it in an object;
+- a fragment is a parameter, a call result, or a `const` that is changed under a
+  condition, used in a loop, mentioned in a nested function (which may append to
+  it), or declared in an outer function or the module: write the template at the
+  call;
+- the object is a variable or has a spread at the executor's own call: list the properties;
+- the helper takes a rest element, a nested or array pattern, or a computed key:
+  destructure one level, or take plain parameters;
+- the helper appends to or returns a fragment given in an array or object, or one
+  of several fragments: append the fragment to a new `sql` template instead (a
+  helper may still append to and return the only `SQLStatement` passed on its own);
+- the helper is called through a namespace or a variable: import it by name;
+- a helper is given the same statement twice, once on its own and once in an array
+  or object: pass it once;
+- a value that is not known is given to a parameter whose default uses an SQL tag or
+  calls anything: compute that default inside the helper's body;
+- the helper calls a function only for its effect, that call cannot be followed (its
+  object has a spread, for example), and the function may change SQL. It may when it
+  appends, uses an SQL tag or calls anything, or when its body is not known: list the
+  properties, or make that call outside the helper if it does not change SQL;
+- the query needs such a helper, and a `trustedSqlTags` tag other than
+  `sql-template-strings` interpolates a value that is not known, which may be a
+  fragment: keep the baseline entry;
+- such a tag interpolates a fragment that a later spread may replace, as in
+  ``{ filter: sql`active`, ...options }``: write the fragment after the spread, or
+  choose between the two before the query;
+- such a tag interpolates a name from outside the helper, as in
+  `{ filter: ACTIVE, ...options }` or `[ACTIVE]`, which may be a fragment: write the
+  fragment inside the helper. A `const` of a number, text or boolean in the same file
+  is read as a value, so declare an imported page size there.
+
+A helper, imported or in the same file, with plain parameters and given no fragment
+may call a function that cannot be followed, such as a logger. The query is still
+read, unless that call is given a statement or fragment whose text is part of the
+query, in an object with a spread for example: it may append to it. PostgreSQL rules
+that report unresolved SQL then report the query, also when it takes no lock. Leave
+the statement out of the object, or make the call outside the helper if it does not
+change the statement: a call there that appends to a helper's result can still hide
+a lock.
 
 ## Options and defaults
 

@@ -12,6 +12,8 @@ mod call_index;
 mod companion_imports;
 #[path = "core_analysis/dependency_checks.rs"]
 mod dependency_checks;
+#[path = "core_analysis/dependents_mixed.rs"]
+mod dependents_mixed;
 #[path = "core_analysis/extract.rs"]
 mod extract;
 #[path = "core_analysis/fixtures.rs"]
@@ -108,6 +110,7 @@ criterion_group!(
     bench_sql_source_positions,
     bench_lazy_traversal,
     dependency_checks::bench_dependency_checks,
+    dependents_mixed::bench_dependents_mixed,
     companion_imports::bench_companion_imports,
     postgres_bounds::bench_postgres_bounds,
     postgres_annotations::bench_postgres_annotations,

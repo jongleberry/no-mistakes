@@ -1,37 +1,3 @@
-pub(crate) fn slash_node_name(node: &NodeId, root: &Path) -> String {
-    match node {
-        NodeId::File(p) => no_mistakes::codebase::ts_source::relative_slash_path(root, p),
-        NodeId::Symbol { file, symbol, .. } => {
-            let rel = no_mistakes::codebase::ts_source::relative_slash_path(root, file);
-            format!("{}#{}", rel, symbol)
-        }
-        NodeId::Module(specifier) => specifier.to_string(),
-        NodeId::QueueJob { queue_file, job } => {
-            let rel = no_mistakes::codebase::ts_source::relative_slash_path(root, queue_file);
-            format!("{}#{}", rel, job)
-        }
-        NodeId::WorkflowJob { workflow_file, job } => {
-            let rel = no_mistakes::codebase::ts_source::relative_slash_path(root, workflow_file);
-            format!("{}#job:{job}", rel)
-        }
-        NodeId::WorkflowStep {
-            workflow_file,
-            job,
-            step,
-        } => {
-            let rel = no_mistakes::codebase::ts_source::relative_slash_path(root, workflow_file);
-            format!("{}#job:{job}/step:{step}", rel)
-        }
-        NodeId::TrpcProcedure {
-            router_file,
-            procedure,
-        } => {
-            let rel = no_mistakes::codebase::ts_source::relative_slash_path(root, router_file);
-            format!("{}#procedure:{procedure}", rel)
-        }
-    }
-}
-
 pub(crate) fn relative_path(root: &Path, absolute: &Path) -> String {
     no_mistakes::codebase::ts_source::relative_slash_path(root, absolute)
 }
@@ -77,18 +43,31 @@ pub(crate) fn bfs_path_find(
     test_filter: &TestFileFilter,
     root: &Path,
 ) -> (ReachableTestPaths, PathParents) {
+    bfs_path_find_from(graph, std::slice::from_ref(start), test_filter, root)
+}
+
+/// One search from several starts, as if they were one node.
+pub(crate) fn bfs_path_find_from(
+    graph: &DepGraph,
+    starts: &[NodeId],
+    test_filter: &TestFileFilter,
+    root: &Path,
+) -> (ReachableTestPaths, PathParents) {
     let mut queue = VecDeque::new();
     let mut parents: PathParents = HashMap::new();
     let mut visited = HashSet::new();
     let mut owner_widened_files = HashSet::new();
     let mut reachable = Vec::new();
 
-    queue.push_back(start.clone());
-    visited.insert(start.clone());
-
-    while let Some(current) = queue.pop_front() {
+    queue.extend(starts.iter().cloned());
+    visited.extend(starts.iter().cloned());
+    let mut later = StrongestFirst::new(starts);
+    while let Some(current) = queue
+        .pop_front()
+        .or_else(|| later.resume(&mut visited, &mut parents, &mut queue))
+    {
         if let NodeId::File(p) = &current {
-            if current != *start && test_filter.is_match(root, p) {
+            if !starts.contains(&current) && test_filter.is_match(root, p) {
                 let mut edge_path = Vec::new();
                 let mut curr_node = current.clone();
                 while let Some((parent, kind)) = parents.get(&curr_node) {
@@ -102,6 +81,10 @@ pub(crate) fn bfs_path_find(
 
         if let Some(neighbors) = graph.dependents_of_node(&current) {
             for (neighbor, kind) in neighbors {
+                // A re-export link counts only when its file is what changed.
+                if *kind == EdgeKind::RustReexport && !starts.contains(&current) {
+                    continue;
+                }
                 if owner_widened_files.contains(&current)
                     && !owner_widened_neighbor_allowed(
                         root,
@@ -116,7 +99,7 @@ pub(crate) fn bfs_path_find(
                 if let (NodeId::Symbol { file, .. }, NodeId::File(neighbor_file)) =
                     (&current, neighbor)
                 {
-                    if current == *start
+                    if starts.contains(&current)
                         && file == neighbor_file
                         && !test_filter.is_match(root, neighbor_file)
                     {
@@ -124,6 +107,9 @@ pub(crate) fn bfs_path_find(
                     }
                 }
                 if !visited.contains(neighbor) {
+                    if later.defers(&current, neighbor, *kind) {
+                        continue;
+                    }
                     if let (NodeId::Symbol { file, .. }, NodeId::File(neighbor_file)) =
                         (&current, neighbor)
                     {
@@ -131,11 +117,9 @@ pub(crate) fn bfs_path_find(
                             owner_widened_files.insert(neighbor.clone());
                         }
                     }
-                    if !visited.contains(neighbor) {
-                        visited.insert(neighbor.clone());
-                        parents.insert(neighbor.clone(), (current.clone(), *kind));
-                        queue.push_back(neighbor.clone());
-                    }
+                    visited.insert(neighbor.clone());
+                    parents.insert(neighbor.clone(), (current.clone(), *kind));
+                    queue.push_back(neighbor.clone());
                 }
             }
         }
@@ -150,6 +134,7 @@ pub(crate) fn path_confidence(edges: &[EdgeKind]) -> Confidence {
         match edge {
             EdgeKind::HttpCall
             | EdgeKind::ProcessSpawn
+            | EdgeKind::UnreadableLaunch
             | EdgeKind::QueueEnqueue
             | EdgeKind::QueueWorker
             | EdgeKind::RouteRef
@@ -163,7 +148,9 @@ pub(crate) fn path_confidence(edges: &[EdgeKind]) -> Confidence {
             | EdgeKind::TerraformReference
             | EdgeKind::TerraformModuleRef
             | EdgeKind::TerraformOutputRef => return Confidence::Low,
-            EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport => {
+            EdgeKind::DynamicImport
+            | EdgeKind::ConditionalDynamicImport
+            | EdgeKind::ConditionalRequire => {
                 conf = Confidence::Medium;
             }
             _ => {}
@@ -173,3 +160,7 @@ pub(crate) fn path_confidence(edges: &[EdgeKind]) -> Confidence {
 }
 
 include!("impact_reason_label.rs");
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "plan_bfs_tests.rs"]
+mod bfs_tests;

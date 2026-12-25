@@ -87,7 +87,7 @@
                 root, graph_files.all(), &sources, &edge_inputs.interner, plan.rust_test_plan,
             );
             merge_edges(&mut forward, &mut reverse, edges);
-            facts
+            facts.with_name_links(&edge_inputs, &session, &sources, &forward)
         } else {
             Default::default()
         };
@@ -141,7 +141,8 @@
             call_sites_by_file,
             vitest_setup_projects: Vec::new(),
             effective_edges: OnceLock::new(),
-            go_interface_gaps: fact_diagnostics.go_interface_gaps,
+            go: fact_diagnostics.go,
+            launch_gaps: fact_diagnostics.launch_gaps,
             native_syntax_gaps,
             parse_errors: fact_diagnostics.parse_errors,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,
@@ -149,6 +150,7 @@
             selector_import_sites,
             unresolved_playwright_projects: Vec::new(),
             resource_diagnostics,
+            playwright_navigations,
             import_targets,
             root_mock_boundaries: fx_map(),
         };

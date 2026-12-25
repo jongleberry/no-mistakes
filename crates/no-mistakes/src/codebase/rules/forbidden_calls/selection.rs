@@ -1,4 +1,4 @@
-use super::super::call_policy::{roots, site_source_node};
+use super::super::call_policy::roots;
 use super::config::{self, Options, Traversal};
 use super::findings::finding_for_site_with_arguments;
 use super::RULE_ID;
@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 mod callbacks;
 mod invocations;
 use invocations::allowed_invocations;
+mod sources;
+use sources::{root_files, CallerSources};
 
 pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     let mut mock_boundaries = false;
@@ -25,7 +27,10 @@ pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
             continue;
         };
         mock_boundaries |= matches!(options.traversal, Traversal::Transitive);
-        call_module_lookup |= options.targets.iter().any(|t| matches!(t, config::Target::ModuleExport(_)));
+        call_module_lookup |= options
+            .targets
+            .iter()
+            .any(|t| matches!(t, config::Target::ModuleExport(_)));
         call_module_lookup |= options
             .roots
             .iter()
@@ -79,7 +84,7 @@ struct ApplicationCheck<'a> {
     graph_files: &'a [PathBuf],
     facts: Option<&'a dyn crate::codebase::dependencies::graph::TsFactLookup>,
 }
-fn check_application(input: ApplicationCheck<'_>) -> Result<Vec<RuleFinding>> {
+fn check_application<'a>(input: ApplicationCheck<'a>) -> Result<Vec<RuleFinding>> {
     let ApplicationCheck {
         root,
         config,
@@ -120,19 +125,21 @@ fn check_application(input: ApplicationCheck<'_>) -> Result<Vec<RuleFinding>> {
         .then_some(facts)
         .flatten();
     let mut path_matches: FxHashMap<&Path, bool> = FxHashMap::default();
+    let mut callers = CallerSources::new(&source_nodes);
     let mut findings = candidate_sites(graph, &roots, options, &path_filter)
         .into_iter()
         .filter(|site| invocations.contains(&site.invocation))
         .filter(|site| {
-            matches!(options.traversal, Traversal::File)
-                || *path_matches
-                    .entry(site.file.as_path())
-                    .or_insert_with(|| matches_path(&path_filter, &site.file))
-        })
-        .filter(|site| source_nodes.contains(&site_source_node(site)))
-        .filter(|site| {
-            mock_reach.as_ref().is_none_or(|reach| {
-                mock_reach_keeps(reach, &site_source_node(site), &site.file, site.offset)
+            let selected = |site: &'a ResolvedCallSite| {
+                matches!(options.traversal, Traversal::File)
+                    || *path_matches
+                        .entry(site.file.as_path())
+                        .or_insert_with(|| matches_path(&path_filter, &site.file))
+            };
+            callers.source(site, selected).is_some_and(|source| {
+                mock_reach
+                    .as_ref()
+                    .is_none_or(|reach| mock_reach_keeps(reach, source, &site.file, site.offset))
             })
         })
         .filter_map(|site| {
@@ -181,14 +188,4 @@ fn matches_path(filter: &super::super::path_filter::RulePathFilter, file: &Path)
         observer.increment("forbidden_calls.path_filter_checks", 1);
     }
     filter.is_match(file)
-}
-
-fn root_files(roots: &[NodeId]) -> Vec<PathBuf> {
-    let mut files = roots
-        .iter()
-        .filter_map(|node| node.as_file().map(Path::to_path_buf))
-        .collect::<Vec<_>>();
-    files.sort();
-    files.dedup();
-    files
 }

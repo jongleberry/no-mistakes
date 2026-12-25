@@ -39,6 +39,10 @@ pub(crate) fn finalize(
         // Keep positions before the cut; later offsets must not point past it.
         let Some((kept, cut)) = trimmed_prefix(&text) else {
             fragment.recovered_placeholder_positions.clear();
+            // A leading marker counts as a possible start, so only static text
+            // can make this markup.
+            fragment.dropped_markup = fragment.returned
+                && !no_mistakes_postgres_sql::statement_start::can_start_statement(&text);
             continue;
         };
         fragment
@@ -57,7 +61,7 @@ pub(crate) fn finalize(
     pending
 }
 
-fn take_pending(
+pub(crate) fn take_pending(
     call: &mut EmbeddedSqlCall,
     span: (u32, u32),
     sites: &[ImportedSite],
@@ -105,6 +109,7 @@ fn take_pending(
         .collect();
     Some(PendingImportedSql {
         span,
+        arm: None,
         template,
         sites,
         correlation,

@@ -8,8 +8,13 @@ export interface AsyncOperationImport {
   source: string;
   name: string;
 }
+export interface AsyncOperationImportPattern {
+  sourceSpecifierPatterns: string[];
+  calleeNamePatterns: string[];
+}
 export interface TestNoAsyncToThrowOptions {
   asyncImports?: AsyncOperationImport[];
+  asyncImportPatterns?: AsyncOperationImportPattern[];
 }
 export interface ModuleMockPreservingHelper {
   source: string;

@@ -130,8 +130,16 @@ fn caller_owned_check_preserves_ordinary_config_diagnostics() {
 }
 
 fn prepared_projection_results(root: &std::path::Path, reports: Vec<Value>) -> Vec<Value> {
+    configured_projection_results(root, ".no-mistakes.yml", reports)
+}
+
+fn configured_projection_results(
+    root: &std::path::Path,
+    config: &str,
+    reports: Vec<Value>,
+) -> Vec<Value> {
     let options = parse_options::<AnalyzeProjectOptions>(
-        &json!({"root": root, "config": ".no-mistakes.yml", "reports": reports}).to_string(),
+        &json!({"root": root, "config": config, "reports": reports}).to_string(),
     )
     .unwrap();
     let context = context::AnalyzeProjectContext::prepare(&options).unwrap();
@@ -184,6 +192,33 @@ fn check_exclusion_preserves_effects() {
 }
 
 #[test]
+fn test_correspondence_check_preserves_go_dependents() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/go-package-tests/fixture");
+    let mut files = vec!["cart/totals.go".to_owned()];
+    for package in [
+        "api", "cart", "clock", "cmd/shop", "coupon", "forms", "price", "scripts",
+    ] {
+        for file in std::fs::read_dir(root.join(package)).unwrap() {
+            let name = file.unwrap().file_name().into_string().unwrap();
+            files.push(format!("{package}/{name}"));
+        }
+    }
+    let mut reports: Vec<_> = files
+        .iter()
+        .map(|file| json!({"type": "dependents", "files": [file]}))
+        .collect();
+    let config = "correspondence.yml";
+    let alone = configured_projection_results(&root, config, reports.clone());
+    assert!(alone[0].to_string().contains("cart/discount_test.go"));
+    reports.push(json!({"type": "check"}));
+    let mixed = configured_projection_results(&root, config, reports);
+    for (index, file) in files.iter().enumerate() {
+        assert_eq!(mixed[index], alone[index], "{file}");
+    }
+}
+
+#[test]
 fn check_exclusions_preserve_call_sites_and_caller_facts() {
     let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/value-flow-exclude/fixture");
@@ -197,4 +232,44 @@ fn check_exclusions_preserve_call_sites_and_caller_facts() {
         mixed[0]["incomplete"][0]["consumer"],
         "unconstructed-error-class"
     );
+}
+
+#[test]
+fn check_and_call_sites_seed_the_shared_graph_from_check_facts() {
+    let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/value-flow-exclude/fixture");
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&saved);
+    let options = parse_options::<AnalyzeProjectOptions>(
+        &json!({
+            "root": fixture.path(),
+            "config": ".no-mistakes.yml",
+            "reports": [
+                {"type": "check"},
+                {"type": "callSites", "file": "target.mts", "exportName": "run"}
+            ]
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+    let (context, work) = {
+        let _guard = no_mistakes::diagnostics::InvocationGuard::install(observer.clone());
+        let context = context::AnalyzeProjectContext::prepare(&options).unwrap();
+        (context, observer.snapshot().work)
+    };
+    let results: Vec<Value> = options
+        .reports
+        .iter()
+        .map(|request| report_value(&run_report(request, &options, &context).unwrap()))
+        .collect();
+    assert_eq!(
+        work["graph.check_seed_builds"], 1,
+        "the canonical graph must be built from check facts before any ordinary projection shares its key: {work:#?}"
+    );
+    assert_eq!(
+        results[1]["callSites"].as_array().unwrap().len(),
+        1,
+        "{results:#?}"
+    );
+    assert_eq!(context.graph_build_count(), 1);
 }

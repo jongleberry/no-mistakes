@@ -1,0 +1,9 @@
+tests:
+  dotnet:
+    projects:
+      broken:
+        project: broken/Broken.csproj
+      healthy:
+        project: healthy/Healthy.csproj
+      linked:
+        project: linked/Linked.csproj

@@ -103,6 +103,7 @@ fn inventories_complete_alternatives_and_reports_sampled_and_opaque_sql() {
         &helpers,
         None,
         Some(&source),
+        None,
     );
     let report = build_report("baseline.json", false, None, vec![(file.into(), row)]);
 

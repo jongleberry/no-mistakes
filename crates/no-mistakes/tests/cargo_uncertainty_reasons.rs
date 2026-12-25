@@ -1,0 +1,122 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
+use super::{cargo_workspace_fixture, plan_cargo_in, selected_files};
+
+fn selection(name: &str, args: &[&str]) -> String {
+    let root = cargo_workspace_fixture().with_file_name(name);
+    let plan = plan_cargo_in(&root, args);
+    let reasons: Vec<_> = plan["fallback_reason"]
+        .as_str()
+        .map(|reason| reason.split("; ").collect())
+        .unwrap_or_default();
+    serde_json::to_string_pretty(&serde_json::json!({
+        "files": selected_files(&plan),
+        "reasons": reasons,
+    }))
+    .unwrap()
+}
+
+#[test]
+fn a_widened_plan_names_the_condition_and_line() {
+    for (key, changed) in [
+        ("macro", "upstream_macro/src/macro_def.rs"),
+        ("read", "app_read/tests/a.rs"),
+        ("include", "app_include/tests/a.rs"),
+        ("missing-include", "app_missing/tests/a.rs"),
+        ("invoke", "app_invoke/tests/a.rs"),
+        ("parse", "upstream_parse/src/parse_failure.rs"),
+    ] {
+        insta::assert_snapshot!(
+            format!("owned-{key}"),
+            selection("uncertainty-owned", &["--changed-file", changed])
+        );
+    }
+}
+
+// `tool` is not listed. `client` depends on it and `app` does not, so only
+// `client` is added, and nothing when no listed package depends on it.
+#[test]
+fn an_unlisted_crates_reader_counts_for_its_listed_dependents() {
+    for (key, changed, config) in [
+        ("uncertain", "app/tests/a.rs", "dependent.yml"),
+        ("changed", "tool/src/lib.rs", "dependent.yml"),
+        ("no-dependent", "tool/src/lib.rs", ".no-mistakes.yml"),
+    ] {
+        insta::assert_snapshot!(
+            format!("unlisted-{key}"),
+            selection(
+                "reader-scope",
+                &["--changed-file", changed, "--config", config]
+            )
+        );
+    }
+}
+
+// A test of any package can read a fixture, so dependents do not bound it.
+#[test]
+fn an_unlisted_crates_fixture_keeps_the_whole_suite() {
+    insta::assert_snapshot!(selection(
+        "unlisted-fixture-reader",
+        &["--changed-file", "tool/fixtures/read.rs"],
+    ));
+}
+
+// Two packages compile `shared/util.rs`, so neither owns it.
+#[test]
+fn a_file_several_packages_compile_counts_for_each() {
+    for (key, changed) in [("data", "data/values.txt"), ("other", "third/src/lib.rs")] {
+        insta::assert_snapshot!(
+            format!("shared-{key}"),
+            selection("shared-helper", &["--changed-file", changed])
+        );
+    }
+}
+
+// `clean.rs` can be judged and `broken.rs` cannot, so only the packages that
+// compile `broken.rs` are added, and only when a configured package runs them.
+#[test]
+fn a_shared_file_counts_only_when_cargo_cannot_judge_it() {
+    for (key, config) in [("broken", &[][..]), ("unconfigured", &["--config", "only-a.yml"])] {
+        let mut args = vec!["--changed-file", "data/values.txt"];
+        args.extend_from_slice(config);
+        insta::assert_snapshot!(
+            format!("shared-{key}"),
+            selection("shared-kinds", &args)
+        );
+    }
+}
+
+// `starts` runs `cargo run -p tool` without depending on `tool`, so the
+// dependents do not bound a changed file that such a binary is built from.
+#[test]
+fn an_unlisted_crates_changed_binary_keeps_the_whole_suite() {
+    for (key, changed) in [
+        ("main", "tool/src/main.rs"),
+        ("automatic", "binonly/src/bin/x.rs"),
+        ("declared", "declared/cli/run.rs"),
+        ("library-beside-main", "mixed/src/lib.rs"),
+        ("library-only", "plain/src/lib.rs"),
+        ("library-under-binary", "base/src/lib.rs"),
+        ("unchanged", "other/tests/unit.rs"),
+        ("autobins-off", "manual/src/bin/x.rs"),
+    ] {
+        insta::assert_snapshot!(
+            format!("binary-{key}"),
+            selection("unlisted-binary", &["--changed-file", changed])
+        );
+    }
+}
+
+// `paths` puts the local `tool` in place of the registry one, so no manifest
+// shows that `app` depends on it.
+#[test]
+fn a_paths_override_keeps_the_whole_suite() {
+    for (key, fixture) in [
+        ("override", "paths-override"),
+        ("none", "paths-override-none"),
+    ] {
+        insta::assert_snapshot!(
+            format!("paths-{key}"),
+            selection(fixture, &["--changed-file", "tool/src/lib.rs"])
+        );
+    }
+}

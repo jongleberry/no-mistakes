@@ -1,0 +1,54 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "playwright-config-missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "vitest.config.mjs",
+          "line": 5,
+          "message": "directive for `vitest-default-excludes` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line vitest-default-excludes",
+          "target": "vitest-default-excludes"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-coverage",
+          "file": "missing.config.ts",
+          "message": "<io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "without-playwright": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "vitest.config.mjs",
+          "line": 5,
+          "message": "directive for `vitest-default-excludes` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line vitest-default-excludes",
+          "target": "vitest-default-excludes"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

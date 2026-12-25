@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 mod model;
 mod output;
-mod paths;
+pub(crate) mod paths;
 
 pub struct PreparedImportUsages {
     graph_files: GraphFiles,

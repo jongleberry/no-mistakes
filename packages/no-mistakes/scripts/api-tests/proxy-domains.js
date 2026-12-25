@@ -73,6 +73,15 @@ async function assertProxyDomains(api) {
     "serverRouteRelated",
   );
   assert.equal((await api.parsePostgresSql({ sql: "SELECT 1" })).command, "parsePostgresSql");
+  assert.equal(
+    (
+      await api.postgresIdempotentInsert({
+        inputs: [{ fileName: "001.sql", sql: "INSERT INTO items (id) VALUES (1);" }],
+        catalog: { formatVersion: 2, coverage: "complete", schema: "public", tables: {} },
+      })
+    ).command,
+    "postgresIdempotentInsert",
+  );
   assert.deepEqual((await api.parsePostgresSql([{ sql: "SELECT 1" }])).options, [
     { sql: "SELECT 1" },
   ]);

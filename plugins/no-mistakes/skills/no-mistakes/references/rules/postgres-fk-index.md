@@ -2,8 +2,9 @@
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
-Finding lines belong to the FK's own statement or inline declaration, including
-when earlier statements reuse its column names.
+A foreign key that never had an index is a finding on its own statement or inline
+declaration, including when earlier statements reuse its column names. When a
+later statement drops the last index, the finding is on that statement instead.
 
 Requires each foreign-key leading column in configured SQL files to have a
 btree or hash index that PostgreSQL can use for parent DELETE/RESTRICT probes.
@@ -21,8 +22,74 @@ rules:
 `sqlInclude` defaults to `**/*.sql`. Unique and primary-key columns count as
 covering btree indexes. A partial index is accepted only when its predicate is
 exactly `WHERE <fk-column> IS NOT NULL`. Indexes are considered across every
-included SQL file, not only the file that declares the foreign key. A
-schema-qualified index table such as `public.child` still covers an
+included SQL file, not only the file that declares the foreign key.
+
+The files run in migration order, and the rule judges the schema they leave:
+
+- A foreign key whose last index a later statement removes is a finding at that
+  `DROP INDEX`, `DROP CONSTRAINT` or `DROP COLUMN`. Create the replacement index
+  in the same migration, or put the allow directive on that line or on the
+  foreign-key line.
+- A foreign key is not a finding when a later migration drops it, its column or
+  its table. Remove its `allowedColumns` or `allowedTables` entry, which is now
+  stale. A foreign key that goes with another object, as in
+  `DROP TABLE posts CASCADE`, is still judged.
+- A renamed table, column or index keeps its history. Allowlists still use the
+  names written where the foreign key is declared.
+- An `allowedColumns` entry is also stale when the key has an index, for example
+  one created after a rename under the new name, or the parent's index that a
+  partition inherits. Remove the entry. An `allowedTables` entry is stale only
+  when no foreign key of that table is left.
+- When a statement may or may not run, such as `DROP INDEX` inside an `IF` in a
+  `DO` block, the rule cannot tell whether the index is left. It reports that at
+  the statement under `options.unanalyzable`, as an advisory by default. One
+  statement gives one diagnostic, however many foreign keys it affects. An
+  `allowedColumns` or `allowedTables` entry silences it; an allow directive
+  silences only findings.
+- `EXECUTE format(...)` with a literal template is read as far as the template
+  goes. `ALTER INDEX %s RENAME TO %I`, `ALTER INDEX %I SET (...)`,
+  `ALTER INDEX %I ATTACH PARTITION %I` and `COMMENT ON INDEX %I IS %L` take no
+  index away, so every foreign key stays judged. The arguments can be any
+  expression, such as `name || '_v1'`. An `EXCLUDE` constraint on the table takes
+  no index away either, but a key that loses its last index on such a table is
+  reported under `options.unanalyzable`. `ALTER INDEX ... SET` still gives the
+  advisory that the statement itself could not be analyzed.
+  `DROP INDEX %I` may drop any index that exists by then, and `votes_%s` any whose
+  name starts with `votes_`: the keys that need one of them are reported at that
+  statement under `options.unanalyzable`.
+- The foreign keys stay undecided when the same `DO` block also has an `EXECUTE`
+  that cannot be read, because that one may drop an index. These are a text that
+  is joined with `||` outside the arguments of `format`, a column such as
+  `job.sql`, and a variable that gets its text in one arm of an `IF` or `CASE`, or
+  in more than one. Write an `EXECUTE` in each arm instead, with the template in it.
+- After such a rename, two later drops are reported in the same way: a drop of a
+  name that no migration created and the rename may have given, and
+  `DROP INDEX IF EXISTS` of an index that may have another name by then. A plain
+  `DROP INDEX` of a known name is a finding, because it fails when the index was
+  renamed. The exception is a name that the rename itself wrote as the new one:
+  that drop may mean either index. To avoid the doubt, write each rename as its
+  own `ALTER INDEX`. That also works for an index that no migration creates.
+- Statements that only undo a migration are left out of the order. These are the
+  part of a file after `-- migrate:down`, `-- +goose Down`, `-- +migrate Down` or
+  `-- Down Migration`; a file with `down`, `undo`, `revert` or `rollback` in its
+  name that has a forward file in the same folder (`001.do.sql` and
+  `001.undo.sql`, `002_x.up.sql` and `002_x.down.sql`, `x.sql` and `x_down.sql`);
+  and a folder with one of these names inside the folder of the migrations or
+  beside `up/`, `do/` or `deploy/`.
+- Any other drop may still be a rollback. It changes nothing when the migration
+  that creates the object also drops it, or when its own migration adds the same
+  table, column or index before it. Two files are one migration when they are in
+  the same folder and share a version (`001_add.sql`, `001_remove.sql`), or when
+  they share a name and neither folder has a version (`apply/users.sql`,
+  `backout/users.sql`). A date alone is not a version, so `2026-01-31-create.sql`
+  and `2026-01-31-drop-index.sql` are two migrations.
+- Known limit: a rollback under another comment or name than these can hide a
+  later drop. Leave such files out of `sqlInclude`.
+- A table that no included file creates before the statement, or that two
+  statements create, is judged from the statements alone, without the order.
+  Give each database its own project or rule entry with its own `sqlInclude`.
+
+A schema-qualified index table such as `public.child` still covers an
 unqualified foreign-key table name `child`.
 
 The following block is an allowlist reference. Valid and Counterexample execute
@@ -190,6 +257,7 @@ An unreadable selected migration fails the rule and reports no findings. The err
 ```yaml
 rules:
   - rule: postgres-fk-index
+    scope: repository
     exclude: ["migrations/001.sql"]
 ```
 

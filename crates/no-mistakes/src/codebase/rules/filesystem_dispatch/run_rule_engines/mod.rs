@@ -7,7 +7,9 @@ use super::{
     POSTGRES_EXPLAIN_WRITE_ROLLBACK, POSTGRES_LOCK_REASON, REACT_NO_NESTED_BUTTONS_AND_LINKS,
     VITEST_DEFAULT_EXCLUDES, VITEST_PROJECT_POLICY,
 };
-use crate::codebase::rules::{test_no_duplicate_bodies, test_no_skips};
+use crate::codebase::rules::{
+    production_dependency_declarations, test_no_duplicate_bodies, test_no_skips,
+};
 
 mod deferred;
 mod postgres;
@@ -135,6 +137,19 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
         )
         .map(|diagnostics| diagnostics.findings);
     }
+    if rule_id == production_dependency_declarations::RULE_ID {
+        return production_dependency_declarations::check_with_files_sources_and_facts(
+            root,
+            config,
+            files,
+            sources,
+            facts.map(|facts| facts as &dyn crate::codebase::dependencies::graph::TsFactLookup),
+            request
+                .next_config_resolver
+                .expect("request boundary prepares project imports")
+                .project_imports(),
+        );
+    }
     let scope = request
         .next_config_resolver
         .and_then(|resolver| resolver.imports());
@@ -152,6 +167,7 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
         sources,
         defer_suppression,
         session,
+        snapshot,
     ) {
         return out;
     }

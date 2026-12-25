@@ -1,7 +1,8 @@
 use super::{
-    check_dockerfile_source, check_dockerfile_tree, check_shell_source, check_workflow_yaml,
+    check_dockerfile_document, check_dockerfile_source, check_shell_source, check_workflow_yaml,
     compile_options, unresolved, validate_options, ActionScriptRef, Options, RULE_ID,
 };
+use crate::dockerfile_document::DockerfileDocument;
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 
 fn none_script(_: &str) -> ActionScriptRef {
@@ -41,20 +42,22 @@ RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN env
             .is_empty()
     );
 
-    let bad_escape = check_dockerfile_tree(
+    let bad_escape = check_dockerfile_source(
         "Dockerfile",
-        "FROM scratch\n",
-        None,
-        Some(1),
+        "# escape=`\nFROM scratch\n",
         Unanalyzable::Advise,
         &opts,
     );
     assert_eq!(bad_escape.advisories.len(), 1);
-    let no_tree = check_dockerfile_tree(
+    let no_tree = check_dockerfile_document(
         "Dockerfile",
-        "FROM scratch\n",
-        None,
-        None,
+        &DockerfileDocument {
+            source: "FROM scratch\n".into(),
+            tree: None,
+            syntax_error_line: None,
+            frontend: None,
+            unsupported_escape_line: None,
+        },
         Unanalyzable::Advise,
         &opts,
     );

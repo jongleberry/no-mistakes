@@ -57,6 +57,10 @@ export interface PostgresTransactionFactory {
   export: string;
   endMethods?: string[];
   poolArgument?: number;
+  /** Accepted so one configuration serves the CLI rules; this rule ignores it. */
+  rollbackOnDispose?: boolean;
+  /** Accepted so one configuration serves the CLI rules; this rule ignores it. */
+  clientProperty?: string;
 }
 
 export interface PostgresNoExternalCallWhileHoldingClientOptions {

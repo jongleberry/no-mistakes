@@ -15,8 +15,8 @@ use discovery::{build_globset, build_regexes, extract_test_property_strings, Con
 use std::path::{Path, PathBuf};
 
 use discovery::{extract_property_strings, extract_test_regexes};
-pub(crate) use filter::test_filter_from_visible;
-pub use filter::{test_filter, TestFilter};
+pub use filter::TestFilter;
+pub(crate) use filter::{runner_test_filter, runner_test_filter_from_visible};
 pub(super) use prepared::prepare_with_runner_facts;
 pub(super) use project_setups::{
     explicit_project_setup_data, setup_contexts_for_test_precomputed, SelectedRunners,
@@ -108,6 +108,7 @@ fn precompute_setup_data_from_config_files_inner(
             explicit_project: false,
             runner: config_file.runner,
             project_name: None,
+            unproven: false,
         });
     }
     Ok(result)

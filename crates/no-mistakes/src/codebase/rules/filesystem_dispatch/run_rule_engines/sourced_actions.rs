@@ -29,6 +29,7 @@ pub(super) fn run(
     files: &[PathBuf],
     sources: &SourceStore,
     defer_suppression: bool,
+    snapshot: &crate::codebase::ts_source::VisiblePathSnapshot,
 ) -> Option<Result<Vec<RuleFinding>>> {
     if let Some(found) = crate::codebase::rules::github_actions_workflow_files::dispatch::run(
         rule_id,
@@ -37,6 +38,7 @@ pub(super) fn run(
         files,
         sources,
         defer_suppression,
+        snapshot,
     ) {
         return Some(found);
     }

@@ -1,0 +1,30 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "no-mistakes/require-options-on-imported-call": [
+      "error",
+      {
+        "targets": [
+          {
+            "identifierNamePatterns": [
+              "/^submit[A-Z]/",
+              "send*"
+            ],
+            "optionsPosition": 1,
+            "requiredProperties": [
+              "tag"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

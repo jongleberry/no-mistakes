@@ -82,3 +82,44 @@ fn generated_value_binds_preserve_parseable_shape_without_claiming_concrete_valu
     assert!(!statements[2].complete);
     assert!(!statements[2].only_value_placeholders);
 }
+
+#[test]
+fn every_row_says_whether_it_reads_or_writes() {
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-facts/executed-source/access.ts");
+    let source = std::fs::read_to_string(path).unwrap();
+    let options = EmbeddedSqlOptions::configured("@fixture/db", &[]).with_trusted_sql_tags(&[
+        crate::TrustedSqlTag {
+            module: "@fixture/sql".into(),
+            name: "sql".into(),
+        },
+    ]);
+    let file = std::path::Path::new("access.ts");
+    let facts = extract_embedded_sql_from_source(file, &source, &options);
+    let rows: Vec<_> = project_calls("access.ts", facts.calls)
+        .into_iter()
+        .map(|row| {
+            (
+                row.line,
+                serde_json::to_value(row.access).unwrap(),
+                row.sql_text,
+            )
+        })
+        .map(|(line, access, sql)| format!("{line} {} {sql:?}", access.as_str().unwrap()))
+        .collect();
+    let expected = [
+        r#"9 read Some("/* listItems */ SELECT sql_placeholder_1 FROM items")"#,
+        r#"12 read Some("/* listNames */ SELECT name FROM items")"#,
+        r#"15 unknown Some("/* listChanged */ WITH sql_placeholder_1 SELECT id FROM changed")"#,
+        r#"18 read Some("/* listRecent */ WITH changed AS (SELECT id FROM items) SELECT id FROM changed")"#,
+        r#"23 write Some("/* touchItems */ UPDATE items SET ")"#,
+        r#"26 write Some("/* touchNames */ UPDATE items SET name = sql_placeholder_1")"#,
+        r#"29 write Some("DELETE FROM items")"#,
+        r#"29 read Some("SELECT id FROM items")"#,
+        "32 unknown None",
+        r#"35 read Some("/* listOwned */ WITH recent AS (SELECT id FROM items WHERE owner_id = sql_placeholder_1) SELECT id FROM recent")"#,
+        r#"38 read Some("/* listShared */ WITH owned AS (SELECT id FROM items WHERE owner_id = sql_placeholder_1), shared AS (SELECT id FROM items WHERE team_id = sql_placeholder_2) SELECT id FROM owned UNION SELECT id FROM shared")"#,
+        r#"43 read Some("/* listOwnedSorted */ WITH recent AS (SELECT id FROM items WHERE owner_id = sql_placeholder_1) SELECT id FROM recent ORDER BY ")"#,
+    ];
+    assert_eq!(rows, expected);
+}

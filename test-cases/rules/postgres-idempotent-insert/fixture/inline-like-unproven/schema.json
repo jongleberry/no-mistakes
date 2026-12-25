@@ -1,0 +1,49 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "base_items": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        },
+        "raw_code": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 2,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        },
+        "derived_key": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 3,
+          "defaultExpression": null,
+          "generated": "stored",
+          "generatedExpression": "(raw_code + 1)"
+        }
+      },
+      "primaryKey": {
+        "columns": ["id"],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "foreignKeys": {},
+      "checkConstraints": {},
+      "uniqueConstraints": {},
+      "indexes": {},
+      "triggers": {}
+    }
+  },
+  "functions": {},
+  "enums": {},
+  "views": {},
+  "extensions": {}
+}

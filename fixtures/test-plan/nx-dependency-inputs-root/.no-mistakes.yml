@@ -1,0 +1,17 @@
+checks:
+  commands:
+    - name: unnamed
+      command: ["echo", "unnamed"]
+      fileArgs: none
+      taskInputs:
+        - nx: { target: build }
+    - name: root-file
+      command: ["echo", "root-file"]
+      fileArgs: none
+      taskInputs:
+        - nx: { target: build, project: project.json }
+    - name: root-dir
+      command: ["echo", "root-dir"]
+      fileArgs: none
+      taskInputs:
+        - nx: { target: build, projectRoot: . }

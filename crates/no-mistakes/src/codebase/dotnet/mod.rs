@@ -43,6 +43,7 @@ pub(crate) use msbuild_paths::resolve_msbuild_path;
 use project::parse_project;
 use project_index::project_index;
 pub(crate) use project_index::{configured_source_files, ProjectOwner};
+pub use types::SCENARIO_BLOCKER;
 pub(crate) use types::{
     DirectoryBuildPath, DotnetConfigProject, DotnetConfiguredProjects, DotnetFactMap,
     DotnetFileFacts, DotnetProjectFacts, DotnetSolutionDiagnostic,
@@ -81,20 +82,31 @@ pub(crate) fn collect_dotnet_facts_with_options(
         };
     }
 
+    let normalized_root = normalize_path(root);
     let inventory_set = project::build_inventory_set(root, all_files);
-    let project_facts: Vec<(Option<DotnetProjectFacts>, Vec<String>)> = projects
+    let project_facts: Vec<(PathBuf, Option<DotnetProjectFacts>, Vec<String>)> = projects
         .par_iter()
-        .map(|project| parse_project(root, all_files, &inventory_set, project, sources))
+        .map(|project| {
+            let path = normalize_path(&crate::config::resolve(
+                &normalized_root,
+                Path::new(&project.project),
+            ));
+            let (parsed, warnings) =
+                parse_project(root, all_files, &inventory_set, project, sources);
+            (path, parsed, warnings)
+        })
         .collect();
 
     let mut facts = DotnetFactMap {
         invocations_collected: include_invocations,
         ..Default::default()
     };
-    for (project, warnings) in project_facts {
+    for (path, project, warnings) in project_facts {
         facts.warnings.extend(warnings);
         if let Some(project) = project {
             facts.projects.insert(project.project_path.clone(), project);
+        } else {
+            facts.failed_projects.insert(path);
         }
     }
     let mut uncertain_resolution_projects: FxHashMap<PathBuf, BTreeSet<PathBuf>> = fx_map();
@@ -104,7 +116,16 @@ pub(crate) fn collect_dotnet_facts_with_options(
             .entry(project.project_path.clone())
             .or_default()
             .extend(project.compile_files.iter().cloned());
-        for file in &project.uncertain_removed_files {
+        // Another project can own a file that a multi-framework project compiles
+        // under a condition. Its names still bind in both.
+        let conditional = project
+            .without_framework
+            .then_some(&project.speculative_files);
+        for file in project
+            .uncertain_removed_files
+            .iter()
+            .chain(conditional.into_iter().flatten())
+        {
             uncertain_resolution_projects
                 .entry(file.clone())
                 .or_default()
@@ -153,7 +174,7 @@ pub(crate) fn collect_dotnet_facts_with_options(
         }
     }
 
-    csharp_attributes::resolve_project_attributes(&mut facts);
+    csharp_attributes::resolve_project_attributes(&mut facts, all_files);
     facts
 }
 

@@ -30,6 +30,37 @@ YAML merge keys (`<<: *base`) are not supported on rule entries: `<<` is
 rejected as an unknown key, and the error adds a hint to write the shared keys
 out on each entry instead.
 
+### Targets
+
+A rule entry runs only when it has a target: `scope: repository`, or
+`projects`. A few rules also accept `tests.vitest` or `tests.playwright`, and
+Playwright rules can take their target from `tests.playwright.apps`. `include`
+and `exclude` narrow a target; they do not create one. An enabled entry without
+a target would never run, so it is a configuration error (exit code 2) that
+names the entry and what to add:
+
+```text
+.no-mistakes.yml:2: rules[0] (rule `unique-exports`) has no target, so it never
+runs; add `scope: repository` or `projects`
+```
+
+A `tests` selector that the rule never reads is also a configuration error,
+even when the entry has another target:
+
+| Selector | Rules that read it |
+| --- | --- |
+| `tests.vitest` | `integration-test-no-mocks`, `test-no-unmocked-dynamic-imports`, `test-no-retries`, `playwright-no-serial` |
+| `tests.playwright` | `integration-test-no-mocks`, `test-no-unmocked-dynamic-imports`, `forbidden-dependencies`, `required-entrypoint-reachability`, `playwright-coverage`, `playwright-unique-test-ids`, `playwright-unique-html-ids`, `playwright-prefer-test-id-locators`, `playwright-test-flow` |
+| `tests.dotnet`, `tests.swift` | none |
+
+`test-no-retries`, `playwright-no-serial`, `forbidden-dependencies` and
+`required-entrypoint-reachability` read the selector but take no target from
+it, so they still need `scope: repository` or `projects`.
+
+Set `enabled: false` to keep an entry that should not run. An
+`assert-no-fetch` entry needs no target, because `reactTraits` turns that check
+on. While `reactTraits.assertNoFetch` is off, the entry gives a warning.
+
 ### Severity
 
 `severity: error | advisory` defaults to `error`, which fails `check` when the
@@ -73,7 +104,6 @@ The same policy audits each application’s `exclude` globs against the visible
 inventory. For example, with only `src/live.js`, `src/*.js` stays silent and
 `gone/*.js` produces `unused-allow-entry`. Remove the stale glob or update its
 path. An incomplete inventory cannot establish that a glob is unused.
-
 
 The repository setting `reportUnusedDisableDirectives: advise | report | ignore`
 audits disable comments independently of rule applications. Its default is
@@ -140,6 +170,7 @@ single-export pattern, the rule reports nothing.
 ```yaml
 rules:
   - rule: no-single-enqueue-in-loop
+    scope: repository
     options:
       singleExportPattern: "^enqueue[A-Z]"
       bulkExportPattern: "^enqueueBulk"
@@ -593,10 +624,12 @@ ceiling (`none`, `read`, `write` per scope, with omitted scopes capped at
 per scope.
 
 For [`github-actions-secret-allowlist`](../../rules/github-actions-secret-allowlist.md),
-`options.allowed` defaults to `{}` (reports nothing when empty) and maps
-workflow paths or `workflow#job` selectors to allowed secret names (`[]` allows
-none). `options.builtInExemptions` defaults to `["GITHUB_TOKEN"]`. Unlisted
-workflows stay unchecked; dynamic selectors and merges follow
+`options.allowed` defaults to `{}` and maps workflow paths or `workflow#job`
+selectors to allowed secret names (`[]` allows none).
+`options.unlistedWorkflows` defaults to `ignore`, which leaves workflows without
+an entry unchecked, so an empty `allowed` map reports nothing. Set it to `deny`
+to treat a missing workflow entry as `[]`. `options.builtInExemptions` defaults
+to `["GITHUB_TOKEN"]`. Dynamic selectors and merges follow
 `options.unanalyzable`.
 
 For [`github-actions-consistent-action-pins`](../../rules/github-actions-consistent-action-pins.md),
@@ -644,8 +677,10 @@ default. An explicit list, including `[]`, replaces it. The rule stays off
 until a configuration lists it.
 
 For [`github-actions-run-command-policy`](../../rules/github-actions-run-command-policy.md),
-`options.commands` defaults to `[]`, which reports nothing until a repository
-declares command policies. Each entry names `command` tokens (such as `[gh, api]`
+`options.commands` defaults to `[]` and `options.requireWrapper` is unset, so
+the rule reports nothing until a repository declares one of them.
+`requireWrapper` names a wrapper every external command must run under. Each
+`commands` entry names `command` tokens (such as `[gh, api]`
 or `[git, commit]`), optional `valueFlags`, optional `whenAnyArgs` trigger
 arguments, optional `unlessAnyArgs` exemptions (such as `[graphql]`),
 `requireArgs` / `requireAnyArgs`, `forbidArgPatterns` (`scope: any`
@@ -703,9 +738,11 @@ The comparison uses the values in the workflow. Unknown operands follow
 
 For [`github-actions-env-policy`](../../rules/github-actions-env-policy.md),
 `options.required` maps an `env:` name to its only allowed value and
-`options.forbidden` lists names that must not appear. Both default to empty,
-which reports nothing. Workflow, job, step and composite `runs.steps` scopes are
-read. A required value written as `${{ }}` cannot be judged statically and
+`options.forbidden` lists names that must not appear. Both default to empty.
+`options.unused` defaults to off; `true`, or a mapping with an `allow` list,
+reports env names that nothing in their scope reads. With `required` and
+`forbidden` empty and `unused` off, the rule reports nothing. Workflow, job,
+step and composite `runs.steps` scopes are read. A required value written as `${{ }}` cannot be judged statically and
 follows `options.unanalyzable` (default `advise`). See the
 [env policy options](../../rules/github-actions-env-policy.md#options-and-defaults).
 
@@ -1102,7 +1139,7 @@ name and a required `reason`.
 Rust SQLx is supported by `postgres-bounded-statements`, `postgres-explicit-columns`,
 `postgres-no-offset`, and `postgres-no-transformed-uuid-predicates`.
 The same SQLx configuration enables `postgres-sql-statement-policy`,
-`postgres-required-predicates`, `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`, `postgres-conflict-ordering`, `postgres-idempotent-insert`, `postgres-no-generated-column-writes`, `postgres-json-relation-ids`.
+`postgres-required-predicates`, `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`, `postgres-conflict-ordering`, `postgres-idempotent-insert`, `postgres-no-generated-column-writes`, `postgres-json-relation-ids`, `postgres-no-unbounded-sql-identifier`.
 `postgres-lock-inventory`, `postgres-lock-reason`, and `postgres-lock-ordering`
 also analyze selected Rust files. A `lock-reason` comment above, or trailing the
 last line of, a wrapped statement covers its lock, but never a sibling `match`
@@ -1156,6 +1193,10 @@ still count as an execution and do not prove the row. A second await of the same
 the single transaction proof and still counts as an execution, so a missing
 leading `/* name */` on awaited literal SQL stays an annotation finding.
 Unresolved SQL follows `unanalyzableSql`.
+`postgres-no-unbounded-sql-identifier` tracks visible Rust string composition
+separately from `.bind` and `QueryBuilder::push_bind` values. A parameter or
+`std::env::var` fragment is reported only when it occupies a SQL identifier
+position; opaque SQL cannot establish that origin.
 
 The extractor skips relative names when an import or a same-name binding
 in the containing function or module makes attribution ambiguous. A glob
@@ -1228,6 +1269,18 @@ frontend follows `using Npgsql;` (and namespace/type aliases or qualified
 including `CreateCommand`, `BeginTransaction` / `BeginTransactionAsync`,
 `OpenConnection` / `OpenConnectionAsync`, constructor arguments, object
 initializers, and `CommandText` / `Connection` / `Transaction` assignments.
+
+Npgsql's named parameters are read as bound values: this check counts `@name`
+and `:name` as positional `$n` parameters, numbered after any `$n` already in
+the text. It gives names that differ only in case the same number. So
+`WHERE id = @id` matches a key like `WHERE id = $1`, and findings keep their
+source lines. Strings, comments, quoted names, operators such as
+`@>`, `<@`, `@@` and `@?`, `::` casts, `:=`, and array slices such as `a[lo:hi]`
+stay as written. So does a marker that follows a column or a value
+(`geom @box`, `json_object('k':v)`), and a name followed by `(` or `.`
+(`@abs(x)`, `@t.amount`). The marker must touch the name. This check reads
+`x<@max` as the `<@` operator, so write `x < @max`. Elsewhere `@delta` counts as
+a parameter, so write the absolute value operator with a space (`@ delta`).
 
 Literal analysis requires a proven Npgsql connection or data source. A transaction
 may be omitted, explicitly null, or a proven `NpgsqlTransaction`. Configured
@@ -1422,7 +1475,12 @@ spelling, including case and dots.
 [`postgres-relational-storage`](../../rules/postgres-relational-storage.md)
 accepts an optional `schemaCatalogPath` (directly or inherited from `projects.<name>.postgres`)
 and reasoned `allowedTypes`, `encodedIdTypes`, `aliases`, `opaqueIds`,
-and `opaqueJson` entries. It reports resolved types outside the storage policy,
+and `opaqueJson` entries. The opt-in `checkSharedPrimaryKeys` and
+`checkCompositePrimaryKeys` booleans (default `false`) also report unbacked sole
+UUID primary keys and unbacked composite primary key members, with reasoned
+`sharedPrimaryKeys` and `compositePrimaryKeys` exceptions.
+`checkGeneratedCompositePrimaryKeys` (default `false`) also reports composite
+members that have only a `uuidv7()` or `gen_random_uuid()` default. The rule reports resolved types outside the storage policy,
 `uuid[]` columns, identifiers without a foreign key, `json` / `jsonb` columns
 that have not been reviewed, and stale exceptions. An unresolved migration type
 produces a warning and defers storage and alias checks for that column. A proven primary key
@@ -1531,5 +1589,3 @@ inline `options.schema`), scoped `options.allowScans`, `options.tenantKey`,
 Enable [`dynamodb-access-budgets`](../../rules/dynamodb-access-budgets.md) with
 `scope: repository` or `projects:` and point `options.metricsPaths` at sanitized
 JSON/YAML metrics files alongside `options.budgets` or `options.defaultBudget`.
-
-

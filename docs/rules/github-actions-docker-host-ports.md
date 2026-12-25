@@ -45,10 +45,22 @@ substitution or backtick is judged when the publish word itself is literal;
 a substitution used as the publish value is not a finding. A heredoc body is
 not scanned, including when a space precedes the delimiter. A `docker run`
 after the terminator, or on the operator line after `|` or `&&`, is judged.
+A redirect (`2>&1`, `> file`, `&>file`, `<<< text`) and its target are not
+arguments, so a publish flag written after one is judged.
 A `run` value that
 is not a string is not a finding. A `-p` after the image is the container
 command, not a publish mapping. Flow-style
 steps that the line scan cannot place are reported on line 1.
+
+Set `requireWorkspaceUser: true` to also report `run` or `create` commands
+that bind-mount the workspace without a literal non-root `--user` or `-u`.
+Workspace sources include `$PWD`, `$(pwd)`, `${{ github.workspace }}`,
+`$GITHUB_WORKSPACE`, and relative paths, in both `-v` and `--mount type=bind`
+forms. Read-only mounts, named volumes, and mounts with a literal non-root
+user stay quiet. Absolute or otherwise uncertain sources, including a
+current-directory mount after the working directory is customized or changed,
+follow the unanalyzable policy; so do dynamic sources, users, commands, and
+Docker subcommands.
 
 ## Valid example
 

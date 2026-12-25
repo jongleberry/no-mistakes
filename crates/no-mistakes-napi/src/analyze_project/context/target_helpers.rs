@@ -79,6 +79,9 @@ fn prepare_import_usage_views(
         files.extend(prepared.files().iter().cloned());
         views.insert(key, prepared);
     }
+    files.extend(string_literal_files(options)?);
+    files.extend(static_call_property_files(options)?);
+    files.extend(sql_relation_targets(options)?.1);
     files.sort();
     files.dedup();
     Ok((views, files))

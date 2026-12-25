@@ -1,0 +1,10 @@
+{
+  "name": "path-linked",
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^production"
+      ]
+    }
+  }
+}

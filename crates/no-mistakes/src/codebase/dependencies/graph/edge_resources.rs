@@ -1,23 +1,4 @@
-use crate::codebase::ts_resources::{
-    ResourceCall, ResourceCallKind, ResourcePath, ResourcePathBase,
-};
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-enum ResourceResolutionKey {
-    Exact(PathBuf),
-    Directory(PathBuf),
-    Glob { cwd: PathBuf, pattern: String },
-}
-
-#[derive(Debug, Clone)]
-struct ResolvedResourceCall {
-    consumer: PathBuf,
-    key: ResourceResolutionKey,
-    site: ResourceCallSite,
-    eager: bool,
-}
-
-/// Produce canonical consumer → resource edges using only the prepared tracked
+/// Produce canonical consumer → resource edges using only the prepared visible
 /// inventory. The inventory is never walked from a call site: directory and
 /// glob expansions are memoized for this build and repeated calls reuse them.
 fn collect_timed_resource_edges(
@@ -27,6 +8,7 @@ fn collect_timed_resource_edges(
     resource_candidates: &[PathBuf],
     interner: &PathInterner,
     trace_initialization: bool,
+    module_urls: &ModuleUrlCandidates<'_>,
 ) -> ResourceEdgeBatch {
     // Parsing already happened when collecting TS facts.  Each consumer can be
     // filtered independently, so keep this collection parallel and sort below
@@ -40,29 +22,51 @@ fn collect_timed_resource_edges(
             if file_facts.resource_calls.is_empty() && file_facts.resource_diagnostics.is_empty() {
                 return (Vec::new(), Vec::new());
             }
-            // Start from exported and factory-reached scopes. When any reached
-            // scope makes an unresolved call, keep the file-wide fallback so
-            // sibling classes constructed through that call are never omitted;
-            // narrowing applies only when reached scopes have no unknown calls.
-            let reachable = import_scopes(file_facts, ImportRoots::Exported);
+            // Start from exported scopes. When any reached scope makes an
+            // unresolved call, keep the file-wide fallback so sibling classes
+            // constructed through that call are never omitted.
+            let exported = import_scopes(file_facts, ImportRoots::Exported);
+            // Module-level callbacks, such as test bodies, add only the scopes
+            // they reach: nearly all of them make an unresolved call, such as
+            // `expect(x).toBe(y)`, so the fallback would count uncalled reads.
+            let callbacks = std::cell::OnceCell::new();
+            let in_callback = |scope: Option<_>| {
+                scope.is_some_and(|id| {
+                    callbacks
+                        .get_or_init(|| import_scopes(file_facts, ImportRoots::Resource))
+                        .contains(&id)
+                })
+            };
             let diagnostics = file_facts
                 .resource_diagnostics
                 .iter()
-                .filter(|diagnostic| {
-                    resource_diagnostic_is_reachable(diagnostic, file_facts, &reachable)
-                })
-                .map(|diagnostic| ResourceGraphDiagnostic {
-                    consumer: consumer.clone(),
-                    kind: diagnostic.kind,
-                    line: diagnostic.line,
+                .filter_map(|diagnostic| {
+                    let module_closure =
+                        !resource_diagnostic_is_reachable(diagnostic, file_facts, &exported);
+                    if module_closure && !in_callback(diagnostic.function_scope_id) {
+                        return None;
+                    }
+                    Some(ResourceGraphDiagnostic {
+                        consumer: consumer.clone(),
+                        kind: diagnostic.kind,
+                        line: diagnostic.line,
+                        module_closure,
+                    })
                 })
                 .collect();
             let evaluation = std::cell::OnceCell::new();
             let calls = file_facts
                 .resource_calls
                 .iter()
-                .filter(|call| resource_is_reachable(call, file_facts, &reachable))
-                .map(|call| ResolvedResourceCall {
+                .map(|call| {
+                    let proven = names_module_url(call)
+                        || resource_is_reachable(call, file_facts, &exported);
+                    (call, !proven)
+                })
+                .filter(|(call, module_closure)| {
+                    !module_closure || in_callback(call.function_scope_id)
+                })
+                .map(|(call, module_closure)| ResolvedResourceCall {
                     consumer: consumer.clone(),
                     eager: trace_initialization
                         && call.function_scope_id.is_none_or(|id| {
@@ -70,7 +74,8 @@ fn collect_timed_resource_edges(
                                 .get_or_init(|| import_scopes(file_facts, ImportRoots::Evaluation))
                                 .contains(&id)
                         }),
-                    key: resource_resolution_key(root, consumer, call),
+                    module_closure,
+                    key: resource_resolution_key(root, consumer, call, module_urls),
                     site: ResourceCallSite {
                         call_kind: match call.kind {
                             ResourceCallKind::ReadFile => "read-file",
@@ -79,6 +84,8 @@ fn collect_timed_resource_edges(
                             ResourceCallKind::ReadDirectorySync => "read-directory-sync",
                             ResourceCallKind::Glob => "glob",
                             ResourceCallKind::GlobSync => "glob-sync",
+                            ResourceCallKind::ModuleUrl => "module-url",
+                            ResourceCallKind::WorkerUrl => "worker-url",
                         }
                         .to_string(),
                         line: call.line,
@@ -103,17 +110,17 @@ fn collect_timed_resource_edges(
             && left.key == right.key
             && left.site == right.site
             && left.eager == right.eager
+            && left.module_closure == right.module_closure
     });
     diagnostics.sort();
     diagnostics.dedup();
-    // Dynamic resource diagnostics do not need the tracked resource inventory.
-    // Avoid canonicalizing every tracked file when there are no literal calls to
+    // Dynamic resource diagnostics do not need the visible resource inventory.
+    // Avoid canonicalizing every visible file when there are no literal calls to
     // expand, which is the common case in projects that only use dynamic paths.
     if calls.is_empty() {
         return ((Vec::new(), fx_map(), diagnostics), fx_set());
     }
     let candidates = safe_resource_candidates(root, resource_candidates);
-    let candidate_set: HashSet<PathBuf> = candidates.iter().cloned().collect();
 
     // Expand each unique static resource once.  This is intentionally derived
     // from the prepared candidate list rather than walking the filesystem from
@@ -124,10 +131,10 @@ fn collect_timed_resource_edges(
         .collect::<Vec<_>>();
     unique_keys.sort();
     unique_keys.dedup();
-    let expansion_cache: HashMap<ResourceResolutionKey, Vec<PathBuf>> = unique_keys
+    let expansion_cache: HashMap<ResourceResolutionKey, Option<Vec<PathBuf>>> = unique_keys
         .into_par_iter()
         .map(|key| {
-            let targets = expand_resource_key(&key, &candidates, &candidate_set);
+            let targets = expand_resource_key(&key, &candidates);
             (key, targets)
         })
         .collect();
@@ -138,6 +145,16 @@ fn collect_timed_resource_edges(
         let targets = expansion_cache
             .get(&call.key)
             .expect("every collected resource key has a cached expansion");
+        // An unparsed glob may match any file, so it is unknown, not empty.
+        let Some(targets) = targets else {
+            diagnostics.push(ResourceGraphDiagnostic {
+                consumer: call.consumer,
+                kind: ResourceDiagnosticKind::UnsupportedPattern,
+                line: call.site.line,
+                module_closure: call.module_closure,
+            });
+            continue;
+        };
         for target in targets {
             if call.eager {
                 eager.insert((
@@ -156,6 +173,8 @@ fn collect_timed_resource_edges(
                 .push(call.site.clone());
         }
     }
+    diagnostics.sort();
+    diagnostics.dedup();
     for sites in details.values_mut() {
         sites.sort();
         sites.dedup();

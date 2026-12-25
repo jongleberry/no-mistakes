@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {key: enabled, kind: boolean}
+        - files: ["matches/nothing.yml"]
+          requiredKeys: [name]
+          valueAssertions:
+            - {key: enabled, kind: boolean}
+            - {kind: boolean}

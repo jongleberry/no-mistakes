@@ -154,6 +154,11 @@ impl SchemaCatalog {
         Ok(catalog)
     }
 
+    pub fn from_json_value(path: &str, value: serde_json::Value) -> Result<Self> {
+        let snapshot = load::parse_snapshot(path, value, false)?;
+        Self::from_snapshot(path, snapshot)
+    }
+
     fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<Self> {
         build::from_snapshot(path, snapshot)
     }

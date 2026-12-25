@@ -87,6 +87,15 @@ aliased inner relation hides its base name, `schema.table.col` uses the table
 component, UNION branches share one local-name set, and nested subquery
 scopes are not tracked.
 
+A returned template whose leading text cannot start a SQL statement, such as
+HTML, is not reported as unrecoverable SQL: it was never going to be a query.
+When nothing readable comes before the first interpolation, the rule cannot tell
+and still reports it.
+
+When migrations are configured but prove no table, and no selected file declares
+one, the rule reports once that table-dependent shapes were not checked. A wrong folder name
+would otherwise give a run that looks clean and checked nothing against a table.
+
 ## Valid example
 
 ```sql

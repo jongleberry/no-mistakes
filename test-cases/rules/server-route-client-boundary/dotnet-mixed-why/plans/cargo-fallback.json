@@ -1,0 +1,25 @@
+{
+  "changed_files": ["web/bar.ts"],
+  "selected_tests": [
+    {
+      "test_file": "broken/tests/balance.rs",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "web/bar.ts",
+          "path": ["web/bar.ts", "broken/tests/balance.rs"],
+          "via": ["cargo fallback"]
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    {
+      "type": "dotnet-msbuild-fallback",
+      "message": "configured dotnet project `broken` at `broken/Broken.csproj` has invalid MSBuild XML: the root node was opened but never closed",
+      "file": "broken/Broken.csproj"
+    }
+  ],
+  "fallback_triggered": true,
+  "fallback_reason": "unresolved Cargo manifest change"
+}

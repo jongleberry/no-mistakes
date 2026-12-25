@@ -78,6 +78,8 @@ impl RustCollector<'_> {
         if !diverged && constant != Some(false) {
             if let Some(pat) = pat {
                 self.shadow_pat(pat);
+            } else {
+                self.shadow_chain(test);
             }
             self.visit_block(&node.body);
         }

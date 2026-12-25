@@ -1,0 +1,42 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      UNUSED: one
+      USED: two
+    steps:
+      - name: parentheses
+        run: |
+          run_it() { echo "$USED"; }
+      - name: spaced-parentheses
+        run: |
+          run_it () { echo "$USED"; }
+      - name: keyword
+        run: |
+          function run_it { echo "$USED"; }
+      - name: keyword-parentheses
+        run: |
+          function run_it() { echo "$USED"; }
+      - name: subshell-body
+        run: |
+          run_it() (echo "$USED")
+  unset-with-program:
+    runs-on: ubuntu-latest
+    env:
+      NOT_DUMPED: one
+    steps:
+      - run: env -u CI printf ok
+  moved-script:
+    runs-on: ubuntu-latest
+    env:
+      NOT_FOLLOWED: one
+    steps:
+      - run: env -C tools ./read.sh
+  package-preload:
+    runs-on: ubuntu-latest
+    env:
+      UNREAD_TOKEN: one
+    steps:
+      - run: node -r dotenv/config.js scripts/run.mjs

@@ -1,4 +1,6 @@
+mod project_file_items;
 mod symbols;
+mod test_project;
 mod usings;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -13,6 +15,7 @@ mod evaluate;
 pub(in crate::codebase::dotnet) use evaluate::evaluate_project_with_program;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 pub(in crate::codebase::dotnet) use evaluate::msbuild_command;
+pub(in crate::codebase::dotnet) use test_project::has_test_signals;
 
 pub(super) fn build_inventory_set<'a>(
     root: &Path,
@@ -34,29 +37,59 @@ pub(in crate::codebase::dotnet) fn parse_project(
     let root = normalize_path(root);
     let project_path = normalize_path(&crate::config::resolve(&root, Path::new(&config.project)));
     let project_dir = project_path.parent().unwrap_or(&root).to_path_buf();
+    let label = crate::codebase::ts_source::relative_slash_path(&root, &project_path);
     let mut warnings = Vec::new();
-    let source = match SourceStore::read_prepared_or_open(sources, &project_path) {
+    let source = match SourceStore::read_any_encoding(sources, &project_path) {
         Ok(source) => source,
         Err(error) => {
-            warnings.push(format!(
-                "configured dotnet project `{}` at `{}` could not be read: {error}",
+            let reason = format!(
+                "configured dotnet project `{}` at `{label}` could not be read: {error}",
                 config.name,
-                project_path.display()
-            ));
+            );
+            if let Some(store) = sources {
+                store.record_msbuild_error(&project_path, reason.clone());
+            }
+            warnings.push(reason);
             return (None, warnings);
         }
     };
-    let label = crate::codebase::ts_source::relative_slash_path(&root, &project_path);
     let evaluate = || evaluate_project_with_program(&project_path, &label, "dotnet");
     let evaluated = match sources {
         Some(store) => store.msbuild_project(&project_path, evaluate),
         None => evaluate(),
+    };
+    let sdk_unavailable = evaluated
+        .as_ref()
+        .err()
+        .is_some_and(|reason| reason.starts_with("dotnet executable unavailable:"));
+    if let Err(warning) = &evaluated {
+        warnings.push(warning.clone());
     }
-    .map_err(|warning| warnings.push(warning))
-    .ok();
-    let mut facts = evaluated.unwrap_or_else(|| {
-        parse_with_sources(&project_path, &source, all_files, inventory_set, sources)
-    });
+    let read_project_file =
+        || parse_with_sources(&project_path, &source, all_files, inventory_set, sources);
+    let mut facts = evaluated.ok().unwrap_or_else(read_project_file);
+    test_project::apply_project_file(&mut facts, &source);
+    // Without a framework MSBuild lists only the compile items the project
+    // names, not the default ones, so add what the project file gives.
+    if facts.without_framework {
+        project_file_items::add(&mut facts, read_project_file());
+    }
+    if sdk_unavailable {
+        if let Some(store) = sources {
+            if let Some(error) = &facts.xml_error {
+                store.record_msbuild_error(
+                    &project_path,
+                    format!(
+                        "configured dotnet project `{}` at `{label}` has invalid MSBuild XML: {error}",
+                        config.name,
+                    ),
+                );
+            }
+            for (import_path, error) in &facts.import_xml_errors {
+                store.record_msbuild_import_error(import_path, &project_path, error.clone());
+            }
+        }
+    }
     finalize_project_facts(
         &mut facts,
         &root,
@@ -99,24 +132,6 @@ pub(in crate::codebase::dotnet) fn finalize_project_facts(
         .retain(|path| path.starts_with(root) && visible_files.contains(&normalize_path(path)));
 }
 
-pub(in crate::codebase::dotnet) fn parse_msbuild_output(
-    project_path: &Path,
-    name: &str,
-    success: bool,
-    stdout: &[u8],
-    stderr: &[u8],
-) -> Result<DotnetProjectFacts, String> {
-    if !success {
-        return Err(format!(
-            "dotnet msbuild failed for `{name}`: {}",
-            failure_reason(stderr, stdout)
-        ));
-    }
-    let stdout = String::from_utf8_lossy(stdout);
-    parse_msbuild_json(project_path, &stdout)
-        .ok_or_else(|| format!("dotnet msbuild output was not parseable for `{name}`"))
-}
-
 pub(in crate::codebase::dotnet) fn parse_msbuild_json(
     project_path: &Path,
     output: &str,
@@ -133,14 +148,13 @@ pub(in crate::codebase::dotnet) fn parse_msbuild_json(
         project_dir: project_dir.to_path_buf(),
         assembly_name: property(properties, "AssemblyName").unwrap_or_default(),
         root_namespace: property(properties, "RootNamespace").unwrap_or_default(),
-        is_test: property(properties, "IsTestProject")
-            .is_some_and(|value| value.eq_ignore_ascii_case("true")),
         ..Default::default()
     };
     facts.defines = symbols::evaluated(properties);
     facts.compile_files = item_paths(items, "Compile", project_dir);
     facts.project_references = item_paths(items, "ProjectReference", project_dir);
     facts.package_references = usings::evaluated_package_references(properties, items);
+    test_project::apply_evaluation(properties, &mut facts);
     facts.usings = usings::evaluated_usings(items);
     facts.internals_visible_to = usings::evaluated_friends(items);
     usings::apply_import_flags(properties, project_dir, &mut facts);
@@ -169,20 +183,4 @@ fn item_paths(
             Some(resolve_msbuild_path(project_dir, raw))
         })
         .collect()
-}
-
-fn failure_reason(stderr: &[u8], stdout: &[u8]) -> String {
-    let stderr = String::from_utf8_lossy(stderr);
-    let stdout = String::from_utf8_lossy(stdout);
-    let lines = stderr
-        .lines()
-        .chain(stdout.lines())
-        .map(str::trim)
-        .filter(|s| !s.is_empty());
-    lines
-        .clone()
-        .find(|line| line.to_ascii_lowercase().contains("error"))
-        .or_else(|| lines.into_iter().next())
-        .unwrap_or("nonzero exit without diagnostics")
-        .to_owned()
 }

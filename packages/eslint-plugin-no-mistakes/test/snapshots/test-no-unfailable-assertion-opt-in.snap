@@ -1,0 +1,31 @@
+# .oxlintrc.json repeated-invalid.test.ts
+eslint
+  7: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  8: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  9: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  10: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  11: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  12: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  13: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  17: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  18: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  19: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  20: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  21: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  22: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  23: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+oxlint
+  7: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  8: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  9: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  10: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  11: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  12: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  13: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  17: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  18: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  19: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  20: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  21: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  22: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.
+  23: Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.

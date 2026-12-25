@@ -4,7 +4,8 @@ const { ruleSuppression } = require("../rule-suppression");
 const { unwrapSequence } = require("./async-ast");
 const { resultDiscarded } = require("./restricted-api-usage-discard");
 const { optionsSchema } = require("./restricted-api-usage-schema");
-const { importEqualsBinding, sourcesMatch } = require("./restricted-api-usage-sources");
+const { declarationBan } = require("./restricted-api-usage-declarations");
+const { importEqualsBinding, sourceMatcher } = require("./restricted-api-usage-sources");
 const {
   findingMessage,
   mergeVisitors,
@@ -25,6 +26,8 @@ module.exports = {
     schema: [optionsSchema],
     messages: {
       restrictedApi: "{{message}}",
+      computedSpecifier:
+        "Computed module specifier in {{loader}}(). Write a static specifier so restricted modules can be checked.",
       unanalyzable:
         "Cannot tell whether this member of {{name}} is restricted. Write a static member so the restricted API can be checked.",
     },
@@ -32,12 +35,14 @@ module.exports = {
   create(context) {
     const rawOptions = context.options[0] || {};
     const includeTypeImports = Boolean(rawOptions.includeTypeImports);
-    const targets = (rawOptions.targets || []).map((target) => ({
+    const reportComputedSpecifiers = Boolean(rawOptions.reportComputedSpecifiers);
+    const targets = (rawOptions.targets || []).map((target, index) => ({
       ...target,
+      matchesSource: sourceMatcher(target, index),
       imported: target.importedNamePattern ? new RegExp(target.importedNamePattern) : null,
       call: target.callNamePattern ? new RegExp(target.callNamePattern) : null,
     }));
-    if (!targets.length) return {};
+    if (!targets.length && !reportComputedSpecifiers) return {};
     const suppressed = ruleSuppression(context, "restricted-api-usage");
     const bindings = new Map();
     const reported = new WeakMap();
@@ -48,6 +53,12 @@ module.exports = {
       if (!rememberFinding(reported, node, message)) return;
       context.report({ node, messageId: "restrictedApi", data: { message } });
     }
+    // `require()` without an argument loads nothing.
+    function reportComputed(node, source) {
+      if (!source || suppressed(node)) return;
+      const loader = node.type === "ImportExpression" ? "import" : "require";
+      context.report({ node, messageId: "computedSpecifier", data: { loader } });
+    }
     const resolved = namespaceVisitors({
       context,
       targets,
@@ -55,6 +66,8 @@ module.exports = {
       bindings,
       suppressed,
       includeTypeImports,
+      foldConstants: reportComputedSpecifiers,
+      reportComputed: reportComputedSpecifiers ? reportComputed : null,
     });
     function recordImports(program) {
       for (const node of program.body) {
@@ -63,12 +76,15 @@ module.exports = {
           node.declaration?.type === "TSImportEqualsDeclaration"
         ) {
           const equals = importEqualsBinding(node.declaration, includeTypeImports);
-          if (equals) resolved.sourceLoad(node.declaration, equals.source);
+          if (equals && !declarationBan(targets, node.declaration, includeTypeImports)) {
+            resolved.sourceLoad(node.declaration, equals.source);
+          }
           continue;
         }
         if (node.type !== "ImportDeclaration") continue;
         const declTypeOnly = node.importKind === "type";
         if (declTypeOnly && !includeTypeImports) continue;
+        const banned = declarationBan(targets, node, includeTypeImports);
         for (const specifier of node.specifiers) {
           const specTypeOnly = declTypeOnly || specifier.importKind === "type";
           if (specTypeOnly && !includeTypeImports) continue;
@@ -86,10 +102,10 @@ module.exports = {
               typeOnly: specTypeOnly,
             });
           }
-          if (name === null) continue;
+          if (name === null || banned) continue;
           for (const target of targets) {
             if (
-              (target.source === undefined || sourcesMatch(target.source, node.source.value)) &&
+              (!target.matchesSource || target.matchesSource(node.source.value)) &&
               target.imported?.test(name)
             ) {
               report(specifier, target, name);
@@ -99,7 +115,10 @@ module.exports = {
       }
     }
     function namespaceBinding(expression) {
-      return resolveNamespace(expression, context, bindings, { includeTypeImports });
+      return resolveNamespace(expression, context, bindings, {
+        includeTypeImports,
+        foldConstants: reportComputedSpecifiers,
+      });
     }
     function invocation(node) {
       const callee = unwrapSequence(node.callee);
@@ -110,7 +129,7 @@ module.exports = {
       ) {
         resolved.dynamicSource(node, node.arguments[0]);
       }
-      if (!bindings.size && !hasCallTargets) return;
+      if (!targets.length || (!bindings.size && !hasCallTargets)) return;
       const isMember = callee.type === "MemberExpression";
       const name =
         callee.type === "Identifier" ? callee.name : isMember ? memberPropertyName(callee) : null;
@@ -137,8 +156,14 @@ module.exports = {
         /^(reference|declaration|property|destructure|construct)Name/.test(key),
       ),
     );
+    function importDeclaration(node) {
+      const banned = declarationBan(targets, node, includeTypeImports);
+      if (banned) report(node, banned.target, banned.source);
+    }
     const base = {
       Program: recordImports,
+      ImportDeclaration: importDeclaration,
+      TSImportEqualsDeclaration: importDeclaration,
       CallExpression: invocation,
       ...resolved.visitors,
       ImportExpression(node) {

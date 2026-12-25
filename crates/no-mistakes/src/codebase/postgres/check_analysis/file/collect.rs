@@ -38,6 +38,9 @@ pub(crate) fn collect_program(
     })
     .flatten();
     let module_bindings = !head_candidates.is_empty() || loop_heads.is_some();
+    let raw_sql_literals = crate::codebase::postgres::raw_sql_literals::collect_for_plan(
+        root, path, source, program, plan,
+    );
     let need_evidence = !embedded_sql.is_empty() || plan.postgres_importer_evidence;
     let importer_evidence = super::importer_evidence::collect(program, source, need_evidence);
     collect_with_postgres(variant, input, owned_source, module_bindings, |ts| {
@@ -71,6 +74,7 @@ pub(crate) fn collect_program(
             && query_annotation.is_empty()
             && query_annotation_heads.is_none()
             && sql_identifier_syntax.is_none()
+            && raw_sql_literals.is_empty()
             && importer_evidence.is_none()
         {
             return FilePayload::new();
@@ -94,6 +98,7 @@ pub(crate) fn collect_program(
             query_annotation_heads,
             lock_reason_syntax,
             sql_identifier_syntax: sql_identifier_syntax.unwrap_or_default(),
+            raw_sql_literals,
             importer_evidence,
         }
         .into_payload()

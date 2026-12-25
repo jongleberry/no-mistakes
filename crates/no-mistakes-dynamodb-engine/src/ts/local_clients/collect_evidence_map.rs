@@ -115,22 +115,12 @@ impl Collector<'_> {
     ) {
         let mut out = Vec::new();
         if let Some(e) = expr {
-            out.extend(lower_entries_source(
-                e,
-                self.imports,
-                self.bindings,
-                &self.types,
-            ));
+            out.extend(lower_entries_source(e, self.imports, self.bindings, &self.types));
         } else if let Some(b) = block {
             for stmt in &b.statements {
                 if let Statement::ReturnStatement(ret) = stmt {
                     if let Some(arg) = &ret.argument {
-                        out.extend(lower_entries_source(
-                            arg,
-                            self.imports,
-                            self.bindings,
-                            &self.types,
-                        ));
+                        out.extend(lower_entries_source(arg, self.imports, self.bindings, &self.types));
                     }
                 }
             }
@@ -142,10 +132,13 @@ impl Collector<'_> {
 
     fn record_fn_decl(&mut self, bid: u32, func: &Function<'_>) {
         let (linear_ret, return_exprs) = self.lower_factory_body(None, func.body.as_deref());
+        let flow_body = func.body.as_deref().map(|b| {
+            super::flow_ir::lower_flow_body(b, self.imports, self.bindings, &self.types, self.current_class_ctx())
+        });
         let (params, rest_param, return_type_hint) =
             self.extract_factory_sig(Some(bid), &func.params, func.return_type.as_deref());
         self.record_fn_return_entries(bid, None, func.body.as_deref());
-        self.factories.insert(bid, FactoryDecl { is_async: func.r#async, is_generator: func.generator, linear_ret, return_exprs, params, rest_param, return_type_hint });
+        self.factories.insert(bid, FactoryDecl { is_async: func.r#async, is_generator: func.generator, linear_ret, flow_body, return_exprs, params, rest_param, return_type_hint });
     }
 
     fn record_param_type_hints(&mut self, params: &FormalParameters<'_>) {
@@ -184,6 +177,13 @@ impl Collector<'_> {
             {
                 if let Some(arg) = call.arguments.first().and_then(Argument::as_expression) {
                     self.mark_obj_safe_id(arg);
+                }
+            } else if prop == "assign"
+                && matches!(unwrap_keep_non_null(&m.object), Expression::Identifier(o)
+                    if o.name == "Object" && is_global_id(o, self.bindings))
+            {
+                if let Some(arg) = call.arguments.first().and_then(Argument::as_expression) {
+                    self.invalidate_class_ts_private(arg);
                 }
             } else if matches!(prop, "get" | "has" | "delete" | "clear" | "keys") && !self.in_write_target {
                 self.mark_map_safe_id(&m.object);

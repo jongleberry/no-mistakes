@@ -1,0 +1,14 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes:
+      - ledger/CleanRoutes/**
+tests:
+  dotnet:
+    projects:
+      ledger:
+        project: ledger/Ledger.csproj
+rules:
+  - rule: server-route-client-boundary
+    projects: [api]

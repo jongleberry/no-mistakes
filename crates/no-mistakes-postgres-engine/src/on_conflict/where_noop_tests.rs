@@ -8,6 +8,7 @@ fn catalog<'a>(
 ) -> Catalog<'a> {
     Catalog {
         schema: &[],
+        schema_catalog: None,
         triggers,
         replay_safe,
         check_convergence: true,
@@ -16,6 +17,7 @@ fn catalog<'a>(
         check_triggers: true,
         check_generated: true,
         trigger_writes,
+        replays: None,
     }
 }
 
@@ -99,9 +101,8 @@ fn empty_assigned_list_does_not_prove_a_noop() {
     assert!(!super::where_noop::where_proves_noop(
         conflict,
         &[],
-        "items",
+        &file.inserts[0],
         &catalog(&[], &[], &[]),
-        &[],
         [].iter(),
     ));
 }
@@ -146,6 +147,24 @@ fn statement_level_update_rewrite_is_not_a_noop() {
     let found = judge_file(&file, &catalog(&triggers, &writes, &replay_safe));
     assert!(
         found.iter().any(|(_, message)| message.contains("audit")),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn disjunctive_where_does_not_prove_a_noop() {
+    let file = extract_sql_statement_facts(
+        "INSERT INTO items (id, note) VALUES (1, 'a')
+         ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note
+         WHERE items.note IS DISTINCT FROM EXCLUDED.note OR items.id IS NULL;",
+    );
+    let triggers = extract_sql_statement_facts(
+        "CREATE TRIGGER t AFTER UPDATE ON items FOR EACH ROW EXECUTE FUNCTION audit();",
+    )
+    .triggers;
+    let found = judge_file(&file, &catalog(&triggers, &[], &[]));
+    assert!(
+        found.iter().any(|(_, message)| message.contains("re-fire")),
         "{found:?}"
     );
 }

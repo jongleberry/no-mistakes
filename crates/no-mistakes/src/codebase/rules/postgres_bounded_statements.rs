@@ -7,7 +7,10 @@ mod bodies;
 mod column_bound_advice;
 use no_mistakes_postgres_rules::bounded_statements::declared;
 mod redundant_allow;
+mod replay;
 mod scan;
+
+pub(crate) use replay::replay_probe;
 
 pub(in crate::codebase) use bodies::{body_advice_requested, body_bounds_requested};
 use no_mistakes_postgres_rules::bounded_statements::{

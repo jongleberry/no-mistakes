@@ -1,0 +1,15 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: ["dotted/path.json", "partial/unknown.yml"]
+          valueAssertions:
+            - kind: boolean
+            - kind: object-shape
+              requiredKeys: [settings]
+            - key: settings
+            - requiredKeys: [settings]
+            - kind: equals-file
+              file: dotted/path.json

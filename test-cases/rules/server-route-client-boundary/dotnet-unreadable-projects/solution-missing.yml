@@ -1,0 +1,14 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes:
+      - billing/Routes/**
+      - missing/Routes/**
+tests:
+  dotnet:
+    solutions:
+      - Workspace.slnx
+rules:
+  - rule: server-route-client-boundary
+    projects: [api]

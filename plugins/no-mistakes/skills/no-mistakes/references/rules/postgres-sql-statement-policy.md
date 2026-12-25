@@ -106,7 +106,9 @@ annotated with configured imported executor types. For `.query`, the receiver
 can also be a nested parameter property declared by an interface, type alias,
 or inline object. Follow `unprovenMemberQuerySites[].reason` to the missing
 type or property. Declare an explicit executor property instead of relying on
-an index signature, `any`, `unknown`, a generic, or a mixed union. The proof
+an index signature, `any`, `unknown`, a generic, or a mixed union. `null`,
+`undefined` and `void` do not make a union mixed: `client: PoolClient | null` is
+proven the same way as `client: PoolClient`. The proof
 follows re-exports, `export *` and tsconfig `paths` aliases, type aliases and
 intersections (a property on any member counts; an `any` member abstains), and
 a workspace package's declared `types`/`exports` entry, such as `dist/*.d.mts`.
@@ -249,6 +251,66 @@ Use `no-mistakes-disable-next-line postgres-sql-statement-policy` or
 `no-mistakes-disable-line` for a one-off, or `no-mistakes-disable-file`
 when a whole file is an intentional exception.
 
+## SQL built from imported constants
+
+Executed SQL stays readable when its parts come from another module, by name,
+alias or one `export … from` re-export:
+
+- `list.map((item) => `…${item}…`).join(sep)` directly in the template, over an
+  exported `as const` string tuple. The callback may only paste its one item.
+- `const target = catalog[key]` then `${target.table}`, over an exported
+  `{ key: { … } } as const` catalog, with a parameter typed
+  `key: keyof typeof catalog`. Fields of one row stay paired.
+- `flag ? `…${name}…` : `…`` where `name` has a type made from an imported
+  `as const` tuple. Both arms must be templates and the test a plain flag or
+  its negation.
+- A builder that returns `{ text, values }` with a constant `.map().join()`,
+  as the whole `text` or part of it. The joined list must be declared in the
+  builder's own module.
+- A helper that returns joined text, such as
+  `` (alias) => NAMES.map(name => `${alias}.${name}`).join(', ') ``. It may join
+  a closed list of its own module, an array literal, or a list it is given. The
+  separator and every element must be known strings, and a function called in the
+  callback may only format its arguments. A list that the module changes or
+  exports, also with `as const`, or an unknown one from the caller leaves the
+  statement unanalyzable.
+
+- `const enabled = tables.filter(row => row.enabled)` then a guarded `.find`,
+  over an exported list, including one built with `map` from an `as const`
+  object. Fields may be tested and negated; the filtered list must be a `const`
+  that is only read.
+- A top-level `const targets = [CAT, DOG] as const` of exported object literals,
+  or of `{ table: CAT.table }` rows, read through a guarded `.find`. Only paste
+  or compare the found row's fields.
+
+The statement stays unanalyzable when the value is `let`, written by any module,
+spread or computed, has no `as const` (for string lists and catalogs), is
+missing, sits behind a cycle or `export *`, or is used in a form not listed here.
+One write to any export of a module keeps all of that module's lists and catalogs
+unproven, so move a list that code writes into its own module. A barrel that no
+query imports through is ignored only when it is written `export … from`: an
+`export *`, or an `import` followed by `export`, still counts as a write.
+
+## SQL built from a closed set of values
+
+These are read whether the list is declared here or imported:
+
+- `const row = tuple[position]` with a `position: number` parameter, followed by
+  `if (!row) return`/`throw`, or used inside `if (row) …`.
+- A same-file helper that returns SQL, called with a `const` ternary of strings
+  or a parameter typed as a string union, through an alias or not. When the
+  call would pass 16 alternatives, only `const` ternaries and sets read from a
+  type declared elsewhere can be left unexpanded, those with the most values
+  first: the statement is read if the helper never pastes them, and is
+  unanalyzable if it does. A union written inline on the parameter
+  (`table: 'cats' | 'dogs'`) and a typed member of an object-typed parameter are
+  always expanded. Narrow the type to fix either.
+- A local list filtered by a parameter typed as one of its members, then
+  `selected.map(paste).join(sep)`, where `paste` is `(item) => `…${item}…``.
+  Declare the parameter's type: with a plain `string` the filter may keep
+  nothing, and the statement stays unanalyzable when that is not valid SQL.
+  The filtered list may only be mapped and joined.
+
 ## Clause policy example
 
 A development database may already have an extension version that a fresh
@@ -390,6 +452,114 @@ PostgreSQL already executes an individual statement atomically. Run the
 update on its own to avoid extra transaction commands when the wrapper has
 no separate purpose. Use the ordinary rule suppression directive on the
 opening statement for intentional exceptions.
+
+## Raw SQL literals in JS/TS files
+
+Set `reportRawSqlLiterals: true` to ban raw SQL literals in included
+JavaScript and TypeScript files even when the text never reaches a configured
+executor (for example, constants, object properties, return values, or
+arguments to local helpers). The option defaults to `false`.
+
+```yaml
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ['**/*.test.ts']
+    options:
+      bannedStatements: []
+      reportRawSqlLiterals: true
+      rawSqlExemptCalls:
+        - name: expect
+        - module: '@example/sql-parser'
+          name: parseSql
+```
+
+When enabled, the rule inspects every runtime string literal (including quoted
+JSX attribute values such as `<Runner query="SELECT id FROM users" />`),
+template literal, tagged template, and `+` concatenation containing at least
+one string or template literal in included JS/TS/TSX files (excluding
+TypeScript type annotations, non-computed property keys, module specifiers, and
+JSX text children, which are treated as prose) using the project's PostgreSQL
+parser. Template interpolations (`${...}`) and non-literal `+` operands stand
+for one unknown value or identifier. Text that does not parse as one or more
+PostgreSQL statements stays quiet without an `unanalyzable` diagnostic (for a
+non-parsing `+` chain with dynamic operands, each operand is still checked so
+SQL literals inside calls such as `'x' + run('SELECT 1')` or standalone SQL
+operands are still reported).
+
+Only PostgreSQL statement variants are allowed. These stay quiet:
+
+- Non-PostgreSQL `sqlparser` variants (`USE`, `PRINT`, `RETURN`, `OPEN`,
+  `ASSERT`, `RAISE`, `PRAGMA`, MySQL `EXPLAIN table`, DuckDB `LOAD`, Snowflake
+  `SET (a, b) = (...)`, etc.), so labels such as `'Use template'` and `'Return
+  home'` stay quiet.
+- From-less `SELECT` projecting only bare identifiers or `*`, and
+  parentheseless `CALL`.
+- Single bare words without `;` or SQL comments (`'end'`, `'begin'`,
+  `'commit'`).
+- `SHOW` and `RESET` whose parameter is not a plausible PostgreSQL setting: a
+  name with `_` or `.`, `ALL`, a one-word setting (`autovacuum`, `bonjour`,
+  `datestyle`, `fsync`, `geqo`, `intervalstyle`, `jit`, `port`, `role`,
+  `seed`, `ssl`, `timezone`, `xmlbinary`, `xmloption`), `SHOW TIME ZONE`,
+  `SHOW TRANSACTION ISOLATION LEVEL`, or `RESET SESSION AUTHORIZATION`.
+
+### Words or SQL
+
+A statement made only of bare words and numbers is prose unless it shows a sign
+of SQL. Any one of these is a sign:
+
+- an all-uppercase keyword of two or more letters;
+- `;` or an SQL comment;
+- an operator, comma, parenthesis, `*`, or `$1`. A hyphen or slash inside a
+  word (`e-mail`, `date/time`) is not an operator, and parentheses and `&` do
+  not count in a `Select ...` label with a capitalized first word and no `FROM`;
+- a quoted value or identifier;
+- `.` or `_` in a name;
+- a command phrase written with a lowercase first word, such as `select ...
+  from`, `delete from`, `insert into`, `drop table`, `grant ... to`, `begin
+  transaction`, or `show all`.
+
+A template hole or dynamic operand counts as one unknown word, not as a sign.
+
+So `'Select all'`, `'Select all (12)'`, `'Select 3 items'`, `'Show all'`,
+`'Set status to active'`, and `'Create database backup'` stay quiet, while
+`'select id from users'`, `'delete from users'`, `'SELECT ALL'`, and
+`'Select * from users'` are reported.
+
+Known limits, where one string can be either:
+
+- Real SQL made only of words with a capitalized first word stays quiet
+  (`'Select id from users'`, `'Delete from users'`), and so does a from-less
+  `'Select now()'`. Write the keywords in one case to have it reported.
+- A lowercase label that reads as a command is reported (`'delete from cart'`,
+  `'show all'`, `'grant access to admin'`, `'drop table users'`).
+- Lowercase SQL with no command phrase stays quiet (`'truncate users'`,
+  `'close cur'`, `'deallocate all'`, `'set mode to dark'`).
+
+Each matching literal is reported once at its outermost expression with target
+`raw-sql-literal`. When executor checks also run and already report a finding
+whose byte offset falls inside that literal's span, the literal is not reported
+a second time. Included JS/TS files that fail to read or parse are reported in
+`incomplete` rather than skipped silently.
+
+`rawSqlExemptCalls` lists imported or global calls whose direct arguments (and
+fluent matcher chains rooted at an exempt call, such as
+`expect(captured).toContain(...)` or `expect(captured).not.toContain(...)`) are
+exempt:
+
+- With `module` set: matches named, aliased, default (`name: default` or
+  `name: default.equal`), namespace (`import * as ns; ns.parseSql(...)`), and
+  top-level CommonJS `require` imports from `module` or its subpaths.
+- With `module` omitted: matches an unshadowed global call path (including
+  `globalThis.<name>`). Shadowed local bindings or imports do not match.
+- Non-exempt calls and template tags other than `String.raw`, `new`
+  expressions, functions, and classes nested inside an exempt call reset
+  exemption, so `expect(await helper('SELECT 1')).toBe(1)` and
+  ``expect(sql`SELECT 1`)`` still report `SELECT 1`.
+
+Use the ordinary rule directives (`no-mistakes-disable-next-line`,
+`no-mistakes-disable-line`, `no-mistakes-disable-file`) for intentional
+exceptions.
 
 ## Why and when
 
@@ -606,6 +776,7 @@ keep the standalone check alone. For example, these rule options cover
 `run("select distinct id from jobs")` imported from `@example/db`.
 
 ```yaml
+# Partial: under the rule's `options`
 importSpecifier: "@example/db"
 executorNames: [run]
 planEvidence:
@@ -642,6 +813,7 @@ in that case. It stays required when `embeddedScenarios` is set. The two
 checks are independent: configuring both reports each failure.
 
 ```yaml
+# Partial: under the rule's `options`
 importSpecifier: "@example/db"
 executorNames: [query]
 planEvidence:

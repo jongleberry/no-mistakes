@@ -350,3 +350,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: docker run -p 5432:5432 $(echo postgres)
+  substitution-prefix:
+    runs-on: ubuntu-latest
+    steps:
+      - run: $(command -v sudo) docker run -p 5432:5432 postgres
+  backtick-prefix:
+    runs-on: ubuntu-latest
+    steps:
+      - run: '`command -v sudo` docker run -p 5432:5432 postgres'

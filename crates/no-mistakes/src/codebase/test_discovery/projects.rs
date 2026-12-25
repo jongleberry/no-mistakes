@@ -8,6 +8,9 @@ use super::types::TestRunner;
 
 mod policies;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "projects/swift_package_policy_tests.rs"]
+mod swift_package_policy_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "projects/swift_prefix_plan_tests.rs"]
 mod swift_prefix_plan_tests;
 #[cfg(test)]
@@ -36,7 +39,11 @@ pub(super) fn runner_projects_from_visible_with_catalog(
     tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
 ) -> Result<Vec<ConfigProject>> {
     if runner == TestRunner::Dotnet {
-        return super::dotnet_projects::dotnet_projects_from_visible(root, config, visible_paths);
+        return Ok(super::dotnet_projects::dotnet_projects_from_visible(
+            root,
+            config,
+            visible_paths,
+        ));
     }
     if runner == TestRunner::Swift {
         return Ok(super::swift_projects::swift_projects_from_visible(

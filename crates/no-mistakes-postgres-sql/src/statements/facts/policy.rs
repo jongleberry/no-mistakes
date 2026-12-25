@@ -90,6 +90,7 @@ pub(super) fn apply(
     out.setting_uses = setting_uses;
     out.clause_uses = clause_uses;
     out.function_calls = function_calls;
+    super::dynamic_execute::project(sql, prepared_sql, out);
 }
 
 pub(super) fn table_keyword(token: &sqlparser::tokenizer::TokenWithSpan) -> bool {

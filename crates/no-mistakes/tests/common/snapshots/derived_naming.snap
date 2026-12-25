@@ -190,15 +190,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 183,
-          "message": "sites.ts:183: cannot resolve table because NAMED is not a closed set: array method keys is not map, flatMap or filter, so flatMap callback `k => [{ table: `${k}_votes` }]` cannot run",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "for (const { table } of NAMED) await query(`SELECT old.id FROM ${table} old ORDER BY old.id LIMIT 10 OFFSET 1`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 183,
-          "message": "sites.ts:183: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "message": "sites.ts:183: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes')",
           "rule": "postgres-no-offset",
           "sourceLine": "for (const { table } of NAMED) await query(`SELECT old.id FROM ${table} old ORDER BY old.id LIMIT 10 OFFSET 1`)",
           "target": "offset#25"
@@ -310,15 +302,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 38,
-          "message": "sites.ts:38: cannot resolve table because KEYED is not a closed set: array method keys is not map, flatMap or filter, so flatMap callback `k => [{ table: `${k}_votes` }]` cannot run",
-          "rule": "postgres-bounded-statements",
+          "message": "sites.ts:38: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes')",
+          "rule": "postgres-no-offset",
           "sourceLine": "for (const { table } of KEYED) await query(`SELECT old.id FROM ${table} old ORDER BY old.id LIMIT 10 OFFSET 1`)",
-          "target": "unanalyzable"
+          "target": "offset#9"
         },
         {
           "file": "sites.ts",
           "line": 38,
-          "message": "sites.ts:38: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "message": "sites.ts:38: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes')",
           "rule": "postgres-no-offset",
           "sourceLine": "for (const { table } of KEYED) await query(`SELECT old.id FROM ${table} old ORDER BY old.id LIMIT 10 OFFSET 1`)",
           "target": "offset#9"
@@ -326,15 +318,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 43,
-          "message": "sites.ts:43: cannot resolve table because OPEN is not a closed set: array method keys is not map, flatMap or filter, so flatMap callback `k => [{ table: `${k}_votes` }]` cannot run",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "for (const { table } of OPEN) await query(`SELECT old.id FROM ${table} old ORDER BY old.id LIMIT 10 OFFSET 1`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 43,
-          "message": "sites.ts:43: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "message": "sites.ts:43: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes')",
           "rule": "postgres-no-offset",
           "sourceLine": "for (const { table } of OPEN) await query(`SELECT old.id FROM ${table} old ORDER BY old.id LIMIT 10 OFFSET 1`)",
           "target": "offset#10"

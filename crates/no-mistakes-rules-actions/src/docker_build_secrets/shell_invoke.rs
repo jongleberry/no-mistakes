@@ -1,54 +1,40 @@
+mod dir_state;
+mod posix_args;
+
 use super::shell_args::unquote;
 use super::shell_build::{check_script_with_dir, ShellScanCtx};
-use crate::workflow_script_paths::scripts::resolve_rel_path;
+use super::shell_walk::constants::ResolvedDir;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+
+pub(super) use dir_state::DirState;
+use posix_args::parse_posix_shell_args;
 
 const MAX_INLINE_CMD_DEPTH: usize = 4;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum DirState {
-    Relative(String),
-    Unknown,
-}
-
-impl DirState {
-    pub(super) fn root() -> Self {
-        Self::Relative(String::new())
-    }
-
-    pub(super) fn join(self, other: Self) -> Self {
-        if self == other {
-            self
-        } else {
-            Self::Unknown
-        }
-    }
-
-    pub(super) fn step(self, dir: &str) -> Self {
-        let Self::Relative(base) = self else {
-            return Self::Unknown;
-        };
-        if dir.is_empty()
-            || dir == "-"
-            || dir.starts_with('/')
-            || dir.starts_with('~')
-            || dir.contains('$')
-        {
-            return Self::Unknown;
-        }
-        resolve_rel_path(&base, dir).map_or(Self::Unknown, Self::Relative)
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct InvokedScript {
     pub(crate) dir: String,
+    pub(crate) from_root: bool,
+    /// The call follows a directory change that cannot be read, so relative
+    /// paths inside the script cannot be resolved.
+    pub(crate) unknown_dir: bool,
+    pub(crate) sourced: bool,
     pub(crate) token: String,
+    /// The script's repository path, when `token` names it through a variable
+    /// or a script-relative folder.
+    pub(crate) target: Option<String>,
 }
 
 pub(super) enum ShellInvocation<'a> {
-    Script(&'a str),
-    InlineCommand { source: &'a str, row: usize },
+    Script {
+        token: &'a str,
+        index: usize,
+        sourced: bool,
+    },
+    InlineCommand {
+        source: &'a str,
+        row: usize,
+    },
 }
 
 pub(super) fn parse_cd_target<'a>(words: &'a [(&'a str, usize)]) -> Option<&'a str> {
@@ -88,60 +74,32 @@ pub(super) fn parse_shell_invocation<'a>(
         return parse_posix_shell_args(&words[1..]);
     }
     if base == "source" || cmd_clean == "." {
-        let idx = usize::from(words.get(1).is_some_and(|(w, _)| unquote(w) == "--")) + 1;
-        let arg = unquote(words.get(idx)?.0);
-        return (!arg.contains('$')).then_some(ShellInvocation::Script(arg));
+        let index = usize::from(words.get(1).is_some_and(|(w, _)| unquote(w) == "--")) + 1;
+        let token = unquote(words.get(index)?.0);
+        return Some(ShellInvocation::Script {
+            token,
+            index,
+            sourced: true,
+        });
     }
-    (cmd_clean.starts_with("./") || cmd_clean.ends_with(".sh"))
-        .then_some(ShellInvocation::Script(cmd_clean))
-        .filter(|_| !cmd_clean.contains('$'))
+    (cmd_clean.starts_with("./") || cmd_clean.ends_with(".sh")).then_some(ShellInvocation::Script {
+        token: cmd_clean,
+        index: 0,
+        sourced: false,
+    })
 }
 
-fn parse_posix_shell_args<'a>(args: &'a [(&'a str, usize)]) -> Option<ShellInvocation<'a>> {
-    let mut i = 0;
-    let mut inline_cmd = false;
-    let mut stop_opts = false;
-    while i < args.len() {
-        let (raw, row) = args[i];
-        let word = unquote(raw);
-        if !stop_opts && matches!(word, "--" | "-") {
-            stop_opts = true;
-            i += 1;
-            continue;
-        }
-        if !stop_opts && matches!(word, "--rcfile" | "--init-file") {
-            i += 2;
-            continue;
-        }
-        if !stop_opts && word.starts_with("--") {
-            i += 1;
-            continue;
-        }
-        if !stop_opts && word.len() > 1 && (word.starts_with('-') || word.starts_with('+')) {
-            let flags = &word[1..];
-            if word.starts_with('-') && flags.contains('c') {
-                inline_cmd = true;
-            }
-            i += if flags.ends_with('o') || flags.ends_with('O') {
-                2
-            } else {
-                1
-            };
-            continue;
-        }
-        if inline_cmd {
-            return Some(ShellInvocation::InlineCommand { source: word, row });
-        }
-        return (!word.contains('$')).then_some(ShellInvocation::Script(word));
-    }
-    None
+/// Where a command is, and how to read the path one of its words names.
+pub(super) struct Site<'a> {
+    pub(super) row: usize,
+    pub(super) resolve: &'a dyn Fn(usize) -> Option<ResolvedDir>,
 }
 
 pub(super) fn handle_shell_invocation(
     ctx: &ShellScanCtx<'_>,
     words: &[(&str, usize)],
     cmd_dir: DirState,
-    cmd_row: usize,
+    site: Site<'_>,
     depth: usize,
     diagnostics: &mut AnalysisDiagnostics,
     invoked: &mut Vec<InvokedScript>,
@@ -158,6 +116,7 @@ pub(super) fn handle_shell_invocation(
             }
             let nested_ctx = ShellScanCtx {
                 base_line: ctx.base_line + row,
+                script_origin: None,
                 ..*ctx
             };
             check_script_with_dir(
@@ -169,17 +128,43 @@ pub(super) fn handle_shell_invocation(
                 invoked,
             );
         }
-        Some(ShellInvocation::Script(token)) => match cmd_dir {
-            DirState::Relative(rel_dir) => invoked.push(InvokedScript {
-                dir: rel_dir,
-                token: token.to_owned(),
-            }),
-            DirState::Unknown => ctx.report_unresolved(
-                ctx.base_line + cmd_row,
-                "cannot resolve script path after dynamic or non-relative directory change",
-                diagnostics,
-            ),
-        },
+        Some(ShellInvocation::Script {
+            token,
+            index,
+            sourced,
+        }) => {
+            let mut token = token.to_owned();
+            let mut target = None;
+            if token.contains('$') {
+                match (site.resolve)(index) {
+                    Some(ResolvedDir::Relative(path)) => token = path,
+                    Some(ResolvedDir::RepoRoot(path)) => target = Some(path),
+                    None => return,
+                }
+            }
+            let (dir, from_root, unknown_dir) = match cmd_dir {
+                DirState::Relative(dir) => (dir, false, false),
+                DirState::RepoRoot(dir) => (dir, true, false),
+                // The script's own path does not depend on the folder.
+                DirState::Unknown if target.is_some() => (String::new(), false, true),
+                DirState::Unknown => {
+                    ctx.report_unresolved(
+                        ctx.base_line + site.row,
+                        "cannot resolve script path after dynamic or non-relative directory change",
+                        diagnostics,
+                    );
+                    return;
+                }
+            };
+            invoked.push(InvokedScript {
+                dir,
+                from_root,
+                unknown_dir,
+                sourced,
+                token,
+                target,
+            });
+        }
         None => {}
     }
 }

@@ -6,6 +6,8 @@ mod check_json_snapshot;
 // `cli_rrb_snapshot_` here without compiling `suite_cli_rules`.
 #[path = "common/check_json_case.rs"]
 mod check_json_case;
+#[path = "common/saved_fixture.rs"]
+mod saved_fixture;
 
 #[path = "cli_pkgcfg_snapshot_config_path_references.rs"]
 mod cli_pkgcfg_snapshot_config_path_references;
@@ -37,6 +39,8 @@ mod cli_pkgcfg_snapshot_package_json_workspace_coverage;
 mod cli_pkgcfg_snapshot_pnpm_overrides_ban;
 #[path = "cli_pkgcfg_snapshot_pnpm_release_age_policy.rs"]
 mod cli_pkgcfg_snapshot_pnpm_release_age_policy;
+#[path = "cli_pkgcfg_snapshot_rust_names.rs"]
+mod cli_pkgcfg_snapshot_rust_names;
 #[path = "cli_pkgcfg_snapshot_tsconfig_alias_folder_mapping.rs"]
 mod cli_pkgcfg_snapshot_tsconfig_alias_folder_mapping;
 #[path = "cli_pkgcfg_snapshot_tsconfig_file_coverage.rs"]
@@ -47,6 +51,8 @@ mod cli_pkgcfg_snapshot_tsconfig_gate_coverage;
 mod cli_pkgcfg_snapshot_version_pin_consistency;
 #[path = "cli_pkgcfg_snapshot_vite_optimize_deps_nested_imports.rs"]
 mod cli_pkgcfg_snapshot_vite_optimize_deps_nested_imports;
+#[path = "cli_pkgcfg_snapshot_vitest_config_forms.rs"]
+mod cli_pkgcfg_snapshot_vitest_config_forms;
 #[path = "cli_pkgcfg_snapshot_workspace_package_cycles.rs"]
 mod cli_pkgcfg_snapshot_workspace_package_cycles;
 #[path = "cli_rrb_snapshot_lexical.rs"]
@@ -57,6 +63,10 @@ mod cli_rrb_snapshot_playwright;
 mod cli_rrb_snapshot_shellcheck;
 #[path = "cli_rrb_snapshot_swift_max_lines.rs"]
 mod cli_rrb_snapshot_swift_max_lines;
+#[path = "cli_rule_config_errors.rs"]
+mod cli_rule_config_errors;
+#[path = "cli_rule_target_warnings.rs"]
+mod cli_rule_target_warnings;
 
 // Unit tests for the shared `sourceLine` helper run in this suite only.
 #[path = "common/check_json_source_lines_tests.rs"]

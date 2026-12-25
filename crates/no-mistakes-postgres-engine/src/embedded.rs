@@ -28,10 +28,13 @@ mod statement_api_tests;
 mod tests;
 pub use byte_origins::SqlByteOrigins;
 pub use call::{
-    EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlReceiverEvidence, EmbeddedSqlVariant,
-    ParamAppendOwner, MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
+    EmbeddedSqlCall, EmbeddedSqlIdentifierOrigin, EmbeddedSqlIdentifierOriginKind, EmbeddedSqlKind,
+    EmbeddedSqlReceiverEvidence, EmbeddedSqlVariant, ParamAppendOwner, RustSqlExecution,
+    MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
 mod dml_kind;
+mod object_queries;
+pub use object_queries::{ObjectQuery, QueryArm};
 pub mod helpers;
 #[cfg(test)]
 mod nullable_executor_tests;
@@ -60,7 +63,9 @@ pub use unproven::{
 };
 pub mod scoped_bindings;
 pub mod site_identity;
+mod source_lines;
 mod source_positions;
+pub(crate) use source_lines::decoded_lines;
 pub use source_positions::EmbeddedSqlSourcePosition;
 mod tags;
 #[doc(hidden)]
@@ -72,9 +77,7 @@ pub use text::{executed_query_text, render_hole, sql_text};
 pub mod walk;
 pub(super) use bindings::{call_argument, first_call_argument};
 pub use bindings::{executor_bindings, is_database_call};
-pub use dml_kind::{
-    recovered_sql_may_select, recovered_sql_may_write_columns, recovered_sql_needs_insert_check,
-};
+pub use dml_kind::*;
 pub use options::{EmbeddedSqlOptions, ExecutorOption, SqlIdentifierAssertion, TrustedSqlTag};
 pub use relative::{
     package_name, package_root_for_specifier, project_relative_scoped_facts, ExportTrust,

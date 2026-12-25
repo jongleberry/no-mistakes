@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: github-actions-secret-allowlist
+    scope: repository
+    severity: advisory
+    include: [".github/workflows/token.yml"]
+    options:
+      allowed: {}
+      unlistedWorkflows: deny
+      builtInExemptions: []

@@ -1,0 +1,13 @@
+# The Playwright config named here does not exist (#8570).
+rules:
+  - rule: playwright-coverage
+    scope: repository
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files: ['src/**/*.{ts,tsx}']
+      ruleIds: ['react/purity']
+      rulePrefixes: ['react-hooks-js/']
+tests:
+  playwright:
+    configs: [missing.config.ts]

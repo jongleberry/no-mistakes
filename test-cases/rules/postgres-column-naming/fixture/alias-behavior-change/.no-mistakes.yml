@@ -1,0 +1,13 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ['migrations/*.sql']
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      typeRules:
+        - types: ['decimal']
+          namePattern: '_amount$'
+      nameTypeRules:
+        - namePattern: '_amount$'
+          types: ['decimal']

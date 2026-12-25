@@ -1,0 +1,51 @@
+//! An unquoted here-document runs the command substitutions in its body, and
+//! the grammar does not parse all of them.
+
+use super::{scan_at, unparsed, Context, Hit, Node, Script, MAX_NESTED_DEPTH};
+use crate::download_integrity::words::next_substitution;
+
+pub(super) fn scan(script: &Script<'_>, body: Node<'_>, hits: &mut Vec<Hit>) {
+    let source = script.text;
+    let quoted = body.parent().is_some_and(|redirect| {
+        let mut cursor = redirect.walk();
+        let found = redirect.named_children(&mut cursor).any(|child| {
+            child.kind() == "heredoc_start"
+                && source[child.byte_range()].contains(['\'', '"', '\\'])
+        });
+        found
+    });
+    if quoted {
+        return;
+    }
+    let chars: Vec<char> = source[body.byte_range()].chars().collect();
+    let first = script.line_offset + body.start_position().row;
+    let (mut index, mut seen, mut line) = (0, 0, first);
+    while let Some(found) = next_substitution(&chars, index) {
+        // An unclosed backtick has nothing to read.
+        if !found.closed && found.body.is_empty() {
+            return;
+        }
+        line += chars[seen..found.start]
+            .iter()
+            .filter(|ch| **ch == '\n')
+            .count();
+        seen = found.start;
+        if script.depth >= MAX_NESTED_DEPTH {
+            hits.push(unparsed(line + 1));
+            return;
+        }
+        let inherited = script.functions.available_at(body);
+        scan_at(
+            &found.body,
+            Context {
+                env: script.env_before(body.start_byte()),
+                ..script.context.clone()
+            },
+            inherited,
+            line,
+            script.depth + 1,
+            hits,
+        );
+        index = found.next;
+    }
+}

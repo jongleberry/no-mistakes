@@ -23,6 +23,13 @@ pub(in crate::codebase::dotnet) fn parse_project_static(
     parse_with_sources(project_path, source, all_files, &inventory_set, None)
 }
 
+/// Whether the project file itself sets a property to true, read as the static
+/// analysis reads it.
+pub(super) fn project_file_enables(source: &str, property: &str) -> bool {
+    let source = strip_xml_comments(source);
+    usings::tag_true(&strip_conditional_property_groups(&source), property)
+}
+
 pub(super) fn parse_with_sources(
     project_path: &Path,
     source: &str,
@@ -66,6 +73,7 @@ pub(super) fn parse_with_sources(
         widened_compile_files: metadata.widened,
         uncertain_removed_files: metadata.uncertain_removed,
         xml_error: metadata.error,
+        import_xml_errors: metadata.import_errors,
         unresolved_compile_includes: metadata.unresolved_includes,
         unresolved_package_references: metadata.unresolved_package_references,
         unresolved_project_references: metadata.unresolved_project_references,

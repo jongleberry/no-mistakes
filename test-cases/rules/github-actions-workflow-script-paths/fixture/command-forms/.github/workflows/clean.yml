@@ -1,0 +1,53 @@
+name: clean
+on:
+  pull_request:
+    paths: ["src/**", "scripts/present.sh"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: parentheses
+        run: |
+          run_it() { ./scripts/present.sh; }
+      - name: spaced-parentheses
+        run: |
+          run_it () { ./scripts/present.sh; }
+      - name: keyword
+        run: |
+          function run_it { ./scripts/present.sh; }
+      - name: keyword-parentheses
+        run: |
+          function run_it() { ./scripts/present.sh; }
+      - name: subshell-body
+        run: |
+          run_it() (./scripts/present.sh)
+      - name: here-document
+        run: |
+          cat <<'EOF'
+          $(./scripts/missing.sh)
+          EOF
+      - name: here-document-tabs
+        run: |
+          cat <<-'EOF'
+          	$(./scripts/missing.sh)
+          	EOF
+      - name: env-folder
+        run: env -C scripts ./present.sh
+      - name: env-other-folder
+        run: env -C app ./scripts/missing.sh
+      - name: env-joined-other-folder
+        run: env --chdir=app ./scripts/missing.sh
+      - name: sudo-other-folder
+        run: sudo -D app ./scripts/missing.sh
+      - name: sudo-long-other-folder
+        run: sudo --chdir app bash -c './scripts/missing.sh'
+      - name: tsx-preload
+        run: tsx --import ./scripts/present.sh scripts/present.sh
+      - name: tsx-loader
+        run: npx tsx --loader=./scripts/present.sh scripts/present.sh
+      - name: preload-package
+        run: node --import tsx --require dotenv/config scripts/present.sh
+      - name: recursive-runner
+        run: pnpm -r exec tsx scripts/present.sh
+      - name: printed-command
+        run: echo node --import ./scripts/register.mjs

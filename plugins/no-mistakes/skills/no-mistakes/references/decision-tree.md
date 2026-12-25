@@ -82,6 +82,14 @@ What are you trying to find?
 ├─ Direct string-literal import specifiers
 │   └─ no-mistakes import-usages --root . --filter 'src/**' --format json
 │
+├─ Static string values in given files (keys, names, lookup tables)
+│   └─ no-mistakes string-literals <file...> --pattern '<REGEX>' --format json
+│
+├─ Relations named by SQL templates, executed or not
+│   └─ no-mistakes sql-relations <file...> --sql-tag '<MODULE#NAME>' --format json
+├─ Property values passed to a constructor or function (setting keys, namespaces)
+│   └─ no-mistakes static-call-properties <file...> --callee <NAME[=MODULE]> --property <NAME> --format json
+│
 ├─ Client query params versus handler reads
 │   └─ no-mistakes server contracts --format json
 │
@@ -127,7 +135,7 @@ What are you trying to find?
 | `import-static`     | Static TS/JS value imports only                                                                                                                                                               |
 | `import-type`       | Type-only imports only                                                                                                                                                                        |
 | `import-dynamic`    | String-literal dynamic `import()` only                                                                                                                                                        |
-| `import-require`    | String-literal CommonJS `require()` only                                                                                                                                                      |
+| `import-require`    | String-literal `require()` and `require.resolve()`, and `import x = require()`                                                                                                                |
 | `route-import`      | Runtime static imports/re-exports and literal dynamic imports, conservatively including function-scoped imports for Playwright route reachability; excludes type-only imports and `require()` |
 | `workspace`         | Cross-package npm workspace imports                                                                                                                                                           |
 | `package`           | `package.json` dependency declarations to workspace entries or external module nodes                                                                                                          |
@@ -144,9 +152,9 @@ What are you trying to find?
 | `workflow-uses`     | Job/step structural path plus local reusable workflow/action use                                                                                                                              |
 | `workflow-run`      | Job/step structural path plus static run/package-script targets                                                                                                                               |
 | `workflow-artifact` | Job/step structural path plus same-run artifact upload → download                                                                                                                             |
-| `resource`          | TS/JS consumer to a tracked file read by a literal filesystem or static glob call (included in `all`)                                                                                         |
+| `resource`          | TS/JS consumer to a file that Git does not ignore, read by a literal filesystem or static glob call (included in `all`)                                                                       |
 | `http`              | HTTP client call with a static path → backend route definition                                                                                                                                |
-| `process`           | `spawn`/`exec`/Playwright `webServer` → spawned entry file                                                                                                                                    |
+| `process`           | process launch → entry file ([forms](limits-and-fallbacks.md#process-launch-forms))                                                                                                                                    |
 | `asset`             | Explicit non-code asset import                                                                                                                                                                |
 | `react`             | React component render relationship                                                                                                                                                           |
 | `dotnet`            | C# `using`/type reference/project reference edges                                                                                                                                             |
@@ -200,7 +208,7 @@ See [flow](docs/cli/flow.md).
 
 Default for commands that share the TTY switch (`dependencies`, `dependents`,
 `symbols`, `importers`, `exports-of`, `dead-exports`, `call-sites`,
-`resolve-check`, `import-usages`, `impacted-checks`, `ci impact`, `ci env`):
+`resolve-check`, `import-usages`, `string-literals`, `sql-relations`, `static-call-properties`, `impacted-checks`, `ci impact`, `ci env`):
 `human` on a TTY, `json` when piped. `tests plan`, `tests impact`, and
 `tests targets` default to `json` on a TTY. `tests why` defaults to `text`
 and has no `--json`. `check`, `effects`, `react`, `queues`, `server`,

@@ -3,26 +3,32 @@ use crate::codebase::dependencies::extract::{
     UnreachableCallRange,
 };
 use crate::codebase::ts_http_calls::HttpCall;
-use crate::codebase::ts_process_spawn::SpawnEdge;
+use crate::codebase::ts_process_spawn::{LaunchGap, SpawnEdge};
 use crate::codebase::ts_resources::{ResourceCall, ResourceDiagnostic};
 use crate::codebase::ts_routes::refs::{RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef};
 use crate::codebase::ts_symbols::FileSymbols;
 #[doc(hidden)]
 pub use no_mistakes_ts_analysis::ancestry;
-use std::sync::atomic::AtomicU64;
-use std::sync::Arc;
+use std::sync::{atomic::AtomicU64, Arc};
 mod cache_types;
 pub(crate) mod literal_sets;
+pub(crate) mod sql_relations;
+pub mod static_calls;
+mod string_literals;
 use cache_types::{
     AppSelectorOccurrencesCache, AppTextTargetsCache, PlaywrightRoutesCache,
     RouteReachableFilesCache,
 };
 pub(crate) use no_mistakes_ts_analysis::call_sites;
+pub use sql_relations::SqlRelationTargets;
+pub(crate) use string_literals::collect as collect_string_literals;
+pub use string_literals::StringLiteralFact;
 mod collect;
 pub(crate) mod cross_module;
 pub(crate) mod domain;
 mod map;
 mod map_iter;
+mod node_require;
 pub use map_iter::{TsFactMapIntoIter, TsFactMapIter, TsFactMapIterMut};
 pub(crate) use no_mistakes_rules_queues::facts as queue_facts;
 mod plan;
@@ -50,9 +56,9 @@ pub struct TsFileFacts {
     pub builtin_callback_calls: crate::fx::FxHashMap<(u32, u32), Option<&'static [usize]>>,
     pub known_nonbuiltin_receiver_calls: crate::fx::FxHashSet<(u32, u32)>,
     pub module_bindings: Option<Arc<super::module_facts::TypeScriptModuleFacts>>,
-    /// A source read or collector failure. Consumers that need a complete
-    /// answer must surface this instead of treating the empty facts as a
-    /// successful analysis result.
+    pub module_reads: Vec<super::module_facts::ModuleRead>,
+    /// A source read or collector failure. Consumers that need a complete answer
+    /// must surface this instead of treating the empty facts as a successful result.
     pub operational_error: Option<String>,
     /// Parser diagnostic for this source file. Facts may contain the parser's
     /// recovered AST, but consumers that require sound syntax can reject it.
@@ -62,6 +68,9 @@ pub struct TsFileFacts {
     /// symbol queries.
     pub fatal_parse_error: bool,
     pub source: Option<std::sync::Arc<str>>,
+    pub string_literals: Option<Arc<Vec<StringLiteralFact>>>,
+    pub static_calls: Option<Arc<Vec<static_calls::StaticCallFact>>>,
+    pub(crate) sql_relations: Option<Arc<Vec<sql_relations::SqlRelationFact>>>,
     pub imports: Vec<ExtractedImport>,
     /// Sorted indices into imports evaluated on instance construction.
     pub instance_field_imports: Vec<usize>,
@@ -138,8 +147,7 @@ pub struct TsFileFacts {
     pub private_constructor_classes: Vec<crate::codebase::dependencies::extract::CallableId>,
     /// One-based declaration line of each class with a static or dynamic base.
     pub class_declaration_lines: Vec<(crate::codebase::dependencies::extract::CallableId, u32)>,
-    /// Namespace declarations, the uses of their names, and the classes that
-    /// are ambient.
+    /// Namespace declarations, the uses of their names, and ambient classes.
     pub namespaces: crate::codebase::dependencies::extract::NamespaceFacts,
     pub has_unknown_top_level_call: bool,
     pub is_pure_reexport_module: bool,
@@ -152,18 +160,19 @@ pub struct TsFileFacts {
     pub route_helper_refs: Vec<RouteHelperRef>,
     pub backend_routes: Vec<BackendRouteFact>,
     pub queue_usage: Option<queue_facts::usage::QueueUsage>,
-    pub queue_create_line: Option<u32>,
-    pub queue_name: Option<String>,
+    pub queue_definitions: Vec<crate::codebase::ts_queues::factory::QueueDefinition>,
     pub(crate) queue_project: Option<queue_facts::FileFacts>,
     pub http_calls: Vec<HttpCall>,
     pub(crate) project_http_calls: Vec<domain::ProjectHttpCall>,
     pub process_spawns: Vec<SpawnEdge>,
+    pub(crate) process_spawn_gaps: Vec<LaunchGap>,
     pub(crate) server_routes: Option<react_analysis::server::FileFacts>,
     pub react_components: Arc<Vec<react_analysis::component::ComponentFacts>>,
     pub effect_calls: Vec<EffectCallFact>,
     pub rsc_environment: Option<RscEnvironmentFact>,
     pub trpc_procedures: crate::codebase::ts_trpc::router::RouterModule,
     pub trpc_calls: Vec<crate::codebase::ts_trpc::TrpcCallFact>,
+    pub playwright_navigation: Option<Arc<no_mistakes_playwright::navigation::FileNavigation>>,
 }
 
 include!("facts/slots.rs");
@@ -182,12 +191,6 @@ pub struct TsFactMap {
     pub(crate) playwright_routes_cache: PlaywrightRoutesCache,
     pub(crate) app_text_targets_cache: AppTextTargetsCache,
     pub(crate) route_reachable_files_cache: RouteReachableFilesCache,
-}
-
-impl std::fmt::Debug for TsFactMap {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.debug_map().entries(self.iter()).finish()
-    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

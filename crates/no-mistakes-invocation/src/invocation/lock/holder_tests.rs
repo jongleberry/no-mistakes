@@ -80,12 +80,19 @@ fn busy_and_timeout_errors_name_the_holder_and_exit_75() {
     assert_eq!(exit_code(&busy), EXIT_TEMPFAIL);
     assert_eq!(timeout_exit_code(&busy), None);
     let timeout = acquire_lock(&path, Some(Duration::from_millis(1)), false).unwrap_err();
-    assert!(timeout.to_string().contains(&pid), "{timeout}");
+    let timeout_text = timeout.to_string();
+    assert!(timeout_text.contains(&pid), "{timeout_text}");
+    assert!(timeout_text.contains("--lock-timeout"), "{timeout_text}");
+    assert!(
+        timeout_text.contains("--timeout limits the command itself"),
+        "{timeout_text}"
+    );
     assert_eq!(exit_code(&timeout), EXIT_TEMPFAIL);
     let report = error_report(&timeout).unwrap();
     assert_eq!(report["error"]["kind"], "lock_timeout");
     assert_eq!(report["error"]["phase"], "invocation.lock");
     assert_eq!(report["error"]["exitCode"], 75);
+    assert_eq!(report["error"]["message"], timeout_text);
     assert_eq!(report["error"]["holder"]["pid"], std::process::id());
 }
 

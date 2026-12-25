@@ -29,6 +29,8 @@ scope keyboard checks to portable specs and omit native-only suites.
   assertions, use `await expect(render()).rejects.toThrow()` for a rejection.
   These checks include Vitest `toThrowError` and `.not.toThrowError` with an
   imported `expect`. Wrappers can pass negative numbers and literal arrays.
+  For many exports, `asyncImportPatterns` takes entries with both
+  `sourceSpecifierPatterns` and `calleeNamePatterns` (globs or `/regex/`).
   Check calls and spreads inside arguments separately for synchronous throws.
   For success, assert the actual fulfillment value with `resolves`.
 - For an intentional exception, put `// no-mistakes-disable-next-line playwright-no-meta-chord`

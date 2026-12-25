@@ -1,0 +1,4 @@
+DROP TRIGGER events_row_guard ON events;
+INSERT INTO events_2026_q1 (id) VALUES (10) ON CONFLICT (id) DO NOTHING;
+CREATE TRIGGER events_row_guard BEFORE INSERT ON events FOR EACH ROW EXECUTE FUNCTION fn_replay_safe();
+INSERT INTO events_2026_q1 (id) VALUES (20) ON CONFLICT (id) DO NOTHING;

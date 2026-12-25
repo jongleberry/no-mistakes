@@ -26,7 +26,7 @@ async Node `check()`, and `analyzeProject()` check reports.
 
 The PostgreSQL statement family also checks configured Rust SQLx functions
 and inline SQLx query macros through CLI `check` and async Node `check()`. Bounded statements, explicit columns,
-no offset, transformed UUID predicates, statement and shape policies, required predicates, grouping, duplicate keyed lookups, test mutation, conflict ordering, idempotent inserts, generated column writes, and JSON relation IDs share the prepared PostgreSQL
+no offset, transformed UUID predicates, statement and shape policies, required predicates, grouping, duplicate keyed lookups, test mutation, conflict ordering, idempotent inserts, generated column writes, JSON relation IDs, and unbounded SQL identifiers share the prepared PostgreSQL
 statement facts used for SQL files and TypeScript and JavaScript executors.
 `postgres-lock-written-rows-only` and `postgres-require-query-annotation` also
 prove awaited Rust SQLx execution on a pool, a connection, or a borrowed
@@ -54,7 +54,9 @@ A receiver produced only by an unrecognized constructor, factory, or method is
 kept when its evidence matches `executorFactoryNames` or `executorTypeNames`,
 or when a proven driver annotation establishes it; unrelated factory-produced
 receivers are not treated as PostgreSQL. An explicit null Npgsql transaction
-leaves a proven connection usable.
+leaves a proven connection usable. C# SQL is judged as Npgsql sends it, so the
+named parameters `@name` and `:name` count as bound values and a key match stays
+a key match.
 
 The [check baseline](configuration/baseline-ratchet.md) tracks PostgreSQL
 analysis gaps from configured SQL files and TypeScript, JavaScript, Rust SQLx,
@@ -99,8 +101,9 @@ runner labels, expected assignments, and service or action restrictions through
 the CLI `check` command and Node `check()` API.
 
 The opt-in [`container-image-policy`](rules/container-image-policy.md) checks
-Dockerfile image references, GitHub Actions job and service containers, and
-composite action Docker steps across Rust, CLI `check`, async Node `check()`,
+Dockerfile image references, GitHub Actions job and service containers,
+composite action Docker steps, Docker action `runs.image`, and the BuildKit
+images of `docker/setup-buildx-action` across Rust, CLI `check`, async Node `check()`,
 and `analyzeProject()` check reports. See the rule page for supported Dockerfile
 instructions, static build arguments, and unanalyzable inputs.
 
@@ -179,7 +182,8 @@ produce scoped aggregate-check warnings; see
 Playwright plans can trace static calls on
 [configured HTTP client imports](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md#http-client-helpers)
 from Next.js pages to TypeScript or JavaScript server routes and their
-imported services.
+imported services. The CLI and Node plans also link a spec to the pages it opens
+through [page objects, fixtures and helpers](graph-edges.md#examples-and-counterexamples).
 
 The ESLint plugin provides opt-in, file-local test hygiene checks for
 [config-mirror assertions](eslint-rules/test-no-config-mirror-assertion.md),
@@ -496,7 +500,11 @@ query rows retain source provenance; comma expressions retain their final
 operand's value provenance. A direct adjacent scalar overwrite can prove one
 array-row member finite; the shared statement fact pass records this narrow
 proof, while other mutations retain conservative provenance. Unknown provenance and HTTP
-`.query` collisions stay silent. See
+`.query` collisions stay silent. Configured Rust SQLx at max effort tracks
+visible `format!`, concatenation, same-file helper, and `QueryBuilder::push`
+composition separately from `.bind` and `push_bind` values; opaque SQL cannot
+establish an unsafe identifier, and unparseable Rust inputs are reported as
+incomplete. See
 [mutable SQL registries](rules/postgres-no-mutable-sql-registry.md) and
 [unbounded SQL identifiers](rules/postgres-no-unbounded-sql-identifier.md).
 
@@ -566,7 +574,7 @@ references, extracts lowercase function/method/call references (plus Rust
 `delegate`/members), and supports `symbols --mode signature-impact`. `effects`
 explicitly rejects non-TS/JS entry files.
 Playwright, React, Next.js fetches, and applying every remaining rule family to every language it
-can (beyond the 19 shipped Rust SQLx and 4 shipped Python psycopg PostgreSQL rules, tracked in
+can (beyond the 20 shipped Rust SQLx and 4 shipped Python psycopg PostgreSQL rules, tracked in
 [#8229](https://github.com/jongleberry/no-mistakes/issues/8229)) are later work. Aside from the
 shipped `no-mistakes swift importers|test-targets` CLI (and its N-API / `analyzeProject` bindings),
 no additional per-language CLIs are planned: one `no-mistakes` invocation analyzes every
@@ -679,6 +687,9 @@ these edges. Do not reuse queue virtual nodes or `--relationship queue`.
 
 Rust v1 is a language frontend for configured `tests.rust.packages`: `use
 crate/super/self` and `pub` declarations emit `rust-use` / `rust-mod` edges.
+Names lead through re-exports, globs and included fragments to the declaring
+file, see [Rust names](graph-edges.md#rust-names). Cargo test plans also emit
+`rust-reexport`, to each file with an import on the way to what a path names.
 `#[path]` mods emit `rust-mod`. Static Cargo `path =` deps and `tests/`
 integration files emit `rust-package` from the crate root (not an n² clique).
 The existing `rust-*` filesystem rules, `--test cargo` globs, and `ci` Cargo
@@ -693,7 +704,8 @@ documented limit. The TS/JS command is the reference behavior.
 
 **Module graph.** `dependencies`, `dependents`, and `related` over typed
 edges in the canonical `DepGraph`. TS/JS uses `import`, `type-import`,
-`dynamic-import`, `conditional-dynamic-import`, `require`, `workspace`, and `package`. Swift and .NET
+`dynamic-import`, `conditional-dynamic-import`, `require`, `conditional-require`,
+`workspace`, and `package`. Swift and .NET
 already show the non-TS pattern: language-specific edge kinds behind
 `--relationship swift` or `--relationship dotnet`. `importers` stays the
 fast TS/JS-only reverse static-import scan; it does not walk language
@@ -963,7 +975,8 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | Queues           | BullMQ job name     | Asynq `NewTask("mail:welcome", …)` / `HandleFunc("mail:welcome", …)`; Kafka static topics |
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |
 
-Go plans run whole packages without a `-run` filter. Workspace membership
+Go plans run whole packages without a `-run` filter. A file that a program uses
+needs a test from another package, or the plan runs the whole module. Workspace membership
 and build filtering are independent opt-ins. By default only listed modules
 participate and imports from all build variants contribute to the graph.
 
@@ -1109,7 +1122,7 @@ and `symbols --mode signature-impact` answer from `syn`-backed declarations and
 references (with syntax-masked fallback when a file fails to parse), covering
 lowercase `pub fn`, `pub const`, `pub static`, `pub use`, and `macro_rules!`
 while excluding string literals and doc comments. `Cargo.lock` diffs participate in
-`lockfile diff`. Nineteen PostgreSQL rules (`postgres-bounded-statements`,
+`lockfile diff`. Twenty PostgreSQL rules (`postgres-bounded-statements`,
 `postgres-explicit-columns`, `postgres-no-offset`,
 `postgres-no-transformed-uuid-predicates`, `postgres-lock-written-rows-only`,
 `postgres-sql-statement-policy`, `postgres-required-predicates`,
@@ -1117,9 +1130,10 @@ while excluding string literals and doc comments. `Cargo.lock` diffs participate
 `postgres-conflict-ordering`, `postgres-idempotent-insert`,
 `postgres-no-generated-column-writes`, `postgres-json-relation-ids`,
 `postgres-require-query-annotation`, `postgres-lock-inventory`,
-`postgres-lock-reason`, and `postgres-lock-ordering`) are shipped for configured Rust SQLx
+`postgres-lock-reason`, `postgres-lock-ordering`, and
+`postgres-no-unbounded-sql-identifier`) are shipped for configured Rust SQLx
 executors; remaining PostgreSQL rules over Rust SQL
-(identifiers in #8293) are later work. Lock acquisition order
+(catalog provenance in #8292) are later work. Lock acquisition order
 across awaited helpers is not analyzed; it needs its own cross-helper analysis.
 There is no dedicated `no-mistakes rust` CLI.
 
@@ -1133,7 +1147,7 @@ There is no dedicated `no-mistakes rust` CLI.
 | HTTP clients     | `fetch` `http` edge | `reqwest::get` / `reqwest::Client::new().get` static literals; computed URLs are non-edges                                                                                                                                                                                                                           |
 | Queues           | BullMQ              | declined: no Rust job facts; Kafka static topics                                                                                                                                                                                                                                                                     |
 | Lockfile         | npm-family          | `Cargo.lock` name, version, and checksum (`lockfile diff`)                                                                                                                                                                                                                                                           |
-| Checks           | `unique-exports`    | `rust-*` filesystem rules, `coverage-patch`, `complexity`, `crap`, `duplication`, `test-correspondence`, `test-no-live-repository-scan`, `dynamodb-access-safety`, `query-reached-per-item`, and 19 Rust SQLx PostgreSQL rules                                                                                          |
+| Checks           | `unique-exports`    | `rust-*` filesystem rules, `coverage-patch`, `complexity`, `crap`, `duplication`, `test-correspondence`, `test-no-live-repository-scan`, `dynamodb-access-safety`, `query-reached-per-item`, and 20 Rust SQLx PostgreSQL rules
 
 The Rust fact pass records no language-specific queue jobs. Rust files
 selected by a queue glob are still eligible for the shared Kafka scanner.

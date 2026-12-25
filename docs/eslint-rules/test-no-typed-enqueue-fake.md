@@ -17,6 +17,12 @@ copied from a configured import:
   or `Parameters<...>` of any of those (including inside a function type
   parameter such as
   `vi.fn<(...args: Parameters<typeof enqueueEmail>) => Promise<void>>()`).
+- With `singleExportPattern`, a `typeof enqueueEmail` or
+  `typeof queue.enqueueEmail` query whose first name the file never binds (an
+  ambient declaration) and whose last name matches, in any of the positions
+  above. There is no module to check, so this also applies when `moduleGlobs` is
+  set. A name the file binds, such as a parameter, a local function or an
+  import, is judged by that binding.
 - Indexed access types whose literal key matches `singleExportPattern`, directly
   or inside `NonNullable<...>` or `Parameters<...>`, on `type` aliases and
   `interface`s (optional or required properties). When `moduleGlobs` is set, the

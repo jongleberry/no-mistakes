@@ -1,17 +1,21 @@
 //! SQL-domain rows projected from the shared derived-array evaluator.
 use super::{Row, Rows};
 use crate::fx::FxHashMap;
-pub(super) use chain::{
-    has_call_spread, join_root_start, note_spread, only_strings, shared_roots, Chains,
-};
-pub(super) use effects::{chain_has_effects, chain_reaches_receiver};
+pub(super) use chain::{has_call_spread, note_spread, only_strings, shared_roots, Chains};
+pub(super) use effects::{chain_has_effects, chain_has_other_effects, chain_reaches_receiver};
 pub(in crate::embedded::walk) use join::join_text;
 pub(super) use join::{walk_module_order, ModuleEvent};
+pub(in crate::embedded::walk) use join_env::JoinEnv;
 use no_mistakes_ts_facts::derived_arrays::Val;
-pub(super) use no_mistakes_ts_facts::derived_arrays::{expression_values, Ctx, Vals};
+pub(super) use no_mistakes_ts_facts::derived_arrays::{
+    expression_values, Ctx, Function, Functions, Vals,
+};
+pub(super) use root::{chain_root, join_receiver, join_root_start, joined_object, root, Root};
 mod chain;
 mod effects;
 mod join;
+mod join_env;
+mod root;
 
 /// A set member as an identifier row: its string fields (plain or deferred
 /// imported-const templates), or a bare string. Other fields are not columns,
@@ -34,12 +38,24 @@ fn row(value: &Val, opaque_fields: &mut FxHashMap<String, String>) -> Option<Row
                     Val::DeferredStr(parts) => {
                         row.deferred.insert(key.clone(), parts.clone());
                     }
+                    Val::Bool(flag) => {
+                        row.flags.insert(key.clone(), *flag);
+                    }
+                    Val::Num(number) => {
+                        let truthy = *number != 0.0 && !number.is_nan();
+                        row.flags.insert(key.clone(), truthy);
+                    }
+                    Val::Null => {
+                        row.flags.insert(key.clone(), false);
+                    }
+                    Val::Obj(_) | Val::Arr(_) => {
+                        row.flags.insert(key.clone(), true);
+                    }
                     Val::Opaque(reason) => {
                         opaque_fields
                             .entry(key.clone())
                             .or_insert_with(|| reason.clone());
                     }
-                    _ => {}
                 }
             }
             Some(row)

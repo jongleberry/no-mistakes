@@ -1,18 +1,31 @@
 use super::bindings::{self, variable_key, Variables};
-use super::literal::{normalize_format, string_expression};
+use super::format::{computes, static_format};
+use super::literal::string_expression;
 use super::routine::{bodies, RoutineBody};
+use super::unread::Executes;
 use super::{
     body_origin, execution, significant, source_lines, statements, tokenize, word, DynamicSql,
     Origin, Token, TokenWithSpan,
 };
+use std::collections::BTreeSet;
 
 /// Only static `EXECUTE` expressions become SQL facts. Runtime concatenation is
 /// intentionally opaque; assigned variables are invalidated on nonstatic write.
-pub(super) fn extract(sql: &str) -> Vec<DynamicSql> {
-    bodies(sql).iter().flat_map(extract_body).collect()
+/// Also returns the `DO` statements that run an `EXECUTE` with a text that may be another one.
+pub(in crate::migration) fn extract(sql: &str) -> (Vec<DynamicSql>, BTreeSet<usize>) {
+    let mut result = Vec::new();
+    let mut unread = BTreeSet::new();
+    for body in bodies(sql) {
+        let mut texts = Executes::default();
+        result.extend(extract_body(&body, &mut texts));
+        if body.executed && texts.any_unread() {
+            unread.extend(body.source_order.first());
+        }
+    }
+    (result, unread)
 }
 
-fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
+fn extract_body(body: &RoutineBody, texts: &mut Executes) -> Vec<DynamicSql> {
     let all = tokenize(&body.sql);
     let handler_free = !execution::has_exception_handler(&all);
     let mut variables = Variables::new();
@@ -27,11 +40,19 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
             continue;
         }
         blocks.enter(&code, &mut variables);
+        let action = texts.action(&code);
         if let Some(at) = code.iter().position(|token| word(token, "EXECUTE")) {
             let origin = body_origin(body, code[at]);
-            if let Some(mut sql) =
-                executed_expression(&code[at + 1..], statement, &variables, body, origin)
-            {
+            let read = executed_expression(&code[at + 1..], statement, &variables, body, origin);
+            // `GRANT EXECUTE` and `EXECUTE FUNCTION` run no text.
+            if action.first().is_some_and(|token| word(token, "EXECUTE")) {
+                let variable = match execution_tokens(&action[1..]) {
+                    [name] => variable_key(name),
+                    _ => None,
+                };
+                texts.execute(variable, read.is_some());
+            }
+            if let Some(mut sql) = read {
                 sql.executed &= executed;
                 sql.handler_free = handler_free;
                 sql.stored_routine = !body.executed;
@@ -56,6 +77,7 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
                     // execution when a conditional assignment can replace its value.
                     value.executed &= definite;
                 }
+                texts.write(Some(name.clone()), value.is_some());
                 blocks.assign(qualifier.as_deref(), name, value, &mut variables);
             }
         }
@@ -101,10 +123,10 @@ fn static_expression(
     body: &RoutineBody,
     origin: Origin,
 ) -> Option<DynamicSql> {
-    if tokens
-        .iter()
-        .any(|token| matches!(token.token, Token::StringConcat | Token::Plus))
-    {
+    if let Some(value) = static_format(tokens, original, origin) {
+        return Some(value);
+    }
+    if computes(tokens) {
         return None;
     }
     if let Some(decoded) = string_expression(tokens, Some(&body.sql), original) {
@@ -123,32 +145,7 @@ fn static_expression(
         value.source_lines = source_lines(&value.sql, &value.source_bytes, origin.line);
         return Some(value);
     }
-    if let Some(argument_start) = format_argument_start(tokens) {
-        let comma = tokens
-            .iter()
-            .position(|token| matches!(token.token, Token::Comma))
-            .unwrap_or(tokens.len().saturating_sub(1));
-        return string_expression(&tokens[argument_start..comma], None, original).map(|decoded| {
-            let normalized = normalize_format(&decoded.sql);
-            let mut value = DynamicSql::anchored(normalized.sql, origin.line);
-            value.anchor_offset = origin.offset;
-            value.executed = normalized.concrete;
-            value
-        });
-    }
     None
-}
-
-fn format_argument_start(tokens: &[&TokenWithSpan]) -> Option<usize> {
-    if tokens.len() >= 3 && word(tokens[0], "FORMAT") && matches!(tokens[1].token, Token::LParen) {
-        return Some(2);
-    }
-    (tokens.len() >= 5
-        && word(tokens[0], "pg_catalog")
-        && matches!(tokens[1].token, Token::Period)
-        && word(tokens[2], "FORMAT")
-        && matches!(tokens[3].token, Token::LParen))
-    .then_some(4)
 }
 
 fn assignment_name(
@@ -194,3 +191,6 @@ fn is_control_word(word: &str) -> bool {
         "IF" | "ELSIF" | "ELSEIF" | "WHILE" | "WHEN" | "EXIT" | "RETURN" | "BEGIN" | "LOOP"
     )
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

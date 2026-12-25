@@ -1,0 +1,6 @@
+CREATE FUNCTION fn_many(a integer) RETURNS integer LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO foo (id) VALUES (a);
+  INSERT INTO bar (id) SELECT CASE WHEN a > 0 THEN a END;
+  SELECT a AS end;
+END;

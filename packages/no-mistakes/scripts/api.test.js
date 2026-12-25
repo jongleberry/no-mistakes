@@ -10,6 +10,9 @@ require("./api-tests/invocation-errors");
 require("./api-tests/declarations-core");
 require("./api-tests/declarations-finite-set");
 require("./api-tests/declarations-lockfile");
+require("./api-tests/declarations-sql-relations");
+require("./api-tests/declarations-string-literals");
+require("./api-tests/declarations-static-call-properties");
 require("./api-tests/declarations-unbounded");
 require("./api-tests/declarations-export-invariants");
 require("./api-tests/declarations-mutable");
@@ -19,6 +22,7 @@ require("./api-tests/declarations-test-no-skips");
 require("./api-tests/declarations-postgres");
 require("./api-tests/declarations-postgres-executors");
 require("./api-tests/declarations-postgres-catalog-facts");
+require("./api-tests/postgres-idempotent-insert");
 require("./api-tests/postgres-lock-inventory");
 require("./api-tests/declarations-grouping");
 require("./api-tests/declarations-duplicate-keyed-lookups");
@@ -28,6 +32,7 @@ require("./api-tests/queue-single-flight");
 require("./api-tests/rust-workspace-aliases");
 require("./api-tests/declarations-executor-diagnostics");
 require("./api-tests/declarations-analysis");
+require("./api-tests/declarations-react");
 require("./api-tests/declarations-export-kind");
 require("./api-tests/declarations-sql");
 require("./api-tests/declarations-audit");
@@ -191,11 +196,18 @@ test("forbidden dependency selectors and origin exceptions have public option ty
 
   const pluginSrc = join(packageRoot, "..", "eslint-plugin-no-mistakes", "src");
   const localPolicy = readFileSync(join(pluginSrc, "local-policy-options.d.ts"), "utf8");
-  assert.match(localPolicy, /export interface RestrictedApiTarget \{/);
+  assert.match(localPolicy, /export type RestrictedApiTarget = RestrictedApiTargetFields &/);
+  assert.match(localPolicy, /sourcePattern: string;/);
+  assert.match(localPolicy, /includeTypeMembers\?: boolean;/);
+  assert.match(localPolicy, /reportComputedSpecifiers\?: boolean;/);
+  assert.match(localPolicy, /getterPathPatterns\?: string\[\];/);
   assert.match(
     localPolicy,
-    /export interface RestrictedApiUsageOptions \{[\s\S]*?includeTypeImports\?: boolean;[\s\S]*?targets: RestrictedApiTarget\[\];/,
+    /export interface RestrictedApiUsageOptions \{[\s\S]*?includeTypeImports\?: boolean;[\s\S]*?targets\?: RestrictedApiTarget\[\];/,
   );
+  assert.match(localPolicy, /allImportDeclarations\?: boolean;/);
+  assert.match(localPolicy, /includeSubpaths\?: boolean;/);
+  assert.match(localPolicy, /identifierNamePatterns\?: string\[\];/);
   const pluginIndex = readFileSync(join(pluginSrc, "index.d.ts"), "utf8");
   assert.match(pluginIndex, /export type RestrictedApiTarget = Policy\.RestrictedApiTarget;/);
   assert.match(
@@ -373,12 +385,14 @@ test("check rule options compile from the package root", () => {
       join(repositoryRoot, "fixtures/node-api/dynamodb-access-safety/public.mts"),
       join(repositoryRoot, "fixtures/node-api/finite-set-consistency/public.mts"),
       join(repositoryRoot, "fixtures/node-api/forbidden-lint-suppressions/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/github-actions-docker-host-ports/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-env-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-no-poll-wait-job/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-run-command-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/gh-api-argument-safety/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-step-timeouts/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-workflow-script-paths/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/postgres-idempotent-insert/public.mts"),
       join(repositoryRoot, "fixtures/node-api/postgres-lock-inventory/public.mts"),
       join(repositoryRoot, "fixtures/node-api/postgres-sql-statement-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/pnpm-release-age-policy/public.mts"),
@@ -808,6 +822,7 @@ test("PostgreSQL executor options expose additive selection and final exclusions
     "postgres-json-relation-ids-types.d.ts",
     "postgres-grouping-not-aggregation-types.d.ts",
     "postgres-duplicate-keyed-lookups-types.d.ts",
+    "postgres-idempotent-insert-types.d.ts",
     "postgres-uuid-predicate-types.d.ts",
     "postgres-unbounded-identifier-types.d.ts",
   ]) {
@@ -882,6 +897,12 @@ test("relational storage options export named type and column exception contract
   assert.match(declarations, /checkJson\?: boolean;/);
   assert.match(declarations, /checkSharedPrimaryKeys\?: boolean;/);
   assert.match(declarations, /sharedPrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/);
+  assert.match(declarations, /checkCompositePrimaryKeys\?: boolean;/);
+  assert.match(declarations, /checkGeneratedCompositePrimaryKeys\?: boolean;/);
+  assert.match(
+    declarations,
+    /compositePrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/,
+  );
   assert.match(declarations, /type: string;/);
   assert.match(declarations, /object: string;/);
   assert.match(declarations, /pattern: string;/);
@@ -937,8 +958,14 @@ test("table shape options export catalog comment evidence", () => {
   const types = readFileSync(join(packageRoot, "postgres-table-shape-types.d.ts"), "utf8");
   assert.match(types, /export interface PostgresTableShapeOptions/);
   assert.match(types, /schemaCatalogPath\?: string;/);
+  assert.match(types, /export interface PostgresTableShapeGeneratedFrom/);
   assert.match(types, /export interface PostgresTableShape/);
   assert.match(types, /matchColumns\?: string\[\];/);
+  assert.match(types, /matchColumnPattern\?: string;/);
+  assert.match(types, /matchPrimaryKeyDefaultFunction\?: string;/);
+  assert.match(types, /storedColumnsOnly\?: boolean;/);
+  assert.match(types, /names: string\[\];/);
+  assert.match(types, /generatedFrom\?: PostgresTableShapeGeneratedFrom;/);
   assert.match(types, /matchDefaultOnlyRangePartition\?: boolean;/);
   const catalog = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
   assert.match(
@@ -1054,12 +1081,18 @@ test("GitHub Actions env policy exports named option types", () => {
     join(packageRoot, "github-actions-env-policy-types.d.ts"),
     "utf8",
   );
-  for (const name of ["GithubActionsEnvPolicyValue", "GithubActionsEnvPolicyOptions"]) {
+  for (const name of [
+    "GithubActionsEnvPolicyValue",
+    "GithubActionsEnvPolicyUnusedOptions",
+    "GithubActionsEnvPolicyOptions",
+  ]) {
     assert.match(declarations, new RegExp(`export (?:type|interface) ${name}\\b`));
   }
   for (const field of [
     "required?: Record<string, GithubActionsEnvPolicyValue>;",
     "forbidden?: string[];",
+    "unused?: boolean | GithubActionsEnvPolicyUnusedOptions;",
+    "allow?: string[];",
     "include?: string[];",
     "unanalyzable?: Unanalyzable;",
   ]) {
@@ -1081,6 +1114,7 @@ test("GitHub Actions run command policy exports named option types", () => {
     "GithubActionsRunCommandArgScope",
     "GithubActionsRunCommandForbiddenPattern",
     "GithubActionsRunCommandPolicy",
+    "GithubActionsRunCommandRequireWrapper",
     "GithubActionsRunCommandPolicyOptions",
   ]) {
     assert.match(declarations, new RegExp(`export (?:type|interface) ${name}\\b`));
@@ -1093,15 +1127,35 @@ test("GitHub Actions run command policy exports named option types", () => {
     "requireArgs?: GithubActionsRunCommandArg[];",
     "requireAnyArgs?: GithubActionsRunCommandArg[];",
     "forbidArgPatterns?: GithubActionsRunCommandForbiddenPattern[];",
+    "requireEnv?: string[];",
     "commands?: GithubActionsRunCommandPolicy[];",
     "shellFiles?: string[];",
     "unanalyzable?: Unanalyzable;",
+    "command: string;",
+    "except?: string[][];",
+    "requireWrapper?: GithubActionsRunCommandRequireWrapper;",
   ]) {
     assert.ok(declarations.includes(field), `missing ${field}`);
   }
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export type \* from "\.\/github-actions-run-command-policy-types";/,
+  );
+});
+
+test("GitHub Actions docker host ports exports named option types", () => {
+  const declarations = readFileSync(
+    join(packageRoot, "github-actions-docker-host-ports-types.d.ts"),
+    "utf8",
+  );
+  assert.match(declarations, /export interface GithubActionsDockerHostPortsOptions\b/);
+  assert.ok(
+    declarations.includes("requireWorkspaceUser?: boolean;"),
+    "missing requireWorkspaceUser?: boolean;",
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/github-actions-docker-host-ports-types";/,
   );
 });
 
@@ -1375,6 +1429,7 @@ test("coverage-patch options expose aggregation, Git range and LCOV path control
   assert.match(declaration, /aggregate\?: CoveragePatchAggregate;/);
   assert.match(declaration, /head\?: string;/);
   assert.match(declaration, /ignoreWhitespaceEol\?: boolean;/);
+  assert.match(declaration, /requireRecords\?: boolean;/);
   assert.match(declaration, /stripPrefixes\?: string\[\];/);
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
@@ -1473,7 +1528,7 @@ test("swift query reports expose structured warnings", () => {
   const reportTypes = readFileSync(join(packageRoot, "report-types.d.ts"), "utf8");
   assert.match(
     reportTypes,
-    /export interface SwiftWarning \{[^}]*type: "swift-xcode-incomplete";[^}]*file: string;[^}]*message: string;/s,
+    /export interface SwiftWarning \{[^}]*type: "swift-xcode-incomplete" \| "swift-manifest-incomplete";[^}]*file: string;[^}]*line\?: number;[^}]*message: string;/s,
   );
   assert.match(
     reportTypes,

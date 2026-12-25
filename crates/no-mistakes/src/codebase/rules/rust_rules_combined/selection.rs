@@ -6,6 +6,9 @@ pub(super) fn add_max_lines_work<'a>(
     all_files: &[PathBuf],
     work: &mut BTreeMap<PathBuf, RustWork<'a>>,
 ) -> Result<()> {
+    if !super::super::rule_enabled(config, RUST_MAX_LINES_PER_FILE) {
+        return Ok(());
+    }
     for rule in config.rule_applications(RUST_MAX_LINES_PER_FILE) {
         let opts: MaxLinesOptions = rule.try_rule_options()?;
         let files =
@@ -34,20 +37,9 @@ pub(super) fn add_inline_tests_work<'a>(
     all_files: &[PathBuf],
     work: &mut BTreeMap<PathBuf, RustWork<'a>>,
 ) -> Result<()> {
-    for rule in config.rule_applications(RUST_NO_INLINE_TESTS) {
-        let opts: MaxLinesOptions = rule.try_rule_options()?;
-        let files =
-            matching_rust_files(root, config, rule, all_files, &opts.excludes, &opts.roots)?;
-        for path in files
-            .into_iter()
-            .filter(|path| !rust_max_lines_per_file::is_test_file(root, path))
-        {
-            let entry = work.entry(path).or_default();
-            entry.applications.push((rule, None));
-            entry.inline_tests = true;
-        }
-    }
-    Ok(())
+    add_inline_directive_work(root, config, all_files, work, RUST_NO_INLINE_TESTS, |entry| {
+        entry.inline_tests = true;
+    })
 }
 
 pub(super) fn add_inline_allows_work<'a>(
@@ -56,7 +48,23 @@ pub(super) fn add_inline_allows_work<'a>(
     all_files: &[PathBuf],
     work: &mut BTreeMap<PathBuf, RustWork<'a>>,
 ) -> Result<()> {
-    for rule in config.rule_applications(RUST_NO_INLINE_ALLOWS) {
+    add_inline_directive_work(root, config, all_files, work, RUST_NO_INLINE_ALLOWS, |entry| {
+        entry.inline_allows = true;
+    })
+}
+
+fn add_inline_directive_work<'a>(
+    root: &Path,
+    config: &'a NoMistakesConfig,
+    all_files: &[PathBuf],
+    work: &mut BTreeMap<PathBuf, RustWork<'a>>,
+    rule_id: &str,
+    mark: impl Fn(&mut RustWork<'a>),
+) -> Result<()> {
+    if !super::super::rule_enabled(config, rule_id) {
+        return Ok(());
+    }
+    for rule in config.rule_applications(rule_id) {
         let opts: MaxLinesOptions = rule.try_rule_options()?;
         let files =
             matching_rust_files(root, config, rule, all_files, &opts.excludes, &opts.roots)?;
@@ -66,7 +74,7 @@ pub(super) fn add_inline_allows_work<'a>(
         {
             let entry = work.entry(path).or_default();
             entry.applications.push((rule, None));
-            entry.inline_allows = true;
+            mark(entry);
         }
     }
     Ok(())

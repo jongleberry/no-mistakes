@@ -2,6 +2,15 @@ use super::*;
 use std::collections::HashSet;
 use std::path::PathBuf;
 
+/// Case-insensitive hosts canonicalize every file instead of reusing a parent.
+fn canonicalize_calls_for_two_files() -> u64 {
+    if no_mistakes_invocation::platform::path::metadata_proves_path_spelling() {
+        1
+    } else {
+        2
+    }
+}
+
 fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/parser-count/signature-impact")
@@ -43,7 +52,10 @@ fn session_scopes_share_visibility_and_successful_and_failed_imports() {
     let work = observer.snapshot().work;
     assert_eq!(work["resolver.scope_cache_requests"], 2);
     assert_eq!(work["resolver.visible_normalizations"], 1);
-    assert_eq!(work["resolver.visible_canonicalize_calls"], 1);
+    assert_eq!(
+        work["resolver.visible_canonicalize_calls"],
+        canonicalize_calls_for_two_files()
+    );
     assert_eq!(work["resolver.scope_constructions"], 1);
     assert_eq!(work["resolver.computations"], 2);
 }
@@ -71,7 +83,10 @@ fn distinct_visible_projections_keep_negative_results_separate() {
     let work = observer.snapshot().work;
     assert_eq!(work["resolver.scope_constructions"], 2);
     assert_eq!(work["resolver.computations"], 2);
-    assert_eq!(work["resolver.visible_canonicalize_calls"], 1);
+    assert_eq!(
+        work["resolver.visible_canonicalize_calls"],
+        canonicalize_calls_for_two_files()
+    );
 }
 
 #[test]
@@ -101,7 +116,10 @@ fn concurrent_scopes_compute_visibility_and_resolution_once() {
     let work = observer.snapshot().work;
     assert_eq!(work["resolver.visible_normalizations"], 1);
     assert_eq!(work["resolver.scope_constructions"], 1);
-    assert_eq!(work["resolver.visible_canonicalize_calls"], 1);
+    assert_eq!(
+        work["resolver.visible_canonicalize_calls"],
+        canonicalize_calls_for_two_files()
+    );
     assert_eq!(work["resolver.computations"], 1);
 }
 

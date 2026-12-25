@@ -1,0 +1,9 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ['src/**']
+    options:
+      base: HEAD
+      lcovFiles: ['coverage/shards/*.info']
+      min: 100
+      requireRecords: true

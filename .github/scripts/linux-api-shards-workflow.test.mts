@@ -15,7 +15,7 @@ test("Linux real N-API tests cover two isolated matrix shards", () => {
 
   const run = linuxApi.steps.find((step) => step.name === "Run real N-API API test");
   assert.ok(run);
-  assert.ok(run["timeout-minutes"] <= 4);
+  assert.ok(run["timeout-minutes"] <= 7);
   assert.match(run.run, /native-api-shards\.mts\s+"\$NATIVE_API_SHARD"\s+2\s+linux/);
 });
 
@@ -146,7 +146,6 @@ test("native runtime download jobs outlive the download step and earlier step bo
     "linux-api-tests",
     "native-api-tests",
     "native-api-tests-macos",
-    "rust-test-plan",
     "shadow-test-plan",
   ]);
 });

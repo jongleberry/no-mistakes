@@ -61,11 +61,11 @@ pub(super) fn ts_extract_plan(
     {
         ts_plan.queue_project = false;
     }
-    if !plan.requires_graph_symbols()
-        && plan.symbols
+    if plan.symbols
         && !crate::codebase::check_facts::family_scope::applies(&plan.symbols_paths, path)
     {
-        ts_plan.symbols = false;
+        ts_plan.symbols = plan.requires_graph_symbols();
+        ts_plan.member_reads = false;
     }
     ts_plan
 }
@@ -92,6 +92,17 @@ pub(super) fn ts_source(source: Option<std::sync::Arc<str>>) -> TsFileFacts {
     }
 }
 
+/// Whether collection has work for `path`. The per-file collector and the staged
+/// collector's gate both ask this, so a demand added to `requires_parse` reaches both.
+pub(in crate::codebase::check_facts) fn requires_facts(
+    root: &Path,
+    plan: &CheckFactPlan,
+    path: &Path,
+    playwright: Option<&PlaywrightFactPlan>,
+) -> bool {
+    should_store_source(plan, path) || requires_parse(root, plan, path, playwright)
+}
+
 pub(super) fn requires_parse(
     root: &Path,
     plan: &CheckFactPlan,
@@ -103,6 +114,10 @@ pub(super) fn requires_parse(
         || plan.production_import_paths.contains(path)
         || plan
             .postgres_executor_warning_scans
+            .iter()
+            .any(|scan| scan.includes(root, path))
+        || plan
+            .postgres_raw_sql_literal_scans
             .iter()
             .any(|scan| scan.includes(root, path))
         || plan.imports
@@ -125,7 +140,13 @@ pub(super) fn requires_parse(
         || plan.nextjs_caching_low
         || plan.storybook
         || plan.server_route_client_boundary
-        || !plan.graph.is_empty()
+        // Only the files `sqlRelations` names need a parse for it.
+        || !TsFactPlan {
+            sql_relations: false,
+            ..plan.graph
+        }
+        .is_empty()
+        || (plan.graph.sql_relations && plan.graph_context.sql_relation_targets.contains_key(path))
         || plan
             .forbidden_call_arguments
             .as_ref()

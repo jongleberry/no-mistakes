@@ -3,6 +3,7 @@
 //! not parse, refuses.
 
 use super::CheckFileFacts;
+use crate::codebase::postgres::check_analysis::file::importer_evidence::Evidence;
 use crate::codebase::postgres::embedded::{ExportedLiterals, ImportKind};
 use crate::codebase::ts_source::{FileIdMap, SourceStore};
 use std::collections::{BTreeMap, BTreeSet};
@@ -64,15 +65,25 @@ pub(super) fn written_exporters(
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
 ) -> BTreeSet<PathBuf> {
     let mut written = BTreeSet::new();
-    for path in sources.inventory().paths().iter() {
+    // The written names of each written module, and each skipped re-export as
+    // `(barrel, exported name, source, original name)`.
+    let mut names_written = BTreeSet::<(PathBuf, Option<String>)>::new();
+    let mut forwards = Vec::new();
+    let paths = sources.inventory().paths();
+    let evidence_of = |path: &Path| {
+        files
+            .get(path)
+            .or_else(|| support.get(path))
+            .and_then(|file| file.postgres().importer_evidence.as_ref())
+    };
+    // A module that re-exports a list is an exporter of it, whether or not a
+    // query imports through it: its own importers can write the list.
+    let exporters = &reexporting(&paths, exporters, &evidence_of, resolve);
+    for path in paths.iter() {
         if !crate::codebase::dependencies::extract::is_indexable(path) {
             continue;
         }
-        let evidence = files
-            .get(path)
-            .or_else(|| support.get(path))
-            .and_then(|file| file.postgres().importer_evidence.as_ref());
-        let Some(evidence) = evidence else {
+        let Some(evidence) = evidence_of(path) else {
             written.extend(exporters.keys().cloned());
             continue;
         };
@@ -84,6 +95,19 @@ pub(super) fn written_exporters(
             let Some(target) = resolve(&hazard.specifier, path) else {
                 continue;
             };
+            // A re-export on the way to a list writes nothing itself: the module
+            // is an exporter too, so its own importers are checked, and a write
+            // of its name is carried back to the source below.
+            if let Some(exported) = hazard.forwards_as.as_ref().filter(|exported| {
+                exporters
+                    .get(path)
+                    .is_some_and(|names| names.contains(*exported))
+            }) {
+                if let Some(original) = &hazard.name {
+                    forwards.push((path, exported, target, original));
+                    continue;
+                }
+            }
             // A trusted local projection may contain both objects and strings.
             // Only a declared literal string tuple can use the weaker read proof.
             if hazard.observed
@@ -104,9 +128,60 @@ pub(super) fn written_exporters(
                 .get(&target)
                 .is_some_and(|names| hazard.name.as_ref().is_none_or(|name| names.contains(name)));
             if reached && target != *path {
-                written.insert(target);
+                written.insert(target.clone());
+                names_written.insert((target, hazard.name.clone()));
+            }
+        }
+    }
+    // Repeat so that a write crosses a chain of barrels in any order. It ends
+    // because each round that continues adds a name.
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for (barrel, exported, source, original) in &forwards {
+            let reached = [Some((*exported).clone()), None]
+                .into_iter()
+                .any(|name| names_written.contains(&(barrel.to_path_buf(), name)));
+            if reached && names_written.insert((source.clone(), Some((*original).clone()))) {
+                written.insert(source.clone());
+                changed = true;
             }
         }
     }
     written
+}
+
+/// `exporters` and every module that re-exports one of their names, to a fixed
+/// point so that a chain of barrels counts in any order.
+fn reexporting<'e>(
+    paths: &[PathBuf],
+    exporters: &BTreeMap<PathBuf, BTreeSet<String>>,
+    evidence_of: &impl Fn(&Path) -> Option<&'e Evidence>,
+    resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
+) -> BTreeMap<PathBuf, BTreeSet<String>> {
+    let mut reexports = Vec::new();
+    for path in paths {
+        for hazard in evidence_of(path).into_iter().flat_map(|e| &e.hazards) {
+            if let (Some(exported), Some(original)) = (&hazard.forwards_as, &hazard.name) {
+                if let Some(target) = resolve(&hazard.specifier, path) {
+                    reexports.push((path, exported, target, original));
+                }
+            }
+        }
+    }
+    let mut all = exporters.clone();
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for (barrel, exported, source, original) in &reexports {
+            if all
+                .get(source)
+                .is_some_and(|names| names.contains(*original))
+            {
+                let names = all.entry(barrel.to_path_buf()).or_default();
+                changed |= names.insert((*exported).clone());
+            }
+        }
+    }
+    all
 }

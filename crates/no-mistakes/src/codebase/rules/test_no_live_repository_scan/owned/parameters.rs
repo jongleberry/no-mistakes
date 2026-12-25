@@ -94,7 +94,7 @@ pub(super) fn argument_path<'a>(
             .get(&offset)?
             .iter()
             .find(|(position, _)| *position == index)
-            .map(|(_, origin)| origin),
+            .map(|(_, origin)| origin.as_ref()),
     }
 }
 
@@ -131,7 +131,7 @@ pub(super) fn unproven_argument(
         .arg_unproven
         .get(&offset)
         .and_then(|args| args.iter().find(|(position, _)| *position == index))
-        .map(|(_, origin)| origin)
+        .map(|(_, origin)| origin.as_ref())
 }
 
 pub(super) fn argument_omitted(paths: &PathProvenance, offset: u32, index: usize) -> bool {

@@ -1,0 +1,11 @@
+---
+source: crates/no-mistakes/tests/cli_static_call_properties.rs
+expression: "stable.join(\"\\n\")"
+---
+src/nested.ts:48 Setting key [unresolved-callee]
+src/nested.ts:49 Setting key [unresolved-callee]
+src/nested.ts:50 Setting key [unresolved-callee]
+src/nested.ts:51 Setting key [unresolved-callee]
+src/nested.ts:52 Setting key [unresolved-callee]
+src/nested.ts:53 Setting key [unresolved-callee]
+src/nested.ts:54 Setting key [unresolved-callee]

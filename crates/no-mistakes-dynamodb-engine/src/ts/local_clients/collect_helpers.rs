@@ -18,6 +18,10 @@ impl Collector<'_> {
     fn mark_write(&mut self, start: u32) {
         let bid = self.bid(start);
         self.reassigned.insert(bid);
+        if !self.safe_assign_target_spans.contains(&start) {
+            self.has_unsafe_write.insert(bid);
+            self.invalidate_local_assign(bid);
+        }
         if self.decl_fn.get(&bid).copied() != Some(self.current_fn()) {
             self.captured_mutated.insert(bid);
         }
@@ -59,12 +63,13 @@ impl Collector<'_> {
         let Some(root_bid) = self.root_set_receiver(&m.object) else { return };
         let has_spread = call.arguments.iter().any(|a| matches!(a, Argument::SpreadElement(_)));
         let valid_shape = !call.optional && !m.optional && call.arguments.len() == 2 && !has_spread;
-        let value = call.arguments.get(1).and_then(Argument::as_expression)
-            .map(|e| lower_expr(e, self.imports, self.bindings, &self.types));
+        let arg1 = call.arguments.get(1).and_then(Argument::as_expression);
+        let value = arg1.map(|e| lower_expr(e, self.imports, self.bindings, &self.types));
+        let reaching = arg1.and_then(|e| self.reaching_ir_for_expr(e));
         self.maps.entry(root_bid).or_insert_with(|| MapDecl {
             is_const: false, init_ok: true, init_values: Vec::new(), init_sources: Vec::new(),
             type_hint: TypeHint::default(), sets: Vec::new(),
-        }).sets.push(MapSet { value, valid_shape });
+        }).sets.push(MapSet { value, reaching, valid_shape });
     }
 
     fn root_set_receiver(&self, expr: &Expression<'_>) -> Option<u32> {
@@ -87,16 +92,9 @@ impl Collector<'_> {
     fn record_obj_write(&mut self, id: &IdentifierReference<'_>, write: ObjectWrite) {
         self.obj_safe_ref_spans.insert(id.span.start);
         if let Some(&bid) = self.bindings.get(&id.span.start) {
-            self.objects
-                .entry(bid)
-                .or_insert_with(|| ObjectDecl {
-                    is_const: false,
-                    init_props: Vec::new(),
-                    writes: Vec::new(),
-                    has_bad_write: false,
-                })
-                .writes
-                .push(write);
+            self.objects.entry(bid).or_insert_with(|| ObjectDecl {
+                is_const: false, init_props: Vec::new(), writes: Vec::new(), has_bad_write: false,
+            }).writes.push(write);
         }
     }
 
@@ -116,17 +114,23 @@ impl Collector<'_> {
             Expression::ArrowFunctionExpression(f) => {
                 let (linear_ret, return_exprs) =
                     self.lower_factory_body(f.body.as_expression(), f.body.as_function_body());
+                let flow_body = f.body.as_function_body().map(|b| {
+                    super::flow_ir::lower_flow_body(b, self.imports, self.bindings, &self.types, self.current_class_ctx())
+                });
                 let (params, rest_param, return_type_hint) =
                     self.extract_factory_sig(Some(bid), &f.params, f.return_type.as_deref());
                 self.record_fn_return_entries(bid, f.body.as_expression(), f.body.as_function_body());
-                self.factories.insert(bid, FactoryDecl { is_async: f.r#async, is_generator: false, linear_ret, return_exprs, params, rest_param, return_type_hint });
+                self.factories.insert(bid, FactoryDecl { is_async: f.r#async, is_generator: false, linear_ret, flow_body, return_exprs, params, rest_param, return_type_hint });
             }
             Expression::FunctionExpression(f) => {
                 let (linear_ret, return_exprs) = self.lower_factory_body(None, f.body.as_deref());
+                let flow_body = f.body.as_deref().map(|b| {
+                    super::flow_ir::lower_flow_body(b, self.imports, self.bindings, &self.types, self.current_class_ctx())
+                });
                 let (params, rest_param, return_type_hint) =
                     self.extract_factory_sig(Some(bid), &f.params, f.return_type.as_deref());
                 self.record_fn_return_entries(bid, None, f.body.as_deref());
-                self.factories.insert(bid, FactoryDecl { is_async: f.r#async, is_generator: f.generator, linear_ret, return_exprs, params, rest_param, return_type_hint });
+                self.factories.insert(bid, FactoryDecl { is_async: f.r#async, is_generator: f.generator, linear_ret, flow_body, return_exprs, params, rest_param, return_type_hint });
             }
             Expression::NewExpression(new) if matches!(unwrap_keep_non_null(&new.callee), Expression::Identifier(id) if id.name == "Map" && is_global_id(id, self.bindings)) => {
                 let (init_ok, init_values, init_sources, arg_hint) = self.lower_map_init(new);
@@ -138,19 +142,20 @@ impl Collector<'_> {
                 entry.init_sources = init_sources;
                 entry.type_hint.merge(map_hint);
             }
-            Expression::ObjectExpression(obj) => self.set_object_decl(bid, is_const, Some(obj)),
-            Expression::CallExpression(call) => {
-                if let Some(obj) = self.object_freeze_or_null(call) {
-                    self.set_object_decl(bid, is_const, obj);
-                } else {
-                    self.record_local_entries(bid, init);
-                    self.insert_const_init(bid, is_const, init);
+            Expression::NewExpression(new) if !super::is_direct_client_init(init, self.imports, self.bindings) => {
+                if let Expression::Identifier(id) = unwrap_keep_non_null(&new.callee) {
+                    if let Some(&class_bid) = self.bindings.get(&id.span.start) {
+                        self.class_instances.insert(bid, (is_const, class_bid));
+                    }
                 }
-            }
-            _ => {
-                self.record_local_entries(bid, init);
                 self.insert_const_init(bid, is_const, init);
             }
+            Expression::ObjectExpression(obj) => self.set_object_decl(bid, is_const, Some(obj)),
+            Expression::CallExpression(call) => match self.object_freeze_or_null(call) {
+                Some(obj) => self.set_object_decl(bid, is_const, obj),
+                None => { self.record_local_entries(bid, init); self.insert_const_init(bid, is_const, init); }
+            },
+            _ => { self.record_local_entries(bid, init); self.insert_const_init(bid, is_const, init); }
         }
     }
 
@@ -159,14 +164,8 @@ impl Collector<'_> {
             Expression::Identifier(id) => self.bindings.get(&id.span.start).copied(),
             _ => None,
         };
-        self.const_inits.insert(
-            bid,
-            ConstInit {
-                is_const,
-                alias_target,
-                value: lower_expr(init, self.imports, self.bindings, &self.types),
-            },
-        );
+        let value = lower_expr(init, self.imports, self.bindings, &self.types);
+        self.const_inits.insert(bid, ConstInit { is_const, alias_target, value });
     }
 
     fn set_object_decl(&mut self, bid: u32, is_const: bool, init_obj: Option<&ObjectExpression<'_>>) {

@@ -4,7 +4,7 @@ use crate::codebase::rules::{
     github_actions_no_required_pr_path_filters, github_actions_workflow_script_paths,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::SourceStore;
+use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
@@ -17,6 +17,7 @@ pub(in crate::codebase::rules) fn run(
     files: &[PathBuf],
     sources: &SourceStore,
     defer_suppression: bool,
+    snapshot: &VisiblePathSnapshot,
 ) -> Option<Result<Vec<RuleFinding>>> {
     match rule_id {
         super::super::container_image_policy::RULE_ID => Some(
@@ -48,12 +49,13 @@ pub(in crate::codebase::rules) fn run(
                 defer_suppression,
             ),
         ),
-        env_policy::RULE_ID => Some(env_policy::check_with_files_and_sources(
+        env_policy::RULE_ID => Some(env_policy::check_with_files_sources_and_snapshot(
             root,
             config,
             files,
             sources,
             defer_suppression,
+            snapshot,
         )),
         github_actions_no_insta_snapshot_updates::RULE_ID => Some(
             github_actions_no_insta_snapshot_updates::check_with_files_and_sources(

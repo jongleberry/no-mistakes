@@ -57,3 +57,12 @@ pub fn unresolved(rel: &str, line: usize, target: &str, reason: &str) -> RuleFin
         uncovered_lines: Vec::new(),
     }
 }
+
+impl super::options::Allow<'_> {
+    pub(super) fn explain(self, mut finding: RuleFinding) -> RuleFinding {
+        if let Self::Unlisted(path) = self {
+            finding.message.push_str(&format!(" Workflow `{path}` has no entry in `options.allowed`. Add an entry with the secrets it needs, or `[]` for none."));
+        }
+        finding
+    }
+}

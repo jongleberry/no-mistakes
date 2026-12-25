@@ -1,10 +1,15 @@
-use super::{generate_plan, PlanArgs};
+use super::{generate_plan_and_request, PlanArgs};
 use crate::tests::PlanFormat;
 use anyhow::Result;
 use std::process::ExitCode;
 
 pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
-    let plan = generate_plan(&args)?;
+    let (plan, request) = generate_plan_and_request(&args)?;
+    #[expect(
+        clippy::mem_forget,
+        reason = "the CLI exits after the output; freeing every fact one by one only delays it"
+    )]
+    std::mem::forget(request);
     let format = if args.json {
         PlanFormat::Json
     } else {
@@ -17,6 +22,14 @@ pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
     crate::perf_trace::trace("tests_plan.render", || {
         for warning in super::super::unresolved_config::stderr_diagnostics(&plan) {
             eprintln!("Warning: {warning}");
+        }
+        if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {
+            for warning in &plan.warnings {
+                let kind = warning.r#type.as_str();
+                if matches!(kind, "dotnet-msbuild-fallback" | "unreadable-launch-folder") {
+                    eprintln!("warning: {}: {}", warning.file, warning.message);
+                }
+            }
         }
         print!("{output}");
     });

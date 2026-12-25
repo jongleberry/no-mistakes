@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-idempotent-insert
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["ddl/**/*.sql", "sql/**/*.sql"]
+      replaySafeTriggerFunctions: ["fn_stamp_updated_at", "TouchOrderItems"]
+      triggerWrittenColumns:
+        fn_stamp_updated_at: ["updated_at"]

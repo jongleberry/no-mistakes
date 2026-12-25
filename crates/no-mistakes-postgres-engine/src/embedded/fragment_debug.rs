@@ -13,6 +13,11 @@ pub struct EmbeddedSqlFragment {
     pub sql_text: Option<String>,
     /// SQL-local positions of generated interpolation markers in `sql_text`.
     pub recovered_placeholder_positions: Vec<(u32, u32)>,
+    /// A value a function returns, which may be markup or other text.
+    pub returned: bool,
+    /// A returned value that cannot start a statement and whose text was not
+    /// kept. Kept text is judged by the rules.
+    pub dropped_markup: bool,
 }
 
 /// Fragment contributing to an unanalyzable executor call or builder parameter.
@@ -67,6 +72,10 @@ pub use prefix_end::CallSqlPrefixEnd;
 pub struct EmbeddedSqlFileFacts {
     pub lock_helper_summaries: crate::fx::FxHashMap<String, super::walk::lock_helpers::Summary>,
     pub imported_lock_helpers: Vec<super::walk::lock_helpers::Invocation>,
+    pub inventory_helpers: super::walk::inventory_helpers::InventoryHelpers,
+    pub inventory_helper_invocations:
+        Vec<super::walk::inventory_helpers::InventoryHelperInvocation>,
+    pub inventory_helper_calls: Vec<super::walk::inventory_helpers::InventoryHelperCall>,
     #[doc(hidden)]
     pub transaction_callbacks: super::scoped_bindings::TransactionCallbacks,
     pub path: PathBuf,
@@ -84,6 +93,8 @@ pub struct EmbeddedSqlFileFacts {
     /// Lowered bodies of the same helpers, run per call site by the projection.
     pub exported_programs:
         crate::fx::FxHashMap<String, std::sync::Arc<super::helpers::program::Program>>,
+    /// Functions without a program whose bodies are known not to change SQL.
+    pub silent_functions: crate::fx::FxHashSet<String>,
     pub exported_constants: crate::fx::FxHashMap<String, super::helpers::ExportedConstant>,
     pub exported_const_records: crate::fx::FxHashMap<String, super::helpers::ExportedConstRecord>,
     pub imported_record_escapes: Vec<super::helpers::ImportedRecordEscape>,
@@ -95,15 +106,26 @@ pub struct EmbeddedSqlFileFacts {
     pub source_comment_spans: Vec<(u32, u32)>,
     /// Helper call sites and statement ends from a Rust parse; `None` for other languages.
     pub rust: Option<crate::prepared::rust_sql::call_sites::RustSourceFacts>,
+    /// Every rendered execution of a Rust SQLx query site, with identifier origins.
+    /// Read only by postgres-no-unbounded-sql-identifier; other rules must not
+    /// inspect these, and nothing here changes the shared call records.
+    #[doc(hidden)]
+    pub rust_sql_executions: Vec<crate::RustSqlExecution>,
     pub fragments: Vec<EmbeddedSqlFragment>,
     /// Private complete alternatives, parallel to the legacy fragment records.
     pub fragment_sites: Vec<Option<u32>>,
     pub fragment_variants: Vec<Vec<EmbeddedSqlVariant>>,
     /// Fragments attached to unanalyzable executor calls, keyed by call span.
     pub call_fragments: crate::fx::FxHashMap<(u32, u32), Vec<CallSqlFragment>>,
-    /// Appended SQL fragments on builder parameters (e.g. `q: SQLStatement`).
+    /// Queries that are an object or a choice, keyed by call span.
+    #[doc(hidden)]
+    pub object_queries: std::collections::BTreeMap<(u32, u32), super::ObjectQuery>,
     /// Fragments appended to an outer SQL builder from a runtime for-of loop.
     pub runtime_loop_appends: Vec<CallSqlFragment>,
+    /// Builders composed in this file, filled only on `track_composed_builders`.
+    #[doc(hidden)]
+    pub composed_builders: Vec<super::walk::composed_builders::ComposedBuilder>,
+    /// Appended SQL fragments on builder parameters (e.g. `q: SQLStatement`).
     pub param_append_fragments: Vec<CallSqlFragment>,
     /// Configured `executor_factory_names` this file imports from the configured module.
     pub matched_factory_names: Vec<String>,
@@ -157,6 +179,9 @@ impl EmbeddedSqlFileFacts {
             .iter()
             .position(|candidate| *candidate == span)
         else {
+            if let Some(query) = self.inventory_helpers.queries.get_mut(&span) {
+                *query = completed;
+            }
             return;
         };
         let call = &self.calls[index];

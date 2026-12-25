@@ -1,0 +1,212 @@
+version: 2
+effort: max
+postgresCatalog:
+  schema: public
+  conflictTreatment: database
+projects:
+  app:
+    include:
+      - "src/**/*.ts"
+      - "sql/**/*.sql"
+      - "schema.json"
+      - "catalog-counts-baseline.json"
+      - "lock-inventory-baseline.json"
+    postgres:
+      schemaCatalogPath: schema.json
+      sqlInclude: ["sql/**/*.sql"]
+      executors:
+        importSpecifier: "./db"
+        executorNames: ["query"]
+        trustedSqlTags:
+          - { module: "./db", name: "sql" }
+rules:
+  - rule: postgres-array-columns
+    projects: [app]
+  - rule: postgres-bounded-statements
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-catalog-counts
+    projects: [app]
+    options:
+      baselineFile: catalog-counts-baseline.json
+      shapes:
+        - { name: distinct, select: { kind: sql-shape, shape: distinct } }
+  - rule: postgres-column-check-constraints
+    projects: [app]
+    options:
+      columns:
+        - pattern: "*_count"
+          types: [int2, int4, int8]
+          require: non-negative
+  - rule: postgres-column-naming
+    projects: [app]
+    options:
+      nameTypeRules:
+        - namePattern: _at$
+          types: ["timestamp with time zone"]
+  - rule: postgres-column-requires-trigger
+    projects: [app]
+    options:
+      requirements:
+        - column: updated_at
+          function: fn_touch_updated_at
+          timing: before
+          events: [update]
+          forEachRow: true
+  - rule: postgres-conflict-ordering
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-constraint-validate
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-duplicate-function-body
+    projects: [app]
+  - rule: postgres-explain-write-rollback
+    projects: [app]
+  - rule: postgres-explicit-columns
+    projects: [app]
+    options:
+      unanalyzable: report
+      maxColumns: 0
+  - rule: postgres-finite-text-columns
+    projects: [app]
+  - rule: postgres-fk-index
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-generated-column-predicates
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-grouping-not-aggregation
+    projects: [app]
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      transactionHelpers:
+        - module: src/tx.ts
+          export: withTransaction
+          poolArgument: 0
+          callbackArgument: 1
+  - rule: postgres-idempotent-insert
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-identifier-length
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-json-relation-ids
+    projects: [app]
+    options:
+      idKeyPattern: "Id$"
+  - rule: postgres-key-column-types
+    projects: [app]
+    options:
+      allowedTypes: [uuid, bigint, integer, smallint]
+  - rule: postgres-lock-inventory
+    projects: [app]
+    options:
+      baselineFile: lock-inventory-baseline.json
+  - rule: postgres-lock-ordering
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-lock-reason
+    projects: [app]
+  - rule: postgres-lock-written-rows-only
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-materialized-view-shape
+    projects: [app]
+  - rule: postgres-no-add-column
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-no-duplicate-keyed-lookups
+    projects: [app]
+  - rule: postgres-no-generated-column-writes
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-no-mutable-sql-registry
+    projects: [app]
+  - rule: postgres-no-offset
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-no-test-state-mutation
+    projects: [app]
+    options:
+      testGlobs: ["src/**/*.test.ts"]
+      unanalyzable: report
+  - rule: postgres-no-transformed-uuid-predicates
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-no-unbounded-sql-identifier
+    projects: [app]
+  - rule: postgres-object-naming
+    projects: [app]
+    options:
+      patterns:
+        table: "^[a-z_]+$"
+  - rule: postgres-polymorphic-target
+    projects: [app]
+  - rule: postgres-redundant-index
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-relational-storage
+    projects: [app]
+  - rule: postgres-require-fk-on-delete
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-require-named-constraints
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-require-query-annotation
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-required-comments
+    projects: [app]
+    options:
+      minLength: 5
+      objects: [table, column]
+  - rule: postgres-required-predicates
+    projects: [app]
+    options:
+      relations: [{ table: "quiet_items", requireColumns: ["id"] }]
+      partitionKeys: "off"
+      unanalyzable: report
+  - rule: postgres-sql-fragment-escape
+    projects: [app]
+  - rule: postgres-sql-shape-policy
+    projects: [app]
+    options:
+      bannedShapes: [noop-upsert, literal-limit]
+      unanalyzable: report
+  - rule: postgres-sql-statement-policy
+    projects: [app]
+    options:
+      bannedStatements: [TRUNCATE]
+      unanalyzable: report
+  - rule: postgres-status-with-lifecycle-timestamps
+    projects: [app]
+    options:
+      statusColumns: [status]
+      lifecycleVerbs: [started, finished]
+  - rule: postgres-table-shape
+    projects: [app]
+    options:
+      bannedTablePatterns:
+        - pattern: "^banned_"
+          message: "banned prefix"

@@ -148,6 +148,13 @@ pub(super) fn pattern_suffix(required: &RequiredColumn) -> String {
     if let Some(action) = &required.on_delete {
         parts.push(format!("ON DELETE {}", display_action(action)));
     }
+    if let Some(generated) = &required.generated_from {
+        parts.push(format!(
+            "generated as {}({})",
+            generated.function.display(),
+            generated.column
+        ));
+    }
     if parts.is_empty() {
         String::new()
     } else {

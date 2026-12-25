@@ -3,31 +3,30 @@ use super::project_facts::{
     construct_sites_by_offset, project_binding_constructs, project_callable_returns,
     project_closure_guards, project_held_checkouts,
 };
+use super::project_types::{project_exports, project_imports, project_typed_parameters};
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::extract::ImportedBindingKind;
 use crate::codebase::dependencies::graph::{DepGraph, ImportTarget, TsFactLookup};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_rules::held_client::model::{
-    ArgExpr, ExportBinding, FileId, FileProjection, ImportBinding, ImportKind, LocalAlias,
-    ParamDecl, ProjectProjection,
+    ArgExpr, FileId, FileProjection, LocalAlias, ParamDecl, ProjectProjection,
 };
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
-pub(super) struct ProjectedGraph {
-    pub(super) project: ProjectProjection,
+pub(in crate::codebase::rules) struct ProjectedGraph {
+    pub(in crate::codebase::rules) project: ProjectProjection,
     path_to_id: FxHashMap<PathBuf, FileId>,
 }
 
 impl ProjectedGraph {
-    pub(super) fn file_id(&self, path: &Path) -> Option<FileId> {
+    pub(in crate::codebase::rules) fn file_id(&self, path: &Path) -> Option<FileId> {
         self.path_to_id.get(path).copied()
     }
 }
 
-pub(super) fn project_graph(root: &Path, graph: &DepGraph, facts: &CheckFactMap) -> ProjectedGraph {
+pub(in crate::codebase::rules) fn project_graph(root: &Path, graph: &DepGraph, facts: &CheckFactMap) -> ProjectedGraph {
     let mut paths: Vec<PathBuf> = facts
         .graph_file_universe()
         .iter()
@@ -76,39 +75,13 @@ fn project_file(
         path_to_id.get(target).copied()
     };
 
-    let imports = tf
+    let bindings = tf
         .imported_bindings
         .iter()
-        .chain(flow.commonjs_imported_bindings.iter())
-        .filter(|b| !b.is_type_only)
-        .map(|b| {
-            let kind = match b.kind {
-                ImportedBindingKind::Named => ImportKind::Named,
-                ImportedBindingKind::Default => ImportKind::Default,
-                ImportedBindingKind::Namespace => ImportKind::Namespace,
-            };
-            (
-                b.local.clone(),
-                ImportBinding {
-                    target_file: resolve_spec(&b.specifier),
-                    specifier: b.specifier.clone(),
-                    imported: b.imported.clone(),
-                    kind,
-                },
-            )
-        })
-        .collect();
-
-    let exports = tf
-        .exported_bindings
-        .iter()
-        .map(|e| ExportBinding {
-            exported: e.exported.clone(),
-            local: e.local.clone(),
-            reexport_file: e.specifier.as_deref().and_then(&resolve_spec),
-            reexport_specifier: e.specifier.clone(),
-        })
-        .collect();
+        .chain(flow.commonjs_imported_bindings.iter());
+    let imports = project_imports(bindings.clone().filter(|b| !b.is_type_only), &resolve_spec);
+    let type_imports = project_imports(bindings.filter(|b| b.is_type_only), &resolve_spec);
+    let exports = project_exports(&tf.exported_bindings, &flow.type_exports, &resolve_spec);
 
     let star_reexports = tf
         .star_reexport_specifiers
@@ -177,6 +150,8 @@ fn project_file(
         closure_guards,
         parameters,
         local_aliases,
+        typed_parameters: project_typed_parameters(flow),
+        type_imports,
         reassigned: flow.held_client.reassigned.iter().map(|id| id.0).collect(),
         generator_callables: flow.generator_callables.iter().map(|id| id.0).collect(),
         detached_results: flow.held_client.detached_results.clone(),

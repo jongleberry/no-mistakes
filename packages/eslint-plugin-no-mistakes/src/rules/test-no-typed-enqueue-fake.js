@@ -1,6 +1,5 @@
 "use strict";
 
-const { posix } = require("node:path");
 const { options, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isTransparentExpression } = require("./async-ast");
@@ -16,8 +15,6 @@ const {
 const {
   isFrameworkMockType,
   isFrameworkReceiver,
-  referenceBinding,
-  resolveImportTarget,
   typeArgParams,
 } = require("./test-no-typed-enqueue-fake-helpers");
 const {
@@ -25,14 +22,7 @@ const {
   isChainedIntoBehaviorCall,
   isMockBehaviorMethod,
 } = require("./test-no-typed-enqueue-fake-mocked");
-const {
-  LOCAL_SIGNATURE,
-  importTypeTarget,
-  indexedAccessKey,
-  resolveIndexedAccessModule,
-  unwrapNonNullable,
-  unwrapParenthesizedType,
-} = require("./test-no-typed-enqueue-fake-types");
+const { enqueueTargets } = require("./test-no-typed-enqueue-fake-targets");
 
 const id = "test-no-typed-enqueue-fake";
 
@@ -77,64 +67,11 @@ module.exports = rule(
     const { sourceCode } = context;
     const suppressed = ruleSuppression(context, id);
 
-    const matchesModule = (moduleName) =>
-      typeof moduleName === "string" &&
-      moduleGlobs.some((glob) => posix.matchesGlob(moduleName, glob));
-
-    function matchesTarget(node) {
-      const target =
-        node?.type === "TSImportType"
-          ? importTypeTarget(node)
-          : resolveImportTarget(node, sourceCode);
-      return (
-        Boolean(target) &&
-        (!exportMatcher || exportMatcher.test(target.name)) &&
-        (moduleGlobs.length === 0 || matchesModule(target.module))
-      );
-    }
-
-    function matchesIndexedAccess(typeNode) {
-      const key = indexedAccessKey(typeNode);
-      if (key === null) return false;
-      if (exportMatcher && !exportMatcher.test(key)) return false;
-      if (moduleGlobs.length === 0) return Boolean(exportMatcher);
-      const resolved = resolveIndexedAccessModule(typeNode.objectType, key, sourceCode);
-      if (resolved === LOCAL_SIGNATURE) return false;
-      return resolved !== null ? resolved.some(matchesModule) : Boolean(exportMatcher);
-    }
-
-    function matchesEnqueueType(typeNode) {
-      const inner = unwrapNonNullable(typeNode, sourceCode);
-      if (inner?.type === "TSTypeQuery") return matchesTarget(inner.exprName);
-      if (inner?.type === "TSImportType") return matchesTarget(inner);
-      return inner?.type === "TSIndexedAccessType" && matchesIndexedAccess(inner);
-    }
-
-    function matchesParameters(typeNode) {
-      const inner = unwrapParenthesizedType(typeNode);
-      const typeName = inner?.type === "TSTypeReference" ? inner.typeName : null;
-      if (
-        typeName?.type !== "Identifier" ||
-        typeName.name !== "Parameters" ||
-        referenceBinding(typeName, sourceCode)?.defs.length
-      ) {
-        return false;
-      }
-      const args = typeArgParams(inner);
-      return args?.length === 1 && matchesEnqueueType(args[0]);
-    }
-
-    function hasTypedEnqueueArg(params) {
-      return Boolean(
-        params?.some(
-          (param) =>
-            matchesEnqueueType(param) ||
-            matchesParameters(param) ||
-            (param?.type === "TSFunctionType" &&
-              param.params.some((arg) => matchesParameters(arg.typeAnnotation?.typeAnnotation))),
-        ),
-      );
-    }
+    const { matchesTarget, hasTypedEnqueueArg } = enqueueTargets(
+      sourceCode,
+      exportMatcher,
+      moduleGlobs,
+    );
 
     function checkMockedCall(node, mocked) {
       const { argument, callee } = mocked;

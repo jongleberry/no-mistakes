@@ -85,9 +85,13 @@ fn validate_job_drops_test_executables_and_leaves_package_verification_to_its_ow
             "bash \"$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh\" test-unit\n",
         )
         .unwrap();
-    let integration_tests = validate
-        .find("bash \"$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh\" test-integration\n")
-        .unwrap();
+    let [postgres_tests, rules_tests, remainder_tests] = ["postgres", "rules", "rest"].map(|phase| {
+        validate
+            .find(&format!(
+                "bash \"$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh\" test-integration-{phase}\n"
+            ))
+            .unwrap()
+    });
     let doctests = validate
         .find("bash \"$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh\" doc\n")
         .unwrap();
@@ -112,8 +116,10 @@ fn validate_job_drops_test_executables_and_leaves_package_verification_to_its_ow
     assert!(packages.contains("run: cargo publish --dry-run --locked --workspace\n"));
     assert!(!packages.contains("CARGO_BUILD_JOBS"));
     assert!(
-        rust_tests < integration_tests
-            && integration_tests < doctests
+        rust_tests < postgres_tests
+            && postgres_tests < rules_tests
+            && rules_tests < remainder_tests
+            && remainder_tests < doctests
             && doctests < cleanup_heading,
         "test executables must be dropped after Rust tests"
     );
@@ -175,6 +181,18 @@ fn validate_job_starts_isolated_catalog_postgres_after_disk_reclamation_before_t
             "release catalog-test setup lost required invariant: {required}"
         );
     }
+}
+
+#[test]
+fn validate_job_keeps_the_dotnet_sdk_its_tests_run() {
+    let workflow = release_workflow();
+    let validate = job_body(&workflow, "validate-rust");
+    let reclaim = validate.find("name: Reclaim runner disk space").unwrap();
+    let step = validate[reclaim..].split("- name:").next().unwrap();
+    assert!(
+        step.contains("dotnet: false"),
+        "Rust tests run `dotnet msbuild`, so disk reclamation must not remove the .NET SDK"
+    );
 }
 
 #[test]

@@ -1,14 +1,14 @@
-use super::deferred::DeferredDuplicateBodyAudit;
-use super::known_rules::known_rule;
+use super::deferred::{
+    prepared_duplicate_bodies, DeferredDuplicateBodyAudit, DeferredJavascriptAudit,
+};
 use super::scopes::FileCommentScope;
 use super::selector_exclusions::SelectorExclusions;
+use super::status::{PreparedComment, RuleStatus};
 use crate::codebase::rules::source_access::read_failure;
-use crate::codebase::rules::suppression::{SuppressionDirective, SuppressionDirectiveKind};
 use crate::codebase::rules::RuleFinding;
-use crate::codebase::ts_source::{
-    audit_directives_for_path, relative_slash_path, DisableDirective, SourceStore,
-};
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::codebase::{analysis_session::AnalysisSession, rules::test_no_duplicate_bodies};
+use no_mistakes_ts_facts::extract::is_indexable;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -16,24 +16,28 @@ use std::path::{Path, PathBuf};
 pub(super) const UNUSED_DISABLE_DIRECTIVE: &str = "unused-disable-directive";
 pub(super) const INVALID_DISABLE_DIRECTIVE: &str = "invalid-disable-directive";
 
-pub(super) struct PreparedComment {
-    pub(super) file: String,
-    pub(super) rule: String,
-    pub(super) directive: SuppressionDirective,
-    pub(super) status: DirectiveStatus,
-}
-
-pub(super) enum DirectiveStatus {
-    Enabled,
-    Disabled,
-    Unknown,
-    IneffectivePlacement,
-}
-
 pub(super) struct ScanResult {
     pub(super) comments: Vec<PreparedComment>,
     pub(super) read_failures: Vec<RuleFinding>,
     pub(super) deferred_duplicate_bodies: Vec<DeferredDuplicateBodyAudit>,
+    pub(super) deferred_javascript: Vec<DeferredJavascriptAudit>,
+}
+
+#[derive(Default)]
+struct FileScan {
+    comments: Vec<PreparedComment>,
+    failure: Option<RuleFinding>,
+    duplicate_body: Option<DeferredDuplicateBodyAudit>,
+    javascript: Option<DeferredJavascriptAudit>,
+}
+
+impl FileScan {
+    fn failed(failure: Option<RuleFinding>) -> Self {
+        Self {
+            failure,
+            ..Self::default()
+        }
+    }
 }
 
 pub(super) fn scan_scopes(
@@ -64,121 +68,88 @@ pub(super) fn scan_scopes(
     let per_file: Vec<_> = scopes
         .par_iter()
         .map(|(path, scope)| {
+            let failed = |error: &_| {
+                FileScan::failed(
+                    audit_hygiene
+                        .then(|| read_failure(root, path, UNUSED_DISABLE_DIRECTIVE, error)),
+                )
+            };
             if sources.workflow_is_guarded(path) {
                 match sources.workflow_in_root(root, path) {
                     Ok(true) => {}
-                    Ok(false) => return (Vec::new(), None, None),
-                    Err(error) => {
-                        return (
-                            Vec::new(),
-                            audit_hygiene.then(|| {
-                                read_failure(root, path, UNUSED_DISABLE_DIRECTIVE, &error)
-                            }),
-                            None,
-                        )
-                    }
+                    Ok(false) => return FileScan::default(),
+                    Err(error) => return failed(&error),
                 }
             }
-            let source = match sources.read_source_path(path) {
-                Ok(source) => source,
-                Err(error) => {
-                    return (
-                        Vec::new(),
-                        audit_hygiene
-                            .then(|| read_failure(root, path, UNUSED_DISABLE_DIRECTIVE, &error)),
-                        None,
-                    );
-                }
+            if let Err(error) = sources.read_source_path(path) {
+                return failed(&error);
+            }
+            let Some(comments) = sources.suppressions_for_path(path) else {
+                return FileScan::default();
             };
             let file = relative_slash_path(root, path);
-            let defer_duplicate_body =
-                duplicate_body_paths.contains(path) && audits_duplicate_body(scope);
-            let deferred = (defer_duplicate_body
-                && !scope.selector_skipped.contains(rule)
-                && !scope.skipped.contains(rule)
-                && sources
-                    .suppressions_for_path(path)
-                    .is_some_and(|comments| comments.has_javascript_directive()))
-            .then(|| DeferredDuplicateBodyAudit {
-                path: path.clone(),
-                file: file.clone(),
-                enabled: scope.enabled.contains(rule),
-            });
-            let javascript = (audits_duplicate_body(scope) && !defer_duplicate_body)
-                .then(|| sources.duplicate_body_directive_source(path, session))
-                .flatten();
-            let comments = audit_directives_for_path(&source, path, javascript.as_deref())
+            let audits_duplicates = audits_duplicate_body(scope);
+            let defer_duplicate_body = duplicate_body_paths.contains(path) && audits_duplicates;
+            // This rule numbers its lines by JavaScript's own line breaks.
+            let own_lines = audits_duplicates && comments.has_javascript_directive();
+            let own_status = RuleStatus::new(rule, scope, exclusions, audit_hygiene);
+            let duplicate_body = (defer_duplicate_body && own_lines && !own_status.is_silent())
+                .then(|| DeferredDuplicateBodyAudit {
+                    path: path.clone(),
+                    file: file.clone(),
+                    status: own_status,
+                });
+            let statuses: BTreeMap<_, _> = comments
+                .possible_rules()
                 .into_iter()
-                .filter_map(|(named, ineffective)| {
-                    if (scope.duplicate_body_only && named.rule != rule)
-                        || (defer_duplicate_body && named.rule == rule)
-                    {
-                        return None;
-                    }
-                    let omitted_integration = exclusions.omits_integration
-                        && named.rule == "integration-test-no-mocks"
-                        && !scope.enabled.contains(named.rule.as_str());
-                    if omitted_integration || exclusions.rules.contains(named.rule.as_str()) {
-                        return None;
-                    }
-                    let enabled = scope.enabled.contains(named.rule.as_str());
-                    let ineffective_placement = audit_hygiene && ineffective && !scope.unknown_only;
-                    if scope.selector_skipped.contains(named.rule.as_str())
-                        && !(ineffective_placement && enabled)
-                    {
-                        return None;
-                    }
-                    let known = known_rule(&named.rule);
-                    if scope.unknown_only && known {
-                        return None;
-                    }
-                    let status = if ineffective_placement {
-                        DirectiveStatus::IneffectivePlacement
-                    } else if !known {
-                        DirectiveStatus::Unknown
-                    } else if !audit_hygiene {
-                        return None;
-                    } else if enabled {
-                        DirectiveStatus::Enabled
-                    } else if scope.skipped.contains(named.rule.as_str()) {
-                        return None;
-                    } else {
-                        DirectiveStatus::Disabled
-                    };
-                    Some(PreparedComment {
-                        file: file.clone(),
-                        rule: named.rule,
-                        directive: project(named.directive),
-                        status,
-                    })
+                .filter(|name| !(own_lines && *name == rule))
+                .map(|name| {
+                    let status = RuleStatus::new(name, scope, exclusions, audit_hygiene);
+                    (name.to_owned(), status)
                 })
+                .filter(|(_, status)| !status.is_silent())
                 .collect();
-            (comments, None, deferred)
+            let mut found = Vec::new();
+            if own_lines && !defer_duplicate_body {
+                let own = sources.duplicate_body_directives(path, session);
+                found.extend(prepared_duplicate_bodies(own.as_deref(), &file, own_status));
+            }
+            let mut javascript = None;
+            if !statuses.is_empty() {
+                let pending = DeferredJavascriptAudit {
+                    path: path.clone(),
+                    file,
+                    statuses,
+                };
+                // The shared fact pass may still parse this file.
+                if session.is_some() && is_indexable(path) {
+                    javascript = Some(pending);
+                } else {
+                    found.extend(pending.complete(sources, session));
+                }
+            }
+            FileScan {
+                comments: found,
+                failure: None,
+                duplicate_body,
+                javascript,
+            }
         })
         .collect();
     let mut comments = Vec::new();
     let mut read_failures = Vec::new();
     let mut deferred_duplicate_bodies = Vec::new();
-    for (file_comments, failure, deferred) in per_file {
-        comments.extend(file_comments);
-        read_failures.extend(failure);
-        deferred_duplicate_bodies.extend(deferred);
+    let mut deferred_javascript = Vec::new();
+    for file in per_file {
+        comments.extend(file.comments);
+        read_failures.extend(file.failure);
+        deferred_duplicate_bodies.extend(file.duplicate_body);
+        deferred_javascript.extend(file.javascript);
     }
     ScanResult {
         comments,
         read_failures,
         deferred_duplicate_bodies,
-    }
-}
-
-pub(super) fn project(directive: DisableDirective) -> SuppressionDirective {
-    let (kind, line) = match directive {
-        DisableDirective::File { line } => (SuppressionDirectiveKind::File, line),
-        DisableDirective::Line { line } => (SuppressionDirectiveKind::Line, line),
-        DisableDirective::NextLine { line } => (SuppressionDirectiveKind::NextLine, line),
-    };
-    SuppressionDirective {
-        kind,
-        line: line as usize,
+        deferred_javascript,
     }
 }

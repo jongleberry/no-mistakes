@@ -1,3 +1,7 @@
+use sqlparser::ast::{BeginEndStatements, CreateFunctionBody, CreateProcedureBody, Statement};
+use sqlparser::keywords::Keyword;
+use sqlparser::tokenizer::{Token, TokenWithSpan};
+
 /// Mask comments, quoted strings, and dollar-quoted bodies in one scan so
 /// comment markers inside literals and quotes inside comments cannot nest.
 pub fn mask_quoted_sql(sql: &str) -> String {
@@ -141,4 +145,50 @@ pub fn insert_keyword_count(masked: &str) -> usize {
         search = &search[at + 6..];
     }
     count
+}
+
+/// The `INSERT INTO`s that can run when the SQL does. Declaring a routine runs
+/// nothing, so a `BEGIN ATOMIC` body the parser read is left out, as a quoted
+/// body is by masking.
+pub(super) fn replayable_inserts(
+    masked: &str,
+    statements: &[Statement],
+    tokens: &[TokenWithSpan],
+) -> usize {
+    let declared: usize = statements
+        .iter()
+        .filter_map(atomic_body)
+        .map(|body| {
+            let start = body.begin_token.0.span.start;
+            let first = tokens.partition_point(|token| token.span.start < start);
+            let words: Vec<_> = tokens[first..]
+                .iter()
+                .take_while(|token| token.span.start < body.end_token.0.span.end)
+                .filter(|token| !matches!(token.token, Token::Whitespace(_)))
+                .collect();
+            words
+                .windows(2)
+                .filter(|pair| keyword(pair[0], Keyword::INSERT) && keyword(pair[1], Keyword::INTO))
+                .count()
+        })
+        .sum();
+    insert_keyword_count(masked).saturating_sub(declared)
+}
+
+fn atomic_body(statement: &Statement) -> Option<&BeginEndStatements> {
+    match statement {
+        Statement::CreateFunction(function) => match &function.function_body {
+            Some(CreateFunctionBody::BeginAtomic(body)) => Some(body),
+            _ => None,
+        },
+        Statement::CreateProcedure {
+            body: CreateProcedureBody::BeginAtomic(body),
+            ..
+        } => Some(body),
+        _ => None,
+    }
+}
+
+fn keyword(token: &TokenWithSpan, keyword: Keyword) -> bool {
+    matches!(&token.token, Token::Word(word) if word.keyword == keyword)
 }

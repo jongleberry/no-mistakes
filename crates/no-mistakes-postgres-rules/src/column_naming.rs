@@ -58,7 +58,8 @@ pub struct TypeRule {
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct NameTypeRule {
     pub name_pattern: String,
-    pub types: Vec<String>,
+    pub types: Option<Vec<String>>,
+    pub forbidden_types: Option<Vec<String>>,
     pub hint: Option<String>,
 }
 

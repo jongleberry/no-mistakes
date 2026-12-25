@@ -1,0 +1,17 @@
+---
+source: crates/no-mistakes/tests/postgres_rules_contract/idempotent_insert.rs
+expression: "lines.join(\"\\n\")"
+---
+findings line 2: sql/002_reported.sql:2: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 5: sql/002_reported.sql:5: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 8: sql/002_reported.sql:8: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 11: sql/002_reported.sql:11: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 14: sql/002_reported.sql:14: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 17: sql/002_reported.sql:17: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 20: sql/002_reported.sql:20: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 23: sql/002_reported.sql:23: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 26: sql/002_reported.sql:26: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 29: sql/002_reported.sql:29: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 32: sql/002_reported.sql:32: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 35: sql/002_reported.sql:35: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 38: sql/002_reported.sql:38: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS

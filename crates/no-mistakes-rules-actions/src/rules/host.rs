@@ -153,6 +153,9 @@ pub trait ActionsRuleHost: RuleSources + SuppressionSources + Sync {
     fn skip_empty_allow_audit(&self, rule: &RuleDef, allow_empty: bool) -> bool;
     fn validated_regular_path(&self, candidate: &Path) -> Option<PathBuf>;
     fn git_index_paths_for(&self, roots: &[PathBuf]) -> Vec<Arc<Vec<PathBuf>>>;
+    fn tracked_analysis_paths_for(&self, roots: &[PathBuf]) -> Vec<Arc<Vec<PathBuf>>> {
+        self.git_index_paths_for(roots)
+    }
     fn collect_config_errors(
         &self,
         config_path: Option<&Path>,

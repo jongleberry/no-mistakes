@@ -194,7 +194,8 @@ jobs:
         uses: insightsengineering/disk-space-reclaimer@dae9fabcb8febe09f6585471948acf9dc9a57489 # v1.1.2
         with:
           android: true
-          dotnet: true
+          # Rust tests run `dotnet msbuild`; without it they get fallback warnings.
+          dotnet: false
           haskell: true
           docker-images: true
           large-packages: false
@@ -250,7 +251,7 @@ jobs:
 
       - name: Cache Rust build artifacts
         timeout-minutes: 5
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           prefix-key: v1-rust-release
           shared-key: validate
@@ -374,11 +375,23 @@ jobs:
           RUST_VALIDATION_REFERENCES_FILE: ${{ runner.temp }}/release-rust-snapshot-references.txt
         run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-unit
 
-      - name: Run Rust tests (integration)
+      - name: Run Rust tests (integration, PostgreSQL)
         timeout-minutes: 15
         env:
           RUST_VALIDATION_REFERENCES_FILE: ${{ runner.temp }}/release-rust-snapshot-references.txt
-        run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-integration
+        run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-integration-postgres
+
+      - name: Run Rust tests (integration, rules)
+        timeout-minutes: 15
+        env:
+          RUST_VALIDATION_REFERENCES_FILE: ${{ runner.temp }}/release-rust-snapshot-references.txt
+        run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-integration-rules
+
+      - name: Run Rust tests (integration, rest)
+        timeout-minutes: 15
+        env:
+          RUST_VALIDATION_REFERENCES_FILE: ${{ runner.temp }}/release-rust-snapshot-references.txt
+        run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-integration-rest
 
       - name: Run Rust doctests
         timeout-minutes: 5
@@ -440,7 +453,7 @@ jobs:
 
       - name: Cache Rust build artifacts
         timeout-minutes: 5
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           prefix-key: v1-rust-release
           shared-key: validate-packages
@@ -685,7 +698,7 @@ jobs:
 
       - name: Cache Rust build artifacts
         timeout-minutes: 5
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with: &build-native-cache-rust-build-artifacts
           prefix-key: v1-rust-release
           shared-key: release-${{ env.NM_TARGET }}
@@ -843,7 +856,7 @@ jobs:
 
       - name: Cache Rust build artifacts
         timeout-minutes: 5
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with: *build-native-cache-rust-build-artifacts
 
       - *build-native-add-swap
@@ -919,7 +932,7 @@ jobs:
 
       - name: Cache Rust build artifacts
         timeout-minutes: 5
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with: *build-native-cache-rust-build-artifacts
 
       - *build-native-add-swap
@@ -995,7 +1008,7 @@ jobs:
 
       - name: Cache Rust build artifacts
         timeout-minutes: 5
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with: *build-native-cache-rust-build-artifacts
 
       - *build-native-add-swap

@@ -1,5 +1,7 @@
 use super::Options;
-use no_mistakes_postgres_engine::{SqlStatementFileFacts, SqlTriggerFact};
+use no_mistakes_postgres_engine::{
+    on_conflict::has_updating_upsert, SqlStatementFileFacts, SqlTriggerFact,
+};
 
 pub struct Policy {
     pub(super) scan_embedded: bool,
@@ -33,6 +35,10 @@ impl Policy {
     pub fn scans_embedded(&self) -> bool {
         self.scan_embedded
     }
+    /// Whether the enabled generated-arbiter check needs table facts for `file`.
+    pub fn leaves_generated_unchecked(&self, file: &SqlStatementFileFacts) -> bool {
+        self.check_generated && has_updating_upsert(file)
+    }
     pub fn checks(&self) -> Vec<String> {
         let mut checks = vec!["replay-guard".to_string()];
         for (enabled, name) in [
@@ -59,12 +65,16 @@ impl Policy {
         files
             .into_iter()
             .flat_map(|file| {
-                file.triggers.iter().cloned().map(|mut trigger| {
-                    if trigger.source_path.as_os_str().is_empty() {
-                        trigger.source_path.clone_from(&file.path);
-                    }
-                    trigger
-                })
+                file.triggers
+                    .iter()
+                    .chain(&file.dynamic_execute_triggers)
+                    .cloned()
+                    .map(|mut trigger| {
+                        if trigger.source_path.as_os_str().is_empty() {
+                            trigger.source_path.clone_from(&file.path);
+                        }
+                        trigger
+                    })
             })
             .collect()
     }

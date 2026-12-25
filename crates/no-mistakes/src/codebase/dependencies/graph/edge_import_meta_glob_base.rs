@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::paths::split_glob_directory;
 use no_mistakes_ts_facts::glob_braces::expand_braces;
 
 fn glob_tsconfig<'a>(inputs: &'a GraphEdgeBuildInputs<'_>, importer: &Path) -> &'a TsConfig {
@@ -59,20 +60,6 @@ fn expand_glob_pattern(
     }
 }
 
-/// Moves the root up one directory per leading `../` and drops a leading `./`.
-fn split_parent_segments(
-    mut base: std::path::PathBuf,
-    raw: &str,
-) -> Option<(std::path::PathBuf, String)> {
-    let mut rest = raw;
-    while let Some(parent) = rest.strip_prefix("./").unwrap_or(rest).strip_prefix("../") {
-        base = base.parent()?.to_owned();
-        rest = parent;
-    }
-    let rest = rest.strip_prefix("./").unwrap_or(rest).to_owned();
-    Some((crate::codebase::ts_resolver::normalize_path(&base), rest))
-}
-
 /// The directory picomatch's `scan` reports for a positive pattern: the
 /// literal leading directories, one level up when its name holds a dot.
 fn scan_base(base: &Path, rest: &str) -> std::path::PathBuf {
@@ -112,11 +99,18 @@ fn common_ancestor(bases: &[std::path::PathBuf]) -> Option<std::path::PathBuf> {
     })
 }
 
+/// The folders before the `*` of a `paths` target, and the rest. TypeScript has no
+/// other wildcard, so those folders are literal, as Vite treats them.
+fn split_alias_target(target: &str) -> (&str, &str) {
+    let literal = target.find('*').map_or(target, |star| &target[..star]);
+    target.split_at(literal.rfind('/').map_or(0, |end| end + 1))
+}
+
 fn expand_alias_glob(
     tsconfig: &TsConfig,
     pattern: &str,
 ) -> Option<Vec<(std::path::PathBuf, String)>> {
-    let mut best: Option<(usize, Vec<String>)> = None;
+    let mut best: Option<(usize, Vec<(&str, String)>)> = None;
     for (alias, targets) in &tsconfig.paths {
         let matched = if let Some((prefix, suffix)) = alias.split_once('*') {
             pattern
@@ -125,11 +119,19 @@ fn expand_alias_glob(
                 .map(|mid| {
                     (
                         prefix.len(),
-                        targets.iter().map(|t| t.replacen('*', mid, 1)).collect(),
+                        targets
+                            .iter()
+                            .map(|target| split_alias_target(target))
+                            .map(|(directory, name)| (directory, name.replacen('*', mid, 1)))
+                            .collect(),
                     )
                 })
         } else if pattern == alias {
-            Some((usize::MAX, targets.clone()))
+            let targets = targets.iter().map(|target| split_alias_target(target));
+            Some((
+                usize::MAX,
+                targets.map(|(directory, name)| (directory, name.to_owned())).collect(),
+            ))
         } else {
             None
         };
@@ -139,10 +141,11 @@ fn expand_alias_glob(
             }
         }
     }
+    let anchor = tsconfig.base_url.as_ref().unwrap_or(&tsconfig.paths_dir);
     best.map(|(_, expanded)| {
         expanded
             .into_iter()
-            .map(|target| (tsconfig.paths_dir.clone(), target))
+            .map(|(directory, target)| (anchor.join(directory), target))
             .collect()
     })
 }

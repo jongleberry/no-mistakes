@@ -1,56 +1,51 @@
-use super::{scan_nested_body, unanalyzable, Hit};
-use crate::download_integrity::words::{Command, Word};
+use super::{env::EnvState, scan_nested_body, unanalyzable, Hit};
+use crate::download_integrity::words::Word;
 use crate::run_command_policy::{matcher, options::CompiledOptions};
+use crate::shell_options::command_script;
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "internal scan helper threading shared scan state"
+)]
 pub(super) fn try_scan_shell_c(
     name: &str,
-    command: &Command,
+    words: &[Word],
+    dynamic: bool,
     at: usize,
     line_offset: usize,
     depth: usize,
     compiled: &CompiledOptions,
+    env: &EnvState,
     hits: &mut Vec<Hit>,
 ) -> bool {
-    if !matches!(name, "bash" | "sh" | "zsh") {
-        return false;
-    }
-    let Some(operand) = shell_c_operand(&command.words, at + 1) else {
+    let Some(script) = command_script(name, words, at) else {
         return false;
     };
+    let operand = script.operand;
     let op_line = operand.line + line_offset;
-    if matcher::is_dynamic_word(operand, command.dynamic) {
+    let dynamic =
+        matcher::is_dynamic_word(operand, dynamic) && !operand.script_commands_are_written();
+    if dynamic {
         let detail = format!(
             "passes a dynamic script to `{name} -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly."
         );
         hits.push(unanalyzable(op_line, operand.text.clone(), detail));
-    } else {
+    }
+    if !dynamic || operand.holds_escaped_quotes() {
         scan_nested_body(
-            &operand.text,
+            &operand.script(),
             op_line,
             "a literal shell script",
             depth,
             compiled,
+            &env.with_assignments(words, at),
             hits,
         );
     }
-    true
+    !script.judge_shell
 }
 
-fn shell_c_operand(words: &[Word], mut index: usize) -> Option<&Word> {
-    while let Some(word) = words.get(index) {
-        let text = word.text.as_str();
-        if text == "-c" || text == "--command" {
-            return words.get(index + 1);
-        }
-        if let Some(cluster) = text.strip_prefix('-').filter(|body| !body.starts_with('-')) {
-            if let Some((_, after)) = cluster.split_once('c') {
-                return after.is_empty().then(|| words.get(index + 1)).flatten();
-            }
-        }
-        if !text.starts_with('-') {
-            return None;
-        }
-        index += 1 + usize::from(matches!(text, "-o" | "-O" | "--rcfile"));
-    }
-    None
+/// The `-c` script the command pass reads for the shell at `words[at]`.
+pub(super) fn script_operand<'a>(name: &str, words: &'a [Word], at: usize) -> Option<&'a Word> {
+    command_script(name, words, at).map(|script| script.operand)
 }

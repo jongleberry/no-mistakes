@@ -2,7 +2,7 @@
 
 ## Why
 
-Repeating the same conditional, logical expression, or sum on both sides of an equality assertion tests nothing when all operands are primitive literals or constants bound to them. Calls and object coercion can yield different results on each evaluation.
+Repeating the same conditional, logical expression, sum, template, or unary expression on both sides of an equality assertion tests nothing when all operands are primitive literals or constants bound to them. So does awaiting the same plain name on both sides. Calls and object coercion can yield different results on each evaluation.
 
 An assertion that passes for every possible input gives false confidence: it
 cannot detect a defect in the code under test. Common shapes include checking

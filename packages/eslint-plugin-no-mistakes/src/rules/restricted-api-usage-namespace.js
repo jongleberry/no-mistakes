@@ -1,19 +1,18 @@
 "use strict";
 
 const { memberPropertyName, resolveVariable } = require("./async-target-bindings");
-const { sourcesMatch } = require("./restricted-api-usage-sources");
+const { reexportVisitor } = require("./restricted-api-usage-declarations");
+const { specifierValue } = require("./restricted-api-usage-sources");
 const {
   insideImportEquals,
   isReference,
   isTypePosition,
   isWriteTarget,
-  literalString,
   matches,
   namespaceBinding,
   patternKey,
   patternLocal,
   resultDiscarded,
-  unwrapExpression,
   unwrapValueForwarding,
 } = require("./restricted-api-usage-namespace-helpers");
 
@@ -24,23 +23,29 @@ function namespaceVisitors({
   bindings,
   suppressed,
   includeTypeImports = false,
+  foldConstants = false,
+  reportComputed,
 }) {
-  const hasImportTargets = targets.some((t) => t.imported || t.source !== undefined);
+  const hasImportTargets = targets.some((t) => t.imported || t.matchesSource);
   const bindingOf = (expr, allowTypeOnly = false) =>
-    namespaceBinding(expr, context, bindings, { includeTypeImports, allowTypeOnly });
+    namespaceBinding(expr, context, bindings, {
+      includeTypeImports,
+      allowTypeOnly,
+      foldConstants,
+    });
   const remember = (id, source, name, typeOnly = false) =>
     bindings.set(resolveVariable(id, context), { source, name, typeOnly });
   function reportUnanalyzable(node, source) {
     if (
       !suppressed(node) &&
-      targets.some((t) => t.imported && (t.source === undefined || sourcesMatch(t.source, source)))
+      targets.some((t) => t.imported && (!t.matchesSource || t.matchesSource(source)))
     ) {
       context.report({ node, messageId: "unanalyzable", data: { name: source } });
     }
   }
   function sourceLoad(node, source) {
     for (const target of targets) {
-      if (target.source !== undefined && sourcesMatch(target.source, source)) {
+      if (target.matchesSource?.(source)) {
         report(
           node,
           target,
@@ -50,9 +55,11 @@ function namespaceVisitors({
       }
     }
   }
+  const reexport = reexportVisitor({ targets, report, includeTypeImports });
   function dynamicSource(node, source) {
-    const value = literalString(unwrapExpression(source));
+    const value = specifierValue(source, context, foldConstants);
     if (value !== null) sourceLoad(node, value);
+    else reportComputed?.(node, source);
   }
   function member(node) {
     const binding = bindingOf(node.object);
@@ -86,23 +93,6 @@ function namespaceVisitors({
       if (local) remember(local, binding.source, name);
       for (const target of targets)
         if (matches(target, binding, name)) report(property, target, name);
-    }
-  }
-  function reexport(node) {
-    if (!node.source || (!includeTypeImports && node.exportKind === "type")) return;
-    const binding = { source: node.source.value };
-    for (const target of targets) {
-      if (node.type === "ExportAllDeclaration") {
-        if (target.source !== undefined && sourcesMatch(target.source, binding.source)) {
-          report(node, target, binding.source);
-        }
-        continue;
-      }
-      for (const specifier of node.specifiers) {
-        if (!includeTypeImports && specifier.exportKind === "type") continue;
-        const name = specifier.local.name ?? specifier.local.value;
-        if (matches(target, binding, name)) report(specifier, target, name);
-      }
     }
   }
   function namespaceAlias(node) {

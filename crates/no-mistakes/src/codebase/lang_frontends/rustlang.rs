@@ -19,6 +19,8 @@ mod rust_use;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "rust_use_tests.rs"]
 mod rust_use_tests;
+#[path = "rust_unlisted.rs"]
+mod unlisted;
 use crate::codebase::dependencies::graph::rust_test_facts::{
     ordinary_links, ordinary_workspace, ExternalPaths, OrdinaryWorkspace,
 };
@@ -81,7 +83,16 @@ pub(crate) fn collect_rust_facts(
     facts
         .unread_files
         .extend(workspace.failed_manifests.iter().cloned());
-    apply_workspace_facts(&workspace, &external_by_file, &mut facts);
+    let unlisted = if roots.is_empty() {
+        Vec::new()
+    } else {
+        unlisted::unlisted_links(all_files, &files, sources)
+    };
+    apply_workspace_facts(&workspace, &external_by_file, &unlisted, &mut facts);
+    // Saved for Cargo ownership, which must not parse these files again.
+    for (path, external) in external_by_file.into_iter().chain(unlisted) {
+        sources.save_rust_projection(&path, external.into_projection());
+    }
     facts
 }
 
@@ -99,6 +110,9 @@ fn parse_rust_file(
         (loc.package, loc.package_root, loc.src_root, loc.module);
     sources.record_rust_parse();
     let syntax = syn::parse_file(&source);
+    if let Err(error) = &syntax {
+        sources.record_rust_parse_error_line(path, error.span().start().line);
+    }
     if let Some(plan) = sources.rust_scans.get() {
         plan.project(path, syntax.as_ref());
     }
@@ -136,7 +150,6 @@ fn parse_rust_file(
     let (imports, mods, external_paths) = match parsed_rs {
         Some(file) => {
             let links = ordinary_links(
-                sources,
                 &file,
                 module.as_deref(),
                 path,
@@ -146,7 +159,6 @@ fn parse_rust_file(
             (links.imports, links.mods, links.external_paths)
         }
         None => {
-            sources.save_rust_projection(path, None);
             let text = strip_comments_keep_strings_rust(&source);
             (
                 rust_imports(&text, module.as_deref()),
@@ -158,11 +170,13 @@ fn parse_rust_file(
     Some((
         LangFileFacts {
             go_types: None,
+            go_names: None,
             path: path.to_path_buf(),
             package,
             module,
             imports,
             resolved_imports: Vec::new(),
+            named_imports: Vec::new(),
             path_modules,
             declarations,
             declaration_lines,

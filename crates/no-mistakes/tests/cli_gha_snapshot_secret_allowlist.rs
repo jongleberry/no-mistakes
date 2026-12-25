@@ -10,7 +10,38 @@ fn github_actions_secret_allowlist_json_matches_snapshot() {
     let pass = rules_path(RULE, "fixture", "pass");
     let suppression = rules_path(RULE, "fixture", "suppression");
     let unresolved = rules_path(RULE, "fixture", "unresolved");
+    let unlisted = rules_path(RULE, "fixture", "unlisted");
     let cases = [
+        (
+            "project",
+            unlisted.clone(),
+            rules_path(RULE, "configs", "project-unlisted.yml"),
+        ),
+        (
+            "token",
+            unlisted.clone(),
+            rules_path(RULE, "configs", "token-unlisted.yml"),
+        ),
+        (
+            "invalid",
+            unlisted.clone(),
+            rules_path(RULE, "configs", "invalid-unlisted.yml"),
+        ),
+        (
+            "deny",
+            unlisted.clone(),
+            rules_path(RULE, "configs", "deny-unlisted.yml"),
+        ),
+        (
+            "ignore",
+            unlisted.clone(),
+            rules_path(RULE, "configs", "ignore-unlisted.yml"),
+        ),
+        (
+            "deny-all",
+            unlisted,
+            rules_path(RULE, "configs", "all-unlisted.yml"),
+        ),
         ("fail", fail.clone(), policy.clone()),
         ("empty-options", fail, empty),
         ("pass", pass.clone(), pass.join(".no-mistakes.yml")),

@@ -1,6 +1,6 @@
 use super::super::{Expr, Mark, Stmt, SwitchArm};
 use super::val::{Path, Val};
-use super::{Machine, Outcome, Ret, MAX_EMBEDDED_SQL_VARIANTS};
+use super::{Machine, MAX_EMBEDDED_SQL_VARIANTS};
 
 impl Machine<'_> {
     /// Runs `stmts` on every live path. A returned path skips the rest.
@@ -84,7 +84,7 @@ impl Machine<'_> {
                         out.extend(self.switch_default(default,path)?);
                     }
                 }
-                Val::Unknown | Val::Free => {
+                selector if selector.is_unknown() => {
                     for arm in arms { out.extend(self.switch_arm(arm, path.clone())?); }
                     if let Some(default) = default {
                         out.extend(self.switch_default(default,path)?);
@@ -122,23 +122,6 @@ impl Machine<'_> {
             returned(path, self.with_provenance(value, arm.mark))
         }).collect())
     }
-
-    /// The caller-visible result of a finished path.
-    pub(super) fn outcome(&self, path: Path, builders: &[(usize, usize)]) -> Option<Outcome> {
-        let suffixes = builders
-            .iter()
-            .map(|(param, heap)| (*param, path.heap[*heap].text.clone()))
-            .collect();
-        let ret = match &path.returned {
-            Some(Val::Sql(id)) => match path.heap[*id].param {
-                Some(param) => Ret::Param(param),
-                None => Ret::Sql(path.heap[*id].text.clone()),
-            },
-            Some(Val::Str(text)) => Ret::Str(text.value.clone(), text.prov.clone()),
-            _ => Ret::Void,
-        };
-        Some(Outcome { ret, suffixes })
-    }
 }
 
 fn returned(mut path: Path, value: Val) -> Path {
@@ -153,6 +136,18 @@ impl Machine<'_> {
             Val::Str(mut text) if text.prov.is_none() => {
                 text.prov = self.plain_text(&text.value, mark);
                 Val::Str(text)
+            }
+            Val::Obj(mut obj) if !obj.open => {
+                for (key, prop) in &mut obj.props {
+                    if key == "text" {
+                        if let Val::Str(text) = prop {
+                            if text.prov.is_none() {
+                                text.prov = self.plain_text(&text.value, mark);
+                            }
+                        }
+                    }
+                }
+                Val::Obj(obj)
             }
             other => other,
         }

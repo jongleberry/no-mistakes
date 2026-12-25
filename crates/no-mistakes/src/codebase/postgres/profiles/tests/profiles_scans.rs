@@ -95,3 +95,23 @@ fn test_state_profile_reuses_only_explicit_test_and_helper_scope() {
     assert!(!scans[0].paths.includes("src/production.ts"));
     assert!(!scans[0].paths.includes("migrations/001.sql"));
 }
+
+#[test]
+fn unbounded_sql_identifier_scan_admits_configured_rust_sqlx() {
+    let mut config = NoMistakesConfig::default();
+    config.rules.push(RuleDef {
+        rule: "postgres-no-unbounded-sql-identifier".into(),
+        scope: Some(RuleScope::Repository),
+        options: serde_yaml::from_str(
+            "importSpecifier: sqlx\nexecutorNames: [query]\ninclude: ['src/**/*.rs']",
+        )
+        .unwrap(),
+        ..RuleDef::default()
+    });
+    let mut plan = crate::codebase::check_facts::CheckFactPlan::default();
+    assign_prepared_embedded_sql_options(&config, &mut plan).unwrap();
+    let scans = plan.embedded_sql_rule_ids.values().next().unwrap();
+    assert_eq!(scans.len(), 1);
+    assert!(scans[0].non_ts_application.is_some());
+    assert!(scans[0].paths.includes("src/queries.rs"));
+}

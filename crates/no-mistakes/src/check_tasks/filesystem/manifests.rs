@@ -16,14 +16,14 @@ pub(super) fn run<'a>(
         rules::PNPM_OVERRIDES_BAN,
         rules::PNPM_RELEASE_AGE_POLICY,
     ];
-    if !managed.iter().any(|rule| config.rule_configured(rule)) {
+    if !managed.iter().any(|rule| rules::rule_enabled(config, rule)) {
         return Ok((Cow::Borrowed(config), AnalysisDiagnostics::default()));
     }
     let mut remaining = config.clone();
     let mut diagnostics = AnalysisDiagnostics::default();
     macro_rules! collect {
         ($module:ident) => {
-            if config.rule_configured(rules::$module::RULE_ID) {
+            if rules::rule_enabled(config, rules::$module::RULE_ID) {
                 diagnostics.append(no_mistakes::perf_trace::filesystem_rule(
                     rules::$module::RULE_ID,
                     || {

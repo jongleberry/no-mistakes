@@ -1,5 +1,6 @@
 import type { PostgresSqlTrigger } from "./postgres-trigger-types";
 export * from "./executed-postgres-sql-types";
+export { postgresIdempotentInsert } from "./postgres-idempotent-insert-types";
 export type * from "./postgres-trigger-types";
 import type { PostgresSqlWrapper } from "./postgres-wrapper-types";
 export type * from "./postgres-wrapper-types";
@@ -173,6 +174,7 @@ export type PostgresSqlStatementKind =
   | { kind: "createView"; view: PostgresSqlView }
   | { kind: "createTrigger"; trigger: PostgresSqlTrigger }
   | { kind: "createFunction"; function: PostgresSqlFunction }
+  | { kind: "createProcedure"; procedure: PostgresSqlFunction }
   | { kind: "drop"; drop: PostgresSqlDrop }
   | { kind: "literalExecute"; execute: PostgresSqlLiteralExecute }
   | { kind: "doBlock"; block: PostgresSqlProceduralBlock }

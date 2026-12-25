@@ -1,3 +1,4 @@
+use super::keys::Selector;
 use super::{AssertionKind, MatchMode, ValueAssertion, RULE_ID};
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -18,27 +19,27 @@ pub(super) fn assert_value(
     let Some(kind) = assertion.kind else {
         return Ok(Vec::new());
     };
-    if assertion.key.is_empty()
-        || matches!(
-            kind,
-            AssertionKind::EqualsFile | AssertionKind::AncestorOverrideSubset
-        )
-    {
+    let Some(selector) = assertion.selector() else {
+        return Ok(Vec::new());
+    };
+    if matches!(
+        kind,
+        AssertionKind::EqualsFile | AssertionKind::AncestorOverrideSubset
+    ) {
         return Ok(Vec::new());
     }
     if assertion.match_mode == MatchMode::Any {
-        return Ok(assert_any(rel, root, assertion, kind));
+        return Ok(assert_any(rel, root, assertion, selector, kind));
     }
-    let selected = values_at_selector(root, &assertion.key);
+    let selected = values_at_selector(root, selector);
+    let label = selector.label();
     let mut findings = Vec::new();
     if selected.has_missing {
         findings.push(assertion_finding(
             rel,
             assertion,
-            format!(
-                "{rel}: config value `{}` required by assertion is missing",
-                assertion.key
-            ),
+            &label,
+            format!("{rel}: config value `{label}` required by assertion is missing"),
         ));
     }
     if selected.values.is_empty() {
@@ -49,7 +50,8 @@ pub(super) fn assert_value(
             findings.push(assertion_finding(
                 rel,
                 assertion,
-                format!("{rel}: config value `{}` {reason}", assertion.key),
+                &label,
+                format!("{rel}: config value `{label}` {reason}"),
             ));
         }
     }
@@ -60,9 +62,10 @@ fn assert_any(
     rel: &str,
     root: &Value,
     assertion: &ValueAssertion,
+    selector: Selector<'_>,
     kind: AssertionKind,
 ) -> Vec<RuleFinding> {
-    let failed = any_groups(root, &assertion.key).into_iter().any(|group| {
+    let failed = any_groups(root, selector).into_iter().any(|group| {
         !group
             .iter()
             .any(|value| kind_violation(value, assertion, kind).is_none())
@@ -70,17 +73,21 @@ fn assert_any(
     if !failed {
         return Vec::new();
     }
+    let label = selector.label();
     vec![assertion_finding(
         rel,
         assertion,
-        format!(
-            "{rel}: config value `{}` must match at least one array entry",
-            assertion.key
-        ),
+        &label,
+        format!("{rel}: config value `{label}` must match at least one array entry"),
     )]
 }
 
-fn assertion_finding(rel: &str, assertion: &ValueAssertion, fallback: String) -> RuleFinding {
+fn assertion_finding(
+    rel: &str,
+    assertion: &ValueAssertion,
+    label: &str,
+    fallback: String,
+) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -89,6 +96,6 @@ fn assertion_finding(rel: &str, assertion: &ValueAssertion, fallback: String) ->
         line: 1,
         message: assertion.message.clone().unwrap_or(fallback),
         import: None,
-        target: Some(assertion.key.clone()),
+        target: Some(label.to_string()),
     }
 }

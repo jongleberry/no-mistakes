@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      executorNames: [query]
+      executorFactoryNames: [beginTransaction]
+      executorTypeNames: [QueryExecutor]
+      executorOptionProperties: [query]
+      include:
+        - "src/**"

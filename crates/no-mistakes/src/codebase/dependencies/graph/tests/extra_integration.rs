@@ -21,7 +21,7 @@ fn codebase_intel_graph_emits_queue_http_route_test_and_process_edges() {
     assert!(enqueue.iter().any(|entry| {
         matches!(
             &entry.node,
-            NodeId::QueueJob { queue_file, job }
+            NodeId::QueueJob { queue_file, job, queue: None }
                 if queue_file.as_ref() == emails.as_path() && job.as_ref() == "sendWelcomeEmail"
         )
     }));

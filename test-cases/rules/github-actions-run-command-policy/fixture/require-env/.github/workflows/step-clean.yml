@@ -1,0 +1,8 @@
+on: push
+jobs:
+  clean:
+    steps:
+      - env:
+          API_TOKEN: token
+          DEPLOY_TARGET: production
+        run: deploy-tool production

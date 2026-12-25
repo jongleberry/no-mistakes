@@ -29,11 +29,7 @@ pub(super) fn policy(config: &NoMistakesConfig) -> Result<Policy> {
     let mut saw = false;
     let mut low = true;
     let mut unanalyzable = Unanalyzable::Ignore;
-    for rule in config
-        .rules
-        .iter()
-        .filter(|rule| rule.enabled && rule.rule == super::super::RULE_ID)
-    {
+    for rule in config.rule_applications(super::super::RULE_ID) {
         saw = true;
         let resolved = config.effective_rule_analysis(rule)?;
         if resolved.effort != Effort::Low {

@@ -74,6 +74,24 @@ impl TsConfigCatalog {
     }
 }
 
+/// The normalized `candidates` that `visible_paths` holds. Normalizes each visible
+/// path at most once, and stops when every candidate is found.
+#[doc(hidden)]
+pub fn visible_candidates(
+    candidates: impl IntoIterator<Item = PathBuf>,
+    visible_paths: &[PathBuf],
+) -> crate::fx::PathSet {
+    let mut missing: crate::fx::PathSet = candidates.into_iter().collect();
+    let mut found = crate::fx::PathSet::default();
+    for path in visible_paths {
+        if missing.is_empty() {
+            break;
+        }
+        found.extend(missing.take(&membership_path(path)));
+    }
+    found
+}
+
 fn membership_path(path: &Path) -> PathBuf {
     #[cfg(any(test, feature = "test-instrumentation"))]
     catalog_membership_work::record_normalization();

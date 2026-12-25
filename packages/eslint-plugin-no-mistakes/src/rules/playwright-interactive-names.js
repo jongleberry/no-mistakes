@@ -99,8 +99,21 @@ function jsxCandidateNames(name) {
   return [`${jsxElementName(name.object)}.${property}`, property];
 }
 
+// A user cannot see or operate `<input type="hidden">`. A later spread can replace the type.
+function isHiddenInput(elementNames, attributes) {
+  const last = attributes.findLast(
+    (attr) => attr.type === "JSXSpreadAttribute" || attributeName(attr) === "type",
+  );
+  return (
+    elementNames.includes("input") &&
+    last?.type === "JSXAttribute" &&
+    selectorLiteral(last) === "hidden"
+  );
+}
+
 function isInteractiveElement(elementNames, attributes, interactiveComponents) {
   if (elementNames.some((name) => matchesAny(name, interactiveComponents))) return true;
+  if (isHiddenInput(elementNames, attributes)) return false;
   if (elementNames.some((name) => INTERACTIVE_ELEMENTS.has(name))) return true;
   if (elementNames.includes("a") && attributes.some((attr) => attributeName(attr) === "href")) {
     return true;

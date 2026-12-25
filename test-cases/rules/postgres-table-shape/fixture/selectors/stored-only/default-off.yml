@@ -1,0 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ['migrations/*.sql']
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: all-polymorphic-pair
+          tablePattern: '^(bad_stored_pair|ok_generated_stored_id)$'
+          matchColumns: [entity_type, entity_id]
+          forbiddenColumns: [entity_type]

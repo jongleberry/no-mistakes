@@ -1,0 +1,149 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "bad_pk_default": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "defaultExpression": "uuidv7(+"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "defaultExpression": "now()"
+        }
+      },
+      "primaryKey": { "columns": ["id"] }
+    },
+    "bad_pk_trailing_tokens": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "defaultExpression": "uuidv7() garbage"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "defaultExpression": "now()"
+        }
+      },
+      "primaryKey": { "columns": ["id"] }
+    },
+    "bad_pk_empty_default": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "defaultExpression": "   "
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "defaultExpression": "now()"
+        }
+      },
+      "primaryKey": { "columns": ["id"] }
+    },
+    "bad_generated_expr": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "defaultExpression": "uuidv7()"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "generated": "stored",
+          "generatedExpression": "uuid_extract_timestamp(+"
+        }
+      },
+      "primaryKey": { "columns": ["id"] }
+    },
+    "missing_generated_expr": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "defaultExpression": "uuidv7()"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "generated": "stored"
+        }
+      },
+      "primaryKey": { "columns": ["id"] }
+    },
+    "missing_generated_kind": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "defaultExpression": "uuidv7()"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "generatedExpression": "uuid_extract_timestamp(id)"
+        }
+      },
+      "primaryKey": { "columns": ["id"] }
+    },
+    "alt_generated_ok": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "defaultExpression": "uuidv7()"
+        },
+        "recorded_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "generated": "virtual",
+          "generatedExpression": "uuid_extract_timestamp(id)"
+        }
+      },
+      "primaryKey": { "columns": ["id"] }
+    },
+    "alt_generated_unanalyzable": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "defaultExpression": "uuidv7()"
+        },
+        "recorded_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "generated": "stored",
+          "generatedExpression": "uuid_extract_timestamp(+"
+        }
+      },
+      "primaryKey": { "columns": ["id"] }
+    },
+    "alt_generated_mismatch": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "defaultExpression": "uuidv7()"
+        },
+        "other_id": {
+          "dataType": "uuid",
+          "nullable": false
+        },
+        "recorded_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "generated": "stored",
+          "generatedExpression": "uuid_extract_timestamp(other_id)"
+        }
+      },
+      "primaryKey": { "columns": ["id"] }
+    }
+  }
+}

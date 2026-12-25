@@ -18,6 +18,7 @@ fn edges_root(name: &str) -> PathBuf {
 fn project(include: &str, exclude: &str) -> ConfigProject {
     ConfigProject {
         config: None,
+        run_config: None,
         workspace: false,
         policy_name: None,
         runner_project_arg: None,
@@ -28,6 +29,7 @@ fn project(include: &str, exclude: &str) -> ConfigProject {
         } else {
             vec![exclude.to_string()]
         },
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         directory_fallback: None,
         vitest_setup: Vec::new(),
@@ -67,18 +69,15 @@ fn discovered_globs_report_broken_tsconfig_and_missing_dotnet_projects() {
             test: true,
         },
     );
-    let error = discovered_test_globs_from_visible(
+    let globs = discovered_test_globs_from_visible(
         &root,
         &dotnet,
         TestRunner::Dotnet,
         &[],
         &TsConfig::default(),
     )
-    .unwrap_err();
-    assert!(
-        error.to_string().contains("could not be resolved"),
-        "{error}"
-    );
+    .unwrap();
+    assert!(globs.is_none());
     assert_eq!(TestRunner::from_name("dotnet"), Some(TestRunner::Dotnet));
 }
 

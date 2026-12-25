@@ -1,6 +1,6 @@
 use super::manifest::{
-    parse_local_package_bindings, parse_local_package_paths, parse_manifest_products,
-    parse_manifest_targets,
+    expand_manifest, has_unread_products, parse_local_package_bindings, parse_local_package_paths,
+    parse_manifest_products, parse_manifest_targets, targets_by_name,
 };
 use super::manifest_files::{
     discover_manifest_paths, resolve_package_manifest, SwiftToolchainVersion,
@@ -11,7 +11,7 @@ use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::XcodeConfig;
 use crate::invocation::check_timeout;
 use no_mistakes_invocation::RepoPath;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 
 pub(super) struct CollectedPackages {
@@ -48,24 +48,36 @@ pub(super) fn collect_all_packages(
     if !xcode.is_empty() {
         let xcode_result = xcode::collect_xcode_packages(root, all_files, xcode, sources);
         xcode_diagnostics = xcode_result.diagnostics;
-        let known_roots: BTreeSet<PathBuf> = package_facts
-            .iter()
-            .map(|pkg| pkg.package_root.clone())
-            .collect();
-        for extra_root in xcode_result.extra_swift_packages {
-            if !known_roots.contains(&extra_root) {
-                if let Some(pkg) = parse_package_at_root(
-                    extra_root,
-                    all_files,
-                    parsed_version,
-                    sources,
-                    &mut unread_manifests,
-                ) {
-                    package_facts.push(pkg);
-                }
+        // Xcode also loads the local packages that a local package depends on.
+        let mut pending = VecDeque::from(xcode_result.extra_swift_packages);
+        let mut seen = BTreeSet::new();
+        while let Some(package_root) = pending.pop_front() {
+            if check_timeout().is_err() || !seen.insert(package_root.clone()) {
+                continue;
+            }
+            if let Some(known) = package_facts
+                .iter()
+                .find(|pkg| pkg.package_root == package_root)
+            {
+                pending.extend(known.local_package_roots());
+            } else if let Some(pkg) = parse_package_at_root(
+                package_root,
+                all_files,
+                parsed_version,
+                sources,
+                &mut unread_manifests,
+            ) {
+                pending.extend(pkg.local_package_roots());
+                package_facts.push(pkg);
             }
         }
         package_facts.extend(xcode_result.packages);
+        xcode_diagnostics.extend(xcode::workspace_packages::link_workspace_packages(
+            &mut package_facts,
+            &xcode_result.workspaces,
+        ));
+        xcode_diagnostics.sort();
+        xcode_diagnostics.dedup();
     }
     CollectedPackages {
         packages: package_facts,
@@ -102,28 +114,42 @@ fn parse_package_at_root(
     let manifest_paths = discover_manifest_paths(&package_root, all_files);
     let manifest =
         resolve_package_manifest(&package_root, &manifest_paths, toolchain_version, sources)?;
-    let Some(source) = SourceStore::read_optional(sources, &manifest) else {
+    // A listed manifest is recorded as unread. Without one there is no package here.
+    // ast-grep-ignore: no-discarded-source-read
+    let Ok(source) = SourceStore::read_prepared_or_open(sources, &manifest) else {
         if manifest_paths.contains(&manifest) {
             unread_files.insert(manifest);
         }
         return None;
     };
+    let expanded = expand_manifest(&source);
+    let (source, tree, gaps) = (expanded.text, expanded.tree, expanded.gaps);
+    let gaps = gaps
+        .into_iter()
+        .map(|gap| (manifest.clone(), gap))
+        .collect();
     let norm = crate::codebase::ts_resolver::normalize_path;
-    let targets = parse_manifest_targets(&source)
+    let targets = parse_manifest_targets(&tree, &source)
         .into_iter()
         .map(|mut t| {
             t.roots
                 .iter_mut()
                 .for_each(|r| *r = package_root.join(norm(r.as_path())));
-            (t.name.clone(), t)
-        })
-        .collect();
+            t
+        });
+    let has_files = |root: &Path| all_files.iter().any(|file| file.starts_with(root));
+    let targets = targets_by_name(targets, has_files);
+    let mut products = parse_manifest_products(&tree, &source);
+    products.guess_targets(|name| targets.contains_key(name));
     Some(SwiftPackageFacts {
         package_root,
         manifest_paths,
         local_package_paths: parse_local_package_paths(&source),
         local_package_bindings: parse_local_package_bindings(&source),
-        products: parse_manifest_products(&source),
+        has_unread_products: has_unread_products(&tree, &source, &products),
+        products: products.targets,
+        partial_products: products.partial,
+        manifest_gaps: gaps,
         targets,
         xcode: None,
     })

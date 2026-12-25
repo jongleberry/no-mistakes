@@ -19,9 +19,12 @@ include!("context/prepare_playwright_files.rs");
 include!("context/check_prepare.rs");
 include!("context/check_run.rs");
 include!("context/scope_types.rs");
+include!("context/domain_facts.rs");
 include!("context/scope_prepare.rs");
+include!("context/scope_prepare_with_cache.rs");
 include!("context/supplemental_call_sites.rs");
 include!("context/scope_materialize.rs");
+include!("context/scope_seed_shared_graph.rs");
 include!("context/scope_seed_import.rs");
 include!("context/scope_seed_symbols.rs");
 include!("context/traversal_report_keys.rs");
@@ -31,7 +34,11 @@ include!("context/scope_project_reports.rs");
 include!("context/scope_cached_reports.rs");
 include!("context/command_reports.rs");
 include!("context/api.rs");
+include!("context/batch_ignore_scope.rs");
 include!("context/api_reports.rs");
+include!("context/sql_relations.rs");
+include!("context/string_literals.rs");
+include!("context/static_call_properties.rs");
 include!("context/scope_helpers.rs");
 include!("context/plan_helpers.rs");
 include!("context/target_helpers.rs");
@@ -58,6 +65,18 @@ mod tests;
 #[cfg(test)]
 mod deadline_evidence_tests;
 #[cfg(test)]
+mod derived_resolve_agreement_tests;
+#[cfg(test)]
 mod mixed_catalog_batch_tests;
 
 use super::report_adapter::{json_raw_report, json_raw_text};
+
+#[cfg(test)]
+#[path = "context/sql_relations_tests.rs"]
+mod sql_relations_tests;
+#[cfg(test)]
+#[path = "context/static_call_properties_tests.rs"]
+mod static_call_properties_tests;
+#[cfg(test)]
+#[path = "context/string_literals_tests.rs"]
+mod string_literals_tests;

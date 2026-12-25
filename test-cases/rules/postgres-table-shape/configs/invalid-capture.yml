@@ -1,0 +1,11 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      shapes:
+        - name: bad-capture
+          tablePattern: '.'
+          matchColumnPattern: '^(.+)_minor_units$'
+          requiredColumns:
+            - names: ['currency_code', '$2_currency_code']

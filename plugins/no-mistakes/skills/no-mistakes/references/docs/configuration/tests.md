@@ -7,8 +7,19 @@ selector extraction.
 
 Test and runner mappings reject unknown keys when any command loads the
 configuration. The loader also validates fixture registry and always-include
-globs. Playwright route coverage sources require nonempty `include`, `routes`,
-and `helpers` lists and valid include globs, including sources declared per app.
+globs, and the `include` and `exclude` globs of runner projects. Playwright
+route coverage sources require nonempty `include`, `routes`, and `helpers` lists
+and valid include globs, including sources declared per app.
+
+A leading `./` is ignored, so `./tests/**` matches the same files as `tests/**`,
+in the globs of runner projects and `configs`, `testPlan` environments,
+`tests.impact.alwaysIncludeTests`, `tests.impact.registries`, route coverage
+sources, and the Playwright `testInclude`, `testExclude`, `selectorInclude` and
+`selectorExclude` lists. The same holds for `include` and `exclude` globs read
+from runner config files: a `vitest.config.ts` with
+`include: ["./src/**/*.test.ts"]` selects the tests under `src/`. A Playwright
+config's `testIgnore` is the exception: Playwright matches it as written, so
+`./slow.spec.ts` there ignores nothing. Write `slow.spec.ts`.
 
 For opt-in canonical route credit from registered Vitest integration tests, see
 [integration route coverage](integration-route-coverage.md).
@@ -207,6 +218,9 @@ recognizes literal `baseURL` and `testIdAttribute` fields directly on a project.
 Nested `use` values take precedence. An explicitly `undefined` setting resets to
 the root value, even when it masks a direct literal. An omitted setting leaves
 the direct literal in effect.
+A Playwright device descriptor holds neither setting, so
+`use: { ...devices["Desktop Chrome"] }` and `use: devices["Desktop Chrome"]` keep
+both root values. `devices` must come from a Playwright package.
 An opaque `use` factory can replace either setting, so graph discovery cannot
 assume the root URL or test ID attribute still applies. If no project can be
 evaluated, graph discovery uses the runner's root scope so direct imports still
@@ -261,6 +275,50 @@ with a `"jest"` object) for `tests plan jest`. Empty lists disable discovery;
 project's `roots`. Dynamic or unresolved Jest setup declarations emit warnings
 and trigger conservative project-bounded fallback. Jest does not copy Vitest
 `setupFiles` / `globalSetup` edges.
+
+`projects` entries are read as Jest reads them:
+
+- In an inline project's `rootDir`, a leading `<rootDir>` is the folder of the
+  config file that lists the project. So is a missing `rootDir`.
+- Jest reads a plain relative inline `rootDir`, such as `'packages/a'`, from the
+  folder it is started in. A plan cannot know that folder, so it takes the first
+  of these under which the folder exists: the parent's `rootDir`, the config
+  file's folder, the plan root. Write `'<rootDir>/…'` for one meaning
+  everywhere.
+- An inline `rootDir` that names no folder with a file in the plan, relative or
+  `<rootDir>/…`, warns with the value, because that project has no tests. Correct
+  the path. A file path names no folder, and a folder outside `--root` holds no
+  such file, so both warn too.
+- A config listed as a project is one project: its own `projects` are ignored,
+  and the plan warns, unless they name only that config. Add the config to
+  `tests.jest.configs` to plan its `projects`; that also clears the warning.
+- In a longer list, `'<rootDir>'` or `'.'` adds the folder's default config, or
+  else its `package.json`. That is the listing config only when the listing
+  config is that file; it is then added once.
+- When `projects` has exactly one entry and it is the config's own `rootDir`
+  folder, written with `<rootDir>` or as an absolute path, the project is the
+  listing config itself, as for `jest --config`. `'.'` is not: Jest reads that
+  folder's default config for it, so write `'<rootDir>'`.
+- When that folder is not the plan root, the folder's default config is planned
+  as well, if there is one. Jest uses the listing config only when it is started
+  in that folder, and started elsewhere it looks for the folder's default config
+  instead. A plan cannot know which.
+- There the printed `--config` of the listing config does not run its tests,
+  unless it is the folder's default config itself, and no command from the plan
+  root does. The plan keeps the selection and warns. Remove `projects` from that
+  config: a list that names only its own folder adds nothing.
+- A listed config with its own `projects` runs through the listing config with
+  `--selectProjects`, because `--config` on it would run its `projects`. Give it
+  a `displayName` so the command can select it.
+- A folder entry uses its `jest.config.*`, or else its `package.json`. A
+  `package.json` whose `jest` key is absent or `null` gives a project with
+  default options and that folder as `rootDir`.
+
+An entry that cannot be resolved, or a `package.json` that it needs and that
+cannot be read or parsed, warns `Cannot resolve all Jest projects or matchers`.
+A glob that names files, such as `'<rootDir>/packages/*/package.json'`, skips
+such a file without a warning while another file matches. The other projects are
+still planned.
 
 ```yaml
 tests:
@@ -546,6 +604,53 @@ present, falling back to the highest-versioned `Package@swift-*.swift` for
 graph/test discovery, while `swift-no-unguarded-darwin-import` routes packages
 with version-specific manifests through `options.unanalyzable`.
 
+Names, dependencies and the `path:` of a `.package(...)` may use top-level string constants
+(`let login = "Login"`, then `name: login`, `"\(login)Tests"` or
+`login + "Tests"`). A call to a top-level function that returns `Target` or
+`[Target]` is read as the targets it returns:
+
+```swift
+func feature(_ name: String) -> [Target] {
+    [
+        .target(name: name, dependencies: ["Core"]),
+        .testTarget(name: "\(name)Tests", dependencies: [.target(name: name)]),
+    ]
+}
+
+let package = Package(name: "Shop", targets: [.target(name: "Core")] + feature("Login"))
+```
+
+The function may have `let` constants before its result, default values, and
+calls to other such functions. Arguments must be string literals, string
+constants, or lists of literal dependencies. Both branches of `a ? b : c` count,
+in a list of targets and in one of dependencies.
+
+A function whose targets are all literals is always read, also when it collects
+them in a `var` with `append` or `+=`, has an `if`, `guard`, `switch` or `#if`,
+or is declared once in each branch of `#if`. All its targets count, whichever
+branch runs.
+
+Anything else that adds a target (a loop, `map`, a name or dependency list that
+is computed or comes from an environment value, a parameter used in a function
+with a `var` or a declaration in each `#if` branch, a `static func` on `Target`
+with a parameter as the name) gives a `swift-manifest-incomplete` warning with
+the file and line, because the tests of that target can be missing from the
+plan. Write those targets and dependencies as literals.
+
+A dependency name or a package path that only starts with a literal
+(`.target(name: "Core" + edition)`, `.package(path: "../Modules/" + name)`) is
+not used: it names something else. It gives the same warning, and so does a
+`package:` of a `.product(...)` or a `name:` of a `.package(path:)` that is not
+one literal or string constant. That product is then looked up by its name in
+all local packages, and that package goes by the name of its folder.
+
+When only the `name:` of a `.product(...)` is computed, its `package:` is kept.
+A file of the target that has `import ItemsUI` is then linked to `ItemsUI` in
+that package, but a product that no file imports is not linked. A computed string
+without a `package:` (`"Items" + suffix`), and a property of a literal
+(`"Core".dependency`), give no package, so an `import` from another package is
+not linked.
+
 `tests.swift.xcode` opts in to Xcode projects (`.xcodeproj/project.pbxproj`,
 parsed as an OpenStep property list), workspaces
 (`.xcworkspace/contents.xcworkspacedata`, parsed as XML), and test plans
@@ -554,6 +659,7 @@ parsed as an OpenStep property list), workspaces
 
 - `projects` lists `.xcodeproj` containers (`path`, optional `scheme`, optional `testPlan`).
 - `workspaces` lists `.xcworkspace` containers (`path`, optional `scheme`, optional `testPlan`). Workspaces resolve referenced `.xcodeproj` projects and local SwiftPM packages.
+- **Local packages:** The packages of a workspace, the packages its projects reference (`XCLocalSwiftPackageReference`, or a plain folder reference as Xcode wrote before version 15), and the local packages these depend on by `path:` load without being listed in `packages`. A linked product with no package of its own is looked up by product name among them. A product of a remote package links to a local package only when the folder has the name of the remote repository, because Xcode then uses the local copy. A product that no known package offers stays external. `swift-xcode-incomplete` reports a product offered by several local packages (all are linked), a product whose package could be read only in part (the targets that were read are linked), a product that is missing while the products of a package could not be read, and a package reference the project does not define. A product counts as read when its name and `targets` are string literals or top-level string constants.
 - `testPlans` lists `.xctestplan` files. Targets marked `enabled: false`, targets omitted from a bound plan, and classes/methods excluded by `selectedTests` or `skippedTests` (with `skippedTests` overriding `selectedTests` when both are present) are excluded from runnable test targets; changes to `.pbxproj`, `.xcworkspacedata`, or `.xctestplan` files propagate through `SwiftPackageDependency` edges.
 - **Test plan inference:** When a container omits `testPlan`, `no-mistakes` infers a plan once per project or workspace from all of its member projects and applies that plan to every member (matching explicit `testPlan`). A configured plan matches a container when any of its target entries has a `containerPath` pointing to the container or one of its member projects; a plan whose entries omit `containerPath` is inferred only when exactly one configured container has no explicit `testPlan` and at least one entry matches a test target in that container. If more than one configured plan could apply, or a plan without `containerPath` is ambiguous or unmatched, `no-mistakes` does not guess—it keeps tests selected and reports `swift-xcode-incomplete`.
 - Runnable targets emit `xcodebuild test` (`-project` or `-workspace`, `-scheme`, optional `-testPlan`, and `-only-testing:<Target>` narrowed to `-only-testing:<Target>/<Class>` or `-only-testing:<Target>/<Class>/<Method>` when `selectedTests`/`skippedTests` narrows a class). Custom argv per container can be declared in `tests.swift.baseCommands` keyed by the container path.
@@ -563,7 +669,9 @@ Use `tests.swift.projects` when a package needs named include/exclude policies.
 Project aliases affect discovery, while runnable Swift filters remain SwiftPM
 test targets derived from the selected test file. A declared package matches
 when the project key equals that package, or when an include is that package
-or starts with its path followed by `/`. The longest match wins, so a key
+or starts with its path followed by `/`. A leading `./` on the include or the
+package is ignored, except for the package `.`, which a `./` include matches.
+The longest match wins, so a key
 equal to a shorter package still yields a longer package that the include
 reaches. A key that equals a declared package keeps that package even when
 every include lives outside it, and does not fall back to the first package.
@@ -667,3 +775,25 @@ inside the repository. Omit `build` to retain imports across build variants.
 With `build`, provide both target names and list additional tags explicitly
 (including compiler, release or cgo tags when needed). This filters graph
 inputs only. Run selected packages with the same Go environment and tags.
+
+A changed non-test file selects the tests of its own package, in `package cart`
+and `package cart_test`, and the tests of the packages that import it.
+`dependents` also follows package-level functions, types, variables and constants,
+exported or not, between the files of one package. An unexported field or method reached as
+`value.name` adds no `go-ref` edge, so search for it with `rg` when you need the
+files that use it; the package's tests are still selected.
+
+A test can start a Go program without importing it, for example with
+`exec.Command("go", "run", "../cmd/server")`. So when the changed file is in
+`package main`, or a `package main` reaches it through imports, two kinds of tests
+do not narrow the plan: those of the file's own package and those in
+`package main` or `package main_test`. With no other test found, the plan adds
+the tests of every configured module that holds the file or such a program.
+`fallback_reason` names the programs. This includes a program with
+`//go:build ignore`; set `build` to leave it out. To keep a plan narrow, test the
+package from another package that imports it.
+
+One other test is enough to keep the plan narrow, and an end-to-end test is then
+not selected. Neither is one in a configured module that holds neither the file
+nor a program that uses it. Run such tests in a job of their own when every change
+must run them.

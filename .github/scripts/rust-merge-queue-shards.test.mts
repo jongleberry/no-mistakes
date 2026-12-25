@@ -125,12 +125,16 @@ test("archive writes verified bundle metadata and supports warm-only and empty s
     archive(
       warmDir,
       baseEnv(root, { MERGE_QUEUE_GROUP: "all", MERGE_QUEUE_WARM_ONLY: "true" }),
-      (args) => {
+      (args, _env, stdout) => {
         calls.push(args);
+        writeFileSync(stdout, `${calls.length}\n`);
         return 0;
       },
     );
     assert.equal(calls.length, 2);
+    for (const call of calls)
+      assert.equal(call[call.indexOf("--cargo-message-format") + 1], "json-render-diagnostics");
+    assert.equal(readFileSync(path.join(warmDir, "cargo-messages.jsonl"), "utf8"), "1\n2\n");
     assert.ok(calls[0].includes("--lib"));
     assert.ok(calls[0].includes("--no-run"));
     assert.ok(calls[0].includes("profile.test.package.no-mistakes.codegen-units=64"));
@@ -342,64 +346,6 @@ test("main, command helpers, and validation guards enforce explicit bounds and e
     assert.equal(command(["--version"], process.env), 0);
     assert.match(captureCargo(["--version"], process.env), /^cargo /);
     assert.throws(() => captureCargo(["not-a-cargo-subcommand-xyz"], process.env), /exited/);
-
-    const filteredInventory = {
-      "rust-suites": {
-        "no-mistakes": {
-          testcases: {
-            "only::match": { ignored: false, "filter-match": { status: "matches" } },
-            "other::mismatch": {
-              ignored: false,
-              "filter-match": { status: "mismatch", reason: "expression" },
-            },
-          },
-        },
-      },
-    };
-    const filteredBundle = path.join(root, "filtered-bundle");
-    const filteredEnv = baseEnv(root, {
-      MERGE_QUEUE_GROUP: "lib",
-      CARGO_TEST_PLAN_FILTER:
-        "!package(=no-mistakes) | (binary_id(=no-mistakes) & (test(/^only::/)))",
-    });
-    archive(filteredBundle, filteredEnv, (args) => {
-      writeFileSync(args[args.indexOf("--archive-file") + 1], "fake-zst");
-      return 0;
-    });
-    const listCalls = [];
-    const filteredRunCalls = [];
-    const matchedStatus = await shard(
-      filteredBundle,
-      "1",
-      "3",
-      filteredEnv,
-      (args) => {
-        filteredRunCalls.push(args);
-        return 0;
-      },
-      (listArgs) => {
-        listCalls.push(listArgs);
-        return JSON.stringify(filteredInventory);
-      },
-    );
-    assert.equal(matchedStatus, 0);
-    const fIdx = listCalls[0].indexOf("--filterset");
-    assert.notEqual(fIdx, -1);
-    assert.equal(listCalls[0][fIdx + 1], filteredEnv.CARGO_TEST_PLAN_FILTER);
-    assert.equal(filteredRunCalls.length, 1);
-    assert.ok(filteredRunCalls[0].includes("binary_id(=no-mistakes) & test(/^(?:only::match)$/)"));
-
-    const excessFilteredStatus = await shard(
-      filteredBundle,
-      "2",
-      "3",
-      filteredEnv,
-      () => {
-        throw new Error("excess filtered shard should not invoke cargo nextest run");
-      },
-      () => JSON.stringify(filteredInventory),
-    );
-    assert.equal(excessFilteredStatus, 0);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -4,10 +4,6 @@ use crate::playwright::rules as playwright;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
     (
-        rules::github_actions_docker_host_ports::RULE_ID,
-        decode::<NoOptions>,
-    ),
-    (
         rules::GITHUB_ACTIONS_NO_INSTA_SNAPSHOT_UPDATES,
         decode::<NoOptions>,
     ),
@@ -24,10 +20,13 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::TERRAFORM_IAM_NO_UNDOCUMENTED_WILDCARDS,
         decode::<NoOptions>,
     ),
-    (
-        rules::test_no_duplicate_bodies::RULE_ID,
-        decode::<NoOptions>,
-    ),
+    (rules::test_no_duplicate_bodies::RULE_ID, |rule, context| {
+        rule.strict_rule_options::<NoOptions>()?;
+        if context.config.rule_has_effective_target(rule) {
+            rules::test_no_duplicate_bodies::selection::validate_include(rule)?;
+        }
+        Ok(())
+    }),
     (rules::TEST_NO_UNMOCKED_DYNAMIC_IMPORTS, decode::<NoOptions>),
     (playwright::PLAYWRIGHT_COVERAGE, decode::<NoOptions>),
     (playwright::PLAYWRIGHT_UNIQUE_TEST_IDS, decode::<NoOptions>),

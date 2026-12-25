@@ -29,6 +29,7 @@ export const {
   fetches,
   flow,
   generatePostgresCatalog,
+  postgresIdempotentInsert,
   postgresLockInventory,
   parsePostgresSql,
   impactedChecks,
@@ -60,6 +61,9 @@ export const related = cjs.related;
 
 export const {
   resolveCheck,
+  sqlRelations,
+  stringLiterals,
+  staticCallProperties,
   resolveConfig,
   rscCallers,
   serverContracts,

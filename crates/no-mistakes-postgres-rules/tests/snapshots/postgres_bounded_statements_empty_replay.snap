@@ -1,0 +1,581 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "allowed-other-table": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "form-allowed-other-table.yml",
+          "line": 5,
+          "message": "form-allowed-other-table.yml:5: row bounds were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "- rule: postgres-bounded-statements"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "allowed-table": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "bounded-view": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "check-off": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "created": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/judged.sql",
+          "line": 1,
+          "message": "queries/judged.sql:1: SELECT can return every row of public.jobs; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM jobs;",
+          "target": "table:public.jobs"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 3,
+          "message": "src/app.ts:3: SELECT can return every row of public.jobs; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "export const read = () => query(\"SELECT id FROM jobs\");",
+          "target": "table:public.jobs"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "declared-bound": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "delete": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "form-delete.yml",
+          "line": 5,
+          "message": "form-delete.yml:5: row bounds were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "- rule: postgres-bounded-statements"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "neighboring-lines": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "form-neighboring-lines.yml",
+          "line": 5,
+          "message": "form-neighboring-lines.yml:5: row bounds were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "- rule: postgres-bounded-statements"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-create": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "no-create.yml",
+          "line": 5,
+          "message": "no-create.yml:5: row bounds were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "- rule: postgres-bounded-statements"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-setting": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "no-statement": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "option-exclude": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "option-include": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "other-schema": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other-schema.yml",
+          "line": 6,
+          "message": "other-schema.yml:6: row bounds were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "- rule: postgres-bounded-statements"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "project.yml",
+          "line": 11,
+          "message": "project.yml:11: row bounds were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "- rule: postgres-bounded-statements"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project-limit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "quiet-relations": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "saved-catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/judged.sql",
+          "line": 1,
+          "message": "queries/judged.sql:1: SELECT can return every row of jobs; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM jobs;",
+          "target": "table:jobs"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 3,
+          "message": "src/app.ts:3: SELECT can return every row of jobs; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "export const read = () => query(\"SELECT id FROM jobs\");",
+          "target": "table:jobs"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL sqlInclude matched no migration files: [\"migration/**/*.sql\"]; the supplement could not be compared with migration evidence"
+      ]
+    }
+  },
+  "selected-table": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "temporary-table": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "temporary-table.yml",
+          "line": 5,
+          "message": "temporary-table.yml:5: row bounds were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "- rule: postgres-bounded-statements"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "typescript-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "typescript-only.yml",
+          "line": 5,
+          "message": "typescript-only.yml:5: row bounds were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "- rule: postgres-bounded-statements"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unbounded-view": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "form-unbounded-view.yml",
+          "line": 5,
+          "message": "form-unbounded-view.yml:5: row bounds were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "- rule: postgres-bounded-statements"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unmatched": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unmatched.yml",
+          "line": 5,
+          "message": "unmatched.yml:5: row bounds were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "- rule: postgres-bounded-statements"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unreadable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "update": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "form-update.yml",
+          "line": 5,
+          "message": "form-update.yml:5: row bounds were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "- rule: postgres-bounded-statements"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "with-options": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "without-options": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

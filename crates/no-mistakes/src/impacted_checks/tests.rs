@@ -305,6 +305,30 @@ fn framework_present_detects_config_file() {
     ));
 }
 
+#[cfg(feature = "test-instrumentation")]
+#[test]
+fn framework_detection_normalizes_each_visible_path_once() {
+    use crate::codebase::ts_resolver::catalog_membership_work::WORK;
+
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/impacted-checks/autodetect"),
+    );
+    let visible = crate::codebase::ts_source::discover_visible_paths(&root);
+    let config = NoMistakesConfig::default();
+    for (framework, present) in [
+        (TestFramework::Vitest, true),
+        (TestFramework::Playwright, false),
+    ] {
+        WORK.set((0, 0));
+        assert_eq!(
+            framework_present(&root, &config, framework, &visible),
+            present
+        );
+        assert_eq!(WORK.get().0, visible.len(), "{framework:?}");
+    }
+}
+
 #[test]
 fn framework_present_ignores_ignored_auto_configs_but_keeps_explicit_config_authority() {
     let fixture = crate::test_support::materialize_gitignore_fixture("pass3-visibility");

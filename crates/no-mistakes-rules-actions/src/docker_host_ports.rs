@@ -6,14 +6,27 @@ mod ports;
 mod publish;
 mod runs;
 mod shell;
+mod workspace;
 
 pub const RULE_ID: &str = "github-actions-docker-host-ports";
 
-/// The rule has no options. A non-empty options map is rejected.
 #[derive(Debug, Default, Deserialize)]
-pub struct Options;
+#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
+pub struct Options {
+    pub require_workspace_user: bool,
+}
 
-pub use runs::check_parsed;
+pub use runs::{check_parsed, check_parsed_with_workspace};
 
 #[cfg(test)]
+mod basic_tests;
+#[cfg(test)]
+mod fixture_tests;
+#[cfg(test)]
+mod parser_tests;
+#[cfg(test)]
+mod shell_command_tests;
+#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod workspace_mount_tests;

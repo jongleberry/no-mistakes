@@ -72,20 +72,15 @@ pub(super) fn collect(req: IndependentRuleRequest<'_>) -> Result<RuleChunk> {
                         .unwrap_or_else(|| RuleChunk::from_findings(Vec::new())));
                 }
                 let mut chunks = Vec::new();
-                for (index, application) in req
+                for (index, _) in req
                     .config
                     .rule_applications(consumer)
                     .into_iter()
                     .enumerate()
                 {
-                    let mut application = application.clone();
-                    application
-                        .resolved_application_index
-                        .get_or_insert(index + 1);
-                    let config = crate::config::v2::NoMistakesConfig {
-                        rules: vec![application],
-                        ..req.config.clone()
-                    };
+                    let config = req
+                        .config
+                        .scoped_for_rule_execution(consumer, Some(vec![index + 1]));
                     let scoped = IndependentRuleRequest {
                         config: &config,
                         ..req

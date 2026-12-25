@@ -1,0 +1,18 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes:
+      - billing/Routes/**
+tests:
+  dotnet:
+    projects:
+      billing:
+        project: billing/Billing.csproj
+      unrecognized:
+        project: unrecognized/Unrecognized.csproj
+      foreign:
+        project: unrecognized/ForeignNamespace.csproj
+rules:
+  - rule: server-route-client-boundary
+    projects: [api]

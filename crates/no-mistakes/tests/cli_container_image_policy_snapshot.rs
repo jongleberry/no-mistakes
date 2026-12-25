@@ -25,9 +25,24 @@ fn container_image_policy_check_json_snapshot() {
                 rules_path(RULE, "configs", "advise.yml"),
             ),
             (
+                "action_images",
+                rules_path(RULE, "fixture", "action-images"),
+                rules_path(RULE, "configs", "default.yml"),
+            ),
+            (
+                "action_images_clean",
+                rules_path(RULE, "fixture", "action-images-clean"),
+                rules_path(RULE, "configs", "default.yml"),
+            ),
+            (
                 "dockerignore_companion",
                 rules_path(RULE, "fixture", "dockerignore-companion"),
                 rules_path(RULE, "configs", "default.yml"),
+            ),
+            (
+                "shell_test",
+                rules_path(RULE, "fixture", "shell-test"),
+                rules_path(RULE, "fixture", "shell-test").join(".no-mistakes.yml"),
             ),
         ],
     );

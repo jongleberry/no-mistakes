@@ -1,0 +1,10 @@
+tests:
+  dotnet:
+    projects:
+      billing:
+        project: billing/Billing.csproj
+        test: true
+        include:
+          - billing/Tests/**/*.cs
+      ledger:
+        project: ledger/Ledger.csproj

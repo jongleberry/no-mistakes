@@ -1,0 +1,1526 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "verdicts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "issue-8532-filter-map-join.ts",
+          "line": 33,
+          "message": "issue-8532-filter-map-join.ts:33: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8532-filter-map-join.ts",
+          "line": 41,
+          "message": "issue-8532-filter-map-join.ts:41: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8532-filter-map-join.ts",
+          "line": 49,
+          "message": "issue-8532-filter-map-join.ts:49: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8533-catalog-index.ts",
+          "line": 22,
+          "message": "issue-8533-catalog-index.ts:22: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} WHERE id = $1`, [1])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8533-catalog-index.ts",
+          "line": 32,
+          "message": "issue-8533-catalog-index.ts:32: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} WHERE id = $1`, [1])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8533-catalog-index.ts",
+          "line": 44,
+          "message": "issue-8533-catalog-index.ts:44: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} WHERE id = $1`, [1])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8533-catalog-index.ts",
+          "line": 55,
+          "message": "issue-8533-catalog-index.ts:55: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} WHERE id = $1`, [1])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8533-catalog-index.ts",
+          "line": 66,
+          "message": "issue-8533-catalog-index.ts:66: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} WHERE id = $1`, [1])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8534-const-object-prop.ts",
+          "line": 26,
+          "message": "issue-8534-const-object-prop.ts:26: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} WHERE id = $1`, [1])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8534-const-object-prop.ts",
+          "line": 39,
+          "message": "issue-8534-const-object-prop.ts:39: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} WHERE id = $1`, [1])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8534-const-object-prop.ts",
+          "line": 54,
+          "message": "issue-8534-const-object-prop.ts:54: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} WHERE id = $1`, [1])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8541-imported-tuple.mts",
+          "line": 13,
+          "message": "issue-8541-imported-tuple.mts:13: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(`CREATE TABLE ${table}__default PARTITION OF ${table} DEFAULT`)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8541-imported-tuple.mts",
+          "line": 20,
+          "message": "issue-8541-imported-tuple.mts:20: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(`CREATE TABLE ${table}__default PARTITION OF ${table} DEFAULT`)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8541-imported-tuple.mts",
+          "line": 27,
+          "message": "issue-8541-imported-tuple.mts:27: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(`CREATE TABLE ${table}__default PARTITION OF ${table} DEFAULT`)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8541-imported-tuple.mts",
+          "line": 34,
+          "message": "issue-8541-imported-tuple.mts:34: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(`CREATE TABLE ${table}__default PARTITION OF ${table} DEFAULT`)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8543-builder-text.mts",
+          "line": 32,
+          "message": "issue-8543-builder-text.mts:32: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(query.text, query.values)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8543-builder-text.mts",
+          "line": 39,
+          "message": "issue-8543-builder-text.mts:39: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(query.text, query.values)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8543-builder-text.mts",
+          "line": 47,
+          "message": "issue-8543-builder-text.mts:47: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(query.text, query.values)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8543-builder-text.mts",
+          "line": 53,
+          "message": "issue-8543-builder-text.mts:53: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(query.text, query.values)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8543-builder-text.mts",
+          "line": 59,
+          "message": "issue-8543-builder-text.mts:59: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(query.text, query.values)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8543-builder-text.mts",
+          "line": 65,
+          "message": "issue-8543-builder-text.mts:65: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(query.text, query.values)",
+          "target": "unanalyzable-sql"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "sqlSkippedStatements": {
+        "postgres-no-offset": 11
+      },
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock-ordering-8524"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8524-object-keys.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            474,
+            550
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock-ordering-8524"
+          },
+          "file": "issue-8524-object-keys.ts",
+          "knownPrefix": "SELECT id FROM retained_sql_placeholder_1 ORDER BY id LIMIT $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1094,
+            1170
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock-ordering-8524"
+          },
+          "file": "issue-8524-object-keys.ts",
+          "knownPrefix": "SELECT id FROM retained_sql_placeholder_1 ORDER BY id LIMIT $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1702,
+            1778
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock-ordering-8524"
+          },
+          "file": "issue-8524-object-keys.ts",
+          "knownPrefix": "SELECT id FROM retained_sql_placeholder_1 ORDER BY id LIMIT $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2240,
+            2316
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock-ordering-8524"
+          },
+          "file": "issue-8524-object-keys.ts",
+          "knownPrefix": "SELECT id FROM retained_sql_placeholder_1 ORDER BY id LIMIT $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2897,
+            2973
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock-ordering-8524"
+          },
+          "file": "issue-8524-shadowed-object.ts",
+          "knownPrefix": "SELECT id FROM retained_sql_placeholder_1 ORDER BY id LIMIT $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            532,
+            608
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8532-filter-map-join.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            192,
+            337
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8532-filter-map-join.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            553,
+            705
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8533-catalog-index.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            277,
+            348
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8534-const-object-prop.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            354,
+            425
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "file": "issue-8532-filter-map-join.ts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u ORDER BY id",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1060,
+            908
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "file": "issue-8532-filter-map-join.ts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u ORDER BY id",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1172,
+            1310
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "file": "issue-8532-filter-map-join.ts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u ORDER BY id",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1461,
+            1602
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "file": "issue-8533-catalog-index.ts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1438,
+            1509
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "file": "issue-8533-catalog-index.ts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1828,
+            1899
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "file": "issue-8533-catalog-index.ts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            2200,
+            2271
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "file": "issue-8533-catalog-index.ts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1026,
+            1097
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "file": "issue-8533-catalog-index.ts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            680,
+            751
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "file": "issue-8534-const-object-prop.ts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1322,
+            1393
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "file": "issue-8534-const-object-prop.ts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1856,
+            1927
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "no-offset-catalogs"
+          },
+          "file": "issue-8534-const-object-prop.ts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            840,
+            911
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql-policy-imports"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8541-imported-tuple.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            185,
+            254
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql-policy-imports"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8543-builder-text.mts",
+          "helperLines": [
+            12
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            218,
+            248
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql-policy-imports"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8543-builder-text.mts",
+          "helperLines": [
+            17
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            357,
+            387
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql-policy-imports"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8543-builder-text.mts",
+          "helperLines": [
+            26
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            551,
+            581
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql-policy-imports"
+          },
+          "file": "issue-8541-imported-tuple.mts",
+          "knownPrefix": "CREATE TABLE sql_placeholder_1__default PARTITION OF sql_placeholder_2 DEFAULT",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1045,
+            976
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql-policy-imports"
+          },
+          "file": "issue-8541-imported-tuple.mts",
+          "knownPrefix": "CREATE TABLE sql_placeholder_1__default PARTITION OF sql_placeholder_2 DEFAULT",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            388,
+            457
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql-policy-imports"
+          },
+          "file": "issue-8541-imported-tuple.mts",
+          "knownPrefix": "CREATE TABLE sql_placeholder_1__default PARTITION OF sql_placeholder_2 DEFAULT",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            581,
+            650
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql-policy-imports"
+          },
+          "file": "issue-8541-imported-tuple.mts",
+          "knownPrefix": "CREATE TABLE sql_placeholder_1__default PARTITION OF sql_placeholder_2 DEFAULT",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            779,
+            848
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql-policy-imports"
+          },
+          "file": "issue-8543-builder-text.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1088,
+            1118
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql-policy-imports"
+          },
+          "file": "issue-8543-builder-text.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1261,
+            1291
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql-policy-imports"
+          },
+          "file": "issue-8543-builder-text.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1468,
+            1498
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql-policy-imports"
+          },
+          "file": "issue-8543-builder-text.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1698,
+            1728
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql-policy-imports"
+          },
+          "file": "issue-8543-builder-text.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            682,
+            712
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql-policy-imports"
+          },
+          "file": "issue-8543-builder-text.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            876,
+            906
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "violations": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "violations-offset.ts",
+          "line": 10,
+          "message": "violations-offset.ts:10: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`SELECT * FROM (${targets.filter(t => t.column).map(t => `SELECT id FROM ${t.table}`).join(' UNION ALL ')}) u ORDER BY id OFFSET 10`,",
+          "target": "offset"
+        },
+        {
+          "file": "violations-offset.ts",
+          "line": 22,
+          "message": "violations-offset.ts:22: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} WHERE id = $1 OFFSET 5`, [1])",
+          "target": "offset#2"
+        },
+        {
+          "file": "violations-offset.ts",
+          "line": 22,
+          "message": "violations-offset.ts:22: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} WHERE id = $1 OFFSET 5`, [1])",
+          "target": "offset#3"
+        },
+        {
+          "file": "violations-offset.ts",
+          "line": 34,
+          "message": "violations-offset.ts:34: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'cat_id', target.table = 'cats')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} WHERE id = $1 OFFSET 3`, [1])",
+          "target": "offset#4"
+        },
+        {
+          "file": "violations-offset.ts",
+          "line": 34,
+          "message": "violations-offset.ts:34: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'dog_id', target.table = 'dogs')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} WHERE id = $1 OFFSET 3`, [1])",
+          "target": "offset#4"
+        },
+        {
+          "file": "violations-policy.mts",
+          "line": 11,
+          "message": "violations-policy.mts:11: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return { text: 'ALTER SYSTEM SET work_mem = 1', values: [] }",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "violations-policy.mts",
+          "line": 11,
+          "message": "violations-policy.mts:11: executed SQL must not use ALTER SYSTEM",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return { text: 'ALTER SYSTEM SET work_mem = 1', values: [] }",
+          "target": "ALTER SYSTEM"
+        },
+        {
+          "file": "violations-policy.mts",
+          "line": 6,
+          "message": "violations-policy.mts:6: executed SQL is not statically recoverable for statement policy (table = 'a')",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(`ALTER SYSTEM SET work_mem = '${table}'`)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "violations-policy.mts",
+          "line": 6,
+          "message": "violations-policy.mts:6: executed SQL is not statically recoverable for statement policy (table = 'b')",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(`ALTER SYSTEM SET work_mem = '${table}'`)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "violations-policy.mts",
+          "line": 6,
+          "message": "violations-policy.mts:6: executed SQL must not use ALTER SYSTEM (table = 'a')",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(`ALTER SYSTEM SET work_mem = '${table}'`)",
+          "target": "ALTER SYSTEM"
+        },
+        {
+          "file": "violations-policy.mts",
+          "line": 6,
+          "message": "violations-policy.mts:6: executed SQL must not use ALTER SYSTEM (table = 'b')",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(`ALTER SYSTEM SET work_mem = '${table}'`)",
+          "target": "ALTER SYSTEM"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "violations-offset"
+          },
+          "evidence": "exhaustive-union",
+          "file": "violations-offset.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1007,
+            1087
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "violations-offset"
+          },
+          "evidence": "exhaustive-union",
+          "file": "violations-offset.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            197,
+            352
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "violations-offset"
+          },
+          "evidence": "exhaustive-union",
+          "file": "violations-offset.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            597,
+            677
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "violations-policy"
+          },
+          "file": "violations-policy.mts",
+          "helperLines": [
+            16
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "invalid-sql"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            380,
+            402
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "violations-policy"
+          },
+          "file": "violations-policy.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "invalid-sql"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            159,
+            206
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

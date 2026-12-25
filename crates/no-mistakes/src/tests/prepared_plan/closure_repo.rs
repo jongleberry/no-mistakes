@@ -6,11 +6,13 @@ use crate::codebase::check_facts::{
 use crate::codebase::dependencies::graph::{
     DepGraph, GraphFiles, PreparedGraphBuild, TsFactLookup,
 };
+use crate::codebase::dotnet::DotnetFactMap;
 use crate::codebase::ts_resolver::ImportResolutionCache;
 use crate::codebase::ts_source::facts::{
     collect_ts_facts_with_context_and_sources, TsFactContext, TsFactPlan,
 };
 use crate::codebase::ts_source::VisiblePathSnapshot;
+use no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -110,26 +112,49 @@ pub(super) fn build_dep_graph(
     import_resolution_cache: Option<&ImportResolutionCache>,
 ) -> Result<DepGraph, String> {
     crate::perf_trace::trace("tests_plan.graph_build", || {
-        let mut graph =
+        let (swift_seeds, scan_facts) =
+            super::swift_graph_scope::swift_only_seeds(request, graph_files);
+        let build = |seeds: Option<&SwiftReverseSeeds>| {
+            let no_dotnet = DotnetFactMap::default();
+            let mut plan = request.graph_plan;
+            let mut dotnet_facts = request.prepared_test_projects.dotnet_facts();
+            if seeds.is_some() {
+                plan.dotnet = false;
+                // HTTP and route edges would otherwise collect .NET facts again.
+                dotnet_facts = Some(&no_dotnet);
+            } else if let Some(scan_facts) = scan_facts.as_deref() {
+                // The route scan already extracted these facts; reusing them
+                // saves a second extraction in the whole-graph build.
+                dotnet_facts = Some(scan_facts);
+            }
             DepGraph::build_with_plan_files_prepared_config_and_all_facts(PreparedGraphBuild {
                 root: &request.root,
                 tsconfig: &request.tsconfig,
                 tsconfig_catalog: Some(&request.tsconfig_catalog),
-                plan: request.graph_plan,
+                plan,
                 graph_files,
                 config_path: request.args.config.as_deref(),
                 prepared: &request.prepared_graph_config,
                 facts: Some(facts),
                 import_resolution_cache,
-                dotnet_facts: request.prepared_test_projects.dotnet_facts(),
+                dotnet_facts,
                 swift_facts: request.prepared_test_projects.swift_facts(),
+                swift_reverse_seeds: seeds,
                 visible_paths: Some(graph_visible_paths),
             })
-            .map_err(|error| format!("{error:#}"))?;
-        if request.graph_plan.vitest_barrel_runtime {
-            if request.prepared_test_projects.plain_vitest_json {
-                graph.classify_json_data(&request.changed_files, &request.sources, facts);
-            }
+            .map_err(|error| format!("{error:#}"))
+        };
+        let mut graph = build(swift_seeds.as_ref())?;
+        let changed = request.changed_files.iter();
+        let inputs = changed.chain(&request.collected.deleted);
+        let files = graph_files.iter_visible().chain(inputs);
+        graph.link_unreadable_launches(files.map(PathBuf::as_path));
+        if request.graph_plan.vitest_barrel_runtime
+            && request.prepared_test_projects.plain_vitest_json
+        {
+            graph.classify_json_data(&request.changed_files, &request.sources, facts);
+        }
+        if request.graph_plan.barrel_reexport_selectors {
             request.retain_removed_initializers(&mut graph, graph_files, facts);
         }
         Ok(

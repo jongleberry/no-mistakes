@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ["tests/**/*.test.ts"]
+    options:
+      reportRawSqlLiterals: true
+      rawSqlExemptCalls:
+        - module: "  "
+          name: parseSql

@@ -6,10 +6,27 @@ Use this rule to record the lock surface of selected code and review changes to
 that surface over time. The baseline makes new lock sites visible for review;
 it does not assert that an existing lock is safe or that a project has no locks.
 
-A supported executor helper can contribute a lock site for each statically
-resolved invocation. Two awaited calls to the same helper can add two keys to
-an existing baseline. Review each reported site and its lock purpose before
-accepting the updated baseline.
+When a TypeScript helper runs SQL through a recognized executor in scope,
+passing a transaction to it adds no duplicate lock or dynamic SQL gap.
+If the query has no direct inventory entry (for example, an untyped parameter
+or an excluded helper file), each resolved call can contribute a lock.
+Helper queries use the ordinary executor SQL reader, including for tagged
+templates, local statement variables, imported constants and appended SQL.
+Fixed reads and writes without locks add nothing. A transaction reaching
+`query(buildStatement())` produces one gap at the query if the builder cannot
+be resolved. Passing it to an opaque method such as `adapter.lock(query)`
+also produces one gap. Missing or excluded helpers with unknown effects
+report at the nearest in-scope call.
+
+An unrecognized use of a tracked transaction produces a gap at that use.
+Examples include `let run = tx.query`, `new Repo(tx)` and `tx.execute(sql)`.
+Truth, null, `typeof` and `in` tests, sibling option fields, returning the
+handle or options, and no-argument controls such as `commit()` are quiet. The inventory
+follows a transaction through options objects, object spreads and a fallback
+such as `options.query ?? write` or `tx.query || write`. Passing it to a function imported from
+`importSpecifier` does not by itself add a gap. The rule trusts that library
+boundary and does not inspect the library's implementation. Queries in a
+visible transaction callback still count.
 
 When a partially parsed SQL file contains a recovered routine or procedural
 statement, the check also reports top-level locks and configured helper calls
@@ -62,6 +79,18 @@ PL/pgSQL functions and procedures count at their definition, including trigger
 functions. A loop the parser cannot analyze leaves a gap alongside the resolved
 locks. Dynamic SQL and unsupported bodies can still leave gaps. Calling a
 routine does not duplicate its locks unless the call itself is a configured helper.
+
+A query built with conditional appends can repeat a test of one unchanged value.
+Where the analyzer can prove that those tests agree, it does not count the
+combinations that cannot run, so such lock-free queries need no baseline entry.
+It does not recognize every such test.
+
+A query can also be composed from a function in another module, and that
+function can take SQL fragments of its own, so one access condition is written
+once and used by several queries. The inventory follows the call and reads the
+fragments, so a `FOR SHARE` in any part of the query is listed where it is
+written, and a query without one needs no baseline entry. A fragment whose text
+is not known leaves a gap at the query.
 
 ## Valid example
 

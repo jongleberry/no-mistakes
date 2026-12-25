@@ -35,6 +35,15 @@ function patternToRegExp(pattern) {
   return safeRegExp(`${source}$`);
 }
 
+// For options where a pattern that cannot compile must fail the rule, not be dropped.
+function requirePatterns(patterns, label) {
+  return patterns.map((pattern) => {
+    const regex = patternToRegExp(pattern);
+    if (!regex) throw new Error(`${label}: '${pattern}' is not a valid pattern`);
+    return regex;
+  });
+}
+
 function compileTargets(options, optionKey) {
   return (options[optionKey] || [])
     .map((target) => ({
@@ -70,5 +79,6 @@ module.exports = {
   matchingTargets,
   matchesAny,
   patternToRegExp,
+  requirePatterns,
   targetMatches,
 };

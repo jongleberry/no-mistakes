@@ -27,14 +27,17 @@ pub fn first_executable_changed_line<S: RuleSources>(
     let Some(language) = language_for_path(&path) else {
         return Some(fallback_line);
     };
-    let Ok(source) = sources.read_path(&path) else {
+    let Ok(source) = sources.read_source_path(&path) else {
         return Some(fallback_line);
     };
     let found = match language {
         Language::Rust => rust::first_executable_line(&source, added),
         Language::TypeScriptOrJs => typescript::first_executable_line(&path, source, added),
         Language::CSharp => csharp::first_executable_line(&source, added),
-        Language::Swift => swift::first_executable_line(&source, added),
+        Language::Swift => {
+            let top_level_code = path.file_name().is_some_and(|name| name == "main.swift");
+            swift::first_executable_line(&source, added, top_level_code)
+        }
     };
     found.unwrap_or(Some(fallback_line))
 }

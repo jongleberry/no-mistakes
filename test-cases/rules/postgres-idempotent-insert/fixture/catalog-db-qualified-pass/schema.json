@@ -1,0 +1,36 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "currentDatabase": "app_db",
+  "schema": "public",
+  "tables": {
+    "known_items": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        }
+      },
+      "primaryKey": {
+        "columns": [
+          "id"
+        ],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "foreignKeys": {},
+      "checkConstraints": {},
+      "uniqueConstraints": {},
+      "indexes": {},
+      "triggers": {}
+    }
+  },
+  "functions": {},
+  "enums": {},
+  "views": {},
+  "extensions": {}
+}

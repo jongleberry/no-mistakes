@@ -17,6 +17,7 @@ use std::process::ExitCode;
 
 mod finish;
 mod generate;
+mod launch_links;
 mod registry;
 pub(crate) use generate::generate_impact_plan_with_prepared;
 use registry::{compile_registry_globset, push_registry_hints};
@@ -33,6 +34,13 @@ pub fn run(args: ImpactArgs) -> Result<ExitCode> {
     };
     let output = super::plan_output::render(&plan, format, "tests impact")?;
     crate::invocation::commit_timeout()?;
+    if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {
+        for warning in &plan.warnings {
+            if warning.r#type == "dotnet-msbuild-fallback" {
+                eprintln!("warning: {}: {}", warning.file, warning.message);
+            }
+        }
+    }
     print!("{output}");
 
     Ok(ExitCode::SUCCESS)

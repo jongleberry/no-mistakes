@@ -255,6 +255,7 @@ LIMIT uses the same fixed-count proofs as any other LIMIT, including a provably
 non-null qualified column of a visible parent relation.
 
 ```yaml
+# Partial: in the rule's entry
 options:
   schemaCatalogPath: schema.json
   materializedBodies: report
@@ -364,6 +365,7 @@ children of one parent. Map the catalog table name to its parent column.
 The column must lead a valid, ready, live, non-partial B-tree index.
 
 ```yaml
+# Partial: under the rule's `options`
 completeSetWrites:
   public.entries: parent_id
 ```
@@ -386,6 +388,7 @@ make the catalog evidence unavailable for the check.
 for a catalog column, even when that column is not unique:
 
 ```yaml
+# Partial: under the rule's `options`
 columnBounds:
   orders.account_id:
     reason: "Each account has at most 20 orders enforced by the application policy"
@@ -576,7 +579,15 @@ this complete catalog snapshot, including valid, immediate primary-key indexes:
     },
     "sessions": {
       "relationKind": "table",
-      "columns": {"id": {"dataType": "uuid", "nullable": false}, "expires_at": {"dataType": "timestamptz", "nullable": false}}
+      "columns": {"id": {"dataType": "uuid", "nullable": false}, "expires_at": {"dataType": "timestamptz", "nullable": false}},
+      "primaryKey": {"columns": ["id"]},
+      "indexes": {
+        "sessions_pkey": {
+          "accessMethod": "btree", "unique": true, "primary": true,
+          "valid": true, "ready": true, "live": true, "immediate": true,
+          "keys": [{"column": "id", "expression": "id"}]
+        }
+      }
     },
     "currencies": {
       "relationKind": "table",
@@ -704,7 +715,15 @@ query keeps the configured table exception in use:
     },
     "sessions": {
       "relationKind": "table",
-      "columns": {"id": {"dataType": "uuid", "nullable": false}, "expires_at": {"dataType": "timestamptz", "nullable": false}}
+      "columns": {"id": {"dataType": "uuid", "nullable": false}, "expires_at": {"dataType": "timestamptz", "nullable": false}},
+      "primaryKey": {"columns": ["id"]},
+      "indexes": {
+        "sessions_pkey": {
+          "accessMethod": "btree", "unique": true, "primary": true,
+          "valid": true, "ready": true, "live": true, "immediate": true,
+          "keys": [{"column": "id", "expression": "id"}]
+        }
+      }
     },
     "currencies": {
       "relationKind": "table",
@@ -724,7 +743,9 @@ SELECT code FROM currencies; -- Keep the configured allow entry in use.
 
 ## Fix
 
-Add a `LIMIT` and loop with a cap. For `UPDATE` and `DELETE`, pick the rows first:
+Add a `LIMIT` and loop with a cap. For `UPDATE` and `DELETE`, pick the rows
+first by a primary or unique key. Without such a key in the schema facts, one
+selected value can match many rows, so the statement is still reported.
 
 ```sql
 DELETE FROM sessions
@@ -1196,3 +1217,18 @@ executor SQL. See [suppression hygiene](../docs/configuration/suppressions.md).
 ## Invalid UTF-8
 
 Source text this rule reads, including standalone SQL, is decoded lossily, so a stray byte does not drop the file or replace it with an encoding failure. Other read errors contribute no source text. `unanalyzableSql` still applies to SQL the statement pass cannot parse.
+
+## Migrations that declare no table
+
+`row bounds were not checked: replaying the migrations ... proves no table` is one finding
+for the whole rule, on the rule's config entry. It appears when a `SELECT`, `UPDATE`, or `DELETE` of a table would be judged,
+but neither the replayed migrations nor a selected file declares a table (a
+temporary table does not count). Check that `postgresCatalog.sqlInclude` (or
+the project's `postgres.sqlInclude`) matches the migrations that create the
+tables, that those `CREATE TABLE` statements are unconditional, and that
+`postgresCatalog.schema` names their schema. Otherwise set `schemaCatalogPath`.
+A rule whose `statements` option selects none of the statements present stays quiet, as does a statement covered by a `no-mistakes-bound` declaration.
+
+Suppress it with a `# no-mistakes-disable-next-line postgres-bounded-statements: reason`
+comment above the rule entry. A project with no migration setting, or a saved
+catalog, never gets this finding.

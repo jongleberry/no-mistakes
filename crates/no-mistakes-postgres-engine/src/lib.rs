@@ -36,6 +36,7 @@ pub mod rule_options;
 pub mod sql_identifier_syntax;
 pub mod sql_shape_policy;
 pub mod statements;
+pub mod template_relations;
 #[cfg(test)]
 pub(crate) mod test_support;
 pub mod types;
@@ -58,8 +59,9 @@ pub use embedded::{
     executed_query_text, executor_bindings, extract_embedded_sql_from_program,
     extract_embedded_sql_from_source, is_database_call, sql_text,
     summarize_undeclared_executor_types, EmbeddedSqlCall, EmbeddedSqlFileFacts,
-    EmbeddedSqlFragment, EmbeddedSqlKind, EmbeddedSqlOptions, EmbeddedSqlReceiverEvidence,
-    EmbeddedSqlSourcePosition, EmbeddedSqlSyntaxNames, EmbeddedSqlVariant, SqlByteOrigins,
+    EmbeddedSqlFragment, EmbeddedSqlIdentifierOrigin, EmbeddedSqlIdentifierOriginKind,
+    EmbeddedSqlKind, EmbeddedSqlOptions, EmbeddedSqlReceiverEvidence, EmbeddedSqlSourcePosition,
+    EmbeddedSqlSyntaxNames, EmbeddedSqlVariant, RustSqlExecution, SqlByteOrigins,
     SqlIdentifierAssertion, TrustedSqlTag, UndeclaredExecutorType, UndeclaredExecutorTypeSummary,
     MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
@@ -70,7 +72,7 @@ pub use no_mistakes_postgres_sql::{
     SchemaPrimaryKey, SchemaProvenance, SchemaRelation, SchemaRelationKind, SchemaSequence,
     SchemaState, SchemaUniqueConstraint, SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind,
 };
-pub use on_conflict::{judge_file, Catalog as IdempotentCatalog};
+pub use on_conflict::{judge_file, Catalog as IdempotentCatalog, ConstraintReplays};
 pub use options::ExecutorOption;
 pub use statements::{
     extract_sql_statement_facts, extract_sql_statement_facts_for_embedded_call,

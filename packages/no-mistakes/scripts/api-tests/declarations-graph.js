@@ -31,6 +31,11 @@ test("executed PostgreSQL source extraction exposes its named async contract", (
   assert.match(declarations, /incompleteReason: string \| null;/);
   assert.match(
     declarations,
+    /export type ExecutedPostgresSqlAccess = "read" \| "write" \| "unknown";/,
+  );
+  assert.match(declarations, /access: ExecutedPostgresSqlAccess;/);
+  assert.match(
+    declarations,
     /extractExecutedPostgresSql\(\s*options: ExecutedPostgresSqlOptions,\s*\): Promise<ExecutedPostgresSql\[\]>;/,
   );
   assert.match(
@@ -89,6 +94,17 @@ test("resolveCheck declarations mirror its mutually exclusive runtime inputs", (
   assert.match(declarations, /files: \[string, \.\.\.string\[\]\];/);
   assert.match(declarations, /file\?: never;/);
   assert.match(declarations, /computed: boolean;/);
+  assert.match(
+    declarations,
+    /ImportResolutionStatus = "resolved" \| "unresolved" \| "external" \| "unknown";/,
+  );
+  assert.match(declarations, /"require-resolve" \| "url";/);
+});
+
+test("resource call kinds declare module URL references", () => {
+  const declarations = readFileSync(join(packageRoot, "test-impact-types.d.ts"), "utf8");
+
+  assert.match(declarations, /\| "glob-sync"\n  \| "module-url"\n  \| "worker-url";/);
 });
 
 test("resolveConfig declarations expose additive per-framework triggers", () => {

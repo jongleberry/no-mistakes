@@ -146,3 +146,103 @@ async fn dropped(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
         .await?;
     Ok(())
 }
+
+async fn format_local_lock_then_write(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
+    let tx = pool.begin().await?;
+    // A format!-composed local keeps its binding identity: the write binds the
+    // same locked key inside the same transaction, so nothing is reported.
+    let key = format!("{id}");
+    sqlx::query("/* format_lock */ SELECT id FROM format_items WHERE key = $1 FOR UPDATE")
+        .bind(&key)
+        .fetch_one(&mut *tx)
+        .await?;
+    sqlx::query("/* format_write */ UPDATE format_items SET value = 1 WHERE key = $1")
+        .bind(&key)
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
+}
+
+async fn vec_local_lock_then_write(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
+    let tx = pool.begin().await?;
+    let keys = vec![id];
+    sqlx::query("/* vec_lock */ SELECT id FROM vec_items WHERE id = $1 FOR UPDATE")
+        .bind(&keys)
+        .fetch_one(&mut *tx)
+        .await?;
+    sqlx::query("/* vec_write */ UPDATE vec_items SET value = 1 WHERE id = $1")
+        .bind(&keys)
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
+}
+
+async fn compound_key_lock_then_write(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
+    let tx = pool.begin().await?;
+    // The key changes between the lock and the write: `+=` rebinds to a new
+    // value, so the write hits a row that was never locked and is reported.
+    let mut key = format!("{id}");
+    sqlx::query("/* compound_lock */ SELECT id FROM compound_items WHERE key = $1 FOR UPDATE")
+        .bind(&key)
+        .fetch_one(&mut *tx)
+        .await?;
+    key += "-next";
+    sqlx::query("/* compound_write */ UPDATE compound_items SET value = 1 WHERE key = $1")
+        .bind(&key)
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
+}
+
+async fn unchanged_key_lock_then_write(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
+    let tx = pool.begin().await?;
+    let key = format!("{id}");
+    sqlx::query("/* unchanged_lock */ SELECT id FROM unchanged_items WHERE key = $1 FOR UPDATE")
+        .bind(&key)
+        .fetch_one(&mut *tx)
+        .await?;
+    sqlx::query("/* unchanged_write */ UPDATE unchanged_items SET value = 1 WHERE key = $1")
+        .bind(&key)
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
+}
+
+async fn loop_compound_key_lock_then_write(pool: sqlx::PgPool, id: i64, rounds: u32) -> Result<(), sqlx::Error> {
+    let tx = pool.begin().await?;
+    // The reassignment inside the loop may run zero or more times: the join
+    // cannot prove the write binds the locked key, so it is reported.
+    let mut key = format!("{id}");
+    sqlx::query("/* loop_compound_lock */ SELECT id FROM loop_compound_items WHERE key = $1 FOR UPDATE")
+        .bind(&key)
+        .fetch_one(&mut *tx)
+        .await?;
+    let mut round = 0;
+    while round < rounds {
+        key += "-next";
+        round += 1;
+    }
+    sqlx::query("/* loop_compound_write */ UPDATE loop_compound_items SET value = 1 WHERE key = $1")
+        .bind(&key)
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
+}
+
+async fn loop_unchanged_key_lock_then_write(pool: sqlx::PgPool, id: i64, rounds: u32) -> Result<(), sqlx::Error> {
+    let tx = pool.begin().await?;
+    let key = format!("{id}");
+    sqlx::query("/* loop_unchanged_lock */ SELECT id FROM loop_unchanged_items WHERE key = $1 FOR UPDATE")
+        .bind(&key)
+        .fetch_one(&mut *tx)
+        .await?;
+    let mut round = 0;
+    while round < rounds {
+        round += 1;
+    }
+    sqlx::query("/* loop_unchanged_write */ UPDATE loop_unchanged_items SET value = 1 WHERE key = $1")
+        .bind(&key)
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
+}

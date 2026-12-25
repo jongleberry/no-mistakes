@@ -1,7 +1,9 @@
 use super::{
-    expr::{check_unknown_args, nav_locator_chain, nav_user_action},
-    NavCount, NavFrame, NavObject, NavPass, NavValue, ReturnValue,
+    expr::{carries_fixture, check_unknown_args, nav_locator_chain, nav_user_action},
+    BlockOutcome, NavCount, NavFrame, NavObject, NavPass, NavValue, ReturnValue,
 };
+use crate::test_flow::evaluate::handles::{page_event, untracked, PageEvent, UNTRACKED};
+use crate::test_flow::evaluate::helpers::HelperValue;
 use crate::test_flow::Value;
 use std::rc::Rc;
 
@@ -10,21 +12,31 @@ impl<'a> NavPass<'a, '_, '_> {
         &mut self,
         frame: &NavFrame<'a>,
         callee: &Value,
-        args: &[Value],
+        values: &[Value],
         awaited: bool,
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         let Value::Member(owner, method) = callee else {
             let (callee_val, c_nav) = self.eval_value(frame, callee, line)?;
-            let (args, a_nav) = self.eval_args(frame, args, line)?;
+            let (args, a_nav) = self.eval_args(frame, values, line)?;
             if matches!(callee_val, NavValue::Expect) {
                 return Ok((NavValue::Assertion, c_nav.add(a_nav)));
             }
-            check_unknown_args(&args)?;
-            return Ok((NavValue::Other, c_nav.add(a_nav)));
+            let (result, call_nav) = if args.iter().any(carries_fixture) {
+                let args = crate::test_flow::evaluate::helpers::Arguments {
+                    values,
+                    evaluated: args,
+                    awaited,
+                };
+                self.call_function(frame, callee, args, line)?
+            } else {
+                check_unknown_args(&args)?;
+                (NavValue::Other, NavCount::Exact(0))
+            };
+            return Ok((result, c_nav.add(a_nav).add(call_nav)));
         };
         let (receiver, r_nav) = self.eval_value(frame, owner, line)?;
-        let (args, a_nav) = self.eval_args(frame, args, line)?;
+        let (args, a_nav) = self.eval_args(frame, values, line)?;
         let (result, call_nav) =
             self.dispatch_member_call(frame, receiver, method, &args, awaited, line)?;
         Ok((result, r_nav.add(a_nav).add(call_nav)))
@@ -39,6 +51,9 @@ impl<'a> NavPass<'a, '_, '_> {
         awaited: bool,
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        if frame.helper.is_some() && untracked(receiver.handle(), method) {
+            return Err(UNTRACKED);
+        }
         if awaited && nav_user_action(&receiver, method) {
             return Ok((NavValue::Other, NavCount::Exact(0)));
         }
@@ -46,6 +61,9 @@ impl<'a> NavPass<'a, '_, '_> {
             return Ok((locator, NavCount::Exact(0)));
         }
         match receiver {
+            NavValue::Locator(location) if method == "page" => {
+                Ok((NavValue::Page(location.page), NavCount::Exact(0)))
+            }
             NavValue::Locator(location) if matches!(method, "and" | "or") => {
                 if matches!(args, [NavValue::Locator(other)] if location.same_frame(other)) {
                     Ok((
@@ -60,7 +78,7 @@ impl<'a> NavPass<'a, '_, '_> {
                     Err("could not establish a shared page and frame for composed locators")
                 }
             }
-            NavValue::Page(_) => self.eval_page_call(method, args, awaited, line),
+            NavValue::Page(page) => self.eval_page_call(frame, (page, method), args, awaited, line),
             NavValue::Expect if matches!(method, "soft" | "poll") => {
                 Ok((NavValue::Assertion, NavCount::Exact(0)))
             }
@@ -83,8 +101,14 @@ impl<'a> NavPass<'a, '_, '_> {
             NavValue::ContainerWithFixture => {
                 Err("could not resolve a call on a container holding a Playwright fixture")
             }
-            _ => {
-                check_unknown_args(args)?;
+            NavValue::Record(record) if record.any(carries_fixture) => {
+                Err("could not resolve a call on a container holding a Playwright fixture")
+            }
+            receiver => {
+                if let NavValue::Record(record) = receiver {
+                    record.escape();
+                }
+                check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
                 Ok((NavValue::Other, NavCount::Exact(0)))
             }
         }
@@ -92,7 +116,8 @@ impl<'a> NavPass<'a, '_, '_> {
 
     fn eval_page_call(
         &mut self,
-        method: &str,
+        frame: &NavFrame<'a>,
+        (page, method): (u32, &str),
         args: &[NavValue<'a>],
         awaited: bool,
         line: u32,
@@ -103,7 +128,7 @@ impl<'a> NavPass<'a, '_, '_> {
                     return Err("could not establish when the navigation promise completes");
                 }
                 if method == "goto" && !self.policy.disallowed_navigation_targets.is_empty() {
-                    self.check_goto_target(args.first(), line);
+                    self.check_goto_target(args.first(), line, frame.helper.as_ref());
                 }
                 Ok((NavValue::Other, NavCount::Exact(1)))
             }
@@ -117,11 +142,18 @@ impl<'a> NavPass<'a, '_, '_> {
                     }
                     Ok((self.new_page(), NavCount::Exact(0)))
                 }
-                Some(NavValue::Text(_)) => Ok((NavValue::Other, NavCount::Exact(0))),
+                Some(NavValue::Text(event)) => {
+                    let value = match page_event(event) {
+                        PageEvent::SamePage if frame.helper.is_some() => NavValue::Page(page),
+                        PageEvent::Frame if frame.helper.is_some() => return Err(UNTRACKED),
+                        _ => NavValue::Other,
+                    };
+                    Ok((value, NavCount::Exact(0)))
+                }
                 _ => Ok((NavValue::UnknownEvent, NavCount::Exact(0))),
             },
             _ => {
-                check_unknown_args(args)?;
+                check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
                 Ok((NavValue::Other, NavCount::Exact(0)))
             }
         }
@@ -147,22 +179,25 @@ impl<'a> NavPass<'a, '_, '_> {
         }
         let mut child = self.in_object(frame, object, line)?;
         let outcome = self.run_block(&mut child, body).map_err(|(_, r)| r)?;
-        let effective = if outcome.counts.continuing.is_some() {
-            outcome
-                .returned_value
-                .join(ReturnValue::Value(NavValue::Other))
-        } else {
-            outcome.returned_value
-        };
-        let returned = match effective {
-            ReturnValue::Value(value) => value,
-            ReturnValue::None => NavValue::Other,
-            ReturnValue::Ambiguous => {
-                return Err(
-                    "could not resolve a consistent return value from the page-object method",
-                );
-            }
-        };
+        let returned = returned_value(&outcome).map_err(|_| {
+            "could not resolve a consistent return value from the page-object method"
+        })?;
         Ok((returned, outcome.counts.max_any()))
+    }
+}
+
+/// What a call of this body evaluates to. When its paths disagree, the error says
+/// whether any of their values matters to the check.
+pub(super) fn returned_value<'a>(outcome: &BlockOutcome<'a>) -> Result<NavValue<'a>, bool> {
+    let returned = outcome.returned_value.clone();
+    let effective = if outcome.counts.continuing.is_some() {
+        returned.join(ReturnValue::Value(NavValue::Other))
+    } else {
+        returned
+    };
+    match effective {
+        ReturnValue::Value(value) => Ok(value),
+        ReturnValue::None => Ok(NavValue::Other),
+        ReturnValue::Ambiguous(matters) => Err(matters),
     }
 }

@@ -1,9 +1,11 @@
 use crate::codebase::ts_source::facts::domain::ProjectHttpCall;
+use crate::codebase::ts_process_spawn::LaunchGap;
 use crate::fetch::types::SkippedHttpHelperCall;
 
 #[derive(Default)]
 struct GraphFactDiagnostics {
-    go_interface_gaps: Vec<(PathBuf, String)>,
+    go: go_graph_facts::GoGraphFacts,
+    launch_gaps: Vec<LaunchGap>,
     parse_errors: HashMap<PathBuf, String>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
 }
@@ -27,6 +29,8 @@ fn graph_fact_diagnostics(
         if let Some(error) = &file_facts.parse_error {
             diagnostics.parse_errors.insert(path.clone(), error.clone());
         }
+        let gaps = file_facts.process_spawn_gaps.iter().cloned();
+        diagnostics.launch_gaps.extend(gaps);
         if fact_plan.project_http_calls {
             let skipped: Vec<_> = file_facts
                 .project_http_calls
@@ -62,6 +66,12 @@ fn record_go_diagnostics(
             &lang_config_from_options(options),
             &sources,
         );
+        if inputs.plan.correspondence_frontends {
+            let symbols = native.correspondence(&sources);
+            let go = &mut fact_diagnostics.go;
+            go.record_subjects(&native.go, symbols, &inputs.interner);
+        }
+        fact_diagnostics.go.record_programs(&native.go);
         for path in &native.go.unread_files {
             fact_diagnostics
                 .parse_errors
@@ -71,7 +81,8 @@ fn record_go_diagnostics(
             if let Some(types) = &file.go_types {
                 for detail in &types.unsupported_interfaces {
                     fact_diagnostics
-                        .go_interface_gaps
+                        .go
+                        .interface_gaps
                         .push((file.path.clone(), detail.clone()));
                 }
                 continue;
@@ -80,5 +91,30 @@ fn record_go_diagnostics(
                 .parse_errors
                 .insert(file.path.clone(), "could not parse Go method sets".into());
         }
+    }
+}
+
+impl DepGraph {
+    /// Launches whose folder cannot be read, so they have no process edge.
+    pub fn launch_gaps(&self) -> &[LaunchGap] {
+        &self.launch_gaps
+    }
+
+    /// Links each unreadable launch to every one of `files` that it could name.
+    /// For test planning only, where a missed test costs more than an extra one.
+    pub fn link_unreadable_launches<'a>(&mut self, files: impl IntoIterator<Item = &'a Path>) {
+        if self.launch_gaps.is_empty() {
+            return;
+        }
+        let mut edges = Vec::new();
+        for file in files {
+            for gap in &self.launch_gaps {
+                if gap.spawner != file && gap.could_name(file) {
+                    let spawner = NodeId::file(&gap.spawner);
+                    edges.push((spawner, NodeId::file(file), EdgeKind::UnreadableLaunch));
+                }
+            }
+        }
+        self.append_canonical_edges(edges);
     }
 }

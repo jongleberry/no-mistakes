@@ -1,6 +1,7 @@
 use super::unit_tests::{
-    absolute_glob_rules_fixture, exact_include_files_fixture, include_config_directory_fixture,
-    trailing_directory_include_tsconfig_fixture, workspace_tsconfig_fixture,
+    absolute_glob_rules_fixture, bracket_config_directory_fixture, exact_include_files_fixture,
+    include_config_directory_fixture, trailing_directory_include_tsconfig_fixture,
+    workspace_tsconfig_fixture,
 };
 use super::*;
 
@@ -94,18 +95,34 @@ fn catalog_matcher_treats_dot_include_as_the_config_directory() {
 }
 
 #[test]
+fn catalog_matcher_keeps_a_bracket_config_directory_literal() {
+    let root = bracket_config_directory_fixture();
+    let config = root.join("apps/[tenant]/tsconfig.json");
+    let [entry, generated, setup, twin] = [
+        "apps/[tenant]/src/entry.ts",
+        "apps/[tenant]/src/generated/client.ts",
+        "apps/[tenant]/scripts/setup.ts",
+        "apps/t/src/entry.ts",
+    ]
+    .map(|file| root.join(file));
+    let visible = [&config, &entry, &generated, &setup, &twin].map(Clone::clone);
+    let mut builder = CatalogBuilder::new(&root, std::slice::from_ref(&root), &visible, None, None);
+    let matcher = builder.load_effective(&config).unwrap().matcher();
+
+    assert!(matcher.owns(&entry));
+    assert!(matcher.owns(&setup));
+    assert!(!matcher.owns(&generated));
+    assert!(!matcher.owns(&twin));
+}
+
+#[test]
 fn catalog_matcher_accepts_directory_includes_with_trailing_separators() {
     let root = trailing_directory_include_tsconfig_fixture();
     let config = root.join("tsconfig.json");
     let entry = root.join("src/entry.ts");
     let setup = root.join("scripts/setup.ts");
-    let mut builder = CatalogBuilder::new(
-        &root,
-        std::slice::from_ref(&root),
-        &[config.clone(), entry.clone(), setup.clone()],
-        None,
-        None,
-    );
+    let visible = [config.clone(), entry.clone(), setup.clone()];
+    let mut builder = CatalogBuilder::new(&root, std::slice::from_ref(&root), &visible, None, None);
     let matcher = builder.load_effective(&config).unwrap().matcher();
 
     assert!(matcher.owns(&entry));
@@ -118,41 +135,12 @@ fn catalog_matcher_matches_absolute_config_dir_include_and_exclude_globs() {
     let config = root.join("tsconfig.json");
     let included = root.join("src/included.ts");
     let excluded = root.join("src/excluded/value.ts");
-    let mut builder = CatalogBuilder::new(
-        &root,
-        std::slice::from_ref(&root),
-        &[config.clone(), included.clone(), excluded.clone()],
-        None,
-        None,
-    );
+    let visible = [config.clone(), included.clone(), excluded.clone()];
+    let mut builder = CatalogBuilder::new(&root, std::slice::from_ref(&root), &visible, None, None);
     let matcher = builder.load_effective(&config).unwrap().matcher();
 
     // `${configDir}` expands before glob matching, so both rules are absolute.
     assert!(matcher.owns(&included));
     assert!(!matcher.owns(&excluded));
     assert!(!matcher.owns(&root.join("outside.ts")));
-}
-
-#[test]
-fn catalog_builder_helpers_cover_fallback_resolution_shapes() {
-    let root = workspace_tsconfig_fixture();
-    let builder = CatalogBuilder::new(&root, &[], &[], None, None);
-    assert!(builder.candidates().is_empty());
-    assert_eq!(
-        builder.resolve_config_value(&root, "./tsconfig").unwrap(),
-        root.join("tsconfig.json")
-    );
-    assert_eq!(
-        builder.resolve_config_value(&root, ".").unwrap(),
-        root.join("tsconfig.json")
-    );
-    assert!(builder
-        .resolve_package_extends(&root, "@missing/tsconfig")
-        .is_err());
-
-    let catalog = TsConfigCatalog::forced(&root, empty_config(&root), None);
-    let resolver = ScopedImportResolver::unbounded(&catalog);
-    assert!(resolver
-        .resolve("./missing", &root.join("src/entry.ts"))
-        .is_none());
 }

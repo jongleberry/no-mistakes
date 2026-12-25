@@ -95,6 +95,11 @@ impl<'a> ScopeVisitor<'a> {
         let helpers = first_helper..self.imported_lock_helpers.len();
         let before = (self.calls.len(), self.pending_calls.len());
         self.record_configured_call(call);
+        let span = (call.span.start, call.span.end);
+        if before.0 == self.calls.len() && self.inventory_helpers.queries.contains_key(&span) {
+            let query = resolve::executor_call(self, call, String::new());
+            self.inventory_helpers.queries.insert(span, query);
+        }
         let after = (self.calls.len(), self.pending_calls.len());
         let arguments = self.begin_executor_arguments(call, before);
         self.record_argument_append_effects(&append_effect, call.span.start);

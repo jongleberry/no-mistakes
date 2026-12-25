@@ -489,6 +489,7 @@ such as `public.event_types`.
 ```yaml
 rules:
   - rule: postgres-sql-shape-policy
+    scope: repository
     options:
       importSpecifier: "@example/db"
       bannedShapes: [lookup-insert-before-read]
@@ -527,3 +528,18 @@ insert, as described under Suppression.
 ## Rust SQLx
 
 For Rust at max effort, set `importSpecifier: sqlx`, list the SQLx functions in `executorNames`, and scope Rust paths with include and exclude.
+
+## Migrations that declare no table
+
+`table-dependent shapes were not checked: replaying the migrations ... proves no table` is one finding
+for the whole rule, on the rule's config entry. It appears when an enabled `count-boolean-expression`, `updated-at-sweep`, `disjoint-target-or`, `vacuous-not-null-or`, or `upsert-overwrites-all` shape meets a statement that needs its table,
+but neither the replayed migrations nor a selected file declares a table (a
+temporary table does not count). Check that `postgresCatalog.sqlInclude` (or
+the project's `postgres.sqlInclude`) matches the migrations that create the
+tables, that those `CREATE TABLE` statements are unconditional, and that
+`postgresCatalog.schema` names their schema. Otherwise set `schemaCatalogPath`.
+Shapes that read no table are still checked.
+
+Suppress it with a `# no-mistakes-disable-next-line postgres-sql-shape-policy: reason`
+comment above the rule entry. A project with no migration setting, or a saved
+catalog, never gets this finding.

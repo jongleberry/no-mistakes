@@ -3,6 +3,11 @@ impl PreparedTestProjects {
         &self.discovery_files
     }
 
+    /// Whether `runner` was requested, also when its configuration failed.
+    pub(crate) fn is_prepared(&self, runner: TestRunner) -> bool {
+        self.projects.contains_key(&runner)
+    }
+
     fn requested_projects(&self, runner: TestRunner) -> Option<Result<Vec<ConfigProject>>> {
         self.projects
             .get(&runner)
@@ -66,7 +71,7 @@ impl PreparedTestProjects {
                 projects
                     .iter()
                     .filter(|project| project.directory_fallback.is_none())
-                    .filter_map(|project| compile_project_filter(project).ok())
+                    .filter_map(|project| compile_candidate_filter(project).ok())
                     .map(move |filter| (runner, filter))
             })
             .collect()

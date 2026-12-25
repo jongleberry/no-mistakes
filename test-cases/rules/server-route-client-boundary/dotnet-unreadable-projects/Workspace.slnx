@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="billing/Billing.csproj" />
+  <Project Path="missing/Missing.csproj" />
+</Solution>

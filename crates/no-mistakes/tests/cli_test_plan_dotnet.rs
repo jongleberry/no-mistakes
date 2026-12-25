@@ -6,12 +6,18 @@ mod class_filters;
 mod compile_item_boundaries;
 #[path = "cli_test_plan_dotnet/compile_items.rs"]
 mod compile_items;
+#[path = "cli_test_plan_dotnet/custom_attributes.rs"]
+mod custom_attributes;
 #[path = "cli_test_plan_dotnet/duplicate_imports.rs"]
 mod duplicate_imports;
 #[path = "cli_test_plan_dotnet/helper_files.rs"]
 mod helper_files;
 #[path = "cli_test_plan_dotnet/implicit_support.rs"]
 mod implicit_support;
+#[path = "cli_test_plan_dotnet/multi_framework.rs"]
+mod multi_framework;
+#[path = "cli_test_plan_dotnet/uncertain_members.rs"]
+mod uncertain_members;
 #[path = "cli_test_plan_dotnet/native_entrypoints.rs"]
 mod native_entrypoints;
 #[path = "cli_test_plan_dotnet/semantic.rs"]

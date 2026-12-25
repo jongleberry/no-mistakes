@@ -44,6 +44,13 @@ Use the async Node `parsePostgresSql({ sql, fileName })` export for migration
 text and schema-authoring facts. Pass an array for a source batch. It needs no
 root, database, catalog, invocation lock, or raw AST traversal.
 
+To evaluate `postgres-idempotent-insert` replay safety over caller-supplied SQL
+without repository files, database connections, or executing SQL, call async
+`postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })`
+with ordered `{ fileName, sql }` inputs and a `PostgresCompleteCatalog` (`formatVersion: 2`,
+`coverage: "complete"`). It runs the same rule engine and returns `{ findings, advisories, diagnostics }`,
+including explicit `PostgresIdempotentInsertDiagnostic` entries when SQL cannot be parsed.
+
 Inspect `diagnostics` and each view's `dependenciesComplete` before treating
 the facts as a complete dependency inventory. Dollar-quoted, standard single-quoted, and `E` escape-string DO blocks
 expose nested source occurrences and original body spans; inspect each block's
@@ -404,7 +411,14 @@ use them, and comments must follow the objects they describe.
 Replay sorts relative directories lexically, regardless of glob order. Within
 a directory, the first number in each filename sets the order when both
 names contain a version number. Ties and unversioned comparisons use filename
-order. For example, put a type in `db/declarations/01_types.sql`, its table in
+order. When a directory mixes both kinds, the two orders can conflict: with
+`h264_videos.sql`, `orders.sql` and `s3_uploads.sql`, 3 comes before 264, but
+both names around `orders` say otherwise. Replay then takes the files in
+filename order and moves each one back while it belongs before its neighbour,
+so these three keep their filename order. Number every file to control the
+order.
+
+For example, put a type in `db/declarations/01_types.sql`, its table in
 `db/migrations/2_accounts.sql`, and the table comment in
 `db/migrations/10_comments.sql`. A comment in `db/declarations/99_comments.sql`
 would run before the table exists.

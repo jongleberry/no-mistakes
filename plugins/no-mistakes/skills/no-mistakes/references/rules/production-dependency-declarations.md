@@ -12,8 +12,8 @@ either finding means the import resolves in development only and throws
 
 "Production-reachable" is computed structurally, not by filename: a file is
 reachable if an external package imports it (directly or through a chain of
-relative/self-reference imports), unless every external importer matches
-`testFilePatterns`. Package-internal tooling that nothing outside the package
+relative, self-reference or tsconfig alias imports), unless every external
+importer matches `testFilePatterns`. Package-internal tooling that nothing outside the package
 imports is out of scope. `import type` specifiers are exempt, since
 `verbatimModuleSyntax` erases them before runtime. Computed `import()` /
 `require()` specifiers (identifiers, interpolations, concatenation) are not
@@ -22,6 +22,14 @@ Specifiers using a non-npm
 URL/loader scheme (e.g. Vite's `virtual:app-config`, a `data:` URI) are also
 exempt — npm package names can never contain `:`, so these are never a
 `package.json` dependency question.
+
+Imports are followed the way TypeScript follows them. `./helper.js`,
+`./helper.jsx`, `./helper.mjs` and `./helper.cjs` reach their TypeScript source
+when no JavaScript file is there, and tsconfig `paths` and `baseUrl` reach the
+file they map to. A specifier that resolves to a file in the importing package
+is never a dependency, and the files behind it are checked in turn. A specifier
+that resolves to nothing, only to a declaration file, or to a file in another
+package still needs a declaration, because the installed package cannot load it.
 
 ```yaml
 rules:
@@ -78,7 +86,11 @@ excluded as described above.
 `workspaceRoots` is required and has no default. `allowedFields` defaults to
 `[dependencies, optionalDependencies, peerDependencies]`; `testFilePatterns`
 defaults to `**/__tests__/**`, `**/*.test.*`, and `**/*.d.*ts`. The shared
-include/exclude filters further bound the scan.
+`include` and `exclude` filters, on the rule entry or on its project, decide
+which files are reported. A file that they leave out is still followed, so the
+files that it imports are still checked. Each entry reports only files of its
+own `projects`. Name the importing packages there too: a package whose importer
+no entry of this rule selects is not production-reachable.
 
 ## Valid example
 

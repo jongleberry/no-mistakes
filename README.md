@@ -99,18 +99,26 @@ See the [rule skills](plugins/no-mistakes-rules/README.md) and
 
 ## How analysis works
 
-**Recall over precision** governs both `effort` and `unanalyzable`. A missed mistake is worse than a
-noisy report: an over-report costs a moment to dismiss or suppress, while a
-silent omission cannot be detected. So `no-mistakes` never treats an input it
-cannot prove as clean (see [why](docs/why.md#recall-over-precision)).
+Each kind of output has its own rule
+([why](docs/why.md#test-plans-graphs-and-checks)):
 
-- `effort` follows from it: `max` spends more analysis to prove more inputs
-  (helpers, aliases, builders), shrinking the uncertain set. `low` proves less
-  and is cheaper, but does not clear what it skips; skipped shapes become
-  unanalyzable instead of passing, which is why `low` can report more.
-- `unanalyzable` follows from it: uncertain inputs are always surfaced through
-  the policy. `report` (default) fails, `advise` notes them, and `ignore` is an
-  explicit, visible opt-out. Definite violations stay findings under every policy.
+- **Test plans: recall over precision.** A test that cannot be proven unrelated
+  is selected, because a skipped test lets a broken change pass unseen.
+- **Graphs: honest.** Every real link, none made up, and what cannot be read is
+  said, because agents read a graph as fact.
+- **Checks: no false positives.** An input a rule cannot judge is not an
+  ordinary finding and is not silently clean, because false findings get rules
+  turned off. `unanalyzable` decides what happens to it.
+
+For checks:
+
+- `effort`: `max` spends more analysis to prove more inputs (helpers, aliases,
+  builders), shrinking the uncertain set. `low` proves less and is cheaper, but
+  does not clear what it skips; skipped shapes become unanalyzable instead of
+  passing, which is why `low` can report more.
+- `unanalyzable`: `report` (default) fails, `advise` notes uncertain inputs,
+  and `ignore` is an explicit, visible opt-out. Definite violations stay
+  findings under every policy.
 - When you get an unanalyzable report: rewrite the code to a statically provable
   shape (change the code, not the analyzer), raise `effort`, or suppress it with
   a reason.
@@ -142,9 +150,11 @@ max because this rule has no low implementation" and runs at `max`.
 effort: max # repo default
 rules:
   - rule: postgres-require-query-annotation
+    scope: repository
     options:
       effort: low # fast literal-only proof for this rule
   - rule: playwright-unique-test-ids # stays at max
+    scope: repository
 ```
 
 **`unanalyzable`** accepts `report` (the default), `advise`, `ignore`, and
@@ -225,8 +235,8 @@ There are a few trade-offs with this approach:
    That is the intended workflow: when `no-mistakes` cannot soundly follow a
    pattern that has a reasonable static rewrite, a rule points to that rewrite,
    and the code changes to fit the analyzer rather than the analyzer guessing.
-2. Some relationships are heuristic. The engine favors recall, so agents should
-   confirm exact call sites with `rg` after the graph narrows the file set.
+2. Some relationships are heuristic, so agents should confirm exact call sites
+   with `rg` after the graph narrows the file set.
 3. On-demand parsing is CPU-intensive. A machine-wide lock prevents competing
    worktrees from running large analyses concurrently, and the async Node API
    can batch related reports into one prepared request.
@@ -242,6 +252,9 @@ There are a few trade-offs with this approach:
 | What does a signature change affect? | `no-mistakes symbols <file> --mode signature-impact --symbol Symbol --format json` |
 | What does this module export/import? | `no-mistakes symbols <file> --include both --format json` |
 | Which packages do source files import directly? | `no-mistakes import-usages --root . --filter 'src/**' --format json` |
+| What string values do these files contain? | `no-mistakes string-literals src/menu.tsx --format json` |
+| Which tables does this SQL code name? | `no-mistakes sql-relations src/builders.ts --sql-tag '@example/db#sql'` |
+| Which values do these calls declare? | `no-mistakes static-call-properties src/settings.ts --callee Setting --property key` |
 | Which tests should run? | `no-mistakes tests plan <playwright\|vitest> --changed-file <file> --format json` |
 | Why was a test selected? | `no-mistakes tests why <test> --plan plan.json` |
 | Which Playwright tests cover this page? | `no-mistakes playwright related <file> --json` |

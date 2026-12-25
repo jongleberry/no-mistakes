@@ -1,0 +1,10 @@
+version: 2
+effort: max
+rules:
+  - rule: postgres-no-unbounded-sql-identifier
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]
+      include: ['src/**/*.rs']
+      unanalyzableSql: advise

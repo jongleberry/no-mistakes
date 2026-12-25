@@ -10,8 +10,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
+import { stripTypeScriptTypes } from "node:module";
 import path from "node:path";
 import { test } from "node:test";
+import { Linter } from "eslint";
+import { parse } from "yaml";
 import {
   applyChildOutcome,
   buildTestArgs,
@@ -322,4 +325,50 @@ test("merge fails closed when parts dir, lcov files, or non-empty script records
   mkdirSync(dirTarget);
   assert.throws(() => mergeLcovParts(partsDir, dirTarget));
   assert.equal(existsSync(`${dirTarget}.tmp-${process.pid}`), false);
+});
+
+// The test files one `node --test` entry loads: itself and the test files it imports for effect.
+function loadedTestFiles(entry: string): string[] {
+  const imported: string[] = [];
+  const collect = {
+    create: () => ({
+      ImportDeclaration(node) {
+        const source = node.source.value;
+        if (source.endsWith(".test.mts")) {
+          imported.push(path.posix.join(path.posix.dirname(entry), source));
+        }
+      },
+    }),
+  };
+  const messages = new Linter().verify(stripTypeScriptTypes(readFileSync(entry, "utf8")), {
+    plugins: { local: { rules: { collect } } },
+    rules: { "local/collect": "error" },
+  });
+  assert.deepEqual(messages, [], entry);
+  return [entry, ...imported.flatMap(loadedTestFiles)];
+}
+
+test("each rust-selectors file runs exactly once, in the selector step", () => {
+  const tagged = resolveTestFiles([".github/scripts/**/*.test.mts"], "rust-selectors");
+  for (const [workflow, job] of [
+    ["ci.yml", "quality-source"],
+    ["quality-main.yml", "source"],
+  ]) {
+    const file = path.join(import.meta.dirname, "../workflows", workflow);
+    const runs = parse(readFileSync(file, "utf8"))
+      .jobs[job].steps.map((step) => step.run ?? "")
+      .filter((run) => run.startsWith("node .github/scripts/node-test-lcov.mts run "))
+      .map((run) => {
+        const words = run.trim().split(" ").slice(3);
+        const { part, suite, tag, inputs } = parseRunArgs(words.map((w) => w.replaceAll("'", "")));
+        const files = resolveTestFiles(inputs, suite, tag).flatMap(loadedTestFiles);
+        return { part, suite, files };
+      });
+    const selectors = runs.filter((run) => run.suite === "rust-selectors");
+    assert.deepEqual(selectors.flatMap((run) => run.files).sort(), tagged, workflow);
+    const all = runs.flatMap((run) => run.files);
+    assert.deepEqual(all, [...new Set(all)], `${workflow} runs a test file twice`);
+    // Each step writes its own LCOV part, so none overwrites another.
+    assert.equal(new Set(runs.map((run) => run.part)).size, runs.length, workflow);
+  }
 });

@@ -7,6 +7,7 @@ use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 mod duplicate_columns;
+mod match_shape;
 mod partitions;
 
 pub fn evaluate_with_deferrals(
@@ -75,7 +76,15 @@ fn scan(
             }));
         }
         for shape in &compiled.shapes {
-            if matches_shape(shape, table)
+            let selection = match_shape::evaluate_match(shape, table, catalog);
+            for detail in &selection.unanalyzable {
+                findings.push(report(
+                    &compiled.schema_catalog_path,
+                    &object,
+                    &shape_text(shape, detail),
+                ));
+            }
+            if selection.matched
                 && (!shape.match_default_only_range_partition
                     || catalog.shape_inventory_complete(Category::Partitions)
                     || partitions::selection(shape, table).is_some())
@@ -93,6 +102,7 @@ fn scan(
                     table,
                     shape,
                     catalog,
+                    &selection.captures,
                 );
             }
         }
@@ -142,12 +152,8 @@ fn scan(
     )
 }
 
-fn matches_shape(shape: &Shape, table: &CatalogTable) -> bool {
-    shape.table_pattern.is_match(&table.name)
-        && shape
-            .match_columns
-            .iter()
-            .all(|name| table.columns.iter().any(|column| column.name == *name))
+fn matches_shape(shape: &Shape, table: &CatalogTable, catalog: &SchemaCatalog) -> bool {
+    match_shape::evaluate_match(shape, table, catalog).matched
 }
 
 pub(super) fn report(path: &str, object: &CatalogObjectRef, text: &str) -> RuleFinding {
@@ -163,38 +169,4 @@ fn banned_text(banned: &Banned) -> String {
 
 pub(super) fn shape_text(shape: &Shape, text: &str) -> String {
     format!("(shape {}) {text}", shape.name)
-}
-
-pub(super) fn check_comment(
-    findings: &mut Vec<RuleFinding>,
-    path: &str,
-    table: &CatalogTable,
-    shape: &Shape,
-    object: &CatalogObjectRef,
-) {
-    if !shape.comment_reason_tokens.is_empty()
-        && !table
-            .comment
-            .as_deref()
-            .unwrap_or_default()
-            .split_whitespace()
-            .any(|word| {
-                shape
-                    .comment_reason_tokens
-                    .iter()
-                    .any(|token| token == word)
-            })
-    {
-        findings.push(report(
-            path,
-            object,
-            &shape_text(
-                shape,
-                &format!(
-                    "add a table comment containing one of these reason tokens: {}",
-                    shape.comment_reason_tokens.join(", "),
-                ),
-            ),
-        ));
-    }
 }

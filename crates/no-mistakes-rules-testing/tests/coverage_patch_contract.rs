@@ -322,14 +322,16 @@ fn patch_coverage_head_and_ignore_whitespace_eol_validate_and_default() {
     let defaults = defaults.validate().unwrap();
     assert_eq!(defaults.head, None);
     assert!(!defaults.ignore_whitespace_eol);
+    assert!(!defaults.require_records);
 
     let configured: CoveragePatchRuleOptions = serde_json::from_str(
-        r#"{"base":"HEAD~2","head":"HEAD~1","ignoreWhitespaceEol":true,"lcovFiles":["coverage.lcov"],"min":95}"#,
+        r#"{"base":"HEAD~2","head":"HEAD~1","ignoreWhitespaceEol":true,"lcovFiles":["coverage.lcov"],"requireRecords":true,"min":95}"#,
     )
     .unwrap();
     let configured = configured.validate().unwrap();
     assert_eq!(configured.head.as_deref(), Some("HEAD~1"));
     assert!(configured.ignore_whitespace_eol);
+    assert!(configured.require_records);
 
     for bad_head in ["", "   "] {
         let err = CoveragePatchRuleOptions {

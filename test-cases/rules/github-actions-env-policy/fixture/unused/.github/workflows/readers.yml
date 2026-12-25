@@ -1,0 +1,72 @@
+on: push
+env:
+  W_EXPRESSION: value
+  W_REUSABLE: value
+jobs:
+  expression:
+    steps:
+      - run: echo "${{ env.W_EXPRESSION }}"
+  shell:
+    env:
+      J_SHELL: value
+      J_EXPRESSION: value
+      J_POWER: value
+    steps:
+      - run: echo "${J_SHELL}"
+      - run: echo "${{ env.J_EXPRESSION }}"
+      - run: echo "$env:J_POWER"
+        shell: pwsh
+  step:
+    steps:
+      - env:
+          S_LOCAL: value
+        run: echo "${S_LOCAL}"
+  input:
+    env:
+      J_INPUT: value
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          token: ${{ env.J_INPUT }}
+  scripts:
+    env:
+      J_SCRIPT_SH: value
+      J_SCRIPT_JS: value
+      J_SCRIPT_PY: value
+      J_SCRIPT_PY_SUBSCRIPT: value
+      J_SCRIPT_PY_GETENV: value
+      J_SCRIPT_TS: value
+      J_SCRIPT_JS_COMPUTED: value
+      J_SCRIPT_BIND_REQUIRE_ENV: value
+      J_SCRIPT_BIND_COMPUTED_ENV: value
+      J_SCRIPT_BIND_IMPORT_ENV: value
+      J_SCRIPT_BIND_IMPORT_PROCESS: value
+    steps:
+      - run: ./scripts/read.sh
+      - run: node scripts/read.js
+      - run: python scripts/read.py
+      - run: tsx scripts/read.ts
+      - run: node scripts/read-bindings.js
+      - run: node scripts/read-bindings.mjs
+  shell-forms:
+    env:
+      J_NESTED_SHELL: value
+      J_HEREDOC: value
+    steps:
+      - run: bash -c 'echo "$J_NESTED_SHELL"'
+      - run: |
+          cat <<EOF
+          ${J_HEREDOC}
+          EOF
+  composite:
+    env:
+      J_COMPOSITE: value
+    steps:
+      - uses: ./.github/actions/read-composite
+  javascript-action:
+    env:
+      J_ACTION_JS: value
+    steps:
+      - uses: ./.github/actions/read-js
+  call:
+    uses: ./.github/workflows/called.yml

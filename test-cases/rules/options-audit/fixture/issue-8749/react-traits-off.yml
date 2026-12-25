@@ -1,0 +1,4 @@
+reactTraits:
+  frontendRoot: dashboard
+rules:
+  - rule: assert-no-fetch

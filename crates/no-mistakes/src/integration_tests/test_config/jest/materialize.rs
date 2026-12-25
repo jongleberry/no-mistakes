@@ -122,6 +122,7 @@ pub(super) fn materialize_project(
 
     Ok(ConfigProject {
         config: Some(ctx.raw_config.to_string()),
+        run_config: None,
         workspace: false,
         policy_name: options.display_name.clone(),
         runner_project_arg: options.display_name,
@@ -130,6 +131,7 @@ pub(super) fn materialize_project(
         exclude,
         directory_fallback: None,
         declared_deadlines: options.deadlines,
+        unproven_include: Vec::new(),
         matcher_warnings: compiler.warnings,
         vitest_concurrent: false,
         vitest_setup: setups,

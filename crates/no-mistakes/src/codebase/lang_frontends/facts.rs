@@ -1,13 +1,20 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+#[path = "module_paths.rs"]
+mod module_paths;
+pub(crate) use module_paths::{module_from_path, rust_module_from_path};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LangFileFacts {
     pub path: PathBuf,
     pub go_types: Option<Box<super::go_interfaces::Types>>,
+    pub go_names: Option<Box<SubjectSymbols>>,
     pub package: Option<String>,
     pub module: Option<String>,
     pub imports: Vec<String>,
     pub resolved_imports: Vec<PathBuf>,
+    /// Files found by following a used name to its declaration, without those
+    /// in `resolved_imports`. Written module paths can lead to some of them too.
+    pub named_imports: Vec<PathBuf>,
     pub path_modules: Vec<String>,
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
@@ -46,6 +53,12 @@ pub(crate) struct LangFactMap {
     pub files: BTreeMap<PathBuf, LangFileFacts>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_module: HashMap<String, BTreeSet<PathBuf>>,
+    /// Go modules known only by their folder, as no `go.mod` names them. An
+    /// import reaches each one that ends its path.
+    pub suffix_modules: BTreeSet<String>,
+    /// The vendored copies of each Go import path, by the folder whose `vendor/`
+    /// holds them.
+    pub vendored_modules: BTreeMap<String, BTreeMap<PathBuf, String>>,
     pub files_by_package: HashMap<String, BTreeSet<PathBuf>>,
     pub package_roots: BTreeMap<String, PathBuf>,
     pub package_path_deps: BTreeSet<(String, String)>,
@@ -53,6 +66,14 @@ pub(crate) struct LangFactMap {
     pub scanned_files: usize,
     /// Configured files the extractor skipped because the source could not be read.
     pub unread_files: BTreeSet<PathBuf>,
+    /// Rust files without a loaded package manifest or a parsed syntax tree, and
+    /// files that another package compiles: through a manifest target,
+    /// `#[path]` or `include!`. A shared name involving one is not judged by its
+    /// package.
+    pub unbound_files: BTreeSet<PathBuf>,
+    /// For each Rust package with a proven dependency closure, the other
+    /// packages in it.
+    pub crate_reach: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl LangFactMap {
@@ -64,12 +85,8 @@ impl LangFactMap {
                 .insert(file.path.clone());
         }
         if let Some(module) = &file.module {
-            if !file
-                .path
-                .file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(|name| name.ends_with("_test.go"))
-            {
+            let name = file.path.file_name().and_then(|name| name.to_str());
+            if !name.is_some_and(|name| name.ends_with("_test.go")) {
                 self.files_by_module
                     .entry(module.clone())
                     .or_default()
@@ -126,11 +143,10 @@ where
     let mut unread_files = BTreeSet::new();
     let mut parsed_files = Vec::new();
     for (path, file) in parsed {
-        match file {
-            Some(file) => parsed_files.push(file),
-            None => {
-                unread_files.insert(path);
-            }
+        if let Some(file) = file {
+            parsed_files.push(file);
+        } else {
+            unread_files.insert(path);
         }
     }
     let mut facts = index_parsed_files(parsed_files);
@@ -153,38 +169,6 @@ pub(crate) fn files_under(
         .filter(|path| roots.iter().any(|root| path.starts_with(root)))
         .cloned()
         .collect()
-}
-
-pub(crate) fn module_from_path(package_root: &Path, path: &Path) -> Option<String> {
-    module_from_path_inner(package_root, path, false)
-}
-
-pub(crate) fn rust_module_from_path(package_root: &Path, path: &Path) -> Option<String> {
-    module_from_path_inner(package_root, path, true)
-}
-
-fn module_from_path_inner(package_root: &Path, path: &Path, rust: bool) -> Option<String> {
-    let rel = path.strip_prefix(package_root).ok()?;
-    let mut parts: Vec<String> = rel
-        .iter()
-        .map(|part| no_mistakes_invocation::RepoPath::slash_os_display(Path::new(part)))
-        .collect();
-    if let Some(last) = parts.last_mut() {
-        if let Some((stem, _)) = last.rsplit_once('.') {
-            *last = stem.to_string();
-        }
-    }
-    if parts
-        .last()
-        .is_some_and(|p| p == "__init__" || (rust && p == "mod"))
-    {
-        parts.pop();
-    }
-    if parts.is_empty() || (rust && parts.len() == 1 && matches!(parts[0].as_str(), "lib" | "main"))
-    {
-        return None;
-    }
-    Some(parts.join("."))
 }
 
 pub(crate) fn owning_package<'a>(

@@ -54,6 +54,10 @@ export function collectDiagnostics(
   >,
 ): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.PostgresCatalog> | string>>;
 export function collectDiagnostics(
+  operation: "postgresIdempotentInsert",
+  options: Api.PostgresIdempotentInsertBatchOptions,
+): Promise<DiagnosticsResult<Api.PostgresIdempotentInsertReport>>;
+export function collectDiagnostics(
   operation: "postgresLockInventory",
   options: Api.WithInvocationOptions<Api.PostgresLockInventoryOptions>,
 ): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.LockInventoryReport>>>;
@@ -103,6 +107,35 @@ export function collectDiagnostics(
   options?: Api.WithInvocationOptions<Api.QueueCheckOptions>,
 ): Promise<
   DiagnosticsResult<Api.QueueCheckFinding[] | Api.WithInvocationResult<Api.QueueCheckReport>>
+>;
+
+export function collectDiagnostics(
+  operation: "reactAnalyze",
+  options: Api.WithInvocationOptions<Api.ReactReportOptions & { includeDiagnostics: true }>,
+): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.ReactAnalyzeReport>>>;
+export function collectDiagnostics(
+  operation: "reactAnalyze",
+  options?: Api.WithInvocationOptions<Api.ReactReportOptions & { includeDiagnostics?: false }>,
+): Promise<DiagnosticsResult<Api.ReactComponentFacts[]>>;
+export function collectDiagnostics(
+  operation: "reactAnalyze",
+  options?: Api.WithInvocationOptions<Api.ReactReportOptions>,
+): Promise<
+  DiagnosticsResult<Api.ReactComponentFacts[] | Api.WithInvocationResult<Api.ReactAnalyzeReport>>
+>;
+export function collectDiagnostics(
+  operation: "reactCheck",
+  options: Api.WithInvocationOptions<Api.ReactReportOptions & { includeDiagnostics: true }>,
+): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.ReactCheckReport>>>;
+export function collectDiagnostics(
+  operation: "reactCheck",
+  options?: Api.WithInvocationOptions<Api.ReactReportOptions & { includeDiagnostics?: false }>,
+): Promise<DiagnosticsResult<Api.ReactViolation[]>>;
+export function collectDiagnostics(
+  operation: "reactCheck",
+  options?: Api.WithInvocationOptions<Api.ReactReportOptions>,
+): Promise<
+  DiagnosticsResult<Api.ReactViolation[] | Api.WithInvocationResult<Api.ReactCheckReport>>
 >;
 
 /** Arguments must satisfy every operation in a selector union. */

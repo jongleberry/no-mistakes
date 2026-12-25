@@ -512,25 +512,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "equals_missing_key": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": "pkg/.oxlintrc.json",
-          "line": 1,
-          "message": "pkg/.oxlintrc.json: equals-file assertion is missing `key`",
-          "rule": "structured-config-policy",
-          "sourceLine": "{",
-          "target": ""
-        }
-      ],
-      "warnings": []
-    }
+    "exitCode": 2,
+    "stderr": "error: ../configs/equals-missing-key.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n"
   },
   "equals_parse_custom": {
     "exitCode": 1,
@@ -827,25 +810,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "unknown_kind": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": "app.yml",
-          "line": 1,
-          "message": "app.yml: required config key `missingRequiredKey` is missing",
-          "rule": "structured-config-policy",
-          "sourceLine": "runtime:",
-          "target": "missingRequiredKey"
-        }
-      ],
-      "warnings": []
-    }
+    "exitCode": 2,
+    "stderr": "error: ../configs/unknown-kind.yml:11: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0].kind: unknown variant `boolish`, expected one of `boolean`, `record-of-boolean`, `positive-number`, `string-array`, `string-prefix`, `string-glob`, `not-single-file`, `equals`, `equals-file`, `object-shape`, `ancestor-override-subset`\n"
   },
   "value_assertions": {
     "exitCode": 1,

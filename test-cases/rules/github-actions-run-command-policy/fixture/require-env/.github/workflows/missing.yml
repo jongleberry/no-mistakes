@@ -1,0 +1,9 @@
+on: push
+jobs:
+  missing:
+    steps:
+      - run: deploy-tool production
+      - run: API_TOKEN=token deploy-tool production
+  nested:
+    steps:
+      - run: bash -c 'deploy-tool production'

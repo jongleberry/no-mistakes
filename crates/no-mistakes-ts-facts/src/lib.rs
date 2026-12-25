@@ -4,6 +4,7 @@ pub mod ast;
 pub mod builtin_receivers;
 pub mod comment_parser;
 pub mod derived_arrays;
+pub mod env_reads;
 pub mod extract;
 pub mod fixture_reads;
 #[doc(hidden)]
@@ -12,7 +13,10 @@ pub mod glob_braces;
 pub mod hooks;
 pub mod jsx;
 pub mod module_facts;
+pub mod node_builtins;
 pub mod path_norm;
+pub mod runtime_flags;
 pub mod syntax_helpers;
 #[cfg(test)]
 pub(crate) mod test_support;
+pub mod unread;

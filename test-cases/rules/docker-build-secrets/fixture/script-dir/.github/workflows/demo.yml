@@ -1,0 +1,6 @@
+on: push
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bash kit/scripts/run.sh

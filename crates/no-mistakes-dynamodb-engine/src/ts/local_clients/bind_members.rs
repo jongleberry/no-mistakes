@@ -1,0 +1,122 @@
+impl TsCollector<'_> {
+    pub(in crate::ts) fn assign_member_client_from_expr(
+        &mut self,
+        target: &AssignmentTarget<'_>,
+        rhs: &Expression<'_>,
+        op: AssignmentOperator,
+    ) {
+        let rhs_slot = self.eval_client_expr(rhs);
+        let key_and_base = match target {
+            AssignmentTarget::StaticMemberExpression(m) => {
+                let name = m.property.name.as_str();
+                self.member_target_key_and_base(&m.object, Some(name), Some(&format!("lit:{name}")))
+            }
+            AssignmentTarget::ComputedMemberExpression(m) => {
+                let key = super::static_member_key(&m.expression);
+                let kr = expr_key_repr(&m.expression, &self.local_clients.bindings);
+                self.member_target_key_and_base(&m.object, key.as_deref(), kr.as_deref())
+            }
+            AssignmentTarget::PrivateFieldExpression(p) => {
+                let name = format!("#{}", p.field.name.as_str());
+                self.class_field_target_key_and_base(&p.object, &name)
+            }
+            _ => None,
+        };
+        let Some((syn_key, base)) = key_and_base else {
+            return;
+        };
+        if matches!(
+            op,
+            AssignmentOperator::Assign
+                | AssignmentOperator::LogicalNullish
+                | AssignmentOperator::LogicalOr
+        ) && base.state == ClientValue::MaybeClient
+            && rhs_slot.state == ClientValue::Client
+            && rhs_slot.promised == base.promised
+        {
+            self.bind_synthetic_client_var(
+                syn_key,
+                ClientSlot::client_with(base.wrapper, base.promised),
+            );
+        }
+    }
+
+    fn member_target_key_and_base(
+        &self,
+        object: &Expression<'_>,
+        key: Option<&str>,
+        key_repr: Option<&str>,
+    ) -> Option<(String, ClientSlot)> {
+        if let Some(name) = key {
+            if let Some(found) = self.class_field_target_key_and_base(object, name) {
+                return Some(found);
+            }
+        }
+        let Expression::Identifier(id) = unwrap_keep_non_null(object) else {
+            return None;
+        };
+        let obj_bid = *self.local_clients.bindings.get(&id.span.start)?;
+        let kr = key_repr?;
+        if !self.local_clients.is_stable_key_repr(kr) {
+            return None;
+        }
+        let Some(ResolvedBinding::Object(obj)) = self.local_clients.resolve_by_bid(obj_bid) else {
+            return None;
+        };
+        if !obj.homogeneous || !obj.has_dynamic_writes {
+            return None;
+        }
+        let base = eval_object_slot(obj, key, false);
+        if base.state != ClientValue::MaybeClient {
+            return None;
+        }
+        Some((format!("\0obj:{obj_bid}:{kr}"), base))
+    }
+
+    pub(in crate::ts) fn record_map_call_effect(&mut self, call: &CallExpression<'_>) {
+        let Expression::StaticMemberExpression(m) = unwrap_keep_non_null(&call.callee) else {
+            return;
+        };
+        let Expression::Identifier(pool) = unwrap_keep_non_null(&m.object) else {
+            return;
+        };
+        let Some(&map_bid) = self.local_clients.bindings.get(&pool.span.start) else {
+            return;
+        };
+        match m.property.name.as_str() {
+            "set" if call.arguments.len() == 2 => {
+                let Some(ResolvedBinding::Map { wrapper, promised }) =
+                    self.local_clients.resolve_by_bid(map_bid).cloned()
+                else {
+                    return;
+                };
+                let Some(key_expr) = call.arguments.first().and_then(|a| a.as_expression()) else {
+                    return;
+                };
+                let Some(val_expr) = call.arguments.get(1).and_then(|a| a.as_expression()) else {
+                    return;
+                };
+                let Some(kr) = expr_key_repr(key_expr, &self.local_clients.bindings) else {
+                    return;
+                };
+                if !self.local_clients.is_stable_key_repr(&kr) {
+                    return;
+                }
+                let val_slot = self.eval_client_expr(val_expr);
+                if val_slot.state == ClientValue::Client && val_slot.promised == promised {
+                    self.bind_synthetic_client_var(
+                        format!("\0map:{map_bid}:{kr}"),
+                        ClientSlot::client_with(wrapper, promised),
+                    );
+                }
+            }
+            "delete" | "clear" => {
+                let prefix = format!("\0map:{map_bid}:");
+                for scope in &mut self.client_var_scopes {
+                    scope.retain(|k, _| !k.starts_with(&prefix));
+                }
+            }
+            _ => {}
+        }
+    }
+}

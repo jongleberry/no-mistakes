@@ -134,7 +134,9 @@ no-mistakes check --root . --format json
 
 Use this before finishing an agent edit when the repository has configured
 rules. `check` runs React, queue, integration, filesystem, Playwright, unique
-export, and codebase rules that are enabled in config.
+export, and codebase rules that are enabled in config. A queue policy is enabled
+by [its own key](../configuration/queues.md#policies-that-need-no-globs); the
+other queue findings need producer or worker globs.
 
 ## PostgreSQL schema supplements
 
@@ -262,10 +264,15 @@ when the skill's text clearly covers it; run `no-mistakes skill` to list skills.
 
 ### MSBuild fallback
 
-When `dotnet msbuild` cannot evaluate a configured project, `check` keeps
-static findings and records the project and reason in `incomplete`. A missing
-SDK produces one entry listing the affected projects. Read `consumer` before
-deciding whether the run failed.
+When `dotnet msbuild` cannot evaluate a configured project, or when a configured
+.NET project is missing, unreadable or invalid, `check` keeps findings from
+readable projects and records the failed project and reason in `incomplete`.
+Without the SDK, a malformed imported MSBuild file such as
+`Directory.Build.props` is reported once under its own `file` with the
+configured in-scope projects it affects (`(affects ...)`), a missing SDK
+produces one entry listing the valid projects evaluated statically, and
+missing, unreadable or invalid project files keep their own `file` and reason.
+Read `consumer` before deciding whether the run failed.
 
 - `dotnet` means a check used project contents that could change the result.
   It fails the run, prevents baseline writes and emits `::error`.
@@ -738,7 +745,10 @@ for sparse checkout coverage and suppression.
 Enable [`github-actions-run-command-policy`](../../rules/github-actions-run-command-policy.md)
 with `options.commands` to require arguments or argument pairs and forbid
 argument patterns on configured commands inside workflow and composite-action
-`run` scripts and opt-in `shellFiles` standalone shell scripts. Unparsable
+`run` scripts and opt-in `shellFiles` standalone shell scripts.
+`options.requireWrapper` requires a wrapper such as `timeout` around every
+external command, and makes each `commands` entry apply to the command under
+it. Unparsable
 commands (`eval`, dynamic command names, dynamic required flag values, or
 unterminated shell syntax) abstain with an advisory diagnostic by default.
 

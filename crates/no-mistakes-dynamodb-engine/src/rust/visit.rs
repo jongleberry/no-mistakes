@@ -9,11 +9,7 @@ use syn::{
 
 impl<'ast> Visit<'ast> for RustCollector<'_> {
     fn visit_item_mod(&mut self, node: &'ast ItemMod) {
-        self.mod_stack.push(node.ident.to_string());
-        let saved = std::mem::take(&mut self.block_use_scopes);
-        visit::visit_item_mod(self, node);
-        self.block_use_scopes = saved;
-        self.mod_stack.pop();
+        self.walk_module(node);
     }
 
     fn visit_item_use(&mut self, node: &'ast ItemUse) {
@@ -50,6 +46,10 @@ impl<'ast> Visit<'ast> for RustCollector<'_> {
         });
     }
 
+    fn visit_trait_item_fn(&mut self, node: &'ast syn::TraitItemFn) {
+        self.walk_trait_fn(node);
+    }
+
     fn visit_expr_closure(&mut self, node: &'ast ExprClosure) {
         self.start_return_scope();
         self.bind_closure_inputs(node.inputs.iter());
@@ -64,7 +64,7 @@ impl<'ast> Visit<'ast> for RustCollector<'_> {
     }
 
     fn visit_block(&mut self, node: &'ast Block) {
-        self.push_block_scopes();
+        self.push_item_scopes(node);
         let block_in_return = self.in_return_position;
         let len = node.stmts.len();
         for (idx, stmt) in node.stmts.iter().enumerate() {

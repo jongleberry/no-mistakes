@@ -69,8 +69,9 @@ Template interpolations appear as `sql_placeholder_N` markers and remain
 expose only a leading prefix or `null`; require `complete` for checks that need
 the entire SQL statement. In import-aware results, `onlyValuePlaceholders` is
 true only when the SQL structure is proven and the remaining holes are generated
-value binds. Parse that SQL and inspect nested statements before classifying a
-`WITH` query as read-only; the field does not certify read-only effects.
+value binds. The field does not certify read-only effects: use
+[`access`](#read-or-write) to tell reads from writes, and parse the SQL to check
+a statement's shape.
 `annotation` is `null` for unannotated or unrecoverable SQL.
 When append exploration is truncated, retained alternatives keep their SQL text
 with `kind: "dynamic"`, `complete: false`, `onlyValuePlaceholders: false`, and
@@ -87,10 +88,51 @@ imports resolve by supplied `fileName`; for aliases or package imports, pass
 file names. Unresolved imports, opaque helper effects, and unknown alternatives
 remain dynamic rather than claiming complete SQL. Import-aware extraction is
 opt-in because it performs inter-file evaluation. `complete` only describes
-SQL construction; consumers must inspect the statement before classifying a
-`WITH` body as a read. Supplied static dependencies execute before their importer;
+SQL construction; [`access`](#read-or-write) tells reads from writes. Supplied static dependencies execute before their importer;
 opaque top-level effects and unscheduled async helper work make affected shared
 builders unproven. Use `check()` for project-wide annotation enforcement.
+
+### Read or write
+
+Every record has `access`: `"read"`, `"write"`, or `"unknown"`, typed as
+`ExecutedPostgresSqlAccess`. It classifies `sqlText` by its syntax, so use it
+instead of matching keywords yourself. Treat `"unknown"` as possibly writing.
+
+A parsed statement is classified from its syntax tree. Text that does not parse
+is classified from the SQL tokenizer's words, so comments, strings, quoted names
+and column names decide nothing.
+
+| Statement | `access` |
+| --- | --- |
+| `SELECT`, `TABLE`, `VALUES`, set operations, parenthesized queries | `read` |
+| `SELECT … FOR UPDATE` and other row locks | `read` |
+| `WITH` whose bodies and main statement are all reads | `read` |
+| `INSERT`, `UPDATE`, `DELETE`, `MERGE` | `write` |
+| `SELECT … INTO`, a data-modifying `WITH` body | `write` |
+| `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, `GRANT`, `REVOKE`, `COMMENT` | `write` |
+| `EXPLAIN` without `ANALYZE` | `read` |
+| `EXPLAIN ANALYZE` | the explained statement's |
+| `COPY … TO STDOUT` | `read`, or `write` when the copied query writes |
+| `COPY … FROM` | `write` |
+| `COPY … TO` a file or `PROGRAM` | `unknown`, or `write` when the copied query writes |
+| `CALL`, `DO`, `SET`, `SHOW`, `LOCK`, transaction control, and anything else | `unknown` |
+| `WITH` with an unresolved CTE list or whole body, and no visible write | `unknown` |
+| An unresolved leading keyword, `sqlText: null`, or no statement | `unknown` |
+| `EXPLAIN` or `COPY` text that does not parse | `unknown` |
+| `WITH RECURSIVE` with a `SEARCH` or `CYCLE` clause | `unknown` |
+
+Text with several statements is `write` if any writes, `read` only if all are
+reads, and otherwise `unknown`. Incomplete text that ends with `;` is not `read`
+only when more SQL can follow. Text that is missing only bound values
+(`onlyValuePlaceholders`) is not affected.
+
+A CTE list is unresolved when a placeholder stands where a CTE, its name or
+`AS` belongs. A placeholder inside a body that starts with `SELECT`, `TABLE` or
+`VALUES`, such as a bound value, does not change the answer.
+
+A `SELECT` with an unresolved tail is `read`. An `INTO`, or a further statement,
+inside the unresolved part cannot be seen. The classification is about syntax:
+a function called by a `SELECT` can still write.
 
 ### Undeclared executor types
 
@@ -161,9 +203,10 @@ Trusted SQL-tag interpolations remain generated value binds, while unknown
 values and object coercions remain incomplete. It recovers whole statements,
 with the same 16-alternative limit as embedded SQL extraction. One unknown
 structural alternative or a limit overflow makes the entire executor site
-incomplete; a favorable read alternative cannot certify the others. Group alternatives by `fileName` and `line`, parse
-every statement, and inspect nested effects (including DML inside `WITH`) before
-classifying the site as read-only. SQL construction alone never proves a read.
+incomplete; a favorable read alternative cannot certify the others. Group alternatives by `fileName` and `line`, and
+treat the site as read-only only when every alternative is `complete` or
+`onlyValuePlaceholders` and its [`access`](#read-or-write) is `read`. Parse the statements to check their shape. SQL
+construction alone never proves a read.
 Conditional array cardinality stays unknown across slot writes; collection
 projection cannot use internal shape metadata to skip possible callback effects.
 Array intrinsic projections remain incomplete when a supplied source exposes

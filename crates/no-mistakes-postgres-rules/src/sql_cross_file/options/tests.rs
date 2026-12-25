@@ -32,3 +32,40 @@ fn includes_honors_exclude_and_empty_include() {
     assert!(!compiled.includes("src/skip.ts"));
     assert!(!compiled.includes("README.md"));
 }
+
+#[test]
+fn includes_rust_only_for_configured_sqlx_executors() {
+    let compiled = super::compile(
+        "postgres-no-unbounded-sql-identifier",
+        &super::Options {
+            include: vec!["src/**/*.rs".into()],
+            import_specifier: "sqlx".into(),
+            executor_names: vec!["query".into()],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(compiled.includes("src/query.rs"));
+    assert!(!compiled.includes("src/query.ts"));
+    assert!(!compiled.includes("tests/query.rs"));
+    let typescript = super::compile(
+        "postgres-no-unbounded-sql-identifier",
+        &super::Options {
+            import_specifier: "@example/db".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(!typescript.includes("src/query.rs"));
+    let unadmitted = super::compile(
+        "postgres-no-mutable-sql-registry",
+        &super::Options {
+            include: vec!["src/**/*.rs".into()],
+            import_specifier: "sqlx".into(),
+            executor_names: vec!["query".into()],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(!unadmitted.includes("src/query.rs"));
+}

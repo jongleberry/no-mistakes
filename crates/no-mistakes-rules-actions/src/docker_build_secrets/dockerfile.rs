@@ -1,9 +1,9 @@
-mod commands;
-
 use super::findings::{dockerfile_secret_message, finding, unresolved};
 use super::options::CompiledOptions;
+use crate::dockerfile_document::DockerfileDocument;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
-use tree_sitter::{Node, Parser, Tree};
+use std::sync::Arc;
+use tree_sitter::Node;
 
 pub fn check_dockerfile_source(
     rel: &str,
@@ -14,28 +14,13 @@ pub fn check_dockerfile_source(
     if options.secret_names.is_empty() {
         return AnalysisDiagnostics::default();
     }
-    let normalized = source
-        .strip_prefix('\u{feff}')
-        .unwrap_or(source)
-        .replace("\r\n", "\n");
-    let source = if !normalized.is_empty() && !normalized.ends_with('\n') {
-        format!("{normalized}\n")
-    } else {
-        normalized
-    };
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_containerfile::LANGUAGE.into())
-        .expect("tree-sitter-containerfile grammar");
-    let tree = parser.parse(&source, None);
-    check_dockerfile_tree(rel, &source, tree.as_ref(), None, policy, options)
+    let document = DockerfileDocument::parse(Arc::from(source));
+    check_dockerfile_document(rel, &document, policy, options)
 }
 
-pub fn check_dockerfile_tree(
+pub fn check_dockerfile_document(
     rel: &str,
-    source: &str,
-    tree: Option<&Tree>,
-    unsupported_escape_line: Option<usize>,
+    document: &DockerfileDocument,
     policy: Unanalyzable,
     options: &CompiledOptions,
 ) -> AnalysisDiagnostics {
@@ -43,7 +28,7 @@ pub fn check_dockerfile_tree(
     if options.secret_names.is_empty() {
         return diagnostics;
     }
-    if let Some(line) = unsupported_escape_line {
+    if let Some(line) = document.unsupported_escape_line {
         diagnostics.unanalyzable(
             policy,
             unresolved(
@@ -55,26 +40,14 @@ pub fn check_dockerfile_tree(
         );
         return diagnostics;
     }
-    let Some(tree) = tree else {
+    let Some(tree) = &document.tree else {
         diagnostics.unanalyzable(
             policy,
             unresolved(rel, 1, "unanalyzable", "failed to parse Dockerfile"),
         );
         return diagnostics;
     };
-    let recovered = tree
-        .root_node()
-        .has_error()
-        .then(|| commands::recover(source))
-        .flatten();
-    let root = recovered.as_ref().unwrap_or(tree).root_node();
-    let error = root
-        .has_error()
-        .then(|| first_error_line(root).unwrap_or(1));
-    if let Some(line) = error.or_else(|| {
-        root.named_children(&mut root.walk())
-            .find_map(|node| commands::invalid(node, source))
-    }) {
+    if let Some(line) = document.syntax_error_line {
         diagnostics.unanalyzable(
             policy,
             unresolved(
@@ -86,6 +59,8 @@ pub fn check_dockerfile_tree(
         );
         return diagnostics;
     }
+    let root = tree.root_node();
+    let source = document.source.as_ref();
     let mut cursor = root.walk();
     for child in root.named_children(&mut cursor) {
         visit_node(rel, source, child, options, &mut diagnostics);
@@ -158,19 +133,4 @@ fn strip_quotes(text: &str) -> &str {
                 .and_then(|rest| rest.strip_suffix('\''))
         })
         .unwrap_or(text)
-}
-
-fn first_error_line(node: Node<'_>) -> Option<usize> {
-    if node.is_error() || node.is_missing() {
-        return Some(node.start_position().row + 1);
-    }
-    let mut cursor = node.walk();
-    for child in node.children(&mut cursor) {
-        if child.has_error() {
-            if let Some(line) = first_error_line(child) {
-                return Some(line);
-            }
-        }
-    }
-    None
 }

@@ -95,7 +95,6 @@ jobs:
       rust-dynamodb: ${{ steps.rust-paths.outputs.rust-dynamodb != 'false' }}
       rust-napi: ${{ steps.rust-paths.outputs.rust-napi != 'false' }}
       rust-ts-facts: ${{ steps.rust-paths.outputs.rust-ts-facts != 'false' }}
-      rust-base-sha: ${{ steps.diff-base.outputs.rust-base-sha }}
 
     steps:
       - name: Checkout
@@ -329,11 +328,20 @@ jobs:
               continue
             fi
 
-            # Preserve the exact binary input used by the source-decoding regression.
-            if [[ "$path" == fixtures/symbols/signature-impact-encoding/tolerated/binary.mts &&
-                  "$(git rev-parse --verify ":$path")" == e0563b2d6bce0d1f255e8f20befd1e8acd9ca2d9 ]]; then
-              continue
-            fi
+            # Preserve the exact binary inputs used by the source-decoding regressions.
+            case "$path:$(git rev-parse --verify ":$path")" in
+              fixtures/symbols/signature-impact-encoding/tolerated/binary.mts:e0563b2d6bce0d1f255e8f20befd1e8acd9ca2d9 | \
+              test-cases/codebase-analysis/markdown-latin1/fixture/docs/utf16.md:dcd0cc860a61ac3d1ae64d0aa5ef5909b11fb7eb | \
+              test-cases/codebase-analysis/kafka-latin1/fixture/csharp/Utf16Consumer.cs:6725e5792142dfc95cb7c3702b04c2a11a995967 | \
+              test-cases/codebase-analysis/kafka-latin1/fixture/csharp/Utf16Producer.cs:6c59db488209e0dcd5551f6584a1df05f06edd25 | \
+              test-cases/dotnet-encoding/utf16-source/tests/App.Tests/WidgetTests.cs:b0c2b63b05e733dc5dfbd87bd7e896296af88579 | \
+              test-cases/dotnet-encoding/utf16-project/src/App/App.csproj:7b61ba834adc06a3dfa9d5fedef4b2ee025c18a2 | \
+              test-cases/dotnet-encoding/utf16-project/tests/App.Tests/App.Tests.csproj:f38558c4f93a60c4bb8008a2859bda7d8a2b7898 | \
+              test-cases/dotnet-encoding/utf16-props/Directory.Build.props:8ecf2a10034630655e45f93294a4e55219f25558 | \
+              test-cases/dotnet-encoding/utf16-props/eng/shared.props:22e7a22a83938345e99a392aa17b4257a65917b3)
+                continue
+                ;;
+            esac
 
             escaped_path="$(escape_workflow_command_property "$path")"
             printf '::error file=%s::Committed binary file detected; remove it from Git or replace it with a text placeholder.\n' "$escaped_path"
@@ -379,6 +387,10 @@ jobs:
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 3
         run: node .github/scripts/node-test-lcov.mts run scripts -- '.github/scripts/**/*.test.mts'
+      - name: Test Rust selectors
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 3
+        run: node .github/scripts/node-test-lcov.mts run rust-selectors --suite rust-selectors -- .github/scripts/ci-rust-selectors.test.mts
       - name: Test Cargo archive guard
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
@@ -565,7 +577,7 @@ jobs:
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
         continue-on-error: true
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           shared-key: ${{ matrix.name == 'validation' && 'rust-quality-validation-v1' || 'linux-runtime-v1' }}
           cache-workspace-crates: false
@@ -685,7 +697,7 @@ jobs:
       - name: Cache Rust build artifacts
         if: ${{ needs.changes.outputs.rust == 'true' && env.COLD_BUILD != 'true' }}
         timeout-minutes: 5
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           cache-workspace-crates: false
           save-if: false
@@ -741,7 +753,7 @@ jobs:
       - name: Cache Linux runtime artifacts
         if: ${{ (env.COLD_BUILD != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           shared-key: linux-runtime-v1
           cache-workspace-crates: false
@@ -779,16 +791,22 @@ jobs:
         timeout-minutes: 2
         shell: bash
         run: node .github/scripts/cargo-cache-inputs.mts restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/linux-cargo-inputs"
-      - name: Build Linux CLI
-        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
-        timeout-minutes: 25
-        run: cargo build --locked -p no-mistakes --bin no-mistakes --config .github/ci-analysis-cli.toml
-      - name: Build Linux N-API addon
+      # One invocation, so the main library compiles once. Separate invocations
+      # differ in its `default` feature name alone and build it twice.
+      - name: Build Linux CLI and N-API addon
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 25
         run: |
-          cargo build --locked -p no-mistakes-napi --config .github/ci-analysis-cli.toml
+          cargo build --locked -p no-mistakes --bin no-mistakes -p no-mistakes-napi --lib --config .github/ci-analysis-cli.toml --message-format=json-render-diagnostics > "$RUNNER_TEMP/linux-cargo-messages.jsonl"
           cp target/debug/libno_mistakes_napi.so target/debug/no-mistakes.node
+      - name: Prune stale Linux build units
+        if: >-
+          ${{ github.ref == 'refs/heads/main' && env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
+              steps.linux-workspace-cache.outcome == 'success' && steps.linux-workspace-cache.outputs.cache-primary-key &&
+              steps.linux-workspace-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node .github/scripts/native-cache-prune.mts prune-messages target "$RUNNER_TEMP/linux-cargo-messages.jsonl"
       - name: Record verified Linux compiler inputs
         if: >-
           ${{ github.ref == 'refs/heads/main' && env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
@@ -836,7 +854,7 @@ jobs:
     needs: changes
     if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.internal-rust != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -887,11 +905,11 @@ jobs:
           token: ""
       - name: Run JavaScript tests
         if: ${{ github.event_name == 'pull_request' }}
-        timeout-minutes: 4
+        timeout-minutes: 7
         run: pnpm run test:ci --shard=${{ matrix.shard }}/2
       - name: Run plain JavaScript tests
         if: ${{ github.event_name != 'pull_request' }}
-        timeout-minutes: 4
+        timeout-minutes: 7
         run: pnpm run test:ci --shard=${{ matrix.shard }}/2 --coverage.enabled=false
       - name: Name JavaScript LCOV shard
         if: ${{ always() && github.event_name == 'pull_request' }}
@@ -987,7 +1005,7 @@ jobs:
           NO_MISTAKES_TEST_NAPI_ADDON_PATH: target/debug/no-mistakes.node
         run: node --test crates/no-mistakes/tests/napi-contract.cjs
       - name: Run real N-API API test
-        timeout-minutes: 4
+        timeout-minutes: 7
         id: real-napi
         run: >-
           NO_MISTAKES_TEST_NAPI_ADDON_PATH="$GITHUB_WORKSPACE/target/debug/no-mistakes.node"
@@ -1156,7 +1174,7 @@ jobs:
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           shared-key: native-rust-tests-v1-x86_64-pc-windows-msvc
           cache-targets: true
@@ -1392,7 +1410,7 @@ jobs:
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           shared-key: native-rust-tests-v1-aarch64-apple-darwin
           cache-targets: true
@@ -1625,7 +1643,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
           add-rust-environment-hash-key: false
@@ -1906,7 +1924,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
           add-rust-environment-hash-key: false
@@ -2100,9 +2118,8 @@ jobs:
           NO_MISTAKES_CLI_BIN: ${{ github.workspace }}/target/debug/no-mistakes
         run: node .github/scripts/smoke.mts macos cli-rust
 
-
   crate-tests:
-    name: Rust crate tests
+    name: Rust crate tests (${{ matrix.group }})
     needs: changes
     if: >-
       ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') &&
@@ -2124,6 +2141,12 @@ jobs:
            needs.changes.outputs.rust-ts-facts == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Two runners halve the job. Each step keeps its own `cargo test -p` command:
+    # one combined invocation would unify third-party features across crates.
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [analysis, rules]
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -2138,7 +2161,7 @@ jobs:
       - name: Cache Linux runtime artifacts
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           shared-key: linux-runtime-v1
           cache-workspace-crates: false
@@ -2147,44 +2170,44 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Test the TS facts crate
         id: ts-facts
-        if: ${{ !cancelled() && needs.changes.outputs.rust-ts-facts == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'analysis' && needs.changes.outputs.rust-ts-facts == 'true' }}
         timeout-minutes: 7
         run: |
           cargo test --locked -p no-mistakes-ts-facts
           cargo test --locked -p no-mistakes-ts-facts --features test-instrumentation
       - name: Test the rule kernel crate
         id: rule-kernel
-        if: ${{ !cancelled() && needs.changes.outputs.rust-rule-kernel == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-rule-kernel == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rule-kernel
       - name: Test the invocation crate
         id: invocation
-        if: ${{ !cancelled() && needs.changes.outputs.rust-invocation == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-invocation == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-invocation --lib --test windows_job_object
       - name: Test the coverage crate
         id: coverage
-        if: ${{ !cancelled() && needs.changes.outputs.rust-coverage == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-coverage == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-coverage
       - name: Test the lockfile crate
         id: lockfile
-        if: ${{ !cancelled() && needs.changes.outputs.rust-lockfile == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-lockfile == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-lockfile
       - name: Test the metrics and quality crates
         id: complexity
-        if: ${{ !cancelled() && needs.changes.outputs.rust-complexity == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-complexity == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-metrics -p no-mistakes-rules-quality
       - name: Test the GitHub Actions rules crate
         id: actions-rules
-        if: ${{ !cancelled() && github.event_name != 'merge_group' && needs.changes.outputs.rust-actions-rules == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && github.event_name != 'merge_group' && needs.changes.outputs.rust-actions-rules == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rules-actions
       - name: Test the PostgreSQL and TS analysis crates
         id: postgres
-        if: ${{ !cancelled() && needs.changes.outputs.rust-postgres == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'analysis' && needs.changes.outputs.rust-postgres == 'true' }}
         timeout-minutes: 10
         run: >-
           cargo test --locked --no-fail-fast
@@ -2194,37 +2217,37 @@ jobs:
           -p no-mistakes-postgres-rules
       - name: Test the queue rules crate
         id: queues-rules
-        if: ${{ !cancelled() && needs.changes.outputs.rust-queues-rules == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-queues-rules == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rules-queues
       - name: Test the Playwright and Next.js rules crate
         id: playwright
-        if: ${{ !cancelled() && needs.changes.outputs.rust-playwright == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-playwright == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-playwright
       - name: Test the impacted-checks planning crate
         id: impacted-checks
-        if: ${{ !cancelled() && needs.changes.outputs.rust-impacted-checks == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-impacted-checks == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-impacted-checks
       - name: Test the workflow topology crate
         id: workflow-topology
-        if: ${{ !cancelled() && needs.changes.outputs.rust-workflow-topology == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-workflow-topology == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-workflow-topology
       - name: Test the tsconfig gate rules crate
         id: tsconfig-gate
-        if: ${{ !cancelled() && needs.changes.outputs.rust-tsconfig-gate == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-tsconfig-gate == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rules-tsconfig-gate
       - name: Test the testing rules crate
         id: testing-rules
-        if: ${{ !cancelled() && needs.changes.outputs.rust-testing-rules == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-testing-rules == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rules-testing
       - name: Test the DynamoDB engine crate
         id: dynamodb
-        if: ${{ !cancelled() && needs.changes.outputs.rust-dynamodb == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-dynamodb == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-dynamodb-engine
 
@@ -2248,7 +2271,7 @@ jobs:
       - name: Cache Linux runtime artifacts
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           shared-key: linux-runtime-v1
           cache-workspace-crates: false
@@ -2259,7 +2282,7 @@ jobs:
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
       - name: Test the N-API crate
-        timeout-minutes: 12
+        timeout-minutes: 13
         run: cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation
 
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
@@ -2310,7 +2333,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with: &coverage-registry
           shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
           add-rust-environment-hash-key: false
@@ -2546,7 +2569,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with: *coverage-registry
       - *coverage-compiler
       - name: Cache coverage workspace artifacts by source
@@ -2636,69 +2659,10 @@ jobs:
         timeout-minutes: 2
         run: bash .github/scripts/rust-disk-usage.sh "Rust coverage build failure" target
 
-  rust-test-plan:
-    name: Plan Rust core tests
-    needs: [changes, linux-runtime]
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.rust == 'true' && (needs.linux-runtime.result == 'success' || (needs.linux-runtime.result == 'skipped' && needs.changes.outputs.docs-only == 'true')) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 14
-    outputs:
-      active: ${{ steps.plan.outputs.active }}
-      lib-filter: ${{ steps.plan.outputs.lib-filter }}
-      integration-filter: ${{ steps.plan.outputs.integration-filter }}
-      fallback-reason: ${{ steps.plan.outputs.fallback-reason }}
-    steps:
-      - name: Checkout
-        if: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.rust-coverage-core == 'true' && needs.linux-runtime.result == 'success' }}
-        timeout-minutes: 4
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Install ast-grep
-        if: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.rust-coverage-core == 'true' && needs.linux-runtime.result == 'success' }}
-        timeout-minutes: 3
-        uses: ./.github/actions/install-ast-grep
-      - name: Download Linux runtime
-        if: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.rust-coverage-core == 'true' && needs.linux-runtime.result == 'success' }}
-        timeout-minutes: 6
-        env:
-          NATIVE_RUNTIME_RUN_ID: ${{ needs.linux-runtime.outputs.artifact-run-id }}
-          GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/download-native-runtime.py linux-runtime-cli
-      - name: Plan Cargo test selection
-        id: plan
-        timeout-minutes: 3
-        shell: bash
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          COVERAGE_CORE: ${{ needs.changes.outputs.rust-coverage-core }}
-          LINUX_RUNTIME_RESULT: ${{ needs.linux-runtime.result }}
-          BASE_SHA: ${{ needs.changes.outputs.rust-base-sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          set -euo pipefail
-          if [[ ( "$EVENT_NAME" != pull_request && "$EVENT_NAME" != merge_group ) || "$COVERAGE_CORE" != true || "$LINUX_RUNTIME_RESULT" != success ]]; then
-            {
-              echo "active=false"
-              echo "lib-filter="
-              echo "integration-filter="
-              echo "fallback-reason=skipped"
-            } >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          chmod +x target/debug/no-mistakes
-          node .github/scripts/rust-cargo-test-plan.mts \
-            --event "$EVENT_NAME" \
-            --base "$BASE_SHA" \
-            --head "$HEAD_SHA" \
-            --cli target/debug/no-mistakes \
-            --github-output "$GITHUB_OUTPUT"
-
   rust-coverage-shards:
     name: Rust coverage shard${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && ' lib' || '' }} (${{ matrix.shard }}/${{ strategy.job-total }})
     if: ${{ github.event_name == 'pull_request' }}
-    needs: [changes, rust-coverage-build, rust-test-plan]
+    needs: [changes, rust-coverage-build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -2737,7 +2701,6 @@ jobs:
           SHARD_TOTAL: ${{ strategy.job-total }}
           SHARD_INDEX: ${{ matrix.shard }}
           LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
-          CARGO_TEST_PLAN_FILTER: ${{ needs.rust-test-plan.outputs.lib-filter }}
         run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" "$SHARD_TOTAL"
       - name: Retain profiles and execution diagnostics
         if: ${{ always() }}
@@ -2754,7 +2717,7 @@ jobs:
   rust-coverage-shards-integration:
     name: Rust coverage shard integration (${{ matrix.shard }}/4)
     if: ${{ github.event_name == 'pull_request' }}
-    needs: [rust-coverage-build-integration, rust-test-plan]
+    needs: [rust-coverage-build-integration]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -2787,12 +2750,14 @@ jobs:
       - name: Start isolated PostgreSQL for catalog fixtures
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
+      - name: Start dotnet before the tests
+        timeout-minutes: 3
+        uses: ./.github/actions/warm-dotnet
       - name: Run Rust tests for coverage
-        timeout-minutes: 8
+        timeout-minutes: 11
         env:
           SHARD_INDEX: ${{ matrix.shard }}
           LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
-          CARGO_TEST_PLAN_FILTER: ${{ needs.rust-test-plan.outputs.integration-filter }}
         run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 4
       - name: Retain profiles and execution diagnostics
         if: ${{ always() }}
@@ -3080,7 +3045,7 @@ jobs:
       - name: Cache Rust doctest artifacts
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           shared-key: rust-doctests-v1
           workspaces: . -> target/doctests
@@ -3147,7 +3112,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with: *coverage-registry
       - name: Cache merge-queue workspace artifacts by source
         id: merge-queue-workspace-cache
@@ -3194,6 +3159,13 @@ jobs:
       - name: Build and archive merge-queue Rust tests
         timeout-minutes: 25
         run: node .github/scripts/rust-merge-queue-shards.mts archive target/merge-queue-bundle
+      - name: Prune stale merge-queue build units
+        if: >-
+          ${{ success() && env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' &&
+              steps.merge-queue-workspace-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node .github/scripts/native-cache-prune.mts prune-messages "$CARGO_TARGET_DIR" target/merge-queue-bundle/cargo-messages.jsonl
       - name: Record verified merge-queue compiler inputs
         if: >-
           ${{ success() && env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' &&
@@ -3266,7 +3238,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with: *coverage-registry
       - name: Cache merge-queue workspace artifacts by source
         id: merge-queue-workspace-cache
@@ -3302,15 +3274,15 @@ jobs:
         run: bash .github/scripts/rust-disk-usage.sh "Rust merge-queue integration build failure" target/merge-queue/target
 
   rust-tests-merge-group:
-    name: Rust tests (lib, merge queue, ${{ matrix.shard }}/3)
-    needs: [changes, rust-tests-merge-group-build, rust-test-plan]
+    name: Rust tests (lib, merge queue, ${{ matrix.shard }}/4)
+    needs: [changes, rust-tests-merge-group-build]
     if: ${{ github.event_name != 'pull_request' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -3342,8 +3314,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target/merge-queue/target
           MERGE_QUEUE_GROUP: lib
-          CARGO_TEST_PLAN_FILTER: ${{ needs.rust-test-plan.outputs.lib-filter }}
-        run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 3
+        run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 4
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}
         timeout-minutes: 2
@@ -3351,7 +3322,7 @@ jobs:
 
   rust-tests-merge-group-integration:
     name: Rust tests (integration, merge queue, ${{ matrix.shard }}/5)
-    needs: [changes, rust-tests-merge-group-build-integration, rust-test-plan]
+    needs: [changes, rust-tests-merge-group-build-integration]
     if: ${{ github.event_name != 'pull_request' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -3385,12 +3356,14 @@ jobs:
       - name: Start isolated PostgreSQL for catalog fixtures
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
+      - name: Start dotnet before the tests
+        timeout-minutes: 3
+        uses: ./.github/actions/warm-dotnet
       - name: Run Rust tests
         timeout-minutes: 15
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target/merge-queue/target
           MERGE_QUEUE_GROUP: integration
-          CARGO_TEST_PLAN_FILTER: ${{ needs.rust-test-plan.outputs.integration-filter }}
         run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 5
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}
@@ -3563,10 +3536,10 @@ jobs:
             BASE_SHA=""
           fi
           printf 'base-sha=%s\n' "$BASE_SHA" >> "$GITHUB_OUTPUT"
-          ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate
+          ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate --off=no-discarded-source-read
           python3 .ast-grep/check-inline-fixture-writes.py "${baseline_args[@]}"
 
-      - name: Verify raw path string baseline
+      - name: Verify violation count baselines
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}
         timeout-minutes: 2
         env:
@@ -3640,7 +3613,7 @@ jobs:
         timeout-minutes: 1
         run: chmod +x target/debug/no-mistakes
       - name: Run shadow test planner
-        timeout-minutes: 4
+        timeout-minutes: 5
         env:
           BASE_SHA: ${{ steps.diff-range.outputs.base-sha }}
           HEAD_SHA: ${{ steps.diff-range.outputs.head-sha }}
@@ -3656,7 +3629,7 @@ jobs:
           retention-days: 14
   retain-caches-linux:
     name: Retain Linux CI caches
-    needs: [linux-runtime, rust-coverage-build, rust-tests-merge-group-build]
+    needs: [linux-runtime, rust-tests-merge-group-build]
     if: >-
       ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
           contains(needs.*.result, 'success') }}

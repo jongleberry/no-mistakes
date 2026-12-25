@@ -107,13 +107,14 @@ Implicit `vitest.workspace.*` and `vitest.projects.*` catalogs supply project
 matchers and setups, taking precedence over `vitest.config.*` during discovery.
 Recovered named projects remain separate executions even when only some of
 them have explicit project policies.
-Zero-parameter ESM `defineConfig` and `defineProject` callbacks with a literal
-object expression or a sole literal return use the same project and root
-resolution as ordinary configs. Comments and strings do not declare setups.
-Callback aliases must use const bindings without writes. Local named default
-exports are supported. Inline literal object spreads retain setup evidence;
-unresolved object spreads or computed keys that may overwrite fields make the
-callback unsupported. Unsupported opaque callbacks do not supply global setup mocks.
+Setups come from every form in
+[Vitest config forms](../tests.md#vitest-config-forms), including `mergeConfig`
+with an imported base and callbacks with parameters. When part of a config is
+not read, the setups of the read parts still count, and the check lists the
+config under `incomplete` with its line. A test that only the unread part can own
+is not judged, because its setups are not known. Declared `tests.vitest.projects` do not
+clear that entry, because this rule still needs the config's setups; write the
+config in a form that is read. Comments and strings do not declare setups.
 Repository checks also preserve unnamed Vitest executions independently.
 Explicit Vitest configs do not suppress automatic Jest config discovery.
 An explicit named policy replaces the recovered project's include/exclude
@@ -157,8 +158,20 @@ when another selected test reaches it without that mock.
 
 ## Options and defaults
 
-There are no rule-local options. The selected `tests.vitest` or `tests.jest`
-project determines the test universe and mock semantics.
+There are no rule-local options. The rule target determines the test universe
+and mock semantics. `tests.vitest` and `tests.playwright` name runner projects.
+There is no `tests.jest` target: use `scope: repository` or `projects`, which
+also check the tests of discovered Jest configs.
+
+`projects: [web]` without `include` or `tests:` checks the test files of that
+project: files that a runner config or a runner project policy matches, and
+files with a default Vitest or Jest test name. Production files of the project
+are not checked. To check a file that neither matches, name it in the rule
+entry's `include`.
+
+A rule entry selects files for this rule only. Its `projects`, `include`,
+`exclude`, and `tests:` never change which files other rules and commands, such
+as `tests plan` or `dependents`, treat as tests.
 
 When multiple Vitest projects are selected, each project's `include` and
 `exclude` patterns describe one execution. A test excluded by one project is

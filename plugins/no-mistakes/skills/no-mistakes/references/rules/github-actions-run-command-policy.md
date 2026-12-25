@@ -17,7 +17,8 @@ on specific flags or argument shapes:
 
 This rule is opt-in and has no hardcoded commands. A repository declares the
 exact commands, required arguments or argument pairs, forbidden argument
-patterns, and messages it wants to enforce.
+patterns, and messages it wants to enforce, or one wrapper that every command
+must run under.
 
 ## What it catches
 
@@ -108,9 +109,46 @@ path whose final path segment is a literal matching no configured policy
 silently without emitting an advisory; any command substitutions inside its
 arguments are still inspected.
 
+Commands are found where the shell runs them:
+
+- An escaped quote is a literal character. In `echo it\'s done` no quote opens,
+  and `\"` does not close a `"…"` string. Inside `'…'` a backslash is literal,
+  and `\\` escapes only the backslash, so the quote after it counts. A step for
+  PowerShell, `cmd` or a runner that may be Windows (with no `shell`, a
+  `runs-on` that names Windows or is an expression) is the exception: there `\"`
+  is a backslash and a quote, as in `"C:\tools\"`. A shell started through
+  `env`, as in `shell: /usr/bin/env bash {0}`, is read as the shell it starts.
+- An escaped `;` ends the arguments of `find -exec`, with or without a space
+  before the next operator: `find . -exec x {} \;&& y` runs `y`.
+- A `-c` script in `"…"` whose every expansion sits between escaped quotes, as
+  in `sh -c "echo \"a $X\" && ls"`, is read: its commands are written out. An
+  expansion anywhere else in it, as in `sh -c "echo $X"`, leaves the script
+  dynamic. With both, as in `sh -c "cd \"$DIR\" && npm publish --tag $TAG"`, the
+  script is reported as dynamic and its written commands are checked as well.
+  Under `requireWrapper` such a shell is still one that cannot be read.
+- The first command of a function body written on the definition's line
+  (`name() { x; }`, `name () (x)`, `function name { x; }`) is checked like a
+  body on its own lines, whether or not the function is called. The header runs
+  nothing, so `tar() { :; }` is not a `tar` command.
+- A command on the line of its `case` pattern (`a) x ;;`) is checked like one on
+  its own line. The pattern runs nothing, so `tar) …`, `x|tar) …` and
+  `"$WANTED") …` are not commands; `$(…)` in a pattern runs and is checked.
+- `$(…)` and backticks in an unquoted here-document are checked. A quoted
+  delimiter (`<<'EOF'`, `<<\EOF`) and `\$(` are literal. A substitution there
+  that never closes is recorded as a diagnostic.
+- The script of `bash -c`, `sh -c` or `zsh -c` is the first word after the
+  shell's options, as in `bash -c -e '…'`, `bash -c -- '…'` and
+  `bash -euo pipefail -c '…'`. Bash's long options count with one dash too, as
+  in `bash -login -c '…'`, and after `--version`, `--help` or a usage error
+  nothing runs. A `[bash]` entry reads the shell's options only when one begins
+  with `+`, is `--init-file`, or is a cluster such as `-euo pipefail` that takes
+  a value in a later word. A lone `-o`, `-O` or `--rcfile` with its value does
+  not count.
+
 ## Options and defaults
 
-`options.commands` defaults to `[]`, so the rule reports nothing until configured.
+`options.commands` defaults to `[]` and `options.requireWrapper` is unset, so
+the rule reports nothing until one of them is configured.
 `options.include` defaults to `[]`, which selects `.github/workflows/*.{yml,yaml}`
 and `.github/actions/**/action.{yml,yaml}`; an explicit glob list narrows the
 matched files within those workflow and composite-action paths.
@@ -127,7 +165,7 @@ code 2.
 
 | Option | Default | Behavior |
 | --- | --- | --- |
-| `commands` | `[]` | List of command policy entries. Each entry requires a non-empty `command` token array and at least one of `requireArgs`, `requireAnyArgs`, or `forbidArgPatterns`. |
+| `commands` | `[]` | List of command policy entries. Each entry requires a non-empty `command` token array and at least one of `requireArgs`, `requireAnyArgs`, `forbidArgPatterns`, or `requireEnv`. |
 | `commands[].command` | Required | Exact command tokens to match, such as `[gh, api]` or `[git, commit]`. |
 | `commands[].valueFlags` | `[]` | Flags known to consume the following token when written without `=`. Used to separate flag values from subcommands and positional arguments, and to require non-empty values when a flag is required. Two-token flag pairs in `whenAnyArgs`, `unlessAnyArgs`, `requireArgs`, and `requireAnyArgs` are added automatically. |
 | `commands[].whenAnyArgs` | `[]` | Optional guard list of arguments or adjacent token pairs; when non-empty, the policy applies only if at least one matches. |
@@ -135,7 +173,10 @@ code 2.
 | `commands[].requireArgs` | `[]` | Arguments or adjacent token pairs that must all be present on every matching command. |
 | `commands[].requireAnyArgs` | `[]` | Alternative arguments or adjacent token pairs; at least one must be present. |
 | `commands[].forbidArgPatterns` | `[]` | Regex checks with `{ pattern, scope?, message? }`, where `scope` is `any` (default) or `positional`. |
+| `commands[].requireEnv` | `[]` | Environment variable names required on every matched invocation. A literal name in step, job, or workflow `env` satisfies it, as does a leading `NAME=value` assignment on the command. Malformed or dynamic env mappings produce an uncertainty diagnostic rather than proof of absence, as does an earlier step in the job that uses an action or writes to `$GITHUB_ENV`. |
 | `commands[].message` | Omitted | Optional policy explanation appended to findings from this entry. |
+| `requireWrapper.command` | Unset | Command that every external command must run under, such as `timeout`. |
+| `requireWrapper.except` | `[]` | Commands that may run without it, each a token list matched like `commands[].command`. |
 | `include` | `[]` | Optional repo-relative globs narrowing the checked workflow and action files. |
 | `shellFiles` | `[]` | Optional repo-relative globs selecting standalone shell scripts to check with the same command policies. |
 | `unanalyzable` | Repository setting, then `advise` | Controls diagnostics for inputs the rule cannot analyze (`advise`, `report`, or `ignore`). |
@@ -165,12 +206,116 @@ rules:
           requireArgs:
             - [-c, core.hooksPath=/dev/null]
           message: "Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute."
+        - command: [deploy-tool]
+          requireEnv: [API_TOKEN, DEPLOY_TARGET]
+          message: "Deployment credentials must be explicit step, job, or workflow env."
 ```
 
 Bash comparisons such as `[[ "$code" == 204 || "$code" == 404 ]]` and arithmetic
 such as `(( $count > 0 ))` use values as operands. A command substitution still
 runs a command, so `(( $(git push) > 0 ))` checks `git push` against the configured
 policy. The same distinction applies to arithmetic loop headers.
+
+## `requireWrapper`
+
+```yaml
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      requireWrapper:
+        command: timeout
+        except: [[echo], [du]]
+```
+
+It works alone or beside `commands`, on the same files (`include`,
+`shellFiles`). A finding names the command and the wrapper. The rule's
+`message` replaces the default advice. The advice names `except` only when an
+entry can excuse the command, and gives the file name to list for a path.
+
+The wrapper covers the one command it starts, with everything that command
+runs. `timeout 5 a | b` covers `a` only. Text that the outer shell expands
+first is not covered: `timeout 5 x "$(y)"` reports `y`.
+
+| Script | Result |
+| --- | --- |
+| `timeout -k 5 10 x`, `timeout --signal=KILL 10 x`, `/usr/bin/timeout 10 x` | Pass |
+| `timeout 5 bash -c '…'`, `timeout 5 xargs x` | Pass, whatever the script or input holds |
+| `a \| b`, `a && b`, `a \|\| b`, `(a)`, `{ a; }`, `! a`, `if`/`elif`/`while`/`until`/`for`, `case` arms, function bodies | Each command is checked |
+| `$(a)`, backticks, `<(a)`, substitutions in unquoted here-documents, `[[ ]]`, `(( ))` | Checked |
+| Quoted here-document bodies, `case` patterns, `for` word lists | Data, not commands |
+| `FOO=1 x`, `env x`, `sudo x`, `command x`, `exec x`, `nohup x`, `time x` | `x` is checked. `sudo timeout 5 x` passes |
+| `env`, `sudo -v`, `nohup` with nothing to start | The launcher itself is checked |
+| `xargs x` | `x` is reported. `xargs timeout 5 x` reports `xargs`, which the wrapper does not bound |
+| A launcher option the rule does not know | Reported |
+| `bash -c '…'`, also `sh`, `zsh`, `dash`, `ksh`, after any options (`-euo pipefail`, `--noprofile --norc`) | Commands in a literal script are checked. If none is reported, the shell is |
+| `bash script.sh`, `./script.sh` | Reported. The file is not read, so `except: [[bash]]` passes `bash script.sh` |
+| `bash -c "$SCRIPT"`, `bash -s`, `bash <<'EOF'`, `curl … \| bash`, a shell option the rule does not know | Reported, even with `except: [[bash]]`: the commands are not read |
+| Builtins: `cd`, `export`, `set`, `test`, `[`, `echo`, `printf`, `read`, `exit`, `kill`, `command -v`, `exec >log` and the rest of Bash's list | Pass without an `except` entry |
+| A builtin's external form: `/bin/echo`, `env test`, `sudo kill`, `exec printf`, `xargs echo` | Checked like any command |
+| `eval`, `source`, `.`, `mapfile -C`, `compgen -C` | Reported: they run text the rule does not read |
+| `trap 'a' EXIT` | Commands in a literal action are checked. A double-quoted action with a variable is reported |
+| A function call, defined at top level before the call (or, inside a function, before the script's first function call) | Pass. The body is checked |
+| A call before the definition, or of a function defined in a branch, subshell or background job, or removed by `unset` | Reported |
+| `$TOOL x`, `"$@"`, `${{ inputs.cmd }}`, `"$DIR/$SCRIPT"`, `"$DIR/name-$X.sh"`, `"$DIR"/{a,b}.sh` | Reported, whatever `except` holds: the file name is only known at run time |
+| `"$DIR/build.sh"`, `"${DIR}"/build.sh`, `$DIR/build.sh`, `${{ github.action_path }}/build.sh` | Reported. `except: [[build.sh]]` passes all of them |
+| `git status` with `except: [[git, status]]` | Pass. `git $VERB` is reported. So is `git -C dir status`; run that one under the wrapper |
+| Text that does not parse as Bash | An `unanalyzable` diagnostic. Commands that did parse are still checked |
+
+The first token of an `except` entry is a basename; a path is an options error.
+It matches the text after the last `/`, bare or in `"…"` or `'…'`, when that text
+is literal.
+The folder may be a variable, a `${{ }}` expression or a substitution, whose own
+commands are still checked. A launcher or shell under such a folder is read like
+any other, but needs an entry itself: `"$DIR/env" timeout 5 x` passes with
+`except: [[env]]`.
+`except` names the command that runs, not a launcher that starts it: excepting
+`sudo`, `xargs` or `bash` still reports what they are given. An entry for any
+other command covers what that command starts, such as `find -exec`.
+
+The rule reads every `run` step as Bash, whatever its `shell`, except for `\`
+before a quote (above). Suppress or
+narrow past steps written for PowerShell, Python or another language.
+
+### With `commands`
+
+With both options, a command under the wrapper is checked exactly as the same
+command without it: `timeout 5 tar -xf a` is checked by a `[tar]` entry, and
+`timeout 5 bash -c 'kill -9 1'` by a `[kill]` entry. Without `requireWrapper`
+the first is a `timeout` command only. An entry for the wrapper (`[timeout]`)
+still reads the wrapper's own arguments.
+
+One command gives one finding. When a wrapped command has a finding, the
+findings of the wrapper's entry for that same command are dropped, and reappear
+once the wrapped command is fixed. The finding names the wrapped command and its
+line. A shell and a command in its script are separate commands, so `[dash]` and
+`[tar]` entries can both report `timeout 5 dash -c 'tar -xf a'`.
+
+The command is found through `timeout`/`gtimeout` options and duration, a
+wrapper in a wrapper, the launchers and `-c` scripts above, and, when the
+wrapper is itself `sudo`, `env`, `nohup`, `xargs` or `time`, that launcher's
+options. `valueFlags`, `unlessAnyArgs` and `requireEnv` work as they do without
+a wrapper.
+
+Under the wrapper the rule also reads what it does not read without one: `trap`
+actions, and `-c` scripts of `dash` and `ksh`.
+
+Where the command cannot be found or read, the rule emits an `unanalyzable`
+diagnostic:
+
+- A dynamic command name, `eval`, or a `-c` script that cannot be read or
+  parsed.
+- A `trap` action, or a `mapfile -C` or `compgen -C` command, that cannot be
+  read, or a script nested too deeply.
+- A wrapper other than the ones above, when a later word names a `commands`
+  entry, a shell or a launcher, or is only known at run time. Such a custom
+  wrapper is never assumed to start its first argument.
+- A `timeout` option the rule does not know, or an unquoted expansion as an
+  option value or duration (`timeout $LIMIT tar`), under the same condition.
+  Quote it: `timeout "$LIMIT" tar`.
+
+As without a wrapper, a script file (`bash build.sh`, `. file`), a script on
+standard input, and what `find -exec` starts are not read.
 
 ## Valid example
 
@@ -226,6 +371,15 @@ jobs:
       - run: gh api --method GET -f x=1 repos/my-org/my-repo/labels
       - run: gh api --method GET -F per_page=100 repos/my-org/my-repo/labels
       - run: 'git -c core.hooksPath=/dev/null commit -m "chore: update"'
+```
+
+For `requireWrapper`, start the command with the wrapper, or add it to
+`except`:
+
+```yaml
+# .github/workflows/ci.yml
+steps:
+  - run: timeout 600 make build | timeout 60 tee build.log
 ```
 
 ## Suppression

@@ -3,7 +3,7 @@ use regex::Regex;
 use serde::Deserialize;
 
 mod analyze;
-mod expressions;
+pub(crate) mod expressions;
 mod hit;
 mod line_scan;
 mod value_walk;

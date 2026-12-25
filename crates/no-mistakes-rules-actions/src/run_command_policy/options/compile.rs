@@ -1,7 +1,7 @@
 use super::super::RULE_ID;
 use super::{
     ArgMatcher, ArgOption, CommandPolicyOption, CompiledForbiddenPattern, CompiledOptions,
-    CompiledPolicy, Options,
+    CompiledPolicy, CompiledWrapper, Options, RequireWrapperOption,
 };
 use anyhow::{bail, ensure, Context, Result};
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;
@@ -14,7 +14,9 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
     for (index, entry) in options.commands.into_iter().enumerate() {
         commands.push(compile_policy(entry, index)?);
     }
+    let require_wrapper = options.require_wrapper.map(compile_wrapper).transpose()?;
     Ok(CompiledOptions {
+        require_wrapper,
         commands,
         include: options.include,
         shell_files: options.shell_files,
@@ -32,17 +34,52 @@ fn validate_globs(globs: &[String], field: &str) -> Result<()> {
     Ok(())
 }
 
-fn compile_policy(entry: CommandPolicyOption, index: usize) -> Result<CompiledPolicy> {
+fn compile_wrapper(entry: RequireWrapperOption) -> Result<CompiledWrapper> {
     ensure!(
-        !entry.command.is_empty(),
-        "{RULE_ID}: options.commands[{index}].command must be a non-empty list of command tokens"
+        is_token(&entry.command),
+        "{RULE_ID}: options.requireWrapper.command must be a non-empty token without whitespace"
     );
-    for (pos, token) in entry.command.iter().enumerate() {
+    let mut except = Vec::with_capacity(entry.except.len());
+    for (index, command) in entry.except.into_iter().enumerate() {
+        validate_command(&command, &format!("requireWrapper.except[{index}]"))?;
+        if let Some((_, name)) = command[0].rsplit_once('/') {
+            bail!(
+                "{RULE_ID}: options.requireWrapper.except[{index}][0] `{}` is a path; use the basename `{name}`",
+                command[0]
+            );
+        }
+        except.push(CompiledPolicy {
+            label: command.join(" "),
+            command,
+            ..CompiledPolicy::default()
+        });
+    }
+    Ok(CompiledWrapper {
+        command: entry.command,
+        except,
+    })
+}
+
+fn is_token(token: &str) -> bool {
+    !token.is_empty() && !token.chars().any(char::is_whitespace)
+}
+
+fn validate_command(command: &[String], field: &str) -> Result<()> {
+    ensure!(
+        !command.is_empty(),
+        "{RULE_ID}: options.{field} must be a non-empty list of command tokens"
+    );
+    for (pos, token) in command.iter().enumerate() {
         ensure!(
-            !token.is_empty() && !token.chars().any(char::is_whitespace),
-            "{RULE_ID}: options.commands[{index}].command[{pos}] must be a non-empty token without whitespace"
+            is_token(token),
+            "{RULE_ID}: options.{field}[{pos}] must be a non-empty token without whitespace"
         );
     }
+    Ok(())
+}
+
+fn compile_policy(entry: CommandPolicyOption, index: usize) -> Result<CompiledPolicy> {
+    validate_command(&entry.command, &format!("commands[{index}].command"))?;
     let mut value_flags = Vec::new();
     for (pos, flag) in entry.value_flags.into_iter().enumerate() {
         ensure!(
@@ -89,9 +126,23 @@ fn compile_policy(entry: CommandPolicyOption, index: usize) -> Result<CompiledPo
             message: normalize_message(item.message),
         });
     }
-    if require_args.is_empty() && require_any_args.is_empty() && forbid_arg_patterns.is_empty() {
+    let mut require_env = Vec::new();
+    for (pos, name) in entry.require_env.into_iter().enumerate() {
+        ensure!(
+            !name.is_empty() && !name.contains('=') && !name.chars().any(char::is_whitespace),
+            "{RULE_ID}: options.commands[{index}].requireEnv[{pos}] must be a literal environment variable name"
+        );
+        if !require_env.contains(&name) {
+            require_env.push(name);
+        }
+    }
+    if require_args.is_empty()
+        && require_any_args.is_empty()
+        && forbid_arg_patterns.is_empty()
+        && require_env.is_empty()
+    {
         bail!(
-            "{RULE_ID}: options.commands[{index}] must configure at least one of requireArgs, requireAnyArgs, or forbidArgPatterns"
+            "{RULE_ID}: options.commands[{index}] must configure at least one of requireArgs, requireAnyArgs, forbidArgPatterns, or requireEnv"
         );
     }
     let label = entry.command.join(" ");
@@ -104,6 +155,7 @@ fn compile_policy(entry: CommandPolicyOption, index: usize) -> Result<CompiledPo
         require_args,
         require_any_args,
         forbid_arg_patterns,
+        require_env,
         message: normalize_message(entry.message),
     })
 }

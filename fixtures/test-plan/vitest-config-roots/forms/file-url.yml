@@ -1,0 +1,6 @@
+tests:
+  vitest:
+    configs: vitest.file-url.config.ts
+rules:
+  - rule: vitest-project-mapping
+    scope: repository

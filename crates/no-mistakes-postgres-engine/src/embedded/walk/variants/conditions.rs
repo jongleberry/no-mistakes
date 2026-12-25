@@ -104,12 +104,22 @@ fn binding_choice_key(
         arm = 1 - arm;
         expression = unwrap_ts_wrappers(&unary.argument);
     }
+    // Inside `with`, a name can read a getter, so each test counts on its own.
+    if visitor.with_depth > 0 {
+        return (None, arm);
+    }
     if let Expression::Identifier(id) = expression {
         if let Some((key, polarity)) = visitor
             .lookup(id.name.as_str())
             .and_then(|binding| binding.condition_key)
         {
             return (Some(key), arm ^ polarity);
+        }
+        return (visitor.parameter_test_key(id.name.as_str()), arm);
+    }
+    if let Expression::BinaryExpression(binary) = expression {
+        if let Some((key, negated)) = visitor.comparison_test_key(binary) {
+            return (Some(key), arm ^ negated);
         }
     }
     (None, arm)

@@ -10,7 +10,7 @@ pub(super) fn run<'a>(
 ) -> Result<(Cow<'a, NoMistakesConfig>, AnalysisDiagnostics)> {
     let mut remaining = Cow::Borrowed(config);
     let mut diagnostics = AnalysisDiagnostics::default();
-    if remaining.rule_configured(rules::SHELLCHECK_RUNNER) {
+    if rules::rule_enabled(&remaining, rules::SHELLCHECK_RUNNER) {
         diagnostics.append(no_mistakes::perf_trace::rule(
             "analysis.filesystem_rules.shellcheck-runner",
             || {
@@ -26,7 +26,7 @@ pub(super) fn run<'a>(
         )?);
         super::super::handled::mark(remaining.to_mut(), |id| id == rules::SHELLCHECK_RUNNER);
     }
-    if remaining.rule_configured(rules::BASH_EMPTY_ARRAY_NOUNSET) {
+    if rules::rule_enabled(&remaining, rules::BASH_EMPTY_ARRAY_NOUNSET) {
         diagnostics.append(no_mistakes::perf_trace::rule(
             "analysis.filesystem_rules.bash-empty-array-nounset",
             || {
@@ -43,7 +43,7 @@ pub(super) fn run<'a>(
             id == rules::BASH_EMPTY_ARRAY_NOUNSET
         });
     }
-    if remaining.rule_configured(rules::GH_API_ARGUMENT_SAFETY) {
+    if rules::rule_enabled(&remaining, rules::GH_API_ARGUMENT_SAFETY) {
         diagnostics.append(no_mistakes::perf_trace::rule(
             "analysis.filesystem_rules.gh-api-argument-safety",
             || {

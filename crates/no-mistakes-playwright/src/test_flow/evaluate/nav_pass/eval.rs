@@ -51,9 +51,12 @@ impl<'a> NavPass<'a, '_, '_> {
                     consequent,
                     alternate,
                 } => self.eval_if(frame, *line, condition, consequent, alternate.as_deref())?,
-                Statement::Loop { line, header, body } => {
-                    self.eval_loop(frame, *line, header, body)?
-                }
+                Statement::Loop {
+                    line,
+                    header,
+                    source,
+                    body,
+                } => self.eval_loop(frame, *line, (header, source), body)?,
                 Statement::Switch {
                     line,
                     discriminant,
@@ -79,7 +82,7 @@ impl<'a> NavPass<'a, '_, '_> {
         consequent: &[Statement],
         alternate: Option<&[Statement]>,
     ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
-        if frame.references_fixture(condition) {
+        if frame.refuses(condition) {
             return Err((
                 frame.call_line.unwrap_or(line),
                 "could not analyze Playwright operations inside a branch condition",
@@ -97,10 +100,10 @@ impl<'a> NavPass<'a, '_, '_> {
         &mut self,
         frame: &NavFrame<'a>,
         line: u32,
-        header: &ContainerReferences,
+        (header, source): (&ContainerReferences, &ContainerReferences),
         body: &[Statement],
     ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
-        if frame.references_fixture(header) {
+        if frame.refuses(header) || frame.references_fixture(source) {
             return Err((
                 frame.call_line.unwrap_or(line),
                 "could not analyze Playwright operations inside a loop header",
@@ -121,11 +124,7 @@ impl<'a> NavPass<'a, '_, '_> {
         cases: &[SwitchCase],
         has_default: bool,
     ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
-        if frame.references_fixture(discriminant)
-            || cases
-                .iter()
-                .any(|case| frame.references_fixture(&case.test))
-        {
+        if frame.refuses(discriminant) || cases.iter().any(|case| frame.refuses(&case.test)) {
             return Err((
                 frame.call_line.unwrap_or(line),
                 "could not analyze Playwright operations inside a switch header",

@@ -1,0 +1,40 @@
+CREATE TABLE alias_checks (
+  id uuid PRIMARY KEY,
+  -- forbiddenTypes via aliases (scalar + modifiers + arrays)
+  bad_decimal decimal(10, 2),
+  bad_decimal_arr decimal(10, 2)[],
+  bad_dec dec(8, 2),
+  bad_dec_arr dec[],
+  bad_float4 float4,
+  bad_float4_arr float4[],
+  bad_float8 float8,
+  bad_float8_arr float8[],
+  bad_float float,
+  bad_float_24 float(24),
+  bad_float_53 float(53),
+  bad_float_arr float[],
+  bad_int4 int4,
+  bad_int4_arr int4[],
+  bad_bool bool,
+  bad_bool_arr bool[],
+  bad_varchar varchar(64),
+  bad_varchar_arr varchar(64)[],
+  bad_timestamptz_at timestamptz(6),
+  bad_timestamptz_arr timestamptz(6)[],
+  -- Clean twins for forbiddenTypes
+  bad_decimal_ok bigint,
+  bad_float_ok bigint,
+  bad_int4_ok bigint,
+  bad_bool_ok text,
+  bad_varchar_ok text,
+  bad_timestamptz_ok date,
+  -- nameTypeRules[].types using aliases (clean twins vs failing)
+  ok_count integer,
+  ok_flag boolean,
+  ok_label character varying(32),
+  ok_logged_at timestamp(6) with time zone,
+  bad_count text,
+  -- typeRules[].types using aliases (clean twins vs failing)
+  created_at timestamp with time zone,
+  updated_on timestamp with time zone
+);

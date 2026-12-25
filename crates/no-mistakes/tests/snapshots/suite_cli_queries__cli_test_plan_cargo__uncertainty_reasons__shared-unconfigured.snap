@@ -1,0 +1,8 @@
+---
+source: crates/no-mistakes/tests/cargo_uncertainty_reasons.rs
+expression: "selection(\"shared-kinds\", &args)"
+---
+{
+  "files": [],
+  "reasons": []
+}

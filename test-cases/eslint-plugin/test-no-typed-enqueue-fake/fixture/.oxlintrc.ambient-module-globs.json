@@ -1,0 +1,22 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "no-mistakes/test-no-typed-enqueue-fake": [
+      "error",
+      {
+        "singleExportPattern": "^enqueue[A-Z]",
+        "moduleGlobs": [
+          "./que*"
+        ]
+      }
+    ]
+  }
+}

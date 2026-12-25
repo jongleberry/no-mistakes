@@ -64,6 +64,52 @@ or function end can lose items even after a valid wait.
 - If a handler in the same function catches the exception, return the
   leftovers or propagate the failure from the handler. Returning success
   there still loses the items.
+- When the retry loop sits inside an outer chunking loop, reaching the next
+  iteration (falling through or executing `continue`) with leftovers still
+  drops them when the outer loop unconditionally replaces `pending`. Combine
+  the request lists per table into the next chunk, or append or extend the
+  leftover values themselves into a list declared outside the outer loop
+  (logging, formatting, or counting `len(pending)`
+  leaves handling unproven), return them, fail, or `break` to a continuation
+  after the outer loop that returns them or fails. Carrying leftovers into
+  the next chunk stays clean when the final leftovers are handled after the
+  outer loop.
+- To carry leftovers into the next chunk, combine the request lists per table
+  (`for table, requests in chunk.items():
+  pending.setdefault(table, []).extend(requests)`). Do not merge the maps:
+  requests are keyed by table name, so `{**pending, **chunk}` replaces the old
+  requests of a table that both hold. A batch holds at most 25 writes
+  (`BatchWriteItem`) or 100 keys (`BatchGetItem`), so split a larger one.
+- A plain `=` to a variable declared outside the chunk loop
+  (`lastFailed = pending`) is reported only when all four hold: the value is
+  only the leftovers (pending, a field of it, or a plain copy); the variable is
+  mentioned nowhere else in the outer loop, header or body; the path goes on to
+  the next chunk (no `break`, `return` or raise); and no condition tests the
+  variable after the loop. To fix, `append` or `extend` the leftovers to an
+  outer list, or combine the request lists per table. Every other assignment
+  counts as saving them, including field and pointer targets. Known limit: an `else`
+  branch that only logs does not make `if first is None: first = pending` an
+  overwrite.
+- A temporary built from the leftovers counts as carrying them, including a
+  map merge (`merged = {**pending, **chunk}; pending = merged`), only because
+  the rule cannot compare table names. Known limit: a merge which overwrites
+  the same table is not reported. A temporary built by another function is
+  unproven, so combine inline to have it proven.
+
+To resolve a shared Rust client, declare it in the file that uses it, with
+`Client` bound to `aws_sdk_dynamodb` by an import or a full path:
+
+| Declaration | Calls that resolve |
+| --- | --- |
+| `static C: LazyLock<Client>` or `static C: &'static Client` | `C.op()`, `&*C`, `C.clone()` |
+| `static C: OnceLock<Client>`, `tokio::sync::OnceCell<Client>` or `once_cell::sync::OnceCell<Client>` | `C.get().unwrap()`, `C.get().expect(..)`, `C.get_or_init(..)`, `if let Some(c) = C.get()` |
+| `fn client() -> &'static Client` (or `&Client`, `Client`) | `client()`, `client().await` |
+
+Inline modules and `use` paths within the file are followed. For any other
+report, use one of these forms or pass the client as a `&Client` parameter.
+`crate::` paths, other files, associated functions and methods, type aliases,
+`once_cell::sync::Lazy`, `LazyLock<Arc<Client>>`, `?`, `match`, `let ... else`
+and macro-generated statics are not followed.
 
 ## Setup
 
@@ -125,7 +171,9 @@ rules:
 ## Fix
 
 - Replace `Scan` calls with `Query` against the table primary key or a secondary index, or document an administrative backfill under `allowScans`.
-- Cap paginator loops (`for` with explicit `maxPages` / `.take(n)`), or set an explicit `Limit: 1` for single-item lookups, or inspect and propagate `LastEvaluatedKey`.
+- Cap paginator loops (`for` with explicit `maxPages` / `.take(n)`, or a counter in a `while` loop), or set an explicit `Limit: 1` for single-item lookups, or inspect and propagate `LastEvaluatedKey`.
+- The counter of a TypeScript or Rust page loop or batch retry loop can have any name. Write it once in the loop, as an increment that runs on every pass, and compare it with a number or a variable: `do { pagesRead += 1; } while (cursor && pagesRead < 5)`. Declare that variable before the loop and do not write it in the loop, or it is not a limit. Writes in a callback (`rows.forEach(() => total++)`) and by a pattern (`[total] = next`, `let (total, _) = ..`) count for both names.
+- For `immediate-retry`, the loop has a limit but no wait. Wait between the tries, for example `await pause(100 * 2 ** n)` with the timer of `node:timers/promises`, or `tokio::time::sleep(..).await`.
 - Retry only `UnprocessedKeys`/`UnprocessedItems` inside a bounded retry loop with exponential backoff/jitter (`sleep`, `setTimeout`, `backoff`).
 - Chunk static batch requests to fit within `BatchGetItem` (`<= 100`), `BatchWriteItem` (`<= 25`), and `Transact*` (`<= 100`) limits, and deduplicate `(TableName, Key)` targets within a single transaction.
 

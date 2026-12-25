@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: ["policy-lists/*"]
+          requiredKeys: [".npmrc-like"]
+          bannedKeys: [".legacy"]
+          requiredKeyPaths: [[exports, "./a"]]
+          bannedKeyPaths: [[exports, "a.b"]]

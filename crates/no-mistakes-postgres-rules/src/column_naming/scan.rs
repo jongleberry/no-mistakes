@@ -1,5 +1,5 @@
-use super::compile::lists_type;
-use super::compiled::Compiled;
+use super::compile::canonical_base_type;
+use super::compiled::{Compiled, NameTypeMode};
 use super::foreign::foreign_key_texts;
 use super::require::require_text;
 use super::reserved::reserved_texts;
@@ -44,9 +44,10 @@ fn column_texts(
 ) -> Vec<String> {
     let mut texts = Vec::new();
     let type_known = catalog.shape_column_type_known(&table.name, &column.name);
-    if type_known {
-        texts.extend(type_texts(column, compiled));
-        texts.extend(name_type_texts(column, compiled));
+    if type_known && (!compiled.type_rules.is_empty() || !compiled.name_type_rules.is_empty()) {
+        let canonical_type = canonical_base_type(column.authored_data_type());
+        texts.extend(type_texts(column, &canonical_type, compiled));
+        texts.extend(name_type_texts(column, &canonical_type, compiled));
     }
     if let Some(text) = forbidden_text(column, compiled) {
         texts.push(text);
@@ -64,12 +65,12 @@ fn column_texts(
     texts
 }
 
-fn type_texts(column: &CatalogColumn, compiled: &Compiled) -> Vec<String> {
+fn type_texts(column: &CatalogColumn, canonical_type: &str, compiled: &Compiled) -> Vec<String> {
     compiled
         .type_rules
         .iter()
         .filter(|rule| {
-            lists_type(&rule.types, column.authored_data_type())
+            rule.canonical_types.iter().any(|ty| ty == canonical_type)
                 && !rule.pattern.is_match(&column.name)
         })
         .map(|rule| {
@@ -86,25 +87,44 @@ fn type_texts(column: &CatalogColumn, compiled: &Compiled) -> Vec<String> {
         .collect()
 }
 
-fn name_type_texts(column: &CatalogColumn, compiled: &Compiled) -> Vec<String> {
+fn name_type_texts(
+    column: &CatalogColumn,
+    canonical_type: &str,
+    compiled: &Compiled,
+) -> Vec<String> {
     compiled
         .name_type_rules
         .iter()
-        .filter(|rule| {
-            rule.pattern.is_match(&column.name)
-                && !lists_type(&rule.types, column.authored_data_type())
-        })
-        .map(|rule| {
-            let mut text = format!(
-                "column name matches {} but its type is {}; use {}",
-                rule.raw,
-                column.authored_data_type(),
-                join_or(&rule.types)
-            );
+        .filter_map(|rule| {
+            if !rule.pattern.is_match(&column.name) {
+                return None;
+            }
+            let mut text = match &rule.mode {
+                NameTypeMode::Allowed { display, canonical }
+                    if !canonical.iter().any(|ty| ty == canonical_type) =>
+                {
+                    format!(
+                        "column name matches {} but its type is {}; use {}",
+                        rule.raw,
+                        column.authored_data_type(),
+                        join_or(display)
+                    )
+                }
+                NameTypeMode::Forbidden(forbidden)
+                    if forbidden.iter().any(|ty| ty == canonical_type) =>
+                {
+                    format!(
+                        "column name matches {} and its type {} is forbidden",
+                        rule.raw,
+                        column.authored_data_type()
+                    )
+                }
+                _ => return None,
+            };
             if let Some(hint) = &rule.hint {
                 text.push_str(&format!(" ({hint})"));
             }
-            text
+            Some(text)
         })
         .collect()
 }

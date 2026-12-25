@@ -1,6 +1,7 @@
 use super::{ConfigFile, Runner};
 use crate::config::v2::{ConfigView, NoMistakesConfig};
 use globset::Glob;
+use no_mistakes_rule_kernel::paths::without_dot_slash;
 use std::path::{Path, PathBuf};
 
 pub(in super::super) fn config_files_from_visible(
@@ -46,16 +47,13 @@ fn discovered_configs_from_visible(root: &Path, visible_files: &[PathBuf]) -> Ve
         path: crate::config::resolve(root, Path::new(path)),
         runner: Runner::Jest,
     }));
-    normalize_configs(
-        discovered
-            .filter(|config| {
-                let config_path = crate::codebase::ts_resolver::normalize_path(&config.path);
-                visible_files
-                    .iter()
-                    .any(|path| crate::codebase::ts_resolver::normalize_path(path) == config_path)
-            })
-            .collect(),
-    )
+    let mut discovered = normalize_configs(discovered.collect());
+    let found = crate::codebase::ts_resolver::visible_candidates(
+        discovered.iter().map(|config| config.path.clone()),
+        visible_files,
+    );
+    discovered.retain(|config| found.contains(&config.path));
+    discovered
 }
 
 pub(in super::super) fn runner_config_files_from_visible(
@@ -107,7 +105,7 @@ fn expand_config_patterns_from_visible(
     let mut configs = Vec::new();
     for pattern in patterns {
         if is_glob(&pattern) {
-            if let Ok(glob) = Glob::new(&pattern) {
+            if let Ok(glob) = Glob::new(without_dot_slash(&pattern)) {
                 let matcher = glob.compile_matcher();
                 for file in visible_files {
                     let rel = crate::codebase::ts_source::relative_slash_path(root, file);

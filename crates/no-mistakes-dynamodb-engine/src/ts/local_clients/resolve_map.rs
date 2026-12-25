@@ -18,7 +18,7 @@ impl Resolver {
                 decl.type_hint.clone(),
                 decl.sets
                     .iter()
-                    .map(|s| (s.value.clone(), s.valid_shape))
+                    .map(|s| (s.value.clone(), s.reaching.clone(), s.valid_shape))
                     .collect::<Vec<_>>(),
             )
         };
@@ -35,11 +35,17 @@ impl Resolver {
                 .iter()
                 .any(|src| self.entries_may_hold_client(src, &mut seen, 0));
         let mut wrapper_agree: Option<Option<String>> = None;
+        let mut promised_agree: Option<bool> = None;
         for val in &init_values {
             let slot = self.eval_ir(val);
             if slot.state == ClientValue::Client {
                 saw_any = true;
                 may_hold_client = true;
+                match promised_agree {
+                    None => promised_agree = Some(slot.promised),
+                    Some(prev) if prev != slot.promised => init_ok = false,
+                    Some(_) => {}
+                }
                 merge_wrapper(&mut wrapper_agree, slot.wrapper);
             } else {
                 init_ok = false;
@@ -47,23 +53,31 @@ impl Resolver {
             }
         }
         let mut sets_ok = true;
-        for (val, valid_shape) in &sets {
-            let Some(val) = val else {
+        for (val, reaching, valid_shape) in &sets {
+            let Some(ir) = self.effective_write_ir(val.as_ref(), reaching.as_ref()) else {
                 sets_ok = false;
                 continue;
             };
-            let slot = self.eval_ir(val);
+            let slot = self.eval_ir(ir);
             if *valid_shape && slot.state == ClientValue::Client {
                 saw_any = true;
                 may_hold_client = true;
+                match promised_agree {
+                    None => promised_agree = Some(slot.promised),
+                    Some(prev) if prev != slot.promised => sets_ok = false,
+                    Some(_) => {}
+                }
                 merge_wrapper(&mut wrapper_agree, slot.wrapper);
             } else {
                 sets_ok = false;
-                may_hold_client |= self.ir_may_hold_client_evidence(val);
+                may_hold_client |= self.ir_may_hold_client_evidence(ir);
             }
         }
         if eligible && init_ok && sets_ok && saw_any {
-            ResolvedBinding::Map(wrapper_agree.flatten())
+            ResolvedBinding::Map {
+                wrapper: wrapper_agree.flatten(),
+                promised: promised_agree.unwrap_or(false),
+            }
         } else if may_hold_client {
             ResolvedBinding::UnprovenMap
         } else {

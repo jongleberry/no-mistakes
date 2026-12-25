@@ -16,16 +16,18 @@ impl RustCollector<'_> {
             self.visit_expr(&expr_let.expr);
             self.push_block_scopes();
             self.shadow_pat(&expr_let.pat);
+            self.bind_filled_cell(&expr_let.pat, &expr_let.expr);
         } else {
             self.visit_expr(&node.cond);
             self.push_block_scopes();
+            self.shadow_chain(&node.cond);
         }
     }
 
     // Capture the result while each arm still owns its writes. A later
     // question mark may send the two arms to different continuations.
     pub(super) fn visit_completion_block(&mut self, block: &syn::Block) {
-        self.push_block_scopes();
+        self.push_item_scopes(block);
         for (i, stmt) in block.stmts.iter().enumerate() {
             if self.stopped() && !matches!(stmt, syn::Stmt::Item(_)) {
                 continue;

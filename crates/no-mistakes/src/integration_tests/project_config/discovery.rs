@@ -62,25 +62,35 @@ pub(crate) fn discovered_config_paths(
     framework: Framework,
     visible_paths: &[PathBuf],
 ) -> Vec<String> {
-    let names = match framework {
-        Framework::Playwright => PLAYWRIGHT_CONFIGS,
-        Framework::Vitest => VITEST_CONFIGS,
-        _ => &[],
-    };
-    let mut paths = names
+    let candidates = config_names(framework)
         .iter()
-        .filter(|name| {
-            let candidate = resolve_config_path(root, name);
-            visible_paths
-                .iter()
-                .any(|path| crate::codebase::ts_resolver::normalize_path(path) == candidate)
-        })
+        .map(|name| resolve_config_path(root, name));
+    let visible = crate::codebase::ts_resolver::visible_candidates(candidates, visible_paths);
+    discovered_configs(root, framework, &visible)
+}
+
+pub(super) fn discovered_configs(
+    root: &Path,
+    framework: Framework,
+    visible: &crate::fx::PathSet,
+) -> Vec<String> {
+    let mut paths = config_names(framework)
+        .iter()
+        .filter(|name| visible.contains(&resolve_config_path(root, name)))
         .map(|name| (*name).to_string())
         .collect::<Vec<_>>();
     if framework == Framework::Vitest && paths.iter().any(|path| is_project_array(path)) {
         paths.retain(|path| is_project_array(path));
     }
     paths
+}
+
+fn config_names(framework: Framework) -> &'static [&'static str] {
+    match framework {
+        Framework::Playwright => PLAYWRIGHT_CONFIGS,
+        Framework::Vitest => VITEST_CONFIGS,
+        _ => &[],
+    }
 }
 
 fn is_project_array(path: &str) -> bool {

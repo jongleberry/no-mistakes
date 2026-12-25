@@ -1,6 +1,7 @@
 use super::composite::{check_local_action, CallSite, CompositeCtx};
 use super::emit::{check_reusable_secrets, emit_walk_output, EmitCtx};
 use super::findings::unresolved;
+use super::options::Allow;
 use super::scan::LocalAction;
 use super::visit::{visit, IfScope, WalkOutput};
 use crate::yaml_document::Document;
@@ -11,7 +12,7 @@ use std::collections::BTreeSet;
 pub(super) struct JobScanCtx<'a> {
     pub(super) rel: &'a str,
     pub(super) document: &'a Document,
-    pub(super) allow: &'a BTreeSet<String>,
+    pub(super) allow: Allow<'a>,
     pub(super) exemptions: &'a BTreeSet<String>,
     pub(super) policy: Unanalyzable,
     pub(super) load_action: &'a dyn Fn(&str) -> LocalAction,
@@ -35,15 +36,7 @@ pub(super) fn check_job(
         return;
     };
     if job.get(Value::String("uses".to_owned())).is_some() {
-        check_reusable_secrets(
-            ctx.rel,
-            job_id,
-            job,
-            job_node,
-            ctx.document,
-            ctx.policy,
-            diagnostics,
-        );
+        check_reusable_secrets(ctx, job_id, job, job_node, diagnostics);
     }
     let mut out = WalkOutput::default();
     visit(

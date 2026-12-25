@@ -1,0 +1,62 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "baselined": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unbaselined": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "crates/shop/tests/amount.rs",
+          "line": 1,
+          "message": "crates/shop/tests/amount.rs: test subject lives in another package; move the test to crates/money",
+          "rule": "test-correspondence",
+          "sourceLine": "// The re-export leads to `amount.rs`, which sorts before `lib.rs`.",
+          "target": "crates/money/src/lib.rs"
+        },
+        {
+          "file": "crates/shop/tests/rounding.rs",
+          "line": 1,
+          "message": "crates/shop/tests/rounding.rs: test subject lives in another package; move the test to crates/money",
+          "rule": "test-correspondence",
+          "sourceLine": "use money::rounding::round_up;",
+          "target": "crates/money/src/lib.rs"
+        },
+        {
+          "file": "crates/shop/tests/shared.rs",
+          "line": 1,
+          "message": "crates/shop/tests/shared.rs: test subject lives in another package; move the test to crates/money",
+          "rule": "test-correspondence",
+          "sourceLine": "// The helper hides the other crate from the written paths of this test.",
+          "target": "crates/money/src/lib.rs"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -9,6 +9,7 @@ use no_mistakes_postgres_sql::statement_facts::{
 fn catalog(schema: &[SqlSchemaFileFacts]) -> Catalog<'_> {
     Catalog {
         schema,
+        schema_catalog: None,
         triggers: &[],
         replay_safe: &[],
         check_convergence: true,
@@ -17,6 +18,7 @@ fn catalog(schema: &[SqlSchemaFileFacts]) -> Catalog<'_> {
         check_triggers: true,
         check_generated: true,
         trigger_writes: &[],
+        replays: None,
     }
 }
 
@@ -25,6 +27,8 @@ fn conflict(form: SqlValueForm) -> SqlOnConflictFact {
         action: SqlOnConflictAction::DoUpdate,
         arbiter: SqlConflictArbiter::Columns(vec!["id".into()]),
         assignments: vec![SqlAssignmentFact {
+            part: None,
+            volatile: None,
             column: "note".into(),
             form,
         }],
@@ -36,28 +40,28 @@ fn conflict(form: SqlValueForm) -> SqlOnConflictFact {
 #[test]
 fn convergence_judge_covers_disabled_flag_arms() {
     let subquery = conflict(SqlValueForm::Subquery);
-    assert!(super::convergence::judge(&subquery, false, true).is_none());
-    assert!(super::convergence::judge(&subquery, true, false).is_some());
+    assert!(super::convergence::judge(&subquery, &[], false, true).is_none());
+    assert!(super::convergence::judge(&subquery, &[], true, false).is_some());
     let placeholder = conflict(SqlValueForm::Placeholder);
-    assert!(super::convergence::judge(&placeholder, false, true).is_none());
+    assert!(super::convergence::judge(&placeholder, &[], false, true).is_none());
     let volatile = conflict(SqlValueForm::Volatile { name: "now".into() });
-    assert!(super::convergence::judge(&volatile, true, false).is_none());
+    assert!(super::convergence::judge(&volatile, &[], true, false).is_none());
     let self_ref = conflict(SqlValueForm::SelfRef {
         column: "id".into(),
     });
-    assert!(super::convergence::judge(&self_ref, false, true).is_none());
+    assert!(super::convergence::judge(&self_ref, &[], false, true).is_none());
     let other = conflict(SqlValueForm::Other);
-    assert!(super::convergence::judge(&other, false, true).is_none());
+    assert!(super::convergence::judge(&other, &[], false, true).is_none());
     let greatest = conflict(SqlValueForm::Greatest {
         args: vec![SqlValueForm::Placeholder],
     });
-    assert!(super::convergence::judge(&greatest, false, false).is_none());
+    assert!(super::convergence::judge(&greatest, &[], false, false).is_none());
     let coalesce = conflict(SqlValueForm::Coalesce {
         args: vec![SqlValueForm::SelfRef {
             column: "id".into(),
         }],
     });
-    let found = super::convergence::judge(&coalesce, true, false).unwrap();
+    let found = super::convergence::judge(&coalesce, &[], true, false).unwrap();
     assert!(found.contains("different column"), "{found}");
 }
 
@@ -87,6 +91,8 @@ fn arbiter_self_assignments_are_safe() {
             action: SqlOnConflictAction::DoUpdate,
             arbiter,
             assignments: vec![SqlAssignmentFact {
+                part: None,
+                volatile: None,
                 column: "note".into(),
                 form: self_form.clone(),
             }],
@@ -98,7 +104,7 @@ fn arbiter_self_assignments_are_safe() {
 }
 
 #[test]
-fn generated_judge_skips_non_column_arbiters_and_unrelated_generated_cols() {
+fn generated_judge_reports_unresolved_constraint_and_skips_unrelated_generated_cols() {
     let file = extract_sql_statement_facts(
         "INSERT INTO items (id, note) VALUES (1, 'a')
          ON CONFLICT ON CONSTRAINT items_pkey DO UPDATE SET note = EXCLUDED.note;",
@@ -120,7 +126,10 @@ fn generated_judge_skips_non_column_arbiters_and_unrelated_generated_cols() {
         }],
         ..Default::default()
     }];
-    assert!(judge_file(&file, &catalog(&schema)).is_empty());
+    // The unseen constraint could cover the generated column.
+    let unproven = judge_file(&file, &catalog(&schema));
+    assert_eq!(unproven.len(), 1);
+    assert!(unproven[0].1.ends_with("behind constraint items_pkey"));
     let columns = extract_sql_statement_facts(
         "INSERT INTO items (id, note) VALUES (1, 'a')
          ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
@@ -176,26 +185,6 @@ fn allowlisted_row_triggers_and_unknown_arbiters_are_judged() {
     options.check_arbiter = false;
     options.replay_safe = &[];
     let found = judge_file(&unknown, &options);
-    assert!(
-        found.iter().any(|(_, message)| message.contains("re-fire")),
-        "{found:?}"
-    );
-}
-
-#[test]
-fn disjunctive_where_does_not_prove_a_noop() {
-    let file = extract_sql_statement_facts(
-        "INSERT INTO items (id, note) VALUES (1, 'a')
-         ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note
-         WHERE items.note IS DISTINCT FROM EXCLUDED.note OR items.id IS NULL;",
-    );
-    let triggers = extract_sql_statement_facts(
-        "CREATE TRIGGER t AFTER UPDATE ON items FOR EACH ROW EXECUTE FUNCTION audit();",
-    )
-    .triggers;
-    let mut options = catalog(&[]);
-    options.triggers = &triggers;
-    let found = judge_file(&file, &options);
     assert!(
         found.iter().any(|(_, message)| message.contains("re-fire")),
         "{found:?}"

@@ -1,16 +1,20 @@
-use crate::EmbeddedSqlCall;
+use crate::{EmbeddedSqlCall, RustSqlExecution};
 use std::collections::HashMap;
 
 pub(in crate::prepared::rust_sql) struct Executions<'a> {
-    calls: &'a mut [EmbeddedSqlCall],
+    calls: &'a mut Vec<EmbeddedSqlCall>,
     origins: HashMap<u32, usize>,
     transactions: HashMap<u32, Vec<usize>>,
+    pub(in crate::prepared::rust_sql) executions: Vec<RustSqlExecution>,
+    // Only the unbounded-identifier rule reads executions; without it the
+    // records are never built, while every shared call update still runs.
+    pub(in crate::prepared::rust_sql) record: bool,
     #[cfg(any(test, feature = "test-instrumentation"))]
     pub(super) work: usize,
 }
 
 impl<'a> Executions<'a> {
-    pub(super) fn new(calls: &'a mut [EmbeddedSqlCall]) -> Self {
+    pub(super) fn new(calls: &'a mut Vec<EmbeddedSqlCall>) -> Self {
         // Execution ranges can move to the await site. Keep the original offsets.
         let origins = calls
             .iter()
@@ -21,6 +25,8 @@ impl<'a> Executions<'a> {
             calls,
             origins,
             transactions: HashMap::new(),
+            executions: Vec::new(),
+            record: true,
             #[cfg(any(test, feature = "test-instrumentation"))]
             work: 0,
         }

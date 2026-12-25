@@ -25,10 +25,14 @@ pub(crate) struct Options {
     pub(crate) check_exists: bool,
 }
 
+mod anchor;
+mod base_dir;
 mod mapping;
 mod targets;
+use anchor::Anchor;
+use base_dir::{option_fixes, OptionFix, BASE_URL};
 use mapping::check_alias;
-use targets::{build_path, target_exists, target_matches};
+use targets::{bare_target_matches, build_path, target_exists, target_matches};
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
     super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
@@ -90,11 +94,13 @@ fn check_tsconfig(root: &Path, opts: &Options) -> Result<Vec<RuleFinding>> {
         &crate::codebase::ts_resolver::normalize_path(root),
         &crate::codebase::ts_resolver::normalize_path(source_path),
     );
+    let anchor = Anchor::new(root, &ts_config);
     let all_paths: BTreeMap<String, Vec<String>> = ts_config.paths.into_iter().collect();
+    let option_fixes = option_fixes(&anchor, &all_paths, opts);
     let mut findings = Vec::new();
     for (alias, targets) in &all_paths {
         findings.extend(check_alias(
-            root,
+            &anchor,
             &tsconfig_str,
             locations
                 .as_ref()
@@ -104,7 +110,7 @@ fn check_tsconfig(root: &Path, opts: &Options) -> Result<Vec<RuleFinding>> {
             alias,
             targets,
             opts,
-            &all_paths,
+            &option_fixes,
         ));
     }
     Ok(findings)

@@ -75,6 +75,7 @@ impl From<crate::forwarding::ForwardedFunctions> for ForwardedState {
 }
 
 pub(crate) struct ScopeVisitor<'a> {
+    pub(super) composed_builders: Vec<super::composed_builders::ComposedBuilder>,
     #[cfg(feature = "test-instrumentation")]
     pub(super) lock_summary_passes: usize,
     pub(super) lock_helper_applications: crate::fx::FxHashMap<(u32, u32), Vec<(usize, bool)>>,
@@ -83,11 +84,19 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) helper_argument_capture: Option<super::lock_helpers::arguments::Capture>,
     pub(super) imported_lock_helpers: Vec<super::lock_helpers::Invocation>,
     pub(super) lock_helpers: super::lock_helpers::LockHelpers,
+    pub(super) inventory_helpers: super::inventory_helpers::InventoryHelpers,
+    pub(super) inventory_helper_invocations:
+        Vec<super::inventory_helpers::InventoryHelperInvocation>,
+    pub(super) inventory_fn_starts: crate::fx::FxHashMap<(usize, String), u32>,
     pub(super) incomplete_transaction_owners: crate::fx::FxHashSet<u32>,
     pub(super) exited_functions: crate::fx::FxHashSet<u32>,
     pub(super) stable_parameter_fields:
         crate::fx::FxHashMap<u32, super::stable_binds::ParameterFields>,
     pub(super) stable_primitives: crate::fx::FxHashSet<u32>,
+    /// Inside `with (o)`, a bare name can read a property of `o`.
+    pub(super) with_depth: u32,
+    /// Parameters never written again: their tests must agree.
+    pub(super) stable_tests: crate::fx::FxHashSet<u32>,
     pub(super) const_bind_origins:
         crate::fx::FxHashMap<std::num::NonZeroU32, super::stable_binds::BindOrigins>,
     pub(super) scalar_literals: crate::fx::FxHashMap<std::num::NonZeroU32, String>,
@@ -131,6 +140,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) executor_direct_refs: crate::fx::FxHashSet<(u32, u32)>,
     pub(super) executor_invoked_refs: crate::fx::FxHashSet<(u32, u32)>,
     pub(crate) calls: Vec<EmbeddedSqlCall>,
+    pub(super) object_queries: BTreeMap<(u32, u32), crate::embedded::ObjectQuery>,
     pub(crate) call_spans: Vec<(u32, u32)>,
     /// Local names bound by value imports; a call to one is an imported helper.
     pub(crate) imported_names: crate::fx::FxHashSet<String>,
@@ -180,5 +190,6 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) plain: super::plain_returns::PlainState,
     pub(super) call_fragment_state: super::call_fragments::CallFragmentState,
     pub(super) frozen_aliases: Vec<FrozenAlias>,
+    pub(super) arrays: super::local_arrays::LocalArrays,
     pub(super) site_groups: std::cell::RefCell<crate::fx::FxHashMap<usize, u32>>,
 }

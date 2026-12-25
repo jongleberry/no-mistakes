@@ -3,6 +3,7 @@ use super::{
     ExportTrust, ImportDemand, Path, Program,
 };
 mod assemble;
+mod objects;
 use assemble::assemble;
 
 pub fn extract_embedded_sql_from_program_with_projections(
@@ -125,7 +126,7 @@ pub fn extract_with_scope_demand(
     facts.pending_relative.spans = spans;
     if options.track_explain_write_rollback && !demand.head_calls_only {
         facts.explain_write_rollback =
-            crate::explain_write_rollback::embedded::collect(program, &facts);
+            crate::explain_write_rollback::embedded::collect(program, &facts, options);
     }
     facts
 }

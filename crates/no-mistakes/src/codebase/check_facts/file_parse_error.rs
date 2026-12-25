@@ -40,11 +40,24 @@ pub(crate) fn failure_facts(
 
 pub(crate) fn ts_facts(
     plan: &CheckFactPlan,
-    source: Option<std::sync::Arc<str>>,
+    (path, source): (&std::path::Path, Option<std::sync::Arc<str>>),
     parsed_source: &str,
     program: &oxc_ast::ast::Program<'_>,
     parse_error: String,
 ) -> TsFileFacts {
+    // A recovered parse keeps the literals it found, as the standalone query does.
+    let string_literals = plan.graph.string_literals.then(|| {
+        std::sync::Arc::new(crate::codebase::ts_source::facts::collect_string_literals(
+            program,
+        ))
+    });
+    let static_calls = crate::codebase::ts_source::facts::static_calls::for_plan(
+        plan.graph,
+        &plan.graph_context,
+        path,
+        program,
+        None,
+    );
     if !(plan.imports
         || plan.graph.imports
         || plan.graph.function_calls
@@ -53,6 +66,8 @@ pub(crate) fn ts_facts(
         return TsFileFacts {
             parse_error: Some(parse_error),
             source,
+            string_literals,
+            static_calls,
             ..Default::default()
         };
     }
@@ -60,6 +75,8 @@ pub(crate) fn ts_facts(
     TsFileFacts {
         parse_error: Some(parse_error),
         source,
+        string_literals,
+        static_calls,
         imports: import_facts.imports,
         instance_field_imports: import_facts.instance_field_imports,
         callback_arguments: import_facts.callback_arguments,

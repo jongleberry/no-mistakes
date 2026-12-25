@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: ["tagged/*.yml"]
+          valueAssertions:
+            - key: items.0
+              kind: boolean
+              match: any
+            - key: items.0
+              kind: boolean

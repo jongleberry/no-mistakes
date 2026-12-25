@@ -58,6 +58,14 @@ fn weaken(handle: &Handle) -> Handle {
 }
 
 fn disagree(left: &Handle, right: &Handle) -> Handle {
+    // A parameter reads as its text on either side of the join: one parameter
+    // hole that keeps the parameter's binding id. Two different parameters
+    // then keep both holes as alternatives with no shared identity, exactly
+    // like any other pair of differing compositions.
+    let left_text = super::join_handles::input_text(left);
+    let right_text = super::join_handles::input_text(right);
+    let left = left_text.as_ref().unwrap_or(left);
+    let right = right_text.as_ref().unwrap_or(right);
     match (left, right) {
         (Handle::Query(a), Handle::Query(b)) => {
             let mut merged_starts: BTreeMap<u32, bool> = BTreeMap::new();
@@ -73,9 +81,16 @@ fn disagree(left: &Handle, right: &Handle) -> Handle {
             } else {
                 merge_binds(&a.binds, &b.binds)
             };
+            let mut callees = a.callees.clone();
+            callees.extend(b.callees.clone());
+            let mut generated = a.generated.clone();
+            generated.extend(b.generated.clone());
             return Handle::Query(super::prove::Query {
                 starts: merged_starts.into_iter().collect(),
                 binds,
+                texts: merge_texts(&a.texts, &b.texts),
+                callees,
+                generated,
                 unknown_alternative: a.unknown_alternative || b.unknown_alternative,
                 weakened_by_ordering_only: a.weakened_by_ordering_only
                     || b.weakened_by_ordering_only
@@ -84,6 +99,52 @@ fn disagree(left: &Handle, right: &Handle) -> Handle {
         }
         (Handle::Query(_), _) => return weaken(left),
         (_, Handle::Query(_)) => return weaken(right),
+        (
+            Handle::Text { id, text: left },
+            Handle::Text {
+                id: right_id,
+                text: right,
+            },
+        ) => {
+            // Both branches keep their own compositions as alternatives; a
+            // violation in any of them is checked. The binding identity survives
+            // only when both sides agree on it: a branch that rebinds the local
+            // means a bind before the branch can no longer match one after it.
+            let mut text = left.clone();
+            text.union(right);
+            let id = if id == right_id { *id } else { None };
+            return Handle::Text { id, text };
+        }
+        (Handle::Builder(left), Handle::Builder(right)) => {
+            let mut builder = left.clone();
+            builder.text.union(&right.text);
+            return Handle::Builder(builder);
+        }
+        // One side opaque never erases the proven composition: the known text
+        // stays as an alternative and an unknown one covers the opaque side.
+        // The unknown alternative renders without origins, so it gives no
+        // finding on its own. The identity drops: the value may be the opaque
+        // reassignment, so a bind before the branch cannot match one after it.
+        (Handle::Text { text, .. }, _) if super::join_handles::opaque(right) => {
+            let mut text = text.clone();
+            text.union(&super::text::Text::unknown());
+            return Handle::Text { id: None, text };
+        }
+        (_, Handle::Text { text, .. }) if super::join_handles::opaque(left) => {
+            let mut text = text.clone();
+            text.union(&super::text::Text::unknown());
+            return Handle::Text { id: None, text };
+        }
+        (Handle::Builder(builder), _) if super::join_handles::opaque(right) => {
+            let mut builder = builder.clone();
+            builder.text.union(&super::text::Text::unknown());
+            return Handle::Builder(builder);
+        }
+        (_, Handle::Builder(builder)) if super::join_handles::opaque(left) => {
+            let mut builder = builder.clone();
+            builder.text.union(&super::text::Text::unknown());
+            return Handle::Builder(builder);
+        }
         _ => {}
     }
     let mut ids = scope::transaction_ids(left);
@@ -105,4 +166,22 @@ fn merge_binds(left: &[Option<String>], right: &[Option<String>]) -> Vec<Option<
             _ => None,
         })
         .collect()
+}
+
+/// Two branches each keep their own text and origins: a violation in either is
+/// reported. Identical renderings dedup so loops still reach a fixpoint.
+fn merge_texts(
+    left: &BTreeMap<u32, Vec<super::text::Text>>,
+    right: &BTreeMap<u32, Vec<super::text::Text>>,
+) -> BTreeMap<u32, Vec<super::text::Text>> {
+    let mut merged = left.clone();
+    for (start, texts) in right {
+        let alternatives = merged.entry(*start).or_default();
+        for text in texts {
+            if !alternatives.contains(text) {
+                alternatives.push(text.clone());
+            }
+        }
+    }
+    merged
 }

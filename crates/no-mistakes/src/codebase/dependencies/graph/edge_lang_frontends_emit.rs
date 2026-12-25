@@ -11,7 +11,7 @@ fn emit_lang_edges(
             EdgeKind::KotlinReference => {
                 emit_kotlin_function_edges(facts, symbols, edges, interner);
             }
-            EdgeKind::GoReference | EdgeKind::PhpUse => {
+            EdgeKind::PhpUse => {
                 emit_parsed_subject_edges(facts, symbols, ref_kind, edges, interner);
             }
             EdgeKind::JavaReference => {
@@ -21,7 +21,7 @@ fn emit_lang_edges(
         }
     }
     let mut references = ReferenceEmitter {
-        targets: ReferenceTargets::new(facts, interner),
+        targets: ReferenceTargets::new(facts, interner, ref_kind),
         visible: vec![usize::MAX; facts.files.len()],
         emitted: vec![usize::MAX; facts.files.len()],
         kind: ref_kind,
@@ -29,7 +29,8 @@ fn emit_lang_edges(
     };
     for (source, file) in facts.files.values().enumerate() {
         for import in &file.imports {
-            if let Some(targets) = facts.files_by_module.get(import) {
+            let modules = imported_modules(facts, file, import, import_kind).into_iter();
+            for targets in modules.filter_map(|module| facts.files_by_module.get(module)) {
                 let scoped: std::collections::BTreeSet<_> = targets
                     .iter()
                     .filter(|target| {
@@ -57,9 +58,8 @@ fn emit_lang_edges(
                 push_file_edges(edges, &file.path, &scoped, import_kind, interner);
             }
         }
-        if !file.resolved_imports.is_empty() {
-            let targets: std::collections::BTreeSet<_> =
-                file.resolved_imports.iter().cloned().collect();
+        for targets in [&file.resolved_imports, &file.named_imports] {
+            let targets: std::collections::BTreeSet<_> = targets.iter().cloned().collect();
             push_file_edges(edges, &file.path, &targets, import_kind, interner);
         }
         references.emit(source, edges);
@@ -67,6 +67,21 @@ fn emit_lang_edges(
 }
 
 include!("reference_targets.rs");
+
+fn emit_go_package_edges(facts: &LangFactMap, edges: &mut Vec<Edge>, interner: &PathInterner) {
+    use crate::codebase::lang_frontends::go_packages::{links, PackageLink};
+    links(facts, |source, target, link| {
+        let kind = match link {
+            PackageLink::Tested => EdgeKind::GoImport,
+            PackageLink::Used => EdgeKind::GoReference,
+        };
+        edges.push((
+            NodeId::file_in(interner, source),
+            NodeId::file_in(interner, target),
+            kind,
+        ));
+    });
+}
 
 fn emit_mod_edges(
     facts: &LangFactMap,

@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 mod coverage;
+pub(super) mod harmless;
 mod provenance;
 pub use coverage::RelationCoverage;
 pub use provenance::OverloadDeclaration;

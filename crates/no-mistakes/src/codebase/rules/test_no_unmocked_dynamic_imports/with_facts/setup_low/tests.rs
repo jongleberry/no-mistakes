@@ -3,7 +3,7 @@ use super::{policy, REWRITE};
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use crate::codebase::dependencies::graph::{test_support::from_raw_maps, GraphFiles};
 use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::dynamic_imports::setup::Scan;
-use crate::config::v2::schema::RuleDef;
+use crate::config::v2::schema::{RuleDef, RuleScope};
 use crate::config::v2::{EffectiveRuleAnalysis, Effort, NoMistakesConfig, Unanalyzable};
 use oxc_ast_visit::Visit;
 use std::cell::RefCell;
@@ -36,6 +36,7 @@ fn rule(resolved: Option<EffectiveRuleAnalysis>, options: &str) -> RuleDef {
         rule: "test-no-unmocked-dynamic-imports".to_string(),
         options: serde_yaml::from_str(options).unwrap(),
         resolved_analysis: resolved,
+        scope: Some(RuleScope::Repository),
         ..RuleDef::default()
     }
 }
@@ -191,6 +192,30 @@ fn mixed_effort_stays_on_max_and_all_low_uses_the_strictest_policy() {
     let resolved = policy(&all_low).unwrap();
     assert!(resolved.low);
     assert_eq!(resolved.unanalyzable, Unanalyzable::Report);
+}
+
+#[test]
+fn execution_scope_policy_reads_only_the_selected_application() {
+    let analysis = |effort| {
+        Some(EffectiveRuleAnalysis {
+            effort,
+            unanalyzable: Unanalyzable::Ignore,
+        })
+    };
+    let mut config = NoMistakesConfig::default();
+    config.rules.push(rule(analysis(Effort::Low), "{}"));
+    config.rules.push(rule(analysis(Effort::Max), "{}"));
+
+    let low = config.scoped_for_rule_execution(
+        "test-no-unmocked-dynamic-imports",
+        Some(vec![1]),
+    );
+    assert!(policy(&low).unwrap().low);
+    let max = config.scoped_for_rule_execution(
+        "test-no-unmocked-dynamic-imports",
+        Some(vec![2]),
+    );
+    assert!(!policy(&max).unwrap().low);
 }
 
 #[test]

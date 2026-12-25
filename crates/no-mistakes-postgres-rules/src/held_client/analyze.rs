@@ -5,14 +5,15 @@ use super::holds::{
     active_client_names, active_holds, collect_held_callbacks, collect_held_checkouts,
 };
 use super::local_sites::{
-    direct_hit, guard_suppresses, MSG_SAME_FILE_EXTERNAL, MSG_SAME_FILE_POOL,
+    direct_hit, guard_suppresses, make_finding, MSG_SAME_FILE_EXTERNAL, MSG_SAME_FILE_POOL,
 };
 use super::local_sites_guards::Effect;
-use super::model::{CallSite, CallTarget, FileId, ProjectProjection};
+use super::mappers::Holder;
+use super::model::{CallTarget, FileId, ProjectProjection};
 use super::options::CompiledOptions;
-use super::pools::{ExprResolution, PoolResolver};
+use super::pools::PoolResolver;
 use super::summaries::SummaryIndex;
-use super::{RULE_ID, TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
+use super::{TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
 use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rustc_hash::FxHashSet;
@@ -42,10 +43,24 @@ pub(super) fn collect_findings(
             continue;
         }
         let mut reported = FxHashSet::default();
+        let mut reported_mappers = FxHashSet::default();
+        let holder = Holder {
+            file: file_id,
+            callbacks: &held_callbacks,
+            checkouts: &held_checkouts,
+        };
         for site in &file.call_sites {
             let (has_active_hold, held_pools) =
                 active_holds(site, &held_callbacks, &held_checkouts);
             if !has_active_hold || is_factory_client_call(site, &held_checkouts) {
+                continue;
+            }
+            // A configured helper's callers already hold their callbacks, so its own
+            // typed pool would report the same calls a second time.
+            if helpers.runs_own_callback(project, file_id, site)
+                && !held_pools.is_empty()
+                && held_pools.iter().all(|&pool| pools.is_typed_pool(pool))
+            {
                 continue;
             }
             let callback_hold = site.caller_id.and_then(|id| held_callbacks.get(&id));
@@ -54,12 +69,21 @@ pub(super) fn collect_findings(
             let joined = site.awaited
                 || (callback_hold.is_some()
                     && site.callback_join
-                    && !file.detached_results.contains(&site.offset));
+                    && !file.detached_results.contains(&(site.offset, site.end)));
             let direct = direct_hit(project, options, pools, file_id, site, &held_pools, joined);
             if let Some((target, body)) = direct {
                 if reported.insert((site.offset, target)) {
                     findings.push(make_finding(&file.path, site, target, body, custom_message));
                 }
+            }
+            for (target, body) in holder.mapper_hits(
+                pools,
+                summaries,
+                (site, joined),
+                &mut reported_mappers,
+                usage,
+            ) {
+                findings.push(make_finding(&file.path, site, target, body, custom_message));
             }
             let CallTarget::RepoCallable { callee, .. } = &site.target else {
                 if let Some(usage) = usage.filter(|_| {
@@ -83,8 +107,7 @@ pub(super) fn collect_findings(
                 let passes_held = summary.queried_params.iter().any(|&param_idx| {
                     site.spread_at.is_none_or(|spread| param_idx < spread)
                         && site.arguments.get(param_idx).is_some_and(|arg| {
-                            pools.resolve_expr(file_id, site.caller_id, arg)
-                                == ExprResolution::Pool(held_pool)
+                            pools.held_pool(file_id, site.caller_id, arg) == Some(held_pool)
                         })
                 });
                 if passes_held {
@@ -167,25 +190,4 @@ pub(super) fn collect_findings(
         }
     }
     findings
-}
-
-fn make_finding(
-    file_path: &str,
-    site: &CallSite,
-    target: &str,
-    body: &str,
-    custom_message: Option<&str>,
-) -> RuleFinding {
-    let message =
-        custom_message.map_or_else(|| body.to_owned(), |prefix| format!("{prefix}: {body}"));
-    RuleFinding {
-        rule: RULE_ID.to_owned(),
-        file: file_path.to_owned(),
-        line: site.line as usize,
-        message,
-        import: Some(site.source_callee.clone()),
-        target: Some(target.to_owned()),
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-    }
 }

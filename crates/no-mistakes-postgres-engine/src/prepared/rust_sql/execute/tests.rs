@@ -39,7 +39,11 @@ fn helper_calls_carry_the_callers_transaction_and_binding() {
     assert_ne!(other_lock.transaction_id, other_write.transaction_id);
 }
 
-fn call<'a>(source: &str, needle: &str, calls: &'a [EmbeddedSqlCall]) -> &'a EmbeddedSqlCall {
+pub(super) fn call<'a>(
+    source: &str,
+    needle: &str,
+    calls: &'a [EmbeddedSqlCall],
+) -> &'a EmbeddedSqlCall {
     calls
         .iter()
         .find(|call| {
@@ -346,7 +350,7 @@ fn edges_keep_a_proof_only_for_a_resolved_awaited_executor() {
 
 #[test]
 fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
-    use super::super::{bindings::Bindings, Collector};
+    use super::super::{bindings::Bindings, collector::Collector};
     use syn::visit::Visit;
     let source = include_str!("../../../../../../fixtures/postgres/sqlx-execution/control.rs");
     let file = syn::parse_file(source).unwrap();
@@ -357,7 +361,7 @@ fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
     };
     collector.visit_file(&file);
     let mut parsed = collector.calls;
-    super::attach(&file, &mut parsed);
+    super::attach(&file, &mut parsed, true);
     for table in ["left_items", "right_items"] {
         let query = call(source, table, &parsed);
         assert!(query.execution_awaited && !query.execution_unconditional);
@@ -420,6 +424,9 @@ fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
     assert!(branch.bound_parameters.first().unwrap().is_none());
     let inner_lock = call(source, "FROM inner_items", &parsed);
     let inner_write = call(source, "UPDATE inner_items", &parsed);
+    // The lock binds the parameter. The write binds the shadowed local after a
+    // branch whose `+=` rebinding joins a different identity into it, so no
+    // binding identity survives: a changed value is never the locked row.
     assert!(inner_lock.bound_parameters.first().unwrap().is_some());
     assert!(inner_write.bound_parameters.first().unwrap().is_none());
     assert_ne!(inner_lock.bound_parameters, inner_write.bound_parameters);
@@ -427,7 +434,7 @@ fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
 
 #[test]
 fn origin_and_candidate_work_scales_with_executions() {
-    use super::super::{bindings::Bindings, Collector};
+    use super::super::{bindings::Bindings, collector::Collector};
     use syn::visit::Visit;
     fn measure(source: &str, count: usize) -> usize {
         let file = syn::parse_file(source).unwrap();
@@ -438,7 +445,7 @@ fn origin_and_candidate_work_scales_with_executions() {
         };
         collector.visit_file(&file);
         let calls = &mut collector.calls;
-        let work = super::attach(&file, calls).work;
+        let work = super::attach(&file, calls, true).work;
         assert_eq!(calls.len(), count);
         for (i, call) in calls.iter().enumerate() {
             let known = i < count / 2;

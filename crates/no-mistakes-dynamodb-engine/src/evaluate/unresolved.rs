@@ -19,6 +19,10 @@ pub(super) fn unresolved_input(
     schema: Option<&DynamoSchema>,
     options: &DynamodbAccessSafetyOptions,
 ) -> Option<&'static str> {
+    // The caller supplies none of the inputs; the call itself answers for them.
+    if fact.judged_at_definition {
+        return None;
+    }
     let table = fact.table.known();
     let covered = |tables: &[String], exclude: &[String]| {
         table.map_or_else(

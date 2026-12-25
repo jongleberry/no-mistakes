@@ -7,11 +7,13 @@ const test = globalThis.test || require("node:test").test;
 
 const root = path.resolve(__dirname, "../..");
 const fixture = path.join(root, "fixtures/performance/value-flow-exclude/test-fixtures");
+const stubBin = path.join(fixture, "bin");
 const measure = path.join(root, "fixtures/performance/value-flow-exclude/measure.py");
 const corpus = path.join(fixture, "harness-corpus");
 const baselineRevision = "1111111111111111111111111111111111111111";
 const candidateRevision = "2222222222222222222222222222222222222222";
 const linux = process.platform === "linux";
+const measureTimeoutMs = 20_000;
 
 function pythonExecutable() {
   const result = spawnSync("python3", ["-c", "import sys; print(sys.executable)"], {
@@ -23,8 +25,30 @@ function pythonExecutable() {
 
 const python = linux ? pythonExecutable() : null;
 
+function defaultMeasureEnv() {
+  const currentPath = process.env.PATH ? `${path.delimiter}${process.env.PATH}` : "";
+  return { ...process.env, PATH: `${stubBin}${currentPath}` };
+}
+
+function assertNotTimedOut(result, timeoutMs) {
+  if (result.error && result.error.code === "ETIMEDOUT") {
+    const details = [
+      `measure.py timed out after ${timeoutMs}ms`,
+      result.signal ? `signal=${result.signal}` : null,
+      result.stderr ? `stderr:\n${result.stderr.trim()}` : null,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    assert.fail(details);
+  }
+  if (result.error) {
+    assert.fail(`measure.py failed to execute: ${result.error.message}`);
+  }
+}
+
 function runMeasure(prefix, metadata, options = {}) {
-  return spawnSync(
+  const timeout = options.timeoutMs ?? measureTimeoutMs;
+  const result = spawnSync(
     python,
     [
       measure,
@@ -39,10 +63,12 @@ function runMeasure(prefix, metadata, options = {}) {
     ],
     {
       encoding: "utf8",
-      env: options.env || process.env,
-      timeout: 10000,
+      env: options.env || defaultMeasureEnv(),
+      timeout,
     },
   );
+  assertNotTimedOut(result, timeout);
+  return result;
 }
 
 test("valueFlowExclude measurement provenance and dotted paths", { skip: !python }, () => {
@@ -137,6 +163,20 @@ test(
     }
   },
 );
+
+test("valueFlowExclude measurement reports subprocess timeouts with the limit", () => {
+  const timeoutError = Object.assign(new Error("spawnSync python3 ETIMEDOUT"), {
+    code: "ETIMEDOUT",
+  });
+  assert.throws(
+    () =>
+      assertNotTimedOut(
+        { error: timeoutError, status: null, signal: "SIGTERM", stdout: "", stderr: "" },
+        measureTimeoutMs,
+      ),
+    new RegExp(`measure\\.py timed out after ${measureTimeoutMs}ms`),
+  );
+});
 
 test(
   "valueFlowExclude measurement collects host provenance before sampling",

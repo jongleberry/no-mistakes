@@ -62,7 +62,19 @@ observers, `#if`/`#endif` directives, and comments — as well as comment-only a
 blank lines inside multiline executable constructs (such as a multiline Rust,
 C#, or Swift signature or body, or a multiline TypeScript runtime import) pass
 without an LCOV record. Unreadable files, unparseable sources, and unsupported
-extensions still report as unanalyzable. Configure `options.unanalyzable` using
+extensions still report as unanalyzable.
+
+llvm-cov maps nothing for the lazy initializer of a Swift global or `static`
+stored property, so a file whose only code is such initializers can never have
+a record, and it passes. A file still reports, as above, when it holds anything
+llvm-cov may map: a function body, an instance property initializer, a closure,
+`??`, `&&` or `||` (each compiles to an autoclosure), or an accessor or
+observer. An enum associated-value default also still counts, and `main.swift`
+always reports, because its globals run as top-level code. A call whose
+parameter is `@autoclosure` cannot be seen from the calling file, so such an
+initializer alone passes.
+
+Configure `options.unanalyzable` using
 the analysis policy; it defaults to `report`.
 
 ### Branch records
@@ -181,8 +193,18 @@ exceptions default to no allowances.
   within a single path segment and `**` matches across directories, including
   hidden and gitignored paths). Existing exact file paths take precedence over
   glob expansion, overlapping matches are deduplicated before merging, and
-  missing literal reports or globs matching zero or only empty files fail the
-  check. Malformed entries report as unanalyzable.
+  when the diff adds or modifies a line in a file the entry selects, missing
+  literal reports or globs matching zero or only empty files fail the check.
+  Otherwise the reports are not read, unless `requireRecords` is set. Malformed
+  entries report as unanalyzable.
+- `requireRecords` is an optional boolean (default `false`). Set it to `true`
+  to fail an entry whose reports together hold no `SF:` record, whatever the
+  diff; missing literal reports and globs matching zero or only empty files
+  then fail too. Fix such a failure by checking that the coverage run succeeded
+  and wrote to these paths. One empty report beside a report with records is
+  fine, and a disabled entry or one that selects no file reads no report. Leave
+  it off if a job writes a placeholder report (such as a lone `TN:` line) when
+  it has nothing to measure.
 - `min` is an integer percentage between 0 and 100 inclusive.
 - `aggregate` defaults to `diff` (one pool per entry). Use `file` for a
   separate threshold check on each file.
@@ -198,6 +220,19 @@ exceptions default to no allowances.
   the shared `unused-allow-entry` diagnostic. Entries for files outside the
   checked diff, and invalid or incomplete LCOV evidence, defer that audit
   instead of guessing.
+- An `exceptions` entry or a `baselineFile` row whose file was deleted is reported
+  as `unused-allow-entry` at its own line, also when the diff adds no line. Delete
+  the row, or correct its path if the file was renamed. A file that Git still
+  tracks, for example in a sparse checkout or before you stage its deletion, is not
+  deleted. A row for a file outside the entry's `include` is left alone, so several
+  rule entries can share one baseline file. Other unused `baselineFile` rows are not
+  reported. Set `reportUnusedAllowEntries: report` to fail the check on these rows.
+- Deleted files are not judged in a copy that Git does not track, such as an
+  unpacked archive. In a Git checkout, the baseline file is read on every run, and
+  a missing or malformed one fails the check even when the diff adds no line. One
+  exception: when a sparse checkout leaves out the baseline file itself and the
+  diff adds no line, its rows are not judged and the check passes. A diff that adds
+  a line needs the file.
 - `stripPrefixes` is an optional list of path prefixes stripped from LCOV
   `SF:` records before matching changed files. Entries match in order:
   absolute prefixes strip before matching the repository root, and relative

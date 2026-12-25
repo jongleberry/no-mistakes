@@ -118,7 +118,9 @@ fn unary_not_exists_and_unrestricted_exists_leaves() {
             negated: false,
         }),
     };
-    assert!(super::not_exists::has_conjunctive_not_exists(&guarded));
+    assert!(super::not_exists::has_conjunctive_not_exists(
+        &guarded, false
+    ));
     let facts = extract_sql_statement_facts(
         "SELECT 1 WHERE EXISTS (
             SELECT 1 FROM accounts WHERE id IS NULL

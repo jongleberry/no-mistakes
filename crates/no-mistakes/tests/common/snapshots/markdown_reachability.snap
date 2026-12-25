@@ -28,7 +28,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry: references a deleted or excluded Markdown file",
           "rule": "markdown-reachability",
-          "sourceLine": "ok"
+          "sourceLine": "ok",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -48,7 +49,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry: baseline does not match current depth",
           "rule": "markdown-reachability",
-          "sourceLine": "ok"
+          "sourceLine": "ok",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -68,7 +70,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry: references a deleted or excluded Markdown file",
           "rule": "markdown-reachability",
-          "sourceLine": "ok"
+          "sourceLine": "ok",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -262,7 +265,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "../external-project/stale.md",
           "line": 1,
           "message": "stale baseline entry: references a deleted or excluded Markdown file",
-          "rule": "markdown-reachability"
+          "rule": "markdown-reachability",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -512,7 +516,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry: is reachable; remove its baseline entry",
           "rule": "markdown-reachability",
-          "sourceLine": "# Guide"
+          "sourceLine": "# Guide",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []

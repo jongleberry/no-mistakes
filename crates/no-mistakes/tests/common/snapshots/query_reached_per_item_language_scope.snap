@@ -170,6 +170,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet-test-filter",
+          "file": "csharp/api.csproj",
+          "message": "configured dotnet project `api` at `csharp/api.csproj` could not be read: <io-error>"
+        },
+        {
+          "consumer": "dotnet-test-filter",
+          "file": "csharp/other.csproj",
+          "message": "configured dotnet project `other` at `csharp/other.csproj` could not be read: <io-error>"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],

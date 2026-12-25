@@ -18,6 +18,7 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
         filter: crate::codebase::test_discovery::compile_project_filter(
             &crate::integration_tests::types::ConfigProject {
                 config: Some("vitest.config.ts".to_string()),
+                run_config: None,
                 workspace: false,
                 policy_name: None,
                 runner_project_arg: None,
@@ -26,6 +27,7 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
                 exclude: Vec::new(),
                 directory_fallback: None,
                 declared_deadlines: Default::default(),
+                unproven_include: Vec::new(),
                 matcher_warnings: Vec::new(),
                 vitest_concurrent: false,
                 vitest_setup: Vec::new(),
@@ -236,6 +238,7 @@ fn runner_project(
 ) -> VitestSetupProject {
     let project = crate::integration_tests::types::ConfigProject {
         config: Some(format!("{config}.{ext}")),
+        run_config: None,
         workspace: false,
         policy_name: None,
         runner_project_arg: None,
@@ -244,6 +247,7 @@ fn runner_project(
         exclude: Vec::new(),
         directory_fallback: None,
         declared_deadlines: Default::default(),
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),

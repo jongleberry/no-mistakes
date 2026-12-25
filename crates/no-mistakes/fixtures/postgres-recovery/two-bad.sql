@@ -1,0 +1,3 @@
+SELECT a FROM t WHERE b =;
+SELECT c FROM t WHERE d =;
+DELETE FROM next_one;

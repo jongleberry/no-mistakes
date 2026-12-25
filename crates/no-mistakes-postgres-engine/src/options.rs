@@ -11,14 +11,14 @@ const DEFAULT_EXECUTOR_NAMES: &[&str] = &["query", "read", "write"];
 /// Matching is syntactic: `name` imported from `module` or a subpath of it.
 /// Empty `module` or `name` matches nothing.
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TrustedSqlTag {
     pub module: String,
     pub name: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SqlIdentifierAssertion {
     pub module: String,
     pub name: String,
@@ -68,14 +68,29 @@ pub struct EmbeddedSqlOptions {
     pub preserve_sql_receiver_identity: bool,
     #[serde(skip)]
     pub track_share_lock_writes: bool,
+    /// Only `postgres-lock-written-rows-only` applies a helper to a factory
+    /// transaction. The inventory and lock-reason judge it where it is written.
+    #[doc(hidden)]
+    #[serde(skip)]
+    pub follow_callable_transactions: bool,
     #[serde(skip)]
     pub track_runtime_loop_appends: bool,
+    /// Keep every builder an `.append` chain composed, executed or not.
+    #[doc(hidden)]
+    #[serde(skip)]
+    pub track_composed_builders: bool,
     #[serde(skip)]
     pub track_lookup_key_bindings: bool,
     #[serde(skip)]
     pub track_redundant_prelocks: bool,
     #[serde(skip)]
     pub track_explain_write_rollback: bool,
+    /// A transaction factory is configured, so handle verdicts can matter.
+    #[serde(skip)]
+    pub track_explain_factory_handles: bool,
+    /// Some configured factory's disposal rolls back.
+    #[serde(skip)]
+    pub track_explain_factory_disposal: bool,
     #[doc(hidden)]
     #[serde(skip)]
     pub exact_constant_origins: bool,

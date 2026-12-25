@@ -23,3 +23,18 @@ pub(super) fn policy_lines(
         statement.line = line(SqlFactSite::StatementKind(i), statement.line, 1);
     }
 }
+
+pub(super) fn rebase_dynamic_execute(
+    facts: &mut SqlStatementFileFacts,
+    source_line: &impl Fn(usize, usize) -> usize,
+) {
+    for insert in &mut facts.dynamic_execute_inserts {
+        insert.line = source_line(insert.line, insert.column.max(1));
+    }
+    for trigger in &mut facts.dynamic_execute_triggers {
+        trigger.line = source_line(trigger.line, trigger.column.max(1));
+    }
+    for failure in &mut facts.dynamic_execute_parse_failures {
+        failure.line = source_line(failure.line, failure.column.max(1));
+    }
+}

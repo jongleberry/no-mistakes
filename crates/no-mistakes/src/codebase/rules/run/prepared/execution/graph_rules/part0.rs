@@ -17,7 +17,10 @@ pub(super) fn collect(
     let tsconfig_catalog = request.tsconfig_catalog;
     let prepared_vitest_projects = request.prepared_vitest_projects;
     let prepared_playwright_projects = request.prepared_playwright_projects;
-    if config.rule_configured(crate::codebase::rules::PRODUCTION_EXPORTS_ONLY_USED_BY_TESTS) {
+    if rule_enabled(
+        config,
+        crate::codebase::rules::PRODUCTION_EXPORTS_ONLY_USED_BY_TESTS,
+    ) {
         let consumer = "production-exports-only-used-by-tests";
         if dependency_graph.is_some()
             || session.is_none_or(|session| session.check_consumer_ready(consumer))
@@ -73,6 +76,12 @@ pub(super) fn collect(
                 Ok(())
             })();
             if let Some(session) = session {
+                forbidden_calls::report_unresolved_vitest(
+                    config,
+                    consumer,
+                    prepared_vitest_projects,
+                    session,
+                );
                 if let Err(error) = result {
                     session.capture_application_error(
                         root,
@@ -87,7 +96,11 @@ pub(super) fn collect(
             }
         }
     }
-    if crate::codebase::rules::test_no_live_repository_scan::has_typescript_application(config) {
+    if rule_enabled(
+        config,
+        crate::codebase::rules::test_no_live_repository_scan::RULE_ID,
+    ) && crate::codebase::rules::test_no_live_repository_scan::has_typescript_application(config)
+    {
         let consumer = "test-no-live-repository-scan";
         if dependency_graph.is_some()
             || session.is_none_or(|session| session.check_consumer_ready(consumer))
@@ -113,6 +126,12 @@ pub(super) fn collect(
                 Ok(())
             })();
             if let Some(session) = session {
+                forbidden_calls::report_unresolved_vitest(
+                    config,
+                    consumer,
+                    prepared_vitest_projects,
+                    session,
+                );
                 if let Err(error) = result {
                     session.capture_application_error(
                         root,

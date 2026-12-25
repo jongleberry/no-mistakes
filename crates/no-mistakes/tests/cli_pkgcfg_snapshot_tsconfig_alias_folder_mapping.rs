@@ -75,6 +75,26 @@ fn tsconfig_alias_folder_mapping_json_matches_snapshot() {
                 agents.clone(),
             ),
             (
+                "resolved_targets",
+                fixture("resolved-targets"),
+                fixture("resolved-targets").join(".no-mistakes.yml"),
+            ),
+            (
+                "misresolved_targets",
+                fixture("misresolved-targets"),
+                fixture("misresolved-targets").join(".no-mistakes.yml"),
+            ),
+            (
+                "nested_base_dir",
+                fixture("nested-base-dir"),
+                fixture("nested-base-dir").join(".no-mistakes.yml"),
+            ),
+            (
+                "nested_base_dir_fixed",
+                fixture("nested-base-dir"),
+                config("nested-base-dir-fixed.yml"),
+            ),
+            (
                 "empty_base",
                 fixture("empty-base"),
                 config("empty-base.yml"),

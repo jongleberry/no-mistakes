@@ -1,4 +1,5 @@
-//! Diagnostics for migration chunks dropped by lenient PostgreSQL parsing.
+//! Diagnostics for migration chunks dropped by lenient PostgreSQL parsing, and for statements
+//! that leave the index of a foreign key or the validation of a constraint undecided.
 use super::path_filter::{retain_scoped, RulePathFilter};
 use super::selected_rule_files;
 use crate::codebase::check_facts::CheckFactMap;
@@ -12,6 +13,8 @@ use std::path::{Path, PathBuf};
 pub use no_mistakes_postgres_rules::unanalyzable_schema::RULE_IDS;
 pub(crate) use no_mistakes_postgres_rules::unanalyzable_schema::uses_ddl_projection;
 use no_mistakes_postgres_rules::unanalyzable_schema::append_diagnostics;
+
+mod history;
 
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -56,6 +59,9 @@ fn diagnostics_for_ids(
 ) -> Result<AnalysisDiagnostics> {
     let mut output = AnalysisDiagnostics::default();
     for rule_id in rule_ids {
+        if !super::rule_enabled(config, rule_id) {
+            continue;
+        }
         for rule in config.rule_applications(rule_id) {
             let policy = if rule.delegate_sql_gaps && *rule_id == "postgres-no-generated-column-writes" {
                 Unanalyzable::Ignore
@@ -88,6 +94,10 @@ fn diagnostics_for_ids(
                 || (!strict_read_errors
                     && matches!(*rule_id, "postgres-idempotent-insert" | "postgres-no-generated-column-writes"));
             append_rule(root, rule_id, (policy, explicit_policy), &paths, facts, &mut output, tolerate)?;
+            let gap_policy = if explicit_policy { policy } else { Unanalyzable::Advise };
+            for gap in history::gaps(root, rule, &paths, facts)? {
+                output.unanalyzable(gap_policy, gap);
+            }
         }
     }
     output.findings.sort();

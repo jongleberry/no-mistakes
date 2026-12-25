@@ -153,6 +153,7 @@ fn unclosed_block_comment_does_not_drop_insert_assignments() {
         &insert,
         1,
         true,
+        &[],
         None,
     )
     .assignments

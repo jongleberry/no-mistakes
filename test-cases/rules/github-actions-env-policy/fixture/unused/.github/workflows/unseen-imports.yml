@@ -1,0 +1,109 @@
+on: push
+jobs:
+  package-import:
+    env:
+      PACKAGE_REGION: value
+    steps:
+      - run: node scripts/deploy-package.mjs
+  package-control:
+    env:
+      PACKAGE_CONTROL: value
+    steps:
+      - run: node scripts/deploy-clean.mjs
+  local-import:
+    env:
+      LOCAL_REGION: value
+    steps:
+      - run: node scripts/deploy-local.mjs
+  builtin-read:
+    env:
+      BUILTIN_USED: value
+    steps:
+      - run: node scripts/read-builtin.mjs
+  builtin-unused:
+    env:
+      BUILTIN_UNUSED: value
+    steps:
+      - run: node scripts/deploy-clean.mjs
+  child-process:
+    env:
+      CHILD_REGION: value
+    steps:
+      - run: node scripts/spawn-child.mjs
+  child-control:
+    env:
+      CHILD_CONTROL: value
+    steps:
+      - run: node scripts/no-spawn.mjs
+  subprocess-import:
+    env:
+      DEPLOY_REGION: value
+    steps:
+      - run: python scripts/spawn_subprocess.py
+  subprocess-control:
+    env:
+      SUBPROCESS_CONTROL: value
+    steps:
+      - run: python scripts/no_spawn.py
+  python-package-import:
+    env:
+      BOTO_REGION: value
+    steps:
+      - run: python scripts/deploy_boto.py
+  runtime-read:
+    env:
+      PYTHONUNBUFFERED: value
+      NODE_OPTIONS: value
+      TZ: value
+    steps:
+      - run: python scripts/no_spawn.py
+      - run: node scripts/no-spawn.mjs
+      - run: date
+  runtime-control:
+    env:
+      RUNTIME_CONTROL: value
+    steps:
+      - run: date
+  proxy-vars:
+    env:
+      HTTP_PROXY: value
+      no_proxy: value
+      SSL_CERT_FILE: value
+      PROXY_CONTROL: value
+    steps:
+      - run: python scripts/no_spawn.py
+  asyncio-spawn:
+    env:
+      ASYNCIO_REGION: value
+    steps:
+      - run: python scripts/spawn_asyncio.py
+  asyncio-control:
+    env:
+      ASYNCIO_CONTROL: value
+    steps:
+      - run: python scripts/no_spawn.py
+  pty-spawn:
+    env:
+      PTY_REGION: value
+    steps:
+      - run: python scripts/spawn_pty.py
+  relative-import:
+    env:
+      RELATIVE_REGION: value
+    steps:
+      - run: python scripts/relative_import.py
+  rebind-for:
+    env:
+      REBIND_FOR_REGION: value
+    steps:
+      - run: python scripts/rebind_for.py
+  del-os:
+    env:
+      DEL_REGION: value
+    steps:
+      - run: python scripts/del_os.py
+  param-environ:
+    env:
+      PARAM_REGION: value
+    steps:
+      - run: python scripts/param_environ.py

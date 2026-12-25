@@ -92,6 +92,7 @@ still reported.
 The equivalent base-SHA fallback fits in a single environment entry.
 
 ```yaml
+# Partial: under `env`
 BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
 ```
 
@@ -104,6 +105,15 @@ silent: another command, a `git diff` flag that takes a separate value
 not know, and here-document bodies. The scanner skips
 here-document bodies in opener order, including when several open on the same
 line. A missing delimiter leaves earlier diff commands available for analysis.
+Redirects and their targets (`> changes.diff`, `2>&1`) are not revisions, so
+they do not change how a `git diff` is read. A target that holds a command
+substitution, such as `>"$(date +%s).diff"`, is still counted as an argument, so
+that diff can be read with one revision too many.
+A process substitution target is not parsed as one: its words count as arguments
+too, as in `> >(tee out.diff)`, and what follows a `;`, `|` or `&` inside it is
+read as a command of its own.
+A `git diff` on the line of its `case` pattern (`a) git diff … ;;`) is judged like
+one on its own line.
 The fetch depth behind a three-dot diff is not judged.
 
 ## Options and defaults

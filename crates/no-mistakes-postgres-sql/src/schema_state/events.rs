@@ -1,5 +1,7 @@
 pub(super) mod auxiliary;
 mod constraints;
+mod guards;
+pub use guards::{CatalogGuardBinding, ConstraintGuard};
 mod foreign;
 pub use foreign::SqlSchemaForeignServerChange;
 mod index;
@@ -22,6 +24,8 @@ pub struct SqlSchemaEvent {
     pub execution_position: Option<(usize, usize)>,
     pub search_path: Option<crate::types::SqlCreationNamespace>,
     pub source_order: Vec<usize>,
+    /// The same `DO` block runs an `EXECUTE` whose text nobody can read.
+    pub beside_unread: bool,
     pub kind: SqlSchemaEventKind,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -172,23 +176,14 @@ pub enum SqlSchemaEventKind {
         reason: String,
     },
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CatalogGuardBinding {
-    Qualified,
-    SearchPath,
-}
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ConstraintGuard {
-    pub relation: Option<SqlQualifiedName>,
-    pub catalog_qualified: bool,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OpaqueTablePresence {
     None,
     All,
     TempTable(Option<String>, bool),
     RenameSchema(String, String),
+    /// Only tables in these schemas, and their descendants, can have other generated columns.
+    DroppedSchemas(Vec<String>),
     DroppedTable,
     CreatedSequence,
     CreatedTable {

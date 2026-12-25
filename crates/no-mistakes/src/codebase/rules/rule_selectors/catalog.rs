@@ -51,6 +51,7 @@ pub(super) fn application_requires_schema_catalog(
         | "postgres-conflict-ordering"
         | "postgres-explicit-columns"
         | "postgres-grouping-not-aggregation"
+        | "postgres-idempotent-insert"
         | "postgres-json-relation-ids"
         | "postgres-lock-ordering"
         | "postgres-no-duplicate-keyed-lookups"

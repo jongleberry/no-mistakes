@@ -66,6 +66,7 @@ pub(super) fn source_failure(
         valid_unsupported: false,
         unsupported_index: None,
         procedural_body: false,
+        beside_unread: false,
         source_order: vec![ordinal],
         insert_keyword_count: crate::statements::insert_keyword_count(&masked),
         recovered_insert_count: 0,
@@ -77,5 +78,6 @@ pub(super) fn source_failure(
         drop_routine: false,
         restricted_routine_schemas: None,
         preserves_table_presence: false,
+        column_scope: Default::default(),
     }
 }

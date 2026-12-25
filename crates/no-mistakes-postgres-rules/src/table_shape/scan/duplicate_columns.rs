@@ -16,7 +16,7 @@ pub(super) fn collect(
         let mut by_columns: BTreeMap<Vec<&str>, Vec<&CatalogTable>> = BTreeMap::new();
         for table in catalog.logical_tables().filter(|table| {
             catalog.skipped().columns(&table.name).is_none()
-                && matches_shape(shape, table)
+                && matches_shape(shape, table, catalog)
                 && super::partitions::selection(shape, table) == Some(true)
         }) {
             let mut names: Vec<_> = table

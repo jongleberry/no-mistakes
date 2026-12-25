@@ -11,6 +11,7 @@ mod stringsdict;
 mod xcstrings;
 
 #[doc(hidden)]
+pub use encoding::decode_by_bom;
 pub use nuget::{nuget_entries, NugetLockError};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

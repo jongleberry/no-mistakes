@@ -15,7 +15,8 @@ pub(super) fn check(
     let opts: Options = application.try_rule_options()?;
     let opts = compile(RULE_ID, &opts)?;
     let filter = super::super::path_filter::RulePathFilter::new(root, config, application)?;
-    let calls = sql_calls(root, &opts, facts);
+    let mut calls = sql_calls(root, &opts, facts);
+    calls.sort_by(|left, right| (&left.file, left.span).cmp(&(&right.file, right.span)));
     let returns = closed::configured::prepare(&opts, graph, facts);
     let mut findings = scan(root, &opts, graph, facts, &calls, &returns, &filter);
     if opts.identifier_sources.is_empty() {
@@ -28,7 +29,11 @@ pub(super) fn check(
         .inventory()
         .paths()
         .iter()
-        .filter(|path| opts.includes(&relative_slash_path(root, path)) && filter.is_match(path))
+        .filter(|path| {
+            !opts.rust_sqlx_path(path)
+                && opts.includes(&relative_slash_path(root, path))
+                && filter.is_match(path)
+        })
         .all(|path| {
             facts.get_ts_facts(path).is_some_and(|ts| {
                 ts.parse_error.is_none()

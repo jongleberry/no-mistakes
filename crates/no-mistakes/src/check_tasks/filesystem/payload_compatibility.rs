@@ -62,6 +62,9 @@ pub(super) fn run(
 }
 
 fn has_low_application(config: &NoMistakesConfig) -> Result<bool> {
+    if !rules::rule_enabled(config, rules::declared_payload_compatibility::RULE_ID) {
+        return Ok(false);
+    }
     for rule in config
         .rules
         .iter()

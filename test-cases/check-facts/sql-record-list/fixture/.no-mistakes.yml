@@ -1,0 +1,13 @@
+reportUnusedDisableDirectives: ignore
+effort: max
+rules:
+  - name: paired-predicates
+    rule: postgres-required-predicates
+    scope: repository
+    options:
+      include: ['src/lookup.mts']
+      importSpecifier: '@data-stores/psql'
+      executorTypeNames: [TransactionQuery]
+      relations:
+        - table: cats
+          require: [probe IS NULL]

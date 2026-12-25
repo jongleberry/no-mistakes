@@ -1,0 +1,21 @@
+on: push
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          cd "$dir"
+          bash pack.sh
+      - run: bash kit/scripts/from-var.sh
+      - run: bash kit/scripts/from-arg.sh kit/scripts/run.sh
+      - run: bash kit/scripts/from-cmd.sh
+      - run: bash kit/scripts/from-realpath.sh
+      - run: bash kit/scripts/cd-semicolon.sh
+      - run: bash kit/scripts/cd-or-true.sh
+      - run: source kit/scripts/sourced-dollar-zero.sh
+      - run: bash kit/scripts/escape-root.sh
+      - run: bash kit/scripts/caller-source.sh
+      - run: bash kit/scripts/reassigned.sh
+      - run: bash kit/scripts/pwd-redirect.sh
+      - run: bash kit/scripts/modifier-expansion.sh

@@ -1,0 +1,30 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "no-mistakes/restricted-api-usage": [
+      "error",
+      {
+        "includeTypeImports": true,
+        "targets": [
+          {
+            "source": "pkg",
+            "importedNamePattern": ".*",
+            "allImportDeclarations": true,
+            "includeSubpaths": true
+          },
+          {
+            "importedNamePattern": "^restricted$"
+          }
+        ]
+      }
+    ]
+  }
+}

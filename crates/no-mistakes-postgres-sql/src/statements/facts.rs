@@ -5,6 +5,7 @@ use super::{
     SqlStatementFileFacts, SqlTriggerFact, SqlVariantLocations,
 };
 mod collect;
+mod dynamic_execute;
 mod grouping;
 mod inserts;
 mod lifecycle;

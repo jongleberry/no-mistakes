@@ -6403,7 +6403,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 15,
-          "message": "src/query.mts:15: postgres-require-query-annotation application #0 has unresolved SQL for sql-composition: 16 invalid composed SQL variant(s) skipped; validate generated SQL in consumer tests, SQL append variants truncated at the per-site exploration bound (cap or loop iterations); explored variants were still checked",
+          "message": "src/query.mts:15: postgres-require-query-annotation application #0 has unresolved SQL for sql-composition: 2 invalid composed SQL variant(s) skipped; validate generated SQL in consumer tests",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "write(statement); // unanalyzable:repeated-conditional-updates",
           "target": "sql-composition"
@@ -6449,7 +6449,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 15,
-          "message": "src/query.mts:15: postgres-require-query-annotation application #0 has unresolved SQL for sql-composition: 16 invalid composed SQL variant(s) skipped; validate generated SQL in consumer tests, SQL append variants truncated at the per-site exploration bound (cap or loop iterations); explored variants were still checked",
+          "message": "src/query.mts:15: postgres-require-query-annotation application #0 has unresolved SQL for sql-composition: 2 invalid composed SQL variant(s) skipped; validate generated SQL in consumer tests",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "write(statement); // unanalyzable:repeated-conditional-updates",
           "target": "sql-composition"
@@ -6491,16 +6491,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "joined_binding_valid_ignore": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "src/query.mts",
-          "line": 15,
-          "message": "src/query.mts:15: postgres-require-query-annotation application #0 has unresolved SQL for sql-composition: SQL append variants truncated at the per-site exploration bound (cap or loop iterations); explored variants were still checked",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "write(statement); // finding:repeated-conditional-updates",
-          "target": "sql-composition"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -6537,16 +6528,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "joined_binding_valid_report": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "src/query.mts",
-          "line": 15,
-          "message": "src/query.mts:15: postgres-require-query-annotation application #0 has unresolved SQL for sql-composition: SQL append variants truncated at the per-site exploration bound (cap or loop iterations); explored variants were still checked",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "write(statement); // finding:repeated-conditional-updates",
-          "target": "sql-composition"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -13147,6 +13129,80 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "main.mts:7: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "read(otherSql`/* stale static guess */`.append(\" SELECT from the original argument\"));",
+          "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "value_used_twice_low": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "orders.mts",
+          "line": 22,
+          "message": "orders.mts:22: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await write(sql`DELETE FROM orders WHERE id = ${orderId} OR parent_id = ${orderId}`)",
+          "target": "annotation"
+        },
+        {
+          "file": "orders.mts",
+          "line": 27,
+          "message": "orders.mts:27: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await write(sql`UPDATE orders SET cancelled_at = NULL WHERE id = ${orderId}`)",
+          "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "value_used_twice_max": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "orders.mts",
+          "line": 22,
+          "message": "orders.mts:22: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await write(sql`DELETE FROM orders WHERE id = ${orderId} OR parent_id = ${orderId}`)",
+          "target": "annotation"
+        },
+        {
+          "file": "orders.mts",
+          "line": 27,
+          "message": "orders.mts:27: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await write(sql`UPDATE orders SET cancelled_at = NULL WHERE id = ${orderId}`)",
           "target": "annotation"
         }
       ],

@@ -1,11 +1,13 @@
 use super::build_push::inspect_build_push_step;
+pub(crate) use super::composite::composite_steps;
+use super::env_bindings::EnvBindings;
 use super::findings::unresolved;
-use super::invoked_scripts::{
-    effective_job_defaults, is_posix_shell, mapping_get, run_defaults, scan_invoked_tokens,
-    RunDefaults, ScriptScanState,
-};
+use super::invoked_scripts::{scan_invoked_tokens, ScriptScan, ScriptScanState};
 use super::options::CompiledOptions;
-use super::shell_build::check_script_into;
+use super::run_defaults::{
+    effective_job_defaults, is_posix_shell, mapping_get, run_defaults, RunDefaults,
+};
+use super::shell_build::{check_script_into, ShellScanCtx};
 use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use serde_yaml::Value;
@@ -83,26 +85,6 @@ pub fn check_workflow_yaml(
     state.diagnostics
 }
 
-pub(crate) fn composite_steps<'a>(
-    root: &'a serde_yaml::Mapping,
-    document: &'a Document,
-    root_id: Option<usize>,
-) -> Option<(&'a [Value], Option<&'a [usize]>)> {
-    let runs = mapping_get(root, "runs").and_then(Value::as_mapping)?;
-    if !mapping_get(runs, "using")
-        .and_then(Value::as_str)
-        .is_some_and(|u| u.eq_ignore_ascii_case("composite"))
-    {
-        return None;
-    }
-    let steps = mapping_get(runs, "steps").and_then(Value::as_sequence)?;
-    let steps_seq = root_id
-        .and_then(|id| document.field(id, "runs"))
-        .and_then(|id| document.field(id, "steps"))
-        .and_then(|id| document.sequence(id));
-    Some((steps, steps_seq))
-}
-
 fn check_composite_steps(
     state: &mut YamlScan<'_>,
     root: &serde_yaml::Mapping,
@@ -115,7 +97,8 @@ fn check_composite_steps(
         shell: None,
         workdir: None,
     };
-    check_steps(state, "composite", steps, steps_seq, &defaults);
+    let env = EnvBindings::default();
+    check_steps(state, "composite", steps, steps_seq, &defaults, &env);
 }
 
 fn check_jobs(state: &mut YamlScan<'_>, root: &serde_yaml::Mapping, root_id: Option<usize>) {
@@ -123,6 +106,7 @@ fn check_jobs(state: &mut YamlScan<'_>, root: &serde_yaml::Mapping, root_id: Opt
         return;
     };
     let wf_defaults = run_defaults(root);
+    let wf_env = EnvBindings::default().layer(root, state.options);
     let jobs_id = root_id.and_then(|id| state.document.field(id, "jobs"));
     for (job_key, job_val) in jobs {
         let (Some(workflow_job_id), Some(job)) = (job_key.as_str(), job_val.as_mapping()) else {
@@ -136,7 +120,8 @@ fn check_jobs(state: &mut YamlScan<'_>, root: &serde_yaml::Mapping, root_id: Opt
             .and_then(|id| state.document.field(id, workflow_job_id))
             .and_then(|id| state.document.field(id, "steps"))
             .and_then(|id| state.document.sequence(id));
-        check_steps(state, workflow_job_id, steps, steps_seq, &defaults);
+        let env = wf_env.layer(job, state.options);
+        check_steps(state, workflow_job_id, steps, steps_seq, &defaults, &env);
     }
 }
 
@@ -146,6 +131,7 @@ fn check_steps(
     steps: &[Value],
     steps_seq: Option<&[usize]>,
     defaults: &RunDefaults<'_>,
+    job_env: &EnvBindings,
 ) {
     let env = StepEnv {
         rel: state.rel,
@@ -159,9 +145,11 @@ fn check_steps(
             continue;
         };
         let step_id = steps_seq.and_then(|items| items.get(idx)).copied();
+        let bindings = job_env.layer(step, state.options);
         if let Some(uses) = mapping_get(step, "uses").and_then(Value::as_str) {
             if env.options.matches_build_push_action(uses) {
-                inspect_build_push_step(&env, uses, step, step_id, &mut state.diagnostics);
+                let diagnostics = &mut state.diagnostics;
+                inspect_build_push_step(&env, &bindings, uses, step, step_id, diagnostics);
             }
         }
         let Some(script) = mapping_get(step, "run").and_then(Value::as_str) else {
@@ -173,24 +161,29 @@ fn check_steps(
         if is_posix_shell(shell) {
             let run_id = step_id.and_then(|id| state.document.field(id, "run"));
             let base_line = run_id.map_or(1, |id| state.document.resolved(id).line);
-            let invoked = check_script_into(
-                state.rel,
-                script,
+            let ctx = ShellScanCtx {
+                rel: state.rel,
                 base_line,
-                Some(target),
-                state.policy,
-                state.options,
-                &mut state.diagnostics,
-            );
+                fixed_target: Some(target),
+                script_origin: None,
+                policy: state.policy,
+                options: state.options,
+                env: &bindings,
+            };
+            let invoked = check_script_into(&ctx, script, &mut state.diagnostics);
             let workdir = mapping_get(step, "working-directory")
                 .and_then(Value::as_str)
                 .or(defaults.workdir);
+            let scripts = ScriptScan {
+                policy: state.policy,
+                options: state.options,
+                env: &bindings,
+                load_script: state.load_script,
+            };
             scan_invoked_tokens(
                 &invoked,
                 workdir,
-                state.policy,
-                state.options,
-                state.load_script,
+                &scripts,
                 &mut state.script_state,
                 &mut state.diagnostics,
             );

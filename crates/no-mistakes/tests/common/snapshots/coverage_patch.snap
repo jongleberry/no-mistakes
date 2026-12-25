@@ -36,6 +36,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "deleted-exception": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "deleted-exception.yml",
+          "import": "coverage-patch",
+          "line": 9,
+          "message": "stale coverage-patch exceptions entry `src/routes/[id]/gone.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exceptions: [{file: \"src/routes/[id]/gone.ts\", symbol: uncovered-lines, max: 1}]",
+          "target": "src/routes/[id]/gone.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "deletion": {
     "exitCode": 1,
     "report": {
@@ -414,7 +436,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "unknown-option": {
     "exitCode": 2,
-    "stderr": "error: unknown-option.yml:9: invalid options for rule `coverage-patch` at options.bogusOption: unknown field `bogusOption`, expected one of `base`, `head`, `ignoreWhitespaceEol`, `lcovFiles`, `min`, `aggregate`, `baselineFile`, `exceptions`, `stripPrefixes`\n"
+    "stderr": "error: unknown-option.yml:9: invalid options for rule `coverage-patch` at options.bogusOption: unknown field `bogusOption`, expected one of `base`, `head`, `ignoreWhitespaceEol`, `lcovFiles`, `requireRecords`, `min`, `aggregate`, `baselineFile`, `exceptions`, `stripPrefixes`\n"
   },
   "unproven-diff": {
     "exitCode": 1,

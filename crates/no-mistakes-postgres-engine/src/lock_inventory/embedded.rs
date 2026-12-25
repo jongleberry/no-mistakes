@@ -1,5 +1,6 @@
 use super::{normalize_whitespace, sql_helper, FileInventory, Gap, LockHelperNames, Occurrence};
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
+use crate::fx::FxHashSet;
 use crate::statements::{SqlFactSite, SqlStatementFileFacts};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -10,6 +11,19 @@ pub use positions::Positions;
 
 type VersionSites = BTreeMap<(Option<PathBuf>, Option<usize>, Occurrence), usize>;
 
+/// Whether `call` only hands its executor to a helper that was followed. True
+/// means only that the call has no SQL of its own to record here; each rule
+/// decides whether the call still gets an advisory for the helper's SQL.
+pub fn hands_off_to_followed_helper(
+    call: &EmbeddedSqlCall,
+    covered_helper_spans: Option<&FxHashSet<(u32, u32)>>,
+) -> bool {
+    call.callback_transport
+        // A forwarded dynamic query can also appear as a provisional executor call.
+        || ((call.lock_helper_origin || call.is_unanalyzable())
+            && covered_helper_spans.is_some_and(|spans| spans.contains(&call.execution_range)))
+}
+
 pub fn record_embedded_calls(
     row: &mut FileInventory,
     calls: &[EmbeddedSqlCall],
@@ -17,6 +31,7 @@ pub fn record_embedded_calls(
     helpers: &LockHelperNames,
     reason_marker: Option<&str>,
     source: Option<&str>,
+    covered_helper_spans: Option<&FxHashSet<(u32, u32)>>,
 ) {
     for call in calls {
         let version_count = if call.variants.is_empty() {
@@ -27,7 +42,7 @@ pub fn record_embedded_calls(
         // Preparation emits one row per SQL-bearing version in call order.
         let (versions, remaining) = statements.split_at(version_count);
         statements = remaining;
-        if call.callback_transport {
+        if hands_off_to_followed_helper(call, covered_helper_spans) {
             continue;
         }
         let gap_fingerprint = embedded_gap_fingerprint(call, source, row);

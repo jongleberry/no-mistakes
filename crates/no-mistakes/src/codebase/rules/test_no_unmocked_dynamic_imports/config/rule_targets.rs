@@ -8,8 +8,12 @@ mod projects;
 use super::build_globset;
 use path_patterns::{append_project_globs, append_rule_globs};
 
+#[derive(Default)]
 pub(super) struct PreparedTargets {
     pub(super) includes: Vec<String>,
+    /// Files of the `projects` of entries that name no files of their own. They
+    /// narrow the test files and never make a file a test file.
+    pub(super) project_scope: Vec<String>,
     pub(super) excludes: Vec<String>,
     pub(super) executions: Vec<ExecutionGlobs>,
     playwright: Vec<ConfigProject>,
@@ -40,17 +44,11 @@ impl PreparedTargets {
                     explicit_project: false,
                     runner: super::discovery::Runner::Playwright,
                     project_name: project.policy_name,
+                    unproven: false,
                 })
             })
             .collect()
     }
-}
-
-pub(super) fn rule_test_project_globs(
-    root: &Path,
-    config: &NoMistakesConfig,
-) -> Result<PreparedTargets> {
-    prepare(root, config, None)
 }
 
 pub(super) fn prepare(
@@ -59,6 +57,7 @@ pub(super) fn prepare(
     prepared: Option<(&[PathBuf], &crate::codebase::check_facts::RunnerConfigFacts)>,
 ) -> Result<PreparedTargets> {
     let mut includes = Vec::new();
+    let mut project_scope = Vec::new();
     let mut excludes = Vec::new();
     let mut executions = Vec::new();
     let rules = config.rule_applications(super::super::RULE_ID);
@@ -137,8 +136,13 @@ pub(super) fn prepare(
             )?;
         }
         if !has_test_targets {
+            let selected = if rule.include.is_empty() {
+                &mut project_scope
+            } else {
+                &mut includes
+            };
             for project_name in &rule.projects {
-                append_project_globs(config, rule, project_name, &mut includes, &mut excludes);
+                append_project_globs(config, rule, project_name, selected, &mut excludes);
             }
         }
     }
@@ -148,6 +152,7 @@ pub(super) fn prepare(
     excludes.dedup();
     Ok(PreparedTargets {
         includes,
+        project_scope,
         excludes,
         executions,
         playwright: playwright_projects,

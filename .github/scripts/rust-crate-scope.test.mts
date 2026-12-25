@@ -1,3 +1,4 @@
+// ci-suite: rust-selectors
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -15,8 +16,9 @@ import {
   selectRustCrates,
   snapshotOwnersForPath,
 } from "./rust-crate-scope.mts";
-import { triggersRust } from "./rust-pr-scope.mts";
+import { scopeOutput, triggersRust } from "./rust-pr-scope.mts";
 import { clippyArgs } from "./rust-clippy-scope.mts";
+import { runTestsGateScript } from "./fixtures/run-tests-gate.mts";
 import artifactFixture from "../../test-cases/build-artifact-source/scenarios.json" with { type: "json" };
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
@@ -59,11 +61,20 @@ const gateBaseEnv = {
   WINDOWS_REQUIRED: "true",
   MACOS_EVENT: "pull_request",
 };
+const gateEnvironment = (results, extraEnv) => ({
+  ...gateBaseEnv,
+  RESULTS: JSON.stringify(results),
+  ...extraEnv,
+});
 const runTestsGate = (results, extraEnv = {}) =>
+  runTestsGateScript(gateEnvironment(results, extraEnv));
+const runTestsGateCli = (results, extraEnv = {}) =>
   spawnSync(process.execPath, [path.join(import.meta.dirname, "tests-gate.mts")], {
     encoding: "utf8",
-    env: { ...gateBaseEnv, RESULTS: JSON.stringify(results), ...extraEnv },
+    env: gateEnvironment(results, extraEnv),
   });
+const scopeFor = (...paths) => scopeOutput(paths.map((path) => ({ status: "M", path })));
+const fullScope = () => scopeOutput(null, { all: true });
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
@@ -527,7 +538,7 @@ test("workspace graph failures explain the fallback on stderr and keep stdout pa
     { cwd: import.meta.dirname, encoding: "utf8" },
   );
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(`${result.stdout}native=true\n`, runScopeCli(["--all"]).stdout);
+  assert.equal(`${result.stdout}native=true\n`, fullScope());
   assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
   assert.match(result.stderr, /does-not-exist-workspace-dir/);
   assert.doesNotMatch(result.stderr, /import json, pathlib/);
@@ -550,10 +561,9 @@ test("workspace graph failures explain the fallback on stderr and keep stdout pa
 
 test("a non-source change keeps JS consumers for an otherwise internal Rust PR", () => {
   const rust = "M\0crates/no-mistakes-rules-queues/src/priority_mix.rs\0";
-  const result = runScopeCli([], rust + "M\0README.md\0");
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /^rust-queues-rules=true$/m);
-  assert.doesNotMatch(result.stdout, /^internal-rust=/m);
+  const stdout = scopeFor("crates/no-mistakes-rules-queues/src/priority_mix.rs", "README.md");
+  assert.match(stdout, /^rust-queues-rules=true$/m);
+  assert.doesNotMatch(stdout, /^internal-rust=/m);
 });
 
 test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
@@ -663,13 +673,20 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       ),
     ],
   ]) {
-    const result = runScopeCli(args, input);
-    assert.equal(result.status, 0, result.stderr);
     const internal =
       input.includes("crates/no-mistakes-rules-queues/") ||
       input.includes("crates/no-mistakes-playwright/");
-    const expected = input ? "shadow=false\n" + stdout : stdout;
-    assert.equal(result.stdout, internal ? "internal-rust=true\n" + expected : expected);
+    const prefixed = input ? "shadow=false\n" + stdout : stdout;
+    const expected = internal ? "internal-rust=true\n" + prefixed : prefixed;
+    // One real CLI run per mode: a diff on stdin, and --all.
+    if (args.includes("--all") || input === "M\0crates/no-mistakes-lockfile/src/lib.rs\0") {
+      const result = runScopeCli(args, input);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout, expected);
+      continue;
+    }
+    const changed = input.split("\0").filter((field) => field && field !== "M");
+    assert.equal(scopeFor(...changed), expected);
   }
 });
 
@@ -678,6 +695,8 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
   const crateEnvs = CRATE_JOBS.filter(({ job }) => job === "crate-tests").map(({ env }) => env);
   const allCrateFalse = Object.fromEntries(crateEnvs.map((name) => [name, "false"]));
   const crateJob = workflow.jobs["crate-tests"];
+  assert.equal(crateJob.strategy["fail-fast"], false);
+  assert.deepEqual(crateJob.strategy.matrix, { group: ["analysis", "rules"] });
   const cacheStep = crateJob.steps.find(({ name }) => name === "Cache Linux runtime artifacts");
   assert.equal(cacheStep?.with?.["shared-key"], "linux-runtime-v1");
   assert.equal(cacheStep?.with?.["cache-workspace-crates"], false);
@@ -720,9 +739,12 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
       );
       const step = crateJob.steps.find(({ id }) => id === stepId);
       assert.ok(step, stepId);
+      // A step naming a group outside the matrix would never run.
+      const group = ["ts-facts", "postgres"].includes(stepId) ? "analysis" : "rules";
+      assert.ok(crateJob.strategy.matrix.group.includes(group), group);
       assert.equal(
         step.if,
-        `\${{ !cancelled() && ${mergeGroupGuard}needs.changes.outputs.${output} == 'true' }}`,
+        `\${{ !cancelled() && matrix.group == '${group}' && ${mergeGroupGuard}needs.changes.outputs.${output} == 'true' }}`,
       );
       const skipped = { changes: { result: "success" }, "crate-tests": { result: "skipped" } };
       assert.equal(runTestsGate(skipped, allCrateFalse).status, 0, stepId);
@@ -759,9 +781,11 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
 test("the coverage gate has no standalone library job to wait for or skip", () => {
   assert.equal(workflow.jobs["standalone-pr"], undefined);
   assert.equal(workflow.jobs.changes.outputs["rust-standalone"], undefined);
-  assert.equal(runTestsGate({ changes: { result: "success" } }).status, 0);
+  assert.equal(runTestsGateCli({ changes: { result: "success" } }).status, 0);
   const stale = { "standalone-pr": { result: "skipped" } };
-  assert.equal(runTestsGate(stale, { RUST_REQUIRED: "true" }).status, 1);
+  const rejected = runTestsGateCli(stale, { RUST_REQUIRED: "true" });
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /^standalone-pr: skipped$/m);
 });
 
 test("the PostgreSQL step runs all four default-feature crate suites", () => {
@@ -795,8 +819,8 @@ test("main and measurement pushes select all Rust jobs", (t) => {
   t.after(() => rmSync(runnerTemp, { recursive: true, force: true }));
   const { run } = workflow.jobs.changes.steps.find(({ id }) => id === "rust-paths");
   const sqlFixture = "fixtures/postgres/erased-visit/walk.sql";
-  const scoped = runScopeCli([], `M\0${sqlFixture}\0`).stdout;
-  const full = runScopeCli(["--all"]).stdout;
+  const scoped = scopeOutput([{ status: "M", path: sqlFixture }]);
+  const full = fullScope();
   assert.notEqual(scoped, full);
   const stub =
     'git() { if [[ "$1" == diff && "$BASE_SHA" != "$HEAD_SHA" ]]; then printf "M\\0%s\\0" "$SCOPE_FIXTURE"; fi; }';
@@ -949,7 +973,7 @@ test("main and measurement pushes select all Rust jobs", (t) => {
     assert.equal(intRun.env.MERGE_QUEUE_GROUP, "integration");
     assert.match(
       libRun.run,
-      /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 3/,
+      /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 4/,
     );
     assert.match(
       intRun.run,
@@ -972,7 +996,7 @@ test("main and measurement pushes select all Rust jobs", (t) => {
       "rust-backstop-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', github.run_id) || github.ref }}",
     );
     for (const [buildId, shardsId, queueShardsId, total] of [
-      ["rust-tests-build", "rust-tests", "rust-tests-merge-group", 3],
+      ["rust-tests-build", "rust-tests", "rust-tests-merge-group", 4],
       [
         "rust-tests-build-integration",
         "rust-tests-integration",
@@ -1310,10 +1334,43 @@ test("workspace member globs fail open even when triggersRust inspects derived o
     { cwd: import.meta.dirname, encoding: "utf8" },
   );
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(`${result.stdout}native=true\n`, runScopeCli(["--all"]).stdout);
+  assert.equal(`${result.stdout}native=true\n`, fullScope());
   assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
   assert.match(result.stderr, /glob member unsupported: crates\/\*/);
 });
+
+const siblingCoreFixture = "test-cases/rules/queue-rate-limit-error-delay/absent-edge-cases.ts";
+const nestedCoverageFixture =
+  "test-cases/rules/queue-rate-limit-error-delay/coverage/fixture/coverage.mjs";
+const entryPath =
+  "test-cases/codebase-analysis/value-flow-replacement-scale-16/fixture/src/entry.mts";
+const docsFixturePath = "test-cases/docs/identifier-inventory/fixture/ignored.md";
+// The CLI's crate-selection lines for each path. Each path gets its own targeted graph, as in the CLI,
+// so one path's needles cannot hide another's miss. One child shares startup and the manifest read.
+let targetedOutputs;
+const targetedOutput = (filePath) => {
+  if (!targetedOutputs) {
+    const paths = [siblingCoreFixture, nestedCoverageFixture, entryPath, docsFixturePath];
+    const result = spawnSync(
+      process.execPath,
+      [
+        "-e",
+        `const { formatScopeOutputs, getGraphForPaths, selectRustCrates } = require("./rust-crate-scope.mts");
+         const { triggersRust } = require("./rust-pr-scope.mts");
+         const paths = ${JSON.stringify(paths)};
+         const scope = (path) => {
+           const graph = getGraphForPaths(${JSON.stringify(REPO_ROOT)}, [path]);
+           return formatScopeOutputs(selectRustCrates([{ path }], { triggersRust, graph }));
+         };
+         process.stdout.write(JSON.stringify(Object.fromEntries(paths.map((path) => [path, scope(path)]))));`,
+      ],
+      { cwd: import.meta.dirname, encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    targetedOutputs = JSON.parse(result.stdout);
+  }
+  return targetedOutputs[filePath];
+};
 
 test("pruned shared containers still attribute child fixtures loaded via container-rooted helpers", () => {
   const workspaceResolve =
@@ -1328,9 +1385,6 @@ test("pruned shared containers still attribute child fixtures loaded via contain
   );
 
   // Nested helper arguments stay scoped to the subdirectory instead of leaking to sibling fixtures.
-  const siblingCoreFixture = "test-cases/rules/queue-rate-limit-error-delay/absent-edge-cases.ts";
-  const nestedCoverageFixture =
-    "test-cases/rules/queue-rate-limit-error-delay/coverage/fixture/coverage.mjs";
   // The queues crate owns the rule ID, while the CLI still runs its snapshots.
   assert.deepEqual(ownersForPath(siblingCoreFixture, graph), [
     "no-mistakes",
@@ -1348,14 +1402,10 @@ test("pruned shared containers still attribute child fixtures loaded via contain
   ]);
   assert.ok(select([nestedCoverageFixture]).selectedCrates.has("no-mistakes-ts-facts"));
 
-  // CLI scope matches the full-workspace graph for dynamic container fixtures.
-  const cliSibling = runScopeCli([], `M\0${siblingCoreFixture}\0`);
-  assert.equal(cliSibling.status, 0, cliSibling.stderr);
-  assert.match(cliSibling.stdout, /^rust-ts-facts=false$/m);
-  assert.match(cliSibling.stdout, /^rust-queues-rules=true$/m);
-  const cliCoverage = runScopeCli([], `M\0${nestedCoverageFixture}\0`);
-  assert.equal(cliCoverage.status, 0, cliCoverage.stderr);
-  assert.match(cliCoverage.stdout, /^rust-ts-facts=true$/m);
+  // Targeted CLI scope matches the full-workspace graph for dynamic container fixtures.
+  assert.match(targetedOutput(siblingCoreFixture), /^rust-ts-facts=false$/m);
+  assert.match(targetedOutput(siblingCoreFixture), /^rust-queues-rules=true$/m);
+  assert.match(targetedOutput(nestedCoverageFixture), /^rust-ts-facts=true$/m);
 });
 
 test("deleting the sole fixture under a dynamic helper directory still selects its owning crate", () => {
@@ -1427,7 +1477,7 @@ test("lazy dynamic-container owner lookup failures and missing ast-grep in CI bo
     { cwd: import.meta.dirname, encoding: "utf8" },
   );
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(`${result.stdout}native=true\n`, runScopeCli(["--all"]).stdout);
+  assert.equal(`${result.stdout}native=true\n`, fullScope());
   assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
 
   const installStep = workflow.jobs.changes.steps.find(({ name }) => name === "Install ast-grep");
@@ -1456,7 +1506,7 @@ test("lazy dynamic-container owner lookup failures and missing ast-grep in CI bo
     },
   });
   assert.equal(missingAstGrep.status, 0, missingAstGrep.stderr);
-  assert.equal(readFileSync(output, "utf8"), runScopeCli(["--all"]).stdout);
+  assert.equal(readFileSync(output, "utf8"), fullScope());
   assert.match(missingAstGrep.stderr, /ast-grep is unavailable; selecting all Rust crates\./);
 });
 
@@ -1535,13 +1585,9 @@ exec ast-grep "$@"
 });
 
 test("bare fixtures/test-cases root joins with relative literals still select their reader crate", () => {
-  const entryPath =
-    "test-cases/codebase-analysis/value-flow-replacement-scale-16/fixture/src/entry.mts";
   assert.deepEqual(ownersForPath(entryPath, graph), ["no-mistakes", "no-mistakes-ts-facts"]);
   assert.ok(select([entryPath]).selectedCrates.has("no-mistakes-ts-facts"));
-  const cliEntry = runScopeCli([], `M\0${entryPath}\0`);
-  assert.equal(cliEntry.status, 0, cliEntry.stderr);
-  assert.match(cliEntry.stdout, /^rust-ts-facts=true$/m);
+  assert.match(targetedOutput(entryPath), /^rust-ts-facts=true$/m);
 
   const foreignEntryPath =
     "test-cases/codebase-analysis/value-flow-foreign-parameter-timing/fixture/src/entry.mts";
@@ -1555,11 +1601,8 @@ test("bare fixtures/test-cases root joins with relative literals still select th
   ]);
   assert.equal(select([sqlLocationPath]).jobs["rust-postgres"], true);
 
-  const docsFixturePath = "test-cases/docs/identifier-inventory/fixture/ignored.md";
-  const cliDocsFixture = runScopeCli([], `M\0${docsFixturePath}\0`);
-  assert.equal(cliDocsFixture.status, 0, cliDocsFixture.stderr);
-  assert.match(cliDocsFixture.stdout, /^rust-napi=true$/m);
-  assert.match(cliDocsFixture.stdout, /^rust-postgres=false$/m);
+  assert.match(targetedOutput(docsFixturePath), /^rust-napi=true$/m);
+  assert.match(targetedOutput(docsFixturePath), /^rust-postgres=false$/m);
 
   const bareRoot = path.join(import.meta.dirname, "fixtures/bare-root-fixture");
   const bareGraph = loadWorkspaceGraph(bareRoot);

@@ -11,18 +11,25 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+mod imports;
+use imports::report_import_errors;
+
 pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
     let mut diagnostics = AnalysisDiagnostics::default();
     let projects = discover_projects(ctx);
     let facts = collect_dotnet_facts_with_sources(ctx.root, ctx.files, &projects, Some(ctx.sources));
 
     let mut uncertain_csproj = BTreeSet::new();
+    let mut seen_import_errors = BTreeSet::new();
     for (proj_path, proj) in &facts.projects {
         if let Some(err) = &proj.xml_error {
             diagnostics.unanalyzable(
                 ctx.policy,
                 native_uncertain(ctx, proj_path, 1, &format!("failed to parse .csproj: {err}")),
             );
+            uncertain_csproj.insert(proj_path.clone());
+        }
+        if report_import_errors(ctx, proj, &mut seen_import_errors, &mut diagnostics) {
             uncertain_csproj.insert(proj_path.clone());
         }
         if !proj.unresolved_compile_includes.is_empty() {

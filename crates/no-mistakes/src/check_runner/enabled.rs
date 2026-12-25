@@ -72,6 +72,7 @@ pub fn fact_plan(enabled: EnabledChecks) -> CheckFactPlan {
         playwright_fixture_support: false,
         companion_import_plans: Default::default(),
         symbols: enabled.unique_exports || enabled.storybook_stories,
+        member_reads: enabled.unique_exports,
         symbols_paths: Default::default(),
         legacy_symbol_paths: Default::default(),
         react: enabled.react || enabled.storybook_stories,
@@ -164,6 +165,7 @@ pub fn plan_requests_facts(plan: &CheckFactPlan) -> bool {
         || plan.query_annotation
         || !plan.embedded_sql_options.is_empty()
         || !plan.postgres_schema_catalog_paths.is_empty()
+        || !plan.postgres_raw_sql_literal_scans.is_empty()
         || !plan.graph.is_empty()
 }
 

@@ -7,7 +7,7 @@ pub(super) fn run<'a>(
     defer_suppression: bool,
     output: &mut AnalysisDiagnostics,
 ) -> Result<std::borrow::Cow<'a, NoMistakesConfig>> {
-    if !config.rule_configured(rules::WORKFLOW_TOPOLOGY_POLICY) {
+    if !rules::rule_enabled(config, rules::WORKFLOW_TOPOLOGY_POLICY) {
         return Ok(std::borrow::Cow::Borrowed(config));
     }
     let result = no_mistakes::perf_trace::filesystem_rule(rules::WORKFLOW_TOPOLOGY_POLICY, || {

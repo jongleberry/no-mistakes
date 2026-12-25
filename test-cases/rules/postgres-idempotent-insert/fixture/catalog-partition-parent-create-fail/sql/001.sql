@@ -1,0 +1,2 @@
+CREATE TRIGGER events_added_guard BEFORE INSERT ON events FOR EACH ROW EXECUTE FUNCTION fn_added_event();
+INSERT INTO events_2026 (id) VALUES (1) ON CONFLICT (id) DO NOTHING;

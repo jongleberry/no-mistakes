@@ -5,3 +5,4 @@ require("../script-input-policy-api.test.js");
 require("../inline-script-lines-api.test.js");
 require("../no-single-enqueue-in-loop-api.test.js");
 require("../package-export-target-prefix-api.test.js");
+require("./raw-sql-literals-native");

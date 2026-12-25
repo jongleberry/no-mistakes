@@ -1,6 +1,12 @@
 # `no-mistakes tests why`
 
 Live Cargo explanations use the same Rust dependency paths and fallback reasons as saved Cargo plans.
+A .NET project that failed to load affects an explanation, live or from a saved
+plan, only when the test asked about could belong to it: a C# test, or a file
+under that project's folder or in its compile items. Such an explanation keeps a
+path it found and names the failure on it. With no path, the failed project could
+hold one, so the command fails instead of answering "no path". Every other test
+is explained as if no project had failed.
 
 The explanation traces the dependency path behind a test decision. It helps
 reviewers understand why a test was selected or skipped.

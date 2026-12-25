@@ -16,6 +16,7 @@ mod fx;
 #[cfg(test)]
 pub(crate) mod test_support;
 
+pub mod access;
 pub mod annotation;
 pub mod bound_expr;
 pub mod catalog_hooks;
@@ -28,12 +29,16 @@ pub mod lock_inventory;
 pub mod locking;
 pub mod migration;
 pub mod migration_order;
+#[doc(hidden)]
+pub mod npgsql_parameters;
 pub mod numeric_literal;
 pub mod offset;
 pub mod order;
 mod output_label;
 pub mod parse;
 pub mod predicate_normalization;
+pub mod raw_sql_literal;
+pub mod rollback_sections;
 mod routine_syntax;
 pub mod schema;
 pub mod schema_state;
@@ -43,9 +48,12 @@ pub mod sql_include_policy;
 pub mod sql_names;
 pub mod star_projection;
 pub mod statement_facts;
+pub mod statement_start;
 pub mod statements;
+pub mod template_relations;
 pub mod types;
 
+pub use access::{classify_sql_access, direct_write_kind, SqlAccess};
 pub use annotation::{leading_query_annotation, sql_requires_query_annotation};
 pub use bound_expr::canonical_bound_expr;
 pub use catalog_hooks::{
@@ -76,16 +84,18 @@ pub use parse::{
     parse_postgres_expression, parse_postgres_sql, separate_trailing_sign_operators,
     PostgresParseError,
 };
+pub use raw_sql_literal::text_parses_as_sql_statements;
 pub use schema::extract_create_table_metadata;
 #[doc(hidden)]
 pub use schema_state::may_name_generated_array;
 pub use schema_state::{
-    CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCheckConstraint, SchemaColumn,
-    SchemaCoverageCategory, SchemaEnum, SchemaForeignKey, SchemaFunction, SchemaFunctionKey,
-    SchemaGeneratedKind, SchemaIdentityKind, SchemaIndex, SchemaIndexKey, SchemaPolicy,
-    SchemaPolicyCommand, SchemaPrimaryKey, SchemaProvenance, SchemaRelation, SchemaRelationKind,
-    SchemaSequence, SchemaState, SchemaTrigger, SchemaTriggerMode, SchemaUniqueConstraint,
-    SchemaView, SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaRenameIndex,
+    CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, RemovedConstraint,
+    SchemaCheckConstraint, SchemaColumn, SchemaCoverageCategory, SchemaEnum, SchemaForeignKey,
+    SchemaFunction, SchemaFunctionKey, SchemaGeneratedKind, SchemaIdentityKind, SchemaIndex,
+    SchemaIndexKey, SchemaPolicy, SchemaPolicyCommand, SchemaPrimaryKey, SchemaProvenance,
+    SchemaRelation, SchemaRelationKind, SchemaSequence, SchemaState, SchemaTrigger,
+    SchemaTriggerMode, SchemaUniqueConstraint, SchemaView, SqlQualifiedName,
+    SqlSchemaConstraintDef, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaRenameIndex,
     SqlSchemaTableMutation,
 };
 pub use source::*;
@@ -111,6 +121,7 @@ pub use types::{
     SqlCreateIndexMetadata, SqlCreateTableMetadata, SqlDeclaredIdentifier, SqlDropIndexMetadata,
     SqlForeignKeyMetadata, SqlIndexParam, SqlNamedConstraint, SqlSchemaFileFacts, SqlSettingUse,
     SqlStatementKind, SqlTableSchemaEvent, SqlUnanalyzableStatement, SqlUnnamedConstraint,
+    SqlUnreadColumnScope,
 };
 #[doc(hidden)]
 pub use types::{SqlComplexQuery, SqlPolicyClause, SqlPolicyClauseUse, SqlQueryComplexity};

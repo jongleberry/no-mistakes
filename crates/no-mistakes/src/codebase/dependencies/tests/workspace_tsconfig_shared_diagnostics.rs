@@ -79,17 +79,21 @@ fn shared_traversal_does_not_repeat_lazy_tsconfig_diagnostics_in_later_reports()
 }
 
 #[test]
-fn shared_traversal_replays_cached_graph_diagnostics_without_leaking_them() {
+fn shared_traversal_names_the_graph_diagnostics_whichever_report_built_the_graph() {
     let root = workspace_root();
     let cwd = std::env::current_dir().unwrap();
-    let mut shared = SharedTraversalContext::prepare(
+    let plan = graph::GraphBuildPlan {
+        imports: true,
+        ..Default::default()
+    };
+    // The covering catalog, as in the traversal commands.
+    let mut shared = SharedTraversalContext::prepare_with_framework_plan_for_direction(
         root.clone(),
         None,
         None,
-        graph::GraphBuildPlan {
-            imports: true,
-            ..Default::default()
-        },
+        plan,
+        crate::codebase::testing_analysis::plan::FrameworkPreparationPlan::for_graph(plan),
+        Direction::Deps,
     )
     .unwrap();
     let mut web = import_args(root.clone(), "apps/web/src/entry.ts");
@@ -113,7 +117,6 @@ fn shared_traversal_replays_cached_graph_diagnostics_without_leaking_them() {
     worker.relationships = vec![RelationshipArg::All];
     let distinct =
         collect_and_filter_entries_shared(&worker, Direction::Deps, &cwd, &mut shared).unwrap();
-    assert!(!distinct.diagnostics.iter().any(|diagnostic| {
-        diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::AmbiguousOwnership
-    }));
+    // A full graph covers the ambiguous package whichever report built it.
+    assert_eq!(distinct.diagnostics, first.diagnostics);
 }

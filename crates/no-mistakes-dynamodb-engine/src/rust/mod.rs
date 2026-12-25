@@ -7,10 +7,13 @@ mod builder_scalar;
 mod builder_setters;
 mod control_flow;
 mod flow;
+mod items;
+mod patterns;
 mod receivers;
 mod retry_paths;
 mod scope;
 mod scope_merge;
+mod static_receivers;
 mod visit;
 mod visit_calls;
 mod visit_control;
@@ -36,7 +39,9 @@ struct RustCollector<'a> {
     flow: crate::flow_index::FlowIndex,
     fn_bodies: Vec<(usize, usize)>,
     wrapper_ops: FxHashMap<String, DynamoOpKind>,
-    current_fn: Option<String>,
+    /// The enclosing function's name and the offset that identifies it.
+    current_fn: Option<(String, usize)>,
+    judged_fns: FxHashSet<usize>,
     current_impl_type: Option<String>,
     mod_stack: Vec<String>,
     local_vec_scopes: Vec<FxHashMap<String, Option<usize>>>,
@@ -44,6 +49,7 @@ struct RustCollector<'a> {
     var_struct_scopes: Vec<FxHashMap<String, Option<String>>>,
     local_builder_scopes: Vec<BuilderScope>,
     block_use_scopes: Vec<ImportScope>,
+    block_item_scopes: Vec<items::ItemScope>,
     direct_return_call_line: Option<usize>,
     in_return_position: bool,
     operations: Vec<DynamoOperationFact>,
@@ -69,6 +75,7 @@ impl<'a> RustCollector<'a> {
             fn_bodies: Vec::new(),
             wrapper_ops: FxHashMap::default(),
             current_fn: None,
+            judged_fns: FxHashSet::default(),
             current_impl_type: None,
             mod_stack: Vec::new(),
             local_vec_scopes: vec![FxHashMap::default()],
@@ -76,6 +83,7 @@ impl<'a> RustCollector<'a> {
             var_struct_scopes: vec![FxHashMap::default()],
             local_builder_scopes: vec![BuilderScope::default()],
             block_use_scopes: Vec::new(),
+            block_item_scopes: Vec::new(),
             direct_return_call_line: None,
             in_return_position: false,
             operations: Vec::new(),
@@ -148,7 +156,8 @@ impl<'a> RustCollector<'a> {
             chain.iter().any(|(m, _, _)| *m == "take"),
         );
         fact.post_read_filter |= fact.operation.is_read() && control_flow::post_filter(&block);
-        if let Some(fn_name) = &self.current_fn {
+        if let Some((fn_name, id)) = &self.current_fn {
+            self.judged_fns.insert(*id);
             self.wrapper_ops
                 .entry(fn_name.clone())
                 .or_insert(fact.operation);

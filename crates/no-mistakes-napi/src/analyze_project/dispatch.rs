@@ -23,6 +23,17 @@ pub(super) fn is_playwright_report(report_type: &str) -> bool {
     )
 }
 
+pub(super) fn is_queue_report(report_type: &str) -> bool {
+    matches!(
+        report_type,
+        "queues" | "queueEdges" | "queueRelated" | "queueCheck"
+    )
+}
+
+pub(super) fn is_react_report(report_type: &str) -> bool {
+    matches!(report_type, "reactAnalyze" | "reactCheck" | "reactUsages")
+}
+
 pub(super) fn is_project_report(report_type: &str) -> bool {
     matches!(
         report_type,
@@ -50,6 +61,9 @@ pub(super) fn is_command_report(report_type: &str) -> bool {
             | "deadExports"
             | "callSites"
             | "resolveCheck"
+            | "stringLiterals"
+            | "sqlRelations"
+            | "staticCallProperties"
             | "fetches"
             | "dataPw"
             | "registryExtension"

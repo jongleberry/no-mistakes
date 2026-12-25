@@ -37,6 +37,7 @@ pub const SCHEMA_CATALOG_RULE_IDS: &[&str] = &[
     "postgres-json-relation-ids",
     "postgres-grouping-not-aggregation",
     "postgres-no-duplicate-keyed-lookups",
+    "postgres-idempotent-insert",
 ];
 
 #[derive(Default, Deserialize)]
@@ -62,7 +63,10 @@ pub struct EmbeddedSqlRuleOptions {
     pub helper_roots: Vec<String>,
     pub checks: serde_json::Value,
     pub banned_shapes: Vec<String>,
+    pub report_raw_sql_literals: bool,
     pub exclude: Vec<String>,
+    /// Read only by `postgres-explain-write-rollback`, which validates it.
+    pub transaction_factories: serde_json::Value,
 }
 
 pub fn load_schema_catalogs(
@@ -131,7 +135,8 @@ pub fn supports_non_ts(rule_id: &str) -> bool {
 pub fn admits_sqlx_rule(rule_id: &str, profile: &EmbeddedSqlOptions) -> bool {
     matches!(
         rule_id,
-        "postgres-sql-statement-policy"
+        "postgres-no-unbounded-sql-identifier"
+            | "postgres-sql-statement-policy"
             | "postgres-required-predicates"
             | "postgres-grouping-not-aggregation"
             | "postgres-no-duplicate-keyed-lookups"

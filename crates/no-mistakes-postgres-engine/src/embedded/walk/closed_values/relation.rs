@@ -18,20 +18,25 @@ pub(super) fn annotated_values(
     visitor: &ScopeVisitor<'_>,
     expr: &Expression<'_>,
 ) -> Option<Vec<Arm>> {
-    let Expression::Identifier(id) = unwrap_ts_wrappers(expr) else {
-        return None;
-    };
-    let i = visitor
-        .scopes
-        .iter()
-        .rposition(|scope| scope.contains_key(id.name.as_str()))?;
-    visitor
-        .literal_objects
-        .closed
-        .relation_frames
-        .get(i)?
-        .get(id.name.as_str())
-        .cloned()
+    match unwrap_ts_wrappers(expr) {
+        Expression::Identifier(id) => {
+            let i = visitor
+                .scopes
+                .iter()
+                .rposition(|scope| scope.contains_key(id.name.as_str()))?;
+            visitor
+                .literal_objects
+                .closed
+                .relation_frames
+                .get(i)?
+                .get(id.name.as_str())
+                .cloned()
+        }
+        Expression::StaticMemberExpression(member) if !member.optional => {
+            super::parameter_members::recover_relation_member(visitor, member)
+        }
+        _ => None,
+    }
 }
 
 pub(super) fn indexed_array_strings(

@@ -107,7 +107,7 @@ fn create_index_on_only_preserves_typed_facts_and_recovers_malformed_neighbors()
 
     let source = super::fixture("create-index-only.sql");
     let facts = super::facts("create-index-only.sql");
-    assert_eq!(facts.diagnostics.len(), 4, "{:?}", facts.diagnostics);
+    assert_eq!(facts.diagnostics.len(), 5, "{:?}", facts.diagnostics);
     assert_eq!(facts.statements.len(), 9);
     assert_eq!(facts.statements[0].ordinal, 0);
     assert_eq!(

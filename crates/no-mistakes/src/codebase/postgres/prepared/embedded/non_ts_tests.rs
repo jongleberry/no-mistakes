@@ -45,6 +45,7 @@ fn only_positively_unrelated_non_ts_receivers_are_dropped() {
             call(6, Some(opaque_factory("Cache"))),
         ],
         EmbeddedSqlSyntaxNames::default(),
+        Vec::new(),
     );
     let profile = EmbeddedSqlOptions {
         executor_names: vec!["query".to_owned()],
@@ -78,6 +79,7 @@ fn receiver_evidence_uses_the_matching_option_kind() {
             ),
         ],
         EmbeddedSqlSyntaxNames::default(),
+        Vec::new(),
     );
     let profile = EmbeddedSqlOptions {
         executor_names: vec!["query".to_owned()],

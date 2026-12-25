@@ -1,6 +1,9 @@
 //! Locate the existing guarded schema/DML suffix without changing recovery semantics.
-use super::super::{keyword_of, next_non_ws};
+use super::super::{keyword_of, next_non_ws, pg_ast};
 mod utility;
+use sqlparser::ast::Statement;
+use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::parser::Parser;
 use sqlparser::{keywords::Keyword, tokenizer::Token};
 use utility::utility_start;
 
@@ -28,6 +31,7 @@ fn ddl_start_at(
             | Keyword::DELETE
             | Keyword::MERGE,
         ) => Some(index),
+        Some(Keyword::LOCK) if procedural_body && lock_statement(tokens, index) => Some(index),
         Some(Keyword::COMMIT | Keyword::ROLLBACK | Keyword::SET)
             if procedural_body
                 && ((after_loop && index == 0)
@@ -91,6 +95,26 @@ fn follows_keyword(tokens: &[Token], after: usize, expected: Keyword) -> bool {
     next_non_ws(tokens, after + 1)
         .and_then(|index| keyword_of(&tokens[index]))
         .is_some_and(|keyword| keyword == expected)
+}
+/// `lock` is also a name, so it starts a statement only where one can start and
+/// the rest of the chunk is a `LOCK` that PostgreSQL accepts.
+fn lock_statement(tokens: &[Token], index: usize) -> bool {
+    let previous = tokens[..index]
+        .iter()
+        .rev()
+        .find(|token| !matches!(token, Token::Whitespace(_)));
+    let opens = previous.is_none_or(|previous| {
+        matches!(previous, Token::Word(word) if word.quote_style.is_none()
+            && ["BEGIN", "THEN", "ELSE", "LOOP"]
+                .iter()
+                .any(|value| word.value.eq_ignore_ascii_case(value)))
+    });
+    if !opens {
+        return false;
+    }
+    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens(tokens[index..].to_vec());
+    matches!(parser.parse_statement(), Ok(statement @ Statement::Lock(_)) if pg_ast::valid(&statement))
+        && parser.peek_token().token == Token::EOF
 }
 fn guarded_prefix(prefix: &[Token], allow_case_when: bool) -> bool {
     let prefix = if allow_case_when {

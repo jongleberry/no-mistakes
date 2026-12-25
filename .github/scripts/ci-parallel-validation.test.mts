@@ -44,7 +44,7 @@ test("native API timeout leaves startup and teardown room after the observed Win
   );
   assert.match(
     workflowJob("linux-api-tests"),
-    /name: Run real N-API API test\n\s+timeout-minutes: 4\n/,
+    /name: Run real N-API API test\n\s+timeout-minutes: 7\n/,
   );
 });
 
@@ -153,8 +153,8 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   assert.match(build, /rust-coverage-shards\.mts archive/);
   assert.match(buildIntegration, /rust-coverage-shards\.mts archive/);
   assert.match(buildIntegration, /COVERAGE_GROUP: integration/);
-  assert.match(shards, /needs: \[changes, rust-coverage-build, rust-test-plan\]$/m);
-  assert.match(shardsIntegration, /needs: \[rust-coverage-build-integration, rust-test-plan\]$/m);
+  assert.match(shards, /needs: \[changes, rust-coverage-build\]$/m);
+  assert.match(shardsIntegration, /needs: \[rust-coverage-build-integration\]$/m);
   assert.match(shards, /fail-fast: false/);
   assert.match(shardsIntegration, /fail-fast: false/);
   const groupExpr = `COVERAGE_GROUP: ${"${{"} github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && 'lib' || 'all' }}`;
@@ -167,7 +167,8 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   assert.match(shardsIntegration, /rust-coverage-shards\.mts shard/);
   const step = stepBudgetSeconds(shards, "Run Rust tests for coverage");
   assert.equal(step, 480);
-  assert.equal(stepBudgetSeconds(shardsIntegration, "Run Rust tests for coverage"), 480);
+  // The slowest of 30 runs on 2026-12-24 took 421 seconds; the limit is at least 1.5 times that.
+  assert.equal(stepBudgetSeconds(shardsIntegration, "Run Rust tests for coverage"), 660);
   assert.ok(
     tests > step,
     "the historical serial suite is not evidence that each partition meets its deadline",

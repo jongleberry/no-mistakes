@@ -1,12 +1,13 @@
-use super::nx_expand::expand_nx_list;
-use super::patterns::{
-    compile_pattern_list, normalize_project_root, normalize_rel_path, OrderedPattern,
-};
+use super::nx_cross::compile_cross;
+use super::nx_expand::Expansion;
+use super::nx_fileset::{compile_scopes, NxProject};
+use super::nx_referencing::Referencing;
+use super::patterns::{normalize_project_root, normalize_rel_path, FileSet};
 use super::{unanalyzable_warning, TaskInputView};
 use crate::tests::Warning;
 use no_mistakes_rule_kernel::config::ci_checks::NxTaskInputRef;
 use serde_json::Value;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 const DEFAULT_NX_CONFIG: &str = "nx.json";
@@ -15,7 +16,7 @@ pub(super) fn compile_nx(
     cache: &TaskInputView<'_>,
     spec: &NxTaskInputRef,
     warnings: &mut Vec<Warning>,
-) -> Vec<Vec<OrderedPattern>> {
+) -> Vec<FileSet> {
     let nx_file = normalize_rel_path(spec.config.as_deref().unwrap_or(DEFAULT_NX_CONFIG));
     let nx_json = match cache.load_json_object(&nx_file) {
         Ok(value) => value,
@@ -24,7 +25,8 @@ pub(super) fn compile_nx(
             return Vec::new();
         }
     };
-    let mut named_inputs = extract_named_inputs(&nx_json, &nx_file, warnings);
+    let workspace_inputs = extract_named_inputs(&nx_json, &nx_file, warnings);
+    let mut named_inputs = workspace_inputs.clone();
 
     let project_file = spec.project.as_deref().map(normalize_rel_path);
     let project_json = match project_file.as_deref() {
@@ -54,21 +56,28 @@ pub(super) fn compile_nx(
         return Vec::new();
     };
 
-    let mut expanded = Vec::new();
-    let mut visited = BTreeSet::new();
-    expand_nx_list(
-        &raw_inputs,
-        &named_inputs,
-        &project_root,
-        owner_file,
-        &mut visited,
-        &mut expanded,
-        warnings,
-    );
-    if expanded.is_empty() {
-        return Vec::new();
-    }
-    vec![compile_pattern_list(&expanded, owner_file, warnings)]
+    let project = NxProject {
+        name: project_json
+            .as_deref()
+            .and_then(|doc| doc.get("name"))
+            .and_then(Value::as_str),
+        root: &project_root,
+    };
+    let mut expansion = Expansion::new(&named_inputs, &project, owner_file, warnings);
+    expansion.list(&raw_inputs);
+    let (entries, cross) = (expansion.entries, expansion.cross);
+    let mut sets = compile_scopes(entries, &project_root, owner_file, warnings);
+    let from = Referencing {
+        nx_json: &nx_json,
+        nx_file: &nx_file,
+        workspace_inputs: &workspace_inputs,
+        project_file: project_file.as_deref(),
+        project_root: &project_root,
+        explicit_root: spec.project_root.is_some(),
+        file: owner_file,
+    };
+    sets.extend(compile_cross(cache, &from, &cross, warnings));
+    sets
 }
 
 fn resolve_project_root(
@@ -141,7 +150,9 @@ fn resolve_target_inputs<'a>(
         } else {
             Value::String("{projectRoot}/**/*".to_string())
         };
-        return Some((vec![fallback], project_owner));
+        // Nx's default inputs also hash `default` in every dependency.
+        let dependencies = Value::String("^default".to_string());
+        return Some((vec![fallback, dependencies], project_owner));
     }
     warnings.push(unanalyzable_warning(
         project_owner,

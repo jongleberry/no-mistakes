@@ -38,7 +38,7 @@ fn assert_unknown(call: &EmbeddedSqlCall) {
 }
 
 #[test]
-fn template_clauses_keep_independent_choices_shadowing_and_distinct_reference_sites() {
+fn template_clauses_share_repeated_tests_shadowing_and_distinct_reference_sites() {
     let calls = read_calls("3304-helper-template-clauses.mts");
     assert_eq!(calls.len(), 21, "{calls:?}");
     assert_sql(&calls[0], &["SELECT 12.5"]);
@@ -47,12 +47,7 @@ fn template_clauses_keep_independent_choices_shadowing_and_distinct_reference_si
     assert_sql(&calls[3], &["SELECT 2"]);
     assert_sql(
         &calls[4],
-        &[
-            "SELECT id FROM orders",
-            "SELECT id FROM accounts",
-            "SELECT name FROM orders",
-            "SELECT name FROM accounts",
-        ],
+        &["SELECT id FROM orders", "SELECT name FROM accounts"],
     );
     assert_sql(&calls[5], &["SELECT created_at", "SELECT updated_at"]);
     for call in &calls[6..9] {

@@ -27,12 +27,14 @@ impl PartialEq for NodeId {
                 Self::QueueJob {
                     queue_file: fa,
                     job: ja,
+                    queue: qa,
                 },
                 Self::QueueJob {
                     queue_file: fb,
                     job: jb,
+                    queue: qb,
                 },
-            ) => fa == fb && ja == jb,
+            ) => fa == fb && ja == jb && qa == qb,
             (
                 Self::WorkflowJob {
                     workflow_file: fa,
@@ -87,9 +89,17 @@ impl Hash for NodeId {
                 callable_id.hash(state);
             }
             Self::Module(specifier) => specifier.hash(state),
-            Self::QueueJob { queue_file, job } => {
+            Self::QueueJob {
+                queue_file,
+                job,
+                queue,
+            } => {
                 queue_file.hash(state);
                 job.hash(state);
+                // Only when set, so that a node without a queue hashes as it did.
+                if let Some(queue) = queue {
+                    queue.hash(state);
+                }
             }
             Self::WorkflowJob { workflow_file, job } => {
                 workflow_file.hash(state);

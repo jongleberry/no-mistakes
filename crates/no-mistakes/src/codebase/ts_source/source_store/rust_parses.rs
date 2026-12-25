@@ -15,6 +15,7 @@ pub(super) type TestSkipSlots =
 pub(super) struct RustParses {
     count: std::sync::atomic::AtomicUsize,
     pending: dashmap::DashMap<PathBuf, Option<RustProjection>>,
+    parse_error_lines: dashmap::DashMap<PathBuf, usize>,
 }
 
 impl SourceStore {
@@ -34,6 +35,19 @@ impl SourceStore {
     pub(crate) fn record_rust_parse(&self) {
         self.rust_parses.count.fetch_add(1, Ordering::Relaxed);
         self.increment("rust.syn_parses", 1);
+    }
+
+    pub(crate) fn record_rust_parse_error_line(&self, file: &Path, line: usize) {
+        self.rust_parses
+            .parse_error_lines
+            .insert(file.to_owned(), line);
+    }
+
+    pub(crate) fn rust_parse_error_line(&self, file: &Path) -> Option<usize> {
+        self.rust_parses
+            .parse_error_lines
+            .get(file)
+            .map(|line| *line)
     }
 
     #[doc(hidden)]

@@ -10,7 +10,7 @@ pub(super) fn collect(
 ) -> Result<()> {
     let Some(graph) = request
         .dependency_graph
-        .filter(|_| request.config.rule_configured(relative_imports::RULE_ID))
+        .filter(|_| super::rule_enabled(request.config, relative_imports::RULE_ID))
     else {
         return Ok(());
     };

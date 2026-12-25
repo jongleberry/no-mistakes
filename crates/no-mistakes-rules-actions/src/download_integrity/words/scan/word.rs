@@ -1,17 +1,20 @@
+mod flush;
+mod variadic;
 use super::super::expansion::{take_expansion, ANSI_C};
+use super::super::push_char;
 use super::super::shell_syntax::{
     is_ansi_c_start, is_dollar_expansion_starter, is_escaped, quoted_reference_len,
     quoted_special_len,
 };
-use super::super::{flush_word, push_char};
 use super::Scan;
+use variadic::is_braced_variadic;
 
 impl Scan<'_> {
     pub(super) fn quoted(&mut self, ch: char) -> bool {
         let Some(quote) = self.quoting else {
             return false;
         };
-        if quote == '"' && self.expansion(ch) {
+        if self.double_quote_escape(ch) || quote == '"' && self.expansion(ch) {
             return true;
         }
         if quote == ANSI_C && ch == '\\' && self.index + 1 < self.chars.len() {
@@ -24,9 +27,13 @@ impl Scan<'_> {
             self.index += 2;
             return true;
         }
-        if ch == quote || (quote == ANSI_C && ch == '\'') {
+        // Only `"…"` has escapes here: a backslash in `'…'` is literal.
+        if (ch == quote && !(quote == '"' && self.quote_escaped()))
+            || (quote == ANSI_C && ch == '\'')
+        {
             self.quoting = None;
         } else {
+            self.word_quotes.kept(quote, self.chars, self.index);
             push_char(&mut self.word, &mut self.word_line, self.line, ch);
             if ch == '\n' {
                 self.line += 1;
@@ -37,7 +44,7 @@ impl Scan<'_> {
     }
 
     pub(super) fn start_quote(&mut self, ch: char) -> bool {
-        if ch != '\'' && ch != '"' {
+        if (ch != '\'' && ch != '"') || self.quote_escaped() {
             return false;
         }
         if self.word.is_empty() && !self.word_quoted {
@@ -51,14 +58,12 @@ impl Scan<'_> {
     }
 
     pub(super) fn expansion(&mut self, ch: char) -> bool {
-        if self.escaped() {
+        if self.escaped_expansion(ch) {
             return false;
         }
-        if self.quoting.is_none()
-            && (ch == '`'
-                || (ch == '$' && is_dollar_expansion_starter(self.chars.get(self.index + 1))))
-        {
-            self.word_expansion_may_split = true;
+        if ch == '`' || (ch == '$' && is_dollar_expansion_starter(self.chars.get(self.index + 1))) {
+            self.word_quotes.expansion(self.quoting);
+            self.word_expansion_may_split |= self.quoting.is_none();
         }
         if self.quoted_variadics
             && self.quoting == Some('"')
@@ -72,16 +77,23 @@ impl Scan<'_> {
             .flatten()
             .or_else(|| quoted_special_len(self.quoting, ch, self.chars.get(self.index + 1)))
             .map(|len| (self.word.len(), len));
+        if ch == '$' {
+            if let Some(reference) = reference {
+                self.word_parameter_expansions.push(reference);
+            }
+        }
         if self.quoting.is_none() {
             self.word_bare_expansion = self.word_bare_expansion.or(reference);
         } else {
             self.word_quoted_expansion = self.word_quoted_expansion.or(reference);
         }
         if ch == '`' {
+            if self.whole_backticks() {
+                return true;
+            }
             self.current.dynamic = true;
             if let Some((start, start_line)) = self.backtick_start.take() {
-                let body: String = self.chars[start..self.index].iter().collect();
-                self.substitutions.push((start_line, start, body));
+                self.closed_backticks(start, start_line);
             } else {
                 self.backtick_start = Some((self.index + 1, self.line));
             }
@@ -100,6 +112,12 @@ impl Scan<'_> {
         let word_at = self.word.len();
         let (next, terminated) =
             take_expansion(self.chars, self.index, &mut self.word, &mut self.line);
+        if open == '{' {
+            let range = (word_at, self.word.len() - word_at);
+            if !self.word_parameter_expansions.contains(&range) {
+                self.word_parameter_expansions.push(range);
+            }
+        }
         if self.quoting.is_some() {
             let text = &self.word[word_at..];
             if self.quoted_variadics && self.quoting == Some('"') && open == '{' {
@@ -112,9 +130,20 @@ impl Scan<'_> {
             self.unterminated_substitution = true;
         } else if open == '(' && self.chars.get(body_start) != Some(&'(') {
             let body: String = self.chars[body_start..next - 1].iter().collect();
-            self.substitutions.push((body_line, body_start, body));
+            self.dollar_body(body_line, body_start, body);
+        } else {
+            self.record_inner(body_start, next, body_line);
         }
         self.index = next;
+        true
+    }
+
+    pub(super) fn whitespace(&mut self, ch: char) -> bool {
+        if !ch.is_whitespace() {
+            return false;
+        }
+        self.flush_word();
+        self.index += 1;
         true
     }
 
@@ -126,63 +155,8 @@ impl Scan<'_> {
         is_escaped(self.chars, index)
     }
 
-    pub(super) fn flush_word(&mut self) {
-        let quoted = std::mem::take(&mut self.word_quoted);
-        if self.redirect_operand && (quoted || !self.word.is_empty()) {
-            self.redirect_operand = false;
-            self.discard_word();
-            return;
-        }
-        flush_word(
-            &mut self.word,
-            &mut self.current,
-            self.word_line,
-            quoted,
-            &mut self.word_expansion_may_split,
-            &mut self.word_quoted_expansion,
-            &mut self.word_bare_expansion,
-        );
+    /// The quote character here is escaped, in a shell where `\` can do that.
+    fn quote_escaped(&self) -> bool {
+        !self.dialect.literal_backslash() && self.escaped()
     }
-    pub(super) fn discard_word(&mut self) {
-        self.word.clear();
-        self.word_expansion_may_split = false;
-        self.word_quoted_expansion = None;
-        self.word_bare_expansion = None;
-    }
-}
-
-fn is_braced_variadic(expansion: &str, prefix: &str) -> bool {
-    let Some(body) = expansion
-        .strip_prefix("${")
-        .and_then(|body| body.strip_suffix('}'))
-    else {
-        return false;
-    };
-    let operator = if let Some(operator) = body.strip_prefix('@') {
-        operator
-    } else {
-        let Some((name, operator)) = body.split_once("[@]") else {
-            return false;
-        };
-        let name = name.strip_prefix('!').unwrap_or(name);
-        if name.is_empty()
-            || !name
-                .bytes()
-                .all(|ch| ch.is_ascii_alphanumeric() || ch == b'_')
-        {
-            return false;
-        }
-        operator
-    };
-    let alternate = operator
-        .strip_prefix(":+")
-        .or_else(|| operator.strip_prefix('+'));
-    // A literal prefix keeps the word present if the alternate is omitted.
-    !alternate.is_some_and(|value| {
-        !prefix.is_empty()
-            && prefix
-                .bytes()
-                .all(|ch| ch.is_ascii_alphanumeric() || b"-_.:/".contains(&ch))
-            && !value.contains(['$', '`', '\\', '"', '\''])
-    })
 }

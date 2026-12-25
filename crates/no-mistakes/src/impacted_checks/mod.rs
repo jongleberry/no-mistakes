@@ -108,6 +108,14 @@ pub fn run(args: ImpactedChecksArgs) -> Result<ExitCode> {
         crate::invocation::check_timeout,
     )
     .map(|()| {
+        if matches!(format, Format::Paths) {
+            for warning in &report.warnings {
+                let kind = warning.r#type.as_str();
+                if matches!(kind, "dotnet-msbuild-fallback" | "unreadable-launch-folder") {
+                    eprintln!("warning: {}: {}", warning.file, warning.message);
+                }
+            }
+        }
         if args.diagnose_empty {
             if let Some(empty_result) = &report.empty_result {
                 eprintln!("note[{}]: {}", empty_result.code, empty_result.message);

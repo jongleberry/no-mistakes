@@ -1,3 +1,5 @@
+use super::super::expr::CompiledFunctionName;
+use super::template::NameTemplate;
 use no_mistakes_postgres_engine::{AllowList, TriggerEvent, TriggerTiming};
 use regex::Regex;
 
@@ -37,6 +39,9 @@ pub(in super::super) struct Shape {
     pub(in super::super) name: String,
     pub(in super::super) table_pattern: Regex,
     pub(in super::super) match_columns: Vec<String>,
+    pub(in super::super) match_column_pattern: Option<Regex>,
+    pub(in super::super) match_primary_key_default_function: Option<CompiledFunctionName>,
+    pub(in super::super) stored_columns_only: bool,
     pub(in super::super) comment_reason_tokens: Vec<String>,
     pub(in super::super) match_default_only_range_partition: bool,
     pub(in super::super) report_duplicate_column_sets: bool,
@@ -46,15 +51,25 @@ pub(in super::super) struct Shape {
     pub(in super::super) triggers: Vec<TriggerNeed>,
 }
 
+pub(in super::super) enum ColumnTarget {
+    Name(NameTemplate),
+    Names(Vec<NameTemplate>),
+    Pattern { regex: Regex, source: String },
+}
+
+pub(in super::super) struct GeneratedFrom {
+    pub(in super::super) function: CompiledFunctionName,
+    pub(in super::super) column: String,
+}
+
 pub(in super::super) struct RequiredColumn {
-    pub(in super::super) name: Option<String>,
-    pub(in super::super) name_pattern: Option<Regex>,
-    pub(in super::super) pattern_source: String,
+    pub(in super::super) target: ColumnTarget,
     pub(in super::super) data_type: Option<String>,
     pub(in super::super) nullable: Option<bool>,
     pub(in super::super) foreign_key: Option<bool>,
     pub(in super::super) on_delete: Option<String>,
     pub(in super::super) references: Option<Vec<String>>,
+    pub(in super::super) generated_from: Option<GeneratedFrom>,
 }
 
 pub(in super::super) struct TriggerNeed {

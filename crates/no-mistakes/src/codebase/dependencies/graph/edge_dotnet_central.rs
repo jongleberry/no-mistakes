@@ -109,7 +109,11 @@ fn traverse_msbuild_imports(
         if !visited.insert(current.clone()) {
             continue;
         }
-        let Some(source) = crate::codebase::ts_source::SourceStore::read_optional(sources, &current)
+        // MSBuild names a file it cannot load. Without the SDK, the run warns
+        // that its project analysis is static.
+        // ast-grep-ignore: no-discarded-source-read
+        let Ok(source) =
+            crate::codebase::ts_source::SourceStore::read_any_encoding(sources, &current)
         else {
             continue;
         };

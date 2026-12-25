@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: postgres-idempotent-insert
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      executorNames: []
+      sqlInclude: ["sql/**/*.sql"]
+      replaySafeTriggerFunctions: ["fn_touch_audit", "fn_rewrite_raw"]
+      triggerWrittenColumns:
+        fn_rewrite_raw: ["note"]

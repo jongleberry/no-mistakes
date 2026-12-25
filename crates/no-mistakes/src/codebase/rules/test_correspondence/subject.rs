@@ -103,15 +103,17 @@ impl Application<'_> {
         let targets = self.graph.dependencies_of_node(node).into_iter().flatten()
             .filter(|(_, kind)| subject_edge(self.layout.options.language, *kind))
             .filter_map(|(node, _)| node.as_file())
-            .filter(|target| self.subject_candidate(target));
-        let (local, foreign): (Vec<_>, Vec<_>) = targets.partition(|path| self.same_subject_package(file, path));
+            .filter(|target| self.subject_candidate(target) && !self.graph.go.only_shares_folder(file, target));
+        let (local, mut foreign): (Vec<_>, Vec<_>) = targets.partition(|path| self.same_subject_package(file, path));
+        // The first target is a key in saved baselines, so it must not change
+        // when more names resolve. The other links already prove the finding.
+        foreign.retain(|target| !self.graph.rust_test_facts.only_by_name(file, target));
         let local_rust_parent = self.layout.options.language == Language::Rust
             && !test.integration
             && self.has_local_rust_parent_subject(file, node);
         if local.is_empty() && !foreign.is_empty() && !local_rust_parent {
             let target = foreign[0];
-            let package = self.package(target).unwrap();
-            let destination = relative_slash_path(self.root, self.subject_package(package, target));
+            let destination = relative_slash_path(self.root, self.subject_package(self.package(target).unwrap(), target));
             findings.push(self.finding(
                 file,
                 1,
@@ -166,7 +168,7 @@ fn subject_edge(language: Language, kind: EdgeKind) -> bool {
     match language {
         Language::Rust => kind == EdgeKind::RustUse,
         Language::TypeScript => matches!(kind, EdgeKind::Import | EdgeKind::Require
-            | EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport
+            | EdgeKind::ConditionalRequire | EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport
             | EdgeKind::WorkspaceImport | EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport),
         _ => profiles::frontend_edges(language).is_some_and(|edges| edges.contains(&kind)),
     }

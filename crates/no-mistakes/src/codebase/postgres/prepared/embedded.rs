@@ -1,7 +1,6 @@
 use super::{fragments, EmbeddedSqlParseFailure, PreparationError, PreparedPostgresFacts};
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::postgres::statement_facts::SqlLocationDemand;
-use crate::codebase::postgres::statements::StatementPolicySources;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -10,6 +9,7 @@ mod errors;
 mod non_ts;
 #[cfg(test)]
 mod non_ts_tests;
+mod statements;
 use errors::preparation_error;
 use non_ts::{is_non_ts_extension, prepare_file, NonTsCallCache, NonTsInput};
 
@@ -56,6 +56,22 @@ pub(super) fn collect(
         }
         let non_ts_calls = NonTsCallCache::new();
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
+        // Executions serve only the unbounded-identifier rule; without it the
+        // other Rust SQL rules never pay for the execution records. The flow
+        // analysis itself always runs because it enriches the shared call
+        // records every Rust SQL rule reads. The gate is a union across
+        // profiles because extraction is cached per file.
+        let collect_executions = plan.embedded_sql_options.iter().any(|profile| {
+            plan.embedded_sql_rule_ids
+                .get(profile)
+                .map(Vec::as_slice)
+                .unwrap_or_default()
+                .iter()
+                .any(|scan| {
+                    scan.rule_id == crate::codebase::rules::POSTGRES_NO_UNBOUNDED_SQL_IDENTIFIER
+                })
+        });
+        let mut statements = statements::FileStatements::default();
         for profile in &plan.embedded_sql_options {
             let scans = plan
                 .embedded_sql_rule_ids
@@ -97,6 +113,7 @@ pub(super) fn collect(
                         rust: &rust,
                         cache: &non_ts_calls,
                         baseline_ratchet: plan.baseline_ratchet,
+                        collect_executions,
                     },
                     profile,
                     scans,
@@ -111,7 +128,7 @@ pub(super) fn collect(
             } else {
                 facts.embedded_sql(path, profile)
             };
-            if plan.postgres_fragments {
+            if projection.fragments {
                 let entry = file
                     .as_ref()
                     .map(|file| {
@@ -121,44 +138,18 @@ pub(super) fn collect(
                         Arc::new(fragments::collect(file))
                     })
                     .map_err(preparation_error);
-                out.fragments.insert((path.clone(), profile.clone()), entry);
+                out.fragments.insert(path, profile, entry);
             }
             if !projection.statements_requested {
                 continue;
             }
+            let retained = typescript
+                .then(|| facts.embedded_sql(path, profile).ok())
+                .flatten();
             let entry = file
-                .map(|file| {
-                    if let Some(observer) = &observer {
-                        observer.increment("postgres.prepared.statement_projections", 1);
-                    }
-                    let statements = super::super::collect::dml::embedded_call_facts_with_policy(
-                        file,
-                        plan.postgres_bounds,
-                        projection.variants_only,
-                        demand,
-                        StatementPolicySources {
-                            collect_lock_inventory: plan.postgres_lock_inventory,
-                            collect_json_writes: plan.postgres_json_writes,
-                            collect_duplicate_keyed_lookups: plan.postgres_duplicate_keyed_lookups,
-                            collect_view_uses: plan.postgres_view_uses,
-                            collect_index_probes: plan.postgres_index_probes,
-                            collect_body_bounds: plan.postgres_body_bounds,
-                            collect_lookup_steps: profile.track_lookup_key_bindings,
-                            collect_plan_queries: projection.collect_plan_queries,
-                            collect_grouping: plan.postgres_grouping,
-                            ..Default::default()
-                        },
-                    );
-                    if let Some(observer) = &observer {
-                        observer.increment(
-                            "postgres.prepared.statement_records",
-                            statements.len() as u64,
-                        );
-                    }
-                    Arc::new(statements)
-                })
+                .map(|file| statements.project(file, retained, plan, profile, &projection, demand))
                 .map_err(|error| preparation_error(&error));
-            out.embedded.insert((path.clone(), profile.clone()), entry);
+            out.embedded.insert(path, profile, entry);
         }
     }
 }

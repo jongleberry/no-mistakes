@@ -79,6 +79,8 @@ ctor = { version = "1.0.6", default-features = false }
 dashmap = "6.2.1"
 directories = "6"
 globset = "0.4"
+# Turbo parses its input globs with `wax`; reading them with it keeps both in step.
+wax = { version = "0.6", default-features = false }
 granit-parser = "=3.1.0"
 git2 = "0.21"
 hcl-rs = "0.20"
@@ -87,7 +89,7 @@ is-terminal = "0.4"
 jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
 memchr = "2"
 # Merman 0.8 requires explicit diagram selection; validation supports every family.
-merman-analysis = { version = "=0.12.4", optional = true, features = ["all-diagrams"] }
+merman-analysis = { version = "=0.12.5", optional = true, features = ["all-diagrams"] }
 no-mistakes-ts-facts = { workspace = true, features = ["keyset-sql"] }
 no-mistakes-ts-analysis = { workspace = true }
 num_cpus = "1.16"
@@ -123,6 +125,7 @@ spdx = "0.13.8"
 sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
+toml_parser = "1.1"
 tree-sitter = "=0.27.3"
 tree-sitter-bash = "=0.25.1"
 tree-sitter-c-sharp = "=0.24.0"
@@ -143,6 +146,8 @@ tempfile = "3"
 # Keep aligned with the OXC group above; its AST/string types are shared.
 oxc_semantic = "0.163.0"
 comrak = { version = "1.4.0", default-features = false }
+# npm version ranges. `semver` reads Cargo's range syntax only.
+nodejs-semver = "8.0.1"
 semver = { version = "1", default-features = false }
 
 [target.'cfg(unix)'.dev-dependencies]

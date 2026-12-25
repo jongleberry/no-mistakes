@@ -1,13 +1,21 @@
+/** Generated-column expression requirement on a matching catalog table. */
+export interface PostgresTableShapeGeneratedFrom {
+  function: string;
+  column: string;
+}
+
 /** Column requirement on a matching catalog table. */
 export type PostgresTableShapeColumn = (
-  | { name: string; namePattern?: never }
-  | { name?: never; namePattern: string }
+  | { name: string; names?: never; namePattern?: never }
+  | { name?: never; names: string[]; namePattern?: never }
+  | { name?: never; names?: never; namePattern: string }
 ) & {
   type?: string;
   nullable?: boolean;
   foreignKey?: boolean;
   onDelete?: "cascade" | "restrict" | "set null" | "set default" | "no action";
   references?: string[];
+  generatedFrom?: PostgresTableShapeGeneratedFrom;
 };
 
 /** Trigger requirement on a matching catalog table. */
@@ -24,6 +32,12 @@ export interface PostgresTableShape {
   tablePattern: string;
   /** Exact column names the table must contain before this shape applies. */
   matchColumns?: string[];
+  /** Regex pattern that at least one column name must match; captures expand in required column `name` and `names`. */
+  matchColumnPattern?: string;
+  /** Primary key column default function required before this shape applies. */
+  matchPrimaryKeyDefaultFunction?: string;
+  /** Ignore generated columns when evaluating `matchColumns`, `matchColumnPattern`, and `forbiddenColumns`. */
+  storedColumnsOnly?: boolean;
   /** Require one exact, whitespace-delimited token in the table comment. */
   commentReasonTokens?: string[];
   /** Select RANGE parents with exactly one child and that child is the default. */

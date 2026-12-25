@@ -1,4 +1,4 @@
-<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington Zpublish codegen -->
+<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington Zpublish codegen cdylib rlib -->
 
 # Release stages
 
@@ -75,11 +75,9 @@ variables: release settings with thin LTO and 16 code generation units. The unop
 profile made the largest consumer's check exceed its step timeout, and the
 release profile's fat LTO did not finish in the build job's bound on a cold
 cache. Setting the profile on the build job ensures the dependency cache action
-(`consumer-check-v1`) hashes the same environment as the build, while
-`consumer-check-workspace-v1` caches `target/consumer-check` with
-`cargo-cache-inputs.mts` input-timestamp verification so unchanged workspace
-crates reuse thin-LTO artifacts across `main` pushes. Both caches are saved
-only by `main` pushes so manual dispatches never overwrite or evict `main`.
+(`consumer-check-v1`) hashes the same environment as the build. Workspace
+crates compile in every run; the [cache budget](ci-builds.md#cache-budget) says why.
+Only `main` pushes save the cache, so manual dispatches never overwrite or evict `main`.
 Because the profile lives in the workflow, not `Cargo.toml`, any
 `source_ref` builds with it. It checks every consumer in parallel, and reports
 one summary status. Each run logs the consumer commit it checked. Pushes to
@@ -180,9 +178,13 @@ See [the Rust resource budget](ci-builds.md#release-rust-resource-budget) for th
 compilation and test worker limits and memory-pressure diagnostics.
 
 Native distributions use the optimized Cargo release profile. Windows uses
-crate-local ThinLTO, while macOS and Linux use cross-crate ThinLTO. The workflow
-sets the profile overrides before restoring the target cache so Cargo and the
-cache action use the same profile. Local `cargo build --release` uses the
+crate-local ThinLTO. On macOS and Linux the CLI uses cross-crate ThinLTO. The
+N-API addon does not: it is built as `cdylib` and `rlib`, and Cargo passes no LTO
+flag to such a crate. Giving the addon cross-crate ThinLTO was measured on x86_64
+Linux and gained nothing measurable
+([#8608](https://github.com/jongleberry/no-mistakes/issues/8608#issuecomment-7978275617)).
+The workflow sets the profile overrides before restoring the target cache so Cargo
+and the cache action use the same profile. Local `cargo build --release` uses the
 manifest defaults. See [Windows release build timings](ci-builds.md#windows-release-build-timings)
 for the measurement behind the Windows override.
 
@@ -323,14 +325,20 @@ tag's own Vitest config defines. A resumed
 older tag whose manifest has no browser-test script skips only that absent
 script. When the script exists, its test failures still fail validation.
 
-The Rust execution budget is split by Cargo target class: unit targets
-(`--lib --bins`) and all integration targets (`--test '*'`) each have a separate
-15-minute step. Both retain the existing four test threads, one Rayon worker,
-and serial compiler setting. The full workspace is still built first, and
-documentation tests retain their separate step. Unit execution resets a job-local snapshot
-reference inventory and preserves it only on success. Integration execution
-appends its references and audits the complete inventory; either test failure or
-an orphan snapshot still fails validation.
+The Rust execution budget is split into four steps of 15 minutes each: unit
+targets (`--lib --bins`), then three integration phases for the PostgreSQL
+suite, the rules suite, and every other integration target. All keep four test
+threads, one Rayon worker, and the serial compiler setting. The full workspace
+is built once first, and documentation tests keep their separate step.
+
+The last phase is a remainder, not a list: each phase reads the target names
+from the validated source's own Cargo metadata, so a new test target runs there
+without a workflow change, and a resumed older tag is selected by what it
+contains. A contract test requires the phases to cover every target name exactly
+once and the two dedicated suites to keep their names. Unit execution resets a
+job-local snapshot reference inventory, each integration phase appends to it,
+and the last phase audits the whole inventory. A test failure or an orphan
+snapshot still fails validation.
 
 In release run `44170204235`,
 workflow source `4122bc4fa5b81feb2ad4c935e3883c06e3987de3` validated prepared
@@ -372,6 +380,23 @@ for per-harness results and measurement limits.
 
 Raw result lines, timestamps, provenance and censoring are saved in
 [the release timing fixture](../../.github/scripts/fixtures/release-rust-timing.json).
+
+Integration targets ran in one step until release run `51465959130` (prepared
+version `0.117.0`), where it reached its 15-minute limit while tests were still
+passing on a runner about 30% slower than usual. The step had taken 12.0 and
+13.4 minutes in the two earlier releases. The longer deadline was not an option,
+so the step was split in three. Each phase must use at most 60% of its limit at
+the slow runner's speed:
+
+| Phase      | Seconds on that runner | Share of 15 minutes |
+| ---------- | ---------------------: | ------------------: |
+| PostgreSQL |                    412 |                 46% |
+| Rules      |            301 or more |                 33% |
+| Rest       |       about 259 (part) |                 29% |
+
+The rules suite was cut off with one test unreported, and the contract suite and
+other crates were not reached, so those two rows are a lower bound and a partial
+estimate. The release timing fixture records each number and its source.
 
 The `Validate` join succeeds only when both jobs succeed. A failed, cancelled,
 or skipped suite blocks all publication channels. Native compilation continues

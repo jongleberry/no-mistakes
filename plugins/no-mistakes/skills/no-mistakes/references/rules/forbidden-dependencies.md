@@ -43,6 +43,9 @@ extractor proves the complete file result is empty; exported components keep
 full analysis. Explicit `relationships: [import]` requests no React facts.
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: forbidden-dependencies
     projects: [web]
@@ -64,7 +67,8 @@ module nodes reached via `dotnet-project` match `forbiddenModules`
 case-insensitively to follow NuGet package identity (reporting the original
 `PackageReference` spelling in `target` and `Reproduce:` commands). On JS/TS
 import edges (`import`, `type-import`, `dynamic-import`,
-`conditional-dynamic-import`, `require`, `require-resolve`), exact
+`conditional-dynamic-import`, `require`, `conditional-require`,
+`require-resolve`), exact
 bare-importable Node.js built-ins and built-in subpaths match in both directions
 (`child_process` and `node:child_process`, `fs/promises` and `node:fs/promises`,
 or `node:*` matching `child_process`), reporting the authored specifier spelling
@@ -174,6 +178,12 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because it judges dependency edges in the canonical graph, where unresolved specifiers are already explicit graph facts, so `options.unanalyzable` has no effect on it.
 
+One gap is not reported: a process launch whose folder cannot be read, such as
+`env -C $DIR node x.mjs`, has no `process` edge, and the check passes over it.
+A forbidden file reached only through that launch gives no finding. To have it
+checked, write the folder as a literal relative path. `no-mistakes dependencies`
+on the file that launches reports these launches as `unreadable-launch-folder`.
+
 ## Related rules
 
 [`forbidden-workspace-closure`](forbidden-workspace-closure.md) checks package
@@ -210,7 +220,7 @@ Findings attach to the selected origin at line 1. For example, place
 in that origin file. A directive in the forbidden target does not suppress a
 finding attached to a production origin.
 
-Unused `exceptions[].allowedFiles` entries produce non-failing `unused-allow-entry` advisories by default only when all matching source roots and target files were checked with no graph parse failures. Overlapping exceptions are all credited when they suppress a forbidden dependency. Remove stale entries; narrowed scopes stay silent.
+Unused `exceptions[].allowedFiles` entries produce non-failing `unused-allow-entry` advisories by default only when all matching source roots and target files were checked with no graph parse failures and no unresolved resource read: a dynamic path, pattern or `cwd`, or a glob that cannot be parsed. Such a read inside a module-level callback, such as a test body, counts only for a rule that reaches that file. Overlapping exceptions are all credited when they suppress a forbidden dependency. Remove stale entries; narrowed scopes stay silent.
 
 Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
 `ignore` omits them. See [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).

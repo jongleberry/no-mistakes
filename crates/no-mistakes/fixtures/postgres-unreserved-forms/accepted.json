@@ -1,0 +1,15 @@
+[
+  {"sql": "SELECT 1 FROM t partition", "alias": "partition"},
+  {"sql": "SELECT EXISTS(SELECT 1 FROM t partition)", "alias": "partition"},
+  {"sql": "SELECT * FROM (SELECT 1 FROM t partition) s", "alias": "partition"},
+  {"sql": "WITH c AS (SELECT 1 FROM t partition) SELECT * FROM c", "alias": "partition"},
+  {"sql": "SELECT 1 FROM t partition WHERE partition.id = 1", "alias": "partition"},
+  {"sql": "SELECT 1 FROM t AS partition", "alias": "partition"},
+  {"sql": "SELECT 1 FROM u JOIN t partition ON partition.id = u.id", "alias": "partition"},
+  {"sql": "SELECT 1 FROM t partition ORDER BY 1", "alias": "partition"},
+  {"sql": "SELECT FROM t", "alias": null},
+  {"sql": "SELECT NOT EXISTS(SELECT FROM t) AS a", "alias": null},
+  {"sql": "SELECT EXISTS(SELECT FROM t WHERE t.id=1)", "alias": null},
+  {"sql": "SELECT * FROM (SELECT FROM t) s", "alias": null},
+  {"sql": "WITH c AS (SELECT FROM t) SELECT * FROM c", "alias": null}
+]

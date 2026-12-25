@@ -22,7 +22,7 @@ pub(super) fn assemble(
     executor_bindings.sort();
     #[cfg(feature = "test-instrumentation")]
     let _ = collected.lock_summary_passes;
-    let mut fragments = collected.fragments;
+    let mut fragments = std::mem::take(&mut collected.fragments);
     for fragment in &mut fragments {
         if let Some(sql_text) = fragment.sql_text.take() {
             let (sql_text, positions) = placeholders::publish_placeholders_with_positions(sql_text);
@@ -38,20 +38,27 @@ pub(super) fn assemble(
     let (matched_factory_names, matched_type_names) =
         scoped_bindings::matched_names(program, options);
     collected.typed.module = executors.parameters.module.clone();
+    super::objects::settle(program, options, &mut collected);
     EmbeddedSqlFileFacts {
+        object_queries: collected.object_queries,
         lock_helper_summaries: collected.lock_helper_summaries,
         imported_lock_helpers: collected.imported_lock_helpers,
+        inventory_helpers: collected.inventory_helpers,
+        inventory_helper_invocations: collected.inventory_helper_invocations,
+        inventory_helper_calls: Vec::new(),
         transaction_callbacks: collected.transaction_callbacks,
         matched_factory_names,
         matched_type_names,
         path: path.to_path_buf(),
         executor_bindings,
         calls: collected.calls,
+        rust_sql_executions: Vec::new(),
         undeclared_executor_types: collected.undeclared_executor_types,
         call_spans: collected.call_spans,
         forwarded_sql_slots: collected.forwarded_sql_slots,
         exported_helpers: collected.exported_helpers,
         exported_programs: collected.exported_programs,
+        silent_functions: collected.silent_functions,
         exported_constants: collected.exported_constants,
         exported_const_records: collected.exported_const_records,
         imported_record_escapes: collected.imported_record_escapes,
@@ -68,6 +75,7 @@ pub(super) fn assemble(
         fragment_sites: collected.fragment_sites,
         call_fragments: collected.call_fragments,
         runtime_loop_appends: collected.runtime_loop_appends,
+        composed_builders: collected.composed_builders,
         param_append_fragments: collected.param_append_fragments,
         pending_relative: PendingRelativeScope {
             imports: None,

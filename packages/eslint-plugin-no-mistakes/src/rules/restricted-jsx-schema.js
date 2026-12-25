@@ -8,6 +8,7 @@ const ALLOWED_ROOT_KEYS = new Set(["targets"]);
 const ALLOWED_TARGET_KEYS = new Set([
   "element",
   "source",
+  "sourcePattern",
   "imported",
   "attribute",
   "value",
@@ -19,6 +20,7 @@ const ALLOWED_TARGET_KEYS = new Set([
 const targetProperties = {
   element: { type: "string", minLength: 1, pattern: ELEMENT_PATTERN },
   source: NON_EMPTY_STRING,
+  sourcePattern: NON_EMPTY_STRING,
   imported: NON_EMPTY_STRING,
   attribute: NON_EMPTY_STRING,
   value: LITERAL_VALUE,
@@ -46,11 +48,21 @@ const schema = [
               oneOf: [
                 {
                   required: ["element"],
-                  not: { anyOf: [{ required: ["source"] }, { required: ["imported"] }] },
+                  not: {
+                    anyOf: [
+                      { required: ["source"] },
+                      { required: ["sourcePattern"] },
+                      { required: ["imported"] },
+                    ],
+                  },
                 },
                 {
                   required: ["source", "imported"],
-                  not: { required: ["element"] },
+                  not: { anyOf: [{ required: ["element"] }, { required: ["sourcePattern"] }] },
+                },
+                {
+                  required: ["sourcePattern", "imported"],
+                  not: { anyOf: [{ required: ["element"] }, { required: ["source"] }] },
                 },
               ],
             },
@@ -105,12 +117,17 @@ function assertAllowedKeys(entry, allowed, label) {
 function validateSelector(target, label) {
   const hasElement = Object.hasOwn(target, "element");
   const hasSource = Object.hasOwn(target, "source");
+  const hasPattern = Object.hasOwn(target, "sourcePattern");
   const hasImported = Object.hasOwn(target, "imported");
-  if (hasElement && (hasSource || hasImported)) {
-    throw new Error(`${label}: set either 'element' or 'source' with 'imported', not both`);
+  if (hasElement && (hasSource || hasPattern || hasImported)) {
+    throw new Error(
+      `${label}: set either 'element' or 'source'/'sourcePattern' with 'imported', not both`,
+    );
   }
-  if (!hasElement && !hasSource && !hasImported) {
-    throw new Error(`${label}: set either 'element' or both 'source' and 'imported'`);
+  if (!hasElement && !hasSource && !hasPattern && !hasImported) {
+    throw new Error(
+      `${label}: set either 'element', or 'imported' with 'source' or 'sourcePattern'`,
+    );
   }
   if (hasElement) {
     if (!isNonEmptyString(target.element) || !ELEMENT_RE.test(target.element)) {
@@ -120,8 +137,12 @@ function validateSelector(target, label) {
     }
     return;
   }
-  if (!isNonEmptyString(target.source) || !isNonEmptyString(target.imported)) {
-    throw new Error(`${label}: 'source' and 'imported' must both be non-empty strings`);
+  if (hasSource && hasPattern) {
+    throw new Error(`${label}: set 'source' or 'sourcePattern', not both`);
+  }
+  const from = hasPattern ? "sourcePattern" : "source";
+  if (!isNonEmptyString(target[from]) || !isNonEmptyString(target.imported)) {
+    throw new Error(`${label}: '${from}' and 'imported' must both be non-empty strings`);
   }
 }
 

@@ -1,3 +1,4 @@
+use super::ir::{expr_key_repr, ClassCtx};
 use super::{
     is_absence_literal, is_global_id, is_global_undefined, is_sdk_client_class,
     unwrap_keep_non_null,
@@ -53,19 +54,19 @@ fn intersect(a: Vec<String>, b: &[String]) -> Vec<String> {
     a.into_iter().filter(|name| b.contains(name)).collect()
 }
 
-pub(in crate::ts) fn extract_client_guard(
+pub(in crate::ts) fn extract_client_guard_in_class(
     expr: &Expression<'_>,
     imports: &TsDynamoImports,
     bindings: &FxHashMap<u32, u32>,
+    class_ctx: ClassCtx,
 ) -> ClientGuard {
     match unwrap_keep_non_null(expr) {
-        Expression::Identifier(id) => ClientGuard::from_true(id.name.as_str().to_owned()),
         Expression::UnaryExpression(u) if u.operator == UnaryOperator::LogicalNot => {
-            extract_client_guard(&u.argument, imports, bindings).negate()
+            extract_client_guard_in_class(&u.argument, imports, bindings, class_ctx).negate()
         }
         Expression::LogicalExpression(log) => {
-            let l = extract_client_guard(&log.left, imports, bindings);
-            let r = extract_client_guard(&log.right, imports, bindings);
+            let l = extract_client_guard_in_class(&log.left, imports, bindings, class_ctx);
+            let r = extract_client_guard_in_class(&log.right, imports, bindings, class_ctx);
             match log.operator {
                 LogicalOperator::And => ClientGuard {
                     defined_when_true: union(l.defined_when_true, r.defined_when_true),
@@ -78,25 +79,22 @@ pub(in crate::ts) fn extract_client_guard(
                 LogicalOperator::Coalesce => ClientGuard::default(),
             }
         }
-        Expression::BinaryExpression(bin) => extract_binary_guard(bin, imports, bindings),
+        Expression::BinaryExpression(bin) => {
+            extract_binary_guard(bin, imports, bindings, class_ctx)
+        }
         Expression::CallExpression(call)
             if call.arguments.len() == 1
                 && matches!(unwrap_keep_non_null(&call.callee), Expression::Identifier(id)
                     if id.name == "Boolean" && is_global_id(id, bindings)) =>
         {
-            match call
-                .arguments
+            call.arguments
                 .first()
                 .and_then(|a| a.as_expression())
-                .map(unwrap_keep_non_null)
-            {
-                Some(Expression::Identifier(id)) => {
-                    ClientGuard::from_true(id.name.as_str().to_owned())
-                }
-                _ => ClientGuard::default(),
-            }
+                .and_then(|e| expr_guard_key(e, bindings, class_ctx))
+                .map_or_else(ClientGuard::default, ClientGuard::from_true)
         }
-        _ => ClientGuard::default(),
+        other => expr_guard_key(other, bindings, class_ctx)
+            .map_or_else(ClientGuard::default, ClientGuard::from_true),
     }
 }
 
@@ -104,26 +102,34 @@ fn extract_binary_guard(
     bin: &BinaryExpression<'_>,
     imports: &TsDynamoImports,
     bindings: &FxHashMap<u32, u32>,
+    class_ctx: ClassCtx,
 ) -> ClientGuard {
     if bin.operator == BinaryOperator::Instanceof
         && is_sdk_client_class(&bin.right, imports, bindings)
     {
-        if let Expression::Identifier(id) = unwrap_keep_non_null(&bin.left) {
-            return ClientGuard::from_true(id.name.as_str().to_owned());
-        }
+        return expr_guard_key(&bin.left, bindings, class_ctx)
+            .map_or_else(ClientGuard::default, ClientGuard::from_true);
     }
     if let Some(g) = typeof_guard(bin) {
         return g;
     }
     let (target, is_eq) = match bin.operator {
-        BinaryOperator::StrictInequality => {
-            (pair_target(&bin.left, &bin.right, bindings, false), false)
-        }
-        BinaryOperator::StrictEquality => {
-            (pair_target(&bin.left, &bin.right, bindings, false), true)
-        }
-        BinaryOperator::Inequality => (pair_target(&bin.left, &bin.right, bindings, true), false),
-        BinaryOperator::Equality => (pair_target(&bin.left, &bin.right, bindings, true), true),
+        BinaryOperator::StrictInequality => (
+            pair_target(&bin.left, &bin.right, bindings, false, class_ctx),
+            false,
+        ),
+        BinaryOperator::StrictEquality => (
+            pair_target(&bin.left, &bin.right, bindings, false, class_ctx),
+            true,
+        ),
+        BinaryOperator::Inequality => (
+            pair_target(&bin.left, &bin.right, bindings, true, class_ctx),
+            false,
+        ),
+        BinaryOperator::Equality => (
+            pair_target(&bin.left, &bin.right, bindings, true, class_ctx),
+            true,
+        ),
         _ => return ClientGuard::default(),
     };
     match (target, is_eq) {
@@ -138,7 +144,12 @@ include!("guards_binary.rs");
 impl<'a> TsCollector<'a> {
     pub(in crate::ts) fn walk_logical_expr(&mut self, expr: &LogicalExpression<'a>) {
         self.visit_expression(&expr.left);
-        let guard = extract_client_guard(&expr.left, &self.imports, &self.local_clients.bindings);
+        let guard = extract_client_guard_in_class(
+            &expr.left,
+            &self.imports,
+            &self.local_clients.bindings,
+            self.current_class,
+        );
         let before = self.snapshot_scopes();
         match expr.operator {
             LogicalOperator::And => self.narrow_client_vars(&guard.defined_when_true),
@@ -151,7 +162,12 @@ impl<'a> TsCollector<'a> {
 
     pub(in crate::ts) fn walk_conditional_expr(&mut self, expr: &ConditionalExpression<'a>) {
         self.visit_expression(&expr.test);
-        let guard = extract_client_guard(&expr.test, &self.imports, &self.local_clients.bindings);
+        let guard = extract_client_guard_in_class(
+            &expr.test,
+            &self.imports,
+            &self.local_clients.bindings,
+            self.current_class,
+        );
         let before = self.snapshot_scopes();
         self.narrow_client_vars(&guard.defined_when_true);
         self.visit_expression(&expr.consequent);

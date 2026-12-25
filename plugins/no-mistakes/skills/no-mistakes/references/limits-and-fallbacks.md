@@ -18,6 +18,19 @@ shared across workspace packages.
 }
 ```
 
+## Source encodings
+
+A Markdown, C# or MSBuild file does not have to be UTF-8 to be in the graph:
+
+| File                                       | A byte that is not UTF-8                                     |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| Markdown, C#, MSBuild                      | Replaced with U+FFFD, and the rest of the file is analyzed   |
+| The same, in UTF-16 with a byte order mark | Decoded                                                      |
+| Swift, `Cargo.toml`                        | Unread, because the Swift compiler and Cargo reject the file |
+
+A rule that reads C# source itself does not decode UTF-16. Save such a file as
+UTF-8 when a rule has to check it.
+
 ## Dynamic import()
 
 String-literal `import("...")` expressions are tracked as `dynamic-import` edges under `--relationship import`. Non-literal expressions are not graph edges.
@@ -39,10 +52,32 @@ functions even when the ordinary import graph cannot prove that the function
 is called. It also includes runtime static imports/re-exports and excludes
 type-only imports and `require()`.
 
+## `new URL("./file", import.meta.url)`
+
+A literal relative URL with a direct `import.meta.url` base is a `resource` edge to the
+file it names, for example a worker script or an image. `--relationship resource`
+selects it, and an unfiltered traversal includes it. A `.js` URL also has an edge to the
+TypeScript source that emits the file, whether or not the `.js` file exists. Write the
+URL in this form: `new globalThis.URL(...)`, a base stored in a variable, a computed path,
+and a worker path without its extension give no edge.
+
+A path without `./` or `../` is looked up beside the module, then through the tsconfig
+`paths` and `baseUrl` of the module, then as a workspace package. The first place that has
+the `.js` file or its TypeScript source is used. A file of an installed package gives no
+edge, and neither does an alias that only the bundler config declares: declare it in
+tsconfig `paths` too.
+
 ## CJS require()
 
 String-literal `require("...")` calls, including expression-free templates such
-as ``require(`./mod`)``, are tracked as `require` edges under `--relationship import`.
+as ``require(`./mod`)``, are tracked under `--relationship import` and
+`--relationship import-require`. The edge is `require` when the call graph proves that
+the call runs, and `conditional-require` in a test or hook callback, a `module.exports`
+function, a class method, or another scope that only an outside caller runs. An
+unproven `require()` of a workspace package or a JSON file has only the
+`conditional-require` edge, not `workspace` or `asset`. TypeScript
+`import x = require("./mod")` is a `require` edge. `module.require()`, a `createRequire`
+loader, and a local function named `require` give no edge.
 Non-literal calls are not graph edges. `resolve-check` reports them as unresolved
 computed imports.
 
@@ -93,6 +128,23 @@ Use the graph first. Keep `rg` for unsupported dynamic forms those
 frontends skip, such as `importlib.import_module(module_name)` or a
 computed Flask/FastAPI route.
 
+A Rust method call (`store.read()`) adds no edge to the file that holds the
+`impl` block, and neither does a name inside most macro arguments. Before you
+treat an empty Rust `dependents` answer as complete, search for the method name
+with `rg`. The full list is in [Rust names](docs/graph-edges.md#rust-names).
+
+A shared name does not link a Rust or Go file to a package it cannot use: Rust
+needs the package in its Cargo dependency closure, unless that closure cannot
+be proven, and Go needs an import. Two connected Rust crates can still be linked
+by a name that only repeats, such as a method. A Go folder with no `go.mod` at or
+above it, or whose nearest one names no module, is matched by the end of the
+import path, so it can be linked by an import that only shares that end. An
+`include!` that cannot be followed and whose literals end in no file name, in a
+listed package or not, makes names match across all packages. If an expected edge
+is missing, check that each Rust crate under `tests.rust.packages` has its
+`Cargo.toml` and lists the dependency; the dependency itself need not be listed
+there. See [Names that repeat](docs/graph-edges.md#names-that-repeat).
+
 Markdown files, CI YAML workflows, Terraform/OpenTofu, and process spawn
 configs participate via their own edge kinds (`md`, `ci`, `workflow`,
 `terraform`, `process`) and are not walked for TS/JS import-style edges.
@@ -133,7 +185,7 @@ Local `./` actions, `docker://` refs, and non-SHA tag/branch refs are excluded.
 
 ## Namespace imports and symbol queries
 
-`import * as ns from '...'` matches ALL no-mistakes symbols in a `no-mistakes dependents <file>#SYMBOL` query. If you need to verify a specific symbol is actually used (not just the namespace), search the callers manually with `rg`.
+In a `no-mistakes dependents <file>#SYMBOL` query, `import * as ns from '...'` counts for the members the file reads as `ns.name`. It counts for every symbol when the module is passed on whole (including `const { a } = ns`) or read in a way that is not recognized. To verify that such a file uses a specific symbol, search it with `rg`.
 
 ## Route, HTTP, queue, process, and selector dynamics
 
@@ -158,6 +210,63 @@ spawn(scriptName, []);
 page.locator(`[data-testid="${id}"]`).click();
 ```
 
+### Process launch forms
+
+A launch anywhere in a file is a `process` edge to the script it starts:
+
+- `exec`, `execSync`, Playwright `webServer.command` and `` Bun.$`...` ``: the
+  first file in the literal command, whatever program it names.
+- `fork("worker.mjs")`, and `spawn`, `spawnSync`, `execFile`, `execFileSync`,
+  `Bun.spawn`, `Bun.spawnSync` with a script path as the command or a runtime
+  followed by a literal argument array.
+- Runtimes: `node`, `process.execPath`, `electron`, `zx`, `babel-node`,
+  `nodemon`, `tsx`, `esno`, `jiti`, `ts-node`, `ts-node-dev`, `vite-node`, `bun`,
+  `bash`, `sh`, `zsh`, `dash`, `ash`, `ksh`, `deno`, `python`, `python3`,
+  `ruby`, `perl`, `vitest`, `jest`, `mocha`, `playwright test`, also behind
+  `npx`, `bunx` or `bun x`, `pnpm`, `yarn`, `npm exec`, `uv run` or `env`.
+- A subcommand that runs or builds the file counts (`deno serve`,
+  `deno compile`, `vitest bench`, `node inspect`); one that only reads it does
+  not (`deno lint`, `deno check`).
+- In a `Bun.spawn` array `process.execPath` is Bun. A program that is none of
+  the above and stands in front of a runtime (`cross-env A=1 node x.ts`,
+  `timeout 10 node x.ts`, `c8`, `dotenv --`, `bundle exec ruby`) runs it, and an
+  unknown value after a flag (`"--timeout", String(ms)`) is that flag's value.
+  `spawn` and `execFile` arrays read neither.
+- Modules named by `--import`, `--require`, `--loader` or `--preload`, and test
+  runner configs, get an edge too. `cwd` is read from the options object.
+- A flag that changes the folder is applied to the files that follow it:
+  `uv --directory`, `env -C`/`--chdir`, `pnpm -C`/`--dir`, `yarn --cwd`,
+  `bunx --cwd` and `bun --cwd`, on top of the launch's own `cwd`. A folder
+  that is a variable, a computed value or an absolute path gives no edge, and
+  the launch is reported as `unreadable-launch-folder` when it names a file.
+  Test planning (`tests plan`, `tests impact`, `impacted-checks`) still selects
+  the tests behind the launch: it guesses a link to every file the launch could
+  name, one whose path ends with the name. Such a selection has
+  `unreadable-launch` in `via`, and `tests plan` and `impacted-checks` also warn
+  when a changed file could be the named one. `dependencies` and `dependents`
+  never show the guessed link. Write the folder as a literal relative path to
+  drop the guess.
+- In a command string a folder ends at the first shell operator. A folder flag
+  behind another program (`cross-env A=1 pnpm -C app exec node x.mjs`) is
+  neither applied nor reported (#9035), so that link can name the wrong file.
+- A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
+
+No edge: a script that is not a literal, inline code (`-e`, `-p`, Python `-c`),
+a Python `-m` module and what follows it, a launch whose folder
+flag is a variable, a computed value or an absolute path, a package script or
+task (`bun run build`, `deno task build`), or another program in an array
+(`git`, `eslint`). An unreadable command or a spread before the script also
+gives none for `spawn` and `execFile`; `Bun.spawn` keeps the edge. A script
+behind a program that takes it directly and is not listed, or behind a wrapper
+with no runtime after it (`timeout 10 ./x.sh`), has no edge in an array; name
+the runtime to get one.
+
+Shell `-c` gives no edge in a `spawn` or `execFile` array. A `Bun.spawn` array
+or a command string still links a `-c` argument that is a script path.
+
+Only the first file of a run that names several is linked, so
+`node --test a.test.mjs b.test.mjs` and `vitest run a b` link `a` alone.
+
 Use `rg` for dynamic call-site discovery and prefer static literals when the
 relationship should be visible to agents. Supported Kafka static topic literal
 forms in TypeScript, Python, Go, Rust, Ruby, PHP, Java, Kotlin, Elixir, and
@@ -169,9 +278,55 @@ language-specific queue jobs. The shared Kafka scanner checks configured
 globs for supported literal shapes; language-specific shapes apply only to files with that language's extension.
 The language-specific status cells are declined.
 
+For TypeScript and JavaScript queue edges, `<name>.add(...)`,
+`<name>.addBulk([{ name }])`, `<name>.addBulk(list.map(callback))`, and
+`new Worker("queue", handler)` are read from any expression or statement,
+including an optional call `<name>?.add(...)`. A local declaration or parameter
+that hides an imported name gives no producer in the graph; test planning still
+counts such a call in a test file, because a test can pass the queue in.
+Not read: a receiver that is not a plain name (`this.queue.add()`,
+`queues.email.add()`), `new ns.Worker(...)`, any other `addBulk` argument (a
+variable that holds the list, `list.map(callback).filter(...)`, `flatMap`), a
+`map` callback passed by name, and a queue or job name that is not a string
+literal. Only the factory call that defines a queue also reads a name from a
+top-level `const` string of its file; `new Worker(NAME, handler)` is not read.
+
+An enqueue through an import that does not show which queue of a definition file
+it is, such as a `let` or a wrapped queue, counts for every queue of that file,
+so it can reach processors that it never runs.
+
 Text-based Playwright selector edges are approximate. Prefer exact configured
 test ID attributes and literal locator values for strong route/component
 coverage.
+
+### Route references and backend registrations
+
+Frontend route references (`route` edges) and backend route registrations are
+read from any expression or statement: inline JSX handlers, `try`, `switch`,
+loops, `await`, `new Promise`, callbacks, class members, and exported arrow or
+default functions.
+
+A name is followed by scope. A parameter or local declaration that reuses the
+name of a router, `redirect`, axios object, route helper, or backend register
+object hides it, so calls on it give nothing. All cases of a `switch` share one
+scope. Known limits:
+
+- Only a route helper declared at file level or imported is followed. A helper
+  declared inside a function or block gives no link, and it hides a helper of
+  the same name there. In two places the link to the file-level helper wrongly
+  stays: inside the body of another route helper, and in a function that
+  declares the name with a `var` in a loop, in a `switch` case, or two or more
+  blocks deep, after that loop, `switch` or block.
+- A register object that is a function parameter, as in
+  `(app) => app.get("/users", handler)`, or is declared inside a function, gives
+  no route. Declare the object at file level and do not shadow it where the
+  routes are registered.
+- A call on the register object with exactly one argument that does not start
+  with `/`, such as `app.get("env")`, reads a setting and is not a route.
+- Any call named `fetch` with a local path counts, including a local wrapper or
+  a parameter named `fetch`.
+- A method named `fetch`, as in `client.fetch("/admin")`, is read as a request
+  too, awaited or not.
 
 `check` can follow cross-module type re-exports with `no-placeholder-never-type-reexports` and JSX component props with `playwright-consistent-component-attribute`. Unresolved exports and opaque spreads use the configured `unanalyzable` policy.
 
@@ -278,7 +433,8 @@ See [the rule](rules/github-actions-no-required-pr-path-filters.md).
 
 For `github-actions-run-command-policy`, declare `options.commands` with the
 exact command tokens, `valueFlags`, `whenAnyArgs`, `requireArgs`,
-`requireAnyArgs`, and `forbidArgPatterns` to enforce. Commands the shared
+`requireAnyArgs`, and `forbidArgPatterns` to enforce, or
+`options.requireWrapper` to require a wrapper around every external command. Commands the shared
 script parser cannot analyze statically include dynamic commands, unterminated
 shell constructs, and bodies beyond the shell nesting limit. The same
 unanalyzable policy handles unreadable selected workflow files and invalid YAML.
@@ -313,6 +469,19 @@ before resolution. Computed and unresolved cross-package relative imports follow
 the shared `unanalyzable` policy (`advise` by default, `report`, or `ignore`);
 make the specifier literal or use `resolve-check` to diagnose resolution.
 See the [rule reference](rules/no-cross-package-relative-imports.md).
+
+## Swift files that cannot be parsed
+
+`no-mistakes could not parse this Swift file` means that a rule could not
+check the whole file. Run the Swift compiler on it first:
+
+- It does not compile: fix the syntax error.
+- It compiles: the parser does not know a form in it. The usual forms of the
+  value `()`, such as `.success(())` and `return ()`, are read. Some are not,
+  for example an array that starts with it, `[()]`, a block or closure that
+  holds only it, `{ () }`, the pattern `case ():` and `() == ()`. Write
+  `Void()` for a value, and `case _:` for the pattern. This list is not
+  complete.
 
 ## Fact extraction failures
 

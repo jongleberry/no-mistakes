@@ -1,4 +1,5 @@
 use super::findings::{disallowed, inherit_disallowed, unresolved};
+use super::options::Allow;
 use super::visit::{visit, IfScope, WalkOutput};
 use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
@@ -9,20 +10,19 @@ pub(super) struct EmitCtx<'a> {
     pub(super) rel: &'a str,
     pub(super) target: &'a str,
     pub(super) caller: Option<&'a str>,
-    pub(super) allow: &'a BTreeSet<String>,
+    pub(super) allow: Allow<'a>,
     pub(super) exemptions: &'a BTreeSet<String>,
     pub(super) policy: Unanalyzable,
 }
 
 pub(super) fn check_reusable_secrets(
-    rel: &str,
+    ctx: &super::job::JobScanCtx<'_>,
     job_id: &str,
     job: &serde_yaml::Mapping,
     job_node: Option<usize>,
-    document: &Document,
-    policy: Unanalyzable,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
+    let (rel, document, policy) = (ctx.rel, ctx.document, ctx.policy);
     let Some(secrets_value) = job.get(Value::String("secrets".to_owned())) else {
         return;
     };
@@ -32,7 +32,7 @@ pub(super) fn check_reusable_secrets(
     if secrets_value.as_str() == Some("inherit") {
         diagnostics
             .findings
-            .push(inherit_disallowed(rel, line, job_id));
+            .push(ctx.allow.explain(inherit_disallowed(rel, line, job_id)));
     } else if !secrets_value.is_mapping() {
         diagnostics.unanalyzable(
             policy,
@@ -86,10 +86,13 @@ fn emit_if_disallowed(
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     let lower = name.to_ascii_lowercase();
-    if !ctx.exemptions.contains(&lower) && !ctx.allow.contains(&lower) {
-        diagnostics
-            .findings
-            .push(disallowed(ctx.rel, line, ctx.target, name, ctx.caller));
+    if !ctx.exemptions.contains(&lower)
+        && !matches!(ctx.allow, Allow::Listed(names) if names.contains(&lower))
+    {
+        diagnostics.findings.push(
+            ctx.allow
+                .explain(disallowed(ctx.rel, line, ctx.target, name, ctx.caller)),
+        );
     }
 }
 

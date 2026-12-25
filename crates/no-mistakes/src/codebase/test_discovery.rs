@@ -1,8 +1,10 @@
 mod cargo_targets;
+mod dotnet_ownership;
 mod dotnet_projects;
 mod filters;
 mod lang_projects;
 mod lang_targets;
+mod named_projects;
 mod ownership;
 pub(crate) use super::testing_analysis::project_patterns;
 mod projects;
@@ -21,8 +23,13 @@ use std::path::{Path, PathBuf};
 
 pub use super::testing_analysis::plan::FrameworkPreparationPlan;
 pub use cargo_targets::cargo_base_command;
-pub(crate) use filters::{compile_project_filter, fallback_runner_match};
+pub(crate) use dotnet_ownership::could_own_with_facts;
+pub use dotnet_ownership::dotnet_failure_could_own;
+pub(crate) use filters::{compile_candidate_filter, compile_project_filter, fallback_runner_match};
 pub use filters::{fallback_test_path, ProjectTestFilter};
+pub(crate) use named_projects::NamedProjects;
+pub use named_projects::RunnerProjects;
+pub use no_mistakes_rule_kernel::paths::literal_path_glob;
 use ownership::owning_projects;
 pub use project_patterns::project_dependency_patterns;
 pub use targets::TestExecutionTarget;
@@ -34,12 +41,6 @@ include!("test_discovery/prepared_vitest_reparse.rs");
 include!("test_discovery/prepared_vitest_setup.rs");
 include!("test_discovery/discover.rs");
 include!("test_discovery/api.rs");
-
-pub fn literal_path_glob(path: &str) -> String {
-    // Character classes survive Windows separator normalization. Double
-    // literal backslashes separately for Unix matchers with escaping enabled.
-    globset::escape(path).replace('\\', "\\\\")
-}
 
 fn resolve_tsconfig_lossy(
     root: &Path,

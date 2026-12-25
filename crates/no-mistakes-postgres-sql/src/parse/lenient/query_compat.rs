@@ -53,25 +53,19 @@ fn hide_target_selectors(tokens: &mut [TokenWithSpan], code: &[usize], insert: b
     } else {
         Vec::new()
     };
-    let assignment_targets = assignment_targets(tokens, code);
-    let mut clear = Vec::new();
+    let mut clear: Vec<_> = assignment_targets(tokens, code)
+        .into_iter()
+        .flat_map(|name| assignment_brackets(tokens, code, name))
+        .collect();
     for (pos, at) in code.iter().copied().enumerate() {
-        if tokens[at].token != Token::LBracket || pos == 0 {
-            continue;
-        }
-        let in_insert_columns = insert_targets.contains(&(pos - 1));
-        let in_assignment = assignment_targets.contains(&(pos - 1));
-        if !in_insert_columns && !in_assignment {
+        if tokens[at].token != Token::LBracket || pos == 0 || !insert_targets.contains(&(pos - 1)) {
             continue;
         }
         let Some(tail) = selector_tail(tokens, code, pos) else {
             continue;
         };
         let after_selector = code.get(tail).map(|at| &tokens[*at].token);
-        if in_assignment && after_selector != Some(&Token::Eq) {
-            continue;
-        }
-        if in_insert_columns && !matches!(after_selector, Some(Token::Comma | Token::RParen)) {
+        if !matches!(after_selector, Some(Token::Comma | Token::RParen)) {
             continue;
         }
         clear.extend(code[pos..tail].iter().copied());
@@ -81,10 +75,40 @@ fn hide_target_selectors(tokens: &mut [TokenWithSpan], code: &[usize], insert: b
     }
 }
 
+/// The `[…].field[…]` tail of an assignment target from its first bracket, or
+/// nothing unless every bracket is valid and the target ends where an assignment
+/// or a target list continues.
+fn assignment_brackets(tokens: &[TokenWithSpan], code: &[usize], name: usize) -> Vec<usize> {
+    let mut brackets = Vec::new();
+    let mut at = name + 1;
+    loop {
+        match code.get(at).map(|index| &tokens[*index].token) {
+            Some(Token::Period) => {
+                if !brackets.is_empty() {
+                    brackets.extend(code.iter().skip(at).take(2).copied());
+                }
+                at += 2;
+            }
+            Some(Token::LBracket) => {
+                let Some(end) = bracket_end(tokens, code, at) else {
+                    return Vec::new();
+                };
+                if !valid_subscript(tokens, code, name, at, end) {
+                    return Vec::new();
+                }
+                brackets.extend(code[at..=end].iter().copied());
+                at = end + 1;
+            }
+            Some(Token::Eq | Token::Comma | Token::RParen) => return brackets,
+            _ => return Vec::new(),
+        }
+    }
+}
+
 fn selector_tail(tokens: &[TokenWithSpan], code: &[usize], open: usize) -> Option<usize> {
     let end = bracket_end(tokens, code, open)?;
     if !matches!(tokens[code[open - 1]].token, Token::Word(_))
-        || !valid_subscript(tokens, code, open - 1, end)
+        || !valid_subscript(tokens, code, open - 1, open, end)
     {
         return None;
     }
@@ -126,17 +150,23 @@ fn bracket_end(tokens: &[TokenWithSpan], code: &[usize], open: usize) -> Option<
     None
 }
 
-fn valid_subscript(tokens: &[TokenWithSpan], code: &[usize], name: usize, close: usize) -> bool {
-    if close <= name + 2
-        || close != name + 3
-            && code[name + 2..close]
+fn valid_subscript(
+    tokens: &[TokenWithSpan],
+    code: &[usize],
+    name: usize,
+    open: usize,
+    close: usize,
+) -> bool {
+    if close <= open + 1
+        || close != open + 2
+            && code[open + 1..close]
                 .iter()
                 .all(|at| tokens[*at].token == Token::Colon)
     {
         return false;
     }
-    let expression = code[name..=close]
-        .iter()
+    let expression = std::iter::once(&code[name])
+        .chain(&code[open..=close])
         .map(|at| tokens[*at].token.to_string())
         .collect::<Vec<_>>()
         .join(" ");

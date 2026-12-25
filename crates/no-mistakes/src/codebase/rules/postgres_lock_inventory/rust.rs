@@ -5,6 +5,7 @@ use anyhow::Result;
 use no_mistakes_postgres_engine::lock_inventory::{
     reasons, record_embedded_calls, FileInventory, Occurrence,
 };
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::path::Path;
 
 pub(super) fn scan(
@@ -14,7 +15,7 @@ pub(super) fn scan(
     facts: &dyn SqlFactContext,
 ) -> Result<FileInventory> {
     let mut row = FileInventory::default();
-    let source = sources.read_source_path(path).ok();
+    let source = reread_source(sources, path);
     let prepared = facts.prepared();
     // A file whose facts are missing or whose parse failed is reported, not skipped.
     let embedded = facts.embedded_sql(path, &options.embedded);
@@ -50,6 +51,7 @@ pub(super) fn scan(
         &options.helpers,
         options.reason().map(|(marker, _)| marker),
         Some(&source),
+        None,
     );
     if let Some((marker, _)) = options.reason() {
         if !row.sites.is_empty() {

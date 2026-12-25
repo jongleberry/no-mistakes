@@ -1,0 +1,35 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: parentheses
+        run: |
+          run_it() { cargo insta test --accept; }
+      - name: spaced-parentheses
+        run: |
+          run_it () { cargo insta test --accept; }
+      - name: keyword
+        run: |
+          function run_it { cargo insta test --accept; }
+      - name: keyword-parentheses
+        run: |
+          function run_it() { cargo insta test --accept; }
+      - name: subshell-body
+        run: |
+          run_it() (cargo insta test --accept)
+      - name: here-document
+        run: |
+          cat <<EOF
+          $(cargo insta test --accept)
+          EOF
+      - name: here-document-tabs
+        run: |
+          cat <<-EOF
+          	$(cargo insta test --accept)
+          	EOF
+      - name: sudo-user
+        run: sudo --other-user ci cargo insta test --accept
+      - name: env-unset
+        run: env -u CI cargo insta test --accept

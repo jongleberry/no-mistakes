@@ -1,0 +1,16 @@
+{
+  "extends": [
+    "//",
+    "shared-config"
+  ],
+  "tasks": {
+    "shared-inherited": {
+      "outputs": []
+    },
+    "shared-own": {
+      "inputs": [
+        "src/a.ts"
+      ]
+    }
+  }
+}

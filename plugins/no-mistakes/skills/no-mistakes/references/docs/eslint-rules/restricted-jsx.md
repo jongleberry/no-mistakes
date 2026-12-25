@@ -76,9 +76,14 @@ exactly one target selector:
 
 - `element`: lowercase intrinsic JSX tag name (for example `"main"`, `"input"`,
   or `"script"`). Uppercase component names are rejected; match components with
-  `source` and `imported`.
-- `source` and `imported`: exact module specifier and exact exported name
-  (use `"default"` for default exports). Matches named, renamed, default,
+  `imported` and `source` or `sourcePattern`.
+- `imported` with exactly one of `source` or `sourcePattern`: the exported name
+  (use `"default"` for default exports) and either the exact module specifier or
+  a pattern for it. `sourcePattern` is a glob (`*` stays within one path segment,
+  `**` crosses them) or a `/regex/`, tested against the specifier as written:
+  `**/components/markdown` matches `@/components/markdown` and
+  `../../components/markdown`, not a barrel such as `@/components`. A pattern
+  that does not compile fails the rule when it loads. Matches named, renamed, default,
   namespace member (`UI.Markdown`), TypeScript `import = require`, CommonJS
   `require`, and immutable `const` alias or destructured bindings. Local and
   shadowed components stay quiet.

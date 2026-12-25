@@ -1,6 +1,6 @@
 use super::super::policy::evaluate_image;
 use super::{finding, AnalysisDiagnostics, CompiledOptions, Unanalyzable};
-use crate::container_image_policy::dockerfile_document::DockerfileDocument;
+use crate::dockerfile_document::DockerfileDocument;
 use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 
 pub(super) fn check_directives(

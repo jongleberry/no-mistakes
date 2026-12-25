@@ -1,4 +1,5 @@
 use super::EmbeddedSqlKind;
+use no_mistakes_postgres_sql::SqlAccess;
 use serde::{Deserialize, Serialize};
 
 /// Supplied TypeScript or JavaScript source; no repository read is performed.
@@ -30,10 +31,12 @@ pub struct ExecutedPostgresSql {
     /// needs `only_value_placeholders` before a consumer may parse its shape.
     pub complete: bool,
     /// SQL is structurally known except for generated value binds. Consumers
-    /// must still parse the statement and reject writes or unsupported syntax.
+    /// reject writes with `access`, and parse the statement to check its shape.
     pub only_value_placeholders: bool,
     pub kind: EmbeddedSqlKind,
     /// Why the evaluator could not recover the whole statement. Generated
     /// value binds have their own provenance and do not use a failure reason.
     pub incomplete_reason: Option<String>,
+    /// Read or write, from the syntax of `sql_text`; see [`SqlAccess`].
+    pub access: SqlAccess,
 }

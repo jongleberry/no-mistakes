@@ -1,3 +1,42 @@
+const MSBUILD_NAMESPACE: &str = "http://schemas.microsoft.com/developer/msbuild/2003";
+
+pub(super) fn parse_project_xml<'a>(
+    xml: &'a str,
+    recovered: &'a mut String,
+) -> (Option<roxmltree::Document<'a>>, Option<String>) {
+    match roxmltree::Document::parse(xml) {
+        Ok(project) => match validate_root(project.root_element()) {
+            Ok(()) => (Some(project), None),
+            Err(error) => (None, Some(error)),
+        },
+        Err(error) => {
+            let message = error.to_string();
+            *recovered = prefix(xml, error.pos());
+            let project = roxmltree::Document::parse(recovered)
+                .ok()
+                .filter(|doc| validate_root(doc.root_element()).is_ok());
+            (project, Some(message))
+        }
+    }
+}
+
+fn validate_root(root: roxmltree::Node<'_, '_>) -> Result<(), String> {
+    let name = root.tag_name().name();
+    if name != "Project" {
+        return Err(format!("root element `<{name}>` is not `<Project>`"));
+    }
+    if let Some(ns) = root
+        .tag_name()
+        .namespace()
+        .filter(|ns| *ns != MSBUILD_NAMESPACE)
+    {
+        return Err(format!(
+            "root element `<Project>` uses unrecognized XML namespace `{ns}`"
+        ));
+    }
+    Ok(())
+}
+
 // After an XML error, replay complete elements and close their unclosed
 // ancestors. The streaming reader finds element boundaries even inside
 // comments or CDATA.
@@ -82,55 +121,5 @@ fn error_offset(xml: &str, pos: roxmltree::TextPos) -> usize {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests {
-    use super::prefix;
-
-    fn recover(xml: &str) -> String {
-        let error = roxmltree::Document::parse(xml).unwrap_err();
-        prefix(xml, error.pos())
-    }
-
-    #[test]
-    fn preserves_complete_items_inside_an_unclosed_item_group() {
-        let xml = concat!(
-            "<Project>\n",
-            "  <ItemGroup>\n",
-            "    <Compile Include=\"../linked/Tests.cs\" />\n",
-            "    <Broken Attribute=\"one\" Attribute=\"two\" />\n",
-            "  </ItemGroup>\n",
-            "</Project>\n",
-        );
-        let recovered = recover(xml);
-        assert!(recovered.contains("<Compile Include=\"../linked/Tests.cs\" />"));
-        assert!(!recovered.contains("<Broken"));
-        roxmltree::Document::parse(&recovered).unwrap();
-    }
-
-    #[test]
-    fn preserves_project_root_when_the_first_child_is_malformed() {
-        let xml = concat!(
-            "<Project Sdk=\"Microsoft.NET.Sdk\">\n",
-            "  <PropertyGroup Condition=\"one\" Condition=\"two\">\n",
-            "    <IsTestProject>true</IsTestProject>\n",
-            "  </PropertyGroup>\n",
-            "</Project>\n",
-        );
-        let recovered = recover(xml);
-        assert!(recovered.contains("<Project Sdk=\"Microsoft.NET.Sdk\">"));
-        assert!(!recovered.contains("<PropertyGroup"));
-        roxmltree::Document::parse(&recovered).unwrap();
-    }
-
-    #[test]
-    fn preserves_complete_direct_children_without_duplicating_project_close() {
-        let xml = concat!(
-            "<Project>\n",
-            "  <ItemGroup><Compile Include=\"Local.cs\" /></ItemGroup>\n",
-            "  <Broken Attribute=\"one\" Attribute=\"two\" />\n",
-            "</Project>\n",
-        );
-        let recovered = recover(xml);
-        assert_eq!(recovered.matches("</Project>").count(), 1);
-        roxmltree::Document::parse(&recovered).unwrap();
-    }
-}
+#[path = "recovery_tests.rs"]
+mod tests;

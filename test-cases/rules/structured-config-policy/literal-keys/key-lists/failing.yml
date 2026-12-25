@@ -1,0 +1,3 @@
+exports:
+  ./internal: 1
+  old.js: 1

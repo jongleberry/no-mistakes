@@ -1,0 +1,125 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "swift-initializers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/ClosureInitializer.swift",
+          "line": 2,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "static let price: Formatter = {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/ComputedStatic.swift",
+          "line": 2,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "static var accent: String {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/Conjunction.swift",
+          "line": 2,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "static let uploads = isSignedIn && hasQuota",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/Disjunction.swift",
+          "line": 2,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "static let visible = isBeta || isStaging",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/EnumDefault.swift",
+          "line": 2,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "case page(size: Int = defaultSize())",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/InitializerAndFunction.swift",
+          "line": 2,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "static let separator = \"-\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/InstanceLet.swift",
+          "line": 2,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "let attempts = 3",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/LazyVar.swift",
+          "line": 2,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "lazy var index = buildIndex()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/Measured.swift",
+          "line": 4,
+          "message": "test line 4: 1/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "values.reduce(zero, +)",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            4
+          ]
+        },
+        {
+          "file": "src/NilCoalescing.swift",
+          "line": 1,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "let serviceHost = overrideHost ?? \"localhost\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/Observer.swift",
+          "line": 1,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "var activeAccount = \"guest\" {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/TrailingClosure.swift",
+          "line": 1,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "let retryDelays = attempts.map { $0 * 2 }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/main.swift",
+          "line": 1,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "let arguments = readArguments()",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -19,6 +19,7 @@ pub(super) struct RustClientContext {
     pub(super) mod_scopes: FxHashMap<String, ImportScope>,
     pub(super) struct_client_fields: FxHashMap<String, FxHashSet<String>>,
     pub(super) declared_structs: FxHashSet<String>,
+    pub(super) items: super::items::ModuleItems,
 }
 
 impl RustClientContext {
@@ -26,6 +27,7 @@ impl RustClientContext {
         let mut ctx = Self::default();
         collect::collect_uses(file, &mut ctx);
         collect::collect_structs(file, &mut ctx);
+        ctx.items = super::items::ModuleItems::from_file(file);
         ctx
     }
 

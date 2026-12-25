@@ -1,0 +1,16 @@
+on: push
+jobs:
+  workspace-mounts:
+    steps:
+      - run: docker run --user 1000:1000 -v $PWD:/work image
+      - run: docker run -u1000 -v $(pwd):/work image
+      - run: docker run --user=1000 -v $PWD:/work image
+      - run: docker run -u=1000 -v $PWD:/work image
+      - run: docker run -itu1000 -v $PWD:/work image
+      - run: docker run -u 1000 --user 1001 -v ./src:/work image
+      - run: docker run -v $PWD:/work:ro image
+      - run: docker run --mount type=bind,source=$PWD,target=/work,readonly image
+      - run: docker run -v cache:/work image
+      - run: docker run --mount type=volume,source=cache,target=/work image
+      - run: docker stop container
+      - run: echo docker run -v $PWD:/work image

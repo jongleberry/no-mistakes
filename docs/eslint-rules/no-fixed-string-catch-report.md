@@ -8,6 +8,9 @@ tracking, and callers. This opt-in rule flags configured reporter calls inside
 a `catch` clause when every argument is a fixed string and the caught error
 binding is never read in the catch body.
 
+A log line or a rethrow of the error does not show the user why an operation failed.
+An opt-in mode judges only the reporter call's own arguments.
+
 ## Disallowed
 
 ```ts

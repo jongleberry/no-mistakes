@@ -11,6 +11,7 @@ mod globs;
 mod json;
 mod parse;
 mod policy_setups;
+mod unread;
 pub(crate) use discovery::{
     config_values_from_visible, discovered_config_paths, resolve_config_path,
 };
@@ -94,17 +95,21 @@ pub(crate) fn load_with_directory_policy(
         );
         config_values
     } else {
-        discovered_config_paths(root, framework, visible_paths)
+        discovery::discovered_configs(root, framework, &visible_files)
     };
-    let mut projects = Vec::new();
+    // The resolver canonicalizes every visible path.
+    if config_values.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut listed = unread::ListedProjects::default();
     let resolver = crate::codebase::ts_resolver::ScopedImportResolver::from_visible(
         tsconfig_catalog,
         &visible_files,
     );
     // A closed list in one file cannot rule out policies in another config.
     let single_config = configs.is_some() && config_values.len() == 1;
-    for raw in config_values {
-        let path = resolve_config_path(root, &raw);
+    for raw in &config_values {
+        let path = resolve_config_path(root, raw);
         if !visible_files.contains(&path) {
             anyhow::bail!(
                 "{} config does not exist: {}",
@@ -121,19 +126,26 @@ pub(crate) fn load_with_directory_policy(
                 )
             })?;
         let config_dir = path.parent().unwrap_or(root);
-        projects.extend(load_config_projects_inner(
+        listed.load(
             ConfigProjectInput {
                 root,
                 framework,
-                raw: &raw,
+                raw,
                 path: &path,
                 source: &source,
                 config_dir,
                 resolver: &resolver,
             },
-            Some(&visible_files),
+            &visible_files,
             policy,
-        )?);
+        )?;
+    }
+    let mut projects = listed.finish();
+    if framework == Framework::Jest {
+        for raw in &config_values {
+            let path = resolve_config_path(root, raw);
+            crate::integration_tests::runner_config::forget_ignored_jest_projects(&path);
+        }
     }
     if !single_config {
         for directory in projects

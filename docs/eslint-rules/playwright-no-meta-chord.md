@@ -35,8 +35,11 @@ conditional must use the same key position. A keyboard and a locator agree,
 while a page takes a selector first. A stable `const p = flag ? page : other`
 counts when both branches are traced pages, so `p.keyboard.press` and
 `p.locator(...).press` are checked. Mixed or unknown branches are skipped.
+Helpers and hooks often hold pages that are not fixtures, so a parameter or
+variable annotated with the `Page` type imported from a configured Playwright
+module, and an awaited `newPage()` on a known browser or context, are pages too.
 It skips standalone keys, computed strings and receivers it cannot trace to
-a Playwright fixture or explicitly typed Locator parameter. Platform-specific suites can keep native shortcuts.
+a Playwright fixture, such a page or an explicitly typed Locator parameter. Platform-specific suites can keep native shortcuts.
 
 ## Related rules
 

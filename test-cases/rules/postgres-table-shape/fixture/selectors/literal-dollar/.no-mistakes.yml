@@ -1,0 +1,21 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ['migrations/*.sql']
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: literal-single-dollar
+          tablePattern: '_price_usd$'
+          requiredColumns:
+            - name: 'price$usd'
+        - name: literal-double-dollar
+          tablePattern: '_price_double_dollar$'
+          requiredColumns:
+            - name: 'price$$code'
+        - name: escaped-dollar-with-pattern
+          tablePattern: '_escaped_dollar$'
+          matchColumnPattern: '^(.+)_minor_units$'
+          requiredColumns:
+            - name: 'price$$code'

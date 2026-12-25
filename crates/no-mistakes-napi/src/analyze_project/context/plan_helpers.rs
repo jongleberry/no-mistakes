@@ -38,6 +38,9 @@ fn graph_build_plan(options: &AnalyzeProjectOptions) -> Result<GraphBuildPlan> {
                 effect_selectors: true,
                 ..runtime_import_graph_plan()
             });
+        } else if request.report_type == "resolveCheckDependencies" {
+            // Its rows include `new URL("./file", import.meta.url)` references.
+            plan.resources = true;
         } else if request.report_type == "rscCallers" {
             plan.include(runtime_import_graph_plan());
         }
@@ -97,18 +100,14 @@ fn check_fact_plan(
             traversal.build_plan(),
             traversal.prepared_graph(),
         );
-    let queue = options.reports.iter().any(|request| {
-        matches!(
-            request.report_type.as_str(),
-            "queues" | "queueEdges" | "queueRelated" | "queueCheck"
-        )
-    });
-    let react = options.reports.iter().any(|request| {
-        matches!(
-            request.report_type.as_str(),
-            "reactAnalyze" | "reactCheck" | "reactUsages"
-        )
-    });
+    let queue = options
+        .reports
+        .iter()
+        .any(|request| super::is_queue_report(&request.report_type));
+    let react = options
+        .reports
+        .iter()
+        .any(|request| super::is_react_report(&request.report_type));
     let react_usages = options
         .reports
         .iter()
@@ -122,6 +121,16 @@ fn check_fact_plan(
             && !request_has_language_file(request, options)
     });
     graph.0.source |= signature;
+    graph.0.string_literals = options
+        .reports
+        .iter()
+        .any(|request| request.report_type == "stringLiterals");
+    let call_property_files = static_call_property_files(options)?;
+    graph.0.static_calls = !call_property_files.is_empty();
+    graph.1.static_call_files = std::sync::Arc::new(call_property_files.into_iter().collect());
+    let sql_targets = sql_relation_targets(options)?.0;
+    graph.0.sql_relations = !sql_targets.is_empty();
+    graph.1.sql_relation_targets = std::sync::Arc::new(sql_targets);
     if options.reports.iter().any(|request| {
         request.report_type == "callSites" && !request_has_language_file(request, options)
     }) {
@@ -153,8 +162,7 @@ fn check_fact_plan(
                 traversal.config(),
                 kind,
                 &parsed.categories,
-            );
-            let selection = selection?;
+            )?;
             graph.0.effect_calls = true;
             graph.0.function_calls = true;
             for function in no_mistakes::effects_query::selection_fact_functions(&selection) {

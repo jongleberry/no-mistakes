@@ -110,7 +110,7 @@ impl<'a> TsCollector<'a> {
                 init,
                 Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
             ) {
-                self.current_fn = Some(name);
+                self.current_fn = Some((name, bid));
             }
             let prev_var = std::mem::take(&mut self.in_var_decl);
             walk::walk_variable_declarator(self, decl);

@@ -3,7 +3,7 @@ use tree_sitter::{Language, Node, Parser};
 
 mod go_symbols;
 mod php_symbols;
-pub(super) use go_symbols::go;
+pub(super) use go_symbols::go_names;
 pub(super) use php_symbols::php;
 
 pub(super) fn java(source: &str) -> Option<SubjectSymbols> {

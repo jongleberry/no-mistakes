@@ -163,3 +163,50 @@ fn query_suffix_and_static_asset_candidates_resolve_cleanly() {
         .iter()
         .any(|p| p.to_string_lossy().contains("?url")));
 }
+
+#[test]
+fn tsconfig_search_normalizes_only_config_files() {
+    use super::catalog_membership_work::WORK;
+
+    let visible = [
+        "/r/a.ts",
+        "/r/package.json",
+        "/r/src/b.ts",
+        "/r/tsconfig.json",
+    ]
+    .map(PathBuf::from);
+    WORK.with(|work| work.set((0, 0)));
+    let found = find_tsconfig_from_visible(Path::new("/r/src/b.ts"), &visible);
+    assert_eq!(found, Some(PathBuf::from("/r/tsconfig.json")));
+    assert_eq!(WORK.with(|work| work.get().0), 1);
+}
+
+#[test]
+fn a_jsx_specifier_reaches_its_source_only_when_the_literal_file_is_missing() {
+    let visible: crate::fx::PathSet = [
+        "/fixture/view.tsx",
+        "/fixture/render.ts",
+        "/fixture/kept.jsx",
+        "/fixture/kept.tsx",
+        "/fixture/render.d.ts",
+        "/fixture/badge.d.ts",
+    ]
+    .into_iter()
+    .map(PathBuf::from)
+    .collect();
+    let tsconfig = TsConfig::default();
+    let resolver = ImportResolver::new(&tsconfig).with_visible(&visible);
+    for (specifier, expected) in [
+        ("./view.jsx", Some("/fixture/view.tsx")),
+        ("./render.jsx", Some("/fixture/render.ts")),
+        ("./kept.jsx", Some("/fixture/kept.jsx")),
+        ("./badge.jsx", Some("/fixture/badge.d.ts")),
+        ("./missing.jsx", None),
+    ] {
+        assert_eq!(
+            resolver.resolve(specifier, Path::new("/fixture/entry.ts")),
+            expected.map(PathBuf::from),
+            "{specifier}"
+        );
+    }
+}

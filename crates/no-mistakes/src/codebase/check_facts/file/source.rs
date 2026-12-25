@@ -57,13 +57,21 @@ fn collect_file_facts_from_source(
                             should_store_source(plan, path).then(|| Arc::clone(&source));
                         let mut ts = super::file_parse_error::ts_facts(
                             plan,
-                            (plan.graph.source || stored_source.is_some())
-                                .then(|| Arc::clone(&source)),
+                            (path, (plan.graph.source || stored_source.is_some())
+                                .then(|| Arc::clone(&source))),
                             parsed_source,
                             program,
                             parse_error.clone(),
                         );
                         ts.fatal_parse_error = fatal_parse_error;
+                        ts.sql_relations = crate::codebase::ts_source::facts::sql_relations::for_plan(
+                            plan.graph,
+                            &plan.graph_context,
+                            path,
+                            program,
+                            parsed_source,
+                            Some(&parse_error),
+                        );
                         let symbols = (legacy_symbols && (plan.symbols || plan.graph.symbols))
                             .then(|| {
                                 Arc::new(crate::codebase::ts_symbols::extract_symbols_from_program(

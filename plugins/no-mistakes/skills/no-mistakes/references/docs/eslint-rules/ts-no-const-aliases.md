@@ -50,6 +50,13 @@ instead of a silent pass. `export import` is an export rename and is judged by
 [`ts-no-export-renaming`](ts-no-export-renaming.md), not by this rule. `as` and
 `satisfies` const initializers stay allowed.
 
+A `const` that copies a same-file variable or parameter which is written again
+after its declaration (an assignment, `++`, or compound write) is not reported.
+The `const` keeps the value from that point, so using the original name would
+change behavior. Queue flushes, saving and restoring a value, swaps, and
+per-iteration copies of a loop counter fall in this case. An import, a
+function, or a `let` or parameter with no later write still reports.
+
 ## Fix
 
 Use the original value name directly, or keep the declaration only when it

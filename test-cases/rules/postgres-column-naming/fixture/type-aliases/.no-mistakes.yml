@@ -1,0 +1,37 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ['migrations/*.sql']
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      typeRules:
+        - types: ['timestamptz(6)']
+          namePattern: '_at$'
+      nameTypeRules:
+        - namePattern: '^bad_decimal'
+          forbiddenTypes: ['decimal(10, 2)', 'decimal(10, 2)[]']
+        - namePattern: '^bad_dec($|_)'
+          forbiddenTypes: ['dec', 'dec[]']
+        - namePattern: '^bad_float4'
+          forbiddenTypes: ['float4', 'float4[]']
+        - namePattern: '^bad_float8'
+          forbiddenTypes: ['float8', 'float8[]']
+        - namePattern: '^bad_float($|_)'
+          forbiddenTypes: ['float', 'float(24)', 'float[]']
+        - namePattern: '^bad_int4'
+          forbiddenTypes: ['int4', 'int4[]']
+        - namePattern: '^bad_bool'
+          forbiddenTypes: ['bool', 'bool[]']
+        - namePattern: '^bad_varchar'
+          forbiddenTypes: ['varchar(64)', 'varchar(64)[]']
+        - namePattern: '^bad_timestamptz'
+          forbiddenTypes: ['timestamptz(6)', 'timestamptz(6)[]']
+        - namePattern: '_count$'
+          types: ['int4']
+        - namePattern: '_flag$'
+          types: ['bool']
+        - namePattern: '_label$'
+          types: ['varchar(32)']
+        - namePattern: '_logged_at$'
+          types: ['timestamptz']

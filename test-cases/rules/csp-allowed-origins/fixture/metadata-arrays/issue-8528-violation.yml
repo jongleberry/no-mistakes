@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: csp-allowed-origins
+    scope: repository
+    include:
+      - src/browser-violation.tsx
+    options:
+      cspFiles:
+        - src/issue-8528-headers.ts

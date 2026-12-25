@@ -21,6 +21,7 @@ fn edge_kind_str_all_variants() {
         "conditional-dynamic-import"
     );
     assert_eq!(EdgeKind::Require.as_str(), "require");
+    assert_eq!(EdgeKind::ConditionalRequire.as_str(), "conditional-require");
     assert_eq!(EdgeKind::RequireResolve.as_str(), "require-resolve");
     assert_eq!(EdgeKind::TestOf.as_str(), "test");
     assert_eq!(
@@ -71,6 +72,7 @@ fn serialized_edge_kinds_are_documented() {
         EdgeKind::ConditionalDynamicImport,
         EdgeKind::RouteImport,
         EdgeKind::Require,
+        EdgeKind::ConditionalRequire,
         EdgeKind::RequireResolve,
         EdgeKind::TestOf,
         EdgeKind::VitestSetup(crate::codebase::dependencies::graph::VitestSetupField::SetupFiles),
@@ -87,6 +89,7 @@ fn serialized_edge_kinds_are_documented() {
         EdgeKind::CiInvocation,
         EdgeKind::HttpCall,
         EdgeKind::ProcessSpawn,
+        EdgeKind::UnreadableLaunch,
         EdgeKind::AssetImport,
         EdgeKind::Resource,
         EdgeKind::ReactRender,
@@ -107,6 +110,7 @@ fn serialized_edge_kinds_are_documented() {
         EdgeKind::GoImplements,
         EdgeKind::RustUse,
         EdgeKind::RustMod,
+        EdgeKind::RustReexport,
         EdgeKind::RustPackage,
         EdgeKind::RubyRequire,
         EdgeKind::RubyReference,
@@ -145,6 +149,7 @@ fn serialized_edge_kinds_are_documented() {
             | EdgeKind::ConditionalDynamicImport
             | EdgeKind::RouteImport
             | EdgeKind::Require
+            | EdgeKind::ConditionalRequire
             | EdgeKind::RequireResolve
             | EdgeKind::TestOf
             | EdgeKind::VitestSetup(_)
@@ -160,6 +165,7 @@ fn serialized_edge_kinds_are_documented() {
             | EdgeKind::CiInvocation
             | EdgeKind::HttpCall
             | EdgeKind::ProcessSpawn
+            | EdgeKind::UnreadableLaunch
             | EdgeKind::AssetImport
             | EdgeKind::Resource
             | EdgeKind::ReactRender
@@ -180,6 +186,7 @@ fn serialized_edge_kinds_are_documented() {
             | EdgeKind::GoImplements
             | EdgeKind::RustUse
             | EdgeKind::RustMod
+            | EdgeKind::RustReexport
             | EdgeKind::RustPackage
             | EdgeKind::RubyRequire
             | EdgeKind::RubyReference

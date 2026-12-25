@@ -1,0 +1,440 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "alias_behavior_change": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_decimal_alias.sql",
+          "line": 3,
+          "message": "migrations/01_decimal_alias.sql: column:invoices.price: numeric column name does not match _amount$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "price numeric,",
+          "target": "column:invoices.price"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "forbidden_types": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_money.sql",
+          "line": 10,
+          "message": "migrations/01_money.sql: column:orders.gross_price: column name matches (^|_)price($|_) and its type double precision is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "gross_price float8,",
+          "target": "column:orders.gross_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 17,
+          "message": "migrations/01_money.sql: column:orders.computed_price: column name matches (^|_)price($|_) and its type numeric is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "computed_price numeric GENERATED ALWAYS AS (price_minor_units / 100.0) STORED",
+          "target": "column:orders.computed_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 4,
+          "message": "migrations/01_money.sql: column:orders.total_price: column name matches (^|_)price($|_) and its type numeric is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "total_price numeric,",
+          "target": "column:orders.total_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 5,
+          "message": "migrations/01_money.sql: column:orders.unit_price: column name matches (^|_)price($|_) and its type numeric(12,2) is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "unit_price numeric(12, 2),",
+          "target": "column:orders.unit_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 6,
+          "message": "migrations/01_money.sql: column:orders.tax_price: column name matches (^|_)price($|_) and its type numeric(10,2) is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "tax_price decimal(10, 2),",
+          "target": "column:orders.tax_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 7,
+          "message": "migrations/01_money.sql: column:orders.fee_price: column name matches (^|_)price($|_) and its type real is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "fee_price real,",
+          "target": "column:orders.fee_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 8,
+          "message": "migrations/01_money.sql: column:orders.net_price: column name matches (^|_)price($|_) and its type real is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "net_price float4,",
+          "target": "column:orders.net_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 9,
+          "message": "migrations/01_money.sql: column:orders.list_price: column name matches (^|_)price($|_) and its type double precision is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "list_price double precision,",
+          "target": "column:orders.list_price"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "forbidden_types_scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/billing/migrations/01_billing.sql",
+          "line": 3,
+          "message": "packages/billing/migrations/01_billing.sql: column:public.billing_charges.total_price: column name matches (^|_)price($|_) and its type numeric is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "total_price numeric,",
+          "target": "column:public.billing_charges.total_price"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "forbidden_types_skip_generated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_money.sql",
+          "line": 10,
+          "message": "migrations/01_money.sql: column:orders.gross_price: column name matches (^|_)price($|_) and its type double precision is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "gross_price float8,",
+          "target": "column:orders.gross_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 4,
+          "message": "migrations/01_money.sql: column:orders.total_price: column name matches (^|_)price($|_) and its type numeric is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "total_price numeric,",
+          "target": "column:orders.total_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 5,
+          "message": "migrations/01_money.sql: column:orders.unit_price: column name matches (^|_)price($|_) and its type numeric(12,2) is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "unit_price numeric(12, 2),",
+          "target": "column:orders.unit_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 6,
+          "message": "migrations/01_money.sql: column:orders.tax_price: column name matches (^|_)price($|_) and its type numeric(10,2) is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "tax_price decimal(10, 2),",
+          "target": "column:orders.tax_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 7,
+          "message": "migrations/01_money.sql: column:orders.fee_price: column name matches (^|_)price($|_) and its type real is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "fee_price real,",
+          "target": "column:orders.fee_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 8,
+          "message": "migrations/01_money.sql: column:orders.net_price: column name matches (^|_)price($|_) and its type real is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "net_price float4,",
+          "target": "column:orders.net_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 9,
+          "message": "migrations/01_money.sql: column:orders.list_price: column name matches (^|_)price($|_) and its type double precision is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "list_price double precision,",
+          "target": "column:orders.list_price"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "forbidden_types_unresolved": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-column-naming skipped checks with unresolved PostgreSQL column types (first at migrations/01_unresolved.sql:3); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "invalid_both_types": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/invalid-both-types.yml:6: postgres-column-naming option nameTypeRules: set either types or forbiddenTypes, not both\n"
+  },
+  "type_aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 10,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_float8: column name matches ^bad_float8 and its type double precision is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_float8 float8,",
+          "target": "column:alias_checks.bad_float8"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 11,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_float8_arr: column name matches ^bad_float8 and its type double precision[] is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_float8_arr float8[],",
+          "target": "column:alias_checks.bad_float8_arr"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 12,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_float: column name matches ^bad_float($|_) and its type double precision is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_float float,",
+          "target": "column:alias_checks.bad_float"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 13,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_float_24: column name matches ^bad_float($|_) and its type real is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_float_24 float(24),",
+          "target": "column:alias_checks.bad_float_24"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 14,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_float_53: column name matches ^bad_float($|_) and its type double precision is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_float_53 float(53),",
+          "target": "column:alias_checks.bad_float_53"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 15,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_float_arr: column name matches ^bad_float($|_) and its type double precision[] is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_float_arr float[],",
+          "target": "column:alias_checks.bad_float_arr"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 16,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_int4: column name matches ^bad_int4 and its type integer is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_int4 int4,",
+          "target": "column:alias_checks.bad_int4"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 17,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_int4_arr: column name matches ^bad_int4 and its type integer[] is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_int4_arr int4[],",
+          "target": "column:alias_checks.bad_int4_arr"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 18,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_bool: column name matches ^bad_bool and its type boolean is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_bool bool,",
+          "target": "column:alias_checks.bad_bool"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 19,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_bool_arr: column name matches ^bad_bool and its type boolean[] is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_bool_arr bool[],",
+          "target": "column:alias_checks.bad_bool_arr"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 20,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_varchar: column name matches ^bad_varchar and its type character varying(64) is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_varchar varchar(64),",
+          "target": "column:alias_checks.bad_varchar"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 21,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_varchar_arr: column name matches ^bad_varchar and its type character varying(64)[] is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_varchar_arr varchar(64)[],",
+          "target": "column:alias_checks.bad_varchar_arr"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 22,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_timestamptz_at: column name matches ^bad_timestamptz and its type timestamp(6) with time zone is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_timestamptz_at timestamptz(6),",
+          "target": "column:alias_checks.bad_timestamptz_at"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 23,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_timestamptz_arr: column name matches ^bad_timestamptz and its type timestamp(6) with time zone[] is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_timestamptz_arr timestamptz(6)[],",
+          "target": "column:alias_checks.bad_timestamptz_arr"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 36,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_count: column name matches _count$ but its type is text; use int4",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_count text,",
+          "target": "column:alias_checks.bad_count"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 39,
+          "message": "migrations/01_aliases.sql: column:alias_checks.updated_on: timestamp with time zone column name does not match _at$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "updated_on timestamp with time zone",
+          "target": "column:alias_checks.updated_on"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 4,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_decimal: column name matches ^bad_decimal and its type numeric(10,2) is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_decimal decimal(10, 2),",
+          "target": "column:alias_checks.bad_decimal"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 5,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_decimal_arr: column name matches ^bad_decimal and its type numeric(10,2)[] is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_decimal_arr decimal(10, 2)[],",
+          "target": "column:alias_checks.bad_decimal_arr"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 6,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_dec: column name matches ^bad_dec($|_) and its type numeric(8,2) is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_dec dec(8, 2),",
+          "target": "column:alias_checks.bad_dec"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 7,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_dec_arr: column name matches ^bad_dec($|_) and its type numeric[] is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_dec_arr dec[],",
+          "target": "column:alias_checks.bad_dec_arr"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 8,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_float4: column name matches ^bad_float4 and its type real is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_float4 float4,",
+          "target": "column:alias_checks.bad_float4"
+        },
+        {
+          "file": "migrations/01_aliases.sql",
+          "line": 9,
+          "message": "migrations/01_aliases.sql: column:alias_checks.bad_float4_arr: column name matches ^bad_float4 and its type real[] is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_float4_arr float4[],",
+          "target": "column:alias_checks.bad_float4_arr"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

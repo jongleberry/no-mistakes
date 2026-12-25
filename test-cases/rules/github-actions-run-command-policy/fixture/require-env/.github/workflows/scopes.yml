@@ -1,0 +1,24 @@
+on: push
+env:
+  API_TOKEN: token
+jobs:
+  workflow-env:
+    env:
+      DEPLOY_TARGET: production
+    steps:
+      - run: deploy-tool production
+  step-env:
+    env:
+      DEPLOY_TARGET: production
+    steps:
+      - env:
+          API_TOKEN: step-token
+        run: deploy-tool production
+  leading-assignments:
+    steps:
+      - env:
+          DEPLOY_TARGET: production
+        run: API_TOKEN=token deploy-tool production
+  nonmatching:
+    steps:
+      - run: echo "deploy-tool production"

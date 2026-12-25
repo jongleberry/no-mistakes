@@ -12,6 +12,8 @@ export interface CoveragePatchRuleOptions {
   ignoreWhitespaceEol?: boolean;
   /** Repository-relative LCOV report paths or globs, merged before testing changed lines. */
   lcovFiles: string[];
+  /** Fail the entry when its reports together hold no SF: record, even if the diff changes none of its files. Defaults to false. */
+  requireRecords?: boolean;
   /** Pool instrumented changed lines per rule entry (default) or require each file to pass. */
   aggregate?: CoveragePatchAggregate;
   /** Minimum covered percentage of instrumented changed lines (0–100). */

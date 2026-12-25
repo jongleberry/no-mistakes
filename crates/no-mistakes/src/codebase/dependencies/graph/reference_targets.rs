@@ -1,7 +1,9 @@
 // Resolve declaration paths and intern endpoints once. Common identifiers can
 // occur in thousands of files, so even one path lookup per match is expensive.
 struct ReferenceTargets<'a> {
+    facts: &'a LangFactMap,
     files: Vec<&'a LangFileFacts>,
+    crate_bound: Vec<bool>,
     nodes: Vec<NodeId>,
     declarations: crate::fx::FxHashMap<&'a str, Vec<usize>>,
     modules: crate::fx::FxHashMap<&'a str, Vec<usize>>,
@@ -9,9 +11,11 @@ struct ReferenceTargets<'a> {
 }
 
 impl<'a> ReferenceTargets<'a> {
-    fn new(facts: &'a LangFactMap, interner: &PathInterner) -> Self {
+    fn new(facts: &'a LangFactMap, interner: &PathInterner, kind: EdgeKind) -> Self {
         let mut index = Self {
+            facts,
             files: Vec::new(),
+            crate_bound: Vec::new(),
             nodes: Vec::new(),
             declarations: crate::fx::fx_map(),
             modules: crate::fx::fx_map(),
@@ -21,6 +25,7 @@ impl<'a> ReferenceTargets<'a> {
         for (id, (path, file)) in facts.files.iter().enumerate() {
             ids.insert(path, id);
             index.files.push(file);
+            index.crate_bound.push(crate_bound(kind, facts, file));
             index.nodes.push(NodeId::file_in(interner, path));
             if let Some(module) = file.module.as_deref() {
                 index.modules.entry(module).or_default().push(id);
@@ -52,7 +57,7 @@ impl<'a> ReferenceTargets<'a> {
             .module
             .as_deref()
             .into_iter()
-            .chain(imports.prefixes.iter().copied())
+            .chain(imports.open_modules.iter().copied())
             .filter_map(|module| self.modules.get(module));
         // Exact module matches already have equal stems.
         let stems = imports.stems.iter().filter_map(|stem| self.stems.get(stem));
@@ -74,9 +79,10 @@ struct ReferenceEmitter<'a> {
 impl ReferenceEmitter<'_> {
     fn emit(&mut self, source: usize, edges: &mut Vec<Edge>) {
         let file = self.targets.files[source];
-        let imports = ReferenceImports::new(file);
+        let imports = ReferenceImports::for_kind(self.kind, file, self.targets.facts);
         self.targets
             .mark_modules(file, &imports, &mut self.visible, source);
+        let reach = closure_of(self.targets.facts, file);
         for reference in &file.references {
             let Some(targets) = self.targets.declarations.get(reference.as_str()) else {
                 continue;
@@ -88,10 +94,16 @@ impl ReferenceEmitter<'_> {
                     continue;
                 }
                 let other = self.targets.files[target];
+                let bound = self.targets.crate_bound[source] && self.targets.crate_bound[target];
+                let by_name = match name_match(bound, reach, file, other) {
+                    NameMatch::Open => exact,
+                    NameMatch::Module => false,
+                    NameMatch::Never => continue,
+                };
                 let reachable = self.visible[target] == source
                     || (package && same_lang_package(file, other))
                     || other.module.as_deref().is_some_and(|module| {
-                        imports.matches_reference(module, reference, exact)
+                        imports.matches_reference(module, reference, by_name)
                     });
                 if self.allowed(file, other, reference, reachable) {
                     self.emitted[target] = source;
@@ -112,11 +124,9 @@ impl ReferenceEmitter<'_> {
         reference: &str,
         reachable: bool,
     ) -> bool {
-        let Some(symbols) = self.correspondence else {
-            return reachable;
-        };
-        let parsed_go =
-            self.kind == EdgeKind::GoReference && file.path.parent() == other.path.parent();
-        (reachable && !parsed_go) || same_jvm_namespace(file, other, reference, self.kind, symbols)
+        reachable
+            || self.correspondence.is_some_and(|symbols| {
+                same_jvm_namespace(file, other, reference, self.kind, symbols)
+            })
     }
 }

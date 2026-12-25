@@ -12,7 +12,7 @@ pub(super) fn run(
     facts: Option<&no_mistakes::codebase::check_facts::CheckFactMap>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    if !enabled || !config.rule_configured(rules::CSP_ALLOWED_ORIGINS) {
+    if !enabled || !rules::rule_enabled(config, rules::CSP_ALLOWED_ORIGINS) {
         return super::complexity::run(
             root,
             config,

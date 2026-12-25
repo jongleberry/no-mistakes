@@ -140,6 +140,7 @@ the reported SQL definition.
 For example, add an exception with a reason:
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - object: table:import_rows
     reason: updated_at is written explicitly by the importer

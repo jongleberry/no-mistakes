@@ -5,6 +5,15 @@ pub fn discover_tests(root: &Path, config: &NoMistakesConfig, runner: TestRunner
     if runner == TestRunner::Cargo {
         return discover_cargo_tests_with_sources(root, config, &visible_paths, &snapshot.source_store_for(root));
     }
+    if runner == TestRunner::Dotnet {
+        return discover_dotnet_tests_with_sources(
+            root,
+            config,
+            &visible_paths,
+            &tsconfig,
+            &snapshot.source_store_for(root),
+        );
+    }
     discover_tests_from_visible(root, config, runner, &visible_paths, &tsconfig)
 }
 
@@ -21,6 +30,16 @@ pub fn discover_tests_from_visible(
         // Prepared callers use the existing owner/store below.
         let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, visible_paths);
         return discover_cargo_tests_with_sources(root, config, visible_paths, &snapshot.source_store_for(root));
+    }
+    if runner == TestRunner::Dotnet {
+        let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, visible_paths);
+        return discover_dotnet_tests_with_sources(
+            root,
+            config,
+            visible_paths,
+            tsconfig,
+            &snapshot.source_store_for(root),
+        );
     }
     let (projects, swift_facts) = if runner == TestRunner::Swift {
         let (projects, facts) =
@@ -50,12 +69,8 @@ pub fn discover_tests_from_prepared_projects(
         return Ok(prepared.cargo_targets.as_ref().map(|catalog| catalog.discover(root, prepared.discovery_files()))
             .unwrap_or_default());
     }
-    // Test planning may inspect a secondary framework only to classify changed test files. Its
-    // explicit policy is sufficient for that ownership check and avoids parsing an unrequested
-    // runner config; requested runners still surface their prepared parse failures.
-    let projects = prepared.requested_projects(runner).transpose()?.unwrap_or_else(|| {
-        projects::explicit_policy_projects(root, config, runner)
-    });
+    let projects = prepared.requested_projects(runner).transpose()?
+        .ok_or_else(|| anyhow::anyhow!("{} runner projects were not prepared", runner.as_str()))?;
     discover_from_projects_from_files(
         DiscoveryRequest::new(root, config, runner, visible_paths, tsconfig)
             .with_swift_facts(prepared.swift_facts.as_ref()),
@@ -132,39 +147,6 @@ fn record_project_filters_call() {
     if let Some(observer) = crate::diagnostics::current() {
         observer.increment("test_filter.project_filters", 1);
     }
-}
-
-pub(crate) fn named_project_match(
-    root: &Path,
-    config: &NoMistakesConfig,
-    runner: TestRunner,
-    names: &[String],
-    path: &Path,
-    rel: &str,
-    fallback: bool,
-) -> bool {
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(root);
-    let visible = snapshot.paths_for(root);
-    let tsconfig = resolve_tsconfig_lossy(root, &visible);
-    let projects = projects::runner_projects_lossy_from_visible(root, config, runner, &visible, &tsconfig);
-    let mut rejected = crate::fx::fx_set();
-    let mut incomplete = false;
-    for project in &projects {
-        let Some(name) = project.policy_name.as_ref().filter(|name| names.contains(name)) else { continue };
-        let matches = if let Some(directory) = &project.directory_fallback {
-            incomplete |= !directory.names_complete;
-            fallback && directory.patterns.may_match(path)
-        } else if let Ok(filter) = compile_project_filter(project) {
-            filter.is_match(rel)
-        } else {
-            continue;
-        };
-        if matches { return true; }
-        rejected.insert(name);
-    }
-    // Missing policies can contribute candidates only when the list is incomplete.
-    fallback && (rejected.is_empty() || (incomplete && names.iter()
-        .any(|name| config.tests.playwright.projects.contains_key(name) && !rejected.contains(name))))
 }
 
 include!("cargo_api.rs");

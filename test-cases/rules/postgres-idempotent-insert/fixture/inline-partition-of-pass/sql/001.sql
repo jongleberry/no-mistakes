@@ -1,0 +1,6 @@
+CREATE TABLE events_2026 PARTITION OF events
+  FOR VALUES FROM (1) TO (100);
+
+INSERT INTO events_2026 (id, label)
+VALUES (1, 'alpha')
+ON CONFLICT (id) DO NOTHING;

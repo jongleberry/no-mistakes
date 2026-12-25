@@ -1,0 +1,9 @@
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      commands:
+        - command: [tar]
+          requireArgs: [--verbose]
+      requireWrapper:
+        command: with-limit

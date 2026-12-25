@@ -3,7 +3,7 @@ use super::equals_file::check_equals_file;
 use super::partial;
 use super::paths::CanonicalInventory;
 use super::when::policy_applies;
-use super::{assert_value, AssertionKind, Options, RULE_ID};
+use super::{assert_value, key_lists, AssertionKind, Options, RULE_ID};
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::ClassifiedInputFindings;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -97,34 +97,9 @@ pub(super) fn scan_with_state(
             {
                 continue;
             }
-            for key in &policy.required_keys {
-                if partial::key(value, key, partial) == Some(None) {
-                    result.findings.push(RuleFinding {
-                        causes: Vec::new(),
-                        uncovered_lines: Vec::new(),
-                        rule: RULE_ID.to_string(),
-                        file: rel.clone(),
-                        line: 1,
-                        message: format!("{rel}: required config key `{key}` is missing"),
-                        import: None,
-                        target: Some(key.clone()),
-                    });
-                }
-            }
-            for key in &policy.banned_keys {
-                if partial::key(value, key, partial).flatten().is_some() {
-                    result.findings.push(RuleFinding {
-                        causes: Vec::new(),
-                        uncovered_lines: Vec::new(),
-                        rule: RULE_ID.to_string(),
-                        file: rel.clone(),
-                        line: 1,
-                        message: format!("{rel}: banned config key `{key}` is present"),
-                        import: None,
-                        target: Some(key.clone()),
-                    });
-                }
-            }
+            result
+                .findings
+                .extend(key_lists::findings(&rel, value, policy, partial));
             for assertion in &policy.value_assertions {
                 if let Some(partial) = partial {
                     if !partial::assertion_known(partial, assertion) {

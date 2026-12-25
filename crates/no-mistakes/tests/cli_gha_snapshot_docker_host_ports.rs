@@ -33,9 +33,29 @@ fn github_actions_docker_host_ports_json_matches_snapshot() {
                 rules_path(RULE, "configs", "fail.yml"),
             ),
             (
+                "redirects",
+                rules_path(RULE, "fixture", "redirects"),
+                rules_path(RULE, "configs", "fail.yml"),
+            ),
+            (
+                "redirects-clean",
+                rules_path(RULE, "fixture", "redirects-clean"),
+                rules_path(RULE, "configs", "pass.yml"),
+            ),
+            (
                 "flow",
                 rules_path(RULE, "fixture", "flow"),
                 rules_path(RULE, "configs", "flow.yml"),
+            ),
+            (
+                "workspace-user",
+                rules_path(RULE, "fixture", "workspace-user"),
+                rules_path(RULE, "configs", "workspace-user.yml"),
+            ),
+            (
+                "workspace-mount-source",
+                rules_path(RULE, "fixture", "workspace-mount-source"),
+                rules_path(RULE, "configs", "workspace-user.yml"),
             ),
         ],
     );

@@ -1,0 +1,233 @@
+# .oxlintrc.issue-8644-before.json issue-8644.ts
+eslint
+  8: Restricted API 'LIMITER_VALUE'. Use an allowed API instead.
+  12: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+oxlint
+  8: Restricted API 'LIMITER_VALUE'. Use an allowed API instead.
+  12: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+
+# .oxlintrc.issue-8644.json issue-8644.ts
+eslint
+  1: Restricted API 'acorn-walk'. Use an allowed API instead.
+  2: Restricted API 'acorn-loose'. Use an allowed API instead.
+  3: Restricted API '@pgsql/deparser'. Use an allowed API instead.
+  4: Restricted API 'LIMITER_SEARCH'. Use an allowed API instead.
+  6: Restricted API 'LIMITER_OTHER'. Use an allowed API instead.
+  8: Restricted API 'LIMITER_VALUE'. Use an allowed API instead.
+  10: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  11: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  12: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+oxlint
+  1: Restricted API 'acorn-walk'. Use an allowed API instead.
+  2: Restricted API 'acorn-loose'. Use an allowed API instead.
+  3: Restricted API '@pgsql/deparser'. Use an allowed API instead.
+  4: Restricted API 'LIMITER_SEARCH'. Use an allowed API instead.
+  6: Restricted API 'LIMITER_OTHER'. Use an allowed API instead.
+  8: Restricted API 'LIMITER_VALUE'. Use an allowed API instead.
+  10: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  11: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  12: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+
+# .oxlintrc.family.json family-invalid.ts
+eslint
+  1: Restricted API 'acorn-walk'. Use an allowed API instead.
+  2: Restricted API 'acorn-loose'. Use an allowed API instead.
+  3: Restricted API '@pgsql/deparser'. Use an allowed API instead.
+  4: Restricted API 'acorn'. Use an allowed API instead.
+  5: Restricted API '@pgsql/types'. Use an allowed API instead.
+  6: Restricted API 'acorn-jsx'. Use an allowed API instead.
+  7: Restricted API 'acorn-walk'. Use an allowed API instead.
+  9: Restricted API 'acorn-walk'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  10: Restricted API '@pgsql/parser'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+oxlint
+  1: Restricted API 'acorn-walk'. Use an allowed API instead.
+  2: Restricted API 'acorn-loose'. Use an allowed API instead.
+  3: Restricted API '@pgsql/deparser'. Use an allowed API instead.
+  4: Restricted API 'acorn'. Use an allowed API instead.
+  5: Restricted API '@pgsql/types'. Use an allowed API instead.
+  6: Restricted API 'acorn-jsx'. Use an allowed API instead.
+  7: Restricted API 'acorn-walk'. Use an allowed API instead.
+  9: Restricted API 'acorn-walk'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  10: Restricted API '@pgsql/parser'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+
+# .oxlintrc.family-members.json family-members-invalid.ts
+eslint
+  1: Restricted API 'deparse'. Use an allowed API instead.
+  4: Restricted API 'deparseSync'. Use an allowed API instead.
+  5: Restricted API '@pgsql/deparser'. Use an allowed API instead.
+  7: Restricted API 'deparse'. Use an allowed API instead.
+  8: Restricted API 'deparseSync'. Use an allowed API instead.
+  8: Restricted API '@pgsql/deparser'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  9: Cannot tell whether this member of @pgsql/deparser/sync is restricted. Write a static member so the restricted API can be checked.
+  10: Restricted API 'deparse'. Use an allowed API instead.
+  11: Restricted API '@pgsql/deparser/sync'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  14: Restricted API 'deparse'. Use an allowed API instead.
+oxlint
+  1: Restricted API 'deparse'. Use an allowed API instead.
+  4: Restricted API 'deparseSync'. Use an allowed API instead.
+  5: Restricted API '@pgsql/deparser'. Use an allowed API instead.
+  7: Restricted API 'deparse'. Use an allowed API instead.
+  8: Restricted API 'deparseSync'. Use an allowed API instead.
+  8: Restricted API '@pgsql/deparser'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  9: Cannot tell whether this member of @pgsql/deparser/sync is restricted. Write a static member so the restricted API can be checked.
+  10: Restricted API 'deparse'. Use an allowed API instead.
+  11: Restricted API '@pgsql/deparser/sync'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  14: Restricted API 'deparse'. Use an allowed API instead.
+
+# .oxlintrc.computed.json computed-invalid.ts
+eslint
+  13: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  14: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  15: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  16: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  17: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  18: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  19: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  20: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  21: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  22: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  23: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  24: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  25: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  26: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  27: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  28: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  29: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  30: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  31: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  32: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  33: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+oxlint
+  13: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  14: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  15: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  16: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  17: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  18: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  19: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  20: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  21: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  22: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  23: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  24: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  25: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  26: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  27: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  28: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  29: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  30: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  31: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  32: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  33: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+
+# .oxlintrc.computed.json computed-known-invalid.ts
+eslint
+  6: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  7: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  8: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  9: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  10: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  11: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  12: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+oxlint
+  6: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  7: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  8: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  9: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  10: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  11: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  12: Restricted API 'left-pad'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+
+# .oxlintrc.computed-alone.json computed-invalid.ts
+eslint
+  13: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  14: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  15: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  16: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  17: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  18: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  19: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  20: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  21: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  22: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  23: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  24: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  25: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  26: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  27: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  28: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  29: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  30: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  31: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  32: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  33: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+oxlint
+  13: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  14: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  15: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  16: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  17: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  18: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  19: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  20: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  21: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  22: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  23: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  24: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  25: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  26: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  27: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  28: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  29: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+  30: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  31: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  32: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  33: Computed module specifier in require(). Write a static specifier so restricted modules can be checked.
+
+# .oxlintrc.computed-names.json computed-members-invalid.ts
+eslint
+  4: Restricted API 'pad'. Use an allowed API instead.
+  5: Restricted API 'pad'. Use an allowed API instead.
+oxlint
+  4: Restricted API 'pad'. Use an allowed API instead.
+  5: Restricted API 'pad'. Use an allowed API instead.
+
+# .oxlintrc.type-members.json type-members-invalid.ts
+eslint
+  1: Restricted API 'LIMITER_SEARCH'. Use an allowed API instead.
+  3: Restricted API 'LIMITER_OTHER'. Use an allowed API instead.
+  5: Restricted API 'LIMITER_VALUE'. Use an allowed API instead.
+  8: Restricted API 'LIMITER_READONLY'. Use an allowed API instead.
+  9: Restricted API 'LIMITER_METHOD'. Use an allowed API instead.
+  10: Restricted API 'LIMITER_OPTIONAL_METHOD'. Use an allowed API instead.
+  11: Restricted API 'LIMITER_GETTER'. Use an allowed API instead.
+  12: Restricted API 'LIMITER_SETTER'. Use an allowed API instead.
+  13: Restricted API 'LIMITER_QUOTED'. Use an allowed API instead.
+  14: Restricted API 'LIMITER_COMPUTED'. Use an allowed API instead.
+  15: Restricted API 'LIMITER_TEMPLATE'. Use an allowed API instead.
+  16: Restricted API 'LIMITER_NESTED'. Use an allowed API instead.
+  16: Restricted API 'LIMITER_DEEPER'. Use an allowed API instead.
+  19: Restricted API 'LIMITER_PARAMETER'. Use an allowed API instead.
+  25: Restricted API 'LIMITER_GLOBAL'. Use an allowed API instead.
+oxlint
+  1: Restricted API 'LIMITER_SEARCH'. Use an allowed API instead.
+  3: Restricted API 'LIMITER_OTHER'. Use an allowed API instead.
+  5: Restricted API 'LIMITER_VALUE'. Use an allowed API instead.
+  8: Restricted API 'LIMITER_READONLY'. Use an allowed API instead.
+  9: Restricted API 'LIMITER_METHOD'. Use an allowed API instead.
+  10: Restricted API 'LIMITER_OPTIONAL_METHOD'. Use an allowed API instead.
+  11: Restricted API 'LIMITER_GETTER'. Use an allowed API instead.
+  12: Restricted API 'LIMITER_SETTER'. Use an allowed API instead.
+  13: Restricted API 'LIMITER_QUOTED'. Use an allowed API instead.
+  14: Restricted API 'LIMITER_COMPUTED'. Use an allowed API instead.
+  15: Restricted API 'LIMITER_TEMPLATE'. Use an allowed API instead.
+  16: Restricted API 'LIMITER_NESTED'. Use an allowed API instead.
+  16: Restricted API 'LIMITER_DEEPER'. Use an allowed API instead.
+  19: Restricted API 'LIMITER_PARAMETER'. Use an allowed API instead.
+  25: Restricted API 'LIMITER_GLOBAL'. Use an allowed API instead.
+
+# .oxlintrc.object-keys.json type-members-invalid.ts
+eslint
+  5: Restricted API 'LIMITER_VALUE'. Use an allowed API instead.
+oxlint
+  5: Restricted API 'LIMITER_VALUE'. Use an allowed API instead.

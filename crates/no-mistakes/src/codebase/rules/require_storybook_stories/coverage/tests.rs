@@ -1,5 +1,5 @@
 use super::{directly_covered_components, reachable_story_files};
-use super::super::tests::{empty_resolver, fixture};
+use super::super::tests::{empty_resolver, fixture, same_resolver};
 use super::super::types;
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use crate::codebase::storybook::StorybookFileFacts;
@@ -143,7 +143,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
                              is_require: false,
                         }],
                         imports: Vec::new(),
-                        incomplete_cjs_exports: false,
+                        ..Default::default()
                     })),
                     ..Default::default()
                 },
@@ -199,7 +199,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
                             },
                         ],
                         imports: Vec::new(),
-                        incomplete_cjs_exports: false,
+                        ..Default::default()
                     })),
                     ..Default::default()
                 },
@@ -220,7 +220,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
                              is_require: false,
                         }],
                         imports: Vec::new(),
-                        incomplete_cjs_exports: false,
+                        ..Default::default()
                     })),
                     ..Default::default()
                 },
@@ -248,7 +248,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
             .cloned()
             .chain([root.join("stories/missing-facts.stories.tsx")])
             .collect(),
-        &resolver,
+        same_resolver(&resolver),
         &component_keys,
         None,
     );
@@ -289,7 +289,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
                              is_require: false,
                         }],
                         imports: Vec::new(),
-                        incomplete_cjs_exports: false,
+                        ..Default::default()
                     })),
                     ..Default::default()
                 },
@@ -304,7 +304,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
         &root,
         &cycle_story,
         &[story].into_iter().collect(),
-        &resolver,
+        same_resolver(&resolver),
         &component_keys,
         None
     )

@@ -115,3 +115,67 @@ fn invalid_exclude_glob_errors() {
     let error = check_with_files(&root, &config_yaml("exclude: ['[']"), &[sql]).expect_err("glob");
     assert!(error.to_string().contains("invalid glob"), "{error}");
 }
+
+#[test]
+fn complete_catalog_parity_and_rejection_hold_on_prepared_and_unprepared_paths() {
+    let root = fixture("parity-suite");
+    let files = [
+        root.join("schema.json"),
+        root.join("sql/001_batch.sql"),
+        root.join("sql/002_batch.sql"),
+    ];
+    let config = config_yaml(
+        "schemaCatalogPath: schema.json\nsqlInclude: ['sql/**/*.sql']\nreplaySafeTriggerFunctions: [fn_stamp_updated_at, TouchOrderItems]\ntriggerWrittenColumns:\n  fn_stamp_updated_at: [updated_at]",
+    );
+    let prepared = check_with_files(&root, &config, &files).unwrap();
+    let sources = super::super::source_store_for_files(&files);
+    let unprepared = check_with_files_and_sources(&root, &config, &files, &sources).unwrap();
+    assert_eq!(unprepared, prepared);
+    assert_eq!(prepared.len(), 8, "{prepared:#?}");
+
+    let ordering_root = fixture("catalog-ordering");
+    let ordering_files = [
+        ordering_root.join("schema.json"),
+        ordering_root.join("sql/001.sql"),
+    ];
+    let ordering_sources = super::super::source_store_for_files(&ordering_files);
+    let ordering_cfg = config_yaml("schemaCatalogPath: schema.json\nsqlInclude: ['sql/**/*.sql']");
+    for err in [
+        check_with_files(&ordering_root, &ordering_cfg, &ordering_files).unwrap_err(),
+        check_with_files_and_sources(
+            &ordering_root,
+            &ordering_cfg,
+            &ordering_files,
+            &ordering_sources,
+        )
+        .unwrap_err(),
+    ] {
+        assert!(err.to_string().contains("ordering-only coverage"), "{err}");
+    }
+
+    let missing_cfg =
+        config_yaml("schemaCatalogPath: missing.json\nsqlInclude: ['sql/**/*.sql']");
+    assert!(check_with_files_and_sources(
+        &ordering_root,
+        &missing_cfg,
+        &ordering_files,
+        &ordering_sources,
+    )
+    .is_err());
+
+    let inherited_ordering_cfg =
+        config_yaml("schemaCatalogPath: schema.json\nsqlInclude: ['sql/**/*.sql']\nsqlIncludeLocked: true");
+    assert!(
+        check_with_files(&ordering_root, &inherited_ordering_cfg, &ordering_files)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(check_with_files_and_sources(
+        &ordering_root,
+        &inherited_ordering_cfg,
+        &ordering_files,
+        &ordering_sources,
+    )
+    .unwrap()
+    .is_empty());
+}

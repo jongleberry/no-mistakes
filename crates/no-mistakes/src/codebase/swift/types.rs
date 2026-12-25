@@ -1,4 +1,6 @@
 use crate::codebase::lang_frontends::{NativeHttpCallFact, NativeRouteFact};
+use crate::codebase::ts_resolver::normalize_path;
+use no_mistakes_invocation::RepoPath;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
@@ -9,11 +11,27 @@ pub(crate) struct SwiftPackageFacts {
     pub local_package_paths: Vec<String>,
     pub local_package_bindings: BTreeMap<String, String>,
     pub products: BTreeMap<String, Vec<String>>,
+    /// Names in `products` that can hold more targets than the ones read.
+    pub partial_products: BTreeSet<String>,
+    /// The manifest can offer products that `products` does not hold, or not
+    /// completely.
+    pub has_unread_products: bool,
+    /// Manifest lines that can add targets, dependencies or local packages that
+    /// these facts do not hold.
+    pub manifest_gaps: Vec<(PathBuf, super::manifest::ManifestGap)>,
     pub targets: BTreeMap<String, SwiftTargetFacts>,
     pub xcode: Option<super::xcode::SwiftXcodeOrigin>,
 }
 
 impl SwiftPackageFacts {
+    /// Directories of the packages this one references by path.
+    pub(super) fn local_package_roots(&self) -> Vec<PathBuf> {
+        self.local_package_paths
+            .iter()
+            .map(|local| normalize_path(&RepoPath::resolve_os_path(&self.package_root, local)))
+            .collect()
+    }
+
     /// Unique path key for this package or Xcode project: the `.xcodeproj`
     /// path for Xcode projects (since sibling `.xcodeproj` bundles share a
     /// `package_root`) and `package_root` for SwiftPM packages.
@@ -32,6 +50,9 @@ pub(crate) struct SwiftTargetFacts {
     pub dependencies: Vec<String>,
     pub local_dependencies: BTreeSet<String>,
     pub product_packages: BTreeMap<String, String>,
+    /// Packages that the target uses a product of, without a readable product
+    /// name. Its files can import from them, but no product is linked.
+    pub import_packages: BTreeSet<String>,
     pub guessed_root: bool,
     pub roots: Vec<PathBuf>,
     pub sources: Option<Vec<PathBuf>>,

@@ -60,7 +60,7 @@ fn cargo_live_why_names_unparseable_source() {
         "src/lib.rs",
     ]);
     assert!(output.status.success(), "{output:?}");
-    assert!(stdout(&output).contains("`src/lib.rs` contains unjudgeable Cargo syntax"));
+    assert!(stdout(&output).contains("`src/lib.rs` could not be parsed statically at line 1"));
 }
 
 #[test]

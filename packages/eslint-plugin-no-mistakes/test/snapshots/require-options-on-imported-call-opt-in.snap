@@ -1,0 +1,133 @@
+# .oxlintrc.identifier.json identifier-invalid.ts
+eslint
+  3: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  4: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  5: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  6: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  7: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  8: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  9: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  10: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  11: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  15: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  19: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  24: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  29: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+oxlint
+  3: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  4: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  5: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  6: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  7: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  8: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  9: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  10: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  11: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  15: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  19: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  24: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  29: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+
+# .oxlintrc.issue-8587.json issue-8587-local.ts
+eslint
+  2: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+oxlint
+  2: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+
+# .oxlintrc.issue-8587.json issue-8587-renamed.ts
+eslint
+  2: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+oxlint
+  2: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+
+# .oxlintrc.identifier.json identifier-global-invalid.ts
+eslint
+  1: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+oxlint
+  1: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+
+# .oxlintrc.identifier-regex.json identifier-regex-invalid.ts
+eslint
+  1: Call 'submitForm' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  2: Call 'sendMail' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+oxlint
+  1: Call 'submitForm' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  2: Call 'sendMail' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+
+# .oxlintrc.identifier-overlap.json identifier-invalid.ts
+eslint
+  3: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  4: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  5: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  6: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  7: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  8: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  9: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  10: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  11: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  15: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  19: Call 'submit' from 'local' must pass a statically visible options object at argument 1 containing any of: tag.
+  24: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  29: Call 'submit' from 'local' must pass a statically visible options object at argument 1 containing any of: tag.
+oxlint
+  3: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  4: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  5: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  6: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  7: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  8: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  9: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  10: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  11: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  15: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  19: Call 'submit' from 'local' must pass a statically visible options object at argument 1 containing any of: tag.
+  24: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  29: Call 'submit' from 'local' must pass a statically visible options object at argument 1 containing any of: tag.
+
+# .oxlintrc.identifier-overlap.json identifier-global-invalid.ts
+eslint
+  1: Call 'submit' from 'global' must pass a statically visible options object at argument 1 containing any of: tag.
+oxlint
+  1: Call 'submit' from 'global' must pass a statically visible options object at argument 1 containing any of: tag.
+
+# .oxlintrc.identifier-other-requirement.json identifier-global-invalid.ts
+eslint
+  1: Call 'submit' from 'global' must pass a statically visible options object at argument 1 containing any of: signal.
+oxlint
+  1: Call 'submit' from 'global' must pass a statically visible options object at argument 1 containing any of: signal.
+
+# .oxlintrc.identifier-other-requirement.json identifier-invalid.ts
+eslint
+  3: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  4: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  5: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  6: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  7: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  8: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  9: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  10: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  11: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  15: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  19: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  24: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  29: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+oxlint
+  3: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  4: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  5: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  6: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  7: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  8: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  9: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  10: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  11: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  15: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  19: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  24: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+  29: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+
+# .oxlintrc.identifier-other-requirement.json identifier-other-satisfied.ts
+eslint
+  1: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.
+oxlint
+  1: Call 'submit' from 'identifier' must pass a statically visible options object at argument 1 containing any of: tag.

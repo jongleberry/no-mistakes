@@ -68,6 +68,9 @@ pub(super) fn run(
 }
 
 fn needs_diagnostics(config: &NoMistakesConfig) -> Result<bool> {
+    if !rules::rule_enabled(config, rules::finite_set_consistency::RULE_ID) {
+        return Ok(false);
+    }
     for rule in config
         .rules
         .iter()

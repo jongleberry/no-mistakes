@@ -2,10 +2,10 @@ mod context;
 
 use self::context::ScanContext;
 use super::cd::{directory_noop, is_directory_command};
-use super::paths::unanalyzable;
+use super::paths::{self, unanalyzable};
 use super::pipeline::{PipelineSettings, PipelineUncertainty};
 use super::syntax::{self, control_depth, pipeline_groups, syntax_abstention};
-use super::{visit, ScanState, ScriptHit, WorkingDir};
+use super::{moved, visit, ScanState, ScriptHit, WorkingDir};
 use crate::download_integrity::words;
 
 pub(super) fn scan_nested(
@@ -14,23 +14,18 @@ pub(super) fn scan_nested(
     state: &ScanState<'_>,
     hits: &mut Vec<ScriptHit>,
 ) {
-    let mut bash_scope = if state.bash || script.contains("case") {
+    let mut bash_scope = if state.bash {
         syntax::BashScope::inspect(script, state.line_offset, state.bash)
     } else {
         syntax::BashScope::default()
     };
-    let source = syntax::mask_shell_delimiters(
-        script,
-        &bash_scope.subshells,
-        &bash_scope.case_patterns,
-        &bash_scope.case_substitutions,
-    );
-    let parsed = words::parse_with_quoted_variadics(&source);
+    let source = syntax::mask_shell_delimiters(script, &bash_scope.subshells);
+    let parsed = words::parse_variadics_step(&source, state.literal_backslash);
     if let Some(reason) = syntax_abstention(&parsed) {
         hits.push(unanalyzable(
             1 + state.line_offset,
             String::new(),
-            format!("contains {reason}, so invoked repository scripts could not be checked against workflow path filters. Fix the shell syntax in this step."),
+            format!("contains {reason}, so invoked repository scripts could not be checked {}. Fix the shell syntax in this step.", paths::proof_target(state.all_scripts)),
         ));
         return;
     }
@@ -102,7 +97,7 @@ pub(super) fn scan_nested(
                 .push((command.anchor, ctx.dir.clone(), ctx.pipeline));
         }
         ctx.depth = (ctx.depth - closes as i32).max(0);
-        visit::inspect_invocation(&name, command, at, &ctx.dir, state, hits);
+        moved::inspect(&name, command, at, &ctx.dir, state, hits);
     }
     while let Some((change, _)) = bash_scope.take_uncertainty_before(usize::MAX) {
         hits.push(change.hit);

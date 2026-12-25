@@ -1,10 +1,12 @@
 use super::super::{domain, TsFactContext, TsFactPlan, TsFileFacts};
 use crate::codebase::dependencies::extract::extract_import_facts_with_forwarders;
-use crate::codebase::ts_source::module_facts;
-use crate::codebase::ts_symbols::{extract_symbols_from_program, is_pure_reexport_program};
+use crate::codebase::ts_source::{builtin_receivers, module_facts};
+use crate::codebase::ts_symbols::{extract_planned_symbols, is_pure_reexport_program};
 use std::{path::Path, sync::Arc};
+mod ancestry;
 mod mapper;
 mod module_initialization;
+mod modules;
 pub(crate) fn collect_file_facts_from_program_with_semantic(
     path: &Path,
     plan: TsFactPlan,
@@ -35,20 +37,9 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     }
     let compare_imports =
         program.source_type.is_typescript() && context.vitest_diff_files.contains(path);
-    let module_bindings =
-        (plan.module_bindings || plan.call_arguments || compare_imports).then(|| {
-            Arc::new(match semantic {
-                Some(built) => module_facts::extract_from_semantic(
-                    &built.semantic,
-                    &built.diagnostics,
-                    plan.call_arguments && parse_error.is_none(),
-                ),
-                None => module_facts::extract_with_arguments(
-                    program,
-                    plan.call_arguments && parse_error.is_none(),
-                ),
-            })
-        });
+    let full = plan.module_bindings || plan.call_arguments || compare_imports;
+    let (module_bindings, module_reads) =
+        modules::collect(program, semantic, plan, full, parse_error.is_none());
     let import_facts = if plan.needs_import_facts() {
         let forwarders = module_bindings
             .as_ref()
@@ -78,14 +69,11 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     } else {
         Default::default()
     };
-    let (symbols, is_pure_reexport_module) = if plan.symbols {
-        (
-            Some(Arc::new(extract_symbols_from_program(program, source))),
-            is_pure_reexport_program(program),
-        )
-    } else {
-        (None, false)
-    };
+    let symbols = plan.symbols.then(|| {
+        let symbols = extract_planned_symbols(program, source, plan.member_reads);
+        Arc::new(symbols)
+    });
+    let is_pure_reexport_module = plan.symbols && is_pure_reexport_program(program);
     let domain = if plan.has_domain_facts() || plan.call_sites {
         let scoping = semantic.map(|built| built.semantic.scoping());
         let queue_waits = (record_waits, scoping);
@@ -103,29 +91,28 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     } else {
         Default::default()
     };
-    let ancestry = if plan.function_calls
-        && (program.source_type.is_typescript_definition()
-            || !import_facts.class_scopes.is_empty()
-            || import_facts.unknown_calls.iter().any(|call| {
-                call.invocation == crate::codebase::dependencies::extract::InvocationKind::Construct
-            })) {
-        super::super::ancestry::collect(program, source, &import_facts.unknown_calls)
-    } else {
-        Default::default()
-    };
-    let builtin_calls = if plan.function_calls && (plan.call_eligibility || plan.builtin_receivers)
-    {
-        crate::codebase::ts_source::builtin_receivers::collect(program)
-    } else {
-        Default::default()
-    };
+    let sql_relations = super::super::sql_relations::for_plan(
+        plan,
+        context,
+        path,
+        program,
+        source,
+        parse_error.as_deref(),
+    );
+    let builtin_calls = builtin_receivers::collect_for_plan(plan, program);
     TsFileFacts {
+        sql_relations,
         literal_sets: super::super::literal_sets::for_file(context, path, program),
+        string_literals: plan
+            .string_literals
+            .then(|| Arc::new(super::super::string_literals::collect(program))),
+        static_calls: super::super::static_calls::for_plan(plan, context, path, program, semantic),
         builtin_receiver_calls: builtin_calls.calls,
         builtin_callback_calls: builtin_calls.callbacks,
         known_nonbuiltin_receiver_calls: builtin_calls.known_nonbuiltin,
-        ancestry,
+        ancestry: ancestry::collect(plan, program, source, &import_facts),
         module_bindings,
+        module_reads,
         operational_error: None,
         parse_error,
         fatal_parse_error: false,
@@ -184,17 +171,18 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         route_helper_refs: domain.route_helper_refs,
         backend_routes: domain.backend_routes,
         queue_usage: domain.queue.usage,
-        queue_create_line: domain.queue.create_line,
-        queue_name: domain.queue.name,
+        queue_definitions: domain.queue.definitions,
         queue_project: domain.queue.project,
         http_calls: domain.http_calls,
         project_http_calls: domain.project_http_calls,
         process_spawns: domain.process_spawns,
+        process_spawn_gaps: domain.process_spawn_gaps,
         server_routes: domain.server_routes,
         react_components,
         effect_calls,
         rsc_environment: domain.rsc_environment,
         trpc_procedures: domain.trpc_procedures,
         trpc_calls: domain.trpc_calls,
+        playwright_navigation: domain::collect_playwright_navigation(plan, program, source),
     }
 }

@@ -73,7 +73,7 @@ impl Walker<'_> {
         self.walk_body(body, scope, false)
     }
     pub(super) fn scope_body(&mut self, body: &[Stmt], scope: &mut Scope) {
-        super::tails::record(body, &mut self.tails);
+        super::tails::record(body, scope, &mut self.tails);
         self.walk_body(body, scope, true);
     }
     fn walk_body(&mut self, body: &[Stmt], scope: &mut Scope, whole_scope: bool) -> bool {

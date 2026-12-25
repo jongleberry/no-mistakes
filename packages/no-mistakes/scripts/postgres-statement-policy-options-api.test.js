@@ -120,3 +120,43 @@ test(
     }
   },
 );
+
+test(
+  "compiled async raw SQL literal policies match CLI reports",
+  { skip: !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node") },
+  async () => {
+    const cjs = require("../index.js");
+    const esm = await import("../index.mjs");
+    const suite = join(__dirname, "../../../test-cases/rules/postgres-sql-statement-policy");
+    const root = join(suite, "fixture/issue-8496");
+    const cli =
+      process.env.NO_MISTAKES_TEST_CLI_PATH ||
+      join(
+        dirname(process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH),
+        process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes",
+      );
+    for (const [name, exitCode] of [
+      ["off", 0],
+      ["on", 1],
+      ["with-executors", 1],
+      ["projects", 1],
+      ["broken", 1],
+    ]) {
+      const config = join(suite, `configs/issue-8496-${name}.yml`);
+      const child = spawnSync(
+        cli,
+        ["--lock-timeout", "0", "check", "--root", root, "--config", config, "--format", "json"],
+        { encoding: "utf8" },
+      );
+      assert.equal(child.error, undefined);
+      assert.equal(child.status, exitCode, child.stderr);
+      const expected = JSON.parse(child.stdout);
+      for (const api of [cjs, esm]) {
+        const options = { root, config };
+        assert.deepEqual(await api.check(options), expected, name);
+        const batch = await api.analyzeProject({ ...options, reports: [{ type: "check" }] });
+        assert.deepEqual(batch.reports[0].result, expected, name);
+      }
+    }
+  },
+);

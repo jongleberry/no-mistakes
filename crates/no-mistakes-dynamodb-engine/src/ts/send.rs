@@ -147,12 +147,14 @@ impl<'a> TsCollector<'a> {
                 member_callee_path(&call.callee)
                     .filter(|name| self.imports.custom_wrappers.contains(name))
             });
-        let trusted_slot = slot.state == ClientValue::Client
-            || (slot.state == ClientValue::MaybeClient && optional);
+        let trusted_slot = !slot.promised
+            && (slot.state == ClientValue::Client
+                || (slot.state == ClientValue::MaybeClient && optional));
         let wrapper = direct_wrapper.or_else(|| trusted_slot.then_some(slot.wrapper).flatten());
         let trusted = wrapper.is_some() || trusted_slot;
-        let unproven_receiver =
-            !trusted && matches!(slot.state, ClientValue::MaybeClient | ClientValue::Unproven);
+        let unproven_receiver = !trusted
+            && (matches!(slot.state, ClientValue::MaybeClient | ClientValue::Unproven)
+                || (slot.promised && slot.state != ClientValue::Unrelated));
         let arg = call.arguments.first().and_then(|a| a.as_expression());
         // A known metadata request has no item-access policy. Leave its
         // nested arguments to the normal visitor.

@@ -59,6 +59,27 @@ fn committed_catalog_checks_materialized_view_shape_with_a_compliant_control() {
 }
 
 #[test]
+fn committed_catalog_checks_idempotent_insert_triggers_and_generated_arbiters() {
+    let root = committed();
+    let (_, findings) = check(&root, &root.join(".no-mistakes.yml"));
+    let own: Vec<_> = findings
+        .iter()
+        .filter(|(rule, _, _)| rule == "postgres-idempotent-insert")
+        .collect();
+    assert_eq!(own.len(), 2, "{own:#?}");
+    assert!(
+        own.iter()
+            .any(|(_, _, message)| message.contains("re-fire trigger fn_touch_updated_at")),
+        "{own:#?}"
+    );
+    assert!(
+        own.iter()
+            .any(|(_, _, message)| message.contains("generated arbiter total_is_even")),
+        "{own:#?}"
+    );
+}
+
+#[test]
 fn generated_catalog_is_stable_and_matches_the_committed_fixture() {
     let Some(database) = Database::create("fixture") else {
         return;

@@ -1,0 +1,60 @@
+name: clean
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: parentheses
+        run: |
+          run_it() { tar --verbose -xf a.tar; }
+      - name: spaced-parentheses
+        run: |
+          run_it () { tar --verbose -xf a.tar; }
+      - name: keyword
+        run: |
+          function run_it { tar --verbose -xf a.tar; }
+      - name: keyword-parentheses
+        run: |
+          function run_it() { tar --verbose -xf a.tar; }
+      - name: subshell-body
+        run: |
+          run_it() (tar --verbose -xf a.tar)
+      - name: here-document
+        run: |
+          cat <<'EOF'
+          $(tar -xf a.tar)
+          EOF
+      - name: here-document-tabs
+        run: |
+          cat <<-'EOF'
+          	$(tar -xf a.tar)
+          	EOF
+      - name: shell-options
+        run: |
+          bash -c -e 'tar --verbose -xf a.tar'
+      - name: shell-long-options
+        run: |
+          bash -euo pipefail -c 'tar --verbose -xf a.tar'
+      - name: literal-dollar
+        run: |
+          cat <<EOF
+          \$(tar -xf a.tar)
+          EOF
+      - name: named-like-entry
+        run: |
+          tar() { :; }
+      - name: keyword-named-like-entry
+        run: |
+          function tar { :; }
+      - name: keyword-spaced-subshell-body
+        run: |
+          function run_it () (tar -xf a.tar --verbose)
+      - name: shell-one-dash-option
+        run: |
+          bash -login -c 'tar --verbose -xf a.tar'
+      - name: sudo-user
+        run: sudo -u ci tar --verbose -xf a.tar
+      - name: sudo-prompt
+        run: sudo --prompt tar tar --verbose -xf a.tar
+      - name: env-unset
+        run: env -u tar echo -xf

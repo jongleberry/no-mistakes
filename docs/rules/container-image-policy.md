@@ -15,12 +15,22 @@ container builds.
   `jobs.<id>.container`, `jobs.<id>.container.image`,
   `jobs.<id>.services.<service>`, `jobs.<id>.services.<service>.image`,
   `jobs.<id>.uses: docker://...`, and
-  `steps[*].uses: docker://...`, including `parallel` steps) and composite
-  action (`.github/actions/**/action.{yml,yaml}`:
-  `runs.steps[*].uses: docker://...`) image references outside
-  `allowedRegistries` or missing `@sha256:` digests when `requireDigest: true`.
+  `steps[*].uses: docker://...`, including `parallel` steps) and action
+  (`.github/actions/**/action.{yml,yaml}`:
+  `runs.steps[*].uses: docker://...` and the `runs.image: docker://...` of a
+  Docker action) image references outside `allowedRegistries` or missing
+  `@sha256:` digests when `requireDigest: true`. A `runs.image` that names a
+  Dockerfile is not an image reference.
+- The BuildKit images of `docker/setup-buildx-action` steps: every `image=` in
+  `driver-opts` and in the `driver-opts` of `append` nodes. With no `image=`,
+  the `docker-container` driver (the default) and the `kubernetes` driver run
+  [`moby/buildkit:buildx-stable-1`](https://github.com/docker/buildx/blob/master/driver/bkimage/bkimage.go)
+  from Docker Hub, so that default is judged too. The `docker`, `remote`, and
+  `cloud` drivers run no BuildKit image.
 - The Dockerfile grammar checks image references in `FROM` and literal
   `COPY --from`, including qualified external references under `ONBUILD`.
+  It shares Dockerfile parsing and continued shell-command handling (such as
+  `[ "$1" = apple ]` in a continued `RUN`) with `docker-build-secrets`.
   `RUN --mount=...,from=<image>` image references are not currently inspected
   (tracked in `#5885`). The rule expands static `ARG` defaults in `FROM`. It skips `FROM scratch`,
   internal stage names, and signed 64-bit stage indices. `FROM` can refer to

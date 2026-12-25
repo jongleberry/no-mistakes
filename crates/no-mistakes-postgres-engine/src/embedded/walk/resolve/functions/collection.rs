@@ -40,7 +40,7 @@ pub(super) fn collect(
         &sql_statement_types,
     );
     let templates = template_helpers(program, source, &reassigned);
-    let mut programs = programs::lower_all(
+    let (mut programs, silent) = programs::lower_all(
         program,
         source,
         &raw,
@@ -89,6 +89,8 @@ pub(super) fn collect(
         parameter_builders,
         tag_shadows,
         programs,
+        silent,
+        joins: Default::default(),
         declared_elsewhere,
     }
 }

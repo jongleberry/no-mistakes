@@ -28,10 +28,24 @@ When enabled, `docker-build-secrets` scans:
    declare any variable listed in `options.secretNames`. `RUN
    --mount=type=secret,...` mounts are not reported.
 
+A secret that reaches `--build-arg` through a variable, such as
+`--build-arg TOKEN=$NPM_TOKEN` under `env: { NPM_TOKEN: ... }`, is the same
+leak and is reported, and so is `--build-arg NPM_TOKEN`, which takes the value
+from the environment. A literal value, text the shell does not expand, or a
+variable bound to a test such as `${{ secrets.NPM_TOKEN != '' }}` is not.
+
 A workflow that sets `folder=kit` and then runs `cd "$folder" && sh pack.sh`
 can expose a secret in `kit/pack.sh`. The rule follows a single literal
-assignment in straight-line shell code. A directory supplied by the environment,
-a conditional assignment, or a runtime command remains unresolved.
+assignment in straight-line shell code, and in an invoked script reached by a
+known path it follows a static script-relative folder derived from
+`BASH_SOURCE` or `$0` with `dirname`, `cd`, and `pwd` (when `cd` cannot fail
+without stopping the command substitution or script). The same applies to a
+script named directly, such as `bash "$here/push.sh"`, when `here` is assigned
+once at the top level of the script. A directory supplied by an unknown
+variable, an argument, another command's output, a conditional assignment, or a
+`cd` that can fail without stopping remains unresolved: a later `cd` into it
+follows `unanalyzable`, and a script path that names it is not followed. A script
+whose path is known is followed even after such a `cd`.
 
 A quoted test such as `[ "$1" = apple ]` in a continued `RUN` is shell code.
 It leaves later `ARG` and `ENV` declarations visible to the rule.

@@ -1,4 +1,5 @@
 use super::{SqlTriggerEvent, SqlTriggerFact, SqlTriggerPeriod};
+use crate::idents::{catalog_object_name, ident_key, object_name_ident};
 use crate::schema::relation_name;
 use sqlparser::ast::{
     CreateTrigger, DropTrigger, Spanned, Statement, TriggerEvent, TriggerObject, TriggerObjectKind,
@@ -23,10 +24,12 @@ fn from_trigger(
         crate::migration::statement_keyword_position(tokens, "CREATE", trigger.name.span().start);
     SqlTriggerFact {
         table: relation_name(&trigger.table_name),
+        catalog_table: catalog_object_name(&trigger.table_name).unwrap_or_default(),
         function: trigger
             .exec_body
             .as_ref()
-            .map(|body| relation_name(&body.func_desc.name))
+            .and_then(|body| object_name_ident(&body.func_desc.name))
+            .map(ident_key)
             .unwrap_or_default(),
         period: match trigger.period {
             Some(TriggerPeriod::Before) => SqlTriggerPeriod::Before,
@@ -42,7 +45,9 @@ fn from_trigger(
         events: trigger.events.iter().map(from_event).collect(),
         line: location.line.max(1) as usize,
         column: location.column.max(1) as usize,
-        name: relation_name(&trigger.name),
+        name: object_name_ident(&trigger.name)
+            .map(ident_key)
+            .unwrap_or_else(|| relation_name(&trigger.name)),
         removed: false,
         source_path: std::path::PathBuf::new(),
     }
@@ -63,13 +68,20 @@ pub(super) fn from_drop(
             .as_ref()
             .map(relation_name)
             .unwrap_or_default(),
+        catalog_table: drop
+            .table_name
+            .as_ref()
+            .and_then(catalog_object_name)
+            .unwrap_or_default(),
         function: String::new(),
         period: SqlTriggerPeriod::Other,
         for_each_row: false,
         events: Vec::new(),
         line: location.line.max(1) as usize,
         column: location.column.max(1) as usize,
-        name: relation_name(&drop.trigger_name),
+        name: object_name_ident(&drop.trigger_name)
+            .map(ident_key)
+            .unwrap_or_else(|| relation_name(&drop.trigger_name)),
         removed: true,
         source_path: std::path::PathBuf::new(),
     }
@@ -81,7 +93,7 @@ fn from_event(event: &TriggerEvent) -> SqlTriggerEvent {
         TriggerEvent::Delete => SqlTriggerEvent::Delete,
         TriggerEvent::Truncate => SqlTriggerEvent::Truncate,
         TriggerEvent::Update(columns) => SqlTriggerEvent::Update {
-            columns: columns.iter().map(|ident| ident.value.clone()).collect(),
+            columns: columns.iter().map(ident_key).collect(),
         },
     }
 }

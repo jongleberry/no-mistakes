@@ -37,7 +37,8 @@ pub use view_key::{has_reportable_shape, visible_key};
 pub struct Offender {
     pub complete_set_input: bool,
     pub(super) staged_key: bool,
-    /// The catalog's name for the table.
+    /// The catalog's name for the table, or the queried name under
+    /// `assume_tables` when the catalog does not know it.
     pub table: String,
     pub object: CatalogObjectRef,
     pub line: usize,
@@ -96,8 +97,8 @@ fn evaluate(
         .iter()
         .zip(&nested)
         .map(|(item, nested)| match &item.kind {
-            // A table is bounded only by its pins, known to the catalog or not: an unknown one is
-            // never reported, but it cannot size the relations pinned to it.
+            // A table is bounded only by its pins, known to the catalog or not. An unknown one is
+            // reported only under `assume_tables`, and cannot size the relations pinned to it.
             SqlBoundItemKind::Table(name) => views
                 .get(name, catalog)
                 .is_some_and(|(_, mode)| mode == ViewBoundMode::Bounded),

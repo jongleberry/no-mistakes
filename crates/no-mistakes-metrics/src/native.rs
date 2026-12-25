@@ -2,6 +2,7 @@
 use crate::model::{
     callable_fingerprint, disambiguate_duplicate_names, AnonymousNamer, FunctionComplexity,
 };
+use no_mistakes_rule_kernel::syntax::{has_syntax_error, SWIFT_PARSE_FAILURE};
 use tree_sitter::{Node, Parser};
 
 #[derive(Default)]
@@ -19,11 +20,17 @@ pub fn collect(source: &str, file: &str) -> Result<Projections, String> {
     let mut parser = Parser::new();
     parser
         .set_language(&language.into())
-        .map_err(|e| e.to_string())?;
-    let tree = parser.parse(source, None).ok_or("parser stopped")?;
+        .map_err(|e| format!("failed to parse source: {e}"))?;
+    let tree = parser
+        .parse(source, None)
+        .ok_or("failed to parse source: parser stopped")?;
     let root = tree.root_node();
-    if root.has_error() {
-        return Err("syntax error".into());
+    if has_syntax_error(root) {
+        return Err(if file.ends_with(".cs") {
+            "failed to parse source: syntax error".into()
+        } else {
+            SWIFT_PARSE_FAILURE.into()
+        });
     }
     let mut scope = Vec::new();
     let mut names = AnonymousNamer::default();

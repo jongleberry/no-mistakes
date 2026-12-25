@@ -1,0 +1,4 @@
+FROM ghcr.io/example/base@sha256:2222222222222222222222222222222222222222222222222222222222222222
+RUN set -- apple && \
+    [ "$1" = apple ] && \
+    echo fruit

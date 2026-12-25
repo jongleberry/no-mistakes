@@ -33,13 +33,13 @@ use super::completeness::statement as complete;
 pub(super) use options::prepare;
 pub(super) use semantics::finalize;
 use semantics::{diagnostic, empty, unsupported};
-
 pub(super) struct Context<'a, 's> {
     pub executes: std::cell::RefCell<super::execute_preparation::Occurrences>,
     pub source: &'s PostgresSqlSource,
     pub locations: &'a Locations<'s>,
     pub fetch: &'a [crate::parse::fetch_expression::Clause],
     pub markers: &'a [sqlparser::tokenizer::Location],
+    pub procedures: Vec<sqlparser::tokenizer::Location>,
     pub cte_predicates: &'a [super::insert::parsing::CtePredicate],
     pub index_only: Vec<sqlparser::tokenizer::Location>,
     pub comments: std::cell::RefCell<super::metadata_preparation::Comments>,
@@ -76,7 +76,7 @@ pub(super) fn collect(
         Err(error) => unsupported(kind, &error.to_string()),
     };
     if !wrapper.complete {
-        super::recovery::recover(parser, context.markers);
+        super::recovery::recover_failed(parser, start, context.markers);
     }
     wrapper.span = span(
         &(start..parser.index())

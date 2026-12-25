@@ -1,0 +1,5 @@
+./there: 1
+defaults: &defaults
+  "c.d": 1
+exports:
+  # libyaml ends this comment at U+0085 (NEL).  <<: *defaults

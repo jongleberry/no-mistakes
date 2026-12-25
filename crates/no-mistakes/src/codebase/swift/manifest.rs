@@ -1,13 +1,31 @@
+mod arguments;
+mod bindings;
+mod constants;
+mod dependencies;
+mod edits;
+mod expand;
+mod gaps;
+mod helpers;
+mod literal_helpers;
+mod merge;
+mod names;
+mod packages;
 mod parser;
+mod products;
 mod read;
+mod references;
+mod written;
 use super::scanner::{
     find_label_colon, find_matching_delimiter, read_quoted_string, string_arg, Scanner,
 };
+use bindings::validate_binding_list;
+pub(super) use expand::expand_manifest;
+pub(crate) use gaps::ManifestGap;
+pub(super) use merge::targets_by_name;
+pub(super) use packages::{parse_local_package_bindings, parse_local_package_paths};
 use parser::target_calls;
-pub(super) use read::{
-    parse_local_package_bindings, parse_local_package_paths, parse_manifest_products,
-    parse_manifest_targets,
-};
+pub(super) use products::{has_unread_products, parse_manifest_products};
+pub(super) use read::parse_manifest_targets;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SwiftManifestDiagnostic {
@@ -138,68 +156,6 @@ fn labeled_array_range<'a>(body: &'a str, label: &str) -> Option<(usize, usize, 
     (body[start..].starts_with('[')).then_some(())?;
     let end = find_matching_delimiter(body, start, '[', ']')?;
     Some((start, end + 1, &body[start + 1..end]))
-}
-
-fn validate_binding_list(body: &str) -> Result<(), SwiftManifestDiagnostic> {
-    for binding in split_top_level_bindings(body) {
-        validate_binding(binding.trim())?;
-    }
-    Ok(())
-}
-
-fn split_top_level_bindings(body: &str) -> Vec<&str> {
-    let mut bindings = Vec::new();
-    let mut start = 0;
-    let mut depth = 0usize;
-    let mut scanner = Scanner::new(body);
-    while let Some(index) = scanner.next_code_index() {
-        let ch = body[index..]
-            .chars()
-            .next()
-            .expect("scanner index is valid");
-        match ch {
-            '(' | '[' | '{' => depth += 1,
-            ')' | ']' | '}' => depth = depth.saturating_sub(1),
-            ',' if depth == 0 => {
-                bindings.push(&body[start..index]);
-                start = index + 1;
-            }
-            _ => {}
-        }
-    }
-    if !body[start..].trim().is_empty() {
-        bindings.push(&body[start..]);
-    }
-    bindings
-}
-
-fn validate_binding(binding: &str) -> Result<(), SwiftManifestDiagnostic> {
-    if binding.starts_with('"') {
-        let Some((_, end)) = read_quoted_string(binding, 0) else {
-            return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
-        };
-        return (binding[end..].trim().is_empty())
-            .then_some(())
-            .ok_or(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
-    }
-    for call in [".target", ".product", ".byName", ".plugin"] {
-        if !binding.starts_with(call) {
-            continue;
-        }
-        let open = call.len();
-        let Some(close) = find_matching_delimiter(binding, open, '(', ')') else {
-            return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
-        };
-        let args = &binding[open + 1..close];
-        if !binding[close + 1..].trim().is_empty() || string_arg(args, "name").is_none() {
-            return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
-        }
-        if call == ".product" && string_arg(args, "package").is_none() {
-            return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
-        }
-        return Ok(());
-    }
-    Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

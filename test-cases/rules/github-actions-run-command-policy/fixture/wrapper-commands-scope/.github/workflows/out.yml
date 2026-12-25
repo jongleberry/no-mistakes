@@ -1,0 +1,7 @@
+name: out
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: timeout 5 tar -xf out.tar

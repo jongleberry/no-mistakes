@@ -7,6 +7,7 @@ mod config_diagnostic;
 mod configured_root;
 #[doc(hidden)]
 pub mod disable_directive_audit;
+pub(in crate::codebase) mod empty_replay;
 mod entrypoints;
 #[doc(hidden)]
 pub mod file_diagnostics;
@@ -42,6 +43,7 @@ mod sql_glob_rules;
 mod standalone_migration;
 mod suppression;
 pub(crate) mod target_roots;
+mod target_warnings;
 mod validate_options;
 mod variant_findings;
 mod vitest_project_catalog;

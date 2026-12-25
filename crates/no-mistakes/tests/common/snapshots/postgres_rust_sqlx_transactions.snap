@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 152
 ---
 {
   "transactions": {
@@ -59,6 +58,22 @@ assertion_line: 152
           "rule": "postgres-require-query-annotation",
           "sourceLine": "sqlx::query(\"UPDATE dropped_items SET value = 1 WHERE id = $1\")",
           "target": "annotation"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 185,
+          "message": "src/queries.rs:185: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* compound_lock */ SELECT id FROM compound_items WHERE key = $1 FOR UPDATE\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 216,
+          "message": "src/queries.rs:216: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* loop_compound_lock */ SELECT id FROM loop_compound_items WHERE key = $1 FOR UPDATE\")",
+          "target": "unanalyzable"
         },
         {
           "file": "src/queries.rs",

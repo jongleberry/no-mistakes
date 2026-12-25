@@ -1,10 +1,14 @@
 use super::{collect_findings, is_embedded_source, CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
+use crate::codebase::rules::config_diagnostic::ConfigAnchor;
+use crate::codebase::rules::empty_replay;
 use crate::codebase::postgres::{
     postgres_sql_paths, record_sql_policy_verdicts, SqlStatementFileFacts,
 };
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use no_mistakes_postgres_rules::idempotent_insert::{judge_subcheck, Evaluation};
+use no_mistakes_postgres_rules::idempotent_insert::{
+    combined_triggers, judge_subcheck, Evaluation,
+};
 use std::path::{Path, PathBuf};
 
 pub(crate) fn scan(
@@ -14,8 +18,27 @@ pub(crate) fn scan(
     files: &[PathBuf],
     sources: &SourceStore,
     facts: &dyn SqlFactContext,
+    // Set when the configuration asks for a migration replay.
+    replay: Option<&ConfigAnchor>,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
     let prepared = facts.prepared();
+    let schema_catalog = match opts.schema_catalog_path.as_deref() {
+        None => None,
+        Some(path) if opts.schema_catalog_inherited => prepared
+            .postgres_ordering_catalog(path)
+            .ok()
+            .filter(|catalog| {
+                catalog.coverage() == crate::codebase::postgres::CatalogCoverage::Complete
+                    || catalog.from_migrations()
+            }),
+        Some(path) => Some(prepared.postgres_schema_catalog(path)?),
+    };
+    // A replay that declares no table has no facts to add to.
+    let empty_replay = schema_catalog
+        .is_some_and(|catalog| catalog.from_migrations() && catalog.tables().next().is_none());
+    // No bound catalog means the migration patterns matched no file.
+    let replay = replay.filter(|_| empty_replay || opts.schema_catalog_path.is_none());
+    let schema_catalog = schema_catalog.filter(|_| !empty_replay);
     let sql_paths = postgres_sql_paths(root, files, &opts.schema)?;
     let schema = sql_paths
         .iter()
@@ -49,8 +72,15 @@ pub(crate) fn scan(
     // Legacy collection sorted SQL files and embedded calls by file before
     // deduplication; retain that order for unchanged finding attribution.
     statements.sort_by(|left, right| left.path.cmp(&right.path));
-    let triggers = opts.policy.triggers(statements.iter().copied());
-    let evaluation = Evaluation::new(&opts.policy, &schema, &triggers, opts.fail_unanalyzable);
+    let triggers = combined_triggers(&opts.policy, schema_catalog, statements.iter().copied());
+    let evaluation = Evaluation::with_schema_catalog(
+        &opts.policy,
+        &schema,
+        schema_catalog,
+        &triggers,
+        opts.fail_unanalyzable,
+    )
+    .with_declared_schema(opts.declared_schema.as_deref());
     if opts.policy.scans_embedded() && facts.wants_sql_verdicts() {
         let final_triggers = evaluation.final_triggers();
         let verdict_catalog = evaluation.verdict_catalog(&final_triggers);
@@ -71,12 +101,23 @@ pub(crate) fn scan(
             );
         }
     }
-    Ok(collect_findings(
-        root,
-        opts,
-        embedded,
-        statements,
-        sources,
-        &evaluation,
-    ))
+    let declares = schema.iter().any(|file| !file.tables.is_empty());
+    let unchecked = empty_replay::turned_off(replay.is_some(), schema_catalog, declares, || {
+        Ok(statements.iter().any(|file| {
+            (opts.policy.scans_embedded() || !is_embedded_source(&file.path))
+                && opts.policy.leaves_generated_unchecked(file)
+        }))
+    })?;
+    let mut findings = collect_findings(root, opts, embedded, statements, sources, &evaluation);
+    if let Some(anchor) = replay.filter(|_| unchecked) {
+        findings.push(empty_replay::finding(
+            anchor,
+            RULE_ID,
+            "generated arbiters were not checked",
+            "the upsert target tables",
+            Some("insert"),
+        ));
+        findings.sort();
+    }
+    Ok(findings)
 }

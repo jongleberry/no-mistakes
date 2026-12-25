@@ -1,4 +1,5 @@
 use super::super::*;
+use super::test_filter;
 use crate::config::v2::schema::{
     Project, RuleDef, RuleTestTargets, StringOrList, TestProjectPolicy,
 };
@@ -310,7 +311,7 @@ fn project_rule_target_does_not_require_vitest_config_loading() {
 }
 
 #[test]
-fn empty_project_rule_target_matches_everything_under_project_root() {
+fn project_rule_target_matches_only_the_test_files_of_the_project() {
     let mut config = NoMistakesConfig::default();
     config
         .projects
@@ -323,7 +324,39 @@ fn empty_project_rule_target_matches_everything_under_project_root() {
 
     let filter = test_filter(Path::new("."), &config).unwrap();
 
-    assert!(filter.is_match("src/not-a-test.ts"));
+    assert!(filter.is_match("src/a.test.ts"));
+    assert!(!filter.is_match("src/not-a-test.ts"));
+}
+
+#[test]
+fn project_rule_target_keeps_the_selection_of_another_entry() {
+    let mut config = NoMistakesConfig::default();
+    config.projects.insert(
+        "web".to_string(),
+        Project {
+            root: Some("web".to_string()),
+            ..Default::default()
+        },
+    );
+    let rule = super::super::super::RULE_ID.to_string();
+    config.rules.push(RuleDef {
+        rule: rule.clone(),
+        projects: vec!["web".to_string()],
+        ..Default::default()
+    });
+    config.rules.push(RuleDef {
+        rule,
+        scope: Some(crate::config::v2::schema::RuleScope::Repository),
+        include: vec!["checks/**".to_string()],
+        ..Default::default()
+    });
+
+    let filter = test_filter(Path::new("."), &config).unwrap();
+
+    assert!(filter.is_match("web/a.test.ts"));
+    assert!(filter.is_match("checks/price.ts"));
+    assert!(!filter.is_match("web/a.ts"));
+    assert!(!filter.is_match("api/a.test.ts"));
 }
 
 #[test]
@@ -396,4 +429,29 @@ fn project_rule_target_prefixes_rule_filters_with_project_root() {
     assert!(filter.is_match("tests/good.test.mts"));
     assert!(!filter.is_match("tests/generated.test.mts"));
     assert!(!filter.is_match("tests/other.test.mts"));
+}
+
+#[test]
+fn a_bracket_project_root_is_a_folder_in_rule_and_project_globs() {
+    let mut config = NoMistakesConfig::default();
+    config.projects.insert(
+        "tenant".to_string(),
+        Project {
+            root: Some("apps/[tenant]".to_string()),
+            exclude: vec!["src/skipped/**".to_string()],
+            ..Default::default()
+        },
+    );
+    config.rules.push(RuleDef {
+        rule: super::super::super::RULE_ID.to_string(),
+        projects: vec!["tenant".to_string()],
+        include: vec!["src/**/*.test.ts".to_string()],
+        ..Default::default()
+    });
+
+    let filter = test_filter(&root_fixture("integration-tests/basic"), &config).unwrap();
+
+    assert!(filter.is_match("apps/[tenant]/src/a.test.ts"));
+    assert!(!filter.is_match("apps/[tenant]/src/skipped/a.test.ts"));
+    assert!(!filter.is_match("apps/t/src/a.test.ts"));
 }

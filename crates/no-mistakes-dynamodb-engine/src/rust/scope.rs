@@ -59,6 +59,7 @@ impl RustCollector<'_> {
         self.client_var_scopes.push(FxHashMap::default());
         self.var_struct_scopes.push(FxHashMap::default());
         self.block_use_scopes.push(super::ImportScope::default());
+        self.block_item_scopes.push(Default::default());
     }
 
     fn pop_other_scopes(&mut self) {
@@ -66,6 +67,7 @@ impl RustCollector<'_> {
         self.client_var_scopes.pop();
         self.var_struct_scopes.pop();
         self.block_use_scopes.pop();
+        self.block_item_scopes.pop();
     }
 
     pub(super) fn bind_local_vec(&mut self, name: String, len: Option<usize>) {
@@ -108,7 +110,7 @@ impl RustCollector<'_> {
         None
     }
 
-    pub(super) fn is_dynamo_client_receiver(&self, expr: &Expr) -> bool {
+    pub(super) fn is_bound_client(&self, expr: &Expr) -> bool {
         if matches!(expr, Expr::Path(p) if p.path.get_ident().is_some_and(|id| self.custom_wrappers.contains(&id.to_string())))
         {
             return true;
@@ -180,7 +182,8 @@ impl RustCollector<'_> {
         let prev_structs =
             std::mem::replace(&mut self.var_struct_scopes, vec![FxHashMap::default()]);
         self.block_use_scopes.push(super::ImportScope::default());
-        self.current_fn = Some(sig.ident.to_string());
+        let id = sig.ident.span().byte_range().start;
+        self.current_fn = Some((sig.ident.to_string(), id));
         self.bind_fn_params(sig);
         self.fn_bodies
             .push((block_span.start().line, block_span.end().line));

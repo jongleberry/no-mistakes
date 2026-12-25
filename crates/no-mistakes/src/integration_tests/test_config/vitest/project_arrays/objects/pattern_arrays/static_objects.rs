@@ -1,7 +1,18 @@
-use super::super::super::{shared, ExprMap};
+use super::super::super::{shared, Ctx, ExprMap};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use std::collections::BTreeSet;
+
+/// `configDefaults.include` of `vitest/config`, also through its namespace.
+pub(super) fn is_default_include(root: &str, chain: &[String], ctx: &Ctx<'_, '_>) -> bool {
+    let Some(import) = ctx.imports.get(root) else {
+        return false;
+    };
+    let path = std::iter::once(import.imported.as_str())
+        .filter(|imported| *imported != "*")
+        .chain(chain.iter().map(String::as_str));
+    import.source == "vitest/config" && path.eq(["configDefaults", "include"])
+}
 
 pub(super) fn static_pattern_object<'a>(
     expression: &'a Expression<'a>,

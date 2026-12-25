@@ -8,6 +8,9 @@ The same check can target a global with no local binding, a local parameter
 helper (`localNamePatterns`), or a terminal method whose receiver matches a
 configured static shape or `**` named suffix, such as `client.responses.create`
 or `getClient().responses.create`.
+An opt-in spelling selector (`identifierNamePatterns`) instead covers every
+direct call of a name, whatever it is bound to, for projects where the name
+itself is the contract.
 Spelling-based matchers miss renamed imports, namespace members, and CommonJS
 bindings, and they can flag a shadowed local with the same name.
 
@@ -176,6 +179,13 @@ enqueue({ deduplication: { mode: "throttle", ttl: 1 } });
     and reassigned destructured bindings are excluded. A defaulted renamed
     destructure (`const { createHelper: invoke = fallback } = deps`) does not
     match the original property name.
+  - Spelling: `identifierNamePatterns` (glob or `/regex/` strings) matches a
+    direct identifier call by the name as written, whatever it is bound to: a
+    local `const`, a renamed import, a parameter, a local function or a global.
+    Report source text is `identifier`. It does not match a member call
+    (`obj.submit()`, `submit.call()`, `submit.apply()`), `new submit()`, a tagged
+    template, or a call through another name (`const send = submit; send()`).
+    A call another selector already reported is not reported again.
   - Receiver shape: `receiverPatterns` plus `calleeNamePatterns`. The terminal
     method name must match, and the static dotted receiver must match a
     pattern. `*` is one segment, `**` is any prefix (`**.responses` also
@@ -200,7 +210,8 @@ enqueue({ deduplication: { mode: "throttle", ttl: 1 } });
     the same regex input as nested properties. Use a glob when those boundaries
     must remain distinct.
     A target that sets more than one selector kind (`sourceSpecifierPatterns`,
-    `globalNamePatterns`, `localNamePatterns`, `receiverPatterns`), omits
+    `globalNamePatterns`, `localNamePatterns`, `identifierNamePatterns`,
+    `receiverPatterns`), omits
     its kind, or uses a slash-wrapped pattern that does not compile (`/[/`,
     `/(/`, `/*/`) fails at config load in ESLint and Oxlint. It does not load
     and then match nothing.

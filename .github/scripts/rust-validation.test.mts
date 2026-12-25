@@ -5,6 +5,7 @@ import {
   readFileSync,
   existsSync,
   cpSync,
+  mkdirSync,
   mkdtempSync,
   renameSync,
   rmSync,
@@ -13,12 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import {
-  readFilteredPackages,
-  selectAuditPackages,
-  snapshotFiles,
-  unreferencedSnapshots,
-} from "./rust-snapshot-references.mts";
+import { unreferencedSnapshots, snapshotFiles } from "./rust-snapshot-references.mts";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const fixture = path.join(root, "test-cases/rust-validation/fixture/bin");
@@ -264,7 +260,10 @@ test("release archives retain orphan auditing and ignore generated snapshots", (
     const audit = (references, packages) =>
       spawnSync(
         process.execPath,
-        [path.join(import.meta.dirname, "rust-snapshot-references.mts"), path.join(archive, references)],
+        [
+          path.join(import.meta.dirname, "rust-snapshot-references.mts"),
+          path.join(archive, references),
+        ],
         {
           cwd: archive,
           encoding: "utf8",
@@ -300,7 +299,14 @@ test("development and test profiles omit debugger symbols by default", () => {
 test("release retains the shared all-feature test and doctest scopes", () => {
   const workflow = readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8");
   const body = workflow.split("\n  validate-rust:\n")[1].split(/\n  [a-z][a-z-]*:\n/)[0];
-  for (const mode of ["build", "test-unit", "test-integration", "doc"])
+  for (const mode of [
+    "build",
+    "test-unit",
+    "test-integration-postgres",
+    "test-integration-rules",
+    "test-integration-rest",
+    "doc",
+  ])
     assert.ok(
       body.includes(
         `bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" ${mode}\n`,
@@ -324,8 +330,8 @@ test("pre-push Clippy preserves the workflow flags with a dynamic package scope"
   assert.match(hook, /cargo clippy --locked "\$@" --all-targets --all-features -- -D warnings/);
 });
 
-test("pre-push requires the fetched main to be an ancestor of the branch", () => {
-  const directory = mkdtempSync(path.join(tmpdir(), "pre-push-ancestry-"));
+test("pre-push accepts a branch behind main and compares it from the merge base", () => {
+  const directory = mkdtempSync(path.join(tmpdir(), "pre-push-behind-"));
   const git = (...args) => {
     const result = spawnSync("git", args, { cwd: directory, encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
@@ -347,29 +353,41 @@ test("pre-push requires the fetched main to be an ancestor of the branch", () =>
     );
     return git("rev-parse", "HEAD");
   };
-  const push = (sha) =>
-    spawnSync("sh", [path.join(root, ".husky/pre-push"), "sample", directory], {
-      cwd: directory,
-      input: `refs/heads/topic ${sha} refs/heads/topic ${"0".repeat(40)}\n`,
-      encoding: "utf8",
-    });
   try {
     git("init", "--initial-branch=main", "--template=");
-    const older = commit("Older main");
-    const main = commit("Current main");
+    const fork = commit("Where the branch left main");
     git("switch", "-c", "topic");
-    const newer = commit("Topic commit");
-    const behind = push(older);
-    assert.equal(behind.status, 1, behind.stderr);
-    assert.match(behind.stdout, /behind sample main by 1 commit/);
-    for (const sha of [main, newer]) {
-      const current = push(sha);
-      assert.equal(current.status, 1, current.stderr);
-      assert.match(
-        current.stdout,
-        /ast-grep is not installed|python3 is not installed|oxfmt\/oxlint not found/,
-      );
+    const head = commit("Topic commit");
+    git("switch", "main");
+    commit("Newer main");
+    git("switch", "topic");
+
+    const bin = path.join(directory, "node_modules/.bin");
+    mkdirSync(bin, { recursive: true });
+    const stub = path.join(root, "test-cases/rust-validation/fixture/pre-push-tool.sh");
+    for (const tool of ["ast-grep", "cargo", "node", "oxfmt", "oxlint", "pnpm", "python3"]) {
+      cpSync(stub, path.join(bin, tool));
+      chmodSync(path.join(bin, tool), 0o755);
     }
+    const log = path.join(directory, "calls.log");
+    const push = spawnSync("sh", [path.join(root, ".husky/pre-push"), "sample", directory], {
+      cwd: directory,
+      input: `refs/heads/topic ${head} refs/heads/topic ${"0".repeat(40)}\n`,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+        PRE_PUSH_LOG: log,
+      },
+    });
+    assert.equal(push.status, 0, push.stdout + push.stderr);
+    const calls = readFileSync(log, "utf8").split("\n");
+    for (const call of [
+      `python3 .ast-grep/check-inline-fixture-writes.py --base ${fork}`,
+      `python3 .ast-grep/check-raw-path-strings.py --base ${fork}`,
+      `node .github/scripts/rust-clippy-scope.mts ${fork} ${head}`,
+    ])
+      assert.ok(calls.includes(call), `missing ${call} in:\n${calls.join("\n")}`);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -431,43 +449,3 @@ test("pre-push enforces the same documentation spelling scope as CI", () => {
   assert.match(workflow, /pnpm run lint:spell/);
   assert.match(hook, /wait "\$pid_cspell" \|\| fail=1/);
 });
-
-test("filtered-packages.json skips snapshot auditing for filtered packages while keeping selected crates audited", () => {
-  const pkgs = [{ name: "no-mistakes" }, { name: "no-mistakes-postgres-engine" }];
-  assert.deepEqual(
-    selectAuditPackages(pkgs, null, new Set(["no-mistakes"])).map((p) => p.name),
-    ["no-mistakes-postgres-engine"],
-  );
-  assert.deepEqual(
-    selectAuditPackages(pkgs, ["no-mistakes", "no-mistakes-postgres-engine"], new Set(["no-mistakes"])).map(
-      (p) => p.name,
-    ),
-    ["no-mistakes-postgres-engine"],
-  );
-
-  const dir = mkdtempSync(path.join(tmpdir(), "rust-snapshot-filtered-"));
-  try {
-    const refs = path.join(dir, "references.txt");
-    writeFileSync(refs, "");
-    assert.deepEqual([...readFilteredPackages(refs)], []);
-    writeFileSync(path.join(dir, "filtered-packages.json"), JSON.stringify(["no-mistakes"]));
-    assert.deepEqual([...readFilteredPackages(refs)], ["no-mistakes"]);
-
-    const workspace = path.join(dir, "workspace");
-    copySnapshotFixture(workspace);
-    const wsRefs = path.join(workspace, "empty-references.txt");
-    writeFileSync(wsRefs, "");
-    writeFileSync(path.join(workspace, "filtered-packages.json"), JSON.stringify(["snapshot-reference-fixture"]));
-    const res = spawnSync(
-      process.execPath,
-      [path.join(import.meta.dirname, "rust-snapshot-references.mts"), wsRefs],
-      { cwd: workspace, encoding: "utf8", env: { ...process.env, COVERAGE_PACKAGES: "null" } },
-    );
-    assert.equal(res.status, 1);
-    assert.doesNotMatch(res.stderr, /member\/snapshots\/orphan\.snap/);
-    assert.match(res.stderr, /crates\/no-mistakes\/tests\/common\/snapshots\/postgres_/);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-

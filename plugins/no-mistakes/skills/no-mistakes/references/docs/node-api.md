@@ -327,9 +327,20 @@ const { analyzeProject } = require("no-mistakes");
 
 For `dependencies()`, `dependents()` and their batched `analyzeProject()`
 reports, look for `dotnet-msbuild-fallback` in `diagnostics`. Each entry gives
-the project in `file` and the failure reason in `detail`. If the SDK is missing,
-one entry lists all affected projects in `detail` and has a null `file`.
-Static edges remain available and the CLI exit code is unchanged.
+the failed, missing, unreadable or invalid configured .NET project (or, without
+the SDK, a malformed imported MSBuild file such as `Directory.Build.props` once
+with `(affects ...)`) in `file` and the failure reason in `detail`. If the SDK
+is missing, one entry lists valid projects evaluated statically in `detail` and
+has a null `file`. Static edges from readable projects remain available and the
+CLI exit code is unchanged. `testsPlan()`, `testsImpact()`, and
+`impactedChecks()` surface the same `dotnet-msbuild-fallback` entries in
+`warnings`. `testsTargets()` includes them in `warnings` and resolves when all
+requested files belong to loaded .NET projects, and rejects naming the unowned
+file(s) and failed project(s) when any requested file is unowned while a
+configured .NET project failed to load. `testsWhy()`, live or with `planJson`,
+applies a failed .NET project only to a test it could own (a C# test, or a file
+under its folder or in its compile items): the path carries it in
+`fallbackReason`, and the call rejects only when there is no path.
 
 `check()` and `{ type: "check" }` reports from `analyzeProject()` include an
 optional `CheckReport.incomplete` array when a requested consumer cannot finish.
@@ -728,6 +739,9 @@ and `importers` stay TypeScript.
 | `dead-exports`                             | `deadExports(options)`                                                                                                                                                                                                                                                     |
 | `call-sites`                               | `callSites(options)`                                                                                                                                                                                                                                                       |
 | `resolve-check`                            | `resolveCheck(options)`                                                                                                                                                                                                                                                    |
+| `sql-relations`                            | `sqlRelations(options)`                                                                                                                                                                                                                                                    |
+| `string-literals`                          | `stringLiterals(options)`                                                                                                                                                                                                                                                  |
+| `static-call-properties`                   | `staticCallProperties(options)`                                                                                                                                                                                                                                            |
 | `fetches`                                  | `fetches(options)`                                                                                                                                                                                                                                                         |
 | `postgres lock-inventory` | `postgresLockInventory(options)` |
 | `dynamodb analyze` | `analyzeDynamodb(options)` extracts static Rust and TypeScript AWS SDK DynamoDB facts into `DynamodbAnalyzeReport`. |
@@ -735,6 +749,7 @@ and `importers` stay TypeScript.
 | `postgres catalog --output <path>` | `generatePostgresCatalog({ ...options, output: path })` returns the [catalog](cli/postgres-catalog.md#complete-coverage), including row-security metadata in complete coverage. |
 | `postgres catalog --format markdown --output <path>` | `generatePostgresCatalog({ ...options, format: "markdown", output: path })` returns the [schema reference](cli/postgres-catalog.md#markdown-schema-reference) as a string. |
 | Source-only library capability | `parsePostgresSql(sourceOrSources)` |
+| Source-only `postgres-idempotent-insert` batch check | `postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })` evaluates ordered `{ fileName, sql }` text against a `PostgresCompleteCatalog` without executing SQL or caller code, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`). |
 | Source-only TS/JS executor SQL extraction | `extractExecutedPostgresSql({ sources, importSpecifier, includeDiagnostics: true })` |
 | Selected TS/JS modules | `analyzeTypeScriptModules({ root, files })` |
 | `flow`                                     | `flow(options)`                                                                                                                                                                                                                                                            |
@@ -760,7 +775,7 @@ and `importers` stay TypeScript.
 | `playwright check\|edges\|related\|tests`  | `playwrightCheck`, `playwrightEdges`, `playwrightRelated`, `playwrightTests`                                                                                                                                                                                               |
 | `queues edges\|related\|check`             | `queueEdges`, `queueRelated`, `queueCheck`. `queueEdges` and `queueRelated` return Kafka static topic literals in TypeScript, Python, Go, Rust, Ruby, PHP, Java, Kotlin, Elixir, Dart, C#, and Swift as `QueueEdge` rows; import `QueueEdge` from the package entry. `queueCheck` returns `QueueCheckFinding[]`, or `QueueCheckReport` with `includeDiagnostics: true`. The job identity is `<cluster>:<topic>` when a project cluster is set, and the bare topic otherwise. |
 | `server routes\|edges\|related\|contracts` | `serverRouteList`, `serverRouteEdges`, `serverRouteRelated`, `serverContracts`                                                                                                                                                                                                                                                                                                                                                                                    |
-| `react analyze\|check\|usages`             | `reactAnalyze`, `reactCheck`, `reactUsages`                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `react analyze\|check\|usages`             | `reactAnalyze`, `reactCheck`, `reactUsages`. With `includeDiagnostics: true` the first two return `ReactAnalyzeReport` and `ReactCheckReport`                                                                                                                                                                                                                                                                                                                     |
 | `infra resource-refs\|outputs\|test-for`   | `infraResourceRefs`, `infraOutputs`, `infraTestFor`                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `swift importers\|test-targets`            | `swiftImporters`, `swiftTestTargets`                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `changes diff`                             | `changesDiff({ baseRoot, headRoot, config })`                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -871,6 +886,7 @@ TypeScript `@deprecated` annotation.
 | `dependents` | `dependents(options)` |
 | `effects` | `effects(options)` |
 | `exportsOf` | `exportsOf(options)` |
+| `postgresIdempotentInsert` | `postgresIdempotentInsert(options)` (`PostgresIdempotentInsertBatchOptions`) evaluates `postgres-idempotent-insert` over ordered `{ fileName, sql }` inputs (`PostgresIdempotentInsertSqlInput[]`) and a `PostgresCompleteCatalog`, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`) with `PostgresIdempotentInsertDiagnostic[]` for unparseable SQL. `PostgresIdempotentInsertOptions` types YAML rule configuration including `schemaCatalogPath`. |
 | `postgresLockInventory` | `postgresLockInventory(options)` |
 | `generatePostgresCatalog` | `generatePostgresCatalog(options)` |
 | `parsePostgresSql` | `parsePostgresSql(sourceOrSources)` |
@@ -897,6 +913,9 @@ TypeScript `@deprecated` annotation.
 | `registryExtension` | `registryExtension(options)` |
 | `related` | `related(options)`; deprecated, use `dependents(options)` |
 | `resolveCheck` | `resolveCheck(options)` |
+| `sqlRelations` | `sqlRelations(options)` returns a `SqlRelationsResult`: `SqlRelation[]` rows of `file`, `line`, `relation` and `access`, `SqlRelationQualifier[]` column qualifiers and `SqlRelationsUnresolved[]` gaps for `SqlRelationsOptions.files`, trusting only `sqlTags` (`SqlRelationsTag[]`) and optionally filtered by `relations`. See [sql-relations](cli/sql-relations.md). |
+| `stringLiterals` | `stringLiterals(options)` returns a `StringLiteralsResult`: `StringLiteral[]` rows of `file`, `line` and `value` for `StringLiteralsOptions.files`, filtered by `pattern` or `prefixes`. See [string-literals](cli/string-literals.md). |
+| `staticCallProperties` | `staticCallProperties(options)` returns a `StaticCallPropertiesResult`: one `StaticCallProperty` row per matching call and property, with its `value` or a `StaticCallPropertiesReason`. See [static-call-properties](cli/static-call-properties.md). |
 | `resolveConfig` | `resolveConfig(options)` returns a resolved report with optional `playwright.httpClientHelpers` (`HttpClientHelper[]`); `resolveConfig({ view: "declared" })` returns `DeclaredConfig` through the same async `resolveConfigJson` binding. |
 | `lockStatus` | `lockStatus()` |
 | `listSkills` | `listSkills()` |
@@ -1076,6 +1095,23 @@ The async `check()` API and `analyzeProject()` check reports also support
 [`postgres-json-relation-ids`](../rules/postgres-json-relation-ids.md). Import
 `PostgresJsonRelationIdsOptions` and `PostgresJsonRelationIdsAllowEntry` to name
 its configuration. Its findings remain non-failing advisories in both APIs.
+
+A file that `fetches()`, the four Playwright calls, `reactAnalyze()` or
+`reactCheck()` cannot read or parse does not reject the call, apart from the cases
+at the end of this paragraph. `FetchReport` and
+the four Playwright reports name it in the optional `incompleteFiles`, with
+`file`, `reason` and `message`. The two React calls return arrays, which have no
+place for it, so they write a warning to stderr. Pass
+`{ includeDiagnostics: true }`, also on a `reactAnalyze` or `reactCheck` report
+of `analyzeProject()`, to get `ReactAnalyzeReport`
+(`{ components, incompleteFiles }`) or `ReactCheckReport`
+(`{ findings, incompleteFiles }`). Without it, `reactCheck()` rejects when a
+target itself cannot be read, because an empty array would look like a pass. It
+does not reject for an unread component that a target renders: the array can be
+empty, and only the warning says that the component was not checked. The
+Playwright calls still reject for a file that does not parse when it is under the
+selector roots, or when a route reaches it and a test uses a text locator that
+matches app text.
 
 `playwrightCheck()`, `playwrightEdges()`, `playwrightRelated()`, and
 `playwrightTests()` reject their promises when the selected config has an
@@ -1541,7 +1577,7 @@ files. Excluded defaults suppress those warnings; exclusions that are not
 default names or are never imported from the configured module and called in
 scoped files produce unused-entry warnings. See [executor selection](configuration/rules.md#postgresql-executor-selection).
 
-Async `check()` also returns statement rule findings for
+Async `check()` also returns PostgreSQL rule findings for
 [configured Rust SQLx executors](configuration/rules.md#rust-sqlx-executors).
 It also recognizes [configured Python executors](configuration/rules.md#python-psycopg-executors).
 The same `RuleFinding` report identifies the source path and line.
@@ -1690,9 +1726,10 @@ show both selections.
 ### Native test support files
 
 In `testsPlan()` and `testsImpact()`, look for `dotnet-msbuild-fallback` in
-`warnings`. The message gives the first MSBuild error for the project in
-`file`. An unavailable SDK produces one warning with `file` set to `.` and
-the affected projects in the message. Selection and fallback fields are unchanged.
+`warnings`. The message gives the read, XML or first MSBuild error for the
+project in `file`. An unavailable SDK produces one warning with `file` set to
+`.` and the statically analyzed projects in the message. Selection from readable
+projects and fallback fields are unchanged.
 
 `testsPlan()` marks selected Swift and .NET helpers with
 `selectedTests[].kind === "support"` (`SelectedTestKind`). Use the class filters in
@@ -1738,7 +1775,7 @@ initializers and changes to the static runtime dependency sequence.
 Local and workspace loads through `await import()` or `require()` at
 module scope run during initialization. A TypeScript alias to another
 file preserves the workspace entry as a possible runtime path.
-Asset imports, tracked file reads and immediately invoked functions
+Asset imports, file reads and immediately invoked functions
 also propagate changes through module initialization. An
 instance field does so when the module constructs the class. Tests that
 call an exported factory keep dependencies such as JSON assets imported
@@ -1776,7 +1813,8 @@ changed server files outside that closure do not emit
 `playwright-backend-unreachable`. Selection reasons can use `file#export` for an
 HTTP client export, including the exported variable that holds a named function
 expression. Named imports stay precise when the importing client also calls a
-backend route. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
+backend route. The plan can also report `playwright-navigation-unresolved` for a
+`goto` call whose URL is not readable, or only in part. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
 
 `testsImpact()` includes the same `test-config-fallback` diagnostic in `warnings`
 when unresolved Vitest setup adds a test to the impact report, or when a Vitest

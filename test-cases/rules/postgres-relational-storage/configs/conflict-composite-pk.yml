@@ -1,0 +1,10 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      compositePrimaryKeys:
+        - object: column:composite_pk.left_id
+          reason: requires checkCompositePrimaryKeys true

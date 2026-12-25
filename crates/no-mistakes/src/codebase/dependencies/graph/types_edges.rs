@@ -39,6 +39,8 @@ pub enum EdgeKind {
     RouteImport,
     /// CommonJS `require("...")` call.
     Require,
+    /// Literal `require("...")` in a function the static call graph does not prove executes.
+    ConditionalRequire,
     /// CommonJS `require.resolve("...")` lookup, which resolves but does not load a module.
     RequireResolve,
     /// Test correspondence: `foo.mts` ↔ `foo.test.mts`.
@@ -67,9 +69,13 @@ pub enum EdgeKind {
     HttpCall,
     /// Process spawn: a file launches another file via `spawn`/`exec`/playwright webServer.
     ProcessSpawn,
+    /// A guessed launch: a command names this file under a folder that cannot
+    /// be read. Only test planning adds it; `dependencies` and `dependents` never
+    /// show it.
+    UnreadableLaunch,
     /// Explicit relative import of a non-code asset such as CSS, JSON, image, or wasm.
     AssetImport,
-    /// Statically resolved runtime filesystem resource consumed by a TS/JS file.
+    /// File that TS/JS reads or globs, or names with a literal `new URL("./x", import.meta.url)`.
     Resource,
     /// React component render relationship: parent component file → rendered child component file.
     ReactRender,
@@ -100,6 +106,7 @@ pub enum EdgeKind {
     GoImplements,
     RustUse,
     RustMod,
+    RustReexport,
     RustPackage,
     RubyRequire,
     RubyReference,
@@ -135,16 +142,6 @@ pub enum EdgeKind {
     TrpcProcedure,
 }
 
-/// The Vitest or Jest configuration field that declared a setup dependency.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum VitestSetupField {
-    SetupFiles,
-    GlobalSetup,
-    SetupFilesAfterEnv,
-    GlobalTeardown,
-}
-
 include!("types_vitest_setup_field.rs");
 include!("types_edges_symbol.rs");
 
@@ -160,6 +157,7 @@ impl EdgeKind {
             Self::ConditionalDynamicImport => Some("conditional-dynamic-import"),
             Self::RouteImport => Some("route-import"),
             Self::Require => Some("require"),
+            Self::ConditionalRequire => Some("conditional-require"),
             Self::RequireResolve => Some("require-resolve"),
             Self::TestOf => Some("test"),
             Self::RouteRef => Some("route"),
@@ -173,8 +171,6 @@ impl EdgeKind {
             Self::PackageDependency => Some("package"),
             Self::CiInvocation => Some("ci"),
             Self::VitestSetup(_) => Some("vitest-setup"),
-            Self::TrpcCall => Some("trpc-call"),
-            Self::TrpcProcedure => Some("trpc-procedure"),
             _ => None,
         }
     }

@@ -2,12 +2,79 @@ use super::{
     derived, rows, unwrap_ts_wrappers, Arc, ArrayExpressionElement, Ctx, Domains, Expression,
     FxHashSet, Vals,
 };
-type Candidate<'a> = (
+pub(super) type Candidate<'a> = (
     String,
     &'a Expression<'a>,
     Option<&'a oxc_ast::ast::TSTypeAnnotation<'a>>,
     bool,
 );
+
+pub(super) struct CloseInputs<'a> {
+    pub(super) unsafe_names: &'a FxHashSet<String>,
+    pub(super) safe_objects:
+        &'a crate::fx::FxHashMap<String, no_mistakes_ts_facts::derived_arrays::Val>,
+    pub(super) import_names: &'a FxHashSet<String>,
+    pub(super) object_shadowed: bool,
+    pub(super) source: &'a str,
+    pub(super) exports: &'a crate::fx::FxHashMap<String, u32>,
+}
+
+pub(super) fn close_all<'a>(
+    program: &'a oxc_ast::ast::Program<'a>,
+    candidates: Vec<Candidate<'a>>,
+    inputs: CloseInputs<'_>,
+    domains: &mut Domains,
+) -> Vals {
+    use oxc_span::GetSpan;
+    let mut vals = Vals::default();
+    let mut derived_sets = FxHashSet::default();
+    let mut candidates = candidates.into_iter().peekable();
+    derived::walk_module_order(
+        program,
+        inputs.source,
+        &mut vals,
+        inputs.safe_objects,
+        inputs.object_shadowed,
+        &mut |event, vals, env| match event {
+            derived::ModuleEvent::Candidate(start) => {
+                let vals = vals.expect("candidate event carries vals");
+                if let Some(candidate) = candidates.next_if(|c| c.1.span().start == start) {
+                    let c = super::consts::Consts {
+                        strings: env.strings,
+                        objects: env.objects,
+                        imports: inputs.import_names,
+                        object_shadowed: env.object_shadowed,
+                    };
+                    if inputs.unsafe_names.contains(&candidate.0) {
+                        let ctx = Ctx::new(vals, inputs.source)
+                            .with_const_strings(c.strings)
+                            .with_const_objects(c.objects)
+                            .with_import_names(c.imports)
+                            .with_object_shadowed(c.object_shadowed);
+                        let _ = derived::expression_values(candidate.1, &ctx);
+                        let _ = check_projections(ctx, domains, inputs.exports);
+                    } else {
+                        close(
+                            candidate,
+                            vals,
+                            c,
+                            &mut derived_sets,
+                            inputs.source,
+                            domains,
+                            inputs.exports,
+                        );
+                    }
+                }
+            }
+            derived::ModuleEvent::PureJoin(ctx, end) => {
+                if check_projections(ctx, domains, inputs.exports).is_none() {
+                    domains.reassigned.effects.remove(&end);
+                }
+            }
+        },
+    );
+    vals
+}
 
 /// Record one safe const array: evaluate derived spreads statically, or fall back
 /// to plain literal rows. An array that cannot close records why, for the message.
@@ -37,7 +104,9 @@ pub(super) fn close(
         });
     let ctx = Ctx::new(vals, source)
         .with_const_strings(consts.strings)
-        .with_import_names(consts.imports);
+        .with_const_objects(consts.objects)
+        .with_import_names(consts.imports)
+        .with_object_shadowed(consts.object_shadowed);
     let evaluated = derived::expression_values(init, &ctx);
     if let Some(root) = check_projections(ctx, domains, exports) {
         domains.reasons.insert(

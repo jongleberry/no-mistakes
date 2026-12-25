@@ -9,6 +9,10 @@ Supported assertion kinds are `boolean`, `positive-number`, `string-array`,
 files (`.json`, `.jsonc`) are parsed with comment support; YAML is used for other
 extensions. A file that cannot be parsed is a finding, not a silent skip.
 
+Every assertion needs a `kind`, and every kind except
+`ancestor-override-subset` needs `key` or `keyPath`. An unknown or missing
+`kind`, or a missing selector, is a configuration error that stops the run.
+
 Selectors are dotted paths; use numeric parts for array indexes and `[]` to apply
 an assertion to every array entry. On `[]` selectors, `match: all` (default)
 requires every entry to satisfy the assertion; `match: any` requires at least one
@@ -27,6 +31,12 @@ matches. By default, a dotted `key` condition requires a non-empty array or
 non-empty string. A `when` condition can also name an explicit literal key path
 so keys containing `.` or wildcard characters such as `./*` are matched
 literally, and can require that the value is an object.
+
+Keys that contain a dot, such as the subpaths in `package.json` `exports`, can
+be asserted as literal key lists. A dotted string keeps meaning a path, because
+a file with a literal `"a.b"` key does not satisfy a rule that asks for `b`
+inside `a`. Only a name that cannot be a useful path, such as `./a`, is also
+looked up as one key.
 
 `ancestor-override-subset` follows local `extends` chains (a string or an array
 of strings) relative to the declaring file, including dot-prefixed same-directory
@@ -102,6 +112,7 @@ one. A banned key that exists only after that copy is a finding. A required
 key that exists only after that copy is present.
 
 ```yaml
+# config/app.yml
 defaults: &defaults
   legacy:
     enabled: true
@@ -129,6 +140,7 @@ JSONC; when the source location scan stops before classifying a quoted `"<<"`
 key, that key is also treated as unanalyzable.
 
 ```yaml
+# config/app.yml
 label: &label plain
 runtime:
   <<: *label

@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: github-actions-secret-allowlist
+    scope: repository
+    include: [".github/workflows/[c-ej-nrtu]*"]
+    exclude: [".github/workflows/excluded.yml"]
+    options:
+      unanalyzable: advise
+      allowed:
+        ".github/workflows/jobs.yml#deploy": [DEPLOY_KEY]
+      unlistedWorkflows: deny

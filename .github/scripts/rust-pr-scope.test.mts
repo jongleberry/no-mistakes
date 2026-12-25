@@ -1,3 +1,4 @@
+// ci-suite: rust-selectors
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -10,9 +11,11 @@ import {
   nativeRequired,
   shadowRequired,
   rustRequired,
+  scopeOutput,
   triggersNative,
   triggersRust,
 } from "./rust-pr-scope.mts";
+import { runTestsGateScript } from "./fixtures/run-tests-gate.mts";
 const workflow = readFileSync(path.join(import.meta.dirname, "../workflows/ci.yml"), "utf8");
 const job = (name) => workflow.split(`\n  ${name}:\n`)[1].split(/\n  [a-z][a-z-]*:\n/)[0];
 
@@ -163,17 +166,9 @@ test("nativeRequired gates platform, N-API, packaging, and CI changes while non-
     "crates/no-mistakes-postgres-rules/src/lib.rs",
     "crates/no-mistakes/src/lib.rs",
   ]) {
-    const result = spawnSync(
-      process.execPath,
-      [path.join(import.meta.dirname, "rust-pr-scope.mts")],
-      {
-        input: `M\0${file}\0`,
-        encoding: "utf8",
-      },
-    );
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /^rust=true$/m, file);
-    assert.match(result.stdout, /^native=false$/m, file);
+    const stdout = scopeOutput([{ status: "M", path: file }]);
+    assert.match(stdout, /^rust=true$/m, file);
+    assert.match(stdout, /^native=false$/m, file);
   }
 
   for (const file of [
@@ -184,17 +179,9 @@ test("nativeRequired gates platform, N-API, packaging, and CI changes while non-
     "crates/no-mistakes/build.rs",
     ".github/workflows/ci.yml",
   ]) {
-    const result = spawnSync(
-      process.execPath,
-      [path.join(import.meta.dirname, "rust-pr-scope.mts")],
-      {
-        input: `M\0${file}\0`,
-        encoding: "utf8",
-      },
-    );
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /^rust=true$/m, file);
-    assert.match(result.stdout, /^native=true$/m, file);
+    const stdout = scopeOutput([{ status: "M", path: file }]);
+    assert.match(stdout, /^rust=true$/m, file);
+    assert.match(stdout, /^native=true$/m, file);
   }
 
   for (const [args, input] of [
@@ -215,22 +202,18 @@ test("nativeRequired gates platform, N-API, packaging, and CI changes while non-
   }
 });
 function gate(name, results, required, event = "pull_request") {
-  const args =
-    name === "tests-gate"
-      ? [path.join(import.meta.dirname, "tests-gate.mts")]
-      : ["-e", job(name).match(/node -e '([^']+)'/)[1]];
-  return spawnSync(process.execPath, args, {
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      RESULTS: JSON.stringify(results),
-      RUST_REQUIRED: required,
-      DOCS_ONLY: results.changes?.outputs?.["docs-only"] ?? "false",
-      MACOS_REQUIRED: required,
-      WINDOWS_REQUIRED: required,
-      MACOS_EVENT: event,
-    },
-  });
+  const env = {
+    ...process.env,
+    RESULTS: JSON.stringify(results),
+    RUST_REQUIRED: required,
+    DOCS_ONLY: results.changes?.outputs?.["docs-only"] ?? "false",
+    MACOS_REQUIRED: required,
+    WINDOWS_REQUIRED: required,
+    MACOS_EVENT: event,
+  };
+  if (name === "tests-gate") return runTestsGateScript(env);
+  const inline = job(name).match(/node -e '([^']+)'/)[1];
+  return spawnSync(process.execPath, ["-e", inline], { encoding: "utf8", env });
 }
 for (const [name, allowed, forbidden] of [
   ["quality", "quality-rust", "quality-source"],
@@ -272,16 +255,13 @@ test("Rust validation scopes PR and merge group native jobs while pushes and dis
   };
   for (const event of ["pull_request", "merge_group"])
     assert.equal(
-      spawnSync(process.execPath, [path.join(import.meta.dirname, "tests-gate.mts")], {
-        encoding: "utf8",
-        env: {
-          ...process.env,
-          RESULTS: JSON.stringify(skippedNativePr),
-          RUST_REQUIRED: "true",
-          MACOS_REQUIRED: "false",
-          WINDOWS_REQUIRED: "false",
-          MACOS_EVENT: event,
-        },
+      runTestsGateScript({
+        ...process.env,
+        RESULTS: JSON.stringify(skippedNativePr),
+        RUST_REQUIRED: "true",
+        MACOS_REQUIRED: "false",
+        WINDOWS_REQUIRED: "false",
+        MACOS_EVENT: event,
       }).status,
       0,
     );

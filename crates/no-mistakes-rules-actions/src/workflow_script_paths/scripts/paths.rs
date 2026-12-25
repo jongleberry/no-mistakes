@@ -2,11 +2,20 @@ use super::super::options::{matches_script_dir, prefixes_script_dir};
 use super::{ScriptHit, ScriptHitKind, WorkingDir};
 use crate::download_integrity::words::Word;
 
+pub(super) fn proof_target(all_scripts: bool) -> &'static str {
+    if all_scripts {
+        "by environment-reader analysis"
+    } else {
+        "against workflow path filters"
+    }
+}
+
 pub(super) fn check_candidate(
     word: &Word,
     command_dynamic: bool,
     dir: &WorkingDir,
     script_dirs: &[String],
+    all_scripts: bool,
     line_offset: usize,
     hits: &mut Vec<ScriptHit>,
 ) {
@@ -15,23 +24,35 @@ pub(super) fn check_candidate(
     if raw.is_empty() {
         return;
     }
-    if filename_glob_targets(raw, dir, script_dirs) {
+    if all_scripts && (raw.starts_with('/') || raw.starts_with('~')) {
+        hits.push(unanalyzable(
+            line,
+            raw.to_string(),
+            format!("invokes `{raw}` outside the repository, so its environment reads cannot be analyzed. Move the script into the repository or allow-list the variables the tool reads."),
+        ));
+        return;
+    }
+    if raw.find(['*', '?', '[']).is_some()
+        && (all_scripts || filename_glob_targets(raw, dir, script_dirs))
+    {
         hits.push(unanalyzable(
             line,
             raw.to_string(),
             format!(
-                "invokes shell filename pattern `{raw}`, which cannot be proven against workflow path filters. Pass a literal repository script path."
+                "invokes shell filename pattern `{raw}`, which cannot be proven {}. Pass a literal repository script path.",
+                proof_target(all_scripts)
             ),
         ));
         return;
     }
     if is_dynamic_word(word, command_dynamic) {
-        if dynamic_may_target_script_dir(raw, dir, script_dirs) {
+        if all_scripts || dynamic_may_target_script_dir(raw, dir, script_dirs) {
             hits.push(unanalyzable(
                 line,
                 raw.to_string(),
                 format!(
-                    "invokes dynamic script path `{raw}`, which cannot be proven against workflow path filters. Pass a literal repository script path."
+                    "invokes dynamic script path `{raw}`, which cannot be proven {}. Pass a literal repository script path.",
+                    proof_target(all_scripts)
                 ),
             ));
         }
@@ -40,15 +61,22 @@ pub(super) fn check_candidate(
     match dir {
         WorkingDir::Known(base) => {
             if let Some(resolved) = resolve_rel_path(base, raw) {
-                if matches_script_dir(&resolved, script_dirs) {
+                if all_scripts || matches_script_dir(&resolved, script_dirs) {
                     hits.push(ScriptHit {
                         line,
                         kind: ScriptHitKind::Invocation {
                             path: resolved,
                             token: raw.to_string(),
+                            dir: WorkingDir::Known(base.to_string()),
                         },
                     });
                 }
+            } else if all_scripts {
+                hits.push(unanalyzable(
+                    line,
+                    raw.to_string(),
+                    format!("invokes `{raw}` outside the repository, so its environment reads cannot be analyzed. Move the script into the repository or allow-list the variables the tool reads."),
+                ));
             }
         }
         WorkingDir::Dynamic(raw_dir) => {
@@ -57,12 +85,21 @@ pub(super) fn check_candidate(
                     line,
                     raw.to_string(),
                     format!(
-                        "runs `{raw}` under dynamic working directory `{raw_dir}`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path."
+                        "runs `{raw}` under dynamic working directory `{raw_dir}`, which cannot be proven {}. Use a literal working-directory or repository-root script path.",
+                        proof_target(all_scripts)
                     ),
                 ));
             }
         }
-        WorkingDir::OutsideRepo => {}
+        WorkingDir::OutsideRepo => {
+            if all_scripts {
+                hits.push(unanalyzable(
+                    line,
+                    raw.to_string(),
+                    format!("runs `{raw}` outside the repository, so its environment reads cannot be analyzed. Move the script into the repository or allow-list the variables the tool reads."),
+                ));
+            }
+        }
     }
 }
 

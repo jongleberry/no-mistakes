@@ -116,7 +116,9 @@ one selector kind. Imported targets set
 `sourceSpecifierPatterns: string[]` and `calleeNamePatterns: string[]`. Global
 targets set `globalNamePatterns: string[]`. Local targets set
 `localNamePatterns: string[]` (matches parameter bindings and names
-destructured from a parameter, never imports or globals). Receiver-shaped
+destructured from a parameter, never imports or globals). Spelling targets set
+`identifierNamePatterns: string[]` (matches any direct call by that name,
+whatever it is bound to). Receiver-shaped
 targets set `calleeNamePatterns` and `receiverPatterns: string[]` (`*` is one
 dotted segment, `**` is any prefix; a `**` glob with a named suffix such as
 `**.responses` also matches when rooted at a call result, an awaited call,
@@ -211,7 +213,9 @@ never uses the caught error. Accepts `reporters` (shorthand callee strings,
 `{ callee, message? }`, or `{ source, imported, member?, message? }`), optional
 fallback `message`, `checkedPathPatterns?: string[]`, and
 `allowedPathPatterns?: string[]`. An omitted or empty `reporters` list disables
-the rule. See [the rule reference](eslint-rules/no-fixed-string-catch-report.md).
+the rule. `checkReporterArguments?: boolean` (default `false`) judges only the
+reporter call's own arguments, even when the error is logged or rethrown. See
+[the rule reference](eslint-rules/no-fixed-string-catch-report.md).
 
 ### `playwright-assertion-timeout-cap`
 
@@ -232,7 +236,7 @@ Use `registrationPackages` to select the Playwright test providers for portable 
 
 ### `test-no-async-to-throw`
 
-Identify async operations by module `source` and export `name` in `asyncImports`. See [the opt-in rule](eslint-rules/test-no-async-to-throw.md).
+Identify async operations by module `source` and export `name` in `asyncImports`, or by pattern in `asyncImportPatterns`. See [the opt-in rule](eslint-rules/test-no-async-to-throw.md).
 
 ### `playwright-no-voided-locator`
 
@@ -457,7 +461,10 @@ shared executor configuration validates; this rule still reads every tagged temp
 and `transactionCallbackNames?: string[]` (default empty).
 
 Set `transactionCallbackNames` to check literal `Promise.all([...])` batches
-whose helper calls share one configured transaction callback executor.
+whose helper calls share one configured transaction callback executor. A query
+inside a mapped call to one of these names is reported too, because a
+transaction wrapper is not a
+[limiter](eslint-rules/postgres-no-unbounded-query-fanout.md#limiters).
 
 The Rust-only `reportUnmatchedExecutorNames` option (reports configured executor
 names no scanned file imports) is not available in these ESLint rules: they run per
@@ -481,6 +488,8 @@ module names to `pg`. `poolFactories?: string[]` names calls that return a pool.
 `transactionFactories?: PostgresTransactionFactory[]` names imported factories
 by `module` and `export` with optional `endMethods` (default `["commit", "rollback"]`)
 and optional `poolArgument`.
+Entries share their shape with `postgres-explain-write-rollback`, so
+`rollbackOnDispose` and `clientProperty` are accepted and have no effect here.
 `transactionHelpers?: string[]` names calls whose callback holds a client; the
 default is none. A helper imported from another file stays quiet unless its
 module is external. See
@@ -527,7 +536,7 @@ instead of passing silently. `require("react")` and
 `includePathPatterns?: string[]`, `excludePathPatterns?: string[]`,
 `getterCalleePatterns: string[]`, `requiredWrapperCallee: string`,
 `nullableReturnTypeNames?: string[]`, `inferNullableFromTopLevelEntityPath?: boolean`
-(default `false`), `topLevelEntityPathPatterns?: string[]`, and
+(default `false`), `topLevelEntityPathPatterns?: string[]`, `getterPathPatterns?: string[]`, and
 `unanalyzable?: "finding" | "ignore"` (default `"finding"`). Exported functions
 passed to `cache` from `"react"` (including aliased, namespace, default, and
 CommonJS imports, plus transparent TypeScript wrappers and `.call`/`.apply`) are
@@ -603,7 +612,8 @@ Opt-in with no rule-local options. Reports Vitest and Jest assertions on
 Opt-in. `singleExportPattern?: string` matches the imported export name (or
 literal indexed access key) with a regular expression. `moduleGlobs?: string[]`
 selects import specifiers and narrows the export pattern when both are
-configured; for indexed access types it follows same-file declarations and falls
+configured (an unbound `typeof` name has no module and matches the pattern
+alone); for indexed access types it follows same-file declarations and falls
 back to key matching when the property cannot be followed to one module in this
 file. The rule reports Vitest and Jest mock constructors and mock wrapper types
 (`Mock<...>` and `MockedFunction<...>`) that copy the type of a matching
@@ -630,8 +640,9 @@ the import) whose named `expect` export counts as the framework `expect`, so a
 shared test helper that re-exports it gets definite findings. Import aliases
 and local shadowing are honored, other helpers stay untrusted, and no other
 file is read. `same-value` also reports repeated indexed reads that share a
-stable `const` key (`row[key]`) and identical side-effect-free comparisons
-(`count > 0`).
+stable `const` key (`row[key]`), identical side-effect-free comparisons
+(`count > 0`), templates and unary expressions over constant primitives, and
+`await name` on both sides.
 `jestDomSetup?: boolean` explicitly declares matcher registration for the
 `throwing-query` autofix, including suites that use composed test config (and
 is required to autofix variable-bound queries to `.toBeInTheDocument()` when
@@ -658,9 +669,11 @@ files that call Vitest or Jest fake timers are exempt.
 ### `ts-no-const-aliases`
 
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"`. Differently
-named `const` aliases and value import-equals aliases are reported. A
-qualified or `require()` import-equals is unanalyzable instead of a silent
-pass. See [the rule reference](eslint-rules/ts-no-const-aliases.md).
+named `const` aliases and value import-equals aliases are reported, except a
+`const` copy of a same-file variable or parameter that is written again after
+its declaration. A qualified or `require()` import-equals is unanalyzable
+instead of a silent pass. See
+[the rule reference](eslint-rules/ts-no-const-aliases.md).
 
 ### `ts-no-export-renaming`
 
@@ -856,12 +869,18 @@ root ignores shadowing. File scope stays on the lint config. See
 ### `restricted-api-usage`
 
 An opt-in file-local import and call policy. `targets` entries select an exact
-`importedNamePattern` (with an exact `source`, or alone for any source), an independent lexical
-`callNamePattern`, or both. Bare-importable Node built-ins match with or without `node:` in both
+`importedNamePattern` (with an exact `source`, a `sourcePattern`, or alone for any source), an
+independent lexical `callNamePattern`, or both. `reportComputedSpecifiers: true` reports `import()`
+and `require()` whose specifier the file does not fully spell, and `includeTypeMembers: true` on a
+target adds interface and type literal members to `propertyNamePattern`. Bare-importable Node built-ins match with or without `node:` in both
 directions (`child_process` and `node:child_process`), while packages and `node:`-only modules stay
-distinct. `message` supplies a local reason and safe rewrite. `includeTypeImports: true` (default
+distinct. This `node:` aliasing applies to `source` only: a `sourcePattern` reads the specifier as
+written. `message` supplies a local reason and safe rewrite. `includeTypeImports: true` (default
 `false`) extends `importedNamePattern` and `source` checks to declaration-level and inline
 type-only imports, type-only re-exports, and namespace uses in TypeScript type positions.
+On a `source` or `sourcePattern` target, `allImportDeclarations` reports every static import and
+`export ... from` declaration of its modules, and `includeSubpaths` also matches their
+subpaths.
 `discardedResultOnly: true` limits `callNamePattern` to calls whose result is
 discarded (expression statement, `void`, non-final comma operand, awaited or not).
 Imported aliases, namespace calls, and sequence callees (`(0, fn)()`) use lexical
@@ -896,7 +915,7 @@ set it to `false` to report those too. `message` customizes the diagnostic. See 
 
 - `no-object-assign-error` accepts `constructors` to add names beyond the default `*Error` convention.
 - `no-sequential-independent-awaits` accepts `minRun` to set the minimum number of consecutive awaits to report. The `ignoreCallees` option keeps authorization gates separate from protected reads.
-- `pagination-no-exact-limit-has-next` accepts `names` to replace the default pagination flag names. `bounds` replaces the default bound (`["limit"]`) with exact identifiers or static paths such as `pageSize` or `options.limit`. `rowProperties` names the result property that holds the fetched rows, so `page.rows.length` matches. `literalFetchSizes` also matches a positive integer when the fetch asks for exactly that many rows. Fetching one extra row and comparing with `>` stays allowed. `checkUnverifiedLengths` also checks named bounds in helpers without visible fetch evidence and defaults to false. With `checkUnverifiedLengths`, enable `literalFetchSizes` for positive integer comparisons such as `rows.length === 100`. Include `"getEffectiveLimit()"` in `bounds` to match direct calls such as `getEffectiveLimit(options) == rows.length` when the fetch is external. Arguments can vary. Keep batch readers that intentionally allow an empty read outside this override.
+- `pagination-no-exact-limit-has-next` accepts `names` to replace the default pagination flag names. `bounds` replaces the default bound (`["limit"]`) with exact identifiers or static paths such as `pageSize` or `options.limit`. `rowProperties` names the result property that holds the fetched rows, so `page.rows.length` matches. `literalFetchSizes` also matches a positive integer when the fetch asks for exactly that many rows. Fetching one extra row and comparing with `>` stays allowed. `checkUnverifiedLengths` also checks named bounds in helpers without visible fetch evidence and defaults to false; an array of flag names limits it to those names. With `checkUnverifiedLengths`, enable `literalFetchSizes` for positive integer comparisons such as `rows.length === 100`. Include `"getEffectiveLimit()"` in `bounds` to match direct calls such as `getEffectiveLimit(options) == rows.length` when the fetch is external. Arguments can vary. Keep batch readers that intentionally allow an empty read outside this override.
 
 ### `restricted-member-reads`
 
@@ -908,7 +927,7 @@ Each entry in `targets` matches one exact module `source`, exported `factories` 
 
 ### `restricted-jsx`
 
-Opt-in, single-file JSX element and component prop policy; scope files with normal ESLint or Oxlint `files` and `ignores` blocks. Not enabled in `configs.recommended` or `configs.strict`. `targets` is a required non-empty array of entries, each carrying its own `message` naming the replacement. Each entry selects either a lowercase intrinsic `element` or an imported component by exact `source` and exported `imported` name (use `"default"` for default exports; named, renamed, default, namespace member `UI.Markdown`, TypeScript `import = require`, CommonJS `require`, and immutable `const` aliases are recognized, while local components that only share the name stay quiet). An entry either forbids the match unconditionally, forbids it when `attribute` equals literal `value` (`string | number | boolean | null`; unreadable values and attributes followed by a spread count as no match), or enforces `requiredProp` (reporting omitted props and props set to `undefined` or `void 0`). When `requiredProp` is `"children"`, non-empty nested JSX content (text other than whitespace that spans lines, an element, a fragment, a spread child, or an expression) also satisfies the prop. A spread that might supply or overwrite `requiredProp` is quiet by default; set `reportSpread: true` on the entry to report it and require the prop to be written explicitly after any spread. Invalid options fail at config load. The plugin exports `RestrictedJsxOptions` and `RestrictedJsxTarget`. See [examples](eslint-rules/restricted-jsx.md).
+Opt-in, single-file JSX element and component prop policy; scope files with normal ESLint or Oxlint `files` and `ignores` blocks. Not enabled in `configs.recommended` or `configs.strict`. `targets` is a required non-empty array of entries, each carrying its own `message` naming the replacement. Each entry selects either a lowercase intrinsic `element` or an imported component by exported `imported` name plus an exact `source` or a `sourcePattern` (use `"default"` for default exports; named, renamed, default, namespace member `UI.Markdown`, TypeScript `import = require`, CommonJS `require`, and immutable `const` aliases are recognized, while local components that only share the name stay quiet). An entry either forbids the match unconditionally, forbids it when `attribute` equals literal `value` (`string | number | boolean | null`; unreadable values and attributes followed by a spread count as no match), or enforces `requiredProp` (reporting omitted props and props set to `undefined` or `void 0`). When `requiredProp` is `"children"`, non-empty nested JSX content (text other than whitespace that spans lines, an element, a fragment, a spread child, or an expression) also satisfies the prop. A spread that might supply or overwrite `requiredProp` is quiet by default; set `reportSpread: true` on the entry to report it and require the prop to be written explicitly after any spread. Invalid options fail at config load. The plugin exports `RestrictedJsxOptions` and `RestrictedJsxTarget`. See [examples](eslint-rules/restricted-jsx.md).
 
 ### `no-eager-promise-fanout`
 

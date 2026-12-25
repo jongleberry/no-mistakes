@@ -3,6 +3,9 @@ import type { CiTopologyOptions } from "./workflow-topology-types";
 import type { CiEnvOptions, CiImpactOptions, ImpactedChecksOptions } from "./ci-types";
 import type { FetchesOptions, FlowOptions } from "./flow-types";
 import type { ImportUsagesOptions } from "./import-usage-types";
+import type { SqlRelationsOptions } from "./sql-relation-types";
+import type { StaticCallPropertiesOptions } from "./static-call-property-types";
+import type { StringLiteralsOptions } from "./string-literal-types";
 import type { JobsPoolWarning } from "./invocation-types";
 import type { MermaidValidationOptions } from "./mermaid-types";
 import type {
@@ -22,6 +25,7 @@ import type {
   ResolveCheckOptions,
 } from "./query-types";
 import type { QueueCheckOptions, QueueRelatedOptions } from "./queue-report-types";
+import type { ReactReportOptions } from "./react-report-types";
 import type {
   InfraOptions,
   PlaywrightOptions,
@@ -92,6 +96,9 @@ export type AnalyzeProjectReportRequest =
     } & BatchedTraverseOptions)
   | ({ type: "symbols"; id?: string } & (SymbolsListOptions | SymbolsSignatureImpactOptions))
   | ({ type: "importUsages"; id?: string } & Omit<ImportUsagesOptions, "root">)
+  | ({ type: "sqlRelations"; id?: string } & Omit<SqlRelationsOptions, "root">)
+  | ({ type: "stringLiterals"; id?: string } & Omit<StringLiteralsOptions, "root">)
+  | ({ type: "staticCallProperties"; id?: string } & Omit<StaticCallPropertiesOptions, "root">)
   | ({ type: "flow"; id?: string } & BatchedFlowOptions)
   | ({ type: "effects"; id?: string } & Omit<EffectsOptions, "root" | "tsconfig" | "config">)
   | ({ type: "rscCallers"; id?: string } & Omit<RscCallersOptions, "root" | "tsconfig" | "config">)
@@ -105,8 +112,8 @@ export type AnalyzeProjectReportRequest =
   | ({ type: "serverContracts"; id?: string } & BatchedProjectOptions)
   | ({ type: "serverRouteRelated"; id?: string } & BatchedServerRouteRelatedOptions)
   | ({ type: "reactAnalyze" | "reactCheck"; id?: string } & Pick<
-      ProjectOptions,
-      "targets" | "depth" | "assertNoFetch" | "effort"
+      ReactReportOptions,
+      "targets" | "depth" | "assertNoFetch" | "effort" | "includeDiagnostics"
     >)
   | ({ type: "reactUsages"; id?: string } & BatchedReactUsagesOptions)
   | ({

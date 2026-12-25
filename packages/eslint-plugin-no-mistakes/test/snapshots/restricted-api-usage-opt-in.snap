@@ -1,0 +1,145 @@
+# .oxlintrc.all-imports.json all-imports-invalid.ts
+eslint
+  1: Restricted API 'pkg'. Use an allowed API instead.
+  2: Restricted API 'pkg'. Use an allowed API instead.
+  3: Restricted API 'pkg'. Use an allowed API instead.
+  4: Restricted API 'pkg'. Use an allowed API instead.
+  5: Restricted API 'pkg'. Use an allowed API instead.
+  6: Restricted API 'pkg'. Use an allowed API instead.
+  7: Restricted API 'pkg'. Use an allowed API instead.
+  8: Restricted API 'pkg'. Use an allowed API instead.
+  9: Restricted API 'pkg'. Use an allowed API instead.
+  10: Restricted API 'pkg'. Use an allowed API instead.
+  11: Restricted API 'pkg'. Use an allowed API instead.
+  12: Restricted API 'pkg'. Use an allowed API instead.
+  13: Restricted API 'pkg'. Use an allowed API instead.
+  14: Restricted API 'pkg'. Use an allowed API instead.
+  15: Restricted API 'pkg'. Use an allowed API instead.
+  18: Restricted API 'pkg'. Use an allowed API instead.
+  19: Restricted API 'pkg'. Use an allowed API instead.
+oxlint
+  1: Restricted API 'pkg'. Use an allowed API instead.
+  2: Restricted API 'pkg'. Use an allowed API instead.
+  3: Restricted API 'pkg'. Use an allowed API instead.
+  4: Restricted API 'pkg'. Use an allowed API instead.
+  5: Restricted API 'pkg'. Use an allowed API instead.
+  6: Restricted API 'pkg'. Use an allowed API instead.
+  7: Restricted API 'pkg'. Use an allowed API instead.
+  8: Restricted API 'pkg'. Use an allowed API instead.
+  9: Restricted API 'pkg'. Use an allowed API instead.
+  10: Restricted API 'pkg'. Use an allowed API instead.
+  11: Restricted API 'pkg'. Use an allowed API instead.
+  12: Restricted API 'pkg'. Use an allowed API instead.
+  13: Restricted API 'pkg'. Use an allowed API instead.
+  14: Restricted API 'pkg'. Use an allowed API instead.
+  15: Restricted API 'pkg'. Use an allowed API instead.
+  18: Restricted API 'pkg'. Use an allowed API instead.
+  19: Restricted API 'pkg'. Use an allowed API instead.
+
+# .oxlintrc.issue-8588.json issue-8588.ts
+eslint
+  1: Restricted API 'pkg'. Use an allowed API instead.
+  2: Restricted API 'pkg/resource'. Use an allowed API instead.
+oxlint
+  1: Restricted API 'pkg'. Use an allowed API instead.
+  2: Restricted API 'pkg/resource'. Use an allowed API instead.
+
+# .oxlintrc.all-imports-types.json all-imports-invalid.ts
+eslint
+  1: Restricted API 'pkg'. Use an allowed API instead.
+  2: Restricted API 'pkg'. Use an allowed API instead.
+  3: Restricted API 'pkg'. Use an allowed API instead.
+  4: Restricted API 'pkg'. Use an allowed API instead.
+  5: Restricted API 'pkg'. Use an allowed API instead.
+  6: Restricted API 'pkg'. Use an allowed API instead.
+  7: Restricted API 'pkg'. Use an allowed API instead.
+  8: Restricted API 'pkg'. Use an allowed API instead.
+  9: Restricted API 'pkg'. Use an allowed API instead.
+  10: Restricted API 'pkg'. Use an allowed API instead.
+  11: Restricted API 'pkg'. Use an allowed API instead.
+  12: Restricted API 'pkg'. Use an allowed API instead.
+  13: Restricted API 'pkg'. Use an allowed API instead.
+  14: Restricted API 'pkg'. Use an allowed API instead.
+  15: Restricted API 'pkg'. Use an allowed API instead.
+  18: Restricted API 'pkg'. Use an allowed API instead.
+  19: Restricted API 'pkg'. Use an allowed API instead.
+oxlint
+  1: Restricted API 'pkg'. Use an allowed API instead.
+  2: Restricted API 'pkg'. Use an allowed API instead.
+  3: Restricted API 'pkg'. Use an allowed API instead.
+  4: Restricted API 'pkg'. Use an allowed API instead.
+  5: Restricted API 'pkg'. Use an allowed API instead.
+  6: Restricted API 'pkg'. Use an allowed API instead.
+  7: Restricted API 'pkg'. Use an allowed API instead.
+  8: Restricted API 'pkg'. Use an allowed API instead.
+  9: Restricted API 'pkg'. Use an allowed API instead.
+  10: Restricted API 'pkg'. Use an allowed API instead.
+  11: Restricted API 'pkg'. Use an allowed API instead.
+  12: Restricted API 'pkg'. Use an allowed API instead.
+  13: Restricted API 'pkg'. Use an allowed API instead.
+  14: Restricted API 'pkg'. Use an allowed API instead.
+  15: Restricted API 'pkg'. Use an allowed API instead.
+  18: Restricted API 'pkg'. Use an allowed API instead.
+  19: Restricted API 'pkg'. Use an allowed API instead.
+
+# .oxlintrc.all-imports-types.json all-imports-types-invalid.ts
+eslint
+  1: Restricted API 'pkg'. Use an allowed API instead.
+  2: Restricted API 'pkg'. Use an allowed API instead.
+  3: Restricted API 'pkg'. Use an allowed API instead.
+  4: Restricted API 'pkg'. Use an allowed API instead.
+  5: Restricted API 'pkg'. Use an allowed API instead.
+  6: Restricted API 'pkg'. Use an allowed API instead.
+  7: Restricted API 'pkg'. Use an allowed API instead.
+  8: Restricted API 'pkg'. Use an allowed API instead.
+oxlint
+  1: Restricted API 'pkg'. Use an allowed API instead.
+  2: Restricted API 'pkg'. Use an allowed API instead.
+  3: Restricted API 'pkg'. Use an allowed API instead.
+  4: Restricted API 'pkg'. Use an allowed API instead.
+  5: Restricted API 'pkg'. Use an allowed API instead.
+  6: Restricted API 'pkg'. Use an allowed API instead.
+  7: Restricted API 'pkg'. Use an allowed API instead.
+  8: Restricted API 'pkg'. Use an allowed API instead.
+
+# .oxlintrc.subpaths.json subpaths-invalid.ts
+eslint
+  1: Restricted API 'restricted'. Use an allowed API instead.
+  2: Restricted API 'restricted'. Use an allowed API instead.
+  4: Restricted API 'restricted'. Use an allowed API instead.
+  5: Restricted API 'pkg/resource'. Use an allowed API instead.
+  6: Restricted API 'restricted'. Use an allowed API instead.
+  7: Restricted API 'restricted'. Use an allowed API instead.
+  7: Restricted API 'pkg/resource'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  8: Restricted API 'pkg/resource'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  9: Restricted API 'pkg/resource'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  10: Restricted API 'readFile'. Use an allowed API instead.
+  11: Cannot tell whether this member of pkg/resource is restricted. Write a static member so the restricted API can be checked.
+oxlint
+  1: Restricted API 'restricted'. Use an allowed API instead.
+  2: Restricted API 'restricted'. Use an allowed API instead.
+  4: Restricted API 'restricted'. Use an allowed API instead.
+  5: Restricted API 'pkg/resource'. Use an allowed API instead.
+  6: Restricted API 'restricted'. Use an allowed API instead.
+  7: Restricted API 'restricted'. Use an allowed API instead.
+  7: Restricted API 'pkg/resource'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  8: Restricted API 'pkg/resource'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  9: Restricted API 'pkg/resource'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  10: Restricted API 'readFile'. Use an allowed API instead.
+  11: Cannot tell whether this member of pkg/resource is restricted. Write a static member so the restricted API can be checked.
+
+# .oxlintrc.all-subpaths.json all-subpaths-invalid.ts
+eslint
+  1: Restricted API 'pkg'. Use an allowed API instead.
+  2: Restricted API 'pkg/resource'. Use an allowed API instead.
+  3: Restricted API 'pkg/setup'. Use an allowed API instead.
+  4: Restricted API 'pkg/resource'. Use an allowed API instead.
+  5: Restricted API 'pkg/resource'. Use an allowed API instead.
+  6: Restricted API 'restricted'. Use an allowed API instead.
+oxlint
+  1: Restricted API 'pkg'. Use an allowed API instead.
+  2: Restricted API 'pkg/resource'. Use an allowed API instead.
+  3: Restricted API 'pkg/setup'. Use an allowed API instead.
+  4: Restricted API 'pkg/resource'. Use an allowed API instead.
+  5: Restricted API 'pkg/resource'. Use an allowed API instead.
+  6: Restricted API 'restricted'. Use an allowed API instead.

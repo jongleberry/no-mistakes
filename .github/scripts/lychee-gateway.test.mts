@@ -11,10 +11,13 @@ const root = path.resolve(import.meta.dirname, "../..");
 const saved = path.join(root, "test-cases/ci/lychee-gateway");
 const read = (name) => readFileSync(path.join(saved, name), "utf8");
 
-test("only retryable gateway or external timeout lychee reports are retried", () => {
+test("only retryable gateway, dropped connection or timeout lychee reports are retried", () => {
   assert.deepEqual(classify(read("gateway.md")), { errors: 1, codes: ["502"] });
   assert.equal(gatewayOnly(read("gateway.md")), true);
   assert.equal(gatewayOnly(read("timeout-only.md")), true);
+  assert.equal(gatewayOnly(read("connection-reset.md")), true);
+  assert.equal(gatewayOnly(read("connection-reset-with-404.md")), false);
+  assert.equal(gatewayOnly(read("unresolved-host.md")), false);
   assert.equal(gatewayOnly(read("not-found.md")), false);
   assert.equal(gatewayOnly(read("local-404.md")), false);
   assert.equal(gatewayOnly(read("timeout-with-404.md")), false);
@@ -136,6 +139,24 @@ test(
     assert.equal(result.status, 1);
     assert.equal(result.count, "2");
     assert.doesNotMatch(result.output, /::warning::/);
+  },
+);
+
+test(
+  "a dropped connection is retried, then fails if it persists",
+  { skip: process.platform === "win32" },
+  () => {
+    const env = { LYCHEE_ARGS: "--no-progress docs/links.md", LYCHEE_GATEWAY_WAIT: "0,0" };
+    const passed = run("connection-reset.md", { ...env, LYCHEE_FAKE_SUCCEED_ON: "1" });
+    assert.equal(passed.status, 0);
+    assert.equal(passed.count, "1");
+    const failed = run("connection-reset.md", {
+      ...env,
+      LYCHEE_FAKE_FAILURE: path.join(saved, "connection-reset.md"),
+    });
+    assert.equal(failed.status, 1);
+    assert.equal(failed.count, "2");
+    assert.doesNotMatch(failed.output, /::warning::/);
   },
 );
 

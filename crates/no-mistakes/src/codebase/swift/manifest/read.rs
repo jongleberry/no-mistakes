@@ -1,20 +1,23 @@
-use super::super::scanner::{find_label_colon, find_matching_delimiter, string_arg, Scanner};
 use super::super::SwiftTargetFacts;
-use super::parser::{dependencies_body, manifest_dependencies};
+use super::arguments::{has_value, literal_argument, literal_name, source_paths};
+use super::dependencies::Dependencies;
+use super::parser::{target_calls, TargetCall};
+use super::references::is_dependency;
+use super::written::{labeled_values, read_items};
+use std::collections::{BTreeMap, BTreeSet};
+use tree_sitter::{Node, Tree};
 
-pub(crate) fn parse_manifest_targets(source: &str) -> Vec<SwiftTargetFacts> {
-    super::parser::target_calls(source)
+/// `tree` is the syntax tree of `source`.
+pub(crate) fn parse_manifest_targets(tree: &Tree, source: &str) -> Vec<SwiftTargetFacts> {
+    declarations(tree, source)
         .into_iter()
-        .filter_map(|call| {
-            let name = string_arg(call.body, "name")?;
-            let deps = dependencies_body(call.body)
-                .map(manifest_dependencies)
-                .unwrap_or_default();
+        .map(|(name, call)| {
+            let deps = target_dependencies(tree, source, call.body);
             let (roots, guessed_root) = match call.default_source_root {
                 None => (Vec::new(), false),
                 Some(default_root) => {
-                    let path = literal_path(call.body);
-                    let guessed = path.is_none() && find_label_colon(call.body, "path").is_some();
+                    let path = literal_argument(call.body, "path");
+                    let guessed = path.is_none() && has_value(call.body, "path");
                     let root = path.map(std::path::PathBuf::from).unwrap_or_else(|| {
                         no_mistakes_invocation::RepoPath::resolve_os_path(
                             std::path::Path::new(default_root),
@@ -24,140 +27,71 @@ pub(crate) fn parse_manifest_targets(source: &str) -> Vec<SwiftTargetFacts> {
                     (vec![root], guessed)
                 }
             };
-            Some(SwiftTargetFacts {
+            SwiftTargetFacts {
                 name,
                 is_test: call.is_test,
                 dependencies: deps.names,
                 local_dependencies: deps.local,
                 product_packages: deps.products,
+                import_packages: deps.import_packages,
                 guessed_root,
                 roots,
                 sources: source_paths(call.body, "sources"),
                 exclude: source_paths(call.body, "exclude").unwrap_or_default(),
                 root_excludes: Default::default(),
                 members: Vec::new(),
-            })
+            }
         })
         .collect()
 }
 
-pub(crate) fn parse_manifest_products(
+/// Target calls with a literal name. A dependency has the same form, as in
+/// `let core: Target.Dependency = .target(name: "Core")`: it is left out when
+/// the target is declared too.
+fn declarations<'s>(tree: &Tree, source: &'s str) -> Vec<(String, TargetCall<'s>)> {
+    let named = |call: TargetCall<'s>| Some((literal_name(call.body)?, call));
+    let mut calls: Vec<_> = target_calls(source).into_iter().filter_map(named).collect();
+    let mut counts = BTreeMap::<_, usize>::new();
+    for (name, _) in &calls {
+        *counts.entry(name.clone()).or_default() += 1;
+    }
+    let is_reference = |name: &String, call: &TargetCall<'_>| {
+        counts[name] > 1 && !call.is_test && is_dependency(tree.root_node(), source, call.start)
+    };
+    let references: BTreeSet<_> = calls
+        .iter()
+        .filter(|(name, call)| is_reference(name, call))
+        .map(|(_, call)| call.start)
+        .collect();
+    let declared: BTreeSet<_> = calls
+        .iter()
+        .filter(|(_, call)| !references.contains(&call.start))
+        .map(|(name, _)| name.clone())
+        .collect();
+    calls.retain(|(name, call)| !references.contains(&call.start) || !declared.contains(name));
+    calls
+}
+
+/// The value of `dependencies` in these arguments of a target.
+pub(super) fn dependency_list<'t>(
+    tree: &'t Tree,
     source: &str,
-) -> std::collections::BTreeMap<String, Vec<String>> {
-    let mut products = std::collections::BTreeMap::new();
-    let mut scanner = Scanner::new(source);
-    while let Some(index) = scanner.next_code_index() {
-        let rest = &source[index..];
-        let Some(call) = [".library(", ".executable(", ".plugin("]
-            .into_iter()
-            .find(|call| rest.starts_with(call))
-        else {
-            continue;
-        };
-        let open = index + call.len() - 1;
-        let Some(close) = find_matching_delimiter(source, open, '(', ')') else {
-            continue;
-        };
-        let body = &source[open + 1..close];
-        if let (Some(name), Some(targets)) = (
-            string_arg(body, "name"),
-            labeled_array_body(body, "targets"),
-        ) {
-            products.insert(name, manifest_dependencies(targets).names);
-        }
-        scanner.skip_to(close + 1);
+    arguments: &str,
+) -> Option<Node<'t>> {
+    let open = arguments.as_ptr() as usize - source.as_ptr() as usize - 1;
+    let parenthesis = tree.root_node().descendant_for_byte_range(open, open + 1)?;
+    let mut values = labeled_values(parenthesis.parent()?, source).into_iter();
+    values.find_map(|(label, value)| (label == "dependencies").then_some(value))
+}
+
+/// The dependencies of the target with these arguments.
+fn target_dependencies(tree: &Tree, source: &str, arguments: &str) -> Dependencies {
+    let mut dependencies = Dependencies::default();
+    if let Some(list) = dependency_list(tree, source, arguments) {
+        read_items(list, &mut |item| {
+            dependencies.read(item, source);
+            true
+        });
     }
-    products
-}
-
-fn labeled_array_body<'a>(body: &'a str, label: &str) -> Option<&'a str> {
-    let colon = find_label_colon(body, label)?;
-    let open = body[colon + 1..]
-        .char_indices()
-        .find_map(|(offset, ch)| (!ch.is_whitespace()).then_some((colon + 1 + offset, ch)))?;
-    (open.1 == '[').then_some(())?;
-    let close = find_matching_delimiter(body, open.0, '[', ']')?;
-    body.get(open.0 + 1..close)
-}
-
-pub(crate) fn parse_local_package_paths(source: &str) -> Vec<String> {
-    parse_local_package_bindings(source).into_keys().collect()
-}
-
-pub(crate) fn parse_local_package_bindings(
-    source: &str,
-) -> std::collections::BTreeMap<String, String> {
-    let mut paths = std::collections::BTreeMap::new();
-    let mut scanner = Scanner::new(source);
-    while let Some(index) = scanner.next_code_index() {
-        if !source[index..].starts_with(".package(") {
-            continue;
-        }
-        let open = index + ".package".len();
-        if let Some(close) = find_matching_delimiter(source, open, '(', ')') {
-            let body = &source[open + 1..close];
-            if let Some(path) = string_arg(body, "path") {
-                let identity = string_arg(body, "name")
-                    .unwrap_or_else(|| {
-                        path.trim_end_matches('/')
-                            .rsplit('/')
-                            .next()
-                            .unwrap_or(&path)
-                            .to_string()
-                    })
-                    .to_ascii_lowercase();
-                paths.insert(path, identity);
-            }
-            scanner.skip_to(close + 1);
-        }
-    }
-    paths
-}
-
-fn literal_path(body: &str) -> Option<String> {
-    let colon = find_label_colon(body, "path")?;
-    let value = body[colon + 1..].trim_start();
-    value.strip_prefix('"')?;
-    let (path, end) = super::super::scanner::read_quoted_string(value, 0)?;
-    (!path.contains('\\') && complete_argument(&value[end..])).then_some(path)
-}
-
-// Only narrow membership for fully literal Swift arrays. A computed list
-// cannot establish that an otherwise eligible source is absent.
-fn source_paths(body: &str, label: &str) -> Option<Vec<std::path::PathBuf>> {
-    let (_, end, array) = super::labeled_array_range(body, label)?;
-    if !complete_argument(&body[end..]) {
-        return None;
-    }
-    let mut paths = Vec::new();
-    let mut scanner = Scanner::new(array);
-    while let Some(index) = scanner.next_code_index() {
-        match array.as_bytes()[index] {
-            b'"' => {
-                let (value, _) = super::super::scanner::read_quoted_string(array, index)?;
-                if value.contains('\\') {
-                    return None;
-                }
-                paths.push(crate::codebase::ts_resolver::normalize_path(
-                    std::path::Path::new(&value),
-                ));
-            }
-            b',' => {}
-            byte if byte.is_ascii_whitespace() => {}
-            _ => return None,
-        }
-    }
-    Some(paths)
-}
-
-// A literal followed by an operator or method call is only a prefix.
-fn complete_argument(tail: &str) -> bool {
-    let mut rest = Scanner::new(tail);
-    while let Some(index) = rest.next_code_index() {
-        let byte = tail.as_bytes()[index];
-        if !byte.is_ascii_whitespace() {
-            return byte == b',';
-        }
-    }
-    true
+    dependencies
 }

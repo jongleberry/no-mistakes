@@ -20,7 +20,12 @@ pub(super) fn note(
         return;
     };
     let local = id.name.as_str();
-    if call.optional || visitor.shadowed_locally(local) || !visitor.imported_names.contains(local) {
+    let local_builder =
+        visitor.functions.has_program(local) && visitor.functions.frozen_object(local).is_none();
+    if call.optional
+        || visitor.shadowed_locally(local)
+        || !(visitor.imported_names.contains(local) || local_builder)
+    {
         return;
     }
     let Some(args) = imported::clause_args(visitor, call) else {
@@ -89,12 +94,16 @@ pub(super) fn rejects_clause(sql: &str) -> bool {
 }
 
 fn marker(visitor: &ScopeVisitor<'_>, index: usize, origin: u32) -> Option<Vec<Recovered>> {
-    let sql = sentinel::encode(index);
+    Some(hole(visitor, sentinel::encode(index), origin))
+}
+
+/// One alternative that is only a hole for the prepared pass to fill.
+pub(super) fn hole(visitor: &ScopeVisitor<'_>, sql: String, origin: u32) -> Vec<Recovered> {
     let mut value = Recovered::empty(byte_offset_to_line(visitor.source, origin as usize));
     value.origins = vec![origin; sql.len()];
     value.sql = sql;
     value.enumerated = true;
-    Some(vec![value])
+    vec![value]
 }
 
 fn member_index(

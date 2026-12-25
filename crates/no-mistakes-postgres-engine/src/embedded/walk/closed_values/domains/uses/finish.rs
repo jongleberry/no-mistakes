@@ -32,6 +32,7 @@ impl Uses {
         speculative: &Vals,
         exports: &mut FxHashMap<String, u32>,
     ) -> FxHashSet<String> {
+        self.settle_arguments(domains);
         for elem in self.elements {
             if self.references.get(&elem.name).is_some_and(|refs| {
                 refs.range(elem.start..elem.end)
@@ -45,6 +46,20 @@ impl Uses {
                 refs.range(start..end)
                     .any(|pos| !matches!(self.tagged_reads.get(pos), Some(Some(_))))
             }) {
+                domains.stable_locals.insert(id);
+            }
+        }
+        for (copy, start) in self.callbacks.reads() {
+            if let Some(refs) = self.references.get_mut(copy) {
+                refs.remove(&start);
+            }
+        }
+        for (name, id, start, end) in self.copies {
+            if !self
+                .references
+                .get(&name)
+                .is_some_and(|refs| refs.range(start..end).next().is_some())
+            {
                 domains.stable_locals.insert(id);
             }
         }

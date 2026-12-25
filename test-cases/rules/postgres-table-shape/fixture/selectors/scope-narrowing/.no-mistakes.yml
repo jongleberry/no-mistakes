@@ -1,0 +1,32 @@
+projects:
+  billing:
+    postgres:
+      sqlInclude: ['packages/billing/migrations/*.sql']
+  analytics:
+    postgres:
+      sqlInclude: ['packages/analytics/migrations/*.sql']
+rules:
+  - rule: postgres-table-shape
+    projects: [billing]
+    exclude: ['packages/billing/migrations/02_excluded.sql']
+    options:
+      shapes:
+        - name: uuidv7-created-at
+          tablePattern: '(^|\.)billing_'
+          matchColumns: [created_at]
+          matchPrimaryKeyDefaultFunction: uuidv7
+          requiredColumns:
+            - name: created_at
+              generatedFrom:
+                function: uuid_extract_timestamp
+                column: id
+        - name: minor-units-currency
+          tablePattern: '(^|\.)billing_'
+          matchColumnPattern: '^(.+)_minor_units$'
+          requiredColumns:
+            - names: ['currency_code', '$1_currency_code']
+        - name: stored-polymorphic-pair
+          tablePattern: '(^|\.)billing_'
+          storedColumnsOnly: true
+          matchColumns: [entity_type, entity_id]
+          forbiddenColumns: [entity_type]

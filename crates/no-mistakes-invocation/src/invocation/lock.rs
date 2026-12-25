@@ -141,7 +141,7 @@ pub(super) fn lock_timeout_error(timeout: Duration, holder: Option<LockHolder>) 
     InvocationError::new(
         InvocationErrorKind::LockTimeout,
         format!(
-            "timed out after {} seconds waiting for another no-mistakes invocation{}",
+            "timed out after {} seconds waiting for another no-mistakes invocation{}; control this wait with --lock-timeout (0 waits indefinitely; --timeout limits the command itself)",
             timeout.as_secs(),
             held_by(&holder)
         ),

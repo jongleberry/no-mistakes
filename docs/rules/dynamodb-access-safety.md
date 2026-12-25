@@ -37,7 +37,41 @@ before the delay prevents that proof.
 
 A caller can return the response after an error guard. When leftovers
 are nonempty, surface a failure (raise, panic or return an error), return
-the leftovers or retry them. A break, continue, bare return or return of
+the leftovers or retry them. When a bounded retry sits inside an outer
+chunking loop, reaching the next iteration or executing `continue` with
+leftovers still drops them when the next iteration unconditionally replaces
+the pending variable; combine the request lists per table into the next
+chunk, or append or extend the leftover values themselves into a list declared
+outside the outer loop (logging or counting
+`len(pending)` does not save them), return them, fail, or `break` into a
+continuation that returns or fails. A plain `=` to a variable declared outside
+the chunk loop loses the earlier leftovers only when all four hold: the value
+is only the leftovers (the pending value, a field of it, or a plain copy); the
+variable is mentioned nowhere else in the outer loop, header or body; the path
+goes on to the next chunk; and no condition tests the variable after the loop.
+Every other assignment counts as saving them. One known limit follows from
+this: `if first is None: first = pending` with an `else` branch that only logs
+is not reported as an overwrite. Leftovers rebuilt through temporary variables
+still count as carried. Carrying leftovers into the next chunk preserves them
+across iterations as long as they are handled after the loop.
+
+Request maps are keyed by table name, so a map or dict merge such as
+`{**pending, **chunk}` replaces the old requests of a table that both hold.
+Combine the lists per table instead:
+
+<!-- cspell:ignore setdefault -->
+
+```python
+for table, requests in chunk.items():
+    pending.setdefault(table, []).extend(requests)
+```
+
+A batch holds at most 25 writes (`BatchWriteItem`) or 100 keys
+(`BatchGetItem`), so split a combined request that is larger. The rule counts a
+merge as carried only because it cannot compare table names. It is a known
+limit that a merge which overwrites the same table is not reported.
+
+A break, continue, bare return or return of
 nil or None alone drops the work. When the pending set is empty, breaking
 or returning safely ends the retry loop. An unused result is a
 discard. Passing the result to an opaque helper leaves its handling unproven.
@@ -53,6 +87,33 @@ and writes for a configured TTL attribute. An imported type or a struct
 with promoted methods could be a DynamoDB client. The Go check can rule
 out a receiver when it traces the type to a concrete same-file struct
 without embedded fields.
+
+### Batch retry loops
+
+A TypeScript or Rust batch loop has a limit when it counts its tries, whatever
+the counter is called. Without a wait the tries follow each other at once, which
+adds load to a table that is already throttling:
+
+```ts
+let n = 0;
+do {
+  const r = await client.send(new BatchWriteItemCommand({ RequestItems: items }));
+  items = r.UnprocessedItems;
+  n++;
+} while (items && n < 5);
+return items;
+```
+
+This loop is an immediate retry. With a wait between the tries it is not
+reported. Without `n < 5` it is a retry loop without an upper bound. So is a loop
+that writes its own limit, for page loops too: with `total = n + 1` in the body,
+`n < total` never stops it. A write in a callback or by a pattern counts, such as
+`rows.forEach(() => total++)` or `[total] = next`. The callback's own parameters
+and variables do not, even when they have the name of the counter or the limit.
+
+A callback may also rebuild the request, as in
+`left.forEach(([table, rows]) => { items[table] = rows; })`. The rule cannot tell
+what the next try sends, so it does not report a full batch retry there.
 
 ### Batch outcomes and receiver origins
 
@@ -95,7 +156,7 @@ opt-in rule on services and workers that use `@aws-sdk/client-dynamodb`,
 ## What it catches
 
 - Application `Scan` and scan paginator calls outside configured `allowScans` exceptions.
-- Unbounded paginator collections and cursor loops without an iteration cap or `Limit`.
+- Unbounded paginator collections and cursor loops without an iteration cap or `Limit`. In TypeScript and Rust, a counter of any name is a cap when every pass increments it and the loop compares it with a limit that the loop does not write.
 - `LastEvaluatedKey` dropped on multi-item `Query`/`Scan` reads that omit an explicit single-page `Limit: 1` contract.
 - `ConsistentRead: true` on a Global Secondary Index, undeclared index names, and invalid `KeyConditionExpression` attributes when `schemaPath` or inline `schema` is provided.
 - Duplicate `(TableName, Key)` targets inside one `TransactWriteItems` or `TransactGetItems` call, and statically provable batches exceeding DynamoDB limits (`BatchGetItem` > 100, `BatchWriteItem` > 25, `Transact*` > 100).
@@ -109,14 +170,19 @@ the next request provides evidence that the result can be continued.
 
 A recognized command alone cannot establish a DynamoDB operation. For example,
 `logger.send(new ScanCommand(input))` produces an unresolved diagnostic, while
-the same call on a DynamoDB client still counts as a scan. Same-file unconditional factories and non-escaping `const` `Map` or object
-client registries resolve back to SDK clients and configured `customWrappers`
-(with a defined guard, non-null assertion, or optional chaining after a
-lookup). A joined, coalesced, or replaced value (`??`, `||`, `??=`, `||=`,
-property assignment) keeps wrapper provenance only when every possible value
-shares the same wrapper, and `??=` / `||=` retain the existing value as a
-possibility. Async, conditional, recursive, reassigned, escaped, partly
-unknown, or unguarded receivers stay unresolved so they are never treated as
+the same call on a DynamoDB client still counts as a scan. Same-file factories
+(including `async` factories when awaited and branching lazy-init factories
+that return a proven client on every path), non-escaping lazy `let`/`var`
+singletons, `const` `Map` or object/`Record` caches (including `get`/`has`/`set`,
+`??=`, `||=`, and cached `Promise` values when awaited), and private static or
+instance class fields (`#field` / `private`) resolve back to SDK clients and
+configured `customWrappers` when every write in the file stores a proven client
+and lookups are guarded, non-null asserted, or optionally chained. A joined,
+coalesced, or replaced value (`??`, `||`, `??=`, `||=`, property assignment)
+keeps wrapper provenance only when every possible value shares the same
+wrapper, and `??=` / `||=` retain the existing value as a possibility.
+Non-awaited promises, exported, escaped, polluted, public-field, recursive,
+generator, or unguarded receivers stay unresolved so they are never treated as
 safe. Unknown `Map`s (`new Map(entries)`, `new Map([...entries])`,
 `Object.entries(...)`, `.entries()`) and pass-through factories (`c => c`)
 stay unresolved only when the code gives evidence they hold clients (a client
@@ -127,6 +193,20 @@ and generic pass-through calls with `.get`, `.update`, `.query`, or unrelated
 objects stay quiet. Local re-exports and cross-file factories can still hide
 SDK bindings; the rule reports recognizable sends it cannot trace, including
 Rust builder chains with an unknown receiver.
+
+A shared Rust client usually lives in a static. The declared type of a
+same-file `LazyLock<Client>`, `OnceLock<Client>`, `OnceCell<Client>` or
+`&'static Client` static, or the return type of a same-file accessor function,
+already says that the value is an `aws_sdk_dynamodb` client, so those calls are
+judged like any other. A cell counts only where the code takes the client out
+of it. A type that is merely named `Client`, a local that hides the static, a
+macro-generated static and every other way of reaching the value stay
+unresolved.
+
+A function that makes a DynamoDB call is judged where the call is written. A
+caller in the same file is not asked again for the table, key or item, which it
+does not supply. It is still judged for what calling adds, such as a scan or a
+read repeated in a loop.
 
 A dynamic table, item, key, index or query condition can prevent a configured
 tenant, TTL or schema check. The rule identifies the missing evidence so that

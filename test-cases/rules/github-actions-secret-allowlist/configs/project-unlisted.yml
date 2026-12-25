@@ -1,0 +1,9 @@
+version: 2
+projects:
+  audit:
+    root: audit
+rules:
+  - rule: github-actions-secret-allowlist
+    projects: [audit]
+    options:
+      unlistedWorkflows: deny

@@ -86,8 +86,10 @@ jobs:
         rel: "scripts/deep.sh",
         base_line: 1,
         fixed_target: None,
+        script_origin: None,
         policy: Unanalyzable::Report,
         options: &opts,
+        env: &Default::default(),
     };
     let mut invoked = Vec::new();
     check_script_with_dir(

@@ -1,6 +1,7 @@
 use super::{
     unwrap_ts_wrappers, EmbeddedSqlCall, Expression, FxHashMap, LockHelpers, ScopeVisitor,
 };
+use oxc_ast::ast::IdentifierReference;
 #[derive(Clone, PartialEq, Eq)]
 pub struct Summary {
     pub calls: Vec<Query>,
@@ -42,35 +43,36 @@ impl Invocation {
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ExecutorAccess {
+    /// The value runs SQL itself: `query(sql)`.
     Callable,
-    Callback,
+    /// A transaction from a configured factory. The analyzer does not know
+    /// which shape the factory returns, so both are accepted.
+    Either,
+    /// The value runs SQL through `.query(sql)`.
     Object,
 }
 impl ExecutorAccess {
     pub fn accepts(self, actual: Option<Self>) -> bool {
-        actual == Some(self) || actual == Some(Self::Callback)
+        actual == Some(self) || actual == Some(Self::Either)
     }
 }
 impl ScopeVisitor<'_> {
-    pub(super) fn lock_helper_access(&self, expression: &Expression<'_>) -> Option<ExecutorAccess> {
+    pub(in crate::embedded::walk) fn lock_helper_access(
+        &self,
+        expression: &Expression<'_>,
+    ) -> Option<ExecutorAccess> {
         match unwrap_ts_wrappers(expression) {
-            Expression::Identifier(id) => {
-                let callback = self
-                    .binding(id.name.as_str())
-                    .and_then(|binding| binding.value_identity)
-                    .is_some_and(|identity| {
-                        self.scoped
-                            .transaction_callbacks
-                            .contains(&(identity.get() - 1))
-                    });
-                Some(if callback {
-                    ExecutorAccess::Callback
-                } else if super::super::transaction::options::callable(self, expression) {
-                    ExecutorAccess::Callable
-                } else {
-                    ExecutorAccess::Object
-                })
-            }
+            Expression::Identifier(id) => Some(if self.callback_parameter(id) {
+                ExecutorAccess::Either
+            } else if super::super::transaction::options::callable(self, expression) {
+                ExecutorAccess::Callable
+            } else if self.executor_options.follow_callable_transactions
+                && self.holds_factory_transaction(id, expression)
+            {
+                ExecutorAccess::Either
+            } else {
+                ExecutorAccess::Object
+            }),
             Expression::StaticMemberExpression(member)
                 if member.property.name == "query" && !member.optional =>
             {
@@ -80,7 +82,27 @@ impl ScopeVisitor<'_> {
         }
     }
 
-    pub(super) fn lock_helper_receiver<'a>(
+    fn callback_parameter(&self, id: &IdentifierReference<'_>) -> bool {
+        self.binding(id.name.as_str())
+            .and_then(|binding| binding.value_identity)
+            .is_some_and(|identity| {
+                self.scoped
+                    .transaction_callbacks
+                    .contains(&(identity.get() - 1))
+            })
+    }
+
+    fn holds_factory_transaction(
+        &self,
+        id: &IdentifierReference<'_>,
+        expression: &Expression<'_>,
+    ) -> bool {
+        super::super::transaction::factory_transaction(self, id.name.as_str(), id.span.start)
+            .is_some()
+            || super::super::transaction::options::transaction_alias(self, expression)
+    }
+
+    pub(in crate::embedded::walk) fn lock_helper_receiver<'a>(
         &self,
         expression: &'a Expression<'a>,
     ) -> &'a Expression<'a> {

@@ -9,29 +9,44 @@ fn extends_values(value: &serde_json::Value, path: &Path) -> Result<Vec<String>,
     }
 }
 
-fn parse_paths(value: &serde_json::Value, dir: &Path) -> Result<Vec<(String, Vec<String>)>, String> {
+fn parse_paths(value: &serde_json::Value, config_dir: &Path) -> Result<Vec<(String, Vec<String>)>, String> {
     let paths = value.as_object().ok_or_else(|| "compilerOptions.paths must be an object".to_string())?;
     paths.iter().map(|(pattern, replacements)| {
         let replacements = replacements.as_array().ok_or_else(|| {
             format!("compilerOptions.paths.{pattern} must be an array of strings")
         })?;
         let parsed = replacements.iter().map(|replacement| replacement.as_str()
-            .map(|replacement| expand_config_dir(replacement, dir))
+            .map(|replacement| expand_config_dir(replacement, config_dir))
             .ok_or_else(|| format!("compilerOptions.paths.{pattern} must be an array of strings")))
             .collect::<Result<Vec<_>, _>>()?;
         Ok((pattern.clone(), parsed))
     }).collect()
 }
 
-fn config_relative_path(value: &serde_json::Value, dir: &Path, label: &str) -> Result<PathBuf, String> {
+fn config_relative_path(value: &serde_json::Value, dir: &Path, config_dir: &Path, label: &str) -> Result<PathBuf, String> {
     let value = value.as_str().ok_or_else(|| format!("{label} must be a string"))?;
-    let value = PathBuf::from(expand_config_dir(value, dir));
-    Ok(if value.is_absolute() { normalize_path(&value) } else { normalize_path(&dir.join(value)) })
+    Ok(resolve_config_path(value, dir, config_dir))
 }
 
-fn patterns(value: &serde_json::Value, path: &Path, label: &str, dir: &Path) -> Result<Vec<PatternInput>, String> {
-    Ok(string_list(value, path, label)?.into_iter().map(|value| PatternInput {
-        base: dir.to_path_buf(), value: expand_config_dir(&value, dir),
+/// An ordinary relative value starts at `dir`, the folder of the config that
+/// holds it. `${configDir}` is expanded before the path is normalized, so that a
+/// `..` after it cannot remove it.
+fn resolve_config_path(value: &str, dir: &Path, config_dir: &Path) -> PathBuf {
+    if !value.contains(CONFIG_DIR) {
+        return normalize_path(&dir.join(value));
+    }
+    normalize_path(Path::new(&expand_config_dir(value, config_dir)))
+}
+
+fn patterns(value: &serde_json::Value, path: &Path, label: &str, dir: &Path, config_dir: &Path) -> Result<Vec<PatternInput>, String> {
+    Ok(string_list(value, path, label)?.into_iter().map(|value| {
+        let (base, value) = match value.strip_prefix(CONFIG_DIR) {
+            // The folder becomes `base`, so that its name is not glob syntax.
+            Some("") => (config_dir, ".".to_owned()),
+            Some(below) if below.starts_with('/') => (config_dir, format!(".{below}")),
+            _ => (dir, expand_config_dir(&value, config_dir)),
+        };
+        PatternInput { base: base.to_path_buf(), value }
     }).collect())
 }
 
@@ -58,6 +73,16 @@ fn default_excludes(dir: &Path) -> Vec<PatternInput> {
     }).collect()
 }
 
-fn expand_config_dir(value: &str, dir: &Path) -> String {
-    RepoPath::expand_native_dir_placeholder(value, "${configDir}", dir)
+const CONFIG_DIR: &str = "${configDir}";
+
+/// `${configDir}` is the folder of the config that is loaded as a project,
+/// also in a value that one of its bases holds.
+fn expand_config_dir(value: &str, config_dir: &Path) -> String {
+    // A bare file name has an empty parent, which would leave a rooted path.
+    let config_dir = if config_dir.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        config_dir
+    };
+    RepoPath::expand_native_dir_placeholder(value, CONFIG_DIR, config_dir)
 }

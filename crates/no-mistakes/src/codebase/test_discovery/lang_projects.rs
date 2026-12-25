@@ -68,6 +68,7 @@ fn project_for(
     };
     ConfigProject {
         config: Some(slash.to_string()),
+        run_config: None,
         workspace: false,
         policy_name: Some(slash.to_string()),
         runner_project_arg,
@@ -76,6 +77,7 @@ fn project_for(
         exclude: Vec::new(),
         directory_fallback: None,
         declared_deadlines: Default::default(),
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),

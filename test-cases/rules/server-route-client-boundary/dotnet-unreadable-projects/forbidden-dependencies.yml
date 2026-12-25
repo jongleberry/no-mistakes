@@ -1,0 +1,17 @@
+tests:
+  dotnet:
+    projects:
+      billing:
+        project: billing/Billing.csproj
+      missing:
+        project: missing/Missing.csproj
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - billing/Routes/InvoicesController.cs
+      forbiddenModules:
+        - Legacy.Payments
+      relationships:
+        - dotnet

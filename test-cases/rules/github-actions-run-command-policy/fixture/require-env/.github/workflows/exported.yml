@@ -1,0 +1,14 @@
+on: push
+jobs:
+  after-github-env:
+    steps:
+      - run: echo "API_TOKEN=value" >> "$GITHUB_ENV"
+      - run: deploy-tool production
+  after-action:
+    steps:
+      - uses: vendor/export-vars@v1
+      - run: deploy-tool production
+  before-export:
+    steps:
+      - run: deploy-tool production
+      - run: echo "API_TOKEN=value" >> "$GITHUB_ENV"

@@ -3,3 +3,4 @@
     keyColumnMap:
       accountId: account_id
       accountId: other_id
+  scope: repository

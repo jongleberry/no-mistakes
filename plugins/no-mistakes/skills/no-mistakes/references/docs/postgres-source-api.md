@@ -179,6 +179,16 @@ policy separately. Each distinct body owns one token inventory and each nested
 SQL statement is parsed once with the same SQL parser. Nested programs have a
 bounded parser safety limit.
 
+A block nested directly in a `DO` body, or in another such block, adds no level
+of its own: its statements are listed in `block.statements` in source order, and
+its `END` is never a statement, so it cannot be read as a commit. A nested
+`END` without its `;` is invalid PostgreSQL. That block is diagnosed when it
+contains a SQL statement; one with only procedural statements such as `RAISE`
+is not. An
+`EXCEPTION` handler in that block stays in `occurrences` only, like the body's
+own handler. A nested block that declares variables is unsupported, as a body
+that declares variables is.
+
 `PostgresSqlProceduralBlock.complete` is false when body facts are incomplete,
 including an incomplete nested program. Inspect its `diagnostics` before using
 its occurrence list. If a conditional statement's parser span cannot identify
@@ -749,8 +759,10 @@ and [scanner continuation grammar](https://github.com/postgres/postgres/blob/REL
 
 Malformed routine defaults, multiple comment targets, missing index targets,
 and malformed SQL such as `CREATE TABLE invoices (amount_minor_units BIGINT,,);`
-remain diagnostics without successful facts. Recovery preserves the next
-independent statement even when a missing value consumes its semicolon.
+remain diagnostics without successful facts. Recovery reads the next
+statement even when the error consumed the failed statement's semicolon. The
+remaining `END`, `ELSE`, or branch head of a failed `IF`, `CASE`, or routine
+`BEGIN` block belongs to that failure and is not diagnosed again.
 
 ## Statement wrappers and execution context
 
@@ -797,6 +809,12 @@ remains a recovery boundary rather than inferring unsupported label syntax.
 Opaque string bodies and unsupported languages or body forms remain declarations
 with incomplete child facts and localized diagnostics. The wrapper's incomplete
 status describes its child projection, not the existing function signature.
+
+`CREATE PROCEDURE` with a `BEGIN ATOMIC` body is `kind: "createProcedure"`. Its
+`procedure` field holds the same facts as `function` does for `createFunction`,
+including `procedure.wrapper` with the body's statements. A header with a clause
+only a function may carry, such as `RETURNS`, is a diagnostic. Procedures with a
+string body remain unsupported.
 
 Execution context belongs to the enclosing hierarchy: a child INSERT inside a
 function declaration or PREPARE is a source occurrence, never an executed INSERT

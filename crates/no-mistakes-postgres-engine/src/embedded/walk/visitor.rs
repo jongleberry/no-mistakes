@@ -63,6 +63,7 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
     }
     fn visit_variable_declarator(&mut self, declaration: &ast::VariableDeclarator<'a>) {
         self.walk_variable_declarator_bindings(declaration);
+        self.bind_object_text(declaration, true);
         self.bind_domain_local(declaration);
         self.bind_domain_destructure(declaration);
         self.note_domain_taint(declaration);
@@ -83,6 +84,12 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
     }
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.record_opaque_callback(call.span.start);
+        if let Some(text) = self.closed_join(call) {
+            self.functions
+                .joins
+                .insert((call.span.start, call.span.end), text);
+        }
+        self.push_to_list(call);
         self.walk_closed_call(call);
     }
     fn visit_simple_assignment_target(&mut self, target: &ast::SimpleAssignmentTarget<'a>) {
@@ -159,6 +166,11 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
 
     fn visit_switch_statement(&mut self, statement: &oxc_ast::ast::SwitchStatement<'a>) {
         variants::switch::statement(self, statement);
+    }
+    fn visit_with_statement(&mut self, statement: &oxc_ast::ast::WithStatement<'a>) {
+        self.with_depth += 1;
+        walk::walk_with_statement(self, statement);
+        self.with_depth -= 1;
     }
     fn visit_if_statement(&mut self, statement: &oxc_ast::ast::IfStatement<'a>) {
         variants::control::if_statement(self, statement);

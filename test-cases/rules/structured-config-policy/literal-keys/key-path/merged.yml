@@ -1,0 +1,11 @@
+defaults: &defaults
+  ./a: ./a.js
+  lodash.get: "^4"
+exports:
+  <<: *defaults
+deps:
+  <<: *defaults
+items:
+  "[]": true
+list:
+  "0": true

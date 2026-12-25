@@ -35,11 +35,7 @@ impl<'a> TsCollector<'a> {
             );
         }
         fact.post_read_filter |= fact.operation.is_read() && control_flow::post_filter(block);
-        if let Some(fn_name) = &self.current_fn {
-            self.wrapper_ops
-                .entry(fn_name.clone())
-                .or_insert(fact.operation);
-        }
+        self.note_recorded(&mut fact);
         self.operations.record(span, fact);
     }
 
@@ -158,6 +154,7 @@ impl<'a> TsCollector<'a> {
         if arg0.is_some_and(|arg| self.record_command_arg(call, arg, Some(callee.to_owned()))) {
             return true;
         }
+        self.judged.next_call = self.calls_judged_function(&call.callee, callee);
         self.record_op(call.span, default_op, arg0, Some(callee.to_owned()));
         self.walk_nested_call_args(call);
         true
@@ -166,6 +163,9 @@ impl<'a> TsCollector<'a> {
     pub(super) fn handle_call(&mut self, call: &CallExpression<'a>) -> bool {
         if let Expression::StaticMemberExpression(member) = &call.callee {
             let prop = member.property.name.as_str();
+            if matches!(prop, "set" | "delete" | "clear") {
+                self.record_map_call_effect(call);
+            }
             if prop == "send" {
                 return self.handle_send(call, &member.object, member.optional);
             } else if matches!(prop, "map" | "forEach") {

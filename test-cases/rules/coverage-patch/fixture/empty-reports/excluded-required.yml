@@ -1,0 +1,10 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    exclude: ['src/**']
+    include: ['src/**']
+    options:
+      base: HEAD
+      lcovFiles: ['coverage/empty.info']
+      min: 100
+      requireRecords: true

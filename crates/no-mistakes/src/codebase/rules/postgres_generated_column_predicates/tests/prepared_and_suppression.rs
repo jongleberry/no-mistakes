@@ -18,6 +18,9 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
             forwarded_sql_slots: Default::default(),
             lock_helper_summaries: Default::default(),
             imported_lock_helpers: Default::default(),
+            inventory_helpers: Default::default(),
+            inventory_helper_invocations: Default::default(),
+            inventory_helper_calls: Default::default(),
             transaction_callbacks: Default::default(),
             path: embedded_path.clone(),
             executor_bindings: Vec::new(),
@@ -28,10 +31,12 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
             exported_const_records: Default::default(),
             imported_record_escapes: Vec::new(),
             exported_programs: Default::default(),
+            silent_functions: Default::default(),
             pending_imported: Vec::new(),
             imported_call_lines: Default::default(),
             source_comment_spans: Vec::new(),
             rust: None,
+            rust_sql_executions: Vec::new(),
             fragments: Vec::new(),
             fragment_sites: Vec::new(),
             fragment_variants: Vec::new(),
@@ -45,13 +50,16 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
             unproven_member_queries: Vec::new(),
             postgres_rule_ids: Vec::new(),
             record_unproven_spans: true,
+            object_queries: Default::default(),
             ratchet_unproven: None,
             explain_write_rollback: Vec::new(),
+            composed_builders: Vec::new(),
         },
     ));
     facts.ts.insert(listed.clone(), std::sync::Arc::new(file));
     facts.postgres_mut().embedded.insert(
-        (listed.clone(), opts.embedded.clone()),
+        &listed,
+        &opts.embedded,
         Ok(std::sync::Arc::new(Vec::new())),
     );
     let sources = super::super::source_store_for_files(std::slice::from_ref(&listed));

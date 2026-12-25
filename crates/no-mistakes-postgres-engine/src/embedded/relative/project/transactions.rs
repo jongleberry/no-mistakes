@@ -19,10 +19,20 @@ pub(super) fn transaction_calls(
                 .iter_mut()
                 .map(|invocation| &mut invocation.call),
         )
+        .chain(
+            facts
+                .inventory_helper_invocations
+                .iter_mut()
+                .map(|invocation| &mut invocation.call),
+        )
 }
 
 pub(super) fn retain_helper_invocations(facts: &mut EmbeddedSqlFileFacts, kept: &[bool]) {
     facts.imported_lock_helpers.retain(|invocation| {
+        invocation.relative_owners.is_empty()
+            || super::kept_owner(kept, &invocation.relative_owners)
+    });
+    facts.inventory_helper_invocations.retain(|invocation| {
         invocation.relative_owners.is_empty()
             || super::kept_owner(kept, &invocation.relative_owners)
     });

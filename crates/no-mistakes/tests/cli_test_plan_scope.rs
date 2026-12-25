@@ -274,7 +274,7 @@ fn playwright_baseline_and_narrowed_scope_shrink_graph_and_render_explain_invent
 }
 
 #[test]
-fn impacted_checks_generic_entrypoints_and_vitest_env_globs_stay_reachable() {
+fn impacted_checks_generic_entrypoints_stay_reachable_and_vitest_env_globs_apply() {
     let root = regressions_fixture();
     let root_str = root.to_str().unwrap();
 
@@ -310,14 +310,10 @@ fn impacted_checks_generic_entrypoints_and_vitest_env_globs_stay_reachable() {
         "--format",
         "json",
     ]);
+    // The environment's `./unit/**` exclude reads as `unit/**`.
     assert_eq!(
-        vitest_env["selected_tests"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|test| test["test_file"].as_str().unwrap())
-            .collect::<Vec<_>>(),
-        ["unit/value.test.ts"],
+        vitest_env["selected_tests"],
+        serde_json::json!([]),
         "{vitest_env:#}"
     );
 }
@@ -417,4 +413,50 @@ fn playwright_explicit_roots_override_nextjs_default_selector_root() {
         selector_plan["selected_tests"][0]["test_file"], "e2e/save.spec.ts",
         "{selector_plan:#}"
     );
+}
+
+/// The scoped plan reads only the files it reaches. One that it does not reach
+/// has no imports in the graph, so the tests behind it are left out silently.
+#[test]
+fn a_project_scope_follows_import_equals_and_module_urls_out_of_the_project() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/plan-scope-module-references"),
+    );
+    let selected = |config: &str, changed: &str| {
+        let (plan, _) = run_plan(&[
+            "tests",
+            "plan",
+            "vitest",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            config,
+            "--changed-file",
+            changed,
+            "--format",
+            "json",
+        ]);
+        let tests = plan["selected_tests"].as_array().unwrap().iter();
+        let files = tests.map(|test| test["test_file"].as_str().unwrap().to_owned());
+        (plan["inventory"]["scope"].clone(), files.collect::<Vec<_>>())
+    };
+    for (changed, test) in [
+        ("shared/rates.ts", "app/src/total.test.ts"),
+        ("workers/pixels.ts", "app/src/resize.test.ts"),
+        ("workers/edges.ts", "app/src/crop.test.ts"),
+        ("workers/levels.ts", "app/src/mask.test.ts"),
+        // The first is imported by the built worker, the second by its source.
+        ("workers/baked.js", "app/src/blend.test.ts"),
+        ("workers/curve.ts", "app/src/blend.test.ts"),
+        ("packages/tint/src/hue.ts", "app/src/tint.test.ts"),
+    ] {
+        for (config, scope) in [
+            (".no-mistakes.yml", "projects"),
+            (".no-mistakes.repository.yml", "repository"),
+        ] {
+            let expected = (serde_json::json!(scope), vec![test.to_owned()]);
+            assert_eq!(selected(config, changed), expected, "{changed}");
+        }
+    }
 }

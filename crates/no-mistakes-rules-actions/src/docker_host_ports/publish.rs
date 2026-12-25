@@ -8,8 +8,8 @@ pub(super) struct Hit {
     pub(super) line: usize,
 }
 
-mod lead;
-mod wrappers;
+pub(super) mod lead;
+pub(super) mod wrappers;
 
 pub(super) fn publish_hits(script: &str) -> Vec<Hit> {
     let mut hits = Vec::new();

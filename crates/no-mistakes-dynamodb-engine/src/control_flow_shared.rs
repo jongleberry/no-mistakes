@@ -81,12 +81,20 @@ impl Loop {
 
     // Reject resets and same-named loop locals, even when one write advances.
     pub fn single_write(&self, counter: &str) -> bool {
-        self.writes
-            .iter()
-            .filter(|((id, _), _)| id == counter)
-            .map(|(_, count)| count)
-            .sum::<usize>()
-            == 1
+        !self.written_untracked(counter)
+            && self
+                .writes
+                .iter()
+                .filter(|((id, _), _)| id == counter)
+                .map(|(_, count)| count)
+                .sum::<usize>()
+                == 1
+    }
+
+    // A limit that the loop writes can move ahead of the counter. By name, so a
+    // limit declared in the loop does not count either.
+    pub fn keeps(&self, limit: &str) -> bool {
+        !self.written_untracked(limit) && !self.writes.keys().any(|(id, _)| id == limit)
     }
 }
 
@@ -125,10 +133,11 @@ impl Response {
             || (!self.requests.is_empty()
                 && self.requests.iter().all(|item| {
                     item.as_ref().is_some_and(|id| {
-                        !scope.writes.contains_key(id)
-                            || scope.overwritten.contains(&(call, id.clone()))
-                            || scope.child_writes.contains_key(id)
-                            || scope.mixed_subset(id, call)
+                        !scope.untracked_writes.contains(id)
+                            && (!scope.writes.contains_key(id)
+                                || scope.overwritten.contains(&(call, id.clone()))
+                                || scope.child_writes.contains_key(id)
+                                || scope.mixed_subset(id, call))
                     })
                 }))
     }

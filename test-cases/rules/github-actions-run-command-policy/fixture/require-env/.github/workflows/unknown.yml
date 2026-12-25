@@ -1,0 +1,45 @@
+on: push
+env: &workflow_env
+  BASE_VALUE: value
+jobs:
+  merged-env:
+    env:
+      <<: *workflow_env
+    steps:
+      - run: deploy-tool production
+  malformed-env:
+    env: ${{ fromJSON('{}') }}
+    steps:
+      - run: deploy-tool production
+  dynamic-command:
+    steps:
+      - run: $DEPLOY_TOOL production
+  dynamic-subcommand:
+    steps:
+      - run: deploy-tool $MODE
+  eval-command:
+    steps:
+      - run: eval "deploy-tool production"
+  env-cleared-wrapper:
+    env:
+      API_TOKEN: token
+      DEPLOY_TARGET: production
+    steps:
+      - run: env -i deploy-tool production
+  sudo-wrapper:
+    env:
+      API_TOKEN: token
+      DEPLOY_TARGET: production
+    steps:
+      - run: sudo deploy-tool production
+  sourced-env:
+    steps:
+      - run: |
+          source scripts/env
+          deploy-tool production
+  composite:
+    steps:
+      - uses: ./.github/actions/deploy-composite
+  shell-file:
+    steps:
+      - run: ./scripts/deploy.sh

@@ -3,5 +3,5 @@ export interface PaginationNoExactLimitHasNextOptions {
   bounds?: string[];
   rowProperties?: string[];
   literalFetchSizes?: boolean;
-  checkUnverifiedLengths?: boolean;
+  checkUnverifiedLengths?: boolean | string[];
 }

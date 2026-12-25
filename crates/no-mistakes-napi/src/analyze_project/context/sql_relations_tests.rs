@@ -1,0 +1,128 @@
+use super::super::analyze_project_json_impl;
+use super::{prepared_sql_relations, AnalyzeProjectOptions};
+use serde_json::{json, Value};
+use std::path::PathBuf;
+
+fn query() -> Value {
+    json!({
+        "files": [
+            "src/matching.ts",
+            "src/appends.ts",
+            "src/broken.ts",
+            "src/unterminated.ts",
+            "notes.sql",
+            "missing.ts",
+        ],
+        "sqlTags": [{ "module": "@example/db", "name": "sql" }],
+        "relations": ["public.items"],
+    })
+}
+
+fn root() -> PathBuf {
+    no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/napi/analyze-project-sql-relations/project"),
+    )
+}
+
+fn standalone() -> Value {
+    let mut options = query();
+    options["root"] = json!(root());
+    serde_json::from_str(
+        &crate::queries::sql_relations::sql_relations_json_impl(crate::options::test_json_arg(
+            options.to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap()
+}
+
+#[test]
+fn the_report_matches_the_standalone_query_alone_and_in_a_batch() {
+    let expected = standalone();
+    assert_eq!(expected["relations"][0]["relation"], "items");
+    assert_eq!(expected["unresolved"][0]["file"], "missing.ts");
+    let mut report = query();
+    report["type"] = json!("sqlRelations");
+    for others in [
+        vec![],
+        vec![json!({ "type": "dependencies", "files": ["src/matching.ts"] })],
+    ] {
+        let mut reports = vec![report.clone()];
+        reports.extend(others.clone());
+        let output = analyze_project_json_impl(crate::options::test_json_arg(
+            json!({ "root": root(), "reports": reports }).to_string(),
+        ))
+        .unwrap();
+        let output: Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(
+            output["reports"][0]["result"], expected,
+            "beside {others:?}"
+        );
+    }
+}
+
+#[test]
+fn a_batch_parses_each_named_file_once() {
+    // Its own copy, so that no other test's parses are counted.
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&root());
+    let root = fixture.path().canonicalize().unwrap();
+    let mut report = query();
+    report["type"] = json!("sqlRelations");
+    // A second tag list reads the same files.
+    let mut other = report.clone();
+    other["sqlTags"] = json!([{ "module": "@example/other", "name": "sql" }]);
+    let named = [
+        "src/matching.ts",
+        "src/appends.ts",
+        "src/broken.ts",
+        "src/unterminated.ts",
+    ];
+    let dependencies = json!({ "type": "dependencies", "files": ["src/matching.ts"] });
+    // `symbols` fails on a file it cannot parse.
+    let symbols = json!({ "type": "symbols", "files": named[..2] });
+    let literals = json!({ "type": "stringLiterals", "files": named });
+    let check = json!({ "type": "check" });
+    for others in [
+        vec![other.clone()],
+        vec![dependencies.clone()],
+        vec![symbols],
+        vec![literals],
+        vec![check.clone()],
+        vec![check, dependencies, other],
+    ] {
+        let mut reports = vec![report.clone()];
+        reports.extend(others.clone());
+        no_mistakes::ast::begin_parse_count(&root);
+        let output = analyze_project_json_impl(crate::options::test_json_arg(
+            json!({ "root": root, "reports": reports }).to_string(),
+        ))
+        .unwrap();
+        let counts = no_mistakes::ast::finish_parse_count(&root);
+        let output: Value = serde_json::from_str(&output).unwrap();
+
+        assert_eq!(output["reports"][0]["result"], standalone(), "{others:?}");
+        for file in named {
+            assert_eq!(
+                counts.get(&root.join(file)),
+                Some(&1),
+                "{file} beside {others:?}: {counts:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_report_without_a_tag_is_rejected_before_any_file_is_read() {
+    let options: AnalyzeProjectOptions = serde_json::from_value(json!({
+        "root": root(),
+        "reports": [{ "type": "sqlRelations", "files": ["missing.ts"] }],
+    }))
+    .unwrap();
+
+    let error = prepared_sql_relations(&options.reports[0], &options)
+        .err()
+        .unwrap();
+
+    assert_eq!(error.to_string(), "sqlTags must contain at least one tag");
+}

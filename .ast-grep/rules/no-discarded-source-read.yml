@@ -1,0 +1,155 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/rule.json
+#
+# A read that fails and is thrown away removes the file from the result with no
+# diagnostic (#8770). `clippy::unused_result_ok` does not see this: the value of
+# `.ok()` is used, and only the error is lost.
+#
+# Pre-push and CI turn this rule off in the blanket scan and run
+# `.ast-grep/check-raw-path-strings.py` against a shrink-only baseline.
+# That script is what fails a new site. `hint` keeps a scan without `--off`, such
+# as the hook of an older checkout, from failing on the recorded sites.
+id: no-discarded-source-read
+language: rust
+severity: hint
+message: >-
+  This throws away a read error, so an unreadable file can drop out of the
+  result with no diagnostic. Match on the error and report the file, or return
+  the error. If this run already read the file, or another read reports its
+  failure, use `reread_source`. For language source, prefer `read_source_path`:
+  it decodes invalid UTF-8 instead of failing.
+utils:
+  source-read:
+    kind: call_expression
+    # Each branch checks the method name before it follows the chain. The other
+    # order tries every call twice, which takes exponential time on a long chain.
+    any:
+      - has:
+          field: function
+          any:
+            - kind: field_expression
+              has: { field: field, regex: "^(read_path|read_source_path|read_source|read_prepared_or_open|read_any_encoding)$" }
+            - kind: scoped_identifier
+              has: { field: name, regex: "^(read_path|read_source_path|read_source|read_prepared_or_open|read_any_encoding)$" }
+            # A free helper such as `read_source(path)`.
+            - { kind: identifier, regex: "^(read_path|read_source_path|read_source|read_prepared_or_open|read_any_encoding)$" }
+            # `read(..).map(..)` still holds the read error.
+            - kind: field_expression
+              all:
+                - has: { field: field, regex: "^(map|and_then)$" }
+                - has: { field: value, matches: source-read }
+      # `.map_err(|_| ..)` loses it. A closure that sees the error can report it.
+      - all:
+          - has:
+              field: function
+              kind: field_expression
+              all:
+                - has: { field: field, regex: "^map_err$" }
+                - has: { field: value, matches: source-read }
+          - has: { field: arguments, has: { matches: ignores-error } }
+  # The first closure, `|_| ..`, also with a name such as `|_error|`.
+  ignores-error:
+    kind: closure_expression
+    nthChild: 1
+    regex: '^\|\s*_\w*\s*(:[^|]*)?\|'
+  failure:
+    any:
+      - regex: '^(return )?Err\('
+      - { kind: macro_invocation, regex: '^(anyhow::)?bail!' }
+      - { kind: expression_statement, has: { matches: failure } }
+      # A block whose last statement returns a failure, and that has no other way out.
+      - kind: block
+        has:
+          nthChild:
+            position: 1
+            reverse: true
+            ofRule: { not: { any: [{ kind: line_comment }, { kind: block_comment }] } }
+          matches: failure
+        not: { has: { stopBy: { kind: closure_expression }, matches: other-exit } }
+  other-exit:
+    any:
+      - { kind: return_expression, not: { regex: '^return Err\(' } }
+      - kind: continue_expression
+      - kind: break_expression
+  hands-on:
+    pattern: { context: 'fn f() { match x { $NAME => $NAME } }', selector: match_arm }
+  hands-on-try:
+    pattern: { context: 'fn f() { match x { $NAME => $NAME? } }', selector: match_arm }
+  ok-of-read:
+    all:
+      - has: { field: pattern, regex: '^Ok\(' }
+      - has: { field: value, matches: source-read }
+rule:
+  any:
+    # `read(..).ok()` and the other methods that keep only the text.
+    - kind: call_expression
+      has:
+        field: function
+        kind: field_expression
+        all:
+          - has: { field: value, matches: source-read }
+          - has: { field: field, regex: "^(ok|unwrap_or_default|unwrap_or|map_or|is_ok_and)$" }
+    # `read(..).unwrap_or_else(|_| ..)`
+    - kind: call_expression
+      all:
+        - has:
+            field: function
+            kind: field_expression
+            all:
+              - has: { field: value, matches: source-read }
+              - has: { field: field, regex: "^(unwrap_or_else|map_or_else)$" }
+        - has:
+            field: arguments
+            has:
+              matches: ignores-error
+              # The closure returns a failure of its own.
+              not: { has: { field: body, matches: failure } }
+    # `let Ok(text) = read(..) else { .. };`
+    - kind: let_declaration
+      matches: ok-of-read
+      not: { has: { field: alternative, matches: failure } }
+    # `if let Ok(text) = read(..)`, also in a chain or in `while`.
+    - kind: let_condition
+      matches: ok-of-read
+    # `if let Err(_) = read(..)`, unless its block returns a failure.
+    - kind: let_condition
+      all:
+        - has: { field: pattern, regex: '^Err\((_\w*|\.\.)\)$' }
+        - has: { field: value, matches: source-read }
+      not:
+        inside:
+          stopBy: { kind: if_expression }
+          kind: if_expression
+          has: { field: consequence, matches: failure }
+    # `match read(..)` in which an arm drops the error. An arm that binds the error
+    # and does more than return it can report it, so it excuses the others.
+    - kind: match_expression
+      all:
+        - has: { field: value, matches: source-read }
+        - not:
+            has:
+              field: body
+              has:
+                kind: match_arm
+                has: { field: pattern, regex: '^Err\((ref )?[a-z]' }
+                not: { has: { field: value, matches: failure } }
+        - has:
+            field: body
+            has:
+              kind: match_arm
+              all:
+                - has: { field: pattern, not: { regex: '^Ok\(' } }
+                - not: { has: { field: value, matches: failure } }
+                # `other => other` and `other => other?` keep the error.
+                - not: { any: [{ matches: hands-on }, { matches: hands-on-try }] }
+files:
+  - "crates/*/src/**/*.rs"
+ignores:
+  # Keep crates/no-mistakes/src/tests/** (production `tests` CLI command modules) in scope.
+  - "crates/*/src/?*/**/tests/**"
+  - "crates/no-mistakes-napi/src/tests/**"
+  - "crates/*/src/**/*_tests.rs"
+  - "crates/*/src/**/*_tests/**"
+  - "crates/*/src/**/tests_*.rs"
+  - "crates/*/src/**/tests.rs"
+  - "crates/*/src/**/test_support/**"
+  - "crates/*/src/**/test_support.rs"

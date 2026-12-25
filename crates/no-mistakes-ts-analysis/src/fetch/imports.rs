@@ -7,8 +7,6 @@ use oxc_ast_visit::{walk, Visit};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use crate::fetch::resolve::resolve_import_from_visible;
-
 pub fn collect_imports(
     path: &Path,
     import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
@@ -16,32 +14,12 @@ pub fn collect_imports(
     collect_imports_with_sources(path, import_cache, None)
 }
 
-pub fn collect_imports_from_visible(
-    path: &Path,
-    import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
-    visible_files: &crate::fx::PathSet,
-) -> Result<Vec<PathBuf>> {
-    collect_imports_inner(path, import_cache, Some(visible_files), None)
-}
-
 pub fn collect_imports_with_sources(
     path: &Path,
     import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
     sources: Option<&dyn crate::source_access::SourceAccess>,
 ) -> Result<Vec<PathBuf>> {
-    collect_imports_inner(path, import_cache, None, sources)
-}
-
-fn collect_imports_inner(
-    path: &Path,
-    import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
-    visible_files: Option<&crate::fx::PathSet>,
-    sources: Option<&dyn crate::source_access::SourceAccess>,
-) -> Result<Vec<PathBuf>> {
-    let abs_path = match visible_files {
-        Some(_) => crate::ts_resolver::normalize_path(path),
-        None => path.canonicalize()?,
-    };
+    let abs_path = path.canonicalize()?;
     if let Some(cached_imports) = import_cache.get(&abs_path) {
         return Ok(cached_imports.clone());
     }
@@ -49,7 +27,7 @@ fn collect_imports_inner(
     let source = crate::source_access::read_prepared_or_open(sources, &abs_path)
         .map_err(|error| anyhow::anyhow!("{error}"))?;
     let imports = ast::with_program(path, &source, |program, _source| {
-        collect_imports_from_program_inner(&abs_path, program, import_cache, visible_files)
+        collect_imports_from_program(&abs_path, program, import_cache)
     })?;
     Ok(imports)
 }
@@ -72,57 +50,31 @@ pub fn collect_identifier_references(program: &oxc_ast::ast::Program<'_>) -> Has
     collector.identifiers
 }
 
+/// The specifiers of the runtime imports the file refers to, in source order.
+pub fn runtime_import_specifiers(
+    program: &oxc_ast::ast::Program<'_>,
+    referenced_identifiers: &HashSet<String>,
+) -> Vec<String> {
+    let mut specifiers = Vec::new();
+    for stmt in &program.body {
+        if let Statement::ImportDeclaration(import) = stmt {
+            if is_runtime_import(import) && is_import_used(import, referenced_identifiers) {
+                specifiers.push(no_mistakes_ts_facts::ast::js_literal(&import.source).into_owned());
+            }
+        }
+    }
+    specifiers
+}
+
 pub fn collect_runtime_imports_from_program(
     abs_path: &Path,
     program: &oxc_ast::ast::Program<'_>,
     referenced_identifiers: &HashSet<String>,
 ) -> Vec<PathBuf> {
-    collect_runtime_imports_from_program_inner(abs_path, program, referenced_identifiers, None)
-}
-
-pub fn collect_runtime_imports_from_program_from_visible(
-    abs_path: &Path,
-    program: &oxc_ast::ast::Program<'_>,
-    referenced_identifiers: &HashSet<String>,
-    visible_files: &crate::fx::PathSet,
-) -> Vec<PathBuf> {
-    collect_runtime_imports_from_program_inner(
-        abs_path,
-        program,
-        referenced_identifiers,
-        Some(visible_files),
-    )
-}
-
-fn collect_runtime_imports_from_program_inner(
-    abs_path: &Path,
-    program: &oxc_ast::ast::Program<'_>,
-    referenced_identifiers: &HashSet<String>,
-    visible_files: Option<&crate::fx::PathSet>,
-) -> Vec<PathBuf> {
-    let mut imports = Vec::new();
-    for stmt in &program.body {
-        if let Statement::ImportDeclaration(import) = stmt {
-            if !is_runtime_import(import) || !is_import_used(import, referenced_identifiers) {
-                continue;
-            }
-            let resolved = match visible_files {
-                Some(visible) => resolve_import_from_visible(
-                    abs_path,
-                    no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref(),
-                    visible,
-                ),
-                None => resolve_import(
-                    abs_path,
-                    no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref(),
-                ),
-            };
-            if let Some(resolved) = resolved {
-                imports.push(resolved);
-            }
-        }
-    }
-    imports
+    runtime_import_specifiers(program, referenced_identifiers)
+        .iter()
+        .filter_map(|specifier| resolve_import(abs_path, specifier))
+        .collect()
 }
 
 pub fn is_import_used(

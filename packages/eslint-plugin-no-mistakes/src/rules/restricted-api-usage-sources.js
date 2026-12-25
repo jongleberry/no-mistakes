@@ -2,6 +2,8 @@
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isLocalRequire } = require("./async-target-bindings");
+const { requirePatterns } = require("./async-patterns");
+const { foldString } = require("./folded-string");
 const { literalString } = require("./logical-call");
 
 const BARE_NODE_BUILTINS = new Set([
@@ -93,7 +95,37 @@ function sourcesMatch(targetSource, actualSource) {
   return false;
 }
 
-function requireCallSource(node, context) {
+// With includeSubpaths, `pkg` also covers `pkg/sub`, never `pkg-other`.
+// Returns null for a target that names no module. `source` also matches the
+// `node:` spelling of a built-in; `sourcePattern` reads the specifier as written.
+function sourceMatcher(target, index) {
+  let matches;
+  if (target.sourcePattern !== undefined) {
+    const label = `restricted-api-usage targets[${index}].sourcePattern`;
+    const [regex] = requirePatterns([target.sourcePattern], label);
+    matches = (specifier) => regex.test(specifier);
+  } else if (target.source !== undefined) {
+    matches = (specifier) => sourcesMatch(target.source, specifier);
+  } else {
+    return null;
+  }
+  if (!target.includeSubpaths) return matches;
+  return (specifier) =>
+    matches(specifier) ||
+    specifier
+      .split("/")
+      .slice(0, -1)
+      .some((_, position, parts) => matches(parts.slice(0, position + 1).join("/")));
+}
+
+// A string literal, or with `foldConstants` any specifier this file fully spells.
+function specifierValue(node, context, foldConstants) {
+  if (!foldConstants) return literalString(unwrapExpression(node));
+  const value = node ? foldString(node, context) : null;
+  return typeof value === "string" ? value : null;
+}
+
+function requireCallSource(node, context, foldConstants = false) {
   const expression = unwrapSequence(node);
   if (expression?.type !== "CallExpression") return null;
   const callee = unwrapSequence(expression.callee);
@@ -104,7 +136,7 @@ function requireCallSource(node, context) {
   ) {
     return null;
   }
-  return literalString(unwrapExpression(expression.arguments?.[0]));
+  return specifierValue(expression.arguments?.[0], context, foldConstants);
 }
 
 function importEqualsBinding(node, includeTypeImports) {
@@ -122,5 +154,7 @@ module.exports = {
   importEqualsBinding,
   isBareNodeBuiltin,
   requireCallSource,
+  sourceMatcher,
   sourcesMatch,
+  specifierValue,
 };

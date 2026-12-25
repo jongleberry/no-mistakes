@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ["tests/executor-dedup.test.ts", "tests/suppressed-file.test.ts"]
+    options:
+      importSpecifier: "@example/db"
+      trustedSqlTags:
+        - module: "@example/db"
+          name: sql
+      reportRawSqlLiterals: true

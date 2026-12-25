@@ -3,7 +3,17 @@ use syn::{Expr, Pat};
 
 pub(super) fn collect_pat_idents(pat: &Pat, out: &mut Vec<String>) {
     match pat {
-        Pat::Ident(pi) => out.push(pi.ident.to_string()),
+        Pat::Ident(pi) => {
+            out.push(pi.ident.to_string());
+            if let Some((_, sub)) = &pi.subpat {
+                collect_pat_idents(sub, out);
+            }
+        }
+        Pat::Slice(slice) => {
+            for elem in &slice.elems {
+                collect_pat_idents(elem, out);
+            }
+        }
         Pat::Reference(pr) => collect_pat_idents(&pr.pat, out),
         Pat::Type(pt) => collect_pat_idents(&pt.pat, out),
         Pat::Paren(pp) => collect_pat_idents(&pp.pat, out),

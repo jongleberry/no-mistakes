@@ -35,6 +35,10 @@ pub(crate) struct PostgresFileFacts {
     pub(crate) query_annotation_heads: Option<Arc<query_annotation::heads::AnnotationHeads>>,
     pub(crate) lock_reason_syntax: Option<LockReasonSyntax>,
     pub(crate) sql_identifier_syntax: sql_identifier_syntax::FileFacts,
+    pub(crate) raw_sql_literals: Vec<(
+        Vec<no_mistakes_postgres_rules::sql_statement_policy::RawSqlExemptCall>,
+        Vec<super::super::raw_sql_literals::RawSqlLiteralSite>,
+    )>,
     /// `None` when the module's program was not read for it.
     pub(crate) importer_evidence: Option<importer_evidence::Evidence>,
 }
@@ -109,9 +113,19 @@ pub(crate) fn needs_importer_evidence(file: &CheckFileFacts) -> bool {
         file.embedded_sql.iter().any(|(_, facts)| {
             facts.pending_relative.export_trust.is_some()
                 || facts.pending_relative.imports.as_ref().is_some_and(|d| {
-                    d.requests
-                        .iter()
-                        .any(|r| matches!(r.kind, ImportKind::Filter | ImportKind::Find))
+                    d.requests.iter().any(|r| match r.kind {
+                        // Values another module could change at run time.
+                        ImportKind::Filter
+                        | ImportKind::Find
+                        | ImportKind::Catalog
+                        | ImportKind::Record => true,
+                        // Static facts, immutable strings, and a kind that is
+                        // never requested.
+                        ImportKind::Type
+                        | ImportKind::Query
+                        | ImportKind::Const
+                        | ImportKind::Key => false,
+                    })
                 })
         })
     })

@@ -70,7 +70,7 @@ expect(name).toBeDefined();
 
 #### `same-value`
 
-The rule compares repeated `+`, logical and conditional expressions when every leaf is a primitive literal or a constant bound to one. Assert an independently known result instead.
+The rule compares repeated `+`, logical, conditional, template (with substitutions) and unary (`-`, `+`, `!`, `~`, `typeof`, `void`) expressions when every leaf is a primitive literal or a constant bound to one. `await name` on both sides reports for one plain name; inside another expression it counts only when that name is such a constant. Calls, `new`, tagged templates, updates, assignments and property reads inside these forms are not reported. A lazy thenable held in a name, such as a query builder, runs again on every `await`, so suppress an intentional determinism check. Assert an independently known result instead.
 
 ```ts
 // Disallowed:

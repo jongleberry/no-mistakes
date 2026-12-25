@@ -5,8 +5,11 @@ use std::path::Path;
 use syn::parse::Parser;
 use syn::{Expr, ItemMacro, Macro, Token};
 
+#[path = "includes_borrowed.rs"]
+mod borrowed;
 #[path = "includes_fixtures_refs.rs"]
 mod refs;
+pub(in super::super) use borrowed::Borrowed;
 pub(in super::super) use refs::IncludeDecl;
 pub(super) use refs::{record_helper_call, record_literal, record_method_chain};
 
@@ -27,6 +30,8 @@ pub(super) fn check_item_include(parsed: &mut Parsed) {
     {
         parsed.opaque_item = true;
         parsed.unjudgeable_test_macro = true;
+        let kind = super::macros::conditions::Kind::UnjudgeableMacro;
+        parsed.why.note(kind, None);
     }
 }
 
@@ -47,8 +52,10 @@ fn contains_include(tokens: proc_macro2::TokenStream) -> bool {
 
 pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
     if item.ident.is_some() && item.mac.path.is_ident("macro_rules") {
-        parsed.has_macro_def = true;
-        parsed.unresolved_fixture_read |= contains_include(item.mac.tokens.clone());
+        parsed.macro_definition(item);
+        if contains_include(item.mac.tokens.clone()) {
+            parsed.unresolved_read(item);
+        }
         if item.attrs.iter().any(|a| a.path().is_ident("macro_export")) {
             parsed.has_macro_export = true;
         }
@@ -64,7 +71,7 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
     // Item tokens can declare the only test in an otherwise ordinary module.
     // Recognizing a macro name does not establish what its expansion reads.
     parsed.opaque_item = true;
-    parsed.unjudgeable_test_macro = true;
+    parsed.opaque_macro(item);
 }
 
 pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
@@ -76,8 +83,8 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
             Some("include" | "include_str" | "include_bytes")
         )
     {
-        parsed.unjudgeable_test_macro = true;
-        parsed.unresolved_fixture_read = true;
+        parsed.opaque_macro(mac);
+        parsed.unresolved_read(mac);
     }
     match last.as_deref() {
         Some("include") => record_include(parsed, mac),
@@ -93,7 +100,7 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
                     .fixture_refs
                     .push(format!("{certainty}{prefix}{path}"));
             } else {
-                parsed.unresolved_fixture_read = true;
+                parsed.unresolved_read(mac);
             }
         }
         _ => {}
@@ -114,9 +121,14 @@ fn record_include(parsed: &mut Parsed, mac: &Macro) {
             scope: parsed.scope.clone(),
             path: std::path::PathBuf::from(rel),
             manifest_relative,
+            in_block: parsed.block.is_some(),
+            test_only: parsed.gated_depth > 0,
         });
     } else {
-        parsed.unjudgeable_include = true;
+        parsed.opaque_include(mac);
+        parsed
+            .borrowed_includes
+            .extend(borrowed::judge(&mac.tokens));
     }
 }
 

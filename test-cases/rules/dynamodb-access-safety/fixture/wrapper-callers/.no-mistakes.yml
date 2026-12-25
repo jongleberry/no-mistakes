@@ -1,0 +1,12 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: report
+      customWrappers: [forward, audited]
+      tenantKey:
+        attribute: tenantId
+      schema:
+        tables:
+          t:
+            partitionKey: tenantId

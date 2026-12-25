@@ -12,6 +12,12 @@ retaining explicit allowlists.
 
 ## Options and defaults
 
+Target the rule with `scope: repository`, `projects`, `tests.vitest`, or
+`tests.playwright`. The test selectors check the files of the named runner
+projects, and limit the files when `scope` or `projects` is also set. A name
+that neither `tests.<runner>.projects` nor a runner config declares selects no
+files, and `check` warns about it.
+
 `forbiddenModules` is the only rule-local option. When it is empty, the rule
 uses its built-in defaults: `msw`, `nock`, and `sinon`. Shared rule
 `include`/`exclude` filters and the selected test project determine the files.
@@ -55,6 +61,12 @@ and dynamic `import(`. It skips unreadable files and does not resolve
 computed specifiers. It does not use `options.unanalyzable`. Configure
 call bans on `forbidden-calls`.
 
+With `tests.vitest`, a Vitest config that is not fully read is listed under
+`incomplete`, and `check` exits 1. Only tests that its read patterns match are
+checked. Write the config in one of the
+[forms that are read](../tests.md#vitest-config-forms), or declare every named
+project in `tests.vitest.projects` with an `include`.
+
 ## Related rules
 
 `module-mock-boundary` governs
@@ -65,6 +77,9 @@ binding-aware mock helper invocations such as `vi.mock()` and `vi.spyOn()`.
 Bans configured mocking libraries in integration tests.
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: integration-test-no-mocks
     projects: [web]

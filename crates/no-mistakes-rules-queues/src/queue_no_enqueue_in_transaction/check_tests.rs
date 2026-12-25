@@ -70,7 +70,7 @@ fn check_detects_direct_and_reexported_publish_inside_transaction_callback() {
     let barrel = root.join("src/jobs.ts");
 
     let mut flow = ValueFlowFacts::default();
-    flow.calls.push(ValueCall {
+    flow.calls.push(std::sync::Arc::new(ValueCall {
         offset: 10,
         end: 60,
         context: None,
@@ -87,8 +87,8 @@ fn check_detects_direct_and_reexported_publish_inside_transaction_callback() {
         bound: false,
         once: false,
         repeated: false,
-    });
-    flow.calls.push(ValueCall {
+    }));
+    flow.calls.push(std::sync::Arc::new(ValueCall {
         offset: 30,
         end: 50,
         context: Some(CallableId(1)),
@@ -105,7 +105,7 @@ fn check_detects_direct_and_reexported_publish_inside_transaction_callback() {
         bound: false,
         once: false,
         repeated: false,
-    });
+    }));
 
     let mut file_facts = OwnedFacts {
         value_flow: flow,

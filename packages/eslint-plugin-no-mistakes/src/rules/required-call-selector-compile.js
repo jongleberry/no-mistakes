@@ -89,6 +89,7 @@ function selectorTarget(target, requiredProperties, forbiddenSiblingOptions) {
 function compileCallSelectors(options) {
   const globals = [];
   const locals = [];
+  const identifiers = [];
   const members = [];
   for (const target of options.targets || []) {
     // Import targets keep today's matcher. Global, local, and receiver kinds cannot share a target.
@@ -96,11 +97,12 @@ function compileCallSelectors(options) {
     const hasGlobal = Array.isArray(target.globalNamePatterns);
     const hasLocal = Array.isArray(target.localNamePatterns);
     const hasReceiver = Array.isArray(target.receiverPatterns);
+    const hasIdentifier = Array.isArray(target.identifierNamePatterns);
     const optionsPosition = target.optionsPosition;
     const names = normalizeRequiredProperties(target.requiredProperties);
     const forbiddenSiblingOptions = compileForbiddenSiblingOptions(target.forbiddenSiblingOptions);
     if (
-      Number(hasGlobal) + Number(hasLocal) + Number(hasReceiver) !== 1 ||
+      [hasGlobal, hasLocal, hasReceiver, hasIdentifier].filter(Boolean).length !== 1 ||
       !Number.isInteger(optionsPosition) ||
       optionsPosition < 1 ||
       (names.length === 0 && !forbiddenSiblingOptions)
@@ -120,12 +122,18 @@ function compileCallSelectors(options) {
       locals.push({ ...base, localNamePatterns });
       continue;
     }
+    if (hasIdentifier) {
+      const identifierNamePatterns = compileNamePatterns(target.identifierNamePatterns);
+      if (identifierNamePatterns.length === 0) continue;
+      identifiers.push({ ...base, identifierNamePatterns });
+      continue;
+    }
     const receiverPatterns = compileDottedPatterns(target.receiverPatterns);
     const calleeNamePatterns = compileNamePatterns(target.calleeNamePatterns);
     if (receiverPatterns.length === 0 || calleeNamePatterns.length === 0) continue;
     members.push({ ...base, receiverPatterns, calleeNamePatterns });
   }
-  return { globals, locals, members };
+  return { globals, locals, members, identifiers };
 }
 
 function shouldCheckOptionsFile(filename, options) {

@@ -1,0 +1,24 @@
+rules:
+  - name: imported-constants
+    rule: postgres-sql-statement-policy
+    scope: repository
+    include: ['issue-858[345]/*.mts', 'issue-8590/*.mts', 'barrel-writes/*.mts']
+    options:
+      importSpecifier: 'db'
+      executorTypeNames: [QueryExecutor, TransactionQuery]
+      bannedStatements: [ALTER SYSTEM]
+  - name: imported-catalogs
+    rule: postgres-sql-statement-policy
+    scope: repository
+    include: ['issue-8589/*.mts']
+    options:
+      importSpecifier: '@data-stores/psql'
+      executorTypeNames: [QueryExecutor]
+      bannedStatements: [ALTER SYSTEM]
+  - name: imported-locks
+    rule: postgres-lock-inventory
+    scope: repository
+    include: ['issue-8590/*.mts']
+    options:
+      importSpecifier: 'db'
+      executorTypeNames: [TransactionQuery]

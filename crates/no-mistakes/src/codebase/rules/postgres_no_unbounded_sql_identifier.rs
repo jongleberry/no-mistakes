@@ -25,9 +25,7 @@ pub(crate) fn check_with_graph(
     let normalized = crate::codebase::ts_resolver::normalize_path(root);
     let root = normalized.as_path();
     let mut findings = Vec::new();
-    for (index, application) in config.rules.iter().enumerate().filter(|(_, rule)| {
-        rule.enabled && rule.rule == RULE_ID && config.rule_has_effective_target(rule)
-    }) {
+    for (index, application) in config.rule_application_entries(RULE_ID) {
         let policy = config.effective_rule_analysis(application)?;
         if policy.effort == crate::config::v2::Effort::Low {
             findings.extend(super::postgres_sql_cross_file::low::check(
@@ -73,8 +71,33 @@ fn scan(
     let mut fragment_proofs = fragments::Proofs::new(graph, opts, facts, &bindings);
     let catalog_proof = catalogs::CatalogProof::new(graph, facts, &bindings);
     let mut detached = super::postgres_sql_cross_file::DetachedTemplateBinds::new(&bindings);
+    // In-scope Rust files come only from the graph universe: paths collected
+    // from call records would skip the rule's `exclude`/`projects` filtering.
+    let mut rust_files = std::collections::BTreeSet::new();
+    for path in facts.graph_file_universe() {
+        if path.extension().is_none_or(|extension| extension != "rs")
+            || !opts.includes(&crate::codebase::ts_source::relative_slash_path(root, path))
+            || !filter.is_match(path)
+        {
+            continue;
+        }
+        rust_files.insert(path.clone());
+    }
+    for file in rust_files {
+        candidates += 1;
+        let executions = facts
+            .embedded_sql(&file, &opts.embedded)
+            .map(|sql| sql.rust_sql_executions.as_slice())
+            .unwrap_or(&[]);
+        let found = rust::findings(root, &file, executions);
+        sinks += found.len() as u64;
+        findings.extend(found);
+    }
     for call in calls {
         if !filter.is_match(&call.file) {
+            continue;
+        }
+        if call.file.extension().is_some_and(|extension| extension == "rs") {
             continue;
         }
         candidates += 1;
@@ -150,3 +173,7 @@ mod fragments;
 mod fragments_tests;
 
 mod partial;
+mod rust;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod rust_tests;
+pub(crate) use rust::record_input_failures;

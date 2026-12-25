@@ -48,13 +48,13 @@ pub(crate) fn collect_tree_syntax_gaps(
     root: Node<'_>,
     scope_for_node: impl Fn(Node<'_>) -> (Option<String>, bool),
 ) -> Vec<NativeSyntaxGap> {
-    if !root.has_error() {
+    if !no_mistakes_rule_kernel::syntax::has_syntax_error(root) {
         return Vec::new();
     }
     let mut gaps = Vec::new();
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {
-        if !node.has_error() && !node.is_error() && !node.is_missing() {
+        if !no_mistakes_rule_kernel::syntax::has_syntax_error(node) {
             continue;
         }
         if node.is_error() || node.is_missing() {
@@ -107,7 +107,7 @@ pub(crate) fn collect_tree_syntax_gaps(
 
 /// Returns true if `node` itself contains a syntax error or sits inside an `ERROR` node.
 pub(crate) fn node_in_syntax_error(node: Node<'_>) -> bool {
-    if node.is_error() || node.is_missing() || node.has_error() {
+    if no_mistakes_rule_kernel::syntax::has_syntax_error(node) {
         return true;
     }
     let mut current = node.parent();
@@ -118,6 +118,34 @@ pub(crate) fn node_in_syntax_error(node: Node<'_>) -> bool {
         current = parent.parent();
     }
     false
+}
+
+/// Resolve `(enclosing_scope, affects_file_scope)` for a tree-sitter error node
+/// using declaration scopes recorded during the AST walk. Remembers the first
+/// enclosing scope in `decl_scopes` and keeps walking to the root so enclosing
+/// container/function bodies keep `affects_file_scope` false.
+pub(crate) fn scoped_decl_node_scope(
+    node: Node<'_>,
+    decl_scopes: &crate::fx::FxHashMap<usize, String>,
+    body_kinds: &[&str],
+    file_scope_kinds: &[&str],
+) -> (Option<String>, bool) {
+    let (mut found_scope, mut inside_body, mut current) = (None, false, node.parent());
+    while let Some(parent) = current {
+        let kind = parent.kind();
+        if body_kinds.contains(&kind) {
+            inside_body = true;
+        } else if file_scope_kinds.contains(&kind) {
+            return (None, true);
+        } else if found_scope.is_none() {
+            found_scope = decl_scopes.get(&parent.id()).cloned();
+        }
+        current = parent.parent();
+    }
+    match found_scope {
+        Some(scope) => (Some(scope), !inside_body),
+        None => (None, true),
+    }
 }
 
 pub(crate) use super::scoped_binding_index::ScopedBindingIndex;

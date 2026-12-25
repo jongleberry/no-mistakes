@@ -67,6 +67,87 @@ fn github_actions_run_command_policy_json_matches_snapshot() {
                 rules_path(RULE, "fixture", "unparsable"),
                 ignore,
             ),
+            (
+                "require-env",
+                rules_path(RULE, "fixture", "require-env"),
+                rules_path(RULE, "configs", "require-env.yml"),
+            ),
+            (
+                "require-env-detached",
+                rules_path(RULE, "fixture", "require-env-detached"),
+                rules_path(RULE, "configs", "require-env.yml"),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn github_actions_run_command_policy_require_wrapper_json_matches_snapshot() {
+    let issue = rules_path(RULE, "fixture", "require-wrapper-issue");
+    let cases = rules_path(RULE, "fixture", "require-wrapper");
+    let scope = rules_path(RULE, "fixture", "require-wrapper-scope");
+    let except = rules_path(RULE, "fixture", "require-wrapper-except");
+    let config = |name: &str| rules_path(RULE, "configs", &format!("require-wrapper-{name}.yml"));
+    assert_saved_fixture(
+        "github_actions_run_command_policy_require_wrapper",
+        &[
+            (
+                "issue-commands-only",
+                issue.clone(),
+                issue.join(".no-mistakes.yml"),
+            ),
+            ("issue-require-wrapper", issue.clone(), config("issue")),
+            ("issue-combined", issue, config("combined")),
+            ("cases", cases.clone(), cases.join(".no-mistakes.yml")),
+            (
+                "except-launchers",
+                except.clone(),
+                except.join(".no-mistakes.yml"),
+            ),
+            ("include", scope.clone(), config("include")),
+            ("shell-files", scope.clone(), config("shell-files")),
+            ("exclude", scope.clone(), config("exclude")),
+            ("project", scope, config("project")),
+        ],
+    );
+}
+
+#[test]
+fn github_actions_run_command_policy_wrapper_except_json_matches_snapshot() {
+    let own = |name: &str| {
+        let root = rules_path(RULE, "fixture", name);
+        (root.clone(), root.join(".no-mistakes.yml"))
+    };
+    let (gaps, gaps_config) = own("require-wrapper-gaps");
+    let (paths, paths_config) = own("require-wrapper-variable-path");
+    assert_saved_fixture(
+        "github_actions_run_command_policy_wrapper_except",
+        &[
+            ("issue", gaps, gaps_config),
+            ("variable-path", paths, paths_config),
+        ],
+    );
+}
+
+#[test]
+fn github_actions_run_command_policy_wrapper_commands_json_matches_snapshot() {
+    let fixture = |name: &str| rules_path(RULE, "fixture", name);
+    let own = |name: &str| (fixture(name), fixture(name).join(".no-mistakes.yml"));
+    let config = |name: &str| rules_path(RULE, "configs", &format!("wrapper-commands-{name}.yml"));
+    let (cases, cases_config) = own("wrapper-commands");
+    let (custom, custom_config) = own("wrapper-commands-custom");
+    let (sudo, sudo_config) = own("wrapper-commands-sudo");
+    let scope = fixture("wrapper-commands-scope");
+    assert_saved_fixture(
+        "github_actions_run_command_policy_wrapper_commands",
+        &[
+            ("cases", cases, cases_config),
+            ("custom-wrapper", custom, custom_config),
+            ("launcher-wrapper", sudo, sudo_config),
+            ("include", scope.clone(), config("include")),
+            ("shell-files", scope.clone(), config("shell-files")),
+            ("exclude", scope.clone(), config("exclude")),
+            ("project", scope, config("project")),
         ],
     );
 }

@@ -67,10 +67,13 @@ context, option propagation, and safe command execution.
   stderr and leave stdout machine-readable; see
   [diagnostics](references/docs/cli/diagnostics.md) and
   [heap profiling](references/docs/development/heap-profiling.md).
-- Pass `--root <workspace>` explicitly. In normal monorepos omit `--tsconfig`
-  so each importing file uses the config that owns it among the discovered
-  configs; otherwise the root tsconfig. Pass a package tsconfig only
-  to force one resolver for debugging or a deliberately scoped request.
+- Pass `--root <workspace>` explicitly. For `dependencies`, `dependents`/`related`,
+  and `tests plan` in normal monorepos omit `--tsconfig` so each importing file
+  uses the nearest valid visible `tsconfig.json`/`jsconfig.json` whose `files`,
+  `include`, and `exclude` cover it. When no config covers the file, the nearest
+  valid ancestor config is used. Other analyses keep their command-specific
+  resolver scope. Pass a package tsconfig only to force one resolver for
+  debugging or a deliberately scoped request.
 - Static literals produce the strongest results. `no-mistakes resolve-check` reports computed
   `import()` / `require()` specifiers as unresolved; graph traversal still skips
   them. Route paths, selectors, queue names, fetch URLs, and process commands
@@ -92,6 +95,9 @@ almost every CLI command; see
 | Files or named-export consumers                        | `no-mistakes dependents <file>[#SYMBOL] --format json`                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Direct static importers                                | `no-mistakes importers <file> --format json`                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Literal import specifiers                              | `no-mistakes import-usages --root . --filter 'src/**' --format json`                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Static string values in files                          | `no-mistakes string-literals <file...> --pattern '<REGEX>' --format json`                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Relations named by SQL templates                       | `no-mistakes sql-relations <file...> --sql-tag '<MODULE#NAME>' --format json`                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Property values passed to calls                        | `no-mistakes static-call-properties <file...> --callee <NAME[=MODULE]> --property <NAME>`                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Public API, imports, or signature blast radius         | `no-mistakes symbols <file> --include both --format json`; add `--mode signature-impact --symbol NAME`                                                                                                                                                                                                                                                                                                                                                                                             |
 | Named exports and their consumers                      | `no-mistakes exports-of <file> --format json`                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Is an export unused?                                   | `no-mistakes dead-exports <file> [NAME...]`                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -128,7 +134,7 @@ For Go workspace membership and target filtering, see [Go scope](references/docs
   [check rules](references/rules/README.md) and
   [ESLint rules](references/docs/eslint-rules/README.md) for options, fixes and suppression.
   For local policies see [member reads](references/docs/eslint-rules/restricted-member-reads.md), [factory ownership](references/docs/eslint-rules/restricted-factory-usage.md), [JSX restrictions](references/docs/eslint-rules/restricted-jsx.md) and [serial functions](references/docs/eslint-rules/no-eager-promise-fanout.md).
-  For pagination helpers with an external fetch, restrict the file override to those helpers and set `no-mistakes/pagination-no-exact-limit-has-next` to `["error", {"names":["anotherBatch"],"bounds":["capacity"],"checkUnverifiedLengths":true}]`. Omit the flag to require local evidence. With `checkUnverifiedLengths`, enable `literalFetchSizes` for positive integer comparisons such as `rows.length === 100`. Include `"getEffectiveLimit()"` in `bounds` to match direct calls such as `getEffectiveLimit(options) == rows.length` when the fetch is external. Arguments can vary. Keep batch readers that intentionally allow an empty read outside this override.
+  For pagination helpers with an external fetch, restrict the file override to those helpers and set `no-mistakes/pagination-no-exact-limit-has-next` to `["error", {"names":["anotherBatch"],"bounds":["capacity"],"checkUnverifiedLengths":true}]`. Omit the flag to require local evidence, or give it a list such as `["anotherBatch"]` to check only those names. With `checkUnverifiedLengths`, enable `literalFetchSizes` for positive integer comparisons such as `rows.length === 100`. Include `"getEffectiveLimit()"` in `bounds` to match direct calls such as `getEffectiveLimit(options) == rows.length` when the fetch is external. Arguments can vary. Keep batch readers that intentionally allow an empty read outside this override.
 - [why.md](references/why.md): mistakes this graph exists to prevent.
 - [lifecycle.md](references/lifecycle.md): before-edit, after-edit, and
   handoff recipes.
@@ -252,6 +258,7 @@ Read it before configuring the rule.
 - [`postgres-relational-storage`](references/rules/postgres-relational-storage.md)
 - [`postgres-materialized-view-shape`](references/rules/postgres-materialized-view-shape.md)
 - [`postgres-grouping-not-aggregation`](references/rules/postgres-grouping-not-aggregation.md)
+- [`postgres-idempotent-insert`](references/rules/postgres-idempotent-insert.md)
 - [`github-actions-pinned-hash`](references/rules/github-actions-pinned-hash.md)
 - [`github-actions-download-integrity`](references/rules/github-actions-download-integrity.md)
 

@@ -82,9 +82,11 @@ The current validation graph is organized as follows:
 - Superseded pull-request runs stop the validation gates and the Rust
   coverage merge when GitHub cancels the workflow. Active runs still evaluate
   dependency results and reject failures.
-- The Linux runtime job shares the CLI profile and Cargo target directory
-  across both builds and uploads separate binaries for the AST check and
-  Linux real-addon tests. Ordinary JavaScript tests run in two parallel Vitest
+- The Linux runtime job builds the CLI and N-API addon in one Cargo invocation
+  and uploads separate binaries for the AST check and Linux real-addon tests.
+  Built separately, the two differ only in the main crate's `default` feature
+  name, which still makes Cargo compile that crate twice. The `default` feature
+  holds only `mermaid-validation`, which both builds already enable. Ordinary JavaScript tests run in two parallel Vitest
   shards. On pull requests only, each shard uploads its LCOV report for
   changed-line coverage, and the final Rust coverage job concatenates those
   shard reports. Merge-queue, dispatch, and non-main push runs run the shards
@@ -109,20 +111,22 @@ The current validation graph is organized as follows:
   digest before extraction. A first attempt lasting 120 seconds or below 512 KiB/s for 15 seconds triggers
   one fresh attempt within the shared 285-second budget. This uses the same
   downloader as the merge queue and keeps the two builds independent.
-  When `rust-coverage-core` is `true` on
-  `pull_request` or `merge_group`, the `rust-test-plan` job runs
-  [`.github/scripts/rust-cargo-test-plan.mts`](../../.github/scripts/rust-cargo-test-plan.mts)
-  using the Linux CLI artifact from `linux-runtime` (`no-mistakes tests plan cargo`)
-  to narrow `no-mistakes` `--lib` and `--test`/`--bin` targets while preserving
-  all tests for sibling workspace crates (`!package(=no-mistakes) | ...`). Any
-  missing diff range, planner fallback, `cargo-target-unresolved` warning under
-  `crates/no-mistakes/`, or oversized filterset fails closed to the full
-  unfiltered suite; pushes to `main` and `.github/workflows/rust-backstop.yml`
-  never invoke the planner and always run full Rust test scope. The integration
-  shards start as soon as integration compilation and `rust-test-plan` finish
-  instead of waiting for the library build. Split archives use the slowest observed Nextest case times
-  from run 49032447624 ([#6650](https://github.com/jongleberry/no-mistakes/pull/6650))
-  in the [timing fixture](../../.github/scripts/fixtures/rust-coverage-timings.json).
+  The integration shards start as soon as integration compilation finishes
+  instead of waiting for the library build. Every shard runs its archive's full
+  test suite.
+  CI runs every test in the selected crates, because test planning never
+  narrowed this repository.
+  Planning in CI is worth trying again when the planner can bound what each file
+  read can open, or when many crates have no file reader in their dependencies
+  ([#8560](https://github.com/jongleberry/no-mistakes/issues/8560)).
+  Split archives use the Nextest case times of at least two seconds in the
+  [timing fixture](../../.github/scripts/fixtures/rust-coverage-timings.json):
+  the slower of the two attempts of pull-request run 51212860732. The one set of
+  weights also balances merge-queue shards: instrumented cases are slower, but
+  the slow ones stay slow relative to each other. A case's time also depends on
+  what runs beside it: `call_site_assembly_check_json_snapshot` took about 80
+  seconds beside light cases and over 200 beside heavy ones, so one sample can
+  badly understate a weight.
   Combined archives keep hash partitioning. Their first shard checks timing keys
   against the Nextest inventory for the selected packages or the whole workspace.
   A stale key fails the run so a renamed test cannot silently lose its weight.
@@ -136,8 +140,10 @@ The current validation graph is organized as follows:
   its source filter for `crates/no-mistakes/src/tests/`.
   To refresh the fixture, use
   `gh run view <run-id> --job <shard-job-id> --log` for all shards and
-  record the 90 slowest passing cases per group in milliseconds, keyed by
-  Nextest binary ID and test name. The report checks
+  record every passing case of at least two seconds per group in milliseconds,
+  keyed by Nextest binary ID and test name, and set `sourceRun` to the run. Use
+  all shards of one run, and each case's slower time when the run has more than
+  one attempt. The report checks
   each shard against its own archive, combines the two binary inventories, and
   exports patch LCOV from both groups. Documentation tests run independently with their own ordinary Cargo
   cache, so they cannot rebuild an uninstrumented library on the coverage
@@ -258,7 +264,7 @@ configuration, feature, and dependency fingerprints normally. The manifest is
 captured only after a successful build and saved with that build's artifacts;
 never restore it independently.
 
-Linux runtime and consumer-check jobs discard the workspace profile, Rust
+The Linux runtime job discards the workspace profile, Rust
 metadata, and compiler input manifest when a restore fails or returns no
 matched key. The cache action can report an extraction error as a miss.
 This means an ordinary miss can also cost a dependency rebuild, but Cargo
@@ -272,11 +278,12 @@ misses, Cargo builds from the fresh timestamp left by rewriting the runtime
 manifest. The `no-mistakes-invocation` tests compile afterwards and need no
 timestamp replay of their own.
 
-Workspace restores require the same compiler, Rust flags, and Cargo
-configuration; only tracked Rust source bytes may differ between a primary key
-and its fallback. A manifest, dependency, profile, or package-version change
-starts a new workspace instead of carrying obsolete hashed outputs into the
-next snapshot. The v2 namespace resets the accumulated v1 payloads. Cargo
+Workspace restores require the same compiler and Rust flags. The first fallback
+key also requires the same Cargo configuration, so only tracked Rust source bytes
+may differ. After a manifest, dependency, profile, or package-version change, the
+coverage workspace starts empty. The native, Linux runtime, and merge-queue
+workspaces have a second fallback that reuses the previous generation, and prune
+its obsolete hashed outputs before the next snapshot. The v2 namespace resets the accumulated v1 payloads. Cargo
 still checks dependency, feature, and profile fingerprints normally. This makes
 unchanged native and archived Rust test artifacts reusable across fresh checkouts
 without hiding source changes. Dependency caches remain reusable when Rust source
@@ -486,8 +493,18 @@ expands transitive reverse dependencies from the Cargo manifests, and gates
 both `napi-tests` and the per-crate steps inside `crate-tests` (`Rust crate tests`,
 which restores the shared `linux-runtime-v1` dependency cache and runs the
 selected non-NAPI suites—`ts-facts`, `rule-kernel`, `invocation`, `coverage`,
-`lockfile`, `complexity`, `actions-rules`, `postgres`, and `queues-rules`—bottom-up in the
-workspace dependency graph) on their crates being selected. The PostgreSQL
+`lockfile`, `complexity`, `actions-rules`, `postgres`, `queues-rules`,
+`playwright`, `impacted-checks`, `workflow-topology`, `tsconfig-gate`,
+`testing-rules`, and `dynamodb`—bottom-up in the workspace dependency graph) on their crates being selected.
+
+`crate-tests` is a two-leg matrix, because its sequential steps ran almost as
+long as the whole merge-queue run. `analysis` runs the TS facts and PostgreSQL
+steps and `rules` runs the rest. Each step keeps its own `cargo test -p`
+command: Cargo resolves third-party features for the packages in one command,
+so combining commands would change what each crate is tested with and could hide
+a missing feature. For the same reason the restored cache, built for the CLI and
+addon, supplies only part of the dependencies; the others are compiled with
+different features. The PostgreSQL
 step runs `no-mistakes-ts-analysis` alongside `no-mistakes-postgres-sql`,
 `no-mistakes-postgres-engine`, and `no-mistakes-postgres-rules` to share
 compilation of their common dependencies. The `docs-tests` execution step
@@ -544,9 +561,12 @@ do not crowd out workspace snapshots. Different platforms, architectures, Node
 runtimes, and unknown key formats remain separate.
 
 Two best-effort jobs apply repository-wide retention on a main push.
-`retain-caches-linux` starts when the Linux and coverage producers
-finish, so the previous Linux generation is deleted minutes after the new one is
-saved instead of after the slower macOS and Windows producers. `retain-caches`
+`retain-caches-linux` starts when the Linux runtime and merge-queue producers
+finish. It does not wait for the coverage producer, usually the slowest: main run
+`51627494906` had saved every other workspace by 16:54:30 UTC, but its old copies
+stayed until the coverage build finished at 16:59:17. A sweep deletes an old copy
+only when a newer one of the same family is in GitHub's cache list, so a failed
+save keeps the old one. `retain-caches`
 runs after all producers finish, if at least one published build outputs or
 succeeded. Cleanup also runs
 when a same-repository PR closes, using the retention script from `main`, and
@@ -563,8 +583,8 @@ While the inventory exceeds 8 GiB, cleanup then evicts open PR coverage
 seeds (least recently accessed first), followed by main workspace snapshots.
 macOS and Windows native jobs run on pull requests and in the merge queue, so
 no platform goes first. Eviction follows queue minutes saved per GiB held,
-lowest first: Linux runtime and consumer-check workspaces (`linux-runtime-workspace-v2-*` and `consumer-check-workspace-v1-*`; cold Linux producers still finish before
-the coverage and native chains, and `consumer-check` is post-merge advisory), then Windows native caches, the coverage
+lowest first: Linux runtime workspaces (`linux-runtime-workspace-v2-*`; cold Linux producers still finish before
+the coverage and native chains), then Windows native caches, the coverage
 workspace and executable, and macOS native caches last;
 least recently accessed first within each rank. A cold macOS or Windows producer
 costs 15m versus 3m and 9m versus 2.5m (runs `43389713210` and `43393167734`).
@@ -597,20 +617,42 @@ window lists the shard 1 snapshot as deleted, so it was evicted between runs.
 Access-order eviction with no family priority could remove any critical-path
 snapshot.
 
-Time saved per GiB held, from the cold and warm producer timings recorded in
-this document (run `47496138450` for the standalone shards):
+### Cache budget
 
-| Family | Size | Cold minus warm | Minutes per GiB |
-| --- | ---: | ---: | ---: |
-| Standalone shard 1-3 (each) | 0.35-0.46 GiB | about 8.5 min | about 20 |
-| macOS native runtime | 0.76 GiB | about 12 min | about 16 |
-| Coverage workspace and executable | 1.03 GiB | about 7 min | about 7 |
-| Windows native runtime | 1.25 GiB | about 6.5 min | about 5 |
-| Linux runtime (CLI and addon) | 1.34 GiB | about 2.5-3.3 min each | about 4 |
+GitHub gives the repository 10 GB (10^9 bytes). Retention evicts workspace
+snapshots above 8 GiB (8.59 GB). The planned total after cleanup is 6.9 GB, from
+sizes measured on 2026-12-24 ([#8843](https://github.com/jongleberry/no-mistakes/issues/8843)):
 
-The Windows snapshot is the largest and buys the least per GiB; shrinking or
-dropping it is a trade-off for the repository owner rather than a retention
-change.
+| Cache on `main` | Budget | Largest measured | A hit saves |
+| --- | ---: | ---: | --- |
+| macOS native runtime | 1.09 GB | 1.09 GB | about 3.3 min (4 misses timed) |
+| Windows native runtime | 0.93 GB | 1.08 GB | 2.4 min |
+| Linux runtime | 0.81 GB | 2.05 GB | 1.1 min |
+| Coverage workspace and executable | 0.67 GB | 0.67 GB | 1.2-2.6 min |
+| Merge queue | 0.61 GB | 3.03 GB | about 5-8 min (3 misses timed) |
+| Ten Rust dependency and registry caches | 2.24 GB | 2.24 GB | not measured |
+| pnpm, Bun and tools | 0.53 GB | 0.53 GB | not measured |
+
+The Linux and merge-queue budgets are the sizes of a snapshot built without an
+older one. Their second restore key omits the manifest hash, so a manifest merge
+restores the previous generation, and saving old and new units together made them
+grow: Linux went from 0.81 GB to 1.20 GB and 1.72 GB over two such merges.
+Restoring a merge-queue snapshot of about 3 GB took 100-113 s longer in both
+queue build jobs. Both jobs now drop the units that their own build did not use,
+as the native jobs do. A failed prune warns and saves the larger snapshot.
+
+The Consumer check has no workspace cache. It hit in 28 of 67 runs, saved about
+3.6 minutes in an advisory job, and took 0.6 GB. It keeps its dependency cache.
+
+The total can pass the budget while `main` saves, because an old generation stays
+until a sweep finds its replacement. If the Linux, merge-queue, Windows and macOS
+snapshots are all saved before the first sweep, the calculated peak is about
+10.3 GB, or more when a lockfile change also replaces dependency caches. Deleting
+each old copy inside the job that saved the new one would lower that peak, but
+those jobs also build pull requests and would need `actions: write`.
+
+If the total gets too high again, the Linux runtime cache is the next one to
+remove: it saves the least.
 
 Cold macOS run `43404256731` spent at least 884.77 seconds compiling the root
 library before cancellation of its first test target. Dependency crates were
@@ -940,6 +982,11 @@ its first run. Release panic backtraces therefore show addresses instead of
 function names; reproduce them with a local build that sets
 `CARGO_PROFILE_RELEASE_STRIP=none`.
 
+The integration shard jobs start `dotnet` once before their tests. The first
+start on a fresh runner happened inside whichever test reached it first, and
+several started together, so it counted against the CLI's 30-second command
+limit. The step prints how long its first and second starts took.
+
 For local debugging, set `CARGO_PROFILE_DEV_DEBUG=2` or
 `CARGO_PROFILE_TEST_DEBUG=2` when invoking Cargo to restore debugger symbols.
 
@@ -1241,9 +1288,10 @@ reports with the sibling compiled CLI, including SQL advisory aggregation.
 The Linux JavaScript job builds the CLI before the addon so both artifacts are
 available to these parity tests, as in the native platform matrix.
 
-When a Rust rule changes findings or advisories, run its compiled API parity
-tests alongside its Rust snapshots before pushing. The declaration checks and
-ordinary JavaScript discovery do not execute the native rule implementation.
+When a Rust rule changes findings or advisories, its compiled API parity tests
+cover it alongside its Rust snapshots; run the ones you add or change. The
+declaration checks and ordinary JavaScript discovery do not execute the native
+rule implementation.
 For PostgreSQL catalog bounds, build the CLI and addon as above, copy the shared
 library to a `.node` file, then run the focused CJS/ESM/project-report replay:
 
@@ -1272,7 +1320,8 @@ Linux runs the same cases in the full Rust coverage suite.
 Native macOS and Windows jobs have a 50-minute aggregate deadline, separate
 20-minute native CLI/addon build and exact-target test-precompile steps, nine
 minutes for platform Rust execution, and ten minutes for the real-addon API
-step. Linux JavaScript keeps its 16-minute job and four-minute real-addon step.
+step. The Linux limits are in
+[Linux test step limits](#linux-test-step-limits).
 
 [Saved before and after observations](../../test-cases/rust-validation/fixture/macos-native-test-precompile-baseline.json)
 record about 415 seconds of test-profile compilation within the earlier
@@ -1620,9 +1669,9 @@ the verified `merge-queue-workspace-v2` cache (`opt-level=2` for external
 dependencies and 64 codegen units for
 `no-mistakes`) and uploads a `cargo-nextest` archive (`rust-tests.tar.zst`) with
 SHA-256 verification. On pushes to `main`, `rust-tests-merge-group-build` warms
-both groups sequentially (`--no-run`), trims test executables, and saves
+both groups sequentially (`--no-run`), prunes units that neither group used, trims test executables, and saves
 `merge-queue-workspace-v2` without uploading an archive. The shard runners
-(`3` `lib` shards in `rust-tests-merge-group` and `5` `integration` shards in
+(`4` `lib` shards in `rust-tests-merge-group` and `5` `integration` shards in
 `rust-tests-merge-group-integration`) download their group's archive by the
 producer's artifact ID and verify its upload digest. Curl aborts a transfer
 that stays below 512 KiB/s for 15 seconds. The first attempt also stops at 120 seconds even above that rate. One retry starts from byte zero
@@ -1630,8 +1679,7 @@ after a transient network or service failure, within the shared 285-second
 deadline for transfer, verification, and extraction. Each attempt logs its
 bytes and elapsed time. An exhausted transfer or a digest mismatch fails the
 shard. Each runner lists
-the archived test inventory, applies any `CARGO_TEST_PLAN_FILTER` emitted by
-`rust-test-plan`, and runs a weighted `cargo nextest` partition (`ci` profile) using
+the archived test inventory and runs a weighted `cargo nextest` partition (`ci` profile) using
 [`rust-coverage-timings.json`](../../.github/scripts/fixtures/rust-coverage-timings.json)
 without recompiling. The `ci` profile names a slow test every minute and stops
 it after three minutes. Cargo rejects `--test '*'` when no
@@ -1649,12 +1697,15 @@ queue ([Retired standalone library jobs](#retired-standalone-library-jobs)), so
 the nextest matrix is the Rust critical path. A selection that includes
 `no-mistakes` compiles most of the workspace but tests only the selected
 packages and their reverse dependencies; a full-scope group tests the whole
-workspace.
+workspace. The queue has one more `lib` shard than pull requests: its
+`lib` shards were already balanced and finished last
+([#8608](https://github.com/jongleberry/no-mistakes/issues/8608)), so only a
+smaller share of the tests per shard could move the end of the run.
 
 The backstop for a selector miss is the
 [`Rust backstop`](../../.github/workflows/rust-backstop.yml) workflow. It builds
 and archives both groups once (`rust-tests-build` and
-`rust-tests-build-integration`) and runs the same three `lib` and five
+`rust-tests-build-integration`) and runs the same four `lib` and five
 `integration` weighted partitions over `--workspace` on matching pushes to main (and
 on manual dispatch), plus three `Library tests (default features, no CLI, N/3)`
 shards. Each runs `cargo nextest run --locked -p no-mistakes --lib` with default
@@ -1684,9 +1735,9 @@ locks the base wiring, the fail-open inputs, the gate skips, and the parity of
 the backstop matrix with the queue matrix.
 
 The merge-queue Rust pipeline builds one verified nextest archive per target group
-and splits execution across weighted shards (`3` for `lib` and `5` for
-`integration`). Previously each of the 7 shard runners compiled independently from
-shared caches; building once per group eliminates 6 redundant Rust compilations
+and splits execution across weighted shards (`4` for `lib` and `5` for
+`integration`). Previously each shard runner compiled independently from
+shared caches; building once per group eliminates the redundant Rust compilations
 while splitting the longer integration suite across 5 balanced shards.
 `Tests with coverage` waits for both producers and both shard matrices.
 
@@ -1900,6 +1951,30 @@ individually, retaining each async CJS, ESM, batch, and CLI assertion. The
 warnings, and missing or malformed reports still fail everywhere. The larger
 API step budget does not change any test deadline or the timing gate.
 
+## Linux test step limits
+
+A step limit exists to stop a hanging test, so it must not stop a slow runner
+that is still passing tests. Each limit is at least 1.5 times the slowest run
+observed. The JavaScript and Linux N-API test steps have seven minutes on pull
+requests, in the merge queue and on main.
+
+On 2026-12-24 both steps reached their former four-minute limit without a failed
+test. N-API shard 2/2 passed all 525 tests in 241.71 seconds and was stopped
+before it could exit (run `51594105661`, first attempt). JavaScript shard 1/2
+was stopped while tests were still finishing, on a runner that had taken 168
+seconds for checkout and setup (run `51580538010`). Both are censored outcomes.
+In the last 30 successful main runs, the slowest N-API step took 180 seconds and
+the slowest JavaScript step 113; in 30 pull request runs, the slowest completed
+steps took 191 and 146 seconds. The pull request JavaScript job has 12 minutes,
+so a runner with that setup time still gets the full step limit.
+
+The same check over 30 pull request, 30 main and nine merge queue runs raised
+three more limits: the integration coverage shards (slowest 421 seconds) to 11
+minutes, the N-API crate tests (487 seconds) to 13, and the shadow test planner
+(181 seconds) to five. The workspace cache restores keep three minutes although
+the slowest took 168 seconds, because a stopped restore only makes the build
+cold.
+
 ## Linux real-addon aggregate budget measurement
 
 Main run `44093497081` (job 134076443238) on source `44ce3c4aec` recorded 895
@@ -1918,8 +1993,8 @@ including collection. They ran sequentially on this shared machine, with
 serial files inside each shard. Their completed-test identities partitioned
 the same 895 cases exactly once, with no failures or five-second breaches.
 The longest observed isolated shard was 34.59 seconds; this is not a measured
-hosted parallel-job elapsed time or a guaranteed tail bound. The workflow keeps the
-existing step bound and timing threshold. Separate hosted jobs avoid competing
+hosted parallel-job elapsed time or a guaranteed tail bound. That change kept the
+four-minute step bound and the timing threshold. Separate hosted jobs avoid competing
 native thread pools while allowing the aggregate work to run concurrently.
 
 Native-image loading was instrumented around Node's image-loader call in each
@@ -1995,8 +2070,8 @@ producer optimizes `syn` 3 and `proc-macro2` in the dev profile using
 [`ci-analysis-cli.toml`](../../.github/ci-analysis-cli.toml). Rust syntax
 collection for test correspondence and the live-repository scan uses those
 parsers. The CLI's workspace cache key includes the profile file so warm builds
-can reuse the optimized dependencies. AST analysis and Rust test planning
-consume the same CLI from this producer.
+can reuse the optimized dependencies. AST analysis consumes the CLI from this
+producer.
 The main branch quality job builds its own checkout CLI with the same profile
 so its repository check gets the same parser optimizations.
 The API consumer’s explicit CLI/addon names share the existing 110-second deadline across

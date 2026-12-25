@@ -1,6 +1,6 @@
 pub(super) mod exact_origins;
 pub(super) mod executor;
-pub(super) use executor::{executor_call, executor_call_at};
+pub(super) use executor::{argument_call, executor_call, executor_call_at};
 mod builder_text;
 mod provisional;
 pub(super) use provisional::{push_confirmed, record_executor_call};
@@ -23,7 +23,7 @@ pub(super) use loops::{bind_for_statement_left, enter_classic_for, leave_classic
 
 use super::super::EmbeddedSqlKind;
 use super::{BindingState, ScopeVisitor};
-use compose::classify_init;
+pub(super) use compose::classify_init;
 use oxc_ast::ast::{BindingPattern, Declaration, Function, Statement, VariableDeclaration};
 
 /// Every name a parameter or declarator's binding pattern introduces,
@@ -95,6 +95,12 @@ fn record_function_declaration(function: &Function<'_>, visitor: &mut ScopeVisit
         visitor.source,
         id.span.start as usize,
     );
+    if visitor.executor_options.track_transaction_helpers {
+        let scope_index = visitor.scopes.len() - 1;
+        visitor
+            .inventory_fn_starts
+            .insert((scope_index, id.name.to_string()), id.span.start);
+    }
     if let Some(scope) = visitor.current_scope() {
         scope.insert(
             id.name.to_string(),
@@ -142,5 +148,6 @@ fn record_variable_declaration(
             ));
     for declarator in &declaration.declarations {
         vars::record_declarator(declarator, is_const, false, visitor);
+        visitor.bind_object_text(declarator, false);
     }
 }

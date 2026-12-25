@@ -44,11 +44,15 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
         track_transaction_helpers: true,
         preserve_sql_receiver_identity: true,
         track_share_lock_writes: true,
+        follow_callable_transactions: true,
         track_runtime_loop_appends: true,
         track_lookup_key_bindings: true,
         track_redundant_prelocks: true,
         track_explain_write_rollback: true,
+        track_explain_factory_handles: true,
+        track_explain_factory_disposal: true,
         exact_constant_origins: true,
+        track_composed_builders: false,
     };
     assert_ne!(profile_id(&full, false), max_id);
     let mut callable = full.clone();

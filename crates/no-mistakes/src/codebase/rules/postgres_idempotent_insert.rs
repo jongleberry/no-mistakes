@@ -1,13 +1,31 @@
 use crate::codebase::check_facts::SqlFactContext;
+use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 pub(crate) use no_mistakes_postgres_rules::idempotent_insert::Options;
-pub use no_mistakes_postgres_rules::idempotent_insert::RULE_ID;
+pub use no_mistakes_postgres_rules::idempotent_insert::{
+    BatchPolicyOptions, BatchReport, SqlInput, SqlParseDiagnostic, RULE_ID,
+};
 pub(crate) use no_mistakes_postgres_rules::idempotent_insert::{compile_options, CompiledOptions};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 mod scan;
+
+/// Judges SQL texts without a repository. Disable comments work as they do in a file.
+pub fn evaluate_sql_batch(
+    inputs: &[SqlInput],
+    catalog: &crate::codebase::postgres::SchemaCatalog,
+    options: &BatchPolicyOptions,
+) -> Result<BatchReport> {
+    no_mistakes_postgres_rules::idempotent_insert::evaluate_sql_batch(
+        inputs,
+        catalog,
+        options,
+        crate::codebase::ts_source::SourceDisableComments::for_sql,
+    )
+}
+
 pub(crate) fn check_with_files(
     root: &Path,
     config: &NoMistakesConfig,
@@ -62,7 +80,8 @@ fn check_with_files_sources_and_optional_facts(
     let mut findings = super::PostgresFindings::default();
     for (index, rule) in config.rule_applications(RULE_ID).into_iter().enumerate() {
         let opts: Options = rule.try_rule_options()?;
-        let compiled = compile_options(&opts)?;
+        let mut compiled = compile_options(&opts)?;
+        compiled.declared_schema = config.postgres_catalog.schema.clone();
         let target_roots = super::target_roots(root, config, rule);
         let skip = super::skip_dir_set(config);
         let files: Vec<PathBuf> = all_files
@@ -77,6 +96,8 @@ fn check_with_files_sources_and_optional_facts(
             .collect();
         findings.extend(match facts {
             Some(facts) => {
+                let replay = crate::codebase::postgres::has_migration_scope(config, rule)
+                    .then(|| ConfigAnchor::resolve(root, config, Some(sources), rule));
                 let view = facts.for_sql_application(index, rule.name.as_deref());
                 scan::prepared(
                     root,
@@ -86,6 +107,7 @@ fn check_with_files_sources_and_optional_facts(
                     sources,
                     view.as_ref()
                         .map_or(facts as &dyn SqlFactContext, |view| view),
+                    replay.as_ref(),
                 )?
             }
             None => scan::scan(root, &compiled, &files, sources)?,

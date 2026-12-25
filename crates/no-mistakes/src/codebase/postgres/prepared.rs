@@ -13,6 +13,7 @@ mod embedded;
 pub(crate) mod held;
 pub(crate) mod native_held;
 use no_mistakes_postgres_engine::explain_write_rollback;
+mod profile_map;
 mod sql;
 pub(crate) use explain_write_rollback::ExplainWriteRollbackFile;
 pub(crate) use fragments::PreparedSqlFragment;
@@ -20,6 +21,7 @@ pub(crate) use no_mistakes_postgres_engine::prepared::{
     csharp_sql, fragments, python_sql, rust_sql, supports_non_ts_sql, swift_sql,
 };
 pub(crate) use no_mistakes_postgres_engine::prepared::{Entry, PreparationError};
+use profile_map::ProfileMap;
 #[derive(Clone, Default)]
 pub(crate) struct PreparedPostgresFacts {
     pub(crate) explain_write_rollback: BTreeMap<PathBuf, Entry<ExplainWriteRollbackFile>>,
@@ -28,14 +30,14 @@ pub(crate) struct PreparedPostgresFacts {
     pub(crate) native_held: BTreeMap<PathBuf, Result<Vec<native_held::Site>, String>>,
     pub schema: BTreeMap<PathBuf, Entry<SqlSchemaFileFacts>>,
     pub statements: BTreeMap<PathBuf, Entry<Vec<SqlStatementFileFacts>>>,
-    pub embedded: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<SqlStatementFileFacts>>>,
+    pub(crate) embedded: ProfileMap<Entry<Vec<SqlStatementFileFacts>>>,
     pub(crate) embedded_parse_failures: Vec<EmbeddedSqlParseFailure>,
     pub(crate) non_ts_embedded:
         BTreeMap<(PathBuf, EmbeddedSqlOptions), Arc<super::EmbeddedSqlFileFacts>>,
     pub(crate) ratchet_non_ts: BTreeSet<(PathBuf, EmbeddedSqlOptions)>,
     pub(crate) ratchet_trees: BTreeMap<PathBuf, Arc<tree_sitter::Tree>>,
     pub(crate) ratchet_python_literals: BTreeMap<PathBuf, python_sql::LiteralTokens>,
-    pub fragments: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<PreparedSqlFragment>>>,
+    pub(crate) fragments: ProfileMap<Entry<Vec<PreparedSqlFragment>>>,
 }
 
 #[derive(Clone)]
@@ -67,14 +69,24 @@ pub(crate) fn prepare(
     {
         sql::collect(root, files, sources, plan, &mut out);
     }
+    let non_ts_embedded = plan
+        .embedded_sql_rule_ids
+        .values()
+        .flatten()
+        .any(|scan| scan.non_ts_application.is_some());
     if !plan.postgres_held_scans.is_empty()
         || plan.postgres_dml
         || plan.postgres_fragments
         || plan.postgres_variants
         || plan.postgres_embedded_query_complexity
         || plan.baseline_ratchet
+        || non_ts_embedded
     {
         batches::collect(root, files, sources, plan, facts, demand, &mut out);
+    }
+    if !plan.postgres_held_scans.is_empty() {
+        out.native_held
+            .extend(native_held::collect_go(files, sources, plan));
     }
     out
 }
@@ -96,11 +108,7 @@ impl PreparedPostgresFacts {
         path: &Path,
         profile: &EmbeddedSqlOptions,
     ) -> anyhow::Result<&[PreparedSqlFragment]> {
-        entry(
-            self.fragments.get(&(path.to_path_buf(), profile.clone())),
-            path,
-        )
-        .map(|value| value.as_slice())
+        entry(self.fragments.get(path, profile), path).map(|value| value.as_slice())
     }
     pub fn schema(&self, path: &Path) -> anyhow::Result<&SqlSchemaFileFacts> {
         let value = self.schema.get(path).or_else(|| {
@@ -125,7 +133,7 @@ impl PreparedPostgresFacts {
         profile: Option<&EmbeddedSqlOptions>,
     ) -> anyhow::Result<Option<&[SqlStatementFileFacts]>> {
         let value = match profile {
-            Some(profile) => self.embedded.get(&(path.to_path_buf(), profile.clone())),
+            Some(profile) => self.embedded.get(path, profile),
             None => self.statements.get(path),
         };
         Ok(known_entry(value, path)?
@@ -139,7 +147,7 @@ impl PreparedPostgresFacts {
         profile: Option<&EmbeddedSqlOptions>,
     ) -> anyhow::Result<&[SqlStatementFileFacts]> {
         let value = match profile {
-            Some(profile) => self.embedded.get(&(path.to_path_buf(), profile.clone())),
+            Some(profile) => self.embedded.get(path, profile),
             None => self.statements.get(path),
         };
         entry(value, path).map(|value| value.as_slice())

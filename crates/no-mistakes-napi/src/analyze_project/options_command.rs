@@ -22,6 +22,13 @@ fn command_merge_flags(report_type: &str) -> CommandMergeFlags {
                 config: false,
             }
         }
+        // These queries have neither option: the first three resolve nothing.
+        "stringLiterals" | "sqlRelations" | "staticCallProperties" | "registryExtension"
+        | "lockfileDiff" => CommandMergeFlags {
+            root: true,
+            tsconfig: false,
+            config: false,
+        },
         "fetches"
         | "dataPw"
         | "ciImpact"
@@ -31,16 +38,16 @@ fn command_merge_flags(report_type: &str) -> CommandMergeFlags {
         | "infraOutputs"
         | "infraTestFor"
         | "swiftImporters"
-        | "swiftTestTargets" => CommandMergeFlags {
+        | "swiftTestTargets"
+        | "testsTargets" => CommandMergeFlags {
             root: true,
             tsconfig: false,
             config: true,
         },
-        "testsPlan" | "testsImpact" | "testsTargets" | "testsWhy" | "impactedChecks"
-        | "registryExtension" | "lockfileDiff" => CommandMergeFlags {
+        "testsPlan" | "testsImpact" | "testsWhy" | "impactedChecks" => CommandMergeFlags {
             root: true,
-            tsconfig: report_type != "lockfileDiff" && report_type != "registryExtension",
-            config: report_type != "lockfileDiff",
+            tsconfig: true,
+            config: true,
         },
         _ => CommandMergeFlags {
             root: false,

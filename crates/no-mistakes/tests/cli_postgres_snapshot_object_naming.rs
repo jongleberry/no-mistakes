@@ -55,6 +55,12 @@ fn postgres_object_naming_check_json_snapshot() {
                 rules_path(RULE, "fixture", "replacement-position-fail"),
                 position,
             ),
+            // `menus`, `skus`, `apis` and an unlisted `bonus` stay quiet.
+            (
+                "undecided_endings",
+                fixture("undecided-endings"),
+                rules_path(RULE, "configs", "undecided-endings.yml"),
+            ),
             ("unsuppressed", fail, config.clone()),
             ("line_disable", fixture("line-disable"), config.clone()),
             ("file_disable", fixture("file-disable"), config),

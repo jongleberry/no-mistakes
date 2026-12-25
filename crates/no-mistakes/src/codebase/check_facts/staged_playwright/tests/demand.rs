@@ -1,6 +1,8 @@
 use super::*;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::ts_source::facts::TsFactPlan;
+use std::collections::BTreeSet;
+use std::sync::Arc;
 
 const SCOPED: &[&str] = &["src/scoped.ts", "src/scoped.spec.ts"];
 const GRAPH: &[&str] = &[
@@ -123,4 +125,68 @@ fn route_only_variant_caches_urls_without_upgrading_text_imports() {
     assert_eq!(cached.urls()[0].value, "/route-only");
     assert!(!cached.text_locators().is_empty());
     assert!(!facts.ts.contains_key(&root().join("graph/entry.ts")));
+}
+
+// A Playwright setup that cannot load leaves no app sources and no graph plan,
+// so each demand alone decides which ordinary files are collected (#8570).
+const ORDINARY: &[&str] = &["src/scoped.ts", "graph/entry.ts"];
+
+/// Collect with an empty Playwright plan and return the parsed `ORDINARY` files.
+fn parsed(plan: CheckFactPlan) -> Vec<&'static str> {
+    let facts = collect_facts(ORDINARY, ORDINARY, plan, PlaywrightFactPlan::default());
+    let parsed = ORDINARY
+        .iter()
+        .copied()
+        .filter(|name| {
+            facts
+                .ts
+                .get(&root().join(name))
+                .is_some_and(|facts| facts.parsed)
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(facts.stats.files_parsed, parsed.len());
+    parsed
+}
+
+fn only(name: &str) -> Arc<BTreeSet<PathBuf>> {
+    Arc::new(paths(&[name]).into_iter().collect())
+}
+
+#[test]
+fn a_run_without_a_demand_parses_no_ordinary_file() {
+    assert!(parsed(CheckFactPlan::default()).is_empty());
+    // Demands that name no file in the run add no parse either.
+    assert!(parsed(CheckFactPlan {
+        raw_source: true,
+        raw_source_paths: crate::codebase::check_facts::FamilyPathScope::Only(only("none.ts")),
+        lint_suppression_paths: only("none.ts"),
+        production_import_paths: only("none.ts"),
+        ..Default::default()
+    })
+    .is_empty());
+}
+
+#[test]
+fn a_path_demand_parses_only_its_own_files() {
+    for plan in [
+        CheckFactPlan {
+            lint_suppression_paths: only("src/scoped.ts"),
+            ..Default::default()
+        },
+        CheckFactPlan {
+            production_import_paths: only("src/scoped.ts"),
+            ..Default::default()
+        },
+    ] {
+        assert_eq!(parsed(plan), ["src/scoped.ts"]);
+    }
+}
+
+#[test]
+fn a_boundary_demand_parses_every_ordinary_file() {
+    let plan = CheckFactPlan {
+        server_route_client_boundary: true,
+        ..Default::default()
+    };
+    assert_eq!(parsed(plan), ORDINARY);
 }

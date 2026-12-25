@@ -1,0 +1,22 @@
+# The Playwright config named here does not exist (#8570).
+projects:
+  api:
+    type: server
+    root: .
+    routes: [Api/**, Swift/Sources/Api/**, Rust/src/**]
+tests:
+  playwright:
+    configs: [missing.config.ts]
+  dotnet:
+    projects:
+      api:
+        project: Api/Api.csproj
+  swift:
+    packages: [Swift]
+  rust:
+    packages: [Rust]
+rules:
+  - rule: playwright-coverage
+    scope: repository
+  - rule: server-route-client-boundary
+    projects: [api]

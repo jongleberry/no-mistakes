@@ -12,6 +12,8 @@ const {
   rootIdentifier,
 } = require("./import-resolution");
 const helpers = require("./nullable-fetch-wrapper-helpers");
+const { getterPathMatcher } = require("./nullable-fetch-wrapper-path");
+const { optionsSchema } = require("./nullable-fetch-wrapper-schema");
 
 const {
   argumentContains,
@@ -87,28 +89,14 @@ module.exports = Object.assign(
         description: "require nullable entity fetches to use a configured wrapper",
         recommended: false,
       },
-      schema: [
-        {
-          type: "object",
-          properties: {
-            includePathPatterns: { type: "array", items: { type: "string" } },
-            excludePathPatterns: { type: "array", items: { type: "string" } },
-            getterCalleePatterns: { type: "array", items: { type: "string" } },
-            requiredWrapperCallee: { type: "string" },
-            nullableReturnTypeNames: { type: "array", items: { type: "string" } },
-            inferNullableFromTopLevelEntityPath: { type: "boolean" },
-            topLevelEntityPathPatterns: { type: "array", items: { type: "string" } },
-            unanalyzable: { enum: ["finding", "ignore"] },
-          },
-          required: ["getterCalleePatterns", "requiredWrapperCallee"],
-          additionalProperties: false,
-        },
-      ],
+      schema: [optionsSchema],
       messages: {
         wrapper:
           "Wrap nullable entity fetch '{{callee}}' in {{wrapper}} so missing entities map to null consistently.",
         unanalyzable:
           "Could not resolve whether '{{callee}}' is the configured getter or wrapper. Use a static import.",
+        unanalyzablePath:
+          "Cannot tell which path '{{callee}}' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.",
       },
     },
     (context) => {
@@ -121,6 +109,7 @@ module.exports = Object.assign(
       const functionTypes = new Map();
       const overloadReturnTypes = new Map();
       const functionStack = [];
+      const matchPath = getterPathMatcher(options.getterPathPatterns, context);
 
       function checkedFunction(node) {
         const name = functionName(node, context);
@@ -164,9 +153,8 @@ module.exports = Object.assign(
           const forwarded = invoked ? calleeNames(invoked.callee, context) : null;
           const names = [...direct.names, ...(forwarded?.names ?? [])];
           const unresolved = direct.unresolved || forwarded?.unresolved === true;
-          const name = names.find((candidate) =>
-            getterPatterns.some((pattern) => pattern.test(candidate)),
-          );
+          const isGetter = (candidate) => getterPatterns.some((pattern) => pattern.test(candidate));
+          const name = names.find(isGetter);
           const wrapped = wrapperState(node, options.requiredWrapperCallee, context);
           if (wrapped === "inside") return;
           if (suppressed(node)) return;
@@ -178,23 +166,24 @@ module.exports = Object.assign(
           const uncertainGetter =
             (Boolean(name) && (wrapped === "unresolved" || unresolved)) ||
             (!name && unresolved && !knownOtherMember);
-          if (uncertainGetter) {
+          if (!uncertainGetter && !name) return;
+          const path = matchPath({ node, invoked, direct, forwarded, isGetter });
+          if (path === "other") return;
+          if (uncertainGetter || path === "unknown") {
             if (reportsUnanalyzable(context)) {
               context.report({
                 node,
-                messageId: "unanalyzable",
+                messageId: uncertainGetter ? "unanalyzable" : "unanalyzablePath",
                 data: { callee: name || "this call" },
               });
             }
             return;
           }
-          if (name) {
-            context.report({
-              node,
-              messageId: "wrapper",
-              data: { callee: name, wrapper: options.requiredWrapperCallee },
-            });
-          }
+          context.report({
+            node,
+            messageId: "wrapper",
+            data: { callee: name, wrapper: options.requiredWrapperCallee },
+          });
         },
       };
     },

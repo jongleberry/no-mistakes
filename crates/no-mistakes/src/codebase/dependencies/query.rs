@@ -59,7 +59,7 @@ where
     let sources = dataset.sources_for(root);
     let mut graph_files = GraphFiles::from_files_with_resource_candidates(
         crate::codebase::ts_source::discover_files_from_visible(root, &[], &root_visible_paths),
-        visible_paths.tracked_paths_for(root).as_ref().clone(),
+        visible_paths.paths_for(root).as_ref().clone(),
     );
     let mut config = if config_before_facts {
         Some(dataset.config(config_path)?)
@@ -137,6 +137,7 @@ where
             import_resolution_cache: None,
             dotnet_facts: None,
             swift_facts: None,
+            swift_reverse_seeds: None,
             visible_paths: Some(&visible_paths),
         },
         session,

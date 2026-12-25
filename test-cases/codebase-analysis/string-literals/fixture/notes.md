@@ -1,0 +1,1 @@
+key: "nav.home"

@@ -46,6 +46,7 @@ use `keyPath` with an array of literal key segments instead of `key`. Add
 unrecognized `kind` is a configuration error.
 
 ```yaml
+# Partial: under the rule's `options`
 policies:
   - files: ["packages/*/package.json"]
     when:
@@ -53,6 +54,66 @@ policies:
         kind: object
     requiredKeys: [publishConfig.access]
 ```
+
+### Assertion errors
+
+Every assertion needs a `kind`, and every kind except
+`ancestor-override-subset` needs `key` or `keyPath`. `ancestor-override-subset`
+compares whole override blocks, so it takes no selector. An assertion that
+breaks either rule stops the run with exit code 2 before any file is checked.
+The error names the config file, the entry, such as
+`options.policies[0].valueAssertions[1]`, and the problem.
+
+| Error | Meaning | Fix |
+| --- | --- | --- |
+| ``unknown variant `boolish`, expected one of …`` | `kind` is misspelled | Use one of the listed values |
+| ``requires `kind`, one of …`` | the assertion has no `kind` | Add one, or remove the assertion |
+| ``requires `key` or a non-empty `keyPath` `` | the assertion selects no value | Add the selector, or remove the assertion |
+
+`fromKey` and `fromKeyPath` name the value in the `equals-file` comparison file.
+They do not replace `key` or `keyPath`.
+
+### Keys that contain a dot
+
+A dotted string splits on `.`, so `a.b` always means key `b` inside key `a`.
+To name a key that contains `.`, list the literal keys. Each entry is one key:
+`[]` and digits are ordinary names there, not wildcards or indexes.
+
+| Option | Dotted form | Literal form |
+| --- | --- | --- |
+| assertion | `key` | `keyPath: [exports, "./a"]` |
+| `equals-file` source | `fromKey` | `fromKeyPath: [exports, "./a"]` |
+| `object-shape` | `requiredKeys` | `requiredKeyPaths: [["a.b"]]` |
+| `object-shape` | `forbiddenKeys` | `forbiddenKeyPaths: [["a.b"]]` |
+| `object-shape` | `requiredValues` | `requiredValuePaths: [{keyPath: ["a.b"], value: 1}]` |
+| policy | `requiredKeys` | `requiredKeyPaths: [[exports, "./a"]]` |
+| policy | `bannedKeys` | `bannedKeyPaths: [[exports, "a.b"]]` |
+
+Setting both `key` and `keyPath` or both `fromKey` and `fromKeyPath`, setting
+`keyPath` on `ancestor-override-subset`, listing an empty literal path, or
+omitting `value` from a `requiredValuePaths` entry is a configuration error.
+`value: null` asks for a null value. Findings print a literal path as
+`["exports", "./a"]`.
+
+In `requiredKeys`, `forbiddenKeys`, `requiredValues`, and `bannedKeys`, a name
+with an empty segment (`./a`, `.`, `a..b`) is read as a dotted path first and,
+when that path is absent, as one literal key. So this passes on
+`{"exports": {"./a": null}}`:
+
+```yaml
+# Partial: in a `policies` entry
+valueAssertions:
+  - key: exports
+    kind: object-shape
+    requiredValues:
+      "./a": null
+```
+
+A name without an empty segment, such as `a.b`, is only ever a path. `key` and
+`fromKey` have no literal fallback; use `keyPath` and `fromKeyPath`. The key
+names `extendsKey`, `overridesKey`, and `rulesKey` are dotted paths at the top
+of a config and have no literal form. Inside an override entry, `filesKey`,
+`excludeFilesKey`, and `rulesKey` are already literal.
 
 `ancestor-override-subset` follows local `extends` chains (a string or an array
 of strings) relative to the declaring file, including dot-prefixed same-directory
@@ -77,6 +138,7 @@ be overridden with `extendsKey`, `overridesKey`, `filesKey`, `excludeFilesKey`,
 and `rulesKey`.
 
 ```yaml
+# Partial: under the rule's `options`
 policies:
   - files: [.oxlintrc.json]
     valueAssertions:
@@ -143,7 +205,8 @@ restated on the nested config are findings.
 ## Options and defaults
 
 Omitting `policies` or supplying an empty list selects no checks. Each policy may
-set `files`, `requiredKeys`, `bannedKeys`, and `valueAssertions`; assertions
+set `files`, `requiredKeys`, `bannedKeys`, `requiredKeyPaths`, `bannedKeyPaths`,
+and `valueAssertions`; assertions
 support `boolean`, `positive-number`, `string-array`, `record-of-boolean`,
 `string-prefix`, `string-glob`, `not-single-file`, `equals`, `equals-file`,
 `object-shape`, and `ancestor-override-subset`. Array `match` defaults to `all`; `when` is optional and each entry specifies
@@ -153,7 +216,9 @@ optional `kind: object` (omitted requires a non-empty string or non-empty array)
 `overrides`, `files`, `excludeFiles`, and `rules`.
 
 Unknown fields in `policies` entries and their `valueAssertions` or `when`
-entries are configuration errors.
+entries are configuration errors. So is `kind: equals` without a `value`, or with
+`value: null`; to require a null value, use `requiredValuePaths` on
+`object-shape`.
 
 ## Valid example
 
@@ -240,6 +305,7 @@ one. A banned key that exists only after that copy is a finding. A required
 key that exists only after that copy is present.
 
 ```yaml
+# config/app.yml
 defaults: &defaults
   legacy:
     enabled: true
@@ -267,6 +333,7 @@ JSONC; when the source location scan stops before classifying a quoted `"<<"`
 key, that key is also treated as unanalyzable.
 
 ```yaml
+# config/app.yml
 label: &label plain
 runtime:
   <<: *label

@@ -1,0 +1,11 @@
+on: push
+jobs:
+  publish:
+    uses: ./.github/workflows/reusable.yml
+    secrets: inherit
+  safe:
+    uses: ./.github/workflows/reusable.yml
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./audit

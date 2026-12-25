@@ -14,6 +14,14 @@ impl ScopeVisitor<'_> {
             }
         }
     }
+    pub(super) fn bind_row_pattern(&mut self, pattern: &BindingPattern<'_>, domain: Domain) {
+        match pattern {
+            BindingPattern::BindingIdentifier(b) => self.domain_bind(b.name.as_str(), domain),
+            BindingPattern::ObjectPattern(p) => self.bind_pattern_fields(p, &domain),
+            _ => {}
+        }
+    }
+
     /// Each plain `{ field }` binding reads one field of every member.
     pub(super) fn bind_pattern_fields(&mut self, pattern: &ObjectPattern<'_>, domain: &Domain) {
         for prop in &pattern.properties {
@@ -56,7 +64,7 @@ impl ScopeVisitor<'_> {
         else {
             return;
         };
-        if domain.field.is_none() && source.span.start >= domain.after {
+        if domain.field.is_none() && (domain.after..domain.until).contains(&source.span.start) {
             self.bind_pattern_fields(pattern, &domain);
         }
     }

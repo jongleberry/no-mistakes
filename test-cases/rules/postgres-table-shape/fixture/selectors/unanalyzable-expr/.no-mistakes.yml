@@ -1,0 +1,23 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      shapes:
+        - name: uuidv7-named
+          tablePattern: '^(bad_|missing_)'
+          matchColumns: [created_at]
+          matchPrimaryKeyDefaultFunction: uuidv7
+          requiredColumns:
+            - name: created_at
+              generatedFrom:
+                function: uuid_extract_timestamp
+                column: id
+        - name: uuidv7-alt
+          tablePattern: '^alt_generated_'
+          matchPrimaryKeyDefaultFunction: uuidv7
+          requiredColumns:
+            - names: [created_at, recorded_at]
+              generatedFrom:
+                function: uuid_extract_timestamp
+                column: id

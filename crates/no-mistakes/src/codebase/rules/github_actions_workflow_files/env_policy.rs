@@ -1,5 +1,5 @@
 use crate::codebase::rules::github_actions_host::NoMistakesActionsHost;
-use crate::codebase::ts_source::SourceStore;
+use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
@@ -30,6 +30,18 @@ pub(crate) fn check_with_files_and_sources(
         .map(|output| output.findings)
 }
 
+pub(crate) fn check_with_files_sources_and_snapshot(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &SourceStore,
+    defer_suppression: bool,
+    snapshot: &VisiblePathSnapshot,
+) -> Result<Vec<RuleFinding>> {
+    diagnostics_with_files_sources_and_snapshot(root, config, all_files, sources, defer_suppression, snapshot)
+        .map(|output| output.findings)
+}
+
 pub fn diagnostics_with_files_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
@@ -38,5 +50,17 @@ pub fn diagnostics_with_files_and_sources(
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
     let host = NoMistakesActionsHost::new(root, config, sources);
+    moved::diagnostics_with_files_and_sources(&host, all_files, defer_suppression)
+}
+
+pub fn diagnostics_with_files_sources_and_snapshot(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &SourceStore,
+    defer_suppression: bool,
+    snapshot: &VisiblePathSnapshot,
+) -> Result<AnalysisDiagnostics> {
+    let host = NoMistakesActionsHost::with_snapshot(root, config, sources, snapshot);
     moved::diagnostics_with_files_and_sources(&host, all_files, defer_suppression)
 }

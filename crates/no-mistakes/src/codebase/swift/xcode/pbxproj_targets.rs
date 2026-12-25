@@ -1,3 +1,4 @@
+use super::pbxproj::package_reference_identity;
 use super::pbxproj_groups::{dict_entry, str_array_field, str_field};
 use super::pbxproj_sync::collect_sync_memberships;
 use super::types::SwiftXcodeDiagnostic;
@@ -46,13 +47,14 @@ pub(super) fn build_target(
     members.sort();
     members.dedup();
     let (dependencies, local_dependencies, product_packages) =
-        collect_dependencies(ctx, name, target_obj, cross_project_deps);
+        collect_dependencies(ctx, name, target_obj, cross_project_deps, diagnostics);
     SwiftTargetFacts {
         name: name.to_string(),
         is_test,
         dependencies,
         local_dependencies,
         product_packages,
+        import_packages: BTreeSet::new(),
         guessed_root: false,
         roots: sync.roots,
         sources: None,
@@ -135,6 +137,7 @@ fn collect_dependencies(
     name: &str,
     target_obj: &Dictionary,
     cross_project_deps: &mut Vec<(String, PathBuf, String)>,
+    diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
 ) -> (Vec<String>, BTreeSet<String>, BTreeMap<String, String>) {
     let mut dependencies = Vec::new();
     let mut local_dependencies = BTreeSet::new();
@@ -175,8 +178,17 @@ fn collect_dependencies(
         };
         dependencies.push(product_name.to_string());
         if let Some(pkg_id) = str_field(pkg_dep, "package") {
-            if let Some(identity) = ctx.local_pkg_by_id.get(pkg_id) {
-                product_packages.insert(product_name.to_string(), identity.clone());
+            if let Some(identity) =
+                package_reference_identity(ctx.objects, ctx.local_pkg_by_id, pkg_id)
+            {
+                product_packages.insert(product_name.to_string(), identity);
+            } else {
+                diagnostics.push(SwiftXcodeDiagnostic {
+                    path: ctx.pbxproj_path.to_path_buf(),
+                    message: format!(
+                        "Target `{name}` links package product `{product_name}` from package reference `{pkg_id}`, which is missing or incomplete in the project. In Xcode, remove the product from the target and add it again"
+                    ),
+                });
             }
         }
     }

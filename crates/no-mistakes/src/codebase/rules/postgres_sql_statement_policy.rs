@@ -29,6 +29,7 @@ pub fn manifest_project_roots(root: &Path, config: &NoMistakesConfig) -> Vec<Pat
     roots
 }
 
+mod raw_sql;
 mod scan;
 pub(crate) use no_mistakes_postgres_rules::sql_statement_policy::Options;
 pub use no_mistakes_postgres_rules::sql_statement_policy::RULE_ID;

@@ -98,16 +98,28 @@ pub(super) fn embedded_profile(
         profile = profile.with_exact_constant_origins();
         profile.preserve_sql_receiver_identity = true;
     }
+    if rule_id == "postgres-sql-statement-policy" && options.report_raw_sql_literals {
+        profile = profile.with_exact_constant_origins();
+    }
     profile = with_identifier_options(profile, rule_id, options);
     profile.track_transaction_helpers = matches!(
         rule_id,
         "postgres-lock-written-rows-only" | "postgres-lock-inventory" | "postgres-lock-reason"
     );
     profile.track_explain_write_rollback = rule_id == "postgres-explain-write-rollback";
+    if profile.track_explain_write_rollback {
+        let factories = options.transaction_factories.as_array();
+        profile.track_explain_factory_handles = factories.is_some_and(|list| !list.is_empty());
+        profile.track_explain_factory_disposal = factories.is_some_and(|list| {
+            list.iter()
+                .any(|factory| factory["rollbackOnDispose"] == serde_json::Value::Bool(true))
+        });
+    }
     if rule_id == "postgres-lock-written-rows-only" {
         use crate::codebase::rules::postgres_lock_written_rows_only::{
             REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE,
         };
+        profile.follow_callable_transactions = true;
         profile.track_share_lock_writes = matches!(
             options
                 .checks

@@ -204,3 +204,11 @@ rules:
       schemaCatalogPath: schema.json
       views:
         namePattern: "^open_orders$"
+
+  - rule: postgres-idempotent-insert
+    scope: repository
+    include: ["idempotent/catalog-inserts.sql"]
+    options:
+      schemaCatalogPath: schema.json
+      sqlInclude: ["idempotent/catalog-inserts.sql"]
+      executorNames: []

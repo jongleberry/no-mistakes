@@ -26,6 +26,7 @@ const jsonApis = createJsonApis({
   parsePostgresSql: "parsePostgresSqlJson",
   extractExecutedPostgresSql: "extractExecutedPostgresSqlJson",
   generatePostgresCatalog: "generatePostgresCatalogJson",
+  postgresIdempotentInsert: "postgresIdempotentInsertJson",
   postgresLockInventory: "postgresLockInventoryJson",
   analyzeProject: "analyzeProjectJson",
   callSites: "callSitesJson",
@@ -67,6 +68,9 @@ const jsonApis = createJsonApis({
   registryExtension: "registryExtensionJson",
   related: "relatedJson",
   resolveCheck: "resolveCheckJson",
+  sqlRelations: "sqlRelationsJson",
+  stringLiterals: "stringLiteralsJson",
+  staticCallProperties: "staticCallPropertiesJson",
   rscCallers: "rscCallersJson",
   swiftImporters: "swiftImportersJson",
   swiftTestTargets: "swiftTestTargetsJson",
@@ -171,6 +175,9 @@ module.exports.registryExtension = jsonApis.registryExtension;
 /** @deprecated Use dependents() instead. */
 module.exports.related = jsonApis.related;
 module.exports.resolveCheck = jsonApis.resolveCheck;
+module.exports.sqlRelations = jsonApis.sqlRelations;
+module.exports.stringLiterals = jsonApis.stringLiterals;
+module.exports.staticCallProperties = jsonApis.staticCallProperties;
 module.exports.rscCallers = jsonApis.rscCallers;
 module.exports.swiftImporters = jsonApis.swiftImporters;
 module.exports.swiftTestTargets = jsonApis.swiftTestTargets;
@@ -195,6 +202,7 @@ module.exports.testsTargets = planning.testsTargets;
 module.exports.testsWhy = planning.testsWhy;
 
 module.exports.generatePostgresCatalog = jsonApis.generatePostgresCatalog;
+module.exports.postgresIdempotentInsert = jsonApis.postgresIdempotentInsert;
 module.exports.postgresLockInventory = jsonApis.postgresLockInventory;
 module.exports.parsePostgresSql = jsonApis.parsePostgresSql;
 

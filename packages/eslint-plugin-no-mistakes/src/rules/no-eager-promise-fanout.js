@@ -1,6 +1,7 @@
 "use strict";
 
 const { policy, list, text, key, unwrap, globalName } = require("./local-policy");
+const { storedBatchLists } = require("./stored-batch");
 
 function isFunction(node) {
   return (
@@ -172,7 +173,14 @@ module.exports = policy(
             const owner = outerExpression(parent.parent.parent);
             if (owner.parent.type !== "NewExpression" || owner.parent.callee !== owner) return;
           }
-          if (aggregateArgument(context, child, combinators)) aggregate = true;
+          if (
+            aggregateArgument(context, child, combinators) ||
+            (unwrap(child) === node &&
+              storedBatchLists(context, child).some((list) =>
+                aggregateArgument(context, list, combinators),
+              ))
+          )
+            aggregate = true;
         }
       },
     };

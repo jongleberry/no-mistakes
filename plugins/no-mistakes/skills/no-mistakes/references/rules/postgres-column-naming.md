@@ -58,7 +58,11 @@ use `pg_catalog._uuid` to match a column declared that way. Listing only
 
 `typeRules` require a column whose type is one of `types` to match
 `namePattern`. `nameTypeRules` are the reverse: a matching name must use one
-of the listed types. Comparison is case-insensitive. A parenthetical length
+of the listed `types`, or must not use any of `forbiddenTypes` (set one or the
+other on each entry, never both). Comparison is case-insensitive and normalizes
+PostgreSQL type aliases (such as `decimal`, `dec`, `float4`, `float8`, `float`,
+`int4`, `bool`, `varchar`, and `timestamptz`, with modifiers or arrays) to the
+same canonical spelling that migration replay produces. A parenthetical length
 or precision, such as `character varying(2048)`, `numeric(2,-3)`, or `timestamp(6) with time
 zone`, matches the base type `character varying` or `timestamp with time
 zone`. An array type such as `boolean[]` does not match `boolean`. Every
@@ -93,7 +97,9 @@ enable composite-key checks.
 
 `reservedSuffixes` require the column to be the sole column of a foreign key
 to one of `tables`. With `followCompositeForeignKeys`, a composite foreign key
-that leads to one of those tables also counts. `requireForeignKey` requires a
+that leads to one of those tables also counts. Write a table name without SQL
+quotes: `Users` for `"Users"`, `other.Users` for `other."Users"`.
+`requireForeignKey` requires a
 matching column to appear in some foreign key. Generated columns are always
 skipped by that check. Tables matching `ignoreTablePatterns` are not checked.
 
@@ -113,12 +119,21 @@ default to `[]`. `skipGeneratedColumns` defaults to `false`.
 `foreignKeys.reservedSuffixes`, and `foreignKeys.targetNames` default to `[]`.
 `foreignKeys.requireForeignKey` defaults to unset, which turns the check off.
 
-Empty `types`, an empty or invalid pattern, an empty hint, a duplicate
+Empty `types` or `forbiddenTypes`, setting both `types` and `forbiddenTypes` on
+the same `nameTypeRules` entry, an empty or invalid pattern, an empty hint, a duplicate
 suffix, pattern, or allow object, an unknown `targetMatch`, an unknown option
 key, and a `$n` past the pattern's groups fail configuration. An allow or
 exempt entry needs a non-empty reason. An `include` or `exclude` list that
 does not select `schemaCatalogPath` skips that catalog. A rule `message`
 replaces the built-in finding text.
+
+```yaml
+# Partial: under the rule's `options`
+nameTypeRules:
+  - namePattern: '(^|_)price($|_)'
+    forbiddenTypes: ['numeric', 'real', 'double precision']
+    hint: 'store money in minor units using bigint'
+```
 
 ## Valid example
 
@@ -222,10 +237,10 @@ line or immediately before it. Use `-- no-mistakes-disable-line postgres-column-
 `-- no-mistakes-disable-next-line postgres-column-naming`. A file-level directive
 suppresses findings anchored to that migration.
 
-Schema snapshots accept strict JSON plus JSONC comments. Column findings use
-the line where that column is declared, so line and next-line directives can
-be placed beside the column entry. A file directive disables this rule for
-the whole catalog. For example:
+Schema snapshots accept strict JSON plus JSONC comments, without trailing
+commas. Column findings use the line with the column's key. Put a next-line
+directive above that line, or a line directive at its end. A file directive
+disables this rule for the whole catalog. For example:
 
 ```jsonc
 {
@@ -234,19 +249,20 @@ the whole catalog. For example:
   "tables": {
     "orders": {
       "columns": {
-        "shipped_at": {
-          // no-mistakes-disable-line postgres-column-naming: this is a calendar day
-          "dataType": "timestamp with time zone",
-        },
-      },
-    },
-  },
+        // no-mistakes-disable-next-line postgres-column-naming: this is a calendar day
+        "shipped_on": {
+          "dataType": "timestamp with time zone"
+        }
+      }
+    }
+  }
 }
 ```
 
 Suppress a finding with `allow` when comments are not appropriate:
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - object: "column:sessions.expires"
     reason: "Name mirrors an external protocol field"

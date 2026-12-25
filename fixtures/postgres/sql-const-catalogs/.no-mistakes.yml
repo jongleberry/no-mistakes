@@ -1,0 +1,25 @@
+rules:
+  - name: lock-ordering-8524
+    rule: postgres-lock-ordering
+    scope: repository
+    include: ['issue-8524-*.ts']
+    exclude: ['excluded/**']
+    options:
+      importSpecifier: 'db'
+      executorTypeNames: [QueryExecutor]
+  - name: no-offset-catalogs
+    rule: postgres-no-offset
+    scope: repository
+    include: ['issue-8532-*.ts', 'issue-8533-*.ts', 'issue-8534-*.ts']
+    exclude: ['excluded/**']
+    options:
+      importSpecifier: '@data-stores/psql'
+  - name: sql-policy-imports
+    rule: postgres-sql-statement-policy
+    scope: repository
+    include: ['issue-8541-*.mts', 'issue-8543-*.mts']
+    exclude: ['excluded/**']
+    options:
+      importSpecifier: 'db'
+      executorTypeNames: [TransactionQuery]
+      bannedStatements: [ALTER SYSTEM]

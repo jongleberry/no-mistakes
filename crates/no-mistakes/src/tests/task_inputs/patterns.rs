@@ -1,57 +1,137 @@
 use super::unanalyzable_warning;
 use crate::tests::Warning;
-use globset::{GlobBuilder, GlobMatcher};
+use globset::GlobMatcher;
+use wax::Pattern as _;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Tool {
+    Turbo,
+    Nx,
+}
+
+/// One authored task input with its tokens resolved.
+#[derive(Debug)]
+pub(super) struct TaskGlob {
+    pub(super) negated: bool,
+    /// Repository directory the pattern is under; empty for the root.
+    pub(super) base: String,
+    pub(super) pattern: String,
+    /// The authored text has no wildcard, so it names a file or a directory.
+    pub(super) literal: bool,
+}
+
+impl TaskGlob {
+    pub(super) fn new(tool: Tool, negated: bool, base: &str, pattern: &str) -> Self {
+        Self {
+            negated,
+            base: base.to_string(),
+            pattern: pattern.to_string(),
+            literal: is_literal(tool, pattern),
+        }
+    }
+
+    /// Selects every file in the repository, for an inclusion that cannot be read.
+    pub(super) fn everything() -> Self {
+        Self::new(Tool::Nx, false, "", "**")
+    }
+}
 
 #[derive(Debug)]
-pub(super) struct OrderedPattern {
-    negated: bool,
-    matcher: GlobMatcher,
+pub(super) enum Matcher {
+    Nx(GlobMatcher),
+    Turbo(Box<wax::Glob<'static>>),
+    /// A path and everything under it; empty is the whole repository.
+    Under(String),
 }
 
-pub(super) fn compile_pattern_list(
-    patterns: &[String],
-    source_file: &str,
+impl Matcher {
+    fn is_match(&self, path: &str) -> bool {
+        match self {
+            Self::Nx(glob) => glob.is_match(path),
+            Self::Turbo(glob) => glob.is_match(path),
+            Self::Under(dir) => is_under(dir, path),
+        }
+    }
+}
+
+fn is_under(dir: &str, path: &str) -> bool {
+    dir.is_empty()
+        || path
+            .strip_prefix(dir)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+/// A path is selected when an inclusion matches it and no exclusion does, in either order.
+#[derive(Debug, Default)]
+pub(super) struct FileSet {
+    pub(super) includes: Vec<Matcher>,
+    pub(super) excludes: Vec<Matcher>,
+    /// Exclusions that apply only to files outside `package`.
+    pub(super) outside_excludes: Vec<Matcher>,
+    pub(super) package: String,
+}
+
+impl FileSet {
+    pub(super) fn everything() -> Self {
+        Self {
+            includes: vec![Matcher::Under(String::new())],
+            ..Self::default()
+        }
+    }
+
+    pub(super) fn matches(&self, path: &str) -> bool {
+        self.includes.iter().any(|glob| glob.is_match(path))
+            && !self.excludes(path)
+            && (is_under(&self.package, path)
+                || !self.outside_excludes.iter().any(|glob| glob.is_match(path)))
+    }
+
+    pub(super) fn excludes(&self, path: &str) -> bool {
+        self.excludes.iter().any(|glob| glob.is_match(path))
+    }
+}
+
+/// Splits the `!` off an authored entry. `None` drops the entry, with a warning.
+pub(super) fn split_entry<'a>(
+    entry: &'a str,
+    file: &str,
     warnings: &mut Vec<Warning>,
-) -> Vec<OrderedPattern> {
-    let mut compiled = Vec::with_capacity(patterns.len());
-    for raw in patterns {
-        let trimmed = raw.trim();
-        let (negated, body) = trimmed
-            .strip_prefix('!')
-            .map_or((false, trimmed), |rest| (true, rest.trim()));
-        let normalized = normalize_glob_body(body);
-        if normalized.is_empty() {
-            warnings.push(unanalyzable_warning(
-                source_file,
-                format!("ignoring blank task input pattern `{raw}`"),
-            ));
-            continue;
-        }
-        match GlobBuilder::new(&normalized)
-            .literal_separator(true)
-            .build()
-        {
-            Ok(glob) => compiled.push(OrderedPattern {
-                negated,
-                matcher: glob.compile_matcher(),
-            }),
-            Err(err) => warnings.push(unanalyzable_warning(
-                source_file,
-                format!("invalid task input glob `{raw}`: {err}"),
-            )),
-        }
-    }
-    compiled
+) -> Option<(bool, &'a str)> {
+    let trimmed = entry.trim();
+    let (negated, rest) = trimmed
+        .strip_prefix('!')
+        .map_or((false, trimmed), |rest| (true, rest));
+    let body = rest.trim();
+    let padded = trimmed != entry || body != rest;
+    let (message, kept) = if body.is_empty() {
+        ("ignoring blank task input pattern", false)
+    } else if padded && negated {
+        // The tools keep the whitespace, so trimming it could exclude more than they do.
+        ("ignoring the exclusion with surrounding whitespace", false)
+    } else if padded {
+        ("ignoring the whitespace around task input pattern", true)
+    } else {
+        return Some((negated, body));
+    };
+    warnings.push(unanalyzable_warning(file, format!("{message} `{entry}`")));
+    kept.then_some((negated, body))
 }
 
-pub(super) fn matches_ordered(patterns: &[OrderedPattern], path: &str) -> bool {
-    let mut matched = false;
-    for pattern in patterns {
-        if pattern.matcher.is_match(path) {
-            matched = !pattern.negated;
+/// Whether `pattern` has no wildcard. An escaped character is text to both tools, and Nx
+/// also reads a `(...)` group as a pattern.
+pub(super) fn is_literal(tool: Tool, pattern: &str) -> bool {
+    let mut chars = pattern.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => {
+                chars.next();
+            }
+            '*' | '?' | '[' | '{' => return false,
+            '}' | '(' if tool == Tool::Nx => return false,
+            _ => {}
         }
     }
-    matched
+    true
 }
 
 pub(super) fn normalize_rel_path(path: &str) -> String {
@@ -70,19 +150,4 @@ pub(super) fn normalize_project_root(root: Option<&str>) -> String {
     } else {
         normalized
     }
-}
-
-pub(super) fn join_project_root(project_root: &str, pattern: &str) -> String {
-    let body = normalize_glob_body(pattern);
-    if project_root.is_empty() {
-        body
-    } else if body.is_empty() {
-        format!("{project_root}/**")
-    } else {
-        format!("{project_root}/{body}")
-    }
-}
-
-fn normalize_glob_body(pattern: &str) -> String {
-    no_mistakes_invocation::RepoPath::normalize_posix_relative(pattern.trim())
 }

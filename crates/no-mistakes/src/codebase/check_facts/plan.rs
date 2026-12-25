@@ -55,6 +55,8 @@ pub struct CheckFactPlan {
     #[doc(hidden)]
     pub companion_import_plans: Arc<Vec<Arc<super::PreparedCompanionImportPlan>>>,
     pub symbols: bool,
+    /// Only `unique-exports` needs these, on top of `symbols`.
+    pub member_reads: bool,
     #[doc(hidden)]
     pub symbols_paths: super::FamilyPathScope,
     #[doc(hidden)]
@@ -134,6 +136,8 @@ pub struct CheckFactPlan {
     /// Repository-relative schema snapshots loaded once at the request boundary.
     pub postgres_schema_catalog_paths: Vec<String>,
     pub postgres_held_scans: Vec<Arc<crate::codebase::postgres_analysis::scans::HeldClientScan>>,
+    pub postgres_raw_sql_literal_scans:
+        Vec<Arc<crate::codebase::postgres_analysis::scans::RawSqlLiteralScan>>,
     pub postgres_dml: bool,
     /// Demand concrete alternatives for rules that retain legacy direct SQL handling.
     pub postgres_variants: bool,

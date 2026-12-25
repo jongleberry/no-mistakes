@@ -1,0 +1,17 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ['migrations/*.sql']
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: uuidv7-pg-catalog
+          tablePattern: '.'
+          matchColumns: [created_at]
+          matchPrimaryKeyDefaultFunction: pg_catalog.uuidv7
+          requiredColumns:
+            - name: created_at
+              generatedFrom:
+                function: pg_catalog.uuid_extract_timestamp
+                column: id

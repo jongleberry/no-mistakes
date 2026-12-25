@@ -8,6 +8,9 @@ use crate::config::v2::schema::RuleDef;
 use std::path::{Path, PathBuf};
 mod cache;
 mod evaluation;
+mod replay;
+
+pub(super) use replay::unresolved_literals;
 
 pub(super) fn scan(
     root: &Path,
@@ -56,7 +59,7 @@ pub(super) fn scan(
         let source = sources.read_source_path(path)?;
         let literals = cache::literals(file, facts, path, &source);
         for call in calls {
-            let suppressed_call = crate::codebase::ts_source::matching_disable_directive(
+            let suppressed_call = crate::codebase::ts_source::written_disable_directive(
                 &source,
                 Some(call.line),
                 RULE_ID,

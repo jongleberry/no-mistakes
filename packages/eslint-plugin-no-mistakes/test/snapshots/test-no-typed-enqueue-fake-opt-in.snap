@@ -1,0 +1,75 @@
+# .oxlintrc.ambient.json ambient-invalid.test.ts
+eslint
+  1: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  2: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  3: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  4: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  5: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  6: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  7: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  8: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  9: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  10: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  11: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  12: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  13: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  14: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  15: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+oxlint
+  1: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  2: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  3: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  4: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  5: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  6: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  7: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  8: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  9: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  10: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  11: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  12: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  13: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  14: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  15: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+
+# .oxlintrc.ambient-module-globs.json ambient-invalid.test.ts
+eslint
+  1: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  2: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  3: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  4: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  5: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  6: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  7: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  8: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  9: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  10: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  11: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  12: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  13: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  14: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  15: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+oxlint
+  1: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  2: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  3: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  4: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  5: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  6: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  7: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  8: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  9: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  10: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  11: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  12: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  13: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  14: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  15: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+
+# .oxlintrc.issue-8586.json issue-8586.test.ts
+eslint
+  1: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  2: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+oxlint
+  1: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+  2: Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.

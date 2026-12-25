@@ -1,6 +1,6 @@
+use super::extract::is_static_csp_policy_string;
 use super::findings::{DeferredPart, DeferredPolicy, DeferredPolicyArray};
 use super::finite::combine_concat;
-use super::policy::CspPolicy;
 use super::CspFacts;
 use super::{CspPolicySet, RULE_ID};
 use anyhow::Result;
@@ -72,18 +72,14 @@ pub(super) fn load_policy(
 
 fn expand_deferred(policy: &DeferredPolicy, facts: &impl CspFacts) -> Option<Vec<String>> {
     let acc = expand_parts(&policy.parts, facts)?;
-    let any_policy = acc
-        .iter()
-        .any(|text| !CspPolicy::parse_list(text).is_empty());
-    let any_non_policy = acc
-        .iter()
-        .any(|text| CspPolicy::parse_list(text).is_empty());
+    let any_policy = acc.iter().any(|text| is_static_csp_policy_string(text));
+    let any_non_policy = acc.iter().any(|text| !is_static_csp_policy_string(text));
     if (policy.require_policy && (acc.is_empty() || any_non_policy))
         || (any_policy && any_non_policy)
     {
         return None;
     }
-    Some(acc)
+    Some(if any_policy { acc } else { Vec::new() })
 }
 
 fn expand_deferred_array(
@@ -101,7 +97,7 @@ fn expand_deferred_array(
         .iter()
         .flatten()
         .flatten()
-        .any(|text| !CspPolicy::parse_list(text).is_empty());
+        .any(|text| is_static_csp_policy_string(text));
     if !any_policy {
         return;
     }
@@ -115,7 +111,7 @@ fn expand_deferred_array(
             unanalyzable.push(arr.line);
             return;
         };
-        if texts.is_empty() || texts.iter().any(|t| CspPolicy::parse_list(t).is_empty()) {
+        if texts.is_empty() || texts.iter().any(|t| !is_static_csp_policy_string(t)) {
             unanalyzable.push(arr.line);
             return;
         }

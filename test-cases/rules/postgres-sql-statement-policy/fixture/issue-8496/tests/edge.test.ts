@@ -1,0 +1,10 @@
+declare const suffix: string;
+declare const sql: (parts: TemplateStringsArray) => string;
+expect(sql`SELECT 1`);
+expect('SELECT 1');
+expect(String.raw`SELECT 1`);
+const dynamicQuery = 'SELECT 1; ' + `${suffix}`;
+const fixedLabel = 'SELECT 1; ' + `is a sample`;
+const variableQuery = 'SELECT 1; ' + suffix;
+const labels = ['Select all (12)', 'Select color (optional)', 'Select color & size', '(Select a plan)'];
+const queries = ['SELECT count(*)', 'select now()', '(SELECT 1)'];

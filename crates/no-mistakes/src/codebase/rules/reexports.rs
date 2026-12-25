@@ -8,7 +8,7 @@ pub mod github_actions_no_poll_wait_job {
 
 pub mod github_actions_env_policy {
     pub use super::super::github_actions_workflow_files::env_policy::{
-        diagnostics_with_files_and_sources, RULE_ID,
+        diagnostics_with_files_and_sources, diagnostics_with_files_sources_and_snapshot, RULE_ID,
     };
 }
 pub mod github_actions_pr_diff_range {
@@ -40,12 +40,15 @@ pub use super::run::{
     run_check, run_check_with_config_and_facts_and_playwright, run_check_with_facts,
     run_check_with_facts_and_playwright, PreparedRulesCheck,
 };
+#[doc(hidden)]
+pub use super::target_warnings::prepare_runner_projects;
 pub(crate) use super::validate_options::validate_rule_options;
 #[doc(hidden)]
-pub use super::validate_options::validate_rule_options_for_session;
+pub use super::validate_options::{rule_target_errors, validate_rule_options_for_session};
+pub(crate) use super::vitest_project_catalog::record_unresolved_vitest_projects;
 #[doc(hidden)]
 pub use super::vitest_project_catalog::{
-    prepare_vitest_project_catalog, PreparedVitestProjectCatalog,
+    prepare_vitest_project_catalog, PreparedVitestProjectCatalog, UNRESOLVED_VITEST_PROJECTS,
 };
 
 pub(crate) use super::file_matching::matching_files;
@@ -63,7 +66,8 @@ pub(crate) use super::suppression::{
     suppress_rule_findings_with_sources, suppress_rule_findings_with_sources_except,
 };
 
-pub(crate) use super::finding::rule_enabled;
+#[doc(hidden)]
+pub use super::finding::rule_enabled;
 pub use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
 
 pub(crate) use super::entrypoints::{
@@ -82,7 +86,9 @@ pub(crate) use super::target_roots::{
 pub(crate) use super::variant_findings::{index_sql_variants, VariantFindingDedup};
 pub(crate) use super::{
     catalog_rule::run_catalog_rule,
-    prepared_postgres_scan::collect_prepared_sql_inputs,
+    prepared_postgres_scan::{
+        collect_prepared_sql_inputs, prepared_statements, ts_and_rust_sql_files,
+    },
     simple_schema_rule::{collect_schema_facts_with_stale_audit, run_simple_schema_rule},
     sort_findings::sort_findings,
     sql_glob_rules::run_sql_rule_with_glob_filters,

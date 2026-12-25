@@ -1,6 +1,6 @@
 ---
 name: react-rules
-description: "Load before writing or reviewing React components, hooks, or a Next.js page, layout, route handler, redirect, or rewrite. Lists the defects to avoid and the patterns that need a stated reason: rendering, server and client boundaries, caching, metadata, scripts, routing, accessibility."
+description: "Load before writing or reviewing React components, hooks, or a Next.js page, layout, route handler, redirect, or rewrite. Lists the defects to avoid and the patterns that need a stated reason: rendering, server and client boundaries, caching, metadata, scripts, routing, accessibility, keyboard and focus."
 ---
 
 # React and Next.js rules
@@ -40,4 +40,11 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - SHOULD NOT make a tooltip trigger a non-interactive element with `tabIndex`; use a real button, with `aria-disabled` when the action is unavailable, so it stays focusable and announced. `aria-disabled` does not block activation: the handler must still ignore clicks and keypresses, and a submit button must not submit its form.
 - SHOULD NOT size touch targets below the 24 CSS px minimum of WCAG 2.5.8 (AA) unless one of 2.5.8's exceptions applies (spacing, an equivalent control, an inline target in text, an unstyled browser control, or an essential presentation); WCAG 2.5.5 (AAA) asks for 44 px.
 - SHOULD NOT give a control an accessible name (`aria-label`) that omits its visible text or reorders it (WCAG 2.5.3); voice-control users say the visible text.
+- MUST NOT save, vote, or send from a radio group's change event (`onChange`, `onValueChange`) when arrow keys select as they move, as native radios do; a keyboard user acts on every option passed on the way. Submit from a button, or make arrows only move focus and Space select. A preference that is harmless to apply and undo, such as a theme, may apply at once.
+- MUST NOT leave links, buttons, or fields focusable in a panel moved off screen or visually collapsed; Tab moves into content nobody can see. Make it `inert` or unmount it.
+- SHOULD NOT remove or disable the focused control without moving focus; it drops to `<body>` and keyboard and screen reader users lose their place. After a removal, focus the next item or the list's heading; after sending a message, the text box. For a temporarily unavailable control, use `aria-disabled` and ignore activation.
+- MUST NOT clear typed text before the server accepts it unless a failure puts it back or keeps it on screen to retry; the user loses what they wrote. React resets uncontrolled fields when a `<form action>` completes without throwing, including when it returns an error.
+- SHOULD NOT add a shortcut on a single letter, number, punctuation, or symbol key without a way to turn it off or remap it, unless it works only while its component has focus (WCAG 2.1.4); speech input triggers it by accident. It must also do nothing while someone types, during IME composition (`isComposing`), or when the event is already `defaultPrevented`.
+- SHOULD NOT mark a link inside a sentence by color alone (WCAG 1.4.1); users who cannot tell the colors apart miss it. Underline it. A cue only on hover and focus passes WCAG only with 3:1 contrast against the text around it.
+- SHOULD NOT let a floating or sticky control cover a link or button so it cannot be scrolled clear at 320 CSS px or when focused (WCAG 1.4.10, 2.4.11); it cannot be seen or tapped. Reserve space with padding and `scroll-padding`.
 - SHOULD NOT branch rendering on viewport size in JavaScript (`matchMedia`, resize listeners) when responsive CSS can express it; the server cannot know the viewport, so the first render can mismatch hydration and a resize that swaps the component tree remounts that subtree and loses its state.

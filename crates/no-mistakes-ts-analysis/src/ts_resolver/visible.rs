@@ -33,7 +33,9 @@ pub trait VisiblePathLookup: Send + Sync {
     /// Graph-backed lookups override this to reuse one request-scoped Arc;
     /// standalone callers retain the same owned projection semantics.
     fn normalized_visible(&self) -> Arc<crate::fx::PathSet> {
-        Arc::new(normalized_visible_path_set(self.visible_cache_key()))
+        let mut paths = crate::fx::PathSet::default();
+        self.visit_visible(&mut |path| insert_with_real_path(&mut paths, path));
+        Arc::new(paths)
     }
 
     /// Preferred visible spelling for `path`, including symlink aliases.
@@ -46,21 +48,19 @@ pub trait VisiblePathLookup: Send + Sync {
 pub fn normalized_visible_path_set(
     paths: impl IntoIterator<Item = PathBuf>,
 ) -> crate::fx::PathSet {
-    paths
-        .into_iter()
-        .flat_map(|path| {
-            let normalized = crate::ts_resolver::normalize_path(&path);
-            path.canonicalize().ok().map_or_else(
-                || vec![normalized.clone()],
-                |real| {
-                    vec![
-                        normalized.clone(),
-                        crate::ts_resolver::normalize_path(&real),
-                    ]
-                },
-            )
-        })
-        .collect()
+    let mut set = crate::fx::PathSet::default();
+    for path in paths {
+        insert_with_real_path(&mut set, &path);
+    }
+    set
+}
+
+fn insert_with_real_path(paths: &mut crate::fx::PathSet, path: &Path) {
+    let normalized = membership_path(path);
+    let real = path.canonicalize().ok();
+    let real = real.map(|real| crate::ts_resolver::normalize_path(&real));
+    paths.extend(real.filter(|real| *real != normalized));
+    paths.insert(normalized);
 }
 
 impl VisiblePathLookup for HashSet<PathBuf> {

@@ -1,0 +1,21 @@
+on: push
+jobs:
+  env-set:
+    env:
+      API_TOKEN: token
+      DEPLOY_TARGET: production
+    steps:
+      - run: nohup deploy-tool production > deploy.log 2>&1 &
+      - run: echo web | xargs -I{} deploy-tool production {}
+      - run: nohup bash -c 'deploy-tool production'
+  env-missing:
+    steps:
+      - run: nohup deploy-tool production > deploy.log 2>&1 &
+      - run: echo web | xargs -I{} deploy-tool production {}
+  env-reset:
+    env:
+      API_TOKEN: token
+      DEPLOY_TARGET: production
+    steps:
+      - run: nohup env -i deploy-tool production
+      - run: echo web | xargs -I{} sudo deploy-tool production {}

@@ -1,0 +1,14 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ./check.sh
+        env:
+          KEY: ${{ secrets['Deploy_Key'] }}
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ./check.sh
+        env:
+          KEY: ${{ secrets['Deploy_Key'] }}

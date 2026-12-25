@@ -1,0 +1,92 @@
+on: push
+env:
+  W_REMOTE: value
+jobs:
+  remote:
+    env:
+      J_REMOTE: value
+    steps:
+      - uses: actions/checkout@v5
+  missing:
+    env:
+      J_MISSING: value
+    steps:
+      - run: ./scripts/missing.sh
+  dynamic-command:
+    env:
+      J_DYNAMIC: value
+    steps:
+      - run: "$COMMAND"
+  unsupported-language:
+    env:
+      J_UNSUPPORTED: value
+    steps:
+      - run: ruby scripts/read.rb
+  dynamic-js:
+    env:
+      J_DYNAMIC_JS: value
+    steps:
+      - run: node scripts/dynamic.js
+  dynamic-python:
+    env:
+      J_DYNAMIC_PY: value
+    steps:
+      - run: python scripts/dynamic.py
+  unparsable-js:
+    env:
+      J_UNPARSABLE: value
+    steps:
+      - run: node scripts/unparsable.js
+  shell-operator:
+    env:
+      J_SHELL_OPERATOR: value
+    steps:
+      - run: echo "${J_SHELL_OPERATOR%x}"
+  shell-indirect:
+    env:
+      J_SHELL_INDIRECT: value
+    steps:
+      - run: name=J_SHELL_INDIRECT; echo "${!name}"
+  inline-interpreter:
+    env:
+      J_INLINE: value
+    steps:
+      - run: node -e 'console.log(process.env.J_INLINE)'
+  powershell-script:
+    env:
+      J_POWER_SCRIPT: value
+    steps:
+      - run: ./scripts/read.ps1
+        shell: pwsh
+  dynamic-expression:
+    env:
+      J_DYNAMIC_EXPR: value
+    strategy:
+      matrix:
+        key: [name]
+    steps:
+      - if: ${{ env[matrix.key] }}
+        run: echo ok
+  eval-command:
+    env:
+      J_EVAL: value
+    steps:
+      - run: eval 'echo "$J_EVAL"'
+  arithmetic-command:
+    env:
+      J_ARITHMETIC: value
+    steps:
+      - run: (( J_ARITHMETIC + 1 ))
+  heredoc-substitution:
+    env:
+      J_HEREDOC_SUBST: value
+    steps:
+      - run: |
+          cat <<EOF
+          $(echo hi)
+          EOF
+  package-script:
+    env:
+      PACKAGE_READER: value
+    steps:
+      - run: npm run build

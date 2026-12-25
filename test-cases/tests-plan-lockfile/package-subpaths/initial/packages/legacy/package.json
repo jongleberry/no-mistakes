@@ -1,0 +1,7 @@
+{
+  "name": "legacy",
+  "private": true,
+  "dependencies": {
+    "@fixture/schema": "3.22.0"
+  }
+}

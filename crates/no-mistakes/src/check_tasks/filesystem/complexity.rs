@@ -12,10 +12,10 @@ pub(super) fn run(
     facts: Option<&no_mistakes::codebase::check_facts::CheckFactMap>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    let complexity = enabled && config.rule_configured(rules::COMPLEXITY);
-    let coverage_patch = enabled && config.rule_configured(rules::COVERAGE_PATCH);
-    let crap = enabled && config.rule_configured(rules::CRAP);
-    let duplication = enabled && config.rule_configured(rules::DUPLICATION);
+    let complexity = enabled && rules::rule_enabled(config, rules::COMPLEXITY);
+    let coverage_patch = enabled && rules::rule_enabled(config, rules::COVERAGE_PATCH);
+    let crap = enabled && rules::rule_enabled(config, rules::CRAP);
+    let duplication = enabled && rules::rule_enabled(config, rules::DUPLICATION);
     if !complexity && !crap && !duplication && !coverage_patch {
         return super::dynamodb::run(
             root,

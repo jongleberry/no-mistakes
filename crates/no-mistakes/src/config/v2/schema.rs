@@ -13,6 +13,8 @@ pub use postgres_catalog::{
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 mod applications;
+mod execution_scope;
+pub use execution_scope::RuleExecutionScope;
 pub use no_mistakes_postgres_rules::column_check_constraints::{
     PostgresColumnCheckAllowEntry, PostgresColumnCheckConstraintsOptions,
     PostgresColumnCheckPredicate, PostgresColumnCheckRequirement,
@@ -26,6 +28,7 @@ mod project_postgres;
 mod react_traits;
 pub use react_traits::ReactTraitsConfig;
 mod rule_targets;
+pub(crate) use rule_targets::{rule_reads_runner, supported_test_targets};
 mod tests_config;
 pub use effects::{EffectKindConfig, EffectReturnedMemberConfig, EffectTargetConfig};
 pub use infra_config::{InfraConfig, TerraformConfig, TerraformTestConvention};
@@ -90,6 +93,9 @@ pub struct NoMistakesConfig {
     pub analysis_fallbacks: Vec<super::AnalysisFallback>,
     #[serde(skip)]
     pub only_rules_selected: bool,
+    #[doc(hidden)]
+    #[serde(skip, default)]
+    pub rule_execution_scope: Option<RuleExecutionScope>,
     /// Standalone inventory uses the enabled applications before check selectors.
     #[serde(skip)]
     pub postgres_lock_inventory_configured_once: bool,
@@ -125,6 +131,8 @@ pub struct NoMistakesConfig {
     pub loaded_config_path: loaded_path::LoadedConfigPath,
     #[serde(skip, default)]
     pub config_provenance: ConfigProvenance,
+    #[serde(skip)]
+    pub runner_projects: crate::codebase::test_discovery::RunnerProjects,
     #[doc(hidden)]
     #[serde(skip, default)]
     pub unused_allow_policies: unused_allow_policies::UnusedAllowPolicies,

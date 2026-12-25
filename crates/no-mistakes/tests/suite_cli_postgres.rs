@@ -1,6 +1,6 @@
 //! Cli postgres integration tests, linked in one harness.
 
-include!("suite_cli_postgres_part1.rs");
+include!("cli_postgres_part1.rs");
 
 #[test]
 fn projected_view_types_check_json_snapshot() {
@@ -13,7 +13,7 @@ fn projected_view_types_check_json_snapshot() {
     );
 }
 
-include!("suite_cli_postgres_part2.rs");
+include!("cli_postgres_part2.rs");
 
 #[path = "cli_check_postgres_supplement_views.rs"]
 mod cli_check_postgres_supplement_views;
@@ -23,6 +23,12 @@ mod cli_postgres_snapshot_identifier_issue_3501;
 
 #[path = "cli_postgres_snapshot_issue_3505.rs"]
 mod cli_postgres_snapshot_issue_3505;
+
+#[path = "cli_postgres_snapshot_redundant_index_same_file.rs"]
+mod cli_postgres_snapshot_redundant_index_same_file;
+
+#[path = "cli_postgres_snapshot_shared_columns.rs"]
+mod cli_postgres_snapshot_shared_columns;
 
 #[path = "cli_postgres_snapshot_redundant_index_session.rs"]
 mod cli_postgres_snapshot_redundant_index_session;
@@ -56,11 +62,23 @@ mod cli_postgres_snapshot_issue_3651;
 #[path = "cli_postgres_snapshot_require_query_annotation_destructured.rs"]
 mod cli_postgres_snapshot_require_query_annotation_destructured;
 
+#[path = "cli_postgres_snapshot_callable_transaction.rs"]
+mod cli_postgres_snapshot_callable_transaction;
+
 #[path = "cli_postgres_snapshot_lock_written_rows_patterns.rs"]
 mod cli_postgres_snapshot_lock_written_rows_patterns;
 
 #[path = "cli_postgres_snapshot_closed_sql_expansion.rs"]
 mod cli_postgres_snapshot_closed_sql_expansion;
+
+#[path = "cli_postgres_snapshot_sql_closed_values.rs"]
+mod cli_postgres_snapshot_sql_closed_values;
+
+#[path = "cli_postgres_snapshot_sql_const_catalogs.rs"]
+mod cli_postgres_snapshot_sql_const_catalogs;
+
+#[path = "cli_postgres_snapshot_sql_imported_constants.rs"]
+mod cli_postgres_snapshot_sql_imported_constants;
 
 #[path = "cli_postgres_csharp_swift.rs"]
 mod cli_postgres_csharp_swift;
@@ -72,8 +90,12 @@ mod cli_postgres_lock_inventory_lifecycle;
 mod cli_postgres_lock_inventory_rust_sqlx;
 #[path = "cli_postgres_lock_reason.rs"]
 mod cli_postgres_lock_reason;
+#[path = "cli_postgres_lock_reason_followed.rs"]
+mod cli_postgres_lock_reason_followed;
 #[path = "cli_postgres_lock_reason_ordering_rust_sqlx.rs"]
 mod cli_postgres_lock_reason_ordering_rust_sqlx;
+#[path = "cli_postgres_lock_reason_statement_above.rs"]
+mod cli_postgres_lock_reason_statement_above;
 #[path = "cli_postgres_python_psycopg.rs"]
 mod cli_postgres_python_psycopg;
 
@@ -86,6 +108,11 @@ mod cli_postgres_snapshot_column_bound_evidence;
 mod cli_postgres_rust_sqlx;
 #[path = "cli_postgres_rust_sqlx_comments.rs"]
 mod cli_postgres_rust_sqlx_comments;
+#[path = "cli_postgres_rust_sqlx_unbounded.rs"]
+mod cli_postgres_rust_sqlx_unbounded;
+
+#[path = "cli_postgres_rust_rule_isolation.rs"]
+mod cli_postgres_rust_rule_isolation;
 #[path = "cli_postgres_snapshot_nested_selection.rs"]
 mod cli_postgres_snapshot_nested_selection;
 
@@ -117,6 +144,10 @@ mod cli_postgres_snapshot_domain_cast_cascade;
 mod cli_postgres_snapshot_domain_identity;
 #[path = "cli_postgres_snapshot_explicit_columns/row_wildcards.rs"]
 mod cli_postgres_snapshot_explicit_columns_row_wildcards;
+#[path = "cli_postgres_snapshot_idempotent_insert_unread_ddl.rs"]
+mod cli_postgres_snapshot_idempotent_insert_unread_ddl;
+#[path = "cli_postgres_snapshot_migration_order.rs"]
+mod cli_postgres_snapshot_migration_order;
 
 #[test]
 fn generated_schema_move_check_json_snapshot() {
@@ -402,6 +433,16 @@ fn caller_alias_offset_check_json_snapshot() {
             ("ignore", root.clone(), root.join("ignore.yml")),
             ("advise", root.clone(), root.join("advise.yml")),
         ],
+    );
+}
+
+#[test]
+fn caller_alias_offset_latin1_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/caller-alias-offset-latin1");
+    check_json_snapshot::assert_saved_fixture(
+        "caller_alias_offset_latin1",
+        &[("advise", root.clone(), root.join("advise.yml"))],
     );
 }
 

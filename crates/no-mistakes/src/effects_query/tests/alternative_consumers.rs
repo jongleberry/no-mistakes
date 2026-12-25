@@ -200,13 +200,15 @@ fn plain_import_alternatives_match_plain_only_function_and_category_requests() {
     let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/query-reached-per-item/plain-alternatives-fixture");
     let fixture = crate::test_support::materialize_saved_fixture(&saved);
+    // The temporary directory is a symlink on macOS; parses use the real path.
+    let root = fixture.path().canonicalize().unwrap();
     for (kind, categories, expected_category) in [
         ("database", vec![], None),
         ("categorized", vec!["query".into()], Some("query")),
     ] {
-        crate::ast::begin_parse_count(fixture.path());
+        crate::ast::begin_parse_count(&root);
         let report = run(
-            fixture.path(),
+            &root,
             None,
             None,
             kind,
@@ -215,9 +217,9 @@ fn plain_import_alternatives_match_plain_only_function_and_category_requests() {
             None,
         )
         .unwrap();
-        let parses = crate::ast::finish_parse_count(fixture.path());
+        let parses = crate::ast::finish_parse_count(&root);
         assert_eq!(
-            parses.get(&fixture.path().join("src/entry.mts")),
+            parses.get(&root.join("src/entry.mts")),
             Some(&1),
             "{parses:#?}"
         );

@@ -17,6 +17,7 @@ pub(crate) use no_mistakes_postgres_sql::idents;
 pub(crate) use no_mistakes_postgres_sql::locking;
 pub(crate) use no_mistakes_postgres_sql::migration;
 pub(crate) mod query_annotation;
+pub(crate) mod raw_sql_literals;
 pub(crate) use no_mistakes_postgres_engine::on_conflict;
 pub(crate) use no_mistakes_postgres_sql::offset;
 pub(crate) use no_mistakes_postgres_sql::parse;
@@ -73,7 +74,7 @@ pub(crate) use embedded::helpers::{
         exec::{run as run_helper_program, Callee, Callees, Outcome, Ret, MAX_CALL_DEPTH},
         Program as HelperProgram,
     },
-    splice::splice_grouped as splice_imported_sql_grouped,
+    splice::{assumes_a_value, splice_grouped as splice_imported_sql_grouped},
     ImportedSite, PendingImportedSql, SiteArg, SiteKind,
 };
 pub(crate) use embedded::recovered_sql_needs_insert_check;

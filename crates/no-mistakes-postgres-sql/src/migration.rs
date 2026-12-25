@@ -1,17 +1,17 @@
 use super::schema::relation_name;
 use super::types::SqlSchemaFileFacts;
-use sqlparser::ast::{ObjectName, ObjectType, Statement};
+use sqlparser::ast::{ObjectType, Statement};
 mod constraints;
 mod definitions;
 pub(crate) use definitions::pg_catalog_type_alias;
-mod dynamic;
+pub(crate) mod dynamic;
 mod dynamic_merge;
 mod identifiers;
 mod indexes;
 mod locating;
-pub(super) use locating::qualified_relation;
 pub(crate) use locating::statement_keyword_position;
-mod predicate;
+pub(super) use locating::{qualified_relation, relation};
+pub mod predicate;
 mod recovery;
 pub(crate) mod statements;
 mod table_events;
@@ -148,7 +148,7 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
             } => {
                 facts
                     .dropped_indexes
-                    .extend(indexes::from_drop_index(line, ordinal, names));
+                    .extend(indexes::from_drop(line, ordinal, names));
             }
             Statement::Drop {
                 object_type: ObjectType::Table,
@@ -157,14 +157,13 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
             } => {
                 facts
                     .dropped_tables
-                    .extend(indexes::from_drop_table(line, ordinal, names));
+                    .extend(indexes::from_drop(line, ordinal, names));
             }
             Statement::CreateTable(table) => {
                 let table_name = relation_name(&table.name);
-                facts.indexes.extend(indexes::covering_from_table(
-                    &qualified_relation(&table.name),
-                    table,
-                ));
+                facts
+                    .indexes
+                    .extend(indexes::covering_from_table(table, line, ordinal));
                 constraints::collect_create_table_fks(
                     line,
                     &table_name,
@@ -173,7 +172,7 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
                 );
             }
             Statement::AlterTable(alter) => {
-                constraints::collect_alter_table(line, alter, &mut facts);
+                constraints::collect_alter_table(line, ordinal, alter, &mut facts);
             }
             _ => {}
         }
@@ -192,9 +191,7 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
     (facts, search_path_ops)
 }
 
-pub(super) fn relation(name: &ObjectName) -> String {
-    relation_name(name)
-}
-
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod constraint_index_positions_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

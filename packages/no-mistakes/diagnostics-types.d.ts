@@ -83,6 +83,7 @@ export interface DiagnosticOperations {
   lockfileDiff: typeof Api.lockfileDiff;
   changesDiff: typeof Api.changesDiff;
   parsePostgresSql: typeof Api.parsePostgresSql;
+  postgresIdempotentInsert: typeof Api.postgresIdempotentInsert;
   postgresLockInventory: typeof Api.postgresLockInventory;
   playwrightCheck: typeof Api.playwrightCheck;
   playwrightEdges: typeof Api.playwrightEdges;
@@ -98,6 +99,9 @@ export interface DiagnosticOperations {
   registryExtension: typeof Api.registryExtension;
   related: typeof Api.related;
   resolveCheck: typeof Api.resolveCheck;
+  sqlRelations: typeof Api.sqlRelations;
+  stringLiterals: typeof Api.stringLiterals;
+  staticCallProperties: typeof Api.staticCallProperties;
   resolveConfig: typeof Api.resolveConfig;
   rscCallers: typeof Api.rscCallers;
   serverContracts: typeof Api.serverContracts;

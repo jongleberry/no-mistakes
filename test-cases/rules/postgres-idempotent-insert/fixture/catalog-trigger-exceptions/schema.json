@@ -1,0 +1,66 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "items": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        },
+        "raw_code": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 2,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        },
+        "derived_key": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 3,
+          "defaultExpression": null,
+          "generated": "stored",
+          "generatedExpression": "(raw_code + 1)"
+        },
+        "note": {
+          "dataType": "text",
+          "nullable": false,
+          "ordinalPosition": 4,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        }
+      },
+      "primaryKey": {
+        "columns": [
+          "id"
+        ],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "foreignKeys": {},
+      "checkConstraints": {},
+      "uniqueConstraints": {},
+      "indexes": {},
+      "triggers": {
+        "items_before_insert": {
+          "definition": "CREATE TRIGGER items_before_insert BEFORE INSERT ON public.items FOR EACH ROW EXECUTE FUNCTION fn_touch_audit()"
+        },
+        "items_before_update": {
+          "definition": "CREATE TRIGGER items_before_update BEFORE UPDATE ON public.items FOR EACH ROW EXECUTE FUNCTION fn_rewrite_raw()"
+        }
+      }
+    }
+  },
+  "functions": {},
+  "enums": {},
+  "views": {},
+  "extensions": {}
+}

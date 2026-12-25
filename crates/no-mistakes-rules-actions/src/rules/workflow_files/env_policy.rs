@@ -5,6 +5,7 @@ use crate::env_policy::{compile, Options, Policy, RULE_ID};
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, InputUncertainty};
 use rayon::prelude::*;
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 mod scan;
@@ -27,15 +28,30 @@ pub fn diagnostics_with_files_and_sources(
         let opts: Options = rule.try_rule_options()?;
         let policy = compile(&opts)?;
         let unanalyzable = host.effective_rule_analysis(rule)?.unanalyzable;
-        if policy.required.is_empty() && policy.forbidden.is_empty() {
+        if policy.required.is_empty() && policy.forbidden.is_empty() && policy.unused.is_none() {
             continue;
         }
         let selected = host.select_rule_files(rule, all_files, FileSelection::default())?;
         let include = configured_includes(opts.include, DEFAULT_INCLUDE);
         let files = matching_files(root, &include, &selected.files, &selected.roots)?;
+        let tracked: BTreeSet<_> = host
+            .tracked_analysis_paths_for(&selected.roots)
+            .iter()
+            .flat_map(|paths| paths.iter())
+            .map(|path| no_mistakes_rule_kernel::paths::relative_slash_path(root, path))
+            .collect();
         let chunks: Vec<_> = files
             .par_iter()
-            .map(|path| scan::check_file(host, path, &policy, defer_suppression, unanalyzable))
+            .map(|path| {
+                scan::check_file(
+                    host,
+                    path,
+                    &policy,
+                    defer_suppression,
+                    unanalyzable,
+                    &tracked,
+                )
+            })
             .collect();
         let mut input_failures = Vec::new();
         for chunk in chunks {

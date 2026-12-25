@@ -91,6 +91,25 @@ assignment target. That includes a column or table taken from a helper that
 returns a storage config when the interpolated field flows from an unbounded
 parameter. The finding names that interpolated expression.
 
+Configured Rust SQLx calls at max effort separate visible identifier fragments
+from values. A function parameter or `std::env::var` value interpolated with
+`format!`, concatenated with `+`, forwarded through a same-file query helper,
+or appended with `QueryBuilder::push` is reported when that fragment occupies
+a SQL identifier position. `.bind` and `QueryBuilder::push_bind` arguments are
+values, not identifier sources. An opaque string or unknown composition does
+not prove an unsafe identifier, so it stays silent; use a validator that
+returns the bounded value before composing SQL. Rust files the parser rejects
+are listed in incomplete analysis rather than skipped silently.
+
+A parameter typed as a Rust integer or `bool` is bounded: its value renders as
+digits or `true`/`false` only, so it cannot inject SQL text. Plain references
+and `Option` layers around those types keep the same bound. `String`, `&str`,
+and types the analysis cannot read stay reported. Only executions of the
+SQLx functions named in `executorNames` are analyzed, for direct calls, inline
+macros, and same-file helpers alike. A `QueryBuilder` execution has no SQLx
+function name, so `executorNames` cannot select or exclude it; it is always
+analyzed.
+
 ## Valid example
 
 ```ts

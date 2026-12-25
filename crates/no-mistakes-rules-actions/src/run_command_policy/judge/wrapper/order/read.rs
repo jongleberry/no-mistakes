@@ -55,7 +55,7 @@ impl Reader<'_> {
             "case_statement" => self.arms(children),
             "command" => {
                 let runs = self.in_turn(node, children);
-                match jump::of(node, self.source) {
+                match jump::of(node, self.source, self.shell) {
                     Some(jump) => Runs::in_turn(vec![runs, jump]),
                     None => runs,
                 }
@@ -117,6 +117,8 @@ impl Reader<'_> {
                 match part.kind() {
                     "&&" | "||" => operator = Some(part.kind() == "&&"),
                     "process_substitution" | "pipeline" => beside.push(self.node(part)),
+                    // Bash expands the body before either side of `&&` or `||`.
+                    "heredoc_body" => plain.push(part),
                     _ => match operator {
                         Some(and) => rest.push((and, self.node(part))),
                         None => plain.push(part),

@@ -1,5 +1,5 @@
 ---
-section: migration
+section: options
 ---
 
 ### Limit wrapped commands per step

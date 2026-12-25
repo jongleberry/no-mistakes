@@ -302,7 +302,6 @@ fn either_or_in_one_list_is_not_a_finding() {
         (1, &grouped, Unsure(1)),
         (1, &branch, Unsure(1)),
         (2, &grouped, Within),
-        // The issue's own form.
         (1, "timeout 1 a && timeout 1 b", Over(1)),
         (1, "timeout 1 a || timeout 1 b", Over(1)),
     ]);
@@ -322,6 +321,12 @@ fn one_arm_of_a_case_runs() {
         (1, &case(";&"), Unsure(3)),
         (1, &case(";;&"), Unsure(3)),
         (2, &case(";&"), Within),
+        // `;;&` can pass an arm by and still reach a later one.
+        (
+            1,
+            "case $x in\na*) timeout 1 a ;;&\nb) echo ;;\n*) timeout 1 c ;;\nesac",
+            Unsure(4),
+        ),
     ]);
 }
 
@@ -334,6 +339,23 @@ fn a_trap_adds_where_it_surely_runs() {
         (1, &trap("INT TERM"), Unsure(2)),
         (1, &format!("trap ':' EXIT\n{}", trap("EXIT")), Unsure(3)),
         (1, &job, Unsure(2)),
+    ]);
+    // Set more than once, or skipped by `exec`: never certain.
+    let set = "trap 'timeout 1 c' EXIT";
+    check(&[
+        (1, &format!("for d in a b; do {set}; done"), Unsure(1)),
+        (1, &format!("s() {{ {set}; }}\ns\ns"), Unsure(3)),
+        (1, &format!("{set}\nexec timeout 1 serve"), Unsure(2)),
+    ]);
+}
+
+#[test]
+fn a_here_document_body_runs_before_either_side() {
+    let body = |after: &str| format!("read x <<EOF {after}\n$(timeout 1 a)\nEOF\ntimeout 1 b");
+    check(&[
+        (1, &body("|| exit 1"), Over(4)),
+        (1, &body("&& echo ok"), Over(4)),
+        (2, &body("|| exit 1"), Within),
     ]);
 }
 

@@ -1,6 +1,6 @@
 //! Functions, subshells, conditions and loops.
 
-use super::super::Runs;
+use super::super::{Falls, Runs};
 use super::{join, State, Walk};
 
 impl Walk<'_> {
@@ -67,14 +67,17 @@ impl Walk<'_> {
         None
     }
 
-    /// One branch runs, and the next one too where `;&` ends it.
-    pub(super) fn branches(&mut self, branches: &[(Runs, bool)], state: State) -> Option<State> {
+    /// One branch runs. `;&` runs the next one too, and `;;&` may run any later.
+    pub(super) fn branches(&mut self, branches: &[(Runs, Falls)], state: State) -> Option<State> {
         let mut after = None;
-        let mut before = None;
+        let mut next = None;
+        let mut later = None;
         for (branch, falls) in branches {
-            let end = join(before, Some(state)).and_then(|state| self.runs(branch, state));
+            let before = join(join(next, later), Some(state));
+            let end = before.and_then(|state| self.runs(branch, state));
             after = join(after, end);
-            before = end.filter(|_| *falls);
+            next = end.filter(|_| matches!(falls, Falls::Next));
+            later = join(later, end.filter(|_| matches!(falls, Falls::Later)));
         }
         after
     }

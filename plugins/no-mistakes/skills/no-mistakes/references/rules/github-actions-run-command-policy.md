@@ -296,7 +296,7 @@ It does not read conditions, so an optional command may or may not have run.
 | `timeout 5 a; timeout 5 b`, also with a newline, `&&` or `\|\|` | 2. The second side of `\|\|` runs after the first one timed out |
 | `if timeout 5 a; then timeout 5 b; else timeout 5 c; fi` | 2: the condition and one branch |
 | `if [ -z "$X" ]; then timeout 5 a; exit; fi; timeout 5 b` | 1. `exit`, `return`, `break`, `continue` and `exec x` end a path. `exit` in `( )`, `$( )` or a pipe ends only that subshell |
-| `case` arms | The largest arm. After `;&` or `;;&`, the next arm may run too |
+| `case` arms | The largest arm. After `;&` the next arm may run too, and after `;;&` any later arm |
 | `[ -n "$X" ] && timeout 5 a; timeout 5 b`, also with `if` or `cd x && …` | 1 or 2: `a` is optional |
 | `timeout 5 a & timeout 5 b & wait` | 1. They run at the same time. A command after `wait` adds 1 |
 | `timeout 5 a & wait "$!"; timeout 5 b` | 1 or 2: `wait` with an argument is not followed |
@@ -308,7 +308,7 @@ It does not read conditions, so an optional command may or may not have run.
 | `for i in 1 2 3; do if timeout 5 a; then break; fi; done`, also with `timeout 5 a && break` | 3: the command can fail in every round |
 | `f() { timeout 5 a; }; f; f` | 2: a function counts where it is called, and not at all when it is not. One that calls itself has any number. Two with the same name give a diagnostic at most |
 | `bash -c 'timeout 5 a; timeout 5 b'` | 2 |
-| `trap 'timeout 5 a' EXIT` | Adds 1. For another signal, a second `trap` or a script with `&`, it may add 1 |
+| `trap 'timeout 5 a' EXIT` | Adds 1. It only may add 1 for another signal, a second `trap`, a `trap` in a loop or function, or a script with `&` or `exec x` |
 | `timeout 60 bash -c '…'`, `timeout 9 timeout 5 a` | 1, whatever the script holds |
 
 A branch that can never run still counts, such as `[ "$X" = b ]` inside

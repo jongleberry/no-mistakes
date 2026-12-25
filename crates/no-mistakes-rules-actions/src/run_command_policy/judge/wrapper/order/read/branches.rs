@@ -1,4 +1,5 @@
 use super::{children, Reader, Runs};
+use crate::run_command_policy::judge::wrapper::order::Falls;
 use tree_sitter::Node;
 
 impl Reader<'_> {
@@ -16,7 +17,7 @@ impl Reader<'_> {
             rest = if clause.kind() == "else_clause" {
                 branch
             } else {
-                let branches = Runs::Branches(vec![(branch, false), (rest, false)]);
+                let branches = Runs::Branches(vec![(branch, Falls::No), (rest, Falls::No)]);
                 Runs::in_turn(vec![self.sequence(parts), branches])
             };
         }
@@ -30,13 +31,17 @@ impl Reader<'_> {
         let last = arms.last().and_then(|arm| arm.child_by_field_name("value"));
         // Without `*`, a value can pass all arms by.
         let complete = last.is_some_and(|value| &self.source[value.byte_range()] == "*");
-        let falls = |arm: Node<'_>| arm.child_by_field_name("fallthrough").is_some();
+        let falls = |arm: Node<'_>| match arm.child_by_field_name("fallthrough") {
+            Some(end) if &self.source[end.byte_range()] == ";&" => Falls::Next,
+            Some(_) => Falls::Later,
+            None => Falls::No,
+        };
         let mut branches: Vec<_> = arms
             .into_iter()
             .map(|arm| (self.node(arm), falls(arm)))
             .collect();
         if !complete {
-            branches.push((Runs::none(), false));
+            branches.push((Runs::none(), Falls::No));
         }
         Runs::in_turn(vec![self.sequence(value), Runs::Branches(branches)])
     }

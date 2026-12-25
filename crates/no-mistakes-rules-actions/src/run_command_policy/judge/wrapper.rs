@@ -40,7 +40,7 @@ struct Context<'a> {
     wrapper: &'a CompiledWrapper,
     /// Findings of the command pass that a finding under the wrapper replaces.
     replaced: &'a RefCell<Vec<Hit>>,
-    /// The functions of the shell that reads this text.
+    /// Function bodies and counting state, shared by every text of one script.
     shell: &'a Shell,
     env: EnvState,
     /// The wrapper started the shell that reads this text.

@@ -32,20 +32,29 @@ pub(super) enum Runs {
     Background(Box<Runs>),
     /// A command, and what runs at the same time.
     Beside(Box<Runs>, Vec<Runs>),
-    /// One of the branches of an `if` or `case`, and whether `;&` or `;;&` may
-    /// run the next one too.
-    Branches(Vec<(Runs, bool)>),
+    /// One of the branches of an `if` or `case`, and what may run after it.
+    Branches(Vec<(Runs, Falls)>),
     /// `a && b || c`. Each operator is `&&` or not.
     List(Box<Runs>, Vec<(bool, Runs)>),
     /// A loop over a literal list of this length.
     Times(usize, Box<Runs>),
     /// A loop with a condition, for an unknown number of rounds.
     Repeated(Box<Runs>, Box<Runs>),
-    /// A `trap` action, and whether the shell surely runs it at its end.
+    /// A `trap` action, and whether `EXIT` is among its signals.
     Trap {
         exit: bool,
         action: Box<Runs>,
     },
+}
+
+/// The arms of a `case` that may run after one of them.
+#[derive(Clone, Copy)]
+pub(super) enum Falls {
+    No,
+    /// `;&`
+    Next,
+    /// `;;&`
+    Later,
 }
 
 impl Runs {
@@ -70,6 +79,8 @@ pub(super) struct Shell {
     bodies: RefCell<BTreeMap<String, Vec<Runs>>>,
     pub(super) traps: Cell<usize>,
     jobs: Cell<bool>,
+    /// `exec x` replaces the shell, so its `EXIT` trap may never run.
+    execs: Cell<bool>,
     /// A part did not parse, so nothing can be said about the count.
     pub(super) unparsed: Cell<bool>,
 }

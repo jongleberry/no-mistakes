@@ -1,8 +1,8 @@
-use crate::run_command_policy::judge::wrapper::order::Runs;
+use crate::run_command_policy::judge::wrapper::order::{Runs, Shell};
 use tree_sitter::Node;
 
 /// What a builtin does to the order of the script, after its arguments ran.
-pub(super) fn of(command: Node<'_>, source: &str) -> Option<Runs> {
+pub(super) fn of(command: Node<'_>, source: &str, shell: &Shell) -> Option<Runs> {
     let name = command.child_by_field_name("name")?;
     let mut cursor = command.walk();
     let arguments: Vec<&str> = command
@@ -17,7 +17,10 @@ pub(super) fn of(command: Node<'_>, source: &str) -> Option<Runs> {
         "exit" => Runs::Exit,
         "return" => Runs::Return,
         // `exec x` replaces the shell. `exec >log` and `exec {lock}>file` do not.
-        "exec" if arguments.iter().any(|word| !word.starts_with('{')) => Runs::Exit,
+        "exec" if arguments.iter().any(|word| !word.starts_with('{')) => {
+            shell.execs.set(true);
+            Runs::Exit
+        }
         "break" => Runs::Break(levels),
         "continue" => Runs::Continue(levels),
         "wait" => Runs::Wait {

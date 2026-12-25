@@ -20,7 +20,7 @@ struct Walk<'a> {
     over: Option<usize>,
     /// The first one that may.
     unsure: Option<usize>,
-    /// A function has several definitions, so nothing in it is sure to run.
+    /// Nothing in the current part is sure to run as often as it is walked.
     doubt: bool,
     /// The outermost call around the current part. A result names its line.
     call: Option<usize>,
@@ -112,10 +112,17 @@ impl Walk<'_> {
             Runs::Times(rounds, body) => self.times(*rounds, body, state),
             Runs::Repeated(condition, body) => self.repeated(condition, body, state),
             Runs::Trap { exit, action } => {
+                // Another `trap` may replace this one, a job may outlast it, `exec`
+                // may skip it, and a loop or function may set it more than once.
+                let again = !self.loops.is_empty() || !self.calls.is_empty();
+                let shell = self.shell;
+                let skipped = shell.jobs.get() || shell.execs.get();
+                let sure = *exit && shell.traps.get() == 1 && !skipped && !again;
                 // It runs at the end, which adds as much as running it here.
+                let doubt = self.doubt;
+                self.doubt |= !sure;
                 let after = state.after_shell(self.subshell(action, state));
-                // Another `trap` may replace this one, and a job may outlast it.
-                let sure = *exit && self.shell.traps.get() == 1 && !self.shell.jobs.get();
+                self.doubt = doubt;
                 join(Some(after), (!sure).then_some(state))
             }
         }

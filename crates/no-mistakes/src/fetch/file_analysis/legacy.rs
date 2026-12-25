@@ -1,3 +1,54 @@
+type OwnCalls<'a> = (
+    &'a Path,
+    bool,
+    (bool, bool),
+    (PathBuf, bool, bool),
+    Vec<PathBuf>,
+    Vec<FetchOccurrence>,
+);
+
+fn store_own_calls(
+    cache: &mut Cache,
+    visited: &mut HashSet<(PathBuf, bool, bool)>,
+    fetches: &mut Vec<FetchOccurrence>,
+    call: OwnCalls<'_>,
+    mut walk: impl FnMut(
+        &Path,
+        &mut Cache,
+        &mut HashSet<(PathBuf, bool, bool)>,
+        &mut Vec<FetchOccurrence>,
+    ) -> Result<()>,
+) -> Result<bool> {
+    let (abs_path, is_client, inherited, arrival_key, imports, own_fetches) = call;
+    let (inherited_is_client, inherited_is_route_handler) = inherited;
+    cache
+        .imports
+        .insert(abs_path.to_path_buf(), imports.clone());
+    let cached = CachedFile {
+        is_client,
+        fetches: own_fetches.clone(),
+    };
+    cache.files.insert(arrival_key, cached.clone());
+    if cached.is_client != inherited_is_client {
+        cache.files.insert(
+            (
+                abs_path.to_path_buf(),
+                is_client,
+                inherited_is_route_handler,
+            ),
+            cached,
+        );
+    }
+    if !resolved_side_is_new(visited, abs_path, is_client, inherited) {
+        return Ok(is_client);
+    }
+    fetches.extend(own_fetches);
+    for import in imports {
+        walk(&import, cache, visited, fetches)?;
+    }
+    Ok(is_client)
+}
+
 fn analyze_file_inner(
     path: &Path,
     root: &Path,
@@ -77,36 +128,18 @@ fn analyze_file_inner(
             collect_runtime_imports_from_program(&abs_path, program, &referenced_identifiers);
         Ok((is_client, imports))
     })??;
-    cache.imports.insert(abs_path.clone(), imports.clone());
-    let cached = CachedFile {
-        is_client,
-        fetches: own_fetches.clone(),
-    };
-    cache.files.insert(cache_key, cached.clone());
-    if cached.is_client != inherited_is_client {
-        cache.files.insert(
-            (abs_path.clone(), is_client, inherited_is_route_handler),
-            cached,
-        );
-    }
-    if !resolved_side_is_new(
-        visited,
-        &abs_path,
-        is_client,
-        (inherited_is_client, inherited_is_route_handler),
-    ) {
-        return Ok(is_client);
-    }
-    fetches.extend(own_fetches);
-    for import in imports {
+    #[rustfmt::skip]
+    let call = (abs_path.as_path(), is_client, inherited, cache_key, imports, own_fetches);
+    let mut walk = |import: &Path, cache: &mut _, visited: &mut _, fetches: &mut _| {
         analyze_file_inner(
-            &import,
+            import,
             root,
             visited,
             fetches,
             cache,
             (is_client, inherited_is_route_handler),
         )?;
-    }
-    Ok(is_client)
+        Ok(())
+    };
+    store_own_calls(cache, visited, fetches, call, &mut walk)
 }

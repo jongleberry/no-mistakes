@@ -134,30 +134,11 @@ pub(crate) fn analyze_file_from_visible_with_facts(
         .iter()
         .filter_map(|specifier| lookup.module(specifier, &abs_path))
         .collect::<Vec<_>>();
-    cache.imports.insert(abs_path.clone(), imports.clone());
-    let cached = CachedFile {
-        is_client,
-        fetches: own_fetches.clone(),
-    };
-    cache.files.insert(visit_key, cached.clone());
-    if cached.is_client != inherited_is_client {
-        cache.files.insert(
-            (abs_path.clone(), is_client, inherited_is_route_handler),
-            cached,
-        );
-    }
-    if !resolved_side_is_new(
-        visited,
-        &abs_path,
-        is_client,
-        (inherited_is_client, inherited_is_route_handler),
-    ) {
-        return Ok(is_client);
-    }
-    fetches.extend(own_fetches);
-    for import in imports {
+    #[rustfmt::skip]
+    let call = (abs_path.as_path(), is_client, inherited, visit_key, imports, own_fetches);
+    let mut walk = |import: &Path, cache: &mut _, visited: &mut _, fetches: &mut _| {
         analyze_file_from_visible_with_facts(
-            &import,
+            import,
             (is_client, inherited_is_route_handler),
             &mut VisibleFileAnalysis {
                 session,
@@ -170,8 +151,9 @@ pub(crate) fn analyze_file_from_visible_with_facts(
                 lookup,
             },
         )?;
-    }
-    Ok(is_client)
+        Ok(())
+    };
+    store_own_calls(cache, visited, fetches, call, &mut walk)
 }
 
 include!("file_analysis/legacy.rs");

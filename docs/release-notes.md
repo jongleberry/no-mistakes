@@ -416,7 +416,10 @@ file, through a queue created in `export default`, through
 `addBulk(ids.map(...))`, and through a second processors module in one worker
 file, also when a call adds that module to a member of a registry, as in
 `Object.assign(registry.jobs, sms)`. It also reads a queue that is wrapped in
-`satisfies`, parentheses or `<T>`, which gave no queue edge before. For such a
+`satisfies`, parentheses or `<T>`, which gave no queue edge before. When two
+definition files create a queue of the same name, its worker is now linked to
+both files. Before, only one of them counted, so a producer of the other one
+reached no worker. For such a
 real dependency, remove it, or allow it with a reason: an `exceptions` entry of
 the rule, or `no-mistakes-disable-file forbidden-dependencies -- <reason>` in
 the file the finding starts from.
@@ -1437,8 +1440,9 @@ Review each new finding: fix it, or suppress it with a reason.
   field that holds a default import or a namespace member of a queue module is
   followed too.
   An `unmatched-producer` for a job that such a worker class handles goes away.
-  0.117.0 also printed a panic for a class worker whose processor is a function
-  declared before the class; it is read now.
+  With `queues.singleFlight`, 0.117.0 panicked on a file where a processor that
+  calls a single-flight function is declared before its `new Worker(...)`. That
+  file is read now.
   In a file with a `new bullmq.Worker(...)` on a namespace import, or with a
   `new Worker` after a call of a namespace factory such as
   `ns.createWorker("a", processA)`, the jobs a named processor handles now belong
@@ -1621,7 +1625,9 @@ Review each new finding: fix it, or suppress it with a reason.
   - Swift: a file that imports `XCTest` without `Foundation`.
 
   It is quiet where the name is your own: a Rust function that the file declares,
-  or a C# type, alias, or value in scope with that name. The
+  or a C# type, alias, or value in scope with that name. A `baselineFile` row for
+  such a Rust call is now a "stale baseline entry" finding, which fails the
+  check: remove the row. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
 

@@ -471,3 +471,23 @@ fn two_callers_share_one_leaf_gap_and_keep_their_own_locks() {
         ]
     );
 }
+
+#[test]
+fn nested_template_helpers_resolve_clean_and_lock_twins_and_keep_unreadable_gaps() {
+    let root = rules_path("postgres-lock-inventory", "fixture", "nested-template-helpers");
+    let report = run_inventory(&root);
+    let sites: Vec<_> = report.sites.iter().map(|s| (s.line, s.category.as_str())).collect();
+    assert_eq!(
+        sites,
+        [
+            (60, "for-update"),
+            (158, "for-update"),
+            (163, "for-share"),
+            (169, "for-no-key-update"),
+            (174, "for-update"),
+            (179, "for-share"),
+        ]
+    );
+    let gaps: Vec<_> = report.unanalyzed.iter().map(|g| g.line).collect();
+    assert_eq!(gaps, [184, 187, 190, 193, 196, 199, 202, 205]);
+}

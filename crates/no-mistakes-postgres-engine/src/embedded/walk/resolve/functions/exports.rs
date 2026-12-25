@@ -6,9 +6,9 @@ use super::super::super::super::helpers::template::{self, TemplateHelper};
 use super::super::super::super::helpers::{BuilderHelper, HelperSummary};
 use super::provenance::RecoveredSql;
 use super::reassigned::ReassignedNames;
-use super::{LocalFunctions, Resolvable};
+use super::{LocalFunctions, Resolvable, MAX_RESOLVE_DEPTH};
 use crate::fx::FxHashMap;
-use oxc_ast::ast::Program;
+use oxc_ast::ast::{Expression, FormalParameters, Program};
 use std::collections::HashMap;
 
 /// What a helper body may call: other same-file helpers and template helpers.
@@ -23,16 +23,48 @@ pub(super) fn template_helpers(
     source: &str,
     reassigned: &ReassignedNames<'_>,
 ) -> FxHashMap<String, TemplateHelper> {
-    returns::collect(program)
-        .into_iter()
-        .filter(|(name, _, _)| !reassigned.contains(name))
-        .filter_map(|(name, params, returned)| {
-            Some((
-                name.to_string(),
-                template::summarize(params, returned, source)?,
-            ))
-        })
+    let mut candidates = FxHashMap::default();
+    let mut order = Vec::new();
+    for (name, params, returned) in returns::collect(program) {
+        if !reassigned.contains(name) {
+            if candidates.insert(name, (params, returned)).is_none() {
+                order.push(name);
+            }
+        }
+    }
+    let mut memo: FxHashMap<&str, Option<TemplateHelper>> = FxHashMap::default();
+    let mut visiting = Vec::new();
+    for name in order {
+        resolve_template(name, &candidates, source, &mut memo, &mut visiting);
+    }
+    memo.into_iter()
+        .filter_map(|(name, helper)| Some((name.to_string(), helper?)))
         .collect()
+}
+
+fn resolve_template<'a>(
+    name: &str,
+    candidates: &FxHashMap<&'a str, (&'a FormalParameters<'a>, &'a Expression<'a>)>,
+    source: &str,
+    memo: &mut FxHashMap<&'a str, Option<TemplateHelper>>,
+    visiting: &mut Vec<&'a str>,
+) -> Option<TemplateHelper> {
+    if let Some(cached) = memo.get(name) {
+        return cached.clone();
+    }
+    let (&key, &(params, returned)) = candidates.get_key_value(name)?;
+    if visiting.contains(&key) || visiting.len() >= MAX_RESOLVE_DEPTH as usize {
+        return None;
+    }
+    visiting.push(key);
+    let result = template::summarize(params, returned, source, &mut |callee| {
+        resolve_template(callee, candidates, source, memo, visiting)
+    });
+    visiting.pop();
+    if result.is_some() || visiting.is_empty() {
+        memo.insert(key, result.clone());
+    }
+    result
 }
 
 impl LocalFunctions {

@@ -17,8 +17,9 @@ function statement(key: string) {
 
 type Verdict = { file: string; span: [number, number]; rule: string; subcheck: string; status: string; advisory: boolean; residualReasons: string[] };
 
-// A growth message joins the objects of new files with one segment for each
-// file that rose. The explanation holds a ";", so match whole segments.
+// A growth message joins the objects known to be added (new files and files
+// matched by hash) with one segment for each other file that rose. The
+// explanation holds a ";", so match whole segments.
 const segments = [
   /^added objects: ([^;]+)(?:; |$)/,
   /^.+? rose from \d+ to \d+ \(not in the baseline: ([^;]+); a new statement can also be at another line, usually just above\)(?:; |$)/,

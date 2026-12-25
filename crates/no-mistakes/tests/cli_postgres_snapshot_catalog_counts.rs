@@ -325,14 +325,19 @@ fn postgres_catalog_counts_moved_statements_check_json_snapshot() {
         "added",
         "added-hashed",
         "both",
+        "do-block-hashed",
         "duplicate-hashed",
         "duplicate-old",
+        "edited-falling",
+        "edited-rising",
         "equal",
         "equal-hashed",
+        "exclude-hash",
         "inserted",
         "inserted-hashed",
         "mixed",
         "mixed-hashes",
+        "mixed-identical",
         "new-file",
         "relocated-hashed",
         "relocated-old",
@@ -350,18 +355,40 @@ fn postgres_catalog_counts_moved_statements_check_json_snapshot() {
         let file = findings[0]["file"].as_str().unwrap().to_owned();
         (file, findings[0]["line"].as_u64().unwrap())
     };
+    let message = |case: &str| {
+        report[case]["report"]["rules"][0]["message"]
+            .as_str()
+            .unwrap()
+    };
     assert_eq!(place("added"), ("queries/report.sql".into(), 3));
     assert_eq!(place("added-hashed"), ("queries/report.sql".into(), 3));
     assert_eq!(place("both"), ("queries/report.sql".into(), 1));
+    assert_eq!(place("do-block-hashed"), ("queries/do-block.sql".into(), 5));
+    assert!(
+        message("do-block-hashed").contains("added objects: queries/do-block.sql:5#2@6d41a72e3eb7")
+    );
+    assert!(!message("do-block-hashed").contains("1d1d8d8ba494"));
     assert_eq!(place("duplicate-old"), ("queries/duplicate.sql".into(), 3));
     assert_eq!(
         place("duplicate-hashed"),
         ("queries/duplicate.sql".into(), 3)
     );
+    assert_eq!(place("edited-falling"), ("schema.json".into(), 1));
+    assert!(message("edited-falling").contains("fell from 2 to 1"));
+    assert!(!message("edited-falling").contains("removed objects"));
+    assert_eq!(place("edited-rising"), ("queries/edited.sql".into(), 2));
+    assert!(message("edited-rising").contains("rose from 1 to 2"));
+    assert!(!message("edited-rising").contains("added objects"));
     assert_eq!(place("inserted"), ("queries/insert.sql".into(), 7));
     assert_eq!(place("inserted-hashed"), ("queries/insert.sql".into(), 3));
     assert_eq!(place("mixed"), ("queries/middle.sql".into(), 9));
     assert_eq!(place("mixed-hashes"), ("queries/insert.sql".into(), 5));
+    assert_eq!(
+        place("mixed-identical"),
+        ("queries/mixed-identical.sql".into(), 2)
+    );
+    assert!(message("mixed-identical")
+        .contains("not in the baseline: queries/mixed-identical.sql:2#2@"));
     assert_eq!(place("new-file"), ("queries/report.sql".into(), 1));
     assert_eq!(place("relocated-old"), ("queries/relocated.sql".into(), 3));
     assert_eq!(
@@ -375,4 +402,5 @@ fn postgres_catalog_counts_moved_statements_check_json_snapshot() {
     assert_eq!(place("unclear"), ("queries/middle.sql".into(), 9));
     assert_eq!(report["equal"]["exitCode"], 0);
     assert_eq!(report["equal-hashed"]["exitCode"], 0);
+    assert_eq!(report["exclude-hash"]["exitCode"], 0);
 }

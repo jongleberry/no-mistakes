@@ -7,6 +7,8 @@ use sqlparser::tokenizer::{Location, Token, TokenWithSpan, Whitespace};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
+mod hash;
+
 #[derive(Default)]
 struct Complexity(BTreeSet<SqlQueryComplexity>);
 
@@ -100,10 +102,7 @@ pub(crate) fn extract(
         line,
         kinds: visitor.0,
         plan_scenario: plan_scenario(line, tokens),
-        statement_hash: crate::parse::fingerprint_text::hash_tokens(
-            statement_tokens,
-            &statement.to_string(),
-        ),
+        statement_hash: hash::statement_hash(statement, statement_tokens),
     })
 }
 

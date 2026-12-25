@@ -138,7 +138,7 @@ fn positions_matches_hashed_multisets_and_mixed_baselines() {
             .collect::<BTreeSet<_>>()
     };
 
-    // Duplicate statement moved down plus a new distinct statement inserted above.
+    // A duplicate of the first statement inserted above another, which moves down.
     let before = set(&["a.sql:1#1@111111111111", "a.sql:3#2@222222222222"]);
     let after = set(&[
         "a.sql:1#1@111111111111",
@@ -178,5 +178,50 @@ fn positions_matches_hashed_multisets_and_mixed_baselines() {
     assert_eq!(
         cross.added(),
         "added objects: h.sql:1#1@222222222222; u.sql rose from 1 to 2 (not in the baseline: u.sql:3#2@444444444444; a new statement can also be at another line, usually just above)"
+    );
+
+    // Edited statement left an unmatched baseline hash: rising and falling fall back to unclear.
+    let edited_rise_before = set(&["q.sql:1#1@111111111111"]);
+    let edited_rise_after = set(&["q.sql:1#1@222222222222", "q.sql:2#2@333333333333"]);
+    let edited_rise = positions(&edited_rise_after, &edited_rise_before);
+    assert_eq!(
+        edited_rise.added(),
+        "q.sql rose from 1 to 2 (not in the baseline: q.sql:2#2@333333333333; a new statement can also be at another line, usually just above)"
+    );
+
+    let edited_fall_before = set(&["q.sql:1#1@111111111111", "q.sql:2#2@333333333333"]);
+    let edited_fall_after = set(&["q.sql:1#1@222222222222"]);
+    let edited_fall = positions(&edited_fall_before, &edited_fall_after);
+    assert_eq!(
+        edited_fall.removed(),
+        "q.sql fell from 2 to 1 (only in the baseline: q.sql:2#2@333333333333; a removed statement can also have been at another line, usually just above)"
+    );
+
+    // Mixed baseline with identical hashes: exclude only one unmatched position per remaining hash.
+    let dup_before = set(&[
+        "a.sql:1#1@aaaaaaaaaaaa",
+        "a.sql:3#2@aaaaaaaaaaaa",
+        "a.sql:5#3",
+    ]);
+    let dup_after = set(&[
+        "a.sql:1#1@111111111111",
+        "a.sql:3#2@222222222222",
+        "a.sql:5#3@333333333333",
+        "a.sql:7#4@aaaaaaaaaaaa",
+    ]);
+    let dup_mixed = positions(&dup_after, &dup_before);
+    assert_eq!(
+        dup_mixed.added(),
+        "a.sql rose from 3 to 4 (not in the baseline: a.sql:3#2@222222222222; a new statement can also be at another line, usually just above)"
+    );
+    assert_eq!(dup_mixed.iter().count(), 1);
+
+    // Duplicate position fallback: never emit an empty list.
+    let same_pos_before = set(&["a.sql:1#1@111111111111", "a.sql:1#1@222222222222"]);
+    let same_pos_after = set(&["a.sql:1#1@333333333333"]);
+    let same_pos = positions(&same_pos_before, &same_pos_after);
+    assert_eq!(
+        same_pos.removed(),
+        "a.sql fell from 2 to 1 (only in the baseline: a.sql:1#1@111111111111, a.sql:1#1@222222222222; a removed statement can also have been at another line, usually just above)"
     );
 }

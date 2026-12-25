@@ -111,29 +111,32 @@ fn match_file<'a>(
         surplus.push((raw, key));
     }
     let prev_hashed_left = hashes.values().any(|&count| count > 0);
-    let surplus_all_hashed = surplus
-        .iter()
-        .all(|(_, key)| key.as_ref().is_some_and(|k| k.hash.is_some()));
-    if unhashed.is_empty() && (surplus_all_hashed || !prev_hashed_left) {
+    if unhashed.is_empty() && !prev_hashed_left {
         return Ok(surplus.into_iter().map(|(raw, _)| raw).collect());
     }
     let mut prev_positions: BTreeSet<&str> = unhashed.into_iter().collect();
     for (position, hash) in hashed_prev {
-        let exact_left = exact.get(&(position, hash)).copied().unwrap_or(0) > 0;
-        let hash_left = hashes.get(hash).copied().unwrap_or(0) > 0;
-        if exact_left && hash_left {
-            prev_positions.insert(position);
+        if let Some(exact_left) = exact.get_mut(&(position, hash)).filter(|c| **c > 0) {
+            if let Some(hash_left) = hashes.get_mut(hash).filter(|c| **c > 0) {
+                *exact_left -= 1;
+                *hash_left -= 1;
+                prev_positions.insert(position);
+            }
         }
     }
-    let missing = surplus
-        .into_iter()
+    let missing: Vec<_> = surplus
+        .iter()
         .filter(|(raw, key)| {
             let pos = key.as_ref().map_or(raw.as_str(), |k| k.position);
             !prev_positions.contains(pos)
         })
-        .map(|(raw, _)| raw)
+        .map(|(raw, _)| *raw)
         .collect();
-    Err(missing)
+    if missing.is_empty() {
+        Err(surplus.into_iter().map(|(raw, _)| raw).collect())
+    } else {
+        Err(missing)
+    }
 }
 
 fn by_file(objects: &BTreeSet<String>) -> BTreeMap<String, Vec<&String>> {

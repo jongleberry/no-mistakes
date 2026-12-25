@@ -79,10 +79,7 @@ pub(super) fn objects(
             .into_iter()
             .filter(|name| {
                 let pos = parse_key(name).map_or(name.as_str(), |k| k.position);
-                !shape
-                    .exclude
-                    .iter()
-                    .any(|pattern| pattern.is_match(name) || pattern.is_match(pos))
+                !shape.exclude.iter().any(|pattern| pattern.is_match(pos))
             })
             .collect(),
     )

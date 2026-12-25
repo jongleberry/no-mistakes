@@ -139,7 +139,9 @@ body behavior that cannot be recovered from unavailable bodies, unsupported
 languages, or SQL that fails to parse.
 
 Table-scoped members use keys such as `notification_jobs.lease_token`.
-Optional `exclude` regexes match the reported keys. Partition leaves omitted
+Optional `exclude` regexes match the reported keys; for `sql-shape` and
+`sql-unanalyzable` selectors, `exclude` matches only the `path:line#ordinal`
+position and never the `@<short-hash>` suffix. Partition leaves omitted
 from the catalog's logical table projection do not count separately.
 
 ## Counterexample and fix
@@ -184,21 +186,24 @@ Selectors are compared per file:
   This holds also when the count of another file rises.
 - In a file without a key in the baseline, every statement is new and is listed
   under `added objects`.
-- When every unmatched entry in the file carries a hash (and no baseline entry
-  in that file is unhashed), statements are matched first by `(position, hash)`
-  and then by `hash` as a multiset. Statements that only moved inside the file
-  are omitted, and the new appended, inserted, shifted, or duplicate statement
-  is listed under `added objects` with its exact line and pasteable key.
-- When a file still relies on unhashed baseline keys, the message reads
-  `queries/insert.sql rose from 3 to 4 (not in the baseline:
+- When every baseline entry in the file carries a hash and still matches a
+  current statement (so no unhashed entry and no stale hash remain, such as
+  after an earlier same-count edit), statements are matched first by
+  `(position, hash)` and then by `hash` as a multiset. Statements that only
+  moved inside the file are omitted, and the new appended, inserted, shifted,
+  or duplicate statement is listed under `added objects` with its exact line
+  and pasteable key.
+- When a file still relies on unhashed baseline keys or has an unmatched
+  baseline hash (for example, after an earlier edit that kept the count equal),
+  the message reads `queries/insert.sql rose from 3 to 4 (not in the baseline:
   queries/insert.sql:7#4@<hash>; a new statement can also be at another line,
   usually just above)`. Compare the file with its last reviewed version to find
   the new statement.
 
-A falling count lists `removed objects` when removed entries are matched by
-hash or the file has no statement left, and otherwise the keys that are `only in
-the baseline`, with their old positions. A statement moved to another file is
-listed as added there.
+A falling count lists `removed objects` when no baseline entry in the file is
+unhashed or unmatched (or the file has no statement left), and otherwise the
+keys that are `only in the baseline`, with their old positions. A statement
+moved to another file is listed as added there.
 
 `no-mistakes` `0.118.0` reads baselines containing `@<short-hash>` keys with the
 same pass or fail result, and lists every position of a rising file for such

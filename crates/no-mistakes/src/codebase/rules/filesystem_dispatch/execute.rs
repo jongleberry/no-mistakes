@@ -55,6 +55,8 @@ pub struct PreparedFilesystemRuleInputs<'a> {
         Option<&'a crate::codebase::ci_workflows::PreparedWorkflowTopologyInputs>,
     pub tsconfig_gate_project_inputs: Option<&'a tsconfig_gate_coverage::ProjectSourceInputs>,
     pub config_path: Option<&'a Path>,
+    /// The canonical graph, when this run built one.
+    pub dependency_graph: Option<&'a crate::codebase::dependencies::graph::DepGraph>,
 }
 #[doc(hidden)]
 pub fn run_filesystem_rules_with_config_snapshot_catalog_and_sources(
@@ -111,6 +113,7 @@ fn run_prepared_filesystem_rules(
         workflow_documents,
         tsconfig_gate_project_inputs,
         config_path,
+        dependency_graph: _,
     } = prepared;
     let scoped = allow_scope::config(root, config, files, snapshot, &sources)?;
     let config = scoped.as_ref();

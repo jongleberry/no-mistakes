@@ -32,6 +32,7 @@ fn prepared_dispatch_rejects_tsconfig_gate_without_workflow_documents() {
         &config,
         &[],
         PreparedFilesystemRuleInputs {
+            dependency_graph: None,
             session: None,
             snapshot: &snapshot,
             next_config_resolver: None,
@@ -141,6 +142,7 @@ fn enabling_mermaid_validation_preserves_existing_markdown_findings() {
             config,
             &files,
             PreparedFilesystemRuleInputs {
+                dependency_graph: None,
                 session: None,
                 snapshot: &snapshot,
                 next_config_resolver: None,
@@ -177,6 +179,7 @@ fn supplied_workflow_policy_requires_the_prepared_topology() {
         &config,
         &files,
         PreparedFilesystemRuleInputs {
+            dependency_graph: None,
             session: None,
             snapshot: &snapshot,
             next_config_resolver: None,
@@ -263,6 +266,7 @@ fn redirect_only_prepared_resolver_rejects_manifest_sql_facts() {
         &config,
         &files,
         PreparedFilesystemRuleInputs {
+            dependency_graph: None,
             session: None,
             snapshot: &snapshot,
             next_config_resolver: Some(&redirect_only),
@@ -341,6 +345,7 @@ fn empty_discovery_preserves_sibling_manifest_visibility() {
         &config,
         &files,
         PreparedFilesystemRuleInputs {
+            dependency_graph: None,
             session: None,
             snapshot: &snapshot,
             next_config_resolver: None,

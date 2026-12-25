@@ -123,6 +123,7 @@ fn uses_param(expr: &Expression<'_>, param: &str) -> bool {
     match expr.get_inner_expression() {
         Expression::Identifier(id) => id.name == param,
         Expression::CallExpression(call) => callee_is(call, param),
+        Expression::AwaitExpression(awaited) => uses_param(&awaited.argument, param),
         _ => false,
     }
 }

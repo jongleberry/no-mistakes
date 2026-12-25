@@ -102,6 +102,7 @@ fn wrapped_call_does_not_rename_a_fetch_outside_helper_ownership() {
 export const getNews = cache(async () => fetch('/v1/news'));
 export const getWrapped = withLog(async () => fetch('/v1/wrapped'));
 export const getCast = (cache(async () => fetch('/v1/cast')) as Loader);
+export const getSatisfies = (async () => fetch('/v1/satisfies')) satisfies Loader;
 export function Page() {
   const rows = ids.map(async () => fetch('/v1/rows'));
   return rows;
@@ -109,7 +110,7 @@ export function Page() {
 ",
         false,
     );
-    assert_eq!(names, [None, None, None, Some("Page".to_string()),]);
+    assert_eq!(names, [None, None, None, None, Some("Page".to_string()),]);
 }
 
 #[test]
@@ -159,6 +160,7 @@ fn a_returned_function_that_calls_the_argument_names_the_export() {
         "\
 import { serverApi } from './client';
 function block(fn) { return () => { fn(); }; }
+function awaited(fn) { return async (...a) => { await fn(...a); }; }
 function named(fn) { return function () { return fn(); }; }
 function spaced(fn) { return () => { ; return fn(); }; }
 function ident(fn) { return () => fn; }
@@ -173,6 +175,7 @@ function empty(fn) { return () => {}; }
 function other(fn) { return () => { return fn.prop; }; }
 function called(fn) { return () => { other(); }; }
 export const getBlock = block(async () => serverApi.get('/v1/block'));
+export const getAwaited = awaited(async () => serverApi.get('/v1/awaited'));
 export const getNamed = named(async () => serverApi.get('/v1/named'));
 export const getSpaced = spaced(async () => serverApi.get('/v1/spaced'));
 export const getIdent = ident(async () => serverApi.get('/v1/ident'));
@@ -193,6 +196,7 @@ export const getCalled = called(async () => serverApi.get('/v1/called'));
         names,
         [
             Some("getBlock".to_string()),
+            Some("getAwaited".to_string()),
             Some("getNamed".to_string()),
             Some("getSpaced".to_string()),
             Some("getIdent".to_string()),

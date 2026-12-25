@@ -137,6 +137,8 @@ mod cli_test_plan_export_name_fetch_names;
 mod cli_test_plan_export_name_folder_barrel;
 #[path = "cli_test_plan_export_name_forms.rs"]
 mod cli_test_plan_export_name_forms;
+#[path = "cli_test_plan_export_name_kept.rs"]
+mod cli_test_plan_export_name_kept;
 #[path = "cli_test_plan_export_name_load_call.rs"]
 mod cli_test_plan_export_name_load_call;
 #[path = "cli_test_plan_export_name_load_effect.rs"]

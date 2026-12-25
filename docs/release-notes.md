@@ -148,6 +148,12 @@ A repository with no pure barrel still keeps every importer of a changed
 client file: the absence of a barrel is an empty set, not "every file is a
 barrel".
 
+Every Playwright plan can newly report `playwright-navigation-unresolved`
+for a page that only re-exports a changed module, including a plan that does
+not set `tests.playwright.httpClientHelpers`. A page that is
+`export { default } from "./view"` now reaches `view`, so an unread `goto`
+that can open the page warns.
+
 A type-only `import("./client").VoteChoice` is that type's link. A runtime
 route reached through another export of the client no longer selects the
 page. A runtime `import()` beside the type still selects its page, and

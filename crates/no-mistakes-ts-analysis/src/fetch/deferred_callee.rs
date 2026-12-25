@@ -15,7 +15,7 @@ use crate::fetch::visitor_state::FetchVisitor;
 impl<'a> FetchVisitor<'a> {
     /// Reads deferring callees before the walk. Function declarations are
     /// visible wherever they sit in the file. Skipped unless helper ownership
-    /// is on, so `fetches` keeps the names it reported before.
+    /// is on, so deferring wrappers never change the names `fetches` reports.
     pub(crate) fn prepare_deferred_callees(&mut self, program: &Program<'a>) {
         if !self.helpers_only {
             return;
@@ -34,10 +34,11 @@ impl<'a> FetchVisitor<'a> {
         let Some(init) = decl.init.as_ref() else {
             return;
         };
-        let init = init.get_inner_expression();
+        let inner = init.get_inner_expression();
         let owns = function_expr(init)
             || (self.helpers_only
-                && call_defers(init, &self.deferring_names, &self.react_cache_objects));
+                && (function_expr(inner)
+                    || call_defers(inner, &self.deferring_names, &self.react_cache_objects)));
         if owns {
             self.pending_var_name = Some(id.name.to_string());
             self.pending_var_symbol = id.symbol_id.get();

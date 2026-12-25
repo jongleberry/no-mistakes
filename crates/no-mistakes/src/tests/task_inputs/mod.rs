@@ -31,6 +31,15 @@ use std::sync::{Arc, OnceLock};
 
 pub(crate) const UNANALYZABLE_WARNING_TYPE: &str = "task-input-unanalyzable";
 
+/// How to cover what Nx infers from imports. A check command can follow imports; a test-plan
+/// trigger can only name paths.
+const CHECK_IMPORT_REMEDY: &str =
+    "add the project's source files to the check's `entrypoints`, which follows imports, or \
+     declare the dependencies in `implicitDependencies` or `package.json`";
+const TRIGGER_IMPORT_REMEDY: &str =
+    "add the imported source files to the trigger's `paths`, or declare the dependencies in \
+     `implicitDependencies` or `package.json`";
+
 /// Compiled task-input matchers and any structured warnings emitted while loading them.
 #[derive(Debug, Default)]
 pub(crate) struct CompiledTaskInputs {
@@ -55,6 +64,7 @@ pub(crate) struct TaskInputView<'a> {
     sources: &'a SourceStore,
     files: OnceLock<Vec<String>>,
     nx_projects: OnceLock<nx_index::NxProjects>,
+    import_remedy: &'static str,
 }
 
 impl<'a> TaskInputView<'a> {
@@ -64,7 +74,14 @@ impl<'a> TaskInputView<'a> {
             sources,
             files: OnceLock::new(),
             nx_projects: OnceLock::new(),
+            import_remedy: CHECK_IMPORT_REMEDY,
         }
+    }
+
+    /// A view whose warnings give a test-plan trigger's way to cover imports.
+    pub(crate) fn for_triggers(mut self) -> Self {
+        self.import_remedy = TRIGGER_IMPORT_REMEDY;
+        self
     }
 
     pub(crate) fn compile(&self, refs: &[TaskInputRef]) -> CompiledTaskInputs {

@@ -206,10 +206,10 @@ queues:
         .values()
         .flat_map(|f| f.checks.iter().map(|c| c.message.clone()))
         .collect();
+    // Not `pkg/already/*.ts`, which matches, nor `[`, which does not compile.
+    assert_eq!(messages.len(), 2, "{messages:?}");
     assert!(messages.iter().any(|m| m.contains("pkg/nested/*.ts")));
     assert!(messages.iter().any(|m| m.contains("queue glob 'pkg'")));
-    assert!(!messages.iter().any(|m| m.contains("pkg/already")));
-    assert!(!messages.iter().any(|m| m.contains('[')));
 }
 
 #[test]

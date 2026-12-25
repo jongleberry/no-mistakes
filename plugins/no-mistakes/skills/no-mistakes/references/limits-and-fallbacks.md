@@ -6,8 +6,9 @@ These patterns need extra care when using the module-graph tools. When you hit a
 
 Files in `build`, `coverage`, `dist`, `fixtures` and `target` join a dependency
 query only when an analyzed TS/JS file imports them. `tests plan`, the
-`testImpact` of `importers --tests`, other languages, imported non-TS/JS assets
-and `import.meta.glob` matches leave these folders out. See
+`testImpact` of `importers --tests`, other languages and imported non-TS/JS
+assets leave these folders out, and an `import.meta.glob` alone adds no file
+from them. See
 [imported files in built-in skip directories](docs/configuration/discovery.md#imported-files-in-built-in-skip-directories).
 
 ## baseUrl-only imports

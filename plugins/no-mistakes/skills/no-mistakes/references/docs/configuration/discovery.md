@@ -102,9 +102,9 @@ They never add a file that nothing analyzed imports, that
 that is under `node_modules`, `.git` or `.next`. To keep such a folder out, list
 it in `skipDirectories`.
 
-`tests plan`, `impacted-checks`, `effects`, `rsc-callers`, `resolve-check` and
-other languages follow no import into these folders, and `import.meta.glob`
-matches and imported non-TS/JS assets there stay out. The same holds for the
+`tests plan`, `impacted-checks`, `effects`, `rsc-callers` and other languages
+follow no import into these folders, imported non-TS/JS assets there stay out,
+and an `import.meta.glob` alone adds no file from them. The same holds for the
 `testImpact` of `importers --tests`: it can miss a test that reaches the file
 only through such a folder, although `directImporters` lists the importer there.
 Run `dependents` on the file to find that test. `symbols --mode signature-impact` already lists

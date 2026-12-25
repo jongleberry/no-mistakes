@@ -86,8 +86,8 @@ pub(crate) fn prop_type_names_with_sources(
     path: &Path,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Option<Vec<String>> {
-    // A failed read is not lost: the report has read the target for its export
-    // names, and names it in `incompleteFiles`.
+    // A failed read is not lost: without names, the caller reads the exports of
+    // the target, and that puts it in `incompleteFiles`.
     // ast-grep-ignore: no-discarded-source-read
     let Ok(source) = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
     else {

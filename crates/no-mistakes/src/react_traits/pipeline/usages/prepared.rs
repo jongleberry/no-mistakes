@@ -23,6 +23,9 @@ fn recovered_prop_types(
     target: &Path,
 ) -> Option<Vec<String>> {
     shared.ts.get(target)?.parse_error.as_ref()?;
+    // A failed read is not lost: without names, the caller reads the exports of
+    // the target, and that puts it in `incompleteFiles`.
+    // ast-grep-ignore: no-discarded-source-read
     let source = session.read_source(target).ok()?;
     helpers::declared_prop_type_names(target, &source)
 }

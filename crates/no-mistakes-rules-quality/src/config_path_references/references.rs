@@ -27,8 +27,7 @@ pub(super) fn reference_exists(
         let glob = Glob::new(&pattern)?;
         let matcher = glob.compile_matcher();
         return Ok(rel_files.iter().any(|rel| {
-            matcher.is_match(rel)
-                || parent_folders(rel).any(|folder| matcher.is_match(folder))
+            matcher.is_match(rel) || parent_folders(rel).any(|folder| matcher.is_match(folder))
         }));
     }
     Ok(false)

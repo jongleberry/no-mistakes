@@ -25,7 +25,7 @@ pub(in crate::embedded::walk) struct State {
     pub(in crate::embedded::walk) suspended: usize,
     pub(super) candidates: super::candidates::State,
     pub(super) objects: FxHashMap<NonZeroU32, Captured>,
-    pub(super) inventory_objects: FxHashMap<NonZeroU32, (Captured, String)>,
+    pub(super) inventory_objects: FxHashMap<NonZeroU32, Vec<(Captured, String)>>,
     aliases: FxHashMap<NonZeroU32, Captured>,
     pub(super) reads: RefCell<FxHashSet<u32>>,
     pub(super) option_receiver_reads: RefCell<FxHashSet<u32>>,
@@ -60,7 +60,10 @@ impl Captured {
     }
 }
 
-fn captured(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<(Captured, bool)> {
+pub(super) fn captured(
+    visitor: &ScopeVisitor<'_>,
+    expression: &Expression<'_>,
+) -> Option<(Captured, bool)> {
     let Expression::Identifier(id) = unwrap_ts_wrappers(expression) else {
         return None;
     };
@@ -140,21 +143,19 @@ impl ScopeVisitor<'_> {
         };
         if let Some(copied) = copied {
             self.transaction_options.objects.insert(identity, copied);
-        } else if matches!(unwrap_ts_wrappers(init), Expression::ObjectExpression(_)) {
-            let Some(Some((prop, value))) = receiver_with_property(
+        } else if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) {
+            if self.executor_options.preserve_sql_receiver_identity {
+                boundary::note_inventory_object(self, identity, object);
+            }
+            let Some(Some((_, value))) = receiver_with_property(
                 self,
                 init,
                 &self.executor_options.executor_option_properties,
             ) else {
                 return;
             };
-            if let Some((captured, known)) = captured(self, value) {
-                self.transaction_options
-                    .inventory_objects
-                    .insert(identity, (captured.clone(), prop));
-                if known {
-                    self.transaction_options.objects.insert(identity, captured);
-                }
+            if let Some((captured, true)) = captured(self, value) {
+                self.transaction_options.objects.insert(identity, captured);
             }
         } else if let Some(value) = value_receiver(self, init) {
             if let Some((mut captured, true)) = captured(self, value) {
@@ -164,6 +165,15 @@ impl ScopeVisitor<'_> {
                 );
                 self.transaction_options.aliases.insert(identity, captured);
             }
+        }
+    }
+
+    pub(in crate::embedded::walk) fn invalidate_inventory_object(&mut self, name: &str) {
+        if self.transaction_options.inventory_objects.is_empty() {
+            return;
+        }
+        if let Some(identity) = self.lookup(name).and_then(|b| b.value_identity) {
+            self.transaction_options.inventory_objects.remove(&identity);
         }
     }
 

@@ -89,6 +89,11 @@ impl<'a> BodyWalker<'a, '_> {
         object: &ObjectExpression<'a>,
         init: &Expression<'a>,
     ) -> bool {
+        if object.properties.iter().any(|p| {
+            matches!(p, ObjectPropertyKind::ObjectProperty(p) if self.is_arguments_read(&p.value))
+        }) {
+            return false;
+        }
         let declared = id.span.start;
         let settled = self.ctx.object_changes.settled(declared);
         let binding = if let Some(fields) = self.object_fields(object, settled) {

@@ -590,6 +590,13 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
+- [`github-actions-no-insta-snapshot-updates`](rules/github-actions-no-insta-snapshot-updates.md)
+  now parses Bourne `run:` scripts with `tree-sitter-bash` (falling back to the
+  previous scanner when a GitHub expression is unclosed or the tree has syntax
+  errors). Commands inside subshells such as `(cargo insta accept)` and
+  `(cargo insta test --accept)` now report blocking findings (`accept` and
+  `--accept`) instead of `unanalyzable` advisories.
+
 - [`postgres-redundant-index`](rules/postgres-redundant-index.md) now compares
   table, schema, column and index names the way PostgreSQL reads them: a
   quoted name as written, an unquoted name in lower case. Indexes on `Folded`

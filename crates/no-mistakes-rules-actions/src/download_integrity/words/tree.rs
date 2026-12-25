@@ -3,6 +3,7 @@ use crate::docker_build_secrets::secret_expr::mask_github_expressions;
 use std::ops::Range;
 use tree_sitter::{Node, Parser};
 
+mod heredoc;
 #[cfg(test)]
 mod tests;
 mod walk;
@@ -41,6 +42,7 @@ pub(super) struct Walker<'a> {
     process_substitutions: Vec<usize>,
     heredoc_ranges: Vec<Range<usize>>,
     heredoc_bodies: Vec<HeredocBody>,
+    unread_heredoc_substitution: Option<usize>,
 }
 
 impl<'a> Walker<'a> {
@@ -55,6 +57,7 @@ impl<'a> Walker<'a> {
             process_substitutions: Vec::new(),
             heredoc_ranges: Vec::new(),
             heredoc_bodies: Vec::new(),
+            unread_heredoc_substitution: None,
         }
     }
 
@@ -70,7 +73,7 @@ impl<'a> Walker<'a> {
             heredoc_ranges: self.heredoc_ranges,
             heredoc_bodies: self.heredoc_bodies,
             arithmetic_ranges: Vec::new(),
-            unread_heredoc_substitution: None,
+            unread_heredoc_substitution: self.unread_heredoc_substitution,
         }
     }
 
@@ -100,6 +103,14 @@ impl<'a> Walker<'a> {
             self.process_substitutions.push(offset);
         }
         self.substitutions.push((line, offset, body));
+    }
+
+    pub(super) fn push_substitution(&mut self, line: usize, offset: usize, body: String) {
+        self.substitutions.push((line, offset, body));
+    }
+
+    pub(super) fn record_unread_heredoc(&mut self, line: usize) {
+        self.unread_heredoc_substitution.get_or_insert(line);
     }
 
     pub(super) fn record_heredoc(&mut self, range: Range<usize>, quoted: bool) {

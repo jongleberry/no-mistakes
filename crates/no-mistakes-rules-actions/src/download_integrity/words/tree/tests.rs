@@ -57,19 +57,19 @@ fn is_bourne_step(step: &serde_yaml::Mapping, job: &Value, workflow: &Value) -> 
 
 #[test]
 fn plain_subshell_and_nested_forms_match_expected_commands() {
-    let subshell = words::parse_bourne_ordered("(cd dist && cargo insta accept)", true, false);
+    let subshell = super::parse_ordered("(cd dist && cargo insta accept)", true, false);
     assert_eq!(
         command_words(&subshell),
         vec![vec!["cd", "dist"], vec!["cargo", "insta", "accept"]]
     );
 
-    let subshell_flag = words::parse_bourne_ordered("(cargo insta test --accept)", true, false);
+    let subshell_flag = super::parse_ordered("(cargo insta test --accept)", true, false);
     assert_eq!(
         command_words(&subshell_flag),
         vec![vec!["cargo", "insta", "test", "--accept"]]
     );
 
-    let backtick = words::parse_bourne_ordered("echo `cargo insta accept`", true, false);
+    let backtick = super::parse_ordered("echo `cargo insta accept`", true, false);
     assert_eq!(
         command_words(&backtick),
         vec![vec!["echo", "`cargo insta accept`"]]
@@ -79,7 +79,7 @@ fn plain_subshell_and_nested_forms_match_expected_commands() {
         vec![(1, "cargo insta accept".to_owned())]
     );
 
-    let heredoc_quoted = words::parse_bourne_ordered(
+    let heredoc_quoted = super::parse_ordered(
         "cat <<'EOF'\n$(cargo insta test --accept)\nEOF\n",
         true,
         false,
@@ -90,7 +90,7 @@ fn plain_subshell_and_nested_forms_match_expected_commands() {
         heredoc_quoted.substitutions
     );
 
-    let heredoc_unquoted = words::parse_bourne_ordered(
+    let heredoc_unquoted = super::parse_ordered(
         "cat <<EOF\n$(cargo insta test --accept)\nEOF\n",
         true,
         false,
@@ -100,7 +100,17 @@ fn plain_subshell_and_nested_forms_match_expected_commands() {
         vec![(2, "cargo insta test --accept".to_owned())]
     );
 
-    let escaped = words::parse_bourne_ordered(
+    let heredoc_tabs = super::parse_ordered(
+        "cat <<-EOF\n\t$(cargo insta test --accept)\n\tEOF\n",
+        true,
+        false,
+    );
+    assert_eq!(
+        substitution_bodies(&heredoc_tabs),
+        vec![(2, "cargo insta test --accept".to_owned())]
+    );
+
+    let escaped = super::parse_ordered(
         r#"sh -c "echo \"$X\" && cargo insta test --accept""#,
         true,
         false,
@@ -113,10 +123,10 @@ fn plain_subshell_and_nested_forms_match_expected_commands() {
         r#"echo "$X" && cargo insta test --accept"#
     );
 
-    let syntax_error = words::parse_bourne_ordered("echo \"$(cargo insta accept", true, false);
+    let syntax_error = super::parse_ordered("echo \"$(cargo insta accept", true, false);
     assert!(syntax_error.unterminated_substitution);
 
-    let unclosed_expr = words::parse_bourne_ordered("echo ${{ vars.UNCLOSED", true, false);
+    let unclosed_expr = super::parse_ordered("echo ${{ vars.UNCLOSED", true, false);
     assert_eq!(
         command_words(&unclosed_expr),
         command_words(&words::parse_ordered("echo ${{ vars.UNCLOSED", true, false))
@@ -129,6 +139,8 @@ fn saved_no_insta_fixtures_old_vs_new_differences() {
         .join("../../test-cases/rules/github-actions-no-insta-snapshot-updates/fixture");
     let mut files = Vec::new();
     collect_yaml_files(&root, &mut files);
+    let total_workflows = files.len();
+    let mut total_bourne_steps = 0;
     let mut diffs = Vec::new();
 
     for file in files {
@@ -157,8 +169,9 @@ fn saved_no_insta_fixtures_old_vs_new_differences() {
                 let Some(script) = map.get("run").and_then(Value::as_str) else {
                     continue;
                 };
+                total_bourne_steps += 1;
                 let old = words::parse_ordered(script, true, false);
-                let new = words::parse_bourne_ordered(script, true, false);
+                let new = super::parse_ordered(script, true, false);
                 let old_cmds = command_words(&old);
                 let new_cmds = command_words(&new);
                 let old_subs = substitution_bodies(&old);
@@ -190,8 +203,27 @@ fn saved_no_insta_fixtures_old_vs_new_differences() {
             }
         }
     }
-    println!("TOTAL_DIFFS={}", diffs.len());
-    for diff in &diffs {
-        println!("DIFF_KEY={diff}");
-    }
+    println!(
+        "TOTAL_WORKFLOWS={total_workflows} TOTAL_BOURNE_STEPS={total_bourne_steps} TOTAL_DIFFS={}",
+        diffs.len()
+    );
+    let expected = [
+        "command-forms/.github/workflows/bad.yml build step 1",
+        "command-forms/.github/workflows/bad.yml build step 2",
+        "command-forms/.github/workflows/bad.yml build step 3",
+        "command-forms/.github/workflows/bad.yml build step 4",
+        "command-forms/.github/workflows/bad.yml build step 5",
+        "command-forms/.github/workflows/clean.yml build step 1",
+        "command-forms/.github/workflows/clean.yml build step 2",
+        "command-forms/.github/workflows/clean.yml build step 3",
+        "command-forms/.github/workflows/clean.yml build step 4",
+        "command-forms/.github/workflows/clean.yml build step 5",
+        "dynamic-commands/.github/workflows/check.yml tools step 1",
+        "escaped-quotes/.github/workflows/ci.yml build step 1",
+        "ordinary-runs/.github/workflows/check.yml shell step 6",
+        "unanalyzable/.github/workflows/run.yml unit step 10",
+        "unanalyzable/.github/workflows/run.yml unit step 11",
+        "unanalyzable/.github/workflows/run.yml unit step 23",
+    ];
+    assert_eq!(diffs, expected);
 }

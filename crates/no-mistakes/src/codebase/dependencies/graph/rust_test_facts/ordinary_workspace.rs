@@ -14,13 +14,16 @@ use std::path::{Path, PathBuf};
 #[derive(Default)]
 pub(crate) struct OrdinaryWorkspace {
     pub(crate) target_roots: PathSet,
-    /// Targets that a manifest takes from another package, or from no package.
-    pub(crate) borrowed_targets: PathSet,
+    /// Targets that the manifest in a folder takes from another package, or from
+    /// no package.
+    pub(crate) borrowed_targets: Vec<(PathBuf, PathBuf)>,
     /// The folder of every package in the inventory, listed or not.
     pub(crate) package_dirs: PathSet,
     pub(crate) packages: FxHashMap<PathBuf, OrdinaryPackage>,
     pub(crate) excluded_dirs: Vec<PathBuf>,
     pub(crate) failed_manifests: PathSet,
+    /// `None` when a Cargo config can redirect any dependency.
+    pub(crate) closures: Option<reach::Closures>,
 }
 
 pub(crate) struct OrdinaryPackage {
@@ -136,13 +139,15 @@ pub(crate) fn ordinary_workspace(
     let res = WorkspaceResolution::build(&raw);
     // A Cargo config override can redirect any dependency of any package.
     let redirected = super::cargo_config::overrides(root, raw.keys(), sources);
-    let mut reachable = if redirected {
-        fx_map()
-    } else {
-        let dirs: Vec<_> = crates.keys().collect();
-        let (raw, failed) = (raw.clone(), failed_manifests.clone());
-        reach::closures(root, &dirs, &others, raw, failed)
-    };
+    let closures = (!redirected).then(|| reach::Closures {
+        root: root.to_path_buf(),
+        others,
+        raw: raw.clone(),
+        failed: failed_manifests.clone(),
+    });
+    let dirs: Vec<_> = crates.keys().collect();
+    let reachable = closures.as_ref().map(|closures| closures.of(&dirs));
+    let mut reachable = reachable.unwrap_or_default();
     let mut packages = fx_map();
     for (dir, pkg) in &crates {
         let Some(raw_val) = raw.get(dir) else {
@@ -190,5 +195,6 @@ pub(crate) fn ordinary_workspace(
         packages,
         excluded_dirs,
         failed_manifests,
+        closures,
     }
 }

@@ -12,10 +12,13 @@ pub(super) type Catalogs = Box<dyn Fn(&str, &str) -> Option<String>>;
 /// The catalogs of `pnpm-workspace.yaml` and the files it includes.
 pub(super) fn pnpm(workspace: &Path, yaml: &str, sources: &SourceStore) -> Catalogs {
     let dir = workspace.parent().unwrap_or(workspace);
-    let catalogs =
-        workspaces::resolve_pnpm_include(dir, yaml, |path| sources.read_path(path).ok())
-            .map(|resolved| resolved.catalogs)
-            .unwrap_or_default();
+    // An include that cannot be read holds no catalog, so its names still
+    // count as registry packages and are reported.
+    let catalogs = workspaces::resolve_pnpm_include(dir, yaml, |path| {
+        no_mistakes_rule_kernel::source_access::reread_source(sources, path)
+    })
+    .map(|resolved| resolved.catalogs)
+    .unwrap_or_default();
     Box::new(move |name, catalog| {
         catalogs
             .get(catalog, name)

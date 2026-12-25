@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 
 mod bunfig;
 mod catalogs;
+mod dependabot_entry;
+mod dependabot_path;
 mod included_exclude;
 mod inputs;
 

@@ -19,6 +19,18 @@ fn postgres_bounded_view_key_evidence_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_bounded_view_key_shapes_check_json_snapshot() {
+    let root = rules_path("postgres-bounded-statements", "fixture", "view-key-shapes");
+    assert_saved_fixture(
+        "postgres_bounded_view_key_shapes",
+        &[
+            ("sql_views", root.clone(), root.join(".no-mistakes.yml")),
+            ("catalog_views", root.clone(), root.join("catalog.yml")),
+        ],
+    );
+}
+
+#[test]
 fn postgres_bounded_filtered_count_view_check_json_snapshot() {
     let root = rules_path(
         "postgres-bounded-statements",

@@ -30,6 +30,7 @@ pub(in crate::embedded::walk) fn piece(
             value_used: true,
             line: byte_offset_to_line(visitor.source, member.span.start as usize),
             constant: Some(allow_fragment),
+            given: Vec::new(),
         },
     );
     Some(sentinel::encode(index))

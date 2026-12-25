@@ -54,13 +54,10 @@ fn assignment_identifier_summaries_do_not_duplicate_opaque_payloads() {
             matches!(&assigned(flow, name).value, ValueExpression::Member(base, _) if matches!(base.as_ref(), ValueExpression::Unknown))
         );
     }
-    for name in [
-        "importedTable",
-        "unboundTable",
-        "destructured",
-        "compound",
-        "unwritten",
-    ] {
+    // `compound += 1` adds its right side and keeps what the name held.
+    let compound = assigned(flow, "compound");
+    assert!(compound.initial.is_some() && !compound.unconditional);
+    for name in ["importedTable", "unboundTable", "destructured", "unwritten"] {
         assert!(
             !flow
                 .identifier_writes

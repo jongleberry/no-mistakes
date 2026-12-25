@@ -33,6 +33,7 @@ impl ValueFlowResolution<'_, '_> {
         match shape {
             ValueType::Unknown
             | ValueType::Number
+            | ValueType::Nullable(_)
             | ValueType::Element(_)
             | ValueType::FiniteStringLiterals
             | ValueType::Signature(_) => FlowValue::Unknown,

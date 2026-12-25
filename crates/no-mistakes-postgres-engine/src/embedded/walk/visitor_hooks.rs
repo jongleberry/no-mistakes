@@ -82,7 +82,6 @@ impl<'a> ScopeVisitor<'a> {
         });
         resolve::leave_classic_for(statement, self);
     }
-
     pub(super) fn walk_closed_await(&mut self, awaited: &ast::AwaitExpression<'a>) {
         if self.executor_options.track_transaction_helpers
             || self.executor_options.track_lookup_key_bindings
@@ -93,7 +92,6 @@ impl<'a> ScopeVisitor<'a> {
         }
         walk::walk_await_expression(self, awaited);
     }
-
     pub(super) fn walk_closed_new(&mut self, expression: &ast::NewExpression<'a>) {
         let reads = self.literal_objects.read_spans.len();
         let members = self.literal_objects.member_uses.len();
@@ -103,11 +101,9 @@ impl<'a> ScopeVisitor<'a> {
         self.literal_objects.member_uses.truncate(members);
         self.revoke_namespace_arguments(&expression.callee, &expression.arguments, &[]);
     }
-
     pub(super) fn walk_runtime_export(&mut self, declaration: &ast::ExportNamedDeclaration<'a>) {
         super::closed_values::imported_record::walk_runtime_export(self, declaration);
     }
-
     pub(super) fn walk_executor_identifier(&mut self, id: &ast::IdentifierReference<'a>) {
         self.note_forwarded_function_reference(id);
         self.note_preproof_reference(id);
@@ -129,9 +125,13 @@ impl<'a> ScopeVisitor<'a> {
         self.use_closed_computed_member(member);
         let reads = self.literal_objects.read_spans.len();
         self.exempt_literal_read(&member.object);
-        self.with_builder_receiver(&member.object, matches!(unwrap_ts_wrappers(&member.expression), ast::Expression::StringLiteral(name) if name.value == "text"), |visitor| {
-            walk::walk_computed_member_expression(visitor, member);
-        });
+        self.with_builder_receiver(
+            &member.object,
+            matches!(unwrap_ts_wrappers(&member.expression), ast::Expression::StringLiteral(name) if matches!(name.value.as_str(), Some("text" | "sql" | "values"))),
+            |visitor| {
+                walk::walk_computed_member_expression(visitor, member);
+            },
+        );
         self.literal_objects.read_spans.truncate(reads);
         self.literal_objects.member_uses.truncate(members);
     }
@@ -153,9 +153,13 @@ impl<'a> ScopeVisitor<'a> {
         self.use_closed_static_member(member);
         let reads = self.literal_objects.read_spans.len();
         self.exempt_literal_read(&member.object);
-        self.with_builder_receiver(&member.object, member.property.name == "text", |visitor| {
-            walk::walk_static_member_expression(visitor, member);
-        });
+        self.with_builder_receiver(
+            &member.object,
+            matches!(member.property.name.as_str(), "text" | "sql" | "values"),
+            |visitor| {
+                walk::walk_static_member_expression(visitor, member);
+            },
+        );
         self.literal_objects.read_spans.truncate(reads);
         self.literal_objects.member_uses.truncate(members);
     }

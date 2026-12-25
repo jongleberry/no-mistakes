@@ -77,16 +77,7 @@ impl ScopeVisitor<'_> {
                         executor_alias: executor
                             .then_some(true)
                             .or(relative_executor_proof.map(|_| false)),
-                        builder_identity: None,
-                        builder_effect_revision: 0,
-                        condition_key: None,
-                        variants: None,
-                        sql: None,
-                        kind: EmbeddedSqlKind::Dynamic,
-                        line: 0,
-                        initialized: false,
-                        sql_builder,
-                        sql_source_positions: Vec::new(),
+                        ..dynamic_binding(sql_builder)
                     },
                 );
             }
@@ -108,23 +99,7 @@ impl ScopeVisitor<'_> {
     /// make `shadowed_locally` see the rebind.
     pub(super) fn bind_self_name(&mut self, name: &str) {
         if let Some(scope) = self.current_scope() {
-            scope.insert(
-                name.to_string(),
-                BindingState {
-                    value_identity: None,
-                    executor_alias: None,
-                    builder_identity: None,
-                    builder_effect_revision: 0,
-                    condition_key: None,
-                    variants: None,
-                    sql: None,
-                    kind: EmbeddedSqlKind::Dynamic,
-                    line: 0,
-                    initialized: false,
-                    sql_builder: false,
-                    sql_source_positions: Vec::new(),
-                },
-            );
+            scope.insert(name.to_string(), dynamic_binding(false));
         }
     }
 
@@ -146,6 +121,7 @@ impl ScopeVisitor<'_> {
                 binding.kind = EmbeddedSqlKind::Dynamic;
                 binding.condition_key = None;
                 binding.variants = None;
+                binding.variants_limit = false;
                 binding.builder_identity = None;
                 binding.sql_builder = false;
                 binding.sql = None;
@@ -187,6 +163,24 @@ impl ScopeVisitor<'_> {
         self.control_depth += 1;
         walk(self);
         self.control_depth = self.control_depth.saturating_sub(1);
+    }
+}
+
+fn dynamic_binding(sql_builder: bool) -> BindingState {
+    BindingState {
+        value_identity: None,
+        executor_alias: None,
+        builder_identity: None,
+        builder_effect_revision: 0,
+        condition_key: None,
+        variants: None,
+        variants_limit: false,
+        sql: None,
+        kind: EmbeddedSqlKind::Dynamic,
+        line: 0,
+        initialized: false,
+        sql_builder,
+        sql_source_positions: Vec::new(),
     }
 }
 

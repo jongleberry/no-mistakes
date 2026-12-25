@@ -18,7 +18,7 @@ impl Machine<'_> {
             let Val::Arr(elements) = value else {
                 return None;
             };
-            if elements.len() > MAX_EMBEDDED_SQL_VARIANTS {
+            if crate::embedded::forms_limit::over(elements.len(), MAX_EMBEDDED_SQL_VARIANTS) {
                 return None;
             }
             let mut paths = vec![path];
@@ -36,13 +36,13 @@ impl Machine<'_> {
                         next.push(done);
                     }
                 }
-                if next.len() > MAX_EMBEDDED_SQL_VARIANTS {
+                if crate::embedded::forms_limit::over(next.len(), MAX_EMBEDDED_SQL_VARIANTS) {
                     return None;
                 }
                 paths = next;
             }
             out.extend(paths);
         }
-        (out.len() <= MAX_EMBEDDED_SQL_VARIANTS).then_some(out)
+        (!crate::embedded::forms_limit::over(out.len(), MAX_EMBEDDED_SQL_VARIANTS)).then_some(out)
     }
 }

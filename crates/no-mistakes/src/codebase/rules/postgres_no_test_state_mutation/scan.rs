@@ -2,7 +2,7 @@ use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::SqlBranchJudgment;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use no_mistakes_postgres_rules::no_test_state_mutation::{evaluate, unknown, violates};
+use no_mistakes_postgres_rules::no_test_state_mutation::{evaluate, unknown, unparsed, violates};
 use std::path::{Path, PathBuf};
 
 pub(super) fn scan(
@@ -62,7 +62,7 @@ pub(super) fn scan(
                         statement,
                         site,
                         source.as_deref(),
-                        unknown(&rel, line),
+                        unparsed(&rel, line),
                     );
                 }
             }

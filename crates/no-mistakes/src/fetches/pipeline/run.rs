@@ -127,3 +127,7 @@ fn verify_targets_matched(
     }
     Ok(())
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "run/shared_call_sites_tests.rs"]
+mod shared_call_sites_tests;

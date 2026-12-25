@@ -11,10 +11,10 @@ impl Bindings<'_> {
         file: &Path,
         start: u32,
         end: u32,
-        key: &str,
+        path: &[&str],
         seen: &mut Seen,
     ) -> bool {
-        let call = (start, end, key.to_string());
+        let call = (start, end, path.join("."));
         if !seen.calls.insert(call.clone()) {
             return false;
         }
@@ -26,7 +26,7 @@ impl Bindings<'_> {
             return false;
         };
         let found = ts.value_flow.returns.iter().any(|(id, value)| {
-            ids.contains(id) && self.object_field_unbounded(file, value, key, seen)
+            ids.contains(id) && self.object_field_unbounded(file, value, path, seen)
         });
         seen.calls.remove(&call);
         found
@@ -36,30 +36,32 @@ impl Bindings<'_> {
         &self,
         file: &Path,
         value: &ValueExpression,
-        key: &str,
+        path: &[&str],
         seen: &mut Seen,
     ) -> bool {
         match value {
-            ValueExpression::Object(fields, _) => fields
-                .get(key)
-                .is_some_and(|field| self.expr_unbounded(file, field, seen)),
-            ValueExpression::Awaited(inner) => self.object_field_unbounded(file, inner, key, seen),
+            ValueExpression::Object(fields, _) => path.split_first().is_some_and(|(key, rest)| {
+                fields
+                    .get(*key)
+                    .is_some_and(|field| self.read_unbounded(file, field, rest, seen))
+            }),
+            ValueExpression::Awaited(inner) => self.object_field_unbounded(file, inner, path, seen),
             ValueExpression::Named {
                 name,
                 scope,
                 offset,
                 ..
-            } => self.named_field_unbounded(file, name, scope.unwrap_or(0), *offset, key, seen),
+            } => self.named_field_unbounded(file, name, scope.unwrap_or(0), *offset, path, seen),
             ValueExpression::Either(left, right)
             | ValueExpression::ShortCircuit(_, left, right)
             | ValueExpression::Nullish(left, right)
             | ValueExpression::Default(left, right) => {
-                self.object_field_unbounded(file, left, key, seen)
-                    || self.object_field_unbounded(file, right, key, seen)
+                self.object_field_unbounded(file, left, path, seen)
+                    || self.object_field_unbounded(file, right, path, seen)
             }
             ValueExpression::Derived(parts) => parts
                 .iter()
-                .any(|part| self.object_field_unbounded(file, part, key, seen)),
+                .any(|part| self.object_field_unbounded(file, part, path, seen)),
             _ => false,
         }
     }
@@ -70,7 +72,7 @@ impl Bindings<'_> {
         name: &str,
         scope: usize,
         at: u32,
-        key: &str,
+        path: &[&str],
         seen: &mut Seen,
     ) -> bool {
         let Some(binding) = self.value(file, scope, name, at) else {
@@ -80,7 +82,7 @@ impl Bindings<'_> {
         if !seen.bindings.insert(id.clone()) {
             return false;
         }
-        let found = self.object_field_unbounded(file, &binding.value, key, seen);
+        let found = self.object_field_unbounded(file, &binding.value, path, seen);
         seen.bindings.remove(&id);
         found
     }

@@ -37,7 +37,10 @@ impl ImportCollector {
             return;
         };
         let shape = self.annotation_shape(element_type(&annotation.type_annotation));
-        if matches!(shape, ValueType::Unknown | ValueType::Number) {
+        if matches!(
+            shape,
+            ValueType::Unknown | ValueType::Number | ValueType::Nullable(_)
+        ) {
             return;
         }
         let objects: Vec<&ObjectExpression<'_>> = match init.get_inner_expression() {

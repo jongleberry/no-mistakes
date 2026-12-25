@@ -31,7 +31,8 @@ impl<'a> ScopeVisitor<'a> {
             self.revoke_query_receiver(&assign.right);
         }
         let identity = self.assignment_builder_identity(assign);
-        let variants = self.assigned_variants(assign);
+        let (variants, variants_limit) =
+            crate::embedded::forms_limit::capture(|| self.assigned_variants(assign));
         if matches!(
             assign.left,
             AssignmentTarget::ArrayAssignmentTarget(_)
@@ -66,7 +67,7 @@ impl<'a> ScopeVisitor<'a> {
         self.note_assignment_domain_taint(assign);
         if let AssignmentTarget::AssignmentTargetIdentifier(ident) = &assign.left {
             self.mark_dynamic(ident.name.as_str());
-            self.set_variants(ident.name.as_str(), variants);
+            self.set_variants(ident.name.as_str(), variants, variants_limit);
             self.set_builder_identity(ident.name.as_str(), identity);
             if let Some((scope_id, name)) = opaque_reassignment {
                 self.mark_transaction_candidate(&name);
@@ -81,7 +82,7 @@ impl<'a> ScopeVisitor<'a> {
             }
         } else if let Some(name) = self.assigned_name(&assign.left) {
             self.mark_dynamic(&name);
-            self.set_variants(&name, variants);
+            self.set_variants(&name, variants, variants_limit);
         } else {
             resolve::functions::reassigned::for_each_assigned_name(&assign.left, &mut |name| {
                 self.mark_dynamic(name);

@@ -26,17 +26,6 @@ fn mapping_string(step: &serde_yaml::Mapping, key: &str) -> Option<String> {
         .map(str::to_string)
 }
 
-pub(super) fn key_line(source: &str, key: &str) -> usize {
-    source
-        .lines()
-        .position(|line| {
-            let trimmed = line.split('#').next().unwrap_or(line).trim();
-            trimmed == format!("{key}:") || trimmed.starts_with(&format!("{key}:"))
-        })
-        .map(|index| index + 1)
-        .unwrap_or(1)
-}
-
 pub(super) fn finding(file: &str, line: usize, message: String, target: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),

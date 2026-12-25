@@ -1,6 +1,5 @@
 use super::detect::{
-    call_has_csp_callee, csp_header_object_value, object_is_csp_source_map,
-    unwrap_join_array_target,
+    call_has_csp_callee, csp_header_object_value, joined_array, object_is_csp_source_map,
 };
 use super::eval::{eval_static_string, static_template_text};
 use super::is_static_csp_policy_string;
@@ -16,6 +15,16 @@ enum FragmentMode {
     PolicyShape,
     StringFragment,
     AnyDirectiveFragment,
+}
+
+impl FragmentMode {
+    /// How to read one part of a text: a part of a policy need not have its shape.
+    fn of_part(self) -> Self {
+        match self {
+            Self::PolicyShape => Self::StringFragment,
+            other => other,
+        }
+    }
 }
 
 pub(in super::super) fn expr_has_csp_policy_shape(expr: &Expression<'_>) -> bool {
@@ -98,17 +107,13 @@ fn template_matches(template: &TemplateLiteral<'_>, mode: FragmentMode) -> bool 
     if mode == FragmentMode::PolicyShape && template.expressions.is_empty() {
         return static_template_text(template).is_some_and(|t| is_static_csp_policy_string(&t));
     }
-    let inner_mode = match mode {
-        FragmentMode::PolicyShape => FragmentMode::StringFragment,
-        other => other,
-    };
     template.quasis.iter().any(|quasi| {
         quasi.value.cooked.is_some()
             && no_mistakes_ts_facts::ast::template_quasi_text(quasi).contains("-src")
     }) || template
         .expressions
         .iter()
-        .any(|expr| expr_matches(expr, inner_mode))
+        .any(|expr| expr_matches(expr, mode.of_part()))
 }
 
 fn eval_static_join(array: &ArrayExpression<'_>, call: &CallExpression<'_>) -> Option<String> {
@@ -144,11 +149,7 @@ fn expr_matches(expr: &Expression<'_>, mode: FragmentMode) -> bool {
                     return is_static_csp_policy_string(&text);
                 }
             }
-            let inner_mode = match mode {
-                FragmentMode::PolicyShape => FragmentMode::StringFragment,
-                other => other,
-            };
-            expr_matches(&bin.left, inner_mode) || expr_matches(&bin.right, inner_mode)
+            expr_matches(&bin.left, mode.of_part()) || expr_matches(&bin.right, mode.of_part())
         }
         Expression::ConditionalExpression(cond) => {
             expr_matches(&cond.consequent, mode) || expr_matches(&cond.alternate, mode)
@@ -164,28 +165,26 @@ fn expr_matches(expr: &Expression<'_>, mode: FragmentMode) -> bool {
                 && !object_has_report_only(obj)
                 && object_matches(obj, mode)
         }
-        Expression::CallExpression(call) => {
-            if let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) {
-                if !member.optional && member.property.name.as_str() == "join" {
-                    if let Some((array, unfiltered)) = unwrap_join_array_target(&member.object) {
-                        if mode == FragmentMode::PolicyShape && unfiltered {
-                            if let Some(joined) = eval_static_join(array, call) {
-                                return is_static_csp_policy_string(&joined);
-                            }
-                        }
-                        if array_matches(array, FragmentMode::StringFragment) {
-                            return true;
-                        }
-                    }
-                }
-            }
-            let arg_mode = if call_has_csp_callee(call) {
-                FragmentMode::AnyDirectiveFragment
-            } else {
-                mode
-            };
-            call.arguments.iter().any(|arg| arg_matches(arg, arg_mode))
-        }
+        Expression::CallExpression(call) => call_matches(call, mode),
         _ => false,
     }
+}
+
+fn call_matches(call: &CallExpression<'_>, mode: FragmentMode) -> bool {
+    if let Some((array, unfiltered)) = joined_array(call) {
+        if mode == FragmentMode::PolicyShape && unfiltered {
+            if let Some(joined) = eval_static_join(array, call) {
+                return is_static_csp_policy_string(&joined);
+            }
+        }
+        if array_matches(array, FragmentMode::StringFragment) {
+            return true;
+        }
+    }
+    let arg_mode = if call_has_csp_callee(call) {
+        FragmentMode::AnyDirectiveFragment
+    } else {
+        mode
+    };
+    call.arguments.iter().any(|arg| arg_matches(arg, arg_mode))
 }

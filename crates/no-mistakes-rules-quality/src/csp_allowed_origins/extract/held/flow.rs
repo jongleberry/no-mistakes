@@ -1,8 +1,7 @@
 //! Follows a constant to every place that reads it.
 use super::places::Places;
+use super::taker::Taker;
 use super::uses::Uses;
-use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
-use oxc_ast::ast::{AssignmentTarget, BindingPattern, LogicalOperator};
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, Semantic};
 use oxc_span::GetSpan;
@@ -32,17 +31,6 @@ impl<'s, 'a> Flow<'s, 'a> {
 
     pub(super) fn declaration(&self, symbol: SymbolId) -> AstKind<'a> {
         self.semantic.symbol_declaration(symbol).kind()
-    }
-
-    /// The variable that an assignment such as `policy = value` writes.
-    pub(super) fn assigned_symbol(&self, target: &AssignmentTarget<'_>) -> Option<SymbolId> {
-        let AssignmentTarget::AssignmentTargetIdentifier(identifier) = target else {
-            return None;
-        };
-        let scoping = self.semantic.scoping();
-        scoping
-            .get_reference(identifier.reference_id.get()?)
-            .symbol_id()
     }
 
     /// The uses of `symbol`, or of one `property` of the object it holds.
@@ -105,76 +93,20 @@ impl<'s, 'a> Flow<'s, 'a> {
         // The property of an object literal that holds the value.
         let mut property = None;
         loop {
-            let span = nodes.kind(node).span();
-            if let Some(place) = self.places.get(span) {
+            if let Some(place) = self.places.get(nodes.kind(node).span()) {
                 return Uses::of(place);
             }
             let parent = nodes.parent_id(node);
-            match nodes.kind(parent) {
-                AstKind::VariableDeclarator(declarator) => {
-                    let BindingPattern::BindingIdentifier(id) = &declarator.id else {
-                        return Uses::other();
-                    };
-                    return self.symbol_uses(id.symbol_id(), property.as_deref());
-                }
-                AstKind::AssignmentExpression(assignment) => {
-                    return match self.assigned_symbol(&assignment.left) {
-                        Some(symbol) => self.symbol_uses(symbol, None),
-                        None => Uses::other(),
-                    };
-                }
-                AstKind::ReturnStatement(_) => {
-                    let Some(function) = nodes
-                        .ancestor_ids(parent)
-                        .find(|id| nodes.kind(*id).is_function_like())
-                    else {
-                        return Uses::other();
-                    };
-                    if let AstKind::Function(declared) = nodes.kind(function) {
-                        if let Some(id) = declared.id.as_ref().filter(|_| declared.is_declaration())
-                        {
-                            return self.symbol_uses(id.symbol_id(), None);
-                        }
-                    }
-                    property = None;
-                    node = function;
-                    continue;
-                }
-                // A test reads the value without sending it.
-                AstKind::IfStatement(_) | AstKind::UnaryExpression(_) => return Uses::default(),
-                AstKind::LogicalExpression(it)
-                    if it.operator == LogicalOperator::And && it.left.span() == span =>
-                {
-                    return Uses::default();
-                }
-                AstKind::ConditionalExpression(it) if it.test.span() == span => {
-                    return Uses::default();
-                }
-                AstKind::ObjectProperty(it) => {
-                    if it.key.span().contains_inclusive(span) && !it.shorthand {
-                        return Uses::other();
-                    }
-                    property = static_property_key_name(&it.key).map(|key| key.into_owned());
-                }
-                AstKind::ObjectExpression(_)
-                | AstKind::ParenthesizedExpression(_)
-                | AstKind::TSAsExpression(_)
-                | AstKind::TSSatisfiesExpression(_) => {}
-                kind if kind.is_statement()
-                    || kind.is_module_declaration()
-                    || matches!(
-                        kind,
-                        AstKind::Program(_)
-                            | AstKind::FunctionBody(_)
-                            | AstKind::FormalParameter(_)
-                            | AstKind::Class(_)
-                    ) =>
-                {
-                    return Uses::other();
-                }
-                _ => property = None,
-            }
-            node = parent;
+            (node, property) = match Taker::of(self.semantic, node) {
+                Taker::Variable(symbol) => return self.symbol_uses(symbol, property.as_deref()),
+                Taker::Symbol(symbol) => return self.symbol_uses(symbol, None),
+                Taker::Test => return Uses::default(),
+                Taker::Unknown => return Uses::other(),
+                Taker::Function(function) => (function, None),
+                Taker::Property(name) => (parent, name),
+                Taker::Wrapper => (parent, property),
+                Taker::Expression => (parent, None),
+            };
         }
     }
 }

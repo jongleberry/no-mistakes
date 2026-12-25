@@ -5,6 +5,7 @@ mod flow;
 mod names;
 mod places;
 mod senders;
+mod taker;
 mod uses;
 
 use super::super::findings::{HeldPolicy, Sender};
@@ -24,6 +25,7 @@ use oxc_syntax::symbol::SymbolId;
 use places::Places;
 use std::collections::HashMap;
 use std::sync::Arc;
+use taker::assigned_symbol;
 
 /// The expressions and functions whose policies are held, with their sender.
 #[derive(Default)]
@@ -52,7 +54,7 @@ impl Held {
             let AstKind::AssignmentExpression(assignment) = node.kind() else {
                 continue;
             };
-            if let Some(symbol) = flow.assigned_symbol(&assignment.left) {
+            if let Some(symbol) = assigned_symbol(&semantic, &assignment.left) {
                 let sender = flow.symbol_uses(symbol, None).sender();
                 held.add(assignment.right.span(), sender, &places);
             }

@@ -119,6 +119,20 @@ pub(super) fn call_has_csp_callee(call: &CallExpression<'_>) -> bool {
     }
 }
 
+/// The array of `[...].join(...)`, and whether all of its elements are joined.
+pub(super) fn joined_array<'a>(
+    call: &'a CallExpression<'a>,
+) -> Option<(&'a ArrayExpression<'a>, bool)> {
+    match unwrap_ts_wrappers(&call.callee) {
+        Expression::StaticMemberExpression(member)
+            if !member.optional && member.property.name.as_str() == "join" =>
+        {
+            unwrap_join_array_target(&member.object)
+        }
+        _ => None,
+    }
+}
+
 pub(super) fn unwrap_join_array_target<'a>(
     expr: &'a Expression<'a>,
 ) -> Option<(&'a ArrayExpression<'a>, bool)> {

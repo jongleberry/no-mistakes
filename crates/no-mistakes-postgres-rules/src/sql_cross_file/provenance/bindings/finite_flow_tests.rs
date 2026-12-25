@@ -46,10 +46,7 @@ fn widened_binding_flows_follow_nested_awaits_and_reject_unproven_sources() {
         else {
             panic!("{name}: {:?}", binding.value);
         };
-        let mut seen = super::super::super::flow::Seen {
-            bindings: fx_set(),
-            calls: fx_set(),
-        };
+        let mut seen = super::super::super::flow::Seen::default();
         assert_eq!(
             bindings.widened_finite_string_flow(
                 &file,

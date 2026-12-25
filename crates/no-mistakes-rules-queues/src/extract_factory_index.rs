@@ -1,4 +1,4 @@
-//! Index local processors and scoped bindings using the prepared AST.
+//! Index processors and bindings; the queue pass records the workers they use.
 use crate::class_fields::ClassFields;
 use crate::class_worker::ClassImports;
 use crate::extract_helpers::{binding_name, export_name, is_queue_package};

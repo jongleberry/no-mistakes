@@ -403,3 +403,32 @@ fn postgres_explain_write_rollback_requires_explicit_scope() {
     assert_eq!(output.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&output.stderr).contains("options.sqlInclude"));
 }
+
+/// A factory that the entry names by package is the same one by a relative path.
+#[test]
+fn postgres_explain_write_rollback_package_factory_json_matches_snapshot() {
+    let rule = "postgres-explain-write-rollback";
+    let root = rules_path(rule, "fixture", "package-factory");
+    let reports = assert_saved_fixture_report(
+        "postgres_explain_write_rollback_package_factory",
+        &[(
+            "package-factory",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let findings = reports["package-factory"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    // Only the two committed writes stay.
+    assert_eq!(findings.len(), 2, "{reports}");
+    assert!(
+        findings.iter().all(|finding| finding["sourceLine"]
+            .as_str()
+            .unwrap()
+            .ends_with("// reported")),
+        "{reports}"
+    );
+}

@@ -8,16 +8,19 @@ use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_semantic::SymbolId;
 use std::{cell::RefCell, path::Path, rc::Rc, sync::Arc};
 
+mod args;
 mod call;
 mod counts;
 mod eval;
 mod expr;
 mod follow;
 mod object;
+mod return_value;
 mod template;
 
 pub(super) use counts::NavCount;
-use counts::{BlockOutcome, PathCounts, ReturnValue};
+use counts::{BlockOutcome, PathCounts};
+use return_value::ReturnValue;
 
 #[derive(Clone)]
 enum NavValue<'a> {
@@ -38,6 +41,7 @@ enum NavValue<'a> {
     UnknownEvent,
     ContainerWithFixture,
     Record(Rc<Record<NavValue<'a>>>),
+    Sequence(Rc<[NavValue<'a>]>),
 }
 
 struct NavObject<'a> {

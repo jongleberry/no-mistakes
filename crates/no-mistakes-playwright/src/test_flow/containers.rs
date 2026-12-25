@@ -1,10 +1,14 @@
 use super::{syntax::Syntax, LOCATORS};
 use oxc_ast::{
-    ast::{CallExpression, Expression, IdentifierReference, ObjectPropertyKind},
+    ast::{CallExpression, Expression, ObjectPropertyKind},
     AstKind,
 };
 use oxc_ast_visit::Visit;
 use oxc_semantic::SymbolId;
+use std::sync::Arc;
+
+mod reads;
+use reads::{is_operation, read_root, ReadRoot};
 
 #[derive(Clone, Copy, Default)]
 pub enum Trial {
@@ -23,7 +27,9 @@ pub struct ContainerFacts {
     pub trial: Trial,
     pub literal_options: bool,
     /// The properties of an object literal whose values are all plain.
-    pub record: Option<Vec<(std::sync::Arc<str>, super::Value)>>,
+    pub record: Option<Vec<(Arc<str>, super::Value)>>,
+    /// The elements of an array literal whose values are all plain.
+    pub elements: Option<Vec<super::Value>>,
 }
 
 #[derive(Default)]
@@ -147,71 +153,4 @@ impl<'ast> References<'_, '_, 'ast> {
         };
         self.syntax.symbol(receiver)
     }
-}
-
-const READS: &[&str] = &[
-    "count",
-    "getAttribute",
-    "innerText",
-    "inputValue",
-    "isChecked",
-    "isDisabled",
-    "isEditable",
-    "isEnabled",
-    "isHidden",
-    "isVisible",
-    "textContent",
-    "url",
-];
-
-enum ReadRoot<'a, 'ast> {
-    Name(&'a IdentifierReference<'ast>),
-    /// A field of `this`, such as a page object's locator.
-    Field,
-}
-
-/// What a locator or state read is made on; `None` for any other call.
-fn read_root<'a, 'ast>(call: &'a CallExpression<'ast>) -> Option<ReadRoot<'a, 'ast>> {
-    let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
-        return None;
-    };
-    let name = member.property.name.as_str();
-    if !READS.contains(&name) && !LOCATORS.contains(&name) {
-        return None;
-    }
-    let mut receiver = member.object.get_inner_expression();
-    let mut through_field = false;
-    loop {
-        receiver = match receiver {
-            Expression::Identifier(id) => return Some(ReadRoot::Name(id)),
-            Expression::ThisExpression(_) => return through_field.then_some(ReadRoot::Field),
-            Expression::StaticMemberExpression(member) => {
-                through_field = true;
-                member.object.get_inner_expression()
-            }
-            Expression::CallExpression(call) => {
-                let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression()
-                else {
-                    return None;
-                };
-                if !LOCATORS.contains(&member.property.name.as_str()) {
-                    return None;
-                }
-                member.object.get_inner_expression()
-            }
-            _ => return None,
-        };
-    }
-}
-
-fn is_operation(kind: AstKind<'_>) -> bool {
-    matches!(
-        kind,
-        AstKind::CallExpression(_)
-            | AstKind::NewExpression(_)
-            | AstKind::AwaitExpression(_)
-            | AstKind::TaggedTemplateExpression(_)
-            | AstKind::StaticMemberExpression(_)
-            | AstKind::ComputedMemberExpression(_)
-    )
 }

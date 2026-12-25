@@ -1,5 +1,6 @@
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::evaluate::calls::container_fixture;
+use crate::test_flow::evaluate::helpers;
 use crate::test_flow::{evaluate::policy, ContainerReferences, Statement};
 
 impl<'a> Frame<'a> {
@@ -54,9 +55,10 @@ impl<'a> Frame<'a> {
     ) -> Result<(), &'static str> {
         for statement in body {
             match statement {
-                Statement::Bind(id, _, value) => {
-                    let value = self.value(value, self.call_line, modules, effects)?;
-                    self.bindings.insert(*id, value);
+                Statement::Bind(target, _, value) => {
+                    let line = self.call_line.unwrap_or(0);
+                    let value = self.eval_binding(target, value, line, modules, effects)?;
+                    helpers::bind_target(&mut self.bindings, target, value)?;
                 }
                 Statement::Call(_, value) | Statement::Throw(_, value) => {
                     self.value(value, self.call_line, modules, effects)?;
@@ -111,6 +113,7 @@ impl<'a> Frame<'a> {
                     block,
                     handler,
                     finalizer,
+                    ..
                 } => {
                     self.run_paths(block, modules, effects)?;
                     for body in [handler, finalizer].into_iter().flatten() {

@@ -1,4 +1,5 @@
 use super::{Effects, Frame, Modules, Runtime};
+use crate::test_flow::evaluate::calls::carries_fixture;
 
 impl<'a> Frame<'a> {
     pub(super) fn member(
@@ -33,6 +34,11 @@ impl<'a> Frame<'a> {
                 value
             }
             Runtime::ContainerWithFixture { .. } => {
+                return Err(
+                    "could not resolve a member of a container holding a Playwright fixture",
+                );
+            }
+            Runtime::Sequence(items) if items.iter().any(carries_fixture) => {
                 return Err(
                     "could not resolve a member of a container holding a Playwright fixture",
                 );

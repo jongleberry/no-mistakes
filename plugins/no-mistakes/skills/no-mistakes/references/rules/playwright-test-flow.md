@@ -85,7 +85,15 @@ same file or imported through re-exports and `tsconfig` aliases. Helpers can
 call helpers, 16 deep.
 
 - A parameter takes the value the call passes, or its literal default. An
-  object literal of names, literals, and templates passes its properties.
+  object literal of names, literals, and templates passes its properties. An
+  identifier rest parameter (`...args`) forwards its remaining arguments as a
+  sequence to nested calls.
+- Common test-callback forms are lowered directly: `Promise.all([...])`,
+  inline callbacks that do not capture a tracked fixture (such as `page.route`
+  handlers), simple `const` array and object destructuring (without nested or
+  rest patterns), `for…of` loops over non-empty literal arrays, and
+  `try`/`finally` without `catch`. When a statement or expression cannot be
+  lowered, the `incomplete` entry names it and its line.
 - `maxNavigationsPerTest` and `disallowedNavigationTargetPatterns` follow
   branches, loops, `switch`, and `try` inside a helper. A target that is still
   unknown behaves like `page.goto(unknown)`.
@@ -102,13 +110,16 @@ call helpers, 16 deep.
 
 These stay `incomplete`: a namespace or object member (`nav.open(page)`), a
 wrapped function (`retry(async (page) => {})`), a function declared inside a
-`describe` or a test, a generator, rest parameters, a reassigned parameter, a
-parameter default that is not a literal, a body with `let`, destructuring, or a
+`describe` or a test, a generator, a destructured rest parameter or an
+unresolved spread argument, a reassigned parameter, a
+parameter default that is not a literal, a body with `let`, destructuring with
+rest or nesting, or a
 nested function declaration, a `for` loop over anything holding a fixture, a
 method call on an options object that holds a page, a route to a page or locator that
 the check does not track (`opener()`, `frames()`, `context.pages()`,
 `context.browser()`, `page.$()`, `locator.all()`, a `page.on()` listener,
-`dialog.page()`), and a navigating helper that is not awaited.
+`dialog.page()`), a `Promise.all([...])` that both navigates and clears a
+pending navigation, and a navigating helper that is not awaited.
 `locator.page()` is the locator's own page, in helpers and test bodies. Write the helper as a top-level function with `const` bindings,
 and `await` it.
 

@@ -64,7 +64,7 @@ impl<'ast> Syntax<'_, 'ast> {
         else {
             return None;
         };
-        let super::Value::Member(owner, method) = self.value(&call.callee)? else {
+        let super::Value::Member(owner, method) = self.value(&call.callee).ok()? else {
             return None;
         };
         let super::Value::Import(import) = *owner else {

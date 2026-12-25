@@ -1,12 +1,11 @@
 use super::syntax::{fixture, Syntax};
 use super::tags::{call_is_smoke, named_suite, smoke_suite};
-use super::{FileFacts, Test};
+use super::{FileFacts, Test, TestBody};
 use crate::schema::ImportRef;
 use no_mistakes_ts_facts::extract::ImportedBinding;
 use oxc_ast::ast::{
-    ArrowFunctionBody, ArrowFunctionExpression, CallExpression, Class, Declaration,
-    ExportDefaultDeclaration, ExportDefaultDeclarationKind, Expression, Function, Program,
-    Statement,
+    ArrowFunctionExpression, CallExpression, Class, Declaration, ExportDefaultDeclaration,
+    ExportDefaultDeclarationKind, Expression, Function, Program, Statement,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{NodeId, ScopeFlags, Semantic};
@@ -121,7 +120,10 @@ impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
             if let Some(test) = self.test(call) {
                 // Inline setup callbacks without browser fixtures have no page effects.
                 // Opaque callbacks still need registrar proof for diagnostics.
-                if test.page.is_some() || test.context.is_some() || test.opaque_callback {
+                if test.page.is_some()
+                    || test.context.is_some()
+                    || matches!(test.body, TestBody::Opaque)
+                {
                     self.facts.tests.push(test);
                 }
                 return;
@@ -156,29 +158,7 @@ impl<'ast> Collector<'_, 'ast> {
             .last()?
             .as_expression()?
             .get_inner_expression();
-        let (params, body, opaque_callback) = match callback {
-            Expression::ArrowFunctionExpression(callback) => (
-                Some(callback.params.as_ref()),
-                match &callback.body {
-                    ArrowFunctionBody::FunctionBody(body) => {
-                        self.syntax.statements(&body.statements)
-                    }
-                    body => self.syntax.concise_body(body.as_expression()?),
-                },
-                false,
-            ),
-            Expression::FunctionExpression(callback) if !callback.generator => (
-                Some(callback.params.as_ref()),
-                self.syntax.statements(&callback.body.as_ref()?.statements),
-                false,
-            ),
-            Expression::Identifier(_)
-            | Expression::ConditionalExpression(_)
-            | Expression::StaticMemberExpression(_)
-            | Expression::ComputedMemberExpression(_)
-            | Expression::CallExpression(_) => (self.syntax.browser_params(callback), None, true),
-            _ => return None,
-        };
+        let (params, body) = self.collect_test_body(callback)?;
         let pattern = params
             .and_then(|params| params.items.first())
             .map(|param| &param.pattern);
@@ -192,7 +172,6 @@ impl<'ast> Collector<'_, 'ast> {
             smoke: call_is_smoke(call),
             smoke_suites: self.smoke_suites.clone(),
             body,
-            opaque_callback,
         })
     }
 }

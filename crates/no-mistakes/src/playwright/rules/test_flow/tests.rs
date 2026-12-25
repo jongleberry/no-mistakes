@@ -334,14 +334,6 @@ fn nav_pass_matches_main_evaluator_across_existing_fixtures() {
             "e2e/ordinary-setup.spec.ts",
             "test on line 14: could not read the Playwright navigation target at the statement on line 17",
         ),
-        // `if (page.url()) ...`
-        // Main evaluator rejects all `if` statements as unsupported; nav_pass lowers `if`
-        // and rejects Playwright operations inside the branch condition.
-        (
-            "cross_file",
-            "e2e/static-scope.spec.ts",
-            "test on line 15: could not analyze Playwright operations inside a branch condition at the statement on line 17",
-        ),
     ];
     let mut actual_extra_incomplete: Vec<(String, String, String)> = Vec::new();
 

@@ -1,9 +1,10 @@
 use super::helpers::MAX_DEPTH;
 use super::{Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
-use crate::schema::ImportRef;
 use crate::test_flow::{ContainerFacts, ContainerReferences, Statement, Value};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use std::rc::Rc;
+mod args;
+mod control_flow;
 mod member;
 
 impl Effects {
@@ -21,31 +22,10 @@ impl<'a> Frame<'a> {
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, (u32, &'static str)> {
-        for statement in statements {
-            let (line, value) = match statement {
-                Statement::Bind(_, line, value)
-                | Statement::Call(line, value)
-                | Statement::Return(line, value) => (self.call_line.unwrap_or(*line), value),
-                Statement::ReturnVoid => return Ok(Runtime::Other),
-                _ => {
-                    return Err((
-                        self.call_line.unwrap_or(0),
-                        "could not lower the test callback to supported statements",
-                    ))
-                }
-            };
-            let result = self
-                .value(value, Some(line), modules, effects)
-                .map_err(|reason| (line, reason))?;
-            match statement {
-                Statement::Bind(id, _, _) => {
-                    self.bindings.insert(*id, result);
-                }
-                Statement::Return(..) => return Ok(result),
-                _ => {}
-            }
+        match self.run_flow(statements, modules, effects)? {
+            control_flow::RunFlow::Return(value) => Ok(value),
+            control_flow::RunFlow::Continue => Ok(Runtime::Other),
         }
-        Ok(Runtime::Other)
     }
 
     pub(super) fn value(
@@ -64,11 +44,49 @@ impl<'a> Frame<'a> {
             Value::This => self.object.clone().map_or(Runtime::Other, Runtime::Object),
             Value::Container(container) => {
                 self.check_container_operations(container)?;
+                if let Some(elements) = &container.elements {
+                    let values = elements
+                        .iter()
+                        .map(|element| self.value(element, line, modules, effects))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    return Ok(Runtime::Sequence(values.into()));
+                }
                 let trial = super::trial::resolve_trial(&self.bindings, container.trial);
                 if self.references_fixture(&container.references) {
                     Runtime::ContainerWithFixture { trial }
                 } else {
                     Runtime::Options(trial)
+                }
+            }
+            Value::Callback(references) => {
+                if self.references_fixture(references) {
+                    return Err(
+                        "could not analyze Playwright operations inside an inline callback",
+                    );
+                }
+                Runtime::Other
+            }
+            Value::PromiseAll(elements, awaited) => {
+                let navs_before = effects.navigations;
+                let pending_before = effects.pending.len();
+                let unchecked_before = effects.unchecked.len();
+                let values = elements
+                    .iter()
+                    .map(|element| self.value(element, line, modules, effects))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let navs_delta = (effects.navigations - navs_before) as usize;
+                if navs_delta > 0
+                    && effects.pending.len() + effects.unchecked.len()
+                        < pending_before + unchecked_before + navs_delta
+                {
+                    return Err(
+                        "could not establish the order of navigation and assertion inside Promise.all",
+                    );
+                }
+                if *awaited {
+                    Runtime::Sequence(values.into())
+                } else {
+                    Runtime::Other
                 }
             }
             Value::Member(owner, name) => {
@@ -114,66 +132,6 @@ impl<'a> Frame<'a> {
                     .get(id)
                     .is_some_and(super::calls::container_fixture)
             })
-    }
-
-    fn construct(
-        &self,
-        import: Option<&ImportRef>,
-        args: &[Value],
-        line: Option<u32>,
-        modules: &dyn Modules<'a>,
-        effects: &mut Effects,
-    ) -> Result<Runtime<'a>, &'static str> {
-        let args = self.arguments(args, line, modules, effects)?;
-        if args.iter().any(|arg| matches!(arg, Runtime::UnknownEvent)) {
-            return Err("could not resolve the Playwright event name");
-        }
-        if !args.iter().any(super::calls::carries_fixture) {
-            return Ok(Runtime::Other);
-        }
-        let (file, class) = import
-            .and_then(|import| modules.class(self.file, import))
-            .ok_or("could not resolve a supported page-object class or constructor")?;
-        let properties = class
-            .constructor_properties
-            .iter()
-            .map(|(name, index)| {
-                (
-                    name.as_str(),
-                    args.get(*index).cloned().unwrap_or(Runtime::Other),
-                )
-            })
-            .collect::<FxHashMap<_, _>>();
-        if !properties
-            .values()
-            .any(|property| matches!(property, Runtime::Page(_)))
-        {
-            return Err("could not bind the page fixture to a page-object constructor property");
-        }
-        effects.cross_file = true;
-        let params = class
-            .params
-            .iter()
-            .filter_map(|(symbol, index)| Some((*symbol, args.get(*index)?.clone())))
-            .collect();
-        Ok(Runtime::Object(Rc::new(Object {
-            file,
-            class,
-            properties: properties.into(),
-            params,
-        })))
-    }
-
-    pub(super) fn arguments(
-        &self,
-        args: &[Value],
-        line: Option<u32>,
-        modules: &dyn Modules<'a>,
-        effects: &mut Effects,
-    ) -> Result<Vec<Runtime<'a>>, &'static str> {
-        args.iter()
-            .map(|arg| self.value(arg, line, modules, effects))
-            .collect()
     }
 
     pub(super) fn in_object(

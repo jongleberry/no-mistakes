@@ -57,6 +57,16 @@ obtained through `await page.waitForEvent("popup")` has its own page identity.
 Assertions on another page and generic boolean assertions leave the
 navigation unchecked.
 
+Common test-callback statements are lowered directly: `Promise.all([...])`,
+inline callbacks that do not capture a tracked fixture (such as `page.route`
+handlers), simple `const` array and object destructuring (preserving plain
+element and field values), `for…of` loops over non-empty literal arrays, and
+`try`/`finally` without `catch`. When a test callback contains a statement or
+expression that cannot be lowered, the `incomplete` entry names that construct
+and its line. If `Promise.all([...])` both navigates and clears a pending
+navigation, the rule reports `incomplete` because concurrent completion order
+cannot be established.
+
 A locator field initialized in a page-object constructor can use either
 `{ name: "Panel" }` or `` { name: `Panel` } ``. Both let the check follow the
 page object and report missing assertions and actions. A substitution such
@@ -68,7 +78,9 @@ evaluating the option can run code.
 A suite often navigates through a helper such as `open(page, url)`. When a
 test passes a page, a locator, or a page object to a function that resolves to
 exactly one declaration, the check counts what the function does with it as if
-the test did it: navigations and their targets, waits, and actions. A finding
+the test did it: navigations and their targets, waits, and actions. A helper
+that forwards an identifier rest parameter (`...args`) to another call is
+followed like a positional helper. A finding
 points at the line in the test and names the helper that navigated. A helper
 that never navigates does not make a test `incomplete` by being called.
 

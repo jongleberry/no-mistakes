@@ -1,9 +1,10 @@
 use super::{
+    args::{is_tracked, returned_value},
     expr::{carries_fixture, check_unknown_args, nav_locator_chain, nav_user_action},
-    BlockOutcome, NavCount, NavFrame, NavObject, NavPass, NavValue, ReturnValue,
+    NavCount, NavFrame, NavObject, NavPass, NavValue,
 };
 use crate::test_flow::evaluate::handles::{page_event, untracked, PageEvent, UNTRACKED};
-use crate::test_flow::evaluate::helpers::HelperValue;
+use crate::test_flow::evaluate::helpers::{HelperValue, OPAQUE_SPREAD};
 use crate::test_flow::Value;
 use std::rc::Rc;
 
@@ -18,27 +19,28 @@ impl<'a> NavPass<'a, '_, '_> {
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         let Value::Member(owner, method) = callee else {
             let (callee_val, c_nav) = self.eval_value(frame, callee, line)?;
-            let (args, a_nav) = self.eval_args(frame, values, line)?;
+            let (expanded, a_nav) = self.expand_args(frame, values, awaited, line)?;
             if matches!(callee_val, NavValue::Expect) {
+                if expanded.opaque_spread {
+                    return Err(OPAQUE_SPREAD);
+                }
                 return Ok((NavValue::Assertion, c_nav.add(a_nav)));
             }
-            let (result, call_nav) = if args.iter().any(carries_fixture) {
-                let args = crate::test_flow::evaluate::helpers::Arguments {
-                    values,
-                    evaluated: args,
-                    awaited,
-                };
-                self.call_function(frame, callee, args, line)?
+            let (result, call_nav) = if expanded.evaluated.iter().any(carries_fixture) {
+                self.call_function(frame, callee, expanded, line)?
             } else {
-                check_unknown_args(&args)?;
+                check_unknown_args(&expanded.evaluated)?;
                 (NavValue::Other, NavCount::Exact(0))
             };
             return Ok((result, c_nav.add(a_nav).add(call_nav)));
         };
         let (receiver, r_nav) = self.eval_value(frame, owner, line)?;
-        let (args, a_nav) = self.eval_args(frame, values, line)?;
+        let (expanded, a_nav) = self.expand_args(frame, values, awaited, line)?;
+        if expanded.opaque_spread && is_tracked(&receiver) {
+            return Err(OPAQUE_SPREAD);
+        }
         let (result, call_nav) =
-            self.dispatch_member_call(frame, receiver, method, &args, awaited, line)?;
+            self.dispatch_member_call(frame, receiver, method, &expanded.evaluated, awaited, line)?;
         Ok((result, r_nav.add(a_nav).add(call_nav)))
     }
 
@@ -99,6 +101,9 @@ impl<'a> NavPass<'a, '_, '_> {
                 self.eval_object_call(frame, object, method, args, awaited, line)
             }
             NavValue::ContainerWithFixture => {
+                Err("could not resolve a call on a container holding a Playwright fixture")
+            }
+            NavValue::Sequence(items) if items.iter().any(carries_fixture) => {
                 Err("could not resolve a call on a container holding a Playwright fixture")
             }
             NavValue::Record(record) if record.any(carries_fixture) => {
@@ -183,21 +188,5 @@ impl<'a> NavPass<'a, '_, '_> {
             "could not resolve a consistent return value from the page-object method"
         })?;
         Ok((returned, outcome.counts.max_any()))
-    }
-}
-
-/// What a call of this body evaluates to. When its paths disagree, the error says
-/// whether any of their values matters to the check.
-pub(super) fn returned_value<'a>(outcome: &BlockOutcome<'a>) -> Result<NavValue<'a>, bool> {
-    let returned = outcome.returned_value.clone();
-    let effective = if outcome.counts.continuing.is_some() {
-        returned.join(ReturnValue::Value(NavValue::Other))
-    } else {
-        returned
-    };
-    match effective {
-        ReturnValue::Value(value) => Ok(value),
-        ReturnValue::None => Ok(NavValue::Other),
-        ReturnValue::Ambiguous(matters) => Err(matters),
     }
 }

@@ -1,11 +1,16 @@
 use super::Modules;
-use crate::test_flow::{Function, Param, Value};
+use crate::test_flow::{Function, Value};
 use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_semantic::SymbolId;
 use std::{cell::Cell, path::Path, rc::Rc, sync::Arc};
+
+mod bind;
+mod construct;
+pub(in crate::test_flow::evaluate) use bind::{bind, bind_target, eval_record, with_records};
+pub(in crate::test_flow::evaluate) use construct::resolve_object;
 
 pub(super) const MAX_DEPTH: u8 = 16;
 pub(super) const UNAWAITED: &str = "the helper must be awaited";
+pub(super) const OPAQUE_SPREAD: &str = "could not resolve spread arguments";
 
 /// The object literal passed to a helper. A call the check does not follow can
 /// change it, so when it is an argument of such a call, or the receiver of one,
@@ -44,18 +49,22 @@ pub(super) trait HelperValue: Clone {
     /// A parameter the call left out, which JavaScript sees as `undefined`.
     fn absent() -> Self;
     fn is_absent(&self) -> bool;
+    fn is_unknown_event(&self) -> bool;
     fn literal(value: &Value) -> Self;
     fn record(record: Rc<Record<Self>>) -> Self;
     fn as_record(&self) -> Option<&Record<Self>>;
+    fn sequence(items: Rc<[Self]>) -> Self;
+    fn as_sequence(&self) -> Option<&[Self]>;
     fn carries(&self) -> bool;
     /// What a method called on this value is called on.
     fn handle(&self) -> Option<super::handles::Handle>;
 }
 
-/// The arguments of one call, as written and as evaluated.
-pub(super) struct Arguments<'v, T> {
-    pub values: &'v [Value],
+/// The expanded arguments of one call, aligned with their original expressions.
+pub(super) struct ExpandedArgs<'v, T> {
     pub evaluated: Vec<T>,
+    pub sources: Vec<Option<&'v Value>>,
+    pub opaque_spread: bool,
     pub awaited: bool,
 }
 
@@ -71,6 +80,9 @@ macro_rules! impl_helper_value {
             }
             fn is_absent(&self) -> bool {
                 matches!(self, Self::Absent)
+            }
+            fn is_unknown_event(&self) -> bool {
+                matches!(self, Self::UnknownEvent)
             }
             fn literal(value: &$crate::test_flow::Value) -> Self {
                 match value {
@@ -91,6 +103,15 @@ macro_rules! impl_helper_value {
                     _ => None,
                 }
             }
+            fn sequence(items: std::rc::Rc<[Self]>) -> Self {
+                Self::Sequence(items)
+            }
+            fn as_sequence(&self) -> Option<&[Self]> {
+                match self {
+                    Self::Sequence(items) => Some(items),
+                    _ => None,
+                }
+            }
             fn carries(&self) -> bool {
                 $carries(self)
             }
@@ -108,73 +129,6 @@ macro_rules! impl_helper_value {
     };
 }
 pub(super) use impl_helper_value;
-
-/// Replaces each object-literal argument with its properties.
-pub(super) fn with_records<T: HelperValue>(
-    values: &[Value],
-    args: &mut [T],
-    mut evaluate: impl FnMut(&Value) -> Result<T, &'static str>,
-) -> Result<(), &'static str> {
-    for (value, arg) in values.iter().zip(args) {
-        let Value::Container(container) = value else {
-            continue;
-        };
-        let Some(properties) = &container.record else {
-            continue;
-        };
-        let fields = properties
-            .iter()
-            .map(|(key, value)| Ok((key.clone(), evaluate(value)?)))
-            .collect::<Result<_, &'static str>>()?;
-        *arg = T::record(Rc::new(Record {
-            fields,
-            written: arg.clone(),
-            escaped: Cell::new(false),
-        }));
-    }
-    Ok(())
-}
-
-pub(super) fn bind<T: HelperValue>(
-    params: &[Param],
-    args: &[T],
-) -> Result<FxHashMap<SymbolId, T>, &'static str> {
-    let fallback = |default: &Option<Value>| default.as_ref().map_or_else(T::absent, T::literal);
-    let mut bindings = FxHashMap::default();
-    for (index, param) in params.iter().enumerate() {
-        match param {
-            Param::Name(symbol, default) => {
-                // Passing `undefined` on applies the default, like leaving it out.
-                let value = args.get(index).filter(|arg| !arg.is_absent()).cloned();
-                bindings.insert(*symbol, value.unwrap_or_else(|| fallback(default)));
-            }
-            Param::Object(fields) => {
-                let arg = args.get(index).filter(|arg| !arg.is_absent());
-                let record = arg.and_then(HelperValue::as_record);
-                let lost = match record {
-                    Some(record) => record.escaped.get() && record.any(HelperValue::carries),
-                    None => arg.is_some_and(HelperValue::carries),
-                };
-                if lost {
-                    return Err("the helper destructures a value the check cannot follow");
-                }
-                for (key, symbol, default) in fields {
-                    let value = match record {
-                        Some(record) if record.escaped.get() => T::unknown(),
-                        Some(record) => record
-                            .get(key)
-                            .filter(|value| !value.is_absent())
-                            .unwrap_or_else(|| fallback(default)),
-                        None if arg.is_none() => fallback(default),
-                        None => T::unknown(),
-                    };
-                    bindings.insert(*symbol, value);
-                }
-            }
-        }
-    }
-    Ok(bindings)
-}
 
 pub(super) type Followable<'a> = Result<(&'a Path, &'a Function), &'static str>;
 

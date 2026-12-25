@@ -15,6 +15,8 @@ pub(super) struct Effects {
     pub(super) object_expansions: usize,
     pub(super) pending: FxHashMap<u32, Navigation>,
     pub(super) unchecked: Vec<Navigation>,
+    /// A control-flow limitation that only matters when cross-file checks run.
+    pub(super) deferred_failure: Option<(u32, &'static str)>,
 }
 
 impl Effects {

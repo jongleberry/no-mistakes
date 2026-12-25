@@ -29,12 +29,33 @@ impl<'a> NavPass<'a, '_, '_> {
             )),
             Value::Container(container) => {
                 frame.check_container_operations(container)?;
+                if let Some(elements) = &container.elements {
+                    let (values, nav) = self.eval_args(frame, elements, line)?;
+                    return Ok((NavValue::Sequence(values.into()), nav));
+                }
                 let val = if frame.references_fixture(&container.references) {
                     NavValue::ContainerWithFixture
                 } else {
                     NavValue::Other
                 };
                 Ok((val, NavCount::Exact(0)))
+            }
+            Value::Callback(references) => {
+                if frame.references_fixture(references) {
+                    return Err(
+                        "could not analyze Playwright operations inside an inline callback",
+                    );
+                }
+                Ok((NavValue::Other, NavCount::Exact(0)))
+            }
+            Value::PromiseAll(elements, awaited) => {
+                let (values, nav) = self.eval_args(frame, elements, line)?;
+                let value = if *awaited {
+                    NavValue::Sequence(values.into())
+                } else {
+                    NavValue::Other
+                };
+                Ok((value, nav))
             }
             Value::Template(operations, parts) => {
                 if frame.references_fixture(operations) {
@@ -124,6 +145,7 @@ pub(super) fn carries_fixture(value: &NavValue<'_>) -> bool {
             | NavValue::Object(_)
             | NavValue::ContainerWithFixture
     ) || matches!(value, NavValue::Record(record) if record.any(carries_fixture))
+        || matches!(value, NavValue::Sequence(items) if items.iter().any(carries_fixture))
 }
 
 fn container_fixture(value: &NavValue<'_>) -> bool {

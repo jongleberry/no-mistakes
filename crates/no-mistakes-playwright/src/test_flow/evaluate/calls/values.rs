@@ -29,6 +29,7 @@ fn page(value: &Runtime<'_>) -> Option<u32> {
 pub(in crate::test_flow::evaluate) fn carries_fixture(value: &Runtime<'_>) -> bool {
     page(value).is_some()
         || matches!(value, Runtime::Record(record) if record.any(carries_fixture))
+        || matches!(value, Runtime::Sequence(items) if items.iter().any(carries_fixture))
         || matches!(
             value,
             Runtime::Context | Runtime::Object(_) | Runtime::ContainerWithFixture { .. }

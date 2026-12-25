@@ -1,6 +1,6 @@
 mod values;
 use super::handles::{page_event, untracked, PageEvent, UNTRACKED};
-use super::helpers::HelperValue;
+use super::helpers::{HelperValue, OPAQUE_SPREAD};
 use super::trial::trial_action;
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::Value;
@@ -20,25 +20,35 @@ impl<'a> Frame<'a> {
     ) -> Result<Runtime<'a>, &'static str> {
         let Value::Member(owner, method) = callee else {
             let target = self.value(callee, line, modules, effects)?;
-            let evaluated = self.arguments(args, line, modules, effects)?;
+            let expanded = self.expand_args(args, awaited, line, modules, effects)?;
             return match target {
-                Runtime::Expect => Ok(Runtime::Assertion(
-                    evaluated.first().and_then(assertion_subject),
-                )),
-                _ if evaluated.iter().any(carries_fixture) => {
-                    let args = super::helpers::Arguments {
-                        values: args,
-                        evaluated,
-                        awaited,
-                    };
-                    self.call_function(callee, args, line, modules, effects)
+                Runtime::Expect => {
+                    if expanded.opaque_spread {
+                        return Err(OPAQUE_SPREAD);
+                    }
+                    Ok(Runtime::Assertion(
+                        expanded.evaluated.first().and_then(assertion_subject),
+                    ))
                 }
-                _ => unknown(&evaluated),
+                _ if expanded.evaluated.iter().any(carries_fixture) => {
+                    self.call_function(callee, expanded, line, modules, effects)
+                }
+                _ => unknown(&expanded.evaluated),
             };
         };
         let receiver = self.value(owner, line, modules, effects)?;
-        let args = self.arguments(args, line, modules, effects)?;
-        self.call_member(receiver, method, (&args, awaited), line, modules, effects)
+        let expanded = self.expand_args(args, awaited, line, modules, effects)?;
+        if expanded.opaque_spread && is_tracked(&receiver) {
+            return Err(OPAQUE_SPREAD);
+        }
+        self.call_member(
+            receiver,
+            method,
+            (&expanded.evaluated, awaited),
+            line,
+            modules,
+            effects,
+        )
     }
 
     fn call_member(
@@ -150,6 +160,9 @@ impl<'a> Frame<'a> {
             Runtime::ContainerWithFixture { .. } => {
                 return Err("could not resolve a call on a container holding a Playwright fixture");
             }
+            Runtime::Sequence(items) if items.iter().any(carries_fixture) => {
+                return Err("could not resolve a call on a container holding a Playwright fixture");
+            }
             Runtime::Record(record) if record.any(carries_fixture) => {
                 return Err("could not resolve a call on a container holding a Playwright fixture");
             }
@@ -162,4 +175,16 @@ impl<'a> Frame<'a> {
         }
         Ok(Runtime::Other)
     }
+}
+
+fn is_tracked(value: &Runtime<'_>) -> bool {
+    !matches!(
+        value,
+        Runtime::Other
+            | Runtime::Options(_)
+            | Runtime::Text(_)
+            | Runtime::Number(_)
+            | Runtime::Boolean(_)
+            | Runtime::Absent
+    )
 }

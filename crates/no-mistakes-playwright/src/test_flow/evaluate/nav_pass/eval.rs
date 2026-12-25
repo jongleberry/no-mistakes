@@ -1,4 +1,5 @@
 use super::{BlockOutcome, NavCount, NavFrame, NavPass, NavValue, PathCounts, ReturnValue};
+use crate::test_flow::evaluate::helpers;
 use crate::test_flow::{ContainerReferences, Statement, SwitchCase};
 
 impl<'a> NavPass<'a, '_, '_> {
@@ -16,12 +17,13 @@ impl<'a> NavPass<'a, '_, '_> {
                 Statement::ReturnVoid => {
                     BlockOutcome::exit(NavCount::Exact(0), ReturnValue::Value(NavValue::Other))
                 }
-                Statement::Bind(id, line, value) => {
+                Statement::Bind(target, line, value) => {
                     let line = frame.call_line.unwrap_or(*line);
                     let (val, nav) = self
-                        .eval_value(frame, value, line)
+                        .eval_binding(frame, target, value, line)
                         .map_err(|reason| (line, reason))?;
-                    frame.bindings.insert(*id, val);
+                    helpers::bind_target(&mut frame.bindings, target, val)
+                        .map_err(|reason| (line, reason))?;
                     BlockOutcome::one(nav)
                 }
                 Statement::Call(line, value) => {
@@ -56,6 +58,7 @@ impl<'a> NavPass<'a, '_, '_> {
                     header,
                     source,
                     body,
+                    ..
                 } => self.eval_loop(frame, *line, (header, source), body)?,
                 Statement::Switch {
                     line,
@@ -67,6 +70,7 @@ impl<'a> NavPass<'a, '_, '_> {
                     block,
                     handler,
                     finalizer,
+                    ..
                 } => self.eval_try(frame, block, handler.as_deref(), finalizer.as_deref())?,
             };
             outcome = outcome.then(step);

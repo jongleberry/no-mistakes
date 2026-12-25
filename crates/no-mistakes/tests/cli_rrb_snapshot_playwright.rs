@@ -191,6 +191,16 @@ fn playwright_test_flow_json_matches_snapshot() {
                 "playwright-test-flow/actions",
                 ".no-mistakes.yml",
             ),
+            c(
+                "common_statements",
+                "playwright-test-flow/common-statements",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "common_statements_patterns",
+                "playwright-test-flow/common-statements",
+                ".no-mistakes-patterns.yml",
+            ),
             c("guards", "playwright-test-flow/guards", ".no-mistakes.yml"),
             c(
                 "partial_flow_with_coverage",

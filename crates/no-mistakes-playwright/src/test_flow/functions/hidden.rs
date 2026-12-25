@@ -45,7 +45,7 @@ impl<'ast> Visit<'ast> for Hidden<'_, '_, 'ast> {
     }
 
     fn visit_throw_statement(&mut self, statement: &ThrowStatement<'ast>) {
-        if self.syntax.value(&statement.argument).is_none() {
+        if self.syntax.value(&statement.argument).is_err() {
             let mut calls = Calls(false);
             calls.visit_expression(&statement.argument);
             self.found |= calls.0;

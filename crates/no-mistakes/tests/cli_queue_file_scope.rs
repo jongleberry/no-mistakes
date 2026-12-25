@@ -145,29 +145,37 @@ fn queue_file_scope_commands_agree() {
     );
     assert_eq!(findings(".no-mistakes.yml").len(), aggregate.len());
 
-    let plan = run(
-        &root,
-        &[
-            "tests",
-            "plan",
-            "vitest",
-            "--changed-file",
-            "jobs/src/processors.mts",
-        ],
-    );
-    let selected: Vec<_> = plan["selected_tests"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|test| test["test_file"].clone())
-        .collect();
-    assert_eq!(selected, [json!("api/src/send.test.ts")]);
-
     // The producer of `refund` is in scope and its worker is not: no edge.
     let dependents = run(&root, &["dependents", "jobs/tools/processors.mts"]);
     let dependents = dependents.to_string();
     assert!(dependents.contains("jobs/tools/worker.ts"), "{dependents}");
     assert!(!dependents.contains("api/src/refund.ts"), "{dependents}");
+}
+
+/// `backfill.test.ts` runs the changed worker's job through a producer outside
+/// `enqueues`. The graph commands leave that producer out, but no plan may lose
+/// its test.
+#[test]
+fn queue_file_scope_does_not_narrow_test_plans() {
+    let root = fixture();
+    let worker = "jobs/src/processors.mts";
+    let dependents = run(&root, &["dependents", worker]).to_string();
+    assert!(dependents.contains("api/src/send.test.ts"), "{dependents}");
+    assert!(!dependents.contains("backfill"), "{dependents}");
+
+    for args in [
+        &["tests", "plan", "vitest", "--changed-file", worker][..],
+        &["tests", "plan", "--changed-file", worker],
+        &["tests", "impact", worker],
+    ] {
+        let plan = run(&root, args);
+        assert_eq!(
+            planned_tests(&plan),
+            ["api/scripts/backfill.test.ts", "api/src/send.test.ts"],
+            "{args:?}"
+        );
+        assert_eq!(plan["warnings"], json!([]), "{args:?}");
+    }
 }
 
 /// `self-dedup-enqueue` and `queue-cycle` judge a processor, so they follow
@@ -201,29 +209,28 @@ fn planned_tests(plan: &Value) -> Vec<&str> {
 #[test]
 fn queue_globs_without_a_file_narrow_nothing_and_warn() {
     const EFFECT: &str = "Queue edges can be missing or too many until the glob is corrected.";
+    const PLAN_EFFECT: &str = "Queue edges of Kafka topics and of languages other than TypeScript and JavaScript, and the tests behind them, can be missing until the glob is corrected.";
     const REMEDY: &str = "A glob selects files, not folders: write 'src/**' for all files in 'src', or [] for a side without files";
-    let messages = |globs: &[&str]| {
+    let messages = |globs: &[&str], effect: &str| {
         globs
             .iter()
-            .map(|glob| format!("queue glob '{glob}' matches no files. {REMEDY}. {EFFECT}"))
+            .map(|glob| format!("queue glob '{glob}' matches no files. {REMEDY}. {effect}"))
             .collect::<Vec<_>>()
     };
     assert_eq!(edges("unmatched.yml"), edges("unset.yml"));
     assert_eq!(edges("other-language.yml"), edges("unset.yml"));
     assert_eq!(edges("partly-unmatched.yml"), edges("workers-only.yml"));
 
-    let all = ["api/scripts/backfill.test.ts", "api/src/send.test.ts"];
-    let scoped = ["api/src/send.test.ts"];
-    for (config, globs, tests) in [
-        ("unset.yml", &[][..], &all[..]),
-        ("other-language.yml", &[], &all),
-        (".no-mistakes.yml", &[], &scoped),
-        ("unmatched.yml", &["api/scr/**", "jobs/wrokers/**"], &all),
-        ("partly-unmatched.yml", &["api/scr/**"], &all),
+    for (config, globs) in [
+        ("unset.yml", &[][..]),
+        ("other-language.yml", &[]),
+        (".no-mistakes.yml", &[]),
+        ("unmatched.yml", &["api/scr/**", "jobs/wrokers/**"]),
+        ("partly-unmatched.yml", &["api/scr/**"]),
     ] {
         let copy = selected(config);
         let root = copy.path();
-        let expected = messages(globs);
+        let expected = messages(globs, EFFECT);
         for command in ["edges", "related"] {
             let mut args = vec!["queues", command];
             args.extend((command == "related").then_some("jobs/src/worker.ts"));
@@ -277,8 +284,12 @@ fn queue_globs_without_a_file_narrow_nothing_and_warn() {
                     warning["message"].as_str().unwrap()
                 })
                 .collect();
-            assert_eq!(warned, expected, "{config}");
-            assert_eq!(planned_tests(&plan), tests, "{config}");
+            assert_eq!(warned, messages(globs, PLAN_EFFECT), "{config}");
+            assert_eq!(
+                planned_tests(&plan),
+                ["api/scripts/backfill.test.ts", "api/src/send.test.ts"],
+                "{config}"
+            );
         }
     }
 }

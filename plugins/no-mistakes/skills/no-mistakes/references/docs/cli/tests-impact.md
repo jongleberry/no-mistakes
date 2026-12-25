@@ -24,9 +24,12 @@ projects remain selected, and the warning does not trigger a full-suite run or
 change the exit code.
 
 For `empty-queue-glob` in `warnings`, correct the `projects.<name>.queues` glob at
-`file` and `line`. It matches no file, so queue edges, and the tests behind them,
-can be missing or too many. `--format commands` and `--format paths` print this
-warning on `stderr`. The exit code is unchanged.
+`file` and `line`. It matches no file, so queue edges of Kafka topics and of
+languages other than TypeScript and JavaScript, and the tests behind them, can be
+missing. Queue edges between TypeScript and JavaScript files do not depend on the
+globs here, so tests of a producer outside `enqueues` are selected too.
+`--format commands` and `--format paths` print this warning on `stderr`. The exit
+code is unchanged.
 
 A Swift or .NET test project can include helper sources. An entrypoint
 matching such a source also reaches dependent tests, including a runnable

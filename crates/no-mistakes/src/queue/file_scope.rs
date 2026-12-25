@@ -1,7 +1,8 @@
 //! Which files `projects.<name>.queues.enqueues` and `.workers` select.
 //!
 //! The queue report and the dependency graph both ask this type, so that
-//! `queues check`, `queues edges`, `check` and `tests plan` agree.
+//! `queues check`, `queues edges`, `check` and `dependents` agree. Test planning
+//! does not ask it: a test behind a producer outside the globs still runs the job.
 
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::extract::is_indexable;

@@ -318,7 +318,8 @@ fn build_test_impact_graph_for_request(
             config,
             visible,
             test_filter.clone(),
-        )?;
+        )?
+        .with_all_queue_edges();
     let (mut fact_plan, fact_context) =
         no_mistakes::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_prepared(
             root,

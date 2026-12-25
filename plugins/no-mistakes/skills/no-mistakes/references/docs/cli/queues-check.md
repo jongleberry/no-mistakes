@@ -30,7 +30,8 @@ Diagnostics leave the exit status unchanged.
 
 Without producer or worker globs, aggregate `check` reports only
 [the policies whose own key is set](../configuration/queues.md#policies-that-need-no-globs).
-`queues check` reports every finding.
+`queues check` reports every finding that
+[File scope](../configuration/queues.md#file-scope) keeps.
 
 A `.add(...)` or `.addBulk(...)`
 call on a `const` local initialized to a provable non-queue JavaScript built-in

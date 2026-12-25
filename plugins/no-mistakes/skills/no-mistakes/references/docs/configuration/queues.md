@@ -165,9 +165,12 @@ JavaScript, the globs of all projects form one set per side:
   side is never reported as unmatched.
 - A queue edge needs its producer file in `enqueues` and its worker file in
   `workers`. `queues edges`, `queues related`, and the `queue` edges that
-  `dependencies`, `dependents` and `tests plan` read all apply this. So
-  `tests plan` does not follow a job from a script outside `enqueues`: widen the
-  glob to select the tests of that script.
+  `dependencies` and `dependents` read all apply this.
+- Test selection does not. `tests plan`, `tests impact` and the tests that
+  `impacted-checks` selects follow every queue edge between TypeScript and
+  JavaScript files, so a changed worker also selects the test of a script outside
+  `enqueues` that adds its job. A test can therefore be selected although
+  `dependents` does not list it.
 - A glob that matches no file of any language is usually a typo. `check` and
   `queues check` report it as `empty-glob`. `queues edges` and `queues related`
   warn on stderr. `dependencies` and `dependents` add an `empty-queue-glob` entry
@@ -286,8 +289,8 @@ leaves a policy off. Without `projects.<name>.queues.enqueues` or `workers`,
 `enqueues`, it narrows them too, so add for example the admin or cron file that
 `jobStateAsRecord` should judge. An empty list (`enqueues: []`) does not switch them off; remove the
 policy's own key for that. Producer and worker matching and the
-remaining queue findings need one of those globs. `queues check` always reports
-every finding.
+remaining queue findings need one of those globs. `queues check` needs none, and
+reports every finding that [File scope](#file-scope) keeps.
 
 `check` keeps the findings of the files that parse when another file does not:
 

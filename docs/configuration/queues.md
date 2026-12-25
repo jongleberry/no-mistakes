@@ -14,6 +14,15 @@ reported and connected, not what is known: a worker outside the globs still
 counts as the worker of a producer inside them, so narrowing never claims that
 a job has no handler when one exists.
 
+Test selection is the exception. A missed test costs more than an extra one, and
+a script outside `enqueues` still runs the worker's job. So `tests plan`,
+`tests impact` and `impacted-checks` follow every TypeScript and JavaScript queue
+edge, while the checks, the `queues` commands, `dependents` and `dependencies`
+follow the globs. In the
+[saved example](../../test-cases/queue-ast-hop/file-scope/fixture), a change to
+`jobs/src/processors.mts` selects `api/scripts/backfill.test.ts`, although
+`dependents` does not list it.
+
 A mistyped glob must not hide a finding, an edge or an affected test either. So a
 side is not narrowed when one of its globs matches no file, also next to correct
 ones: the files that it was written for are unknown. Globs that match only another

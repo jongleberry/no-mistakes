@@ -411,9 +411,11 @@ test.
 
 The `projects.<name>.queues.enqueues` and `workers` globs narrow these edges to
 the folders a project declares as its queue code: an edge needs its producer file
-in `enqueues` and its worker file in `workers`. A side is not narrowed when
+in `enqueues` and its worker file in `workers`. Only test selection (`tests plan`,
+`tests impact`, `impacted-checks`) keeps every edge, because a missed test costs
+more than an extra one. A side is not narrowed when
 one of its globs matches no file, or when none matches a TypeScript or JavaScript
-file, because losing edges to a typo would hide affected files and tests.
+file, because losing edges to a typo would hide affected files.
 Commands that read the edges also name a glob that matches no file. See the
 [saved example](../test-cases/queue-ast-hop/file-scope/fixture).
 

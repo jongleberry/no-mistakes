@@ -3,13 +3,15 @@
 use super::Warning;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
-use crate::queue::globs::{unmatched_globs, UNMATCHED_GLOB_EFFECT};
+use crate::queue::globs::unmatched_globs;
 use std::path::{Path, PathBuf};
 
 pub(super) const WARNING_TYPE: &str = "empty-queue-glob";
 
-/// The queue edges of the plan's graph follow these globs, so a glob without a
-/// file can cost the plan a test.
+/// What a glob without a file means for a plan. Its TypeScript queue edges do not
+/// follow the globs, but the other ones exist only where a glob matches.
+const EFFECT: &str = "Queue edges of Kafka topics and of languages other than TypeScript and JavaScript, and the tests behind them, can be missing until the glob is corrected.";
+
 pub(super) fn warnings(
     root: &Path,
     config: &NoMistakesConfig,
@@ -22,7 +24,7 @@ pub(super) fn warnings(
             r#type: WARNING_TYPE.into(),
             file: relative_slash_path(root, &glob.file),
             line: u32::try_from(glob.line).ok(),
-            message: format!("{}. {UNMATCHED_GLOB_EFFECT}", glob.message),
+            message: format!("{}. {EFFECT}", glob.message),
         })
         .collect()
 }

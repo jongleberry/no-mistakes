@@ -1665,7 +1665,10 @@ findings are held back. See the
   `try`, but a write in `try` still reports a call in `catch`, which can run after it.
   The [write-order](../test-cases/eslint-snippets/fixture/test-no-shared-state/resets/write-order.test.ts)
   and [uncertain-order](../test-cases/eslint-snippets/fixture/test-no-shared-state/resets/uncertain-order.test.ts)
-  examples show each case beside its opposite.
+  examples show each case beside its opposite. Where the rule cannot tell the order,
+  or meets a use of the test function that it does not know, the finding stays: see
+  the [unread-uses](../test-cases/eslint-snippets/fixture/test-no-shared-state/resets/unread-uses.test.ts)
+  example.
 - [`test-no-shared-state`](eslint-rules/test-no-shared-state.md) no longer reports
   `count += 1` when each suite that uses `count` assigns it in its own `beforeEach`.
   Before, one suite had to hold every use. A suite or test passed by name counts

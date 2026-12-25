@@ -7,7 +7,6 @@ const {
   isTransparentExpression,
   traverse,
 } = require("./async-ast");
-const { findVariable } = require("./async-target-bindings");
 
 const ALWAYS_RUN_CHILDREN = new Set([
   "AwaitExpression",
@@ -77,16 +76,8 @@ function plainAssignment(identifier) {
     : null;
 }
 
-// The places that name this function, other than its declaration.
-function referencesTo(fn, context) {
-  const id = fn.id ?? fn.parent.id;
-  if (id?.type !== "Identifier") return [];
-  const variable = findVariable(context.sourceCode.getScope(fn), id.name);
-  return (variable?.references ?? []).map(({ identifier }) => identifier);
-}
-
 // Finds when the hooks of a file reset a variable.
-function createResetTimes(context, roles) {
+function createResetTimes(context, roles, usesOf) {
   const firstReturn = createFirstReturn(context);
 
   // The file or the suite whose every test this hook call runs for, or null.
@@ -114,29 +105,20 @@ function createResetTimes(context, roles) {
       .filter(({ root }) => root);
   }
 
-  // Every call that names this function: its registrations and any other call.
-  function callsWith(fn) {
-    const registered = roles.registrations(fn).filter(({ role }) => role);
-    if (registered.length === 0) return [];
-    const others = referencesTo(fn, context).map((identifier) => identifier.parent);
-    return [
-      ...registered.map(({ call }) => call),
-      ...others.filter(({ type }) => type === "CallExpression"),
-    ];
-  }
-
-  // Does this node run only inside one of `parts`? A function that is passed by name runs where
-  // it is registered, so each of those places counts, not the place of its text.
+  // Does this node certainly run only inside one of `parts`? A function that is passed by name
+  // runs where it is registered, so each of those places counts, not the place of its text.
   function runsInside(node, parts, seen = new Set()) {
     if (parts.some((part) => contains(part, node))) return true;
     const fn = findContainingFunction(node);
     if (!fn) return false;
     // A suite that registers itself runs where its other registrations are.
     if (seen.has(fn)) return true;
-    const calls = callsWith(fn);
-    if (calls.length === 0) return runsInside(fn, parts, seen);
+    const { calls, isUnread, registrations } = usesOf(fn);
+    if (registrations.length === 0) return runsInside(fn, parts, seen);
     const within = new Set([...seen, fn]);
-    return calls.every((call) => runsInside(call, parts, within));
+    return (
+      !isUnread && [...registrations, ...calls].every((call) => runsInside(call, parts, within))
+    );
   }
 
   // When the variable is reset for every test that uses it: "before" it, "after" it, or not at
@@ -155,4 +137,4 @@ function createResetTimes(context, roles) {
   return resetTimes;
 }
 
-module.exports = { createResetTimes, plainAssignment, referencesTo };
+module.exports = { createResetTimes, plainAssignment };

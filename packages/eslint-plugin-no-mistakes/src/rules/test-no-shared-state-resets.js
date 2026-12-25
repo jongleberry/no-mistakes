@@ -4,8 +4,9 @@ const { isTransparentExpression } = require("./async-ast");
 const { findVariable } = require("./async-target-bindings");
 const { rootIdentifier } = require("./import-member");
 const { createFreshness } = require("./test-no-shared-state-fresh");
-const { createResetTimes, plainAssignment, referencesTo } = require("./test-no-shared-state-hooks");
+const { createResetTimes, plainAssignment } = require("./test-no-shared-state-hooks");
 const { canRunBefore } = require("./test-no-shared-state-order");
+const { createFunctionUses } = require("./test-no-shared-state-uses");
 
 // These use a value without passing the object on.
 const READS = new Set([
@@ -18,16 +19,15 @@ const READS = new Set([
 
 function createResets(context, roles) {
   const isNew = createFreshness(context);
-  const resetTimes = createResetTimes(context, roles);
+  const usesOf = createFunctionUses(context, roles);
+  const resetTimes = createResetTimes(context, roles, usesOf);
   // What a variable's references say is the same for every statement that changes it.
   const facts = new Map();
 
-  // Does other code also call this test function? Then it can run again before the next reset.
-  function isAlsoCalled(test) {
-    return referencesTo(test, context).some(
-      (identifier) =>
-        identifier.parent.type === "CallExpression" && identifier.parent.callee === identifier,
-    );
+  // Can other code also run this test function? Then it can run again before the next reset.
+  function canRunAgain(test) {
+    const { calls, isUnread } = usesOf(test);
+    return isUnread || calls.length > 0;
   }
 
   // Is this use in a test unable to put a shared object into the variable or hand the object on?
@@ -137,7 +137,7 @@ function createResets(context, roles) {
       if (!test) return false;
       const writes = writesIn(found, test);
       if (writes.length === 0) return false;
-      return isAlsoCalled(test) || writes.some((node) => canRunBefore(node, change, test));
+      return canRunAgain(test) || writes.some((node) => canRunBefore(node, change, test));
     },
   };
 }

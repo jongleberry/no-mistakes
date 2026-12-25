@@ -79,7 +79,9 @@ A reset does not cover concurrent tests, which share the value of the last hook
 call: `it.concurrent`, `describe.concurrent`, or the `concurrent` option, unless
 an inner call turns it off. A suite passed by name, as in `describe("s", suite)`,
 is read like an inline one, with its own hooks and the mode of that call. When
-several calls register the same function, each one needs a reset.
+several calls register the same function, each one needs a reset. The same holds
+for a plain call of it. Any other use, such as `run.call(null)`, a cast call or a
+list of functions, can run it at an unknown time, so the finding stays.
 Options that this file cannot read count as concurrent, and only a literal
 `sequential: true` counts as sequential. Concurrency set in the Vitest
 configuration, and the `concurrency` option of `node:test`, are not visible here.
@@ -97,7 +99,8 @@ loop body can run on the next pass, and a write in a callback such as
 mutating call in a helper, such as `const add = () => list.push(1)`, and in a
 `catch` when the write is in its `try`. A write that can only run after the call,
 such as `list.push(1); list = shared`, does not count, nor does one on the other
-branch of an `if`.
+branch of an `if`. When the order is not certain, as in a class field or the test
+of a `case`, the call is reported.
 
 A `mock*` binding read by a Vitest `vi.mock` factory stays quiet when a test assigns it. That includes `(vi as typeof vi).mock`, `vi["mock" as const]`, `const { vi: runner } = require("vitest"); runner.mock`, and `vi.mock("./dependency", (() => ({ mockItems })) as any)`. A namespace `v.test`, a Playwright default import, `test["only"]`, optional chaining, and one top-level `const` alias are the same test callback. A top-level `const suite = v.describe` is still that suite, so a hook inside it does not cover tests outside it. A comma callee such as `(0, v.describe)` is that same suite. `const suite = v.describe.serial` keeps the serial modifier. A nested binding that reuses a namespace import's local name is not that namespace, including a cast such as `(v as any).test`. Namespace setup hooks such as `v.beforeEach` are the same cleanup boundary as a named import. Vitest's default import is not a runner. `import { default as vt } from "vitest"` is that same namespace, so a write inside `vt.test` is checked. A computed identifier key is not a static modifier. A computed identifier method, such as `entries[set]("x")`, is not a mutating call. A default import does not capture a factory reference: `import vt from "vitest"; const alias = vt; alias.mock("./dep", () => ({ mockItems }))` still reports a later `mockItems.push(1)`, including a nested `const vt = alias`. `const runner = require(specifier); const check = runner.test` and `const { test: check } = runner` report `unanalyzable` when `specifier` is not static. `let runner = require(specifier)` stays silent. A top-level `const check = v.test` is recorded, so a nested parameter named `check` is not that test. `v.describe.configure({ mode: "serial" })` marks the file serial. A nested function that another call invokes, such as `(consume as any)(update())`, is still checked. A shadowed call such as `(update as () => void)()` does not make an outer `function update` count as called. A cast around the function itself, such as `const update = (() => shared.push(1)) as () => void` followed by `update()`, or `((() => shared.push(2)) as () => void)()`, is still a called function.
 

@@ -2753,6 +2753,143 @@
     "eslint": [
       {
         "column": 3,
+        "endColumn": 15,
+        "endLine": 16,
+        "file": "unread-uses.test.ts",
+        "line": 16,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 15,
+        "endLine": 29,
+        "file": "unread-uses.test.ts",
+        "line": 29,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 15,
+        "endLine": 49,
+        "file": "unread-uses.test.ts",
+        "line": 49,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 18,
+        "endLine": 66,
+        "file": "unread-uses.test.ts",
+        "line": 66,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 15,
+        "endLine": 84,
+        "file": "unread-uses.test.ts",
+        "line": 84,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 14,
+        "endLine": 102,
+        "file": "unread-uses.test.ts",
+        "line": 102,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 24,
+        "endLine": 138,
+        "file": "unread-uses.test.ts",
+        "line": 138,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 7,
+        "endColumn": 19,
+        "endLine": 153,
+        "file": "unread-uses.test.ts",
+        "line": 153,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "16 report",
+        "29 report",
+        "49 report",
+        "66 report",
+        "84 report",
+        "102 report",
+        "138 report",
+        "153 report"
+      ],
+      "oxlint": [
+        "16 report",
+        "29 report",
+        "49 report",
+        "66 report",
+        "84 report",
+        "102 report",
+        "138 report",
+        "153 report"
+      ]
+    },
+    "file": "unread-uses.test.ts",
+    "reported": {
+      "eslint": [
+        "16 report",
+        "29 report",
+        "49 report",
+        "66 report",
+        "84 report",
+        "102 report",
+        "138 report",
+        "153 report"
+      ],
+      "oxlint": [
+        "16 report",
+        "29 report",
+        "49 report",
+        "66 report",
+        "84 report",
+        "102 report",
+        "138 report",
+        "153 report"
+      ]
+    }
+  },
+  {
+    "eslint": [
+      {
+        "column": 3,
         "endColumn": 27,
         "endLine": 80,
         "file": "filled-values.test.ts",

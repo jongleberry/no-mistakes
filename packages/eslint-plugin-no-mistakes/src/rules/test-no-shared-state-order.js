@@ -1,7 +1,5 @@
 "use strict";
 
-const { isFunction } = require("./async-ast");
-
 const LOOPS = new Set([
   "DoWhileStatement",
   "ForInStatement",
@@ -16,6 +14,42 @@ const TERMINATORS = new Set([
   "ThrowStatement",
 ]);
 
+// These run their parts in the order of the text. Anything else keeps the finding.
+const IN_ORDER = new Set([
+  ...LOOPS,
+  "ArrayExpression",
+  "AssignmentExpression",
+  "AwaitExpression",
+  "BinaryExpression",
+  "BlockStatement",
+  "CallExpression",
+  "CatchClause",
+  "ChainExpression",
+  "ConditionalExpression",
+  "ExpressionStatement",
+  "IfStatement",
+  "LabeledStatement",
+  "LogicalExpression",
+  "MemberExpression",
+  "NewExpression",
+  "ObjectExpression",
+  "Property",
+  "ReturnStatement",
+  "SequenceExpression",
+  "SpreadElement",
+  "SwitchCase",
+  "SwitchStatement",
+  "TemplateLiteral",
+  "ThrowStatement",
+  "TryStatement",
+  "TSAsExpression",
+  "TSNonNullExpression",
+  "TSSatisfiesExpression",
+  "UnaryExpression",
+  "VariableDeclaration",
+  "VariableDeclarator",
+]);
+
 function contains(outer, inner) {
   return outer.range[0] <= inner.range[0] && inner.range[1] <= outer.range[1];
 }
@@ -27,11 +61,14 @@ function sharedParent(write, change) {
   return current;
 }
 
-// A nested function runs where it is called, so its place in the file says nothing about order.
-function isInNestedFunction(node, root) {
-  for (let current = node.parent; current && current !== root; current = current.parent)
-    if (isFunction(current)) return true;
-  return false;
+// Does the place of this node in the file say when it runs? Not in a function or a class field,
+// which run later, nor in the test of a `case`, which runs before the statements above it.
+function runsInOrder(node, root) {
+  for (let child = node; child.parent !== root; child = child.parent) {
+    if (!IN_ORDER.has(child.parent.type)) return false;
+    if (child.parent.type === "SwitchCase" && child.parent.test === child) return false;
+  }
+  return true;
 }
 
 function loopHoldsBoth(write, change, root) {
@@ -45,7 +82,7 @@ function terminates(statement) {
   return TERMINATORS.has(last?.type);
 }
 
-// The case whose statements hold the node, or -1. The test of a case can run before a later case.
+// The case whose statements hold the node, or -1 for the value of the `switch`.
 function caseOf(parent, node) {
   return parent.cases.findIndex((item) => item.consequent.some((part) => contains(part, node)));
 }
@@ -71,8 +108,8 @@ function runsOnlyOne(parent, write, change) {
 function canRunBefore(write, change, root) {
   if (
     contains(change, write) ||
-    isInNestedFunction(write, root) ||
-    isInNestedFunction(change, root) ||
+    !runsInOrder(write, root) ||
+    !runsInOrder(change, root) ||
     loopHoldsBoth(write, change, root)
   )
     return true;

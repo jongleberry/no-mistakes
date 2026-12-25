@@ -15,9 +15,9 @@ const REQUIREMENT_KINDS: [&str; 6] = [
 /// literals. Labels that are not listed here, such as `traits:`, are not checked.
 pub(super) fn is_static_package(arguments: Node<'_>, source: &str) -> bool {
     let values = argument_values(arguments, source);
-    let is_source = |label: &Option<&str>| matches!(label, Some("path" | "url"));
+    let is_source = |label: Option<&str>| matches!(label, Some("path" | "url"));
     !arguments.has_error()
-        && values.iter().any(|(label, _)| is_source(label))
+        && values.iter().any(|(label, _)| is_source(*label))
         && values.iter().all(|(label, value)| match label {
             None => is_static_requirement(*value, source),
             Some("name" | "path" | "url" | "from" | "exact" | "branch" | "revision") => {

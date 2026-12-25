@@ -110,7 +110,7 @@ fn every_relationship_filter_that_reads_swift_facts_reports_manifest_gaps() {
         let value = dependents_json(
             &root,
             "shop/Sources/CoreUI/Badge.swift",
-            vec![relationship.clone()],
+            vec![*relationship],
         );
         let diagnostics = value["diagnostics"].as_array().unwrap();
         let lines: Vec<_> = diagnostics

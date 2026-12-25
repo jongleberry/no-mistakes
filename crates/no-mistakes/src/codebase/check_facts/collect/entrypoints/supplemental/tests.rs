@@ -194,10 +194,13 @@ fn supplemental_nested_controls_preserve_their_scoped_facts() {
         .get(&jsx)
         .and_then(|file| file.nested_controls.as_deref())
         .and_then(|payload| {
-            payload.downcast_ref::<Vec<crate::codebase::rules::nested_controls::Location>>()
+            payload.downcast_ref::<crate::codebase::rules::nested_controls::extract::FileControls>()
         })
         .expect("supplemental nested-control facts");
-    assert!(locations.iter().any(|location| location.line == 9));
+    assert!(locations
+        .locations
+        .iter()
+        .any(|location| location.line == 9));
     assert_eq!(facts.stats.files_parsed, 1);
     assert!(facts.files().is_empty());
     assert!(facts.graph_file_universe().is_empty());

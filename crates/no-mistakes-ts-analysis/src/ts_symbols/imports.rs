@@ -1,7 +1,7 @@
 fn process_statement(
     stmt: &Statement,
     source: &str,
-    local_type_names: &HashSet<String>,
+    local_types: &LocalTypes,
     shadowed: &ShadowedCjs,
     cjs: &mut CjsExportState,
     out: &mut FileSymbols,
@@ -9,7 +9,7 @@ fn process_statement(
     match stmt {
         Statement::ImportDeclaration(import) => process_import_declaration(import, source, out),
         Statement::ExportNamedDeclaration(export) => {
-            process_export_named_declaration(export, source, local_type_names, out);
+            process_export_named_declaration(export, source, local_types, out);
         }
         Statement::ExportDeclaration(export) => process_export_declaration(export, source, out),
         Statement::ExportFromDeclaration(export) => {

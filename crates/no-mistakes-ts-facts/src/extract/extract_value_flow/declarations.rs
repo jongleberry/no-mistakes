@@ -23,6 +23,8 @@ pub enum ValueType {
     Signature(Vec<ValueType>),
     /// The nth parameter of the function type that the inner shape denotes.
     Param(Box<ValueType>, usize),
+    /// A union of the inner shape with `null`, `undefined` or both.
+    Nullable(Box<ValueType>),
     Unknown,
 }
 

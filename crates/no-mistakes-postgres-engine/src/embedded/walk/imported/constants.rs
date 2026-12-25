@@ -82,6 +82,7 @@ fn imported_hole(
             value_used: true,
             line,
             constant: Some(allow_fragment),
+            given: Vec::new(),
         },
     );
     Some(sentinel::encode(index))

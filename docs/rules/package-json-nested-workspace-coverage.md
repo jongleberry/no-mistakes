@@ -18,6 +18,15 @@ cannot be read is reported even when `include` does not match it. Only an
 explicit `exclude`, `projects` or a skipped directory leaves it out, so that a
 template that is not JSON can be set aside.
 
+A `package.json` at or below a reported root that cannot be parsed is
+reported on that file: its workspaces and dependencies are unknown, so the
+coverage it decides cannot be judged. The finding exists because a broken
+manifest—for example, one containing a `//` comment or a trailing comma—would
+otherwise pass silently, leaving neither its own entries nor the dependencies
+it declares checked. Fix the file (JSON allows no comments or trailing commas),
+or exclude a template that is not JSON yet with the rule entry's `exclude`. A
+manifest outside every reported root is not reported.
+
 ## Valid example
 
 A selected package whose nested workspace entries exactly cover its configured

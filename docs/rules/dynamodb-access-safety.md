@@ -168,6 +168,40 @@ On TypeScript reads, inspecting or logging a continuation key still leaves
 the items unpaginated. A returned continuation key or a cursor carried into
 the next request provides evidence that the result can be continued.
 
+API code rarely returns the key as it is, so the key counts as returned when
+the returned value is built from it: encoded, inside an object or array, or
+passed to the function whose result is returned. The value must hold the key
+whenever there is one, so a condition on the key itself is fine and a condition
+on anything else is not. For example,
+`cursor: res.LastEvaluatedKey ? encode(res.LastEvaluatedKey) : undefined`
+lets the caller continue. `Boolean(key)`, `!!key` and comparisons only say that
+there is more, so the finding stays.
+
+A returned call or `new` that receives the key counts too, such as
+`return Response.json({ items: res.Items, cursor: res.LastEvaluatedKey })`.
+The check does not read what the called function does with the key, so one that
+discards it is not reported. It also does not look inside a function that
+receives the whole response, such as `cursorOf(res)`, or follow the key through
+`{ ...res, Items: mapped }`; both are reported.
+
+Only a `const` counts as a name for a value that holds the key. A `let` or `var`
+is reported, except in `let next; if (key) next = encode(key);` with the return
+right after. A `const` object stops counting when one of its members is assigned
+or deleted directly. A change made through a helper, an alias,
+`Reflect.deleteProperty` or `pop()` is not seen, so the object still counts.
+
+Four rare forms are judged wrongly. This one loses the key and is not reported:
+a spread that adds the key, followed by a property of the same name
+(`...(key && { next: key }), next: undefined`). These return the key and are
+still reported:
+
+- `const next = encode([first.LastEvaluatedKey, second.LastEvaluatedKey])`.
+  Written directly in the returned value, it is accepted.
+- `let next; if (res?.LastEvaluatedKey) next = encode(res.LastEvaluatedKey);`.
+  Test the key without `?.`.
+- `encode(res.LastEvaluatedKey)` when a branch declares `var res` again with the
+  response of another query. The key itself is accepted there.
+
 A recognized command alone cannot establish a DynamoDB operation. For example,
 `logger.send(new ScanCommand(input))` produces an unresolved diagnostic, while
 the same call on a DynamoDB client still counts as a scan. Same-file factories

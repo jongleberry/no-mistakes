@@ -3,7 +3,7 @@ use super::Recovered;
 use crate::fx::FxHashMap;
 use oxc_ast::ast::{ConditionalExpression, LogicalExpression};
 use oxc_ast_visit::Visit;
-mod abrupt;
+pub(super) mod abrupt;
 mod if_statement;
 pub(in crate::embedded::walk) use if_statement::if_statement;
 mod join;
@@ -13,10 +13,17 @@ pub(super) use join::joined;
 use selection::select;
 mod truthiness;
 pub(in crate::embedded::walk) use paths::branch_paths;
-pub(super) type Snapshot = Vec<FxHashMap<String, Option<Vec<Recovered>>>>;
+/// What the walk knows before or after one arm of a branch.
+#[derive(Clone)]
+pub(super) struct Snapshot {
+    pub(super) scopes: Vec<FxHashMap<String, Option<Vec<Recovered>>>>,
+    /// The plain texts that a call in the arm can change (`given_calls`).
+    pub(super) given: super::given_calls::GivenTexts,
+}
 impl ScopeVisitor<'_> {
-    pub(in crate::embedded::walk) fn variant_snapshot(&self) -> Snapshot {
-        self.scopes
+    pub(in crate::embedded::walk::variants) fn variant_snapshot(&self) -> Snapshot {
+        let scopes = self
+            .scopes
             .iter()
             .map(|scope| {
                 scope
@@ -24,16 +31,21 @@ impl ScopeVisitor<'_> {
                     .map(|(name, state)| (name.clone(), state.variants.clone()))
                     .collect()
             })
-            .collect()
+            .collect();
+        Snapshot {
+            scopes,
+            given: self.given_texts(),
+        }
     }
-    pub(in crate::embedded::walk) fn restore_variants(&mut self, snapshot: &Snapshot) {
-        for (scope, old) in self.scopes.iter_mut().zip(snapshot) {
+    pub(in crate::embedded::walk::variants) fn restore_variants(&mut self, snapshot: &Snapshot) {
+        for (scope, old) in self.scopes.iter_mut().zip(&snapshot.scopes) {
             for (name, state) in scope {
                 state.variants = old.get(name).cloned().flatten();
             }
         }
+        self.restore_given(&snapshot.given);
     }
-    pub(in crate::embedded::walk) fn join_variants(
+    pub(in crate::embedded::walk::variants) fn join_variants(
         &mut self,
         left: &Snapshot,
         right: &Snapshot,
@@ -59,11 +71,13 @@ impl ScopeVisitor<'_> {
         for (index, scope) in self.scopes.iter_mut().enumerate().take(count) {
             for (name, state) in scope {
                 let a = left
+                    .scopes
                     .get(index)
                     .and_then(|scope| scope.get(name))
                     .cloned()
                     .flatten();
                 let b = right
+                    .scopes
                     .get(index)
                     .and_then(|scope| scope.get(name))
                     .cloned()
@@ -71,6 +85,7 @@ impl ScopeVisitor<'_> {
                 state.variants = joined(a, b, id, arms, off);
             }
         }
+        self.join_given(&left.given, &right.given, (false, false));
     }
 }
 pub(in crate::embedded::walk) fn conditional<'a>(

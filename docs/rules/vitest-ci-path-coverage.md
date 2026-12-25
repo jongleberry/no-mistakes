@@ -12,6 +12,18 @@ Each configured Vitest project input must be covered by the mapped workflow
 filter, including ordered negations and re-inclusions. Target-scoped full-suite
 triggers are checked against their named runner projects.
 
+A filter only helps when its workflow starts. The rule therefore also reads the
+`paths` and `paths-ignore` limits of the workflow's file events. When the filter
+is in a reusable workflow, the workflows that call it decide when it runs, so
+their limits count. Without this, a correct filter that several workflows share
+would be reported for every file.
+
+A reusable workflow with no file event of its own that no local workflow
+calls (directly, through another uncalled workflow, or in a cycle) goes
+through `options.unanalyzable` (default `advise`: one advisory per project and
+filter; `report` makes it a blocking finding; `ignore` omits it). Its filter
+may never run, and silence would hide that.
+
 ## Valid example
 
 ```yaml
@@ -77,6 +89,10 @@ export const add = (left: number, right: number) => left + right;
 ```
 
 This misses a nested `ts-shared/utils/index.mts` change selected locally.
+
+The [saved examples](../../test-cases/rules/vitest-ci-path-coverage/reusable)
+show filters in reusable workflows, with callers that do and do not start for
+the test files.
 
 ## Limitations
 

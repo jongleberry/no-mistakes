@@ -17,8 +17,9 @@ can report more and less than before.
   examples show the reported and the quiet forms.
 - **Order of a write.** It no longer reports `list.push(1)` when the only shared
   assignment can run after that call, such as `list.push(1); list = shared`, and the
-  hook assigns a new array, `Map` or `Set`. A write that can run first still reports:
-  one earlier in the test, one later in the same loop body, or one in a callback. So
+  hook assigns a new value, such as `[]` or `new Cart()`. A write that can run first
+  still reports: one earlier in the test, one later in the same loop body, or one in a
+  callback. So
   does a call in a helper, such as `const add = () => list.push(1)`, because the helper
   can be called after the write. A write on the other branch of `if` / `else`, or in a
   `switch` case that cannot fall through, does not report. Neither does a write in
@@ -36,3 +37,10 @@ can report more and less than before.
   suite around each registration covers it. The
   [outer-suite-hooks](../../test-cases/eslint-snippets/fixture/test-no-shared-state/resets/outer-suite-hooks.test.ts)
   example shows this beside a registration without the hook.
+- **The finding can move to the call.** When two inline suites each reset `list` in
+  their own `beforeEach`, a test with `list = shared; list.push(1)` was reported on the
+  assignment. It is now reported on the push, because that changes the shared array.
+  Move a suppression comment from the assignment to the call, or assign
+  `structuredClone(shared)`. The
+  [later-write](../../test-cases/eslint-snippets/fixture/test-no-shared-state/resets/later-write.test.ts)
+  example shows this, and the order of a write after `new Cart()`.

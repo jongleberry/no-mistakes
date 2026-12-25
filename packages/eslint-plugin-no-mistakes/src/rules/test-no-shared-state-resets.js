@@ -75,7 +75,8 @@ function createResets(context, roles) {
     return uses;
   }
 
-  // Do the uses that `owner` holds keep the values of the variable new and to themselves?
+  // Do the uses that `owner` holds keep the values of the variable new and to themselves? In a
+  // test, `canHoldShared` judges the writes, because their order counts there.
   function keepsAll(found, owner, shallow) {
     const key = shallow ? "shallow" : "deep";
     if (!found.held.has(owner)) found.held.set(owner, {});
@@ -83,6 +84,7 @@ function createResets(context, roles) {
     held[key] ??= (found.uses.get(owner) ?? []).every((reference) => {
       const { identifier } = reference;
       if (reference.isWrite()) {
+        if (owner) return true;
         const assignment = plainAssignment(identifier);
         return Boolean(assignment) && isNew(assignment.right);
       }
@@ -91,14 +93,18 @@ function createResets(context, roles) {
     return held[key];
   }
 
-  // Is every value that the variable can hold in this test new, and used only by the test?
-  function holdsNewValues(found, segments, test) {
+  // Is every value that the variable can hold at this change new, and used only by the test?
+  function holdsNewValues(found, segments, test, change) {
     const { init } = found.variable.defs[0].node;
     // With `afterEach` alone, the first test gets the value from the declaration.
     if (!found.times.includes("before") && init && !isNew(init)) return false;
     found.uses ??= usesByTest(found);
     const shallow = segments.length === 0;
-    return keepsAll(found, null, shallow) && keepsAll(found, test, shallow);
+    return (
+      keepsAll(found, null, shallow) &&
+      keepsAll(found, test, shallow) &&
+      !canHoldShared(found, test, change)
+    );
   }
 
   // Non-new writes in one test. Built once, so judging each change stays linear in the file.
@@ -117,6 +123,13 @@ function createResets(context, roles) {
     return found.byTest.get(test) ?? [];
   }
 
+  // Can a write in the test put a shared object in the variable before this change?
+  function canHoldShared(found, test, change) {
+    const writes = writesIn(found, test);
+    if (writes.length === 0) return false;
+    return canRunAgain(test) || writes.some((node) => canRunBefore(node, change, test));
+  }
+
   function findReset(name, change) {
     const variable = findVariable(context.sourceCode.getScope(change), name);
     const found = variable && factsOf(variable);
@@ -129,15 +142,12 @@ function createResets(context, roles) {
     covers(name, segments, change) {
       const { test, found } = findReset(name, change);
       if (!test) return false;
-      return segments === null || holdsNewValues(found, segments, test);
+      return segments === null || holdsNewValues(found, segments, test, change);
     },
     // Does a reset hide a write that can put a shared object in the variable before this change?
     hidesSharedValue(name, change) {
       const { test, found } = findReset(name, change);
-      if (!test) return false;
-      const writes = writesIn(found, test);
-      if (writes.length === 0) return false;
-      return canRunAgain(test) || writes.some((node) => canRunBefore(node, change, test));
+      return Boolean(test) && canHoldShared(found, test, change);
     },
   };
 }

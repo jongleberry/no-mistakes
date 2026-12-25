@@ -31,6 +31,7 @@ const files = [
   "named-serial-suite.test.ts",
   "outer-suite-hooks.test.ts",
   "unread-uses.test.ts",
+  "later-write.test.ts",
   "filled-values.test.ts",
   "later-values.test.ts",
   "every-value.test.ts",

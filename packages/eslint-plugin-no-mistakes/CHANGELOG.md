@@ -26,12 +26,17 @@ as `list.push(1)` or `map.set(key, value)`, when the same test assigns the varia
 value that can be shared before that call, also in a nested callback or later in the
 same loop, or when the call stands in a helper. An assignment that can only run after
 the call, such as `list.push(1); list = shared`, stays quiet when the hook assigns a
-new array, `Map` or `Set`.
+new value, such as `[]` or `new Cart()`.
 
 `test-no-shared-state` also reads the tests in a suite passed by name, as in
 `describe("cart", cartSuite)`, which it skipped before. A test there that changes a
 module variable is reported when no hook resets the variable, or when the suite is
-concurrent. A variable that each suite resets in its own `beforeEach` stays quiet.
+concurrent.
+
+In `test-no-shared-state`, a reset in each suite that uses a variable now counts, also
+for inline suites. `list = shared` in a test is then quiet, and a later `list.push(1)`
+in that test is reported instead, because it changes the shared array. A suppression on
+the assignment must move to the call.
 
 `playwright-assertion-timeout-cap`, which is in the strict preset, reads a timeout
 from a `const` of the file and from arithmetic such as `60 * SECOND`, and checks the

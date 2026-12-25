@@ -122,6 +122,24 @@ impl Link<'_> {
         self.follow_unresolved(file, specifier, imported, seen)
     }
 
+    fn resolve_member_step(
+        &self,
+        file: &Path,
+        specifier: &str,
+        imported: Option<&str>,
+        member: &str,
+        seen: &mut FxHashSet<Key>,
+    ) -> Option<String> {
+        match self.resolve_status(file, specifier) {
+            Resolve::Unresolved => (member != "*").then(|| member.to_owned()),
+            Resolve::File(module) => match imported {
+                Some("*") | None => self.barrel_unresolved(&module, member, seen),
+                Some(name) => self.namespace_unresolved(&module, name, member, seen),
+            },
+            Resolve::External => None,
+        }
+    }
+
     pub(super) fn namespace_unresolved(
         &self,
         file: &Path,
@@ -133,35 +151,20 @@ impl Link<'_> {
             return None;
         }
         let facts = self.file(file)?;
-        let (specifier, imported) = match facts.exports.get(namespace) {
+        match facts.exports.get(namespace) {
             Some(Export::Namespace(specifier)) => {
-                return match self.resolve_status(file, specifier) {
-                    Resolve::Unresolved => (member != "*").then(|| member.to_owned()),
-                    Resolve::File(module) => self.barrel_unresolved(&module, member, seen),
-                    Resolve::External => None,
-                };
+                self.resolve_member_step(file, specifier, None, member, seen)
             }
-            Some(Export::From(specifier, imported)) => (specifier.as_str(), imported.as_str()),
-            Some(Export::Local(local)) => self.local_import(file, local, seen)?,
-            None => {
-                return facts.stars.iter().find_map(|specifier| {
-                    match self.resolve_status(file, specifier) {
-                        Resolve::Unresolved => (member != "*").then(|| member.to_owned()),
-                        Resolve::File(module) => {
-                            self.namespace_unresolved(&module, namespace, member, seen)
-                        }
-                        Resolve::External => None,
-                    }
-                });
+            Some(Export::From(specifier, imported)) => {
+                self.resolve_member_step(file, specifier, Some(imported), member, seen)
             }
-        };
-        match self.resolve_status(file, specifier) {
-            Resolve::Unresolved => (member != "*").then(|| member.to_owned()),
-            Resolve::File(module) if imported == "*" => {
-                self.barrel_unresolved(&module, member, seen)
+            Some(Export::Local(local)) => {
+                let (specifier, imported) = self.local_import(file, local, seen)?;
+                self.resolve_member_step(file, specifier, Some(imported), member, seen)
             }
-            Resolve::File(module) => self.namespace_unresolved(&module, imported, member, seen),
-            Resolve::External => None,
+            None => facts.stars.iter().find_map(|specifier| {
+                self.resolve_member_step(file, specifier, Some(namespace), member, seen)
+            }),
         }
     }
 }

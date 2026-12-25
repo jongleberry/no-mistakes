@@ -1,5 +1,5 @@
 //! Calls of a Go function literal: `func(s *Store) { ... }(store)`, also after `go` and `defer`.
-use super::super::model::{BindingKind, StmtIr};
+use super::super::model::{BindingKind, StmtIr, SCOPED};
 use super::decls::{clear_fields, push_fields};
 use super::names::hide;
 use super::paths::{call_arg_names, named_children};
@@ -36,7 +36,8 @@ fn bind_params(literal: Node<'_>, call: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
     // The arguments use the names around the literal, so no parameter is declared before all of
     // them are read.
     let mut declarations = Vec::new();
-    for param in named_children(params) {
+    let params = named_children(params).into_iter();
+    for param in params.filter(|param| param.kind() != "comment") {
         let ty = param.child_by_field_name("type");
         let ty = ty.map(|ty| ctx.text(ty)).unwrap_or_default();
         let mut cursor = param.walk();
@@ -57,10 +58,26 @@ fn bind_params(literal: Node<'_>, call: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
             // The declared type shows the fields. Known fields of the argument then replace them.
             clear_fields(&binding, ty, ctx, out);
             push_fields(&binding, ty, ctx, out);
+            let source = source.map(|source| argument_fields(&binding, source, out));
             declarations.push(StmtIr::Declare { binding, source });
         }
     }
     out.extend(declarations);
+}
+
+/// Keeps the fields of an argument under a name that no parameter hides, and returns that name.
+fn argument_fields(parameter: &str, source: String, out: &mut Vec<StmtIr>) -> String {
+    let binding = format!("<argument:{}>", parameter.replace(SCOPED, ":"));
+    out.push(StmtIr::Hide {
+        binding: binding.clone(),
+        outer: None,
+        keeps_pools: false,
+    });
+    out.push(StmtIr::Declare {
+        binding: binding.clone(),
+        source: Some(source),
+    });
+    binding
 }
 
 /// An argument that is no variable or field leaves only the declared type.

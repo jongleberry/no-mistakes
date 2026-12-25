@@ -2866,6 +2866,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "held-pool-query"
         },
         {
+          "file": "driver/valued.go",
+          "import": "second.pool.Exec",
+          "line": 289,
+          "message": "Could not prove pool identity for `second.pool.Exec` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = second.pool.Exec(ctx, \"SELECT 1\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "second.pool.Exec",
+          "line": 292,
+          "message": "Could not prove pool identity for `second.pool.Exec` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = second.pool.Exec(ctx, \"SELECT 1\")",
+          "target": "unanalyzable"
+        },
+        {
           "file": "hidden/gates.go",
           "import": "pool.Acquire",
           "line": 40,

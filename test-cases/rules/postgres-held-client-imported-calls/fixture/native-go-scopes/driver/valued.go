@@ -280,3 +280,27 @@ func DeferredNew(ctx context.Context, s *Cache, build func() *Cache) {
 		_, _ = c.pool.Exec(ctx, "SELECT 1")
 	}(build())
 }
+
+// PassedFields is reported as unproven twice: the names of the parameters change nothing.
+func PassedFields(ctx context.Context, reports, orders *Cache) {
+	conn, _ := reports.pool.Acquire(ctx)
+	defer conn.Release()
+	func(first, second *Cache) {
+		_, _ = second.pool.Exec(ctx, "SELECT 1")
+	}(reports, orders)
+	func(orders, second *Cache) {
+		_, _ = second.pool.Exec(ctx, "SELECT 1")
+	}(reports, orders)
+}
+
+// CommentedParameter is quiet: a comment takes no argument.
+func CommentedParameter(ctx context.Context, s *Cache) {
+	conn, _ := s.pool.Acquire(ctx)
+	func(
+		// The connection to release.
+		held *pgxpool.Conn,
+	) {
+		held.Release()
+	}(conn)
+	_, _ = s.pool.Exec(ctx, "SELECT 1")
+}

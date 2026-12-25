@@ -57,15 +57,7 @@ fn fragment_default(
     visitor: &ScopeVisitor<'_>,
     expression: &Expression<'_>,
 ) -> Option<ExportedConstant> {
-    use crate::embedded::tags::fragments::holds_fragment;
-    use crate::embedded::walk::resolve::compose::tag_shadowed;
-    holds_fragment(
-        expression,
-        false,
-        &mut |shadowed| tag_shadowed(shadowed, visitor),
-        visitor.functions.imported_sql_tags(),
-    )
-    .then(|| ExportedConstant {
+    super::fragment_scan::may_be_fragment(visitor, expression).then(|| ExportedConstant {
         fragment: true,
         sql: RecoveredSql {
             invocations: Default::default(),

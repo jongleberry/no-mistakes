@@ -35,12 +35,7 @@ pub(super) fn scan_fragment_exports(visitor: &mut ScopeVisitor<'_>, program: &Pr
                 continue;
             }
             let shaped = declarator.init.as_ref().is_some_and(|init| {
-                holds_fragment(
-                    init,
-                    false,
-                    &mut |shadowed| tag_shadowed(shadowed, visitor),
-                    visitor.functions.imported_sql_tags(),
-                ) || imported_shape(visitor, init)
+                may_be_fragment(visitor, init)
             }) || sql_statement_typed(declarator, &visitor.sql_statement_types);
             if !shaped {
                 continue;
@@ -64,6 +59,45 @@ pub(super) fn scan_fragment_exports(visitor: &mut ScopeVisitor<'_>, program: &Pr
                 },
             );
         }
+    }
+}
+
+/// Whether the expression is, holds or may be a fragment. Besides the shapes
+/// [`holds_fragment`] knows, an object property, array element or conditional
+/// arm may be an alias or call of an imported name, which the per-file scan
+/// cannot follow and therefore must not bind either.
+pub(super) fn may_be_fragment(visitor: &ScopeVisitor<'_>, init: &oxc_ast::ast::Expression<'_>) -> bool {
+    use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
+    if holds_fragment(
+        init,
+        false,
+        &mut |shadowed| tag_shadowed(shadowed, visitor),
+        visitor.functions.imported_sql_tags(),
+    ) || imported_shape(visitor, init)
+    {
+        return true;
+    }
+    match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(init) {
+        Expression::ObjectExpression(object) => object.properties.iter().any(|property| {
+            let value = match property {
+                ObjectPropertyKind::ObjectProperty(property) => Some(&property.value),
+                ObjectPropertyKind::SpreadProperty(spread) => Some(&spread.argument),
+                ObjectPropertyKind::MethodProperty(_) => None,
+            };
+            value.is_some_and(|value| may_be_fragment(visitor, value))
+        }),
+        Expression::ArrayExpression(array) => array.elements.iter().any(|element| {
+            let value = match element {
+                ArrayExpressionElement::SpreadElement(spread) => Some(&spread.argument),
+                element => element.as_expression(),
+            };
+            value.is_some_and(|value| may_be_fragment(visitor, value))
+        }),
+        Expression::ConditionalExpression(conditional) => {
+            may_be_fragment(visitor, &conditional.consequent)
+                || may_be_fragment(visitor, &conditional.alternate)
+        }
+        _ => false,
     }
 }
 

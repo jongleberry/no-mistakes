@@ -202,7 +202,30 @@ fn postgres_held_client_typed_parameters_json_matches_snapshot() {
             .flat_map(|case| case["report"]["rules"].as_array().unwrap())
             .all(|finding| finding["file"] != file)
     };
-    for file in ["src/quiet.ts", "src/local-class.ts"] {
+    for file in ["src/quiet.ts", "src/local-class.ts", "src/class-fields.ts"] {
         assert!(quiet(file), "{file}: {reports}");
     }
+}
+
+/// `this.pool` and `this.#pool` are pools of their instance.
+#[test]
+fn postgres_held_client_class_field_pools_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "class-field-pool");
+    let cases = [(
+        "class-field-pool",
+        root.clone(),
+        root.join(".no-mistakes.yml"),
+    )];
+    let reports =
+        assert_saved_fixture_report("postgres_held_client_class_fields", &cases, &[], &[]);
+    let findings = reports["class-field-pool"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(
+        findings
+            .iter()
+            .all(|finding| finding["file"] != "src/quiet.ts"
+                && finding["file"] != "src/replaced-quiet.ts"),
+        "{reports}"
+    );
 }

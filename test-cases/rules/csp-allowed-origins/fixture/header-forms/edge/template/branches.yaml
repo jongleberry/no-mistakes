@@ -1,0 +1,7 @@
+headers:
+{{- if .Values.strict }}
+  value: 'default-src ''self''; script-src ''sha256-RFWPLDbv2BY+rCkDzsE+0fr8ylGr2R2faWMhq4lfEQc=''; img-src https://cdn.example.com'
+{{- else }}
+  value: default-src 'self'; script-src 'sha256-RFWPLDbv2BY+rCkDzsE+0fr8ylGr2R2faWMhq4lfEQc='; img-src https://cdn.example.com
+{{- end }}
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'sha256-RFWPLDbv2BY+rCkDzsE+0fr8ylGr2R2faWMhq4lfEQc='; img-src 'self'

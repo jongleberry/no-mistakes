@@ -35,6 +35,7 @@ fn low_effort_emits_unanalyzable_for_non_literal_exact_selectors() {
                 helper_references: vec![],
                 line: 4,
                 literal_exact: true,
+                uncertain: false,
             },
             CoverageSelector {
                 possible_tests: Vec::new(),
@@ -49,8 +50,10 @@ fn low_effort_emits_unanalyzable_for_non_literal_exact_selectors() {
                 helper_references: vec![],
                 line: 9,
                 literal_exact: false,
+                uncertain: false,
             },
         ],
+        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![],
         fetch_apis: vec![],
     };
@@ -106,7 +109,9 @@ fn low_effort_skips_html_ids_when_the_html_rule_is_enabled() {
             helper_references: vec![],
             line: 12,
             literal_exact: false,
+            uncertain: false,
         }],
+        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![],
         fetch_apis: vec![],
     };

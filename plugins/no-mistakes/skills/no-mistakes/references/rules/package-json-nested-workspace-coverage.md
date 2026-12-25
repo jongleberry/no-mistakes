@@ -16,9 +16,16 @@ the configured dependency package inventory. Entries are read from a
 `roots` selects package manifests, `dependencyNamePrefixes` limits dependency
 names, and `dependencyFields` selects manifest fields. `dependencyFields`
 defaults to `dependencies`, `devDependencies`, and `optionalDependencies`;
-the other lists default to empty. The rule entry's `include` and `exclude` limit
-only which manifests are reported as impossible to parse. `roots` selects the
-manifests whose `workspaces` are compared.
+the other lists default to empty.
+
+The shared `include` and `exclude` filters, on the rule entry or on its project,
+decide which roots are reported. Match the root's own `package.json`, such as
+`apps/admin/package.json` or `apps/admin/**`. A manifest that they leave out is
+still read, so its dependencies still count for the reported roots. For one that
+cannot be read or parsed, see [Unanalyzable inputs](#unanalyzable-inputs).
+Each entry reports only roots of its own `projects`. Name the projects of the
+dependency packages there too: when no entry of this rule selects their project,
+the rule reports that the dependency has no visible `package.json`.
 
 ```yaml
 rules:
@@ -112,13 +119,13 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-A `package.json` in a directory `roots` selects, or below one, that cannot be read or parsed is an ordinary finding on that file, because its workspaces and dependencies are unknown. One outside every root is not reported by this rule. `options.unanalyzable` has no effect.
+A `package.json` of a reported root, or below one, that cannot be read or parsed is an ordinary finding on that file, because its workspaces and dependencies are unknown. It is reported even when `include` names only the root. `exclude`, on the entry or its project, `projects` and `filesystem.skipDirectories` leave it out; the dependencies it declares are then unknown, so an entry that only it needs is reported as unused. One outside every reported root is not reported by this rule. `options.unanalyzable` has no effect.
 
 ## Suppression
 
 `package.json` allows no comments, so no directive can suppress these findings.
-Narrow `roots`, `dependencyNamePrefixes`, or `dependencyFields` for an
-intentional exception in `workspaces`.
+For an intentional exception in `workspaces`, leave out the root with `exclude`,
+or narrow `roots`, `dependencyNamePrefixes`, or `dependencyFields`.
 
 Leave out a template that is not JSON yet with the rule entry's `exclude`, which
 stands beside `options`:

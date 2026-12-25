@@ -54,10 +54,10 @@ pub fn check_application(
         .collect::<Vec<_>>()
         .join(", ");
     let mut diagnostics = AnalysisDiagnostics::default();
-    for (csp_file, line) in &loaded.unanalyzable {
+    for (csp_file, unread) in &loaded.unanalyzable {
         diagnostics.unanalyzable(
             app.unanalyzable,
-            csp_unanalyzable_finding(csp_file, *line, app.message),
+            csp_unanalyzable_finding(csp_file, *unread, app.message),
         );
     }
     for path in &app.target_files {

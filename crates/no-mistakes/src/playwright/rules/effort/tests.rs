@@ -37,6 +37,8 @@ fn unique_test_ids_stays_max_when_any_application_is_not_low() {
     ]))
     .unwrap();
     assert!(!mixed.low);
+    // At max, the option still decides about a value that may not be given.
+    assert_eq!(mixed.unanalyzable, Unanalyzable::Advise);
 
     let low = unique_test_ids_policy(&config(vec![rule(
         PLAYWRIGHT_UNIQUE_TEST_IDS,

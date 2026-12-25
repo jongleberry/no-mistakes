@@ -33,12 +33,25 @@ temporary releases.
 
 ## What it catches/requires
 
-The configured policy must agree across pnpm workspace settings, Dependabot
+The policy is checked once any registry is set, including `scopedPrefixes`
+alone. The configured policy must agree across pnpm workspace settings, Dependabot
 cooldown exclusions, package manifests, and the active lockfile. Temporary
 exceptions must identify a package version, reason, and removal date. A local
 `include` that owns `minimumReleaseAgeExclude` supplies that list. When the
 root workspace file and the included file both claim the setting, the check
 reports the conflict and skips the policy comparison for that list.
+
+Every active package under a `scopedPrefixes` prefix must be in
+`permanentPackages`, because first-party releases are the ones that should not
+wait. A `workspace:`, `link:` or `file:` dependency is never downloaded, so it
+needs no entry, and nor does a `catalog:` dependency whose catalog holds one of
+those. A name that any manifest or lockfile entry takes from a
+registry still does. A range in `peerDependencies` downloads nothing by
+itself, so it does not count as taking the name from a registry when another
+entry names it locally.
+
+One limit: Bun also takes a workspace package from a plain range such as `*` or
+`^1.0.0`. The rule reads that as a registry range and still asks for the entry.
 
 ### Package-name patterns
 

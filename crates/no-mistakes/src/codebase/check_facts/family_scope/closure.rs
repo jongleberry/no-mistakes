@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-const QUEUE_PACKAGES: &[&str] = &["bullmq", "glide-mq"];
+pub(crate) const QUEUE_PACKAGES: &[&str] = &["bullmq", "glide-mq"];
 
 pub(super) fn only_or_all(paths: BTreeSet<PathBuf>, universe: usize) -> FamilyPathScope {
     if paths.is_empty() || paths.len() >= universe {
@@ -65,7 +65,8 @@ fn relative_specifiers(source: &str) -> Vec<String> {
         .collect()
 }
 
-fn quoted_specifiers(source: &str) -> impl Iterator<Item = &str> {
+/// Specifiers read from the text, so a file that does not parse has them too.
+pub(crate) fn quoted_specifiers(source: &str) -> impl Iterator<Item = &str> {
     const PREFIXES: [&str; 4] = ["from '", "from \"", "import '", "import \""];
     PREFIXES
         .into_iter()

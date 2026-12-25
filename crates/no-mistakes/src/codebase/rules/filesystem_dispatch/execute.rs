@@ -1,9 +1,9 @@
 use super as rules;
 use super::entrypoints::prepare_call_site_facts;
 use super::{
-    call_site_facts, candidate_index, inventory, markdown_dispatch, metadata,
-    nextjs_redirect_destinations, rule_enabled, run_rule,
-    suppress_rule_findings_with_sources_except, tsconfig_gate_coverage, RuleFinding,
+    call_site_facts, candidate_index, inventory, markdown_dispatch, nextjs_redirect_destinations,
+    rule_enabled, run_rule, suppress_rule_findings_with_sources_except, tsconfig_gate_coverage,
+    RuleFinding,
 };
 use anyhow::Result;
 use std::path::{Path, PathBuf};
@@ -118,17 +118,7 @@ fn run_prepared_filesystem_rules(
     let scoped = allow_scope::config(root, config, files, snapshot, &sources)?;
     let config = scoped.as_ref();
     let acc = Mutex::new(Vec::new());
-    let metadata_files = metadata::metadata_files(root, config, files, snapshot);
-    let candidates = candidate_index::RuleCandidateIndex::prepare_with_inventory(
-        root,
-        config,
-        files,
-        &snapshot.tracked_paths_from(files),
-        &metadata_files,
-        Some(inventory::tracked_inventory_with_markdown_project_roots(
-            root, config, snapshot,
-        )?),
-    )?;
+    let candidates = candidate_index::RuleCandidateIndex::prepare(root, config, files, snapshot)?;
     inventory::register_trusted_external_candidates(root, config, &candidates, &sources)?;
     let markdown_facts = markdown_dispatch::prepare(root, config, &candidates, &sources)?;
     run_enabled_rules(

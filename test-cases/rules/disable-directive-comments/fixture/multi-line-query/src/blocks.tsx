@@ -25,3 +25,11 @@ export async function third(pool: Pool) {
      ORDER BY id LIMIT 5 OFFSET 5`,
   );
 }
+
+export async function fourth(pool: Pool) {
+  /* no-mistakes-disable-next-line postgres-no-offset: code follows */ const db = pool;
+  await db.query(
+    `SELECT id FROM badges
+     ORDER BY id LIMIT 5 OFFSET 5`,
+  );
+}

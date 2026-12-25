@@ -99,15 +99,15 @@ fn report_json_with_cache(
     crate::ast::clear_request_parse_cache();
 
     match kind {
-        PlaywrightReportKind::Check => to_pretty_json(&analysis.coverage),
-        PlaywrightReportKind::Edges => to_pretty_json(&analysis.edges),
+        PlaywrightReportKind::Check => to_pretty_json(&analysis.named(&analysis.coverage)),
+        PlaywrightReportKind::Edges => to_pretty_json(&analysis.named(&analysis.edges)),
         PlaywrightReportKind::Related => {
             let related = analysis::output::build_related_report(
                 &root,
                 analysis.edges.candidates(),
                 &options.files,
             );
-            to_pretty_json(&related)
+            to_pretty_json(&analysis.named(&related))
         }
         PlaywrightReportKind::Tests => {
             let report = analysis::tests_report::build_tests_report(
@@ -115,7 +115,7 @@ fn report_json_with_cache(
                 &options.files,
                 &root,
             );
-            to_pretty_json(&report)
+            to_pretty_json(&analysis.named(&report))
         }
     }
 }

@@ -2,9 +2,13 @@ use crate::fetches::report::types::{
     ApiCallOccurrence, DuplicateApiCall, FetchSide, FinalReport, RouteReport, Summary,
     UnsupportedApiCall,
 };
+use no_mistakes_ts_facts::unread::IncompleteFile;
 use std::collections::{HashMap, HashSet};
 
-pub(crate) fn build_final_report(reports: Vec<RouteReport>) -> FinalReport {
+pub(crate) fn build_final_report(
+    reports: Vec<RouteReport>,
+    incomplete_files: Vec<IncompleteFile>,
+) -> FinalReport {
     let total_routes = reports.len();
     let routes_with_api_calls = reports
         .iter()
@@ -121,6 +125,7 @@ pub(crate) fn build_final_report(reports: Vec<RouteReport>) -> FinalReport {
         routes: reports,
         duplicates,
         unsupported,
+        incomplete_files,
     };
 
     final_report.unsupported.sort_by(|a, b| {

@@ -456,6 +456,7 @@ fn analysis(report: CoverageReport, edges: Vec<Edge>) -> Analysis {
         })
         .collect();
     Analysis {
+        incomplete_files: Vec::new(),
         coverage: report,
         edges: EdgeReport {
             edges,

@@ -1,3 +1,4 @@
+use super::super::config_module;
 use super::{shared, Ctx, Options};
 use crate::integration_tests::test_config::vitest::Extends;
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
@@ -8,7 +9,6 @@ use std::path::{Path, PathBuf};
 mod deadline_inheritance;
 mod helpers;
 use deadline_inheritance::inherit_unresolved_deadlines;
-pub(super) mod merged;
 use helpers::{combine_excludes, normalize_inherited_root};
 
 pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_>) -> Result<()> {
@@ -52,29 +52,43 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
                     object_seen: &mut object_seen,
                     reassigned: super::super::shared::reassigned_program_names(program),
                 };
-                merged::default_options(program, &mut inherited_ctx)
+                config_module::exported_config(program, &mut inherited_ctx)
             },
         )
         .and_then(|options| options),
     };
     ctx.seen.remove(&path);
-    let Some(inherited) = inherited? else {
-        add_config_extends_provenance(options, &path, candidates.clone(), ctx);
+    let inherited = inherited?;
+    add_config_extends_provenance(options, &path, candidates.clone(), ctx);
+    // The unread part of a base can have setup files, so it keeps the setup fallback.
+    if inherited.as_ref().is_none_or(|config| config.partial) {
         add_unresolved_config_extends(options, specifier, candidates, ctx);
-        return Ok(());
-    };
-    add_config_extends_provenance(options, &path, candidates, ctx);
-    merge_inherited_options(options, inherited, &path);
+    }
+    if let Some(inherited) = inherited {
+        merge_inherited_options(options, inherited.options, &path);
+    }
     Ok(())
 }
 
 fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: &Path) {
     deadline_inheritance::inherit_named_deadlines(options, &mut inherited, path);
+    options.incomplete_projects |= inherited.incomplete_projects;
+    options.hidden_fields |= inherited.hidden_fields;
+    options.replaced_fields |= inherited.replaced_fields;
     options.concurrent = options.concurrent.or(inherited.concurrent);
     normalize_inherited_root(&mut inherited, path);
     options.name = options.name.take().or(inherited.name);
-    options.root = options.root.take().or(inherited.root);
-    options.include = options.include.take().or(inherited.include);
+    if options.root.is_none() && !options.unread_root {
+        options.root = inherited.root;
+        options.unread_root = inherited.unread_root;
+        options.proven_only |= inherited.proven_only;
+    }
+    if options.include.is_none() {
+        options.include = inherited.include;
+        options.proven_only |= inherited.proven_only;
+    }
+    // Vite joins the lists, so the project's own `include` does not settle it.
+    options.unread_include |= inherited.unread_include;
     options.exclude = combine_excludes(inherited.exclude, options.exclude.take());
     if !options.setup_files_cleared {
         options.setup_files =

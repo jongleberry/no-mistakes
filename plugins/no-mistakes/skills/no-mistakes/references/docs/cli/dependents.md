@@ -61,7 +61,8 @@ calls and the router files that declared them. Virtual IDs are
 `src/router.ts#procedure:user.get`. Empty `projects.*.trpc.routers` lists
 disable extraction; `--relationship all` omits these edges.
 
-Use `--relationship resource` to find runtime consumers of a tracked resource.
+Use `--relationship resource` to find runtime consumers of a file they read.
+The file can be untracked, but not ignored by Git.
 Only literal supported filesystem and static glob calls, and
 `new URL("./file", import.meta.url)` references, become resource edges;
 dynamic paths are reported by test-impact diagnostics rather than guessed here.

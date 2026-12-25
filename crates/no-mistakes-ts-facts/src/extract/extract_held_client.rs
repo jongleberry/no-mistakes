@@ -68,6 +68,7 @@ pub struct HeldClientFacts {
     pub detached_results: FxHashSet<(u32, u32)>,
     /// Direct awaits, combinator joins and saved calls that can resume during a local checkout.
     pub awaited_calls: FxHashSet<(u32, u32)>,
+    pub class: super::extract_held_client_fields::HeldClassFacts,
 }
 
 impl ImportCollector {

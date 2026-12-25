@@ -33,12 +33,25 @@ temporary releases.
 
 ## What it catches/requires
 
-The configured policy must agree across pnpm workspace settings, Dependabot
+The policy is checked once any registry is set, including `scopedPrefixes`
+alone. The configured policy must agree across pnpm workspace settings, Dependabot
 cooldown exclusions, package manifests, and the active lockfile. Temporary
 exceptions must identify a package version, reason, and removal date. A local
 `include` that owns `minimumReleaseAgeExclude` supplies that list. When the
 root workspace file and the included file both claim the setting, the check
 reports the conflict and skips the policy comparison for that list.
+
+Every active package under a `scopedPrefixes` prefix must be in
+`permanentPackages`, because first-party releases are the ones that should not
+wait. A `workspace:`, `link:` or `file:` dependency is never downloaded, so it
+needs no entry, and nor does a `catalog:` dependency whose catalog holds one of
+those. A name that any manifest or lockfile entry takes from a
+registry still does. A range in `peerDependencies` downloads nothing by
+itself, so it does not count as taking the name from a registry when another
+entry names it locally.
+
+One limit: Bun also takes a workspace package from a plain range such as `*` or
+`^1.0.0`. The rule reads that as a registry range and still asks for the entry.
 
 ### Package-name patterns
 
@@ -54,6 +67,29 @@ registered permanent package. An exclusion glob is reported if it covers no
 registered permanent package or matches any lockfile package outside the
 permanent registry. Temporary entries still require exact `package@version`
 selectors in pnpm. A temporary selector authorizes only that package version.
+
+### Dependabot entries
+
+The Dependabot comparison reads `.github/dependabot.yml`, or
+`.github/dependabot.yaml` when the first file is absent. `dependabotPath`
+selects another file explicitly. Every npm update entry that covers the
+repository root is compared: `directory: /`, a `directories` item of `/`, or a
+`directories` glob whose match includes the root. GitHub supports globbing and
+`*` only in `directories`; `directory` remains a single literal path. Entries
+for other ecosystems or only for other directories do not count for the root.
+When several entries cover the root, each `cooldown.exclude` list must cover
+the registry independently. YAML merge keys are applied before the cooldown is
+read. An entry with `open-pull-requests-limit: 0` turns version updates off
+and is not compared. A root entry without `cooldown` is reported because
+GitHub delays version updates by three days by default, so a first-party
+package is delayed unless the cooldown excludes it. An entry with
+`default-days: 0` delays nothing and is not compared, unless a
+`semver-major-days`, `semver-minor-days` or `semver-patch-days` above 0 still
+delays some updates. `cooldown.include` is
+read. An empty or absent `include` list delays every package. When the list
+has entries, only the listed names are delayed at all, so a registered package
+outside `include` needs no exclusion, while one named by `include` must still
+appear in `exclude`.
 
 ## Valid example
 

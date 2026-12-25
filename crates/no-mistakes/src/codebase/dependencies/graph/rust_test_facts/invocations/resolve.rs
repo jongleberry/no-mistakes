@@ -1,68 +1,19 @@
-use super::resolve_globs::{build_glob_use_index, GlobUseIndex};
-use super::resolve_helpers::{lookup_local, ParentModMap};
-use super::types::{
-    RustCallKind, RustFileInvocations, RustInvocation, RustLocalBinding, RustLocalKind,
-    RustUseBinding,
-};
+use super::resolve_helpers::lookup_local;
+use super::resolve_index::RustCallIndex;
+use super::resolve_target::with_candidate_nodes;
+use super::types::{RustCallKind, RustFileInvocations, RustInvocation, RustLocalKind};
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::dependencies::graph::{
     CallTraversal, Edge, NodeId, PathInterner, ResolvedCallSite, ResolvedCallTarget,
 };
 use crate::codebase::lang_frontends::native_syntax_gaps::{
-    push_native_call_site, NativeCallSiteInput, ScopedBindingIndex,
+    push_native_call_site, NativeCallSiteInput,
 };
-use crate::fx::{fx_map, FxHashMap};
 use std::path::{Path, PathBuf};
-
-pub(super) struct RustCallIndex<'a> {
-    pub files: &'a FxHashMap<PathBuf, RustFileInvocations>,
-    pub file_crate: FxHashMap<PathBuf, (String, PathBuf)>,
-    pub crate_roots: FxHashMap<String, Option<PathBuf>>,
-    pub child_mod_files: FxHashMap<(PathBuf, Vec<String>, String), PathBuf>,
-    pub parent_mod_files: ParentModMap,
-    pub locals_by_file: FxHashMap<&'a Path, ScopedBindingIndex<'a, RustLocalBinding>>,
-    pub uses_by_file: FxHashMap<&'a Path, ScopedBindingIndex<'a, RustUseBinding>>,
-    pub glob_uses_by_file: FxHashMap<&'a Path, GlobUseIndex<'a>>,
-}
 
 pub(super) type TargetPair = (ResolvedCallTarget, Option<(PathBuf, String)>);
 
-impl<'a> RustCallIndex<'a> {
-    pub(super) fn new(
-        files: &'a FxHashMap<PathBuf, RustFileInvocations>,
-        file_crate: FxHashMap<PathBuf, (String, PathBuf)>,
-        crate_roots: FxHashMap<String, Option<PathBuf>>,
-        child_mod_files: FxHashMap<(PathBuf, Vec<String>, String), PathBuf>,
-        parent_mod_files: ParentModMap,
-    ) -> Self {
-        let mut locals_by_file = fx_map();
-        let mut uses_by_file = fx_map();
-        let mut glob_uses_by_file = fx_map();
-        for (path, parsed) in files {
-            locals_by_file.insert(
-                path.as_path(),
-                ScopedBindingIndex::build(&parsed.locals, |b| Some((b.block_id, b.name.as_str()))),
-            );
-            uses_by_file.insert(
-                path.as_path(),
-                ScopedBindingIndex::build(&parsed.uses, |u| {
-                    (!u.is_glob).then_some((u.block_id, u.alias.as_str()))
-                }),
-            );
-            glob_uses_by_file.insert(path.as_path(), build_glob_use_index(parsed));
-        }
-        Self {
-            files,
-            file_crate,
-            crate_roots,
-            child_mod_files,
-            parent_mod_files,
-            locals_by_file,
-            uses_by_file,
-            glob_uses_by_file,
-        }
-    }
-
+impl RustCallIndex<'_> {
     pub(super) fn resolve_all(
         &self,
         traversal: CallTraversal,
@@ -82,6 +33,7 @@ impl<'a> RustCallIndex<'a> {
                 } else {
                     self.resolve_invocation(file, parsed, inv)
                 };
+                let target = with_candidate_nodes(target, file, traversal, interner);
                 push_native_call_site(
                     NativeCallSiteInput {
                         file,

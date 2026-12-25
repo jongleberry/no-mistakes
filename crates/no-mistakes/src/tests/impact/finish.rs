@@ -11,6 +11,24 @@ pub(super) fn finish(
     mut warnings: Vec<Warning>,
     mut warnings_seen: HashSet<WarningKey>,
 ) -> TestPlan {
+    let (unread_page_tests, unread_pages) = crate::tests::unread_markdown::unread_page_tests(
+        root,
+        &impact_graph.unread_markdown,
+        |page| super::bfs_path_find(&impact_graph.graph, page, &impact_graph.test_filter, root),
+    );
+    for test in &unread_page_tests {
+        crate::tests::plan::merge_selected_by_test_file(root, &mut selected_map, test);
+    }
+    // The plan lists no changed files, so a warning about a queried page would
+    // make it look like one that nobody asked about.
+    let queried = changed_files
+        .iter()
+        .chain(deleted_files)
+        .map(|file| crate::tests::plan::relative_path(root, file))
+        .collect::<HashSet<_>>();
+    warnings.extend(unread_pages.into_iter().filter(|warning| {
+        !queried.contains(&warning.file) && warnings_seen.insert(warning_key(warning))
+    }));
     let mut fallback_reasons = Vec::new();
     for (framework, projects, discovered) in [
         (

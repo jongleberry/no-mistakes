@@ -70,7 +70,7 @@ pub(super) fn prepare(session: &AnalysisSession, request: AncestryRequest<'_>) -
             continue;
         }
         let namespaces = crate::codebase::dependencies::graph::NamespaceTable::from_facts(file);
-        for call in &file.function_calls {
+        for call in file.function_calls() {
             builder.record_constructor(path, file, call, &namespaces);
         }
         for class in &file.ancestry.classes {
@@ -78,7 +78,7 @@ pub(super) fn prepare(session: &AnalysisSession, request: AncestryRequest<'_>) -
                 builder.output.roots.insert(node(path, file, class));
             }
         }
-        for call in &file.function_calls {
+        for call in file.function_calls() {
             let Some(id) = call
                 .caller_id
                 .filter(|_| call.is_callback && call.invocation == InvocationKind::Construct)

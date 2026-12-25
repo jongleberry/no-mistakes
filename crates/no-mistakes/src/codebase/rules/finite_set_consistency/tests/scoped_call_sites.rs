@@ -21,7 +21,7 @@ fn finite_set_call_sources_skip_unrelated_walks_without_changing_findings() {
     // Plain TS shares the historical import projection's physical parse mode.
     config.rules[0].options["sets"][0]["file"] = serde_yaml::Value::String("schedules.ts".into());
     let requested = try_required_call_site_fact_files(&root, &config).unwrap();
-    assert_eq!(requested.as_slice(), std::slice::from_ref(&call));
+    assert_eq!(requested, vec![registry.clone(), call.clone()]);
     let collect = |broad| {
         let observer = crate::diagnostics::InvocationObserver::new(true);
         let session = AnalysisSession::new(Some(observer.clone()));
@@ -39,7 +39,8 @@ fn finite_set_call_sources_skip_unrelated_walks_without_changing_findings() {
             },
             ..Default::default()
         };
-        plan.require_call_site_paths(&requested);
+        configure_sources(&root, &config, &mut plan).unwrap();
+        plan.require_call_site_paths(std::slice::from_ref(&call));
         let facts = crate::diagnostics::with_observer(Some(observer.clone()), || {
             crate::ast::with_request_parse_cache(|| {
                 collect_check_facts_with_supplemental_call_sites(
@@ -260,15 +261,16 @@ fn inventory_call_demand_preserves_project_scope_and_missing_source_identity() {
     let demands =
         super::super::demand::call_site_fact_files_from_inventory(&root, &config, &inventory)
             .unwrap();
-    assert_eq!(demands, vec![app_a.clone(), app_b]);
+    let registry = root.join("registry.mts");
+    assert_eq!(demands, vec![app_a.clone(), app_b, registry.clone()]);
     config.rules[0].projects = vec!["app-a".into()];
     let demands =
         super::super::demand::call_site_fact_files_from_inventory(&root, &config, &inventory)
             .unwrap();
-    assert_eq!(demands, vec![app_a]);
+    assert_eq!(demands, vec![app_a, registry.clone()]);
     let missing = FileInventory::from_paths(&[]);
     let demands =
         super::super::demand::call_site_fact_files_from_inventory(&root, &config, &missing)
             .unwrap();
-    assert_eq!(demands, vec![root.join("schedules.mts")]);
+    assert_eq!(demands, vec![registry, root.join("schedules.mts")]);
 }

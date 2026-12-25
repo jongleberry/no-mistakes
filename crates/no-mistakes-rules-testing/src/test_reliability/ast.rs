@@ -27,7 +27,7 @@ pub fn collect<'a>(
         program,
         semantic,
         demand.vitest_globals,
-        demand.playwright_tests,
+        demand.playwright_tests || demand.vitest_config || demand.playwright_config,
     );
     let mut collector = Collector {
         bindings,
@@ -40,11 +40,11 @@ pub fn collect<'a>(
     };
     if demand.vitest_config || demand.playwright_config {
         collector.collect_config(program, demand);
-        drop_repeated_unverified(&mut collector.locations);
     }
     if demand.playwright_factory {
         collector.collect_playwright_factory(program);
     }
+    drop_repeated_unverified(&mut collector.locations);
     if demand.standard_tests || demand.playwright_tests {
         collector.visit_program(program);
     }
@@ -101,6 +101,8 @@ impl Collector<'_, '_> {
             malformed_playwright_fixture: None,
             resolved_playwright_exports: Vec::new(),
             unresolved_reason: None,
+            settings_import: None,
+            factory: None,
         }
     }
 
@@ -125,7 +127,11 @@ pub(crate) struct ConfigProperty<'a> {
 }
 
 fn property<'a>(object: &'a ObjectExpression<'a>, name: &str) -> Option<ConfigProperty<'a>> {
-    object.properties.iter().rev().find_map(|prop| match prop {
+    entry(&object.properties, name)
+}
+
+fn entry<'a>(entries: &'a [ObjectPropertyKind<'a>], name: &str) -> Option<ConfigProperty<'a>> {
+    entries.iter().rev().find_map(|prop| match prop {
         ObjectPropertyKind::ObjectProperty(property)
             if property_key_name(&property.key).as_deref() == Some(name) =>
         {

@@ -29,6 +29,8 @@ Router pages as routes evolve.
 It reports static redirect/rewrite destinations that cannot be matched to the
 configured route inventory. If a returned entry cannot be recovered statically,
 it reports incomplete extraction alongside any known missing destinations.
+Each entry gets its own finding, so two redirects to the same missing page are
+reported on both lines, and a line directive hides only its own.
 
 ## Options and defaults
 

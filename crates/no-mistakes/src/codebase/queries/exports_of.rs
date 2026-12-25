@@ -2,6 +2,7 @@ use super::render::{render, resolve_format, to_json, Report};
 use super::reverse::{build_reverse_analysis, export_importer_paths, export_kind_str};
 use super::shared::{read_symbols, rel_str, resolve_target};
 use crate::cli::Format;
+use crate::codebase::syntax_errors::from_root as syntax_error_from_root;
 use crate::codebase::ts_resolver::{
     ImportResolver, ImportResolverFacade, WorkspaceFallbackResolver,
 };
@@ -64,7 +65,9 @@ pub struct ExportsOfReport {
 fn compute(args: &ExportsOfArgs) -> Result<ExportsOfReport> {
     let target = resolve_target(&args.file, args.root.as_deref(), args.tsconfig.as_deref())?;
     let (symbols, analysis) = if args.no_importers {
-        (read_symbols(&target.abs_file, &target.sources)?, None)
+        let symbols = read_symbols(&target.abs_file, &target.sources)
+            .map_err(|error| syntax_error_from_root(&target.root, error))?;
+        (symbols, None)
     } else {
         let analysis = build_reverse_analysis(&target)?;
         (analysis.symbols(&target)?, Some(analysis))

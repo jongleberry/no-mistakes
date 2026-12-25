@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 10,
-          "message": "sql/001.sql:10: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.label is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "message": "sql/001.sql:10: labels.label is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT label FROM public.labels WHERE label IS NULL OR label = $1;",
           "target": "vacuous-not-null-or"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 11,
-          "message": "sql/001.sql:11: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.short_label is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "message": "sql/001.sql:11: labels.short_label is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT short_label FROM public.labels WHERE short_label IS NULL OR short_label = $1;",
           "target": "vacuous-not-null-or"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 13,
-          "message": "sql/001.sql:13: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.amount is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "message": "sql/001.sql:13: labels.amount is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT amount FROM public.labels WHERE amount IS NULL OR amount = $1;",
           "target": "vacuous-not-null-or"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 14,
-          "message": "sql/001.sql:14: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.recorded_at is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "message": "sql/001.sql:14: labels.recorded_at is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT recorded_at FROM public.labels WHERE recorded_at IS NULL OR recorded_at = $1;",
           "target": "vacuous-not-null-or"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 16,
-          "message": "sql/001.sql:16: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.address is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "message": "sql/001.sql:16: labels.address is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT address FROM labels WHERE address IS NULL OR address = $1;",
           "target": "vacuous-not-null-or"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 17,
-          "message": "sql/001.sql:17: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.network is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "message": "sql/001.sql:17: labels.network is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT network FROM labels WHERE network IS NULL OR network = $1;",
           "target": "vacuous-not-null-or"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 18,
-          "message": "sql/001.sql:18: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: \"QuotedRows\".Code is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "message": "sql/001.sql:18: \"QuotedRows\".Code is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT \"Code\" FROM public.\"QuotedRows\" WHERE \"Code\" IS NULL OR \"Code\" = $1;",
           "target": "vacuous-not-null-or"
@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 19,
-          "message": "sql/001.sql:19: postgres-sql-shape-policy application #0 has unresolved SQL for disjoint-target-or: Could not resolve relation absent_events in the schema catalog.",
+          "message": "sql/001.sql:19: Could not resolve relation absent_events in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM absent_events WHERE user_id = $1 OR item_id = $1;",
           "target": "disjoint-target-or"
@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 20,
-          "message": "sql/001.sql:20: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify scalar or array null semantics for labels.domain_code of catalog type label_domain.",
+          "message": "sql/001.sql:20: Could not verify scalar or array null semantics for labels.domain_code of catalog type label_domain.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT domain_code FROM labels WHERE domain_code IS NULL OR domain_code = $1;",
           "target": "vacuous-not-null-or"
@@ -81,7 +81,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 21,
-          "message": "sql/001.sql:21: postgres-sql-shape-policy application #0 has unresolved SQL for disjoint-target-or: Could not verify whether unknown_inheritance_events has descendants in the schema catalog.",
+          "message": "sql/001.sql:21: Could not verify whether unknown_inheritance_events has descendants in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM unknown_inheritance_events WHERE user_id = $1 OR item_id = $1;",
           "target": "disjoint-target-or"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 22,
-          "message": "sql/001.sql:22: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not resolve column events.missing_column in the schema catalog.",
+          "message": "sql/001.sql:22: Could not resolve column events.missing_column in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM events WHERE missing_column IS NULL OR item_id = $1;",
           "target": "vacuous-not-null-or"
@@ -97,7 +97,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 23,
-          "message": "sql/001.sql:23: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not resolve relation absent_events in the schema catalog.",
+          "message": "sql/001.sql:23: Could not resolve relation absent_events in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM absent_events WHERE user_id IS NULL OR item_id = $1;",
           "target": "vacuous-not-null-or"
@@ -105,7 +105,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 24,
-          "message": "sql/001.sql:24: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether unknown_inheritance_events has descendants in the schema catalog.",
+          "message": "sql/001.sql:24: Could not verify whether unknown_inheritance_events has descendants in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM unknown_inheritance_events WHERE user_id IS NULL OR item_id = $1;",
           "target": "vacuous-not-null-or"
@@ -113,7 +113,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 27,
-          "message": "sql/001.sql:27: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify scalar or array null semantics for labels.legacy_code of catalog type bad 'type.",
+          "message": "sql/001.sql:27: Could not verify scalar or array null semantics for labels.legacy_code of catalog type bad 'type.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT legacy_code FROM labels WHERE legacy_code IS NULL OR legacy_code = $1;",
           "target": "vacuous-not-null-or"
@@ -121,7 +121,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 29,
-          "message": "sql/001.sql:29: postgres-sql-shape-policy application #0 has unresolved SQL for disjoint-target-or: Could not verify that the repeated parameter casts preserve equality.",
+          "message": "sql/001.sql:29: Could not verify that the repeated parameter casts preserve equality.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM text_events WHERE user_id = $1 OR CAST($1 AS varchar(3)) = item_id;",
           "target": "disjoint-target-or"
@@ -129,7 +129,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 4,
-          "message": "sql/001.sql:4: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: events.user_id is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "message": "sql/001.sql:4: events.user_id is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM public.events WHERE (user_id IS NULL OR item_id = $1) AND id = $2;",
           "target": "vacuous-not-null-or"
@@ -137,7 +137,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-builder.ts",
           "line": 20,
-          "message": "src/catalog-builder.ts:20: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.recorded_at is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "message": "src/catalog-builder.ts:20: labels.recorded_at is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "WHERE recorded_at IS NULL OR recorded_at = $1`)",
           "target": "vacuous-not-null-or"
@@ -145,7 +145,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-fragment.ts",
           "line": 7,
-          "message": "src/catalog-fragment.ts:7: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.amount is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "message": "src/catalog-fragment.ts:7: labels.amount is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": ": sql`SELECT amount FROM labels WHERE amount IS NULL OR amount = $1`)",
           "target": "vacuous-not-null-or"
@@ -153,7 +153,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-helper.ts",
           "line": 5,
-          "message": "src/catalog-helper.ts:5: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.network is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "message": "src/catalog-helper.ts:5: labels.network is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "WHERE network IS NULL OR network = $1`",
           "target": "vacuous-not-null-or"

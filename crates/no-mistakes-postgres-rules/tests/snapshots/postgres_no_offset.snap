@@ -2677,7 +2677,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 2,
-          "message": "src/invalid.ts:2: postgres-no-offset application #0 has unresolved SQL for offset: invalid-sql",
+          "message": "src/invalid.ts:2: executed SQL could not be parsed; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "query('SELECT 1 OFFSET 1; SELECT ???');",
           "target": "offset"
@@ -2685,7 +2685,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 3,
-          "message": "src/invalid.ts:3: postgres-no-offset application #0 has unresolved SQL for offset: invalid-sql",
+          "message": "src/invalid.ts:3: executed SQL could not be parsed; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "query('SELECT ???');",
           "target": "offset"

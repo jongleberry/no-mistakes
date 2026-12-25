@@ -148,9 +148,8 @@ fn repository_bases_are_extends_edges_and_nothing_else() {
     }
     assert!(graph
         .edges
-        .edges()
-        .iter()
-        .all(|edge| edge.kind == EdgeKind::Extends));
+        .iter_edges()
+        .all(|(_, _, kind)| *kind == EdgeKind::Extends));
 }
 
 #[test]
@@ -167,10 +166,9 @@ fn extends_is_purely_additive_to_the_call_graph() {
     let calls = |graph: &DepGraph| {
         graph
             .edges
-            .edges()
-            .iter()
-            .filter(|edge| edge.kind != EdgeKind::Extends)
-            .cloned()
+            .iter_edges()
+            .filter(|(_, _, kind)| **kind != EdgeKind::Extends)
+            .map(|(from, to, kind)| CanonicalEdge::new(from.clone(), to.clone(), *kind))
             .collect::<Vec<_>>()
     };
     assert_eq!(calls(&with), calls(&without));
@@ -191,17 +189,16 @@ fn extends_is_purely_additive_to_the_call_graph() {
         .all(|site| site.file != classes || site.invocation != InvocationKind::Construct));
     let call_edges: Vec<_> = with
         .edges
-        .edges()
-        .iter()
-        .filter(|edge| edge.kind == EdgeKind::Call)
-        .map(|edge| {
+        .iter_edges()
+        .filter(|(_, _, kind)| **kind == EdgeKind::Call)
+        .map(|(from, to, _)| {
             let file = |node: &NodeId| match node {
                 NodeId::File(path) | NodeId::Symbol { file: path, .. } => {
                     relative(&root, path).to_string()
                 }
                 other => panic!("unexpected node {other:?}"),
             };
-            (file(&edge.from), file(&edge.to))
+            (file(from), file(to))
         })
         .collect();
     // Only `new LibError(...)` in `src/use.ts` is a call, seen from the file
@@ -220,9 +217,8 @@ fn class_declarations_and_extends_edges_are_empty_unless_requested() {
         assert!(graph.class_declarations().is_empty());
         assert!(graph
             .edges
-            .edges()
-            .iter()
-            .all(|edge| edge.kind != EdgeKind::Extends));
+            .iter_edges()
+            .all(|(_, _, kind)| *kind != EdgeKind::Extends));
     }
 }
 

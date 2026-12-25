@@ -17,7 +17,7 @@ tests:
       - vitest/vite-clean.config.ts
       - vitest/ternary.config.ts
       - vitest/ternary-clean.config.ts
-      - vitest/unreadable-clean.config.ts
+      - vitest/unreadable.config.ts
 rules:
   - rule: test-no-retries
     scope: repository

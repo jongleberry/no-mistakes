@@ -1,7 +1,7 @@
 use super::classify::{annotation_status, judge_sql, TextProof};
 use no_mistakes_postgres_engine::{
     verdict::combine_sql_verdicts, EmbeddedSqlCall, EmbeddedSqlKind, SqlEvidenceKind,
-    SqlVerdictStatus,
+    SqlResidualReason, SqlVerdictStatus,
 };
 
 pub type AnnotationVerdict = (
@@ -31,11 +31,11 @@ pub fn evaluate<'a>(
             (
                 SqlVerdictStatus::Abstain,
                 None,
-                vec!["invalid-composed-sql".to_string()],
+                vec![SqlResidualReason::InvalidComposedSql.code().to_string()],
                 None,
             )
         } else if call.variants_truncated() {
-            let truncated = vec!["sql-variants-truncated".to_string()];
+            let truncated = vec![SqlResidualReason::SqlVariantsTruncated.code().to_string()];
             if branches.contains(&SqlVerdictStatus::Violation) {
                 (
                     SqlVerdictStatus::Violation,
@@ -55,8 +55,8 @@ pub fn evaluate<'a>(
                         SqlVerdictStatus::Abstain,
                         None,
                         vec![
-                            "sql-variants-truncated".to_string(),
-                            "unresolved-leading-sql".to_string(),
+                            SqlResidualReason::SqlVariantsTruncated.code().to_string(),
+                            SqlResidualReason::UnresolvedLeadingSql.code().to_string(),
                         ],
                         composed_prefix(call),
                     ),

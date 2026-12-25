@@ -35,6 +35,8 @@ pub fn collect_from_parsed(
                     malformed_playwright_fixture: None,
                     resolved_playwright_exports: Vec::new(),
                     unresolved_reason: None,
+                    settings_import: None,
+                    factory: None,
                 });
             }
             let Some(script) = step.get("run").and_then(Value::as_str) else {
@@ -54,6 +56,8 @@ pub fn collect_from_parsed(
                         malformed_playwright_fixture: None,
                         resolved_playwright_exports: Vec::new(),
                         unresolved_reason: None,
+                        settings_import: None,
+                        factory: None,
                     });
                 }
             }

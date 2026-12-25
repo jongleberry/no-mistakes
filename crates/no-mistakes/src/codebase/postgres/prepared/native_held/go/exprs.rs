@@ -1,10 +1,10 @@
 //! Go expression and call lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
 use super::captures::{extract_literal_value, mark_captured_releases};
+use super::literal_calls::lower_literal_call;
 use super::package_io::record_assigned;
 use super::paths::{call_arg_names, lower_arg_effects, push_handoff, selector_call, selector_path};
 use super::receivers::lower_computed_call;
-use super::stmts::extract_block;
 use super::types::{is_acquire_method, is_query_method, is_release_method};
 use super::GoCtx;
 use tree_sitter::Node;
@@ -112,14 +112,7 @@ pub(super) fn lower_call(
         return;
     };
     if func.kind() == "func_literal" {
-        if let Some(body) = func.child_by_field_name("body") {
-            out.push(StmtIr::Block {
-                body: extract_block(body, ctx),
-                runs_defers: true,
-                propagates_return: false,
-            });
-        }
-        return;
+        return lower_literal_call(func, expr, ctx, out);
     }
     let line = expr.start_position().row + 1;
     let arg_names = call_arg_names(expr, ctx);

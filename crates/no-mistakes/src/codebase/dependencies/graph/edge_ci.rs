@@ -3,7 +3,6 @@ fn add_ci_edges(
     all_files: &[PathBuf],
     parsed: &crate::codebase::ci_workflows::ParsedWorkflowSet,
     forward: &mut EdgeMap,
-    reverse: &mut EdgeMap,
     interner: &PathInterner,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) {
@@ -50,7 +49,7 @@ fn add_ci_edges(
             edges
         })
         .collect();
-    merge_edges(forward, reverse, edges);
+    merge_edges(forward, edges);
 }
 
 #[derive(Default)]

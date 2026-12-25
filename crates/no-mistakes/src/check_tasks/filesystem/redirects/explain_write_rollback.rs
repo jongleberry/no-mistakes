@@ -17,7 +17,7 @@ pub(super) fn run<'a>(
     super::super::handled::mark(&mut remaining, |id| {
         id == rules::POSTGRES_EXPLAIN_WRITE_ROLLBACK
     });
-    // With transaction factories the codebase rules run it, beside the graph.
+    // With transaction factories or rollback helpers the codebase rules run it, beside the graph.
     if rules::postgres_explain_write_rollback::graph_plan(config).is_some() {
         return Ok((Cow::Owned(remaining), AnalysisDiagnostics::default()));
     }

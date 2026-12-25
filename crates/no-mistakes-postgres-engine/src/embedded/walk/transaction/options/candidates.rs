@@ -12,6 +12,17 @@ pub(super) struct State {
 }
 
 impl ScopeVisitor<'_> {
+    pub(in crate::embedded::walk) fn is_transaction_candidate_name(&self, name: &str) -> bool {
+        self.executor_options.track_transaction_helpers
+            && self.capture_scope(name).is_some_and(|scope| {
+                self.transaction_options
+                    .candidates
+                    .aliases
+                    .get(&scope)
+                    .is_some_and(|names| names.contains(name))
+            })
+    }
+
     pub(in crate::embedded::walk) fn is_transaction_candidate(
         &self,
         expression: &Expression<'_>,
@@ -19,14 +30,7 @@ impl ScopeVisitor<'_> {
         let Expression::Identifier(id) = unwrap_ts_wrappers(expression) else {
             return false;
         };
-        self.executor_options.track_transaction_helpers
-            && self.capture_scope(id.name.as_str()).is_some_and(|scope| {
-                self.transaction_options
-                    .candidates
-                    .aliases
-                    .get(&scope)
-                    .is_some_and(|names| names.contains(id.name.as_str()))
-            })
+        self.is_transaction_candidate_name(id.name.as_str())
     }
 
     fn candidate_value(&self, expression: &Expression<'_>) -> bool {
@@ -63,7 +67,7 @@ impl ScopeVisitor<'_> {
         }
     }
 
-    fn mark_transaction_candidate(&mut self, name: &str) {
+    pub(in crate::embedded::walk) fn mark_transaction_candidate(&mut self, name: &str) {
         self.capture_scope(name).into_iter().for_each(|scope| {
             self.transaction_options
                 .candidates

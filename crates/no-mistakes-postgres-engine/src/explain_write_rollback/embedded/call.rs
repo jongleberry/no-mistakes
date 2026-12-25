@@ -1,7 +1,7 @@
 //! Call-expression evaluation for embedded EXPLAIN ANALYZE rollback tracking.
 use super::expr::{eval_after, eval_expr};
 use super::flow::{Analyzer, ExitStates, FlowState};
-use super::helpers::{call_executor_id, eval_helper_callback, resolve_imported_callee};
+use super::helpers::{call_executor_id, eval_helper_callback};
 use super::sql::{dynamic_prefix, sql_steps, SqlStep};
 use super::RollbackStatus;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -12,7 +12,7 @@ pub(super) fn eval_call<'a>(
     call: &CallExpression<'a>,
     state: FlowState,
 ) -> ExitStates {
-    let helper_target = resolve_imported_callee(analyzer, &call.callee);
+    let call_span = (call.span.start, call.span.end);
     let mut exits = eval_expr(analyzer, &call.callee, state);
     for (idx, arg) in call.arguments.iter().enumerate() {
         let expr = match arg {
@@ -22,12 +22,10 @@ pub(super) fn eval_call<'a>(
                 None => continue,
             },
         };
-        if let Some((specifier, export)) = &helper_target {
-            if !matches!(arg, Argument::SpreadElement(_))
-                && eval_helper_callback(analyzer, expr, specifier, export, idx)
-            {
-                continue;
-            }
+        if !matches!(arg, Argument::SpreadElement(_))
+            && eval_helper_callback(analyzer, expr, call_span, idx)
+        {
+            continue;
         }
         exits = eval_after(exits, |s| eval_expr(analyzer, expr, s));
     }

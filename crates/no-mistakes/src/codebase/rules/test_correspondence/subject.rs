@@ -101,7 +101,7 @@ impl Application<'_> {
             return;
         }
         let targets = self.graph.dependencies_of_node(node).into_iter().flatten()
-            .filter(|(_, kind)| subject_edge(self.layout.options.language, *kind))
+            .filter(|(_, kind)| subject_edge(self.layout.options.language, **kind))
             .filter_map(|(node, _)| node.as_file())
             .filter(|target| self.subject_candidate(target) && !self.graph.go.only_shares_folder(file, target));
         let (local, mut foreign): (Vec<_>, Vec<_>) = targets.partition(|path| self.same_subject_package(file, path));
@@ -138,7 +138,7 @@ impl Application<'_> {
         let (mut seen, mut stack) = (crate::fx::fx_set(), vec![node.clone()]);
         while let Some(curr) = stack.pop() {
             let mod_parents = self.graph.dependents_of_node(&curr).into_iter().flatten()
-                .filter(|(_, kind)| *kind == EdgeKind::RustMod)
+                .filter(|(_, kind)| **kind == EdgeKind::RustMod)
                 .filter_map(|(parent, _)| parent.as_file());
             let inc_parents = curr.as_file().into_iter()
                 .flat_map(|p| self.graph.rust_test_facts.include_parents(p).iter().map(PathBuf::as_path));

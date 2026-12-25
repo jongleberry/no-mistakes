@@ -1,0 +1,8 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      allowScans:
+        - glob: "**"
+          table: orders
+          reason: Scan cases check that the key is followed for scans too

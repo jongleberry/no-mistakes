@@ -25,7 +25,7 @@ fn constructed_receivers(
     if open.is_empty() && file.abstract_classes.is_empty() {
         return fx_map();
     }
-    for call in &file.function_calls {
+    for call in file.function_calls() {
         if call.invocation != InvocationKind::Construct {
             continue;
         }
@@ -65,7 +65,7 @@ fn constructed_receivers(
     // expose the base to an alias, a mixin or an anonymous subclass.
     let mut references = fx_map();
     let mut erased = file.erased_references.iter().copied().peekable();
-    for (index, usage) in file.symbol_references.iter().enumerate() {
+    for (index, usage) in file.symbol_references().iter().enumerate() {
         if erased.next_if_eq(&index).is_some() {
             continue;
         }

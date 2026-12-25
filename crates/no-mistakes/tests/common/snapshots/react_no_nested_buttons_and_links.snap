@@ -1651,7 +1651,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "react-no-nested-buttons-and-links",
           "file": "broken.tsx",
-          "message": "parsing broken.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 44, end: 45 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }. Repair the JSX so react-no-nested-buttons-and-links can verify control nesting."
+          "message": "1:45: syntax error: Unexpected token. Repair the JSX so react-no-nested-buttons-and-links can verify control nesting."
         }
       ],
       "integration": [],

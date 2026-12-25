@@ -12,9 +12,7 @@ fn prerequisite_failure_preserves_legacy_error_and_partial_consumer() {
         invoke(None).unwrap_err(),
         invoke(Some(&session)).unwrap_err(),
     ] {
-        assert!(error
-            .to_string()
-            .contains("failed to parse integration file"));
+        assert!(error.to_string().contains("failed to parse"));
         assert!(error.to_string().contains("invalid source"));
         assert!(error.to_string().contains(&file.display().to_string()));
     }

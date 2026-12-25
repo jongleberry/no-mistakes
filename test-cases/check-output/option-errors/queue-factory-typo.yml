@@ -1,0 +1,4 @@
+queues:
+  factories:
+    names: [createQueue]
+    imports: "@acme/queue"

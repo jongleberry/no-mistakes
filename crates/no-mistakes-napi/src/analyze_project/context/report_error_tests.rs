@@ -141,7 +141,8 @@ fn prepared_scope_report_helpers_surface_missing_inputs() {
             "symbol": "a"
         }),
     );
-    let _ = context.symbols_report(&signature, &signature_options);
+    let signature_context = AnalyzeProjectContext::prepare(&signature_options).unwrap();
+    let _ = signature_context.symbols_report(&signature, &signature_options);
 }
 
 #[test]

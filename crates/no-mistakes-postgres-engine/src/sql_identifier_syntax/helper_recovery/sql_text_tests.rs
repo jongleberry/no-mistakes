@@ -20,6 +20,7 @@ fn fragment(name: &str, site: u32) -> SqlText {
                 sql_column,
                 source_line: 1,
                 source_path: None,
+                inserted: false,
             }
         })
         .collect();

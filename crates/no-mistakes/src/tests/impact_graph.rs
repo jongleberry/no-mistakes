@@ -19,6 +19,7 @@ use catalog::catalog;
 
 pub(crate) struct ImpactGraph {
     pub(crate) dotnet_warnings: Vec<super::Warning>,
+    pub(crate) unread_markdown: Vec<super::unread_markdown::UnreadPage>,
     pub(crate) graph: DepGraph,
     pub(crate) test_filter: TestFileFilter,
     pub(crate) vitest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
@@ -420,6 +421,11 @@ fn build_test_impact_graph_for_request(
                 .dotnet_facts()
                 .map(|facts| super::plan::dotnet_warnings::evaluation(root, &sources, facts))
                 .unwrap_or_default(),
+            unread_markdown: super::unread_markdown::unread_pages_with_dependents(
+                graph_files.all(),
+                &sources,
+                &graph,
+            ),
             graph: graph.with_vitest_setup_projects(projects.vitest_setup_projects()),
             test_filter,
             vitest_projects,

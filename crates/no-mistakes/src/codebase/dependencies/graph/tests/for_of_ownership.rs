@@ -68,8 +68,8 @@ fn scenario_ownership_projection_preserves_ordinary_call_queries() {
             .dependencies_of_node(&source)
             .into_iter()
             .flatten()
-            .filter(|(_, kind)| *kind == EdgeKind::Call)
-            .cloned()
+            .filter(|(_, kind)| **kind == EdgeKind::Call)
+            .map(|(n, k)| (n.clone(), *k))
             .collect::<Vec<_>>()
     };
     assert_eq!(calls(&ordinary), calls(&ownership));

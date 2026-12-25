@@ -8,7 +8,7 @@ impl DepGraph {
         let mut seen = fx_set();
         let mut queue = VecDeque::from([NodeId::file(target)]);
         let mut seeds = fx_set();
-        let edges = self.edges.forward();
+        let edges = &self.edges;
         while let Some(node) = queue.pop_front() {
             let Some(path) = node.as_file() else {
                 safe_to_block = false;
@@ -35,10 +35,10 @@ impl DepGraph {
                 safe_to_block = false;
                 seeds.insert(NodeId::file(path));
             }
-            let Some(neighbors) = edges.get(&node) else {
+            let Some(neighbors) = edges.forward_neighbors(&node) else {
                 continue;
             };
-            for (neighbor, kind) in &neighbors.neighbors {
+            for (neighbor, kind) in neighbors {
                 if matches!(
                     kind,
                     EdgeKind::Import

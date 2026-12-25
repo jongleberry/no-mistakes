@@ -2,7 +2,8 @@ use super::{has_safe_variant_directive, CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{
     combine_sql_verdicts, sql_evidence_for_call, EmbeddedSqlFileFacts, EmbeddedSqlKind,
-    SchemaCatalog, SqlEvidenceKind, SqlObligationVerdict, SqlStatementFileFacts, SqlVerdictStatus,
+    SchemaCatalog, SqlEvidenceKind, SqlObligationVerdict, SqlResidualReason, SqlStatementFileFacts,
+    SqlVerdictStatus,
 };
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_rules::conflict_ordering::verdicts::judge;
@@ -46,14 +47,14 @@ pub(super) fn record(
                 && (judgment.survives_unknown || !version.variants.is_empty());
             statuses.push(judgment.status);
             if let Some(reason) = judgment.reason {
-                residual_reasons.push(reason.to_string());
+                residual_reasons.push(reason.code().to_string());
             }
         }
         let exhaustive = exempt
             || !original.variants_truncated()
                 && (original.kind != EmbeddedSqlKind::Dynamic || !original.variants.is_empty());
         if !exhaustive {
-            residual_reasons.push("opaque-sql-tail".to_string());
+            residual_reasons.push(SqlResidualReason::OpaqueSqlTail.code().to_string());
         }
         residual_reasons.sort();
         residual_reasons.dedup();
@@ -79,7 +80,7 @@ pub(super) fn record(
                 evidence: None,
                 known_prefix: original.sql_text.clone(),
                 helper_lines: Vec::new(),
-                residual_reasons: vec!["opaque-sql-tail".to_string()],
+                residual_reasons: vec![SqlResidualReason::OpaqueSqlTail.code().to_string()],
             });
         }
         facts.record_sql_verdict(SqlObligationVerdict {

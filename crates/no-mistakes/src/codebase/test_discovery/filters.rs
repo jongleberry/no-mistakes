@@ -41,6 +41,17 @@ pub(crate) fn compile_candidate_filter(
         .with_confirmed_include(build_globset(&project.proven_include())?))
 }
 
+/// The tests that a config can own because its `root` can be any folder. They count
+/// only for a test that no project matches.
+pub(crate) fn compile_any_folder_filter(
+    project: &ConfigProject,
+) -> anyhow::Result<Option<ProjectTestFilter>> {
+    let patterns = &project.any_folder;
+    (!patterns.include.is_empty())
+        .then(|| ProjectTestFilter::from_patterns(&patterns.include, &patterns.exclude))
+        .transpose()
+}
+
 pub(super) fn swift_exclusions(
     root: &std::path::Path,
     target: &crate::codebase::swift::SwiftTargetFacts,

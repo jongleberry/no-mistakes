@@ -54,3 +54,17 @@ pub(crate) fn record_template_prefix_target(
         }
     }
 }
+
+pub(crate) fn record_file_template_prefixes(
+    targets: &mut FxHashMap<PathBuf, FileImportTargets>,
+    importer: PathBuf,
+    template_prefixes: Vec<(String, TemplatePrefixTarget)>,
+) {
+    if template_prefixes.is_empty() {
+        return;
+    }
+    let entry = &mut targets.entry(importer).or_default().template_prefixes;
+    for (prefix, target) in template_prefixes {
+        record_template_prefix_target(entry, prefix, target);
+    }
+}

@@ -101,8 +101,9 @@ fn check_human_lock_advisory_overflow_points_at_lock_inventory() {
     assert_eq!(output.status.code(), Some(0));
     let stdout = stdout(&output);
     assert!(
-        stdout.contains("advisory postgres-lock-written-rows-only (12 occurrences): postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable"),
-        "unresolved lock inputs must collapse into one advisory group: {stdout}"
+        stdout.contains("advisory postgres-lock-written-rows-only (12 occurrences): ")
+            && !stdout.contains("application #0"),
+        "unresolved lock inputs must collapse into one advisory group without index: {stdout}"
     );
     assert!(
         stdout.contains("and 2 more (see all with no-mistakes --jobs 1 check --root"),
@@ -242,10 +243,9 @@ fn check_human_groups_advisories_after_redundant_location_prefixes() {
     assert_eq!(output.status.code(), Some(1));
     let stdout = stdout(&output);
     assert!(
-        stdout.contains(
-            "advisory postgres-no-test-state-mutation (60 occurrences): postgres-no-test-state-mutation application #0 has unresolved SQL"
-        ),
-        "location prefixes must be removed before grouping: {stdout}"
+        stdout.contains("advisory postgres-no-test-state-mutation (60 occurrences): ")
+            && !stdout.contains("application #0"),
+        "location prefixes must be removed before grouping without index: {stdout}"
     );
     assert!(
         stdout.ends_with("check failed: 15 blocking findings, 60 advisories\n"),

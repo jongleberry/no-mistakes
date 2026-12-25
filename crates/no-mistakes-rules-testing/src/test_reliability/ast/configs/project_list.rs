@@ -1,6 +1,8 @@
 use super::super::{bindings::Runner, Collector};
 use super::combinations::Configs;
+use super::layers::{Layer, Source};
 use super::unread::Unread;
+use crate::test_reliability::Position;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{ArrayExpressionElement, Expression};
 use oxc_span::Span;
@@ -55,7 +57,7 @@ impl<'reader, 'scope, 'ast> ProjectList<'reader, 'scope, 'ast> {
                         self.value(list);
                         self.open.pop();
                     }
-                    None => self.found.push(Configs::unread(value)),
+                    None => self.unread(Configs::unread(value)),
                 }
             }
             read if self.reader.sets_nothing(read) => {}
@@ -64,13 +66,18 @@ impl<'reader, 'scope, 'ast> ProjectList<'reader, 'scope, 'ast> {
                     self.value(list);
                     if self.reader.is_changed(name) {
                         let changed = Unread::at(name.span);
-                        self.found.push(Configs::unread_part(changed));
+                        self.unread(Configs::unread_part(changed));
                     }
                 }
-                None => self.found.push(Configs::unread(value)),
+                None => self.unread(Configs::unread(value)),
             },
-            _ => self.found.push(Configs::unread(value)),
+            _ => self.unread(Configs::unread(value)),
         }
+    }
+
+    /// Adds a part of the list that may hold any project.
+    fn unread(&mut self, part: Configs<'ast>) {
+        self.found.push(part.standing(Position::Projects));
     }
 
     /// The projects of `value`, which the list has when `test` is `taken`.
@@ -89,12 +96,23 @@ impl<'reader, 'scope, 'ast> ProjectList<'reader, 'scope, 'ast> {
             self.value(&spread.argument);
         } else if let Some(value) = element.as_expression() {
             // A string names another config file, which is judged on its own.
-            let path = matches!(
-                unwrap_ts_wrappers(self.reader.resolve_const(value)),
-                Expression::StringLiteral(_) | Expression::TemplateLiteral(_)
-            );
+            let path = match unwrap_ts_wrappers(self.reader.resolve_const(value)) {
+                Expression::StringLiteral(_) => true,
+                Expression::TemplateLiteral(path) => path.expressions.is_empty(),
+                _ => false,
+            };
             if !path {
-                self.found.push(self.reader.configs(value, self.runner));
+                let mut project = self.reader.configs(value, self.runner);
+                for config in &mut project.0 {
+                    if let [Layer {
+                        source: Source::Unread(whole),
+                        ..
+                    }] = config.layers.as_mut_slice()
+                    {
+                        whole.position = Position::Project;
+                    }
+                }
+                self.found.push(project);
             }
         }
     }

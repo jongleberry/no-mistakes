@@ -31,6 +31,15 @@ impl<'ast> Collector<'_, 'ast> {
         })
     }
 
+    /// Whether the file changes what `value` reads from: `base` in `base.test`.
+    pub(super) fn reads_changed(&self, value: &Expression<'ast>) -> bool {
+        let mut value = unwrap_ts_wrappers(value);
+        while let Some(member) = value.as_member_expression() {
+            value = unwrap_ts_wrappers(member.object());
+        }
+        matches!(value, Expression::Identifier(name) if self.is_changed(name))
+    }
+
     /// Whether the statement around one use of a constant changes its value.
     fn changes(&self, reference: NodeId) -> bool {
         let nodes = self.bindings.semantic.nodes();

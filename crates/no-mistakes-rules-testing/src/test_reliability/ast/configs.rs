@@ -57,7 +57,7 @@ impl<'ast> Collector<'_, 'ast> {
     /// The `test` blocks of `configs`.
     fn vitest_tests(&self, configs: &Configs<'ast>) -> Vec<Config<'ast>> {
         let configs = configs.0.iter();
-        Configs::either(configs.map(|config| self.nested(config, "test", Runner::Vitest))).0
+        Configs::either(configs.map(|config| self.test_blocks(config, Runner::Vitest))).0
     }
 
     fn vitest_retry(&mut self, test: &Config<'ast>) {

@@ -431,6 +431,11 @@ test("test-no-retries exposes optional config factory path globs and fixture exp
     declaration,
     /export interface TestNoRetriesOptions \{[^}]*fixtures\?: PlaywrightFixtureExport\[\];/,
   );
+  assert.match(declaration, /import type \{ Unanalyzable \} from ".\/traversal-types";/);
+  assert.match(
+    declaration,
+    /export interface TestNoRetriesOptions \{[^}]*unanalyzable\?: Unanalyzable;/,
+  );
   assert.match(
     declaration,
     /export interface PlaywrightNoSerialOptions \{[^}]*fixtures\?: PlaywrightFixtureExport\[\];/,

@@ -1,4 +1,4 @@
-use super::{Location, Shape, PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES};
+use super::{Location, Position, Shape, PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES};
 
 pub fn finding_details(
     location: &Location,
@@ -21,11 +21,11 @@ pub fn finding_details(
                 ),
             ))
         }
-        Shape::UnreadRetry(target) if id == TEST_NO_RETRIES => Some((
+        Shape::UnreadRetry(target, position) if id == TEST_NO_RETRIES => Some((
             "unanalyzable",
             format!(
-                "cannot determine {target}: the rule cannot read this part of the config, so a retry count above {max_retries} in it would pass unseen. Write it as an object literal in this file, or set the count after it{}.",
-                if location.project.is_some() { " inside that project" } else { "" }
+                "cannot determine {target}: the rule cannot read this part of the config, so a retry count above {max_retries} in it would pass unseen. {}",
+                unread_advice(position, location.project.is_some())
             ),
         )),
         Shape::Serial(target) if id == PLAYWRIGHT_NO_SERIAL => Some((
@@ -41,6 +41,18 @@ pub fn finding_details(
             ),
         )),
         _ => None,
+    }
+}
+
+fn unread_advice(position: Position, in_project: bool) -> &'static str {
+    match position {
+        Position::Projects | Position::Project => {
+            "Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it."
+        }
+        _ if in_project => {
+            "Write it as an object literal in this file, or set the count after it inside that project."
+        }
+        _ => "Write it as an object literal in this file, or set the count after it.",
     }
 }
 

@@ -3,6 +3,7 @@ use super::combinations::Configs;
 use super::layers::{Config, Layer};
 use super::project_list::ProjectList;
 use super::unread::Unread;
+use crate::test_reliability::Position;
 
 impl<'ast> Collector<'_, 'ast> {
     /// The projects of every layer, as Vitest's `mergeConfig` joins the lists.
@@ -70,7 +71,10 @@ impl<'ast> Collector<'_, 'ast> {
         };
         let found = match property.value {
             Some(value) => ProjectList::read(self, value, runner),
-            None => vec![Configs::unread_part(Unread::at(property.key_span))],
+            None => {
+                let method = Configs::unread_part(Unread::at(property.key_span));
+                vec![method.standing(Position::Projects)]
+            }
         };
         let found = found.into_iter();
         found.map(|project| project.within(config)).collect()

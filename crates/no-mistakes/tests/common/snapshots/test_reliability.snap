@@ -1668,7 +1668,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "config/opaque-projects/vitest.config.ts",
           "line": 1,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
           "rule": "test-no-retries",
           "sourceLine": "export default { test: { retry: 2, projects: loadProjects() } };",
           "target": "unanalyzable"
@@ -1716,7 +1716,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vite.config.ts",
           "line": 13,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
           "rule": "test-no-retries",
           "sourceLine": "injectedProject({ test: { retry: 99 } }),",
           "target": "unanalyzable"
@@ -1724,7 +1724,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "vite.config.ts",
           "line": 15,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
           "rule": "test-no-retries",
           "sourceLine": "vitest.defineProject(...runtimeProjects),",
           "target": "unanalyzable"

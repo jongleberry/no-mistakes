@@ -5,7 +5,7 @@ use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_testing::test_reliability::{finding_details, SettingsImport};
+use no_mistakes_rules_testing::test_reliability::{finding_details, Position, SettingsImport};
 use std::path::{Path, PathBuf};
 
 /// Judges the parts of a runner config that its file does not show.
@@ -42,19 +42,25 @@ impl Unread<'_> {
     }
 
     fn judges(&self, demand: SourceDemand, settings: &SettingsImport, shape: Shape) -> bool {
-        let vitest = matches!(shape, Shape::UnreadRetry("Vitest test.retry"));
+        let Shape::UnreadRetry(target, position) = shape else {
+            return false;
+        };
+        let vitest = target == "Vitest test.retry";
         let config = if vitest {
             demand.vitest_config
         } else {
             demand.playwright_config
         };
         if config && settings.import.name.as_ref() == "default" {
-            // Only what the source run reads is judged there: not `base.ci`.
+            // The source run reads the export as a whole config, or as Vitest's
+            // list of projects. So it judges `base`, but not `base.ci`, and not
+            // a `retry` of `base` that is used as the `test` block.
             let members: Vec<_> = settings.members.iter().map(String::as_str).collect();
-            return match members.as_slice() {
-                [] => true,
-                ["test"] | ["test", "projects"] => vitest,
-                ["projects"] => !vitest,
+            return match (position, members.as_slice()) {
+                (Position::Config | Position::Project, []) => true,
+                (Position::Projects, [] | ["test", "projects"]) => vitest,
+                (Position::Test, ["test"]) => vitest,
+                (Position::Projects, ["projects"]) => !vitest,
                 _ => false,
             };
         }
@@ -63,6 +69,7 @@ impl Unread<'_> {
         !vitest
             && demand.playwright_factory
             && settings.called
+            && matches!(position, Position::Config | Position::Project)
             && facts.is_some_and(|facts| {
                 let mut locations = facts.test_reliability.iter();
                 locations.any(|known| known.factory.as_ref() == Some(&settings.import.name))
@@ -125,7 +132,7 @@ pub fn advisories(
             for location in locations.flat_map(|facts| &facts.test_reliability) {
                 let project = location.project.as_deref();
                 let mut selectors = allowlist.selectors.iter();
-                if matches!(location.shape, Shape::UnreadRetry(_))
+                if matches!(location.shape, Shape::UnreadRetry(..))
                     && !selectors.any(|entry: &options::Selector| entry.matches(&relative, project))
                     && !unread.judged_elsewhere(location)
                 {

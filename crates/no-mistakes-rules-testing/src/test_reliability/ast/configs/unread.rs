@@ -1,7 +1,7 @@
 use super::super::{Collector, Shape};
 use super::combinations::Configs;
 use super::layers::{Config, Layer, Source};
-use crate::test_reliability::{playwright_provenance::ImportRef, SettingsImport};
+use crate::test_reliability::{playwright_provenance::ImportRef, Position, SettingsImport};
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, IdentifierReference, ModuleExportName, StringLiteral};
@@ -23,12 +23,17 @@ pub(super) enum Place<'ast> {
 #[derive(Clone, Copy)]
 pub(super) struct Unread<'ast> {
     pub(super) span: Span,
+    pub(super) position: Position,
     place: Place<'ast>,
 }
 
 impl<'ast> Unread<'ast> {
     pub(super) fn new(span: Span, place: Place<'ast>) -> Self {
-        Self { span, place }
+        Self {
+            span,
+            position: Position::Config,
+            place,
+        }
     }
 
     pub(super) fn at(span: Span) -> Self {
@@ -47,6 +52,16 @@ impl<'ast> Configs<'ast> {
             object: unread.span.start,
             certain: true,
         })
+    }
+
+    /// These configurations as something that stands at `position`.
+    pub(super) fn standing(mut self, position: Position) -> Self {
+        for layer in self.0.iter_mut().flat_map(|config| &mut config.layers) {
+            if let Source::Unread(unread) = &mut layer.source {
+                unread.position = position;
+            }
+        }
+        self
     }
 
     /// These configurations after a change at `span` that may set anything. It
@@ -74,14 +89,16 @@ impl<'ast> Collector<'_, 'ast> {
         project: Option<&str>,
     ) {
         for unread in config.unread(name) {
-            let mut location = self.location(Shape::UnreadRetry(target), unread.span, project);
+            let shape = Shape::UnreadRetry(target, unread.position);
+            let mut location = self.location(shape, unread.span, project);
             location.settings_import = self.settings_import(unread);
             self.locations.push(location);
         }
     }
 
     /// The import that the value comes from: `base`, `base.test`, `create()`
-    /// or `require("./base")`.
+    /// or `require("./base")`. None when this file changes the import, because
+    /// its module does not show the change.
     fn settings_import(&self, unread: Unread<'ast>) -> Option<SettingsImport> {
         let mut called = false;
         let origin = match unread.place {
@@ -94,6 +111,8 @@ impl<'ast> Collector<'_, 'ast> {
                     module: None,
                 });
             }
+            Place::Name(name) if self.is_changed(name) => return None,
+            Place::Value(value) if self.reads_changed(value) => return None,
             Place::Name(name) => self.trace_name(name, Vec::new())?,
             Place::Value(value) => match unwrap_ts_wrappers(value) {
                 Expression::CallExpression(call) if self.origin(value).is_none() => {

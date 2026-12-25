@@ -56,9 +56,22 @@ pub enum Shape {
     /// A serial setting that another value of the configuration may replace.
     ReplaceableSerial(&'static str),
     /// A part of the configuration that may set a count out of sight.
-    UnreadRetry(&'static str),
+    UnreadRetry(&'static str, Position),
     /// A factory function whose configurations are all read.
     ReadFactory,
+}
+
+/// Where an unread part stands in a configuration.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Position {
+    /// As the whole configuration, or among its entries.
+    Config,
+    /// As Vitest's `test` block, or among its entries.
+    Test,
+    /// As a list of projects, or spread into one.
+    Projects,
+    /// As one project of a list.
+    Project,
 }
 
 #[derive(Clone, Copy, Default)]

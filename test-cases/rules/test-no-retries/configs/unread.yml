@@ -1,6 +1,8 @@
 tests:
   playwright:
     configs:
+      - playwright/assigned-base.config.ts
+      - playwright/base-clean.config.ts
       - playwright/changed-count.config.ts
       - playwright/changed-list.config.ts
       - playwright/factory-clean.config.ts
@@ -12,10 +14,14 @@ tests:
       - playwright/imported-clean.config.ts
       - playwright/imported.config.ts
       - playwright/list-methods.config.ts
+      - playwright/on-base-clean.config.ts
+      - playwright/project-entry.config.ts
       - playwright/project-exempt-clean.config.ts
       - playwright/projects-choice-clean.config.ts
       - playwright/projects-choice.config.ts
       - playwright/projects-unread.config.ts
+      - playwright/pushed-base.config.ts
+      - playwright/renamed-base.config.ts
       - playwright/suppressed-clean.config.ts
   vitest:
     configs:
@@ -29,16 +35,23 @@ tests:
       - vitest/callback.config.ts
       - vitest/changed-clean.config.ts
       - vitest/changed.config.ts
+      - vitest/computed-key-clean.config.ts
+      - vitest/computed-key.config.ts
       - vitest/computed-path.config.ts
-      - vitest/helper-returns-clean.config.ts
       - vitest/helper-forms.config.ts
+      - vitest/helper-returns-clean.config.ts
       - vitest/helper-returns.config.ts
       - vitest/let.config.ts
+      - vitest/listed-options-clean.config.ts
+      - vitest/listed-options.config.ts
+      - vitest/listed-projects-clean.config.ts
       - vitest/loop-clean.config.ts
       - vitest/loop.config.ts
       - vitest/member.config.ts
       - vitest/no-export.config.ts
       - vitest/on-base-clean.config.ts
+      - vitest/options.config.ts
+      - vitest/project-list-clean.config.ts
       - vitest/projects-choice-clean.config.ts
       - vitest/projects-choice.config.ts
       - vitest/projects-doubled.config.ts
@@ -48,6 +61,8 @@ tests:
       - vitest/spread-choice-clean.config.ts
       - vitest/spread-choice.config.ts
       - vitest/spread-last.config.ts
+      - vitest/template-path-clean.config.ts
+      - vitest/template-path.config.ts
       - vitest/test-choice-clean.config.ts
       - vitest/test-choice-unread.config.ts
       - vitest/test-choice.config.ts

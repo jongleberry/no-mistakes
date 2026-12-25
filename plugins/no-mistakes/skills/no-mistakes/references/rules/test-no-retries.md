@@ -132,13 +132,14 @@ the config sets the count:
 | Callback that returns one | `defineConfig(() => shared)` |
 | Config passed to an imported wrapper | `withDefaults({ ... })`, also from a package that is not named above |
 | `test` block or `projects` from elsewhere | `{ test: testOptions }`, `projects: [...sharedProjects]` |
-| Computed project path | `projects: [path.resolve(__dirname, "apps/web")]` |
+| Computed project path | `projects: [path.resolve(__dirname, "apps/web")]`, `` projects: [`${root}/apps/web`] `` |
+| Computed key | `{ test: { [key]: 2 } }` |
 | No default export | `export const config = { ... }` |
 | Function of the file with parameters, or with more than one `return` | `suite("orders", 2)`, `...overrides()` |
 | List built by a method | `browsers.map(...)`, `desktop.concat(phones)`, `projects.filter(Boolean)` |
 | Member of a local object | `{ test: shared.test }` |
 | Variable that is not a `const` | `let test = { retry: 0 }` |
-| `const` object or list that the file changes | `config.workers = 4`, `projects.push(...)`, `Object.assign(config, ...)` |
+| `const` or imported object or list that the file changes | `config.workers = 4`, `projects.push(...)`, `Object.assign(base, ...)` |
 
 A literal string in `projects` is quiet: it names another config file. A count
 that stands beside an unread part is still reported. The rule does not see a
@@ -148,13 +149,16 @@ To fix one, do the first that applies:
 
 1. Set the count after the unread part: `mergeConfig(shared, defineConfig({ test:
    { retry: 0 } }))` or `{ ...shared, retries: 0 }`. This does not cover projects
-   that the unread part adds.
-2. Write the settings in the config file as an object literal.
+   that the unread part adds, and it cannot clear an unread entry of a
+   `projects` list, because each project may set its own count.
+2. Write the settings, or the projects, in the config file as object literals.
 3. For a Playwright factory, name its module in `options.files`.
 4. For a config that another config extends, list the base in
    `tests.vitest.configs` or `tests.playwright.configs`. The rule then judges its
-   default export there, and stays quiet where `base`, `base.test` or
-   `base.projects` is used. Another member, such as `base.ci`, stays unread.
+   default export there as a whole config, and stays quiet where `base`,
+   `base.test` or `base.projects` is used in the same place. Another member, such
+   as `base.ci`, stays unread. So does a module of test options that is used as
+   the `test` block: as a whole config, its `retry` means nothing.
    The list replaces the default discovery, so name every runner config in it as
    well as the base: a config that is left out is no longer checked. The lists
    are shared `tests` settings, so other features use them too.

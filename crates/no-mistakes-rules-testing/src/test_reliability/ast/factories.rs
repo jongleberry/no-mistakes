@@ -73,7 +73,7 @@ impl<'ast> Collector<'_, 'ast> {
         let all = found.len();
         let read = found
             .into_iter()
-            .filter(|location| !matches!(location.shape, Shape::UnreadRetry(_)));
+            .filter(|location| !matches!(location.shape, Shape::UnreadRetry(..)));
         self.locations.extend(read);
         if self.locations.len() == start + all {
             let mut whole = self.location(Shape::ReadFactory, Span::default(), None);

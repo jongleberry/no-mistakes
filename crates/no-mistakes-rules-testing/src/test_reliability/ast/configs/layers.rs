@@ -16,7 +16,9 @@ impl Source<'_> {
     pub(super) fn same(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::Entries(entries), Self::Entries(known)) => std::ptr::eq(*entries, *known),
-            (Self::Unread(unread), Self::Unread(known)) => unread.span == known.span,
+            (Self::Unread(unread), Self::Unread(known)) => {
+                unread.span == known.span && unread.position == known.position
+            }
             _ => false,
         }
     }

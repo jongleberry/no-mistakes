@@ -2,9 +2,11 @@ use super::super::{bindings::Runner, Collector, ConfigProperty};
 use super::combinations::Configs;
 use super::layers::{Config, Layer, Source};
 use super::unread::Unread;
+use crate::test_reliability::Position;
+use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
-use oxc_span::GetSpan;
+use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::LogicalOperator;
 
 impl<'ast> Collector<'_, 'ast> {
@@ -74,19 +76,28 @@ impl<'ast> Collector<'_, 'ast> {
         let id = object.span.start;
         let mut parts = Vec::new();
         for entries in object.properties.chunk_by(|left, right| {
-            !matches!(left, ObjectPropertyKind::SpreadProperty(_))
-                && !matches!(right, ObjectPropertyKind::SpreadProperty(_))
+            let alone = |entry| {
+                matches!(entry, &ObjectPropertyKind::SpreadProperty(_))
+                    || computed_key(entry).is_some()
+            };
+            !alone(left) && !alone(right)
         }) {
-            parts.push(match entries {
+            let source = match entries {
                 [ObjectPropertyKind::SpreadProperty(spread)] => {
-                    self.spread_configs(&spread.argument, id, runner)
+                    parts.push(self.spread_configs(&spread.argument, id, runner));
+                    continue;
                 }
-                _ => Configs::layer(Layer {
-                    source: Source::Entries(entries),
-                    object: id,
-                    certain: true,
+                // `[key]: 2` may set anything.
+                [entry] => computed_key(entry).map_or(Source::Entries(entries), |key| {
+                    Source::Unread(Unread::at(key))
                 }),
-            });
+                _ => Source::Entries(entries),
+            };
+            parts.push(Configs::layer(Layer {
+                source,
+                object: id,
+                certain: true,
+            }));
         }
         Configs::merged(parts)
     }
@@ -116,19 +127,15 @@ impl<'ast> Collector<'_, 'ast> {
         configs
     }
 
-    /// The configurations that `config` has under `name`.
-    pub(super) fn nested(
-        &self,
-        config: &Config<'ast>,
-        name: &str,
-        runner: Runner,
-    ) -> Configs<'ast> {
+    /// The `test` blocks that `config` has.
+    pub(super) fn test_blocks(&self, config: &Config<'ast>, runner: Runner) -> Configs<'ast> {
+        let name = "test";
         let parts = config.parts(name).into_iter().map(|layer| {
             let read = match layer.property(name) {
                 None => Configs::layer(layer),
                 Some(ConfigProperty {
                     value: Some(value), ..
-                }) => self.configs(value, runner),
+                }) => self.configs(value, runner).standing(Position::Test),
                 Some(method) => Configs::unread_part(Unread::at(method.key_span)),
             };
             if layer.certain {
@@ -139,4 +146,14 @@ impl<'ast> Collector<'_, 'ast> {
         });
         Configs::merged(parts.collect()).within(config)
     }
+}
+
+/// The key of an entry whose name the file does not show.
+fn computed_key(entry: &ObjectPropertyKind<'_>) -> Option<Span> {
+    let key = match entry {
+        ObjectPropertyKind::ObjectProperty(property) => &property.key,
+        ObjectPropertyKind::MethodProperty(method) => &method.key,
+        _ => return None,
+    };
+    property_key_name(key).is_none().then(|| key.span())
 }

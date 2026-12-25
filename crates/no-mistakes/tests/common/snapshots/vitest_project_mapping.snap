@@ -42,6 +42,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "test_directory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lib/__tests__/b.test.ts",
+          "line": 1,
+          "message": "lib/__tests__/b.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from \"vitest\";"
+        },
+        {
+          "file": "lib/__tests__/shared.ts",
+          "line": 1,
+          "message": "lib/__tests__/shared.ts: Vitest test file maps to multiple Vitest projects: unit-a, unit-b",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from \"vitest\";",
+          "target": "unit-a,unit-b"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "unmapped": {
     "exitCode": 1,
     "report": {

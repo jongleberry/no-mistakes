@@ -993,8 +993,16 @@ Review each new finding: fix it, or suppress it with a reason.
   `fetch()` before the release used to pass. The callback of a configured
   `transactionHelpers` entry now also counts as held when the rule does not know
   the pool argument, as in `withTransaction(getPool(), async () => fetch(url))`.
-  Query on the checked-out client, move the external call, or release the client
-  first.
+  A class field that holds a `pg` pool, such as `this.pool` or `this.#pool`,
+  counts as a pool too, so a method that runs `await this.pool.connect()` and
+  then queries `this.pool`, calls a helper that does, or calls `fetch()` before
+  the release is reported. Query on the checked-out client, move the external
+  call, or release the client first. A write to a property of the parameter, or
+  of a `const` alias of a pool, such as `db.options.max = 1`, does not stop these
+  reports. A `Pool` type that comes through `export * from "pg"` counts too;
+  `new Pool()` imported that way is still not read. A configured helper is still
+  not reported where it runs its own callback, also when the entry names its
+  package or the helper reassigns its pool parameter.
 - [Locks on written rows](rules/postgres-lock-written-rows-only.md) now follows
   a helper that calls the transaction directly, as in `await saveOrder(id, query)`
   with `query` from a transaction factory. `check` can newly fail in these ways:
@@ -1500,6 +1508,40 @@ Review each new finding: fix it, or suppress it with a reason.
   `incomplete` in place of its own finding: fix the file. `react analyze` lists
   these children in `children` and in `inheritedFromChildren`. A child that is
   not exported has no entry of its own.
+- [`csp-allowed-origins`](rules/csp-allowed-origins.md) can now fail a `check`
+  that passed. The
+  [saved examples](../test-cases/rules/csp-allowed-origins/fixture/report-only)
+  hold each case:
+  - A file in `cspFiles` with only `Content-Security-Policy-Report-Only`
+    policies is an incomplete input, because browsers enforce none of them. The
+    rule then judges no file, also when `cspFiles` lists others. If the file
+    sets the enforced policy from a variable, write that policy there as text.
+    Otherwise remove the file from `cspFiles`.
+  - In JS/TS, a policy in a constant, function or variable is followed to the
+    headers that read it. One that only report-only headers read no longer counts
+    as enforced, so origins are judged by the other policies alone. If it is also
+    exported or passed on, or if the name of its header cannot be read, the policy
+    is unanalyzable and the rule judges no origin. Set the header in the file that
+    holds the policy, with a name that is a string or a constant of that file, or
+    set `unanalyzable: advise`.
+  - Outside JS/TS, a policy is now read from its first directive to its last. The
+    first directives used to be skipped, so an origin that they forbid passed, in
+    a quoted policy of several lines, in single quotes, after `<name>=`, and in a
+    string with escaped quotes. The rule page says
+    [where a policy starts and ends](rules/csp-allowed-origins.md) in each
+    format, and the
+    [saved files](../test-cases/rules/csp-allowed-origins/fixture/header-forms/edge)
+    show them.
+  - In a chain such as `res.set(name, policy).set(name, policy)`, every call is
+    now read, not only the last. See the
+    [saved example](../test-cases/rules/csp-allowed-origins/fixture/header-forms/src/chain.ts).
+  - A JSON, TOML or Terraform file whose only policy is a map with directive
+    names as keys, such as `"img-src": ["https://cdn.example.com"]`, is an
+    incomplete input. Each key used to count as a policy without any source.
+    Write the policy as one string.
+  - `rel="apple-touch-icon"` and `rel="mask-icon"` links are judged by
+    `img-src`, as browsers do, and no longer by `default-src`. Add the origin to
+    `img-src`.
 - [`require-storybook-stories`](rules/require-storybook-stories.md) now follows
   a component through a tsconfig alias, a workspace package or a barrel file,
   also from `import()` where the code shows which name it takes. Findings go

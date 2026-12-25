@@ -26,10 +26,7 @@ pub(super) fn eval_property_key(
             KeyMatch::Other
         };
     }
-    if !key.is_computed() {
-        return KeyMatch::Unknown;
-    }
-    let Some(expr) = key.as_expression() else {
+    let Some(expr) = key.is_computed().then(|| key.as_expression()).flatten() else {
         return KeyMatch::Unknown;
     };
     match unwrap_ts_wrappers(expr) {

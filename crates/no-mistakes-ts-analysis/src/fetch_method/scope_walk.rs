@@ -120,11 +120,6 @@ impl<'a> ScopeWalker<'a> {
                 self.mark_safe_expr(&l.left);
                 self.mark_safe_expr(&l.right);
             }
-            Expression::SequenceExpression(s) => {
-                if let Some(last) = s.expressions.last() {
-                    self.mark_safe_expr(last);
-                }
-            }
             _ => {}
         }
     }

@@ -114,17 +114,10 @@ pub(super) fn eval_init_expr(
             }
             match lookup.resolve_const(id.span.start) {
                 Some(ConstValue::Options(method)) => method,
-                Some(ConstValue::Request { method, .. }) => {
-                    method.map_or(InitMethod::Unknown, InitMethod::Known)
-                }
                 _ => InitMethod::Unknown,
             }
         }
         Expression::ObjectExpression(obj) => eval_object_options(obj, lookup, depth + 1),
-        Expression::NewExpression(new_expr) if is_global_request_new(new_expr, lookup) => {
-            eval_request_new_method(new_expr, lookup, depth + 1)
-                .map_or(InitMethod::Unknown, InitMethod::Known)
-        }
         Expression::ConditionalExpression(cond) => {
             let left = eval_init_expr(&cond.consequent, lookup, depth + 1);
             let right = eval_init_expr(&cond.alternate, lookup, depth + 1);
@@ -141,11 +134,6 @@ pub(super) fn eval_init_expr(
                 join_init_methods(left, right)
             }
         },
-        Expression::SequenceExpression(seq) => {
-            seq.expressions.last().map_or(InitMethod::Unknown, |last| {
-                eval_init_expr(last, lookup, depth + 1)
-            })
-        }
         _ => InitMethod::Unknown,
     }
 }

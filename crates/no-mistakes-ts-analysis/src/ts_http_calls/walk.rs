@@ -30,15 +30,6 @@ pub(super) fn extract_http_calls_from_program(
     visitor.results
 }
 
-pub fn record_http_call(
-    call: &CallExpression<'_>,
-    source: &str,
-    prefixes: &[&str],
-    out: &mut Vec<HttpCall>,
-) {
-    record_http_call_with_env(call, source, prefixes, &FetchMethodEnv::empty(), out);
-}
-
 pub fn record_http_call_with_env<'a>(
     call: &CallExpression<'a>,
     source: &str,

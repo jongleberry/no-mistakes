@@ -150,3 +150,96 @@ fn fetch_visitor_matches_full_fetch_method_matrix() {
         "shadowed Request must not resolve /api/shadowed-req"
     );
 }
+
+const COVERAGE_STATIC_CASES: &[(&str, Option<&str>)] = &[
+    ("/api/static-tpl", Some("PUT")),
+    ("/api/global-req", Some("POST")),
+    ("/api/spread-or", None),
+    ("/api/spread-coalesce", None),
+    ("/api/void-method", Some("GET")),
+    ("/api/num-key", Some("PATCH")),
+    ("/api/rest-param", None),
+    ("/api/exported-later", None),
+    ("/api/cond-opts-fn", Some("POST")),
+    ("/api/arrow-block", Some("PUT")),
+    ("/api/for-loop", Some("GET")),
+    ("/api/for-in", None),
+    ("/api/for-of", None),
+    ("/api/catch-err", None),
+    ("/api/switch-case", Some("DELETE")),
+    ("/api/static-block", Some("PATCH")),
+];
+
+#[test]
+fn fetch_method_covers_request_urls_and_scopes() {
+    let source = fixture_source("coverage_edges.ts");
+    let calls = extract_http_calls(&source, &["/api/"]);
+    let actual_calls: Vec<(&str, Option<&str>)> = calls
+        .iter()
+        .map(|call| (call.path.as_str(), call.method.as_deref()))
+        .collect();
+    assert_eq!(actual_calls, COVERAGE_STATIC_CASES);
+
+    let refs = extract_route_refs(&source, "coverage_edges.ts");
+    let actual_refs: Vec<(&str, Option<&str>)> = refs
+        .iter()
+        .filter(|r| {
+            !matches!(
+                r.pattern.as_str(),
+                "/api/tpl-:param" | "/api/origin" | "/api/win-:param"
+            )
+        })
+        .map(|r| (r.pattern.as_str(), r.method.as_deref()))
+        .collect();
+    assert_eq!(actual_refs, COVERAGE_STATIC_CASES);
+    let url_refs: Vec<(&str, Option<&str>)> = refs
+        .iter()
+        .filter(|r| {
+            matches!(
+                r.pattern.as_str(),
+                "/api/tpl-:param" | "/api/origin" | "/api/win-:param"
+            )
+        })
+        .map(|r| (r.pattern.as_str(), r.method.as_deref()))
+        .collect();
+    assert_eq!(
+        url_refs,
+        vec![
+            ("/api/tpl-:param", Some("POST")),
+            ("/api/origin", Some("PATCH")),
+            ("/api/win-:param", Some("DELETE")),
+        ]
+    );
+
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
+    let mut visitor = FetchVisitor::new(&source, "coverage_edges.ts", false, false);
+    visitor.visit_program(&parsed.program);
+    let dynamic_reqs: Vec<(&str, &str, &str)> = visitor
+        .fetches
+        .iter()
+        .filter(|f| {
+            matches!(
+                f.raw_path.as_str(),
+                "`/api/tpl-${id}`" | "originReq" | "winOriginReq" | "new Request()"
+            )
+        })
+        .map(|f| (f.path.as_str(), f.raw_path.as_str(), f.method.as_str()))
+        .collect();
+    assert_eq!(
+        dynamic_reqs,
+        vec![
+            ("/api/tpl-${id}", "`/api/tpl-${id}`", "POST"),
+            ("dynamic", "originReq", "PATCH"),
+            ("dynamic", "winOriginReq", "DELETE"),
+            ("dynamic", "new Request()", "GET"),
+        ]
+    );
+    assert!(
+        !visitor
+            .fetches
+            .iter()
+            .any(|f| f.path == "/api/shadowed-url"),
+        "shadowed URL must not resolve /api/shadowed-url"
+    );
+}

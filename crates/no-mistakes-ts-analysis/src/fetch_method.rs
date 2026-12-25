@@ -133,9 +133,6 @@ pub fn resolve_fetch_input<'a>(
     env: &FetchMethodEnv<'_, 'a>,
 ) -> Option<ResolvedFetchInput<'a>> {
     let mut current = arguments.first()?;
-    if matches!(current, Argument::SpreadElement(_)) {
-        return Some(ResolvedFetchInput::Argument(current));
-    }
     let mut lookup = EnvLookup { env };
     for _ in 0..8 {
         let Some(expr) = current.as_expression() else {
@@ -151,9 +148,6 @@ pub fn resolve_fetch_input<'a>(
                         raw_source: raw.to_string(),
                     });
                 };
-                if matches!(inner, Argument::SpreadElement(_)) {
-                    return Some(ResolvedFetchInput::Argument(inner));
-                }
                 current = inner;
             }
             Expression::Identifier(ident) => {
@@ -174,10 +168,7 @@ pub fn resolve_fetch_input<'a>(
 }
 
 pub(crate) fn slice_span(source: &str, span: Span) -> Option<&str> {
-    let (start, end) = (span.start as usize, span.end as usize);
-    (start <= end
-        && end <= source.len()
-        && source.is_char_boundary(start)
-        && source.is_char_boundary(end))
-    .then(|| source[start..end].trim())
+    source
+        .get(span.start as usize..span.end as usize)
+        .map(str::trim)
 }

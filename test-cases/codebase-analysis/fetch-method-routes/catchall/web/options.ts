@@ -1,3 +1,4 @@
 export function listOrders(options: RequestInit) {
-  return fetch("/api/orders?page=2", options);
+  fetch("/api/orders?page=2", options);
+  return fetch("/api/orders?sort=asc", options);
 }

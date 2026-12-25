@@ -138,9 +138,13 @@ fn server_contracts_puts_catchall_unknown_method_params_in_unjudged() {
         "catch-all all route must not emit false mismatches: {json}"
     );
     let unjudged = json["unjudged"].as_array().unwrap();
-    assert_eq!(unjudged.len(), 1, "expected one unjudged ref: {json}");
+    assert_eq!(unjudged.len(), 2, "expected two unjudged refs: {json}");
     assert_eq!(unjudged[0]["file"], "web/options.ts");
     assert_eq!(unjudged[0]["route"], "/api/orders");
     assert_eq!(unjudged[0]["queryParams"], serde_json::json!(["page"]));
     assert_eq!(unjudged[0]["reason"], "unknown-fetch-method");
+    assert_eq!(unjudged[1]["file"], "web/options.ts");
+    assert_eq!(unjudged[1]["route"], "/api/orders");
+    assert_eq!(unjudged[1]["queryParams"], serde_json::json!(["sort"]));
+    assert_eq!(unjudged[1]["reason"], "unknown-fetch-method");
 }

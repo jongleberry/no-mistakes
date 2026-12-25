@@ -29,12 +29,7 @@ fn import_file_pass(
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
     interner: &PathInterner,
-) -> (
-    PathBuf,
-    Vec<Edge>,
-    Vec<RecordedImportTarget>,
-    Vec<(String, TemplatePrefixTarget)>,
-) {
+) -> FileImportPass {
     let mut edges = Vec::new();
     let mut targets = Vec::new();
     let mut template_prefixes = Vec::new();
@@ -151,7 +146,12 @@ fn import_file_pass(
             },
         ));
     }
-    (path.to_path_buf(), edges, targets, template_prefixes)
+    FileImportPass {
+        importer: path.to_path_buf(),
+        edges,
+        targets,
+        template_prefixes,
+    }
 }
 
 type RecordedImportTarget = (String, ImportKind, bool, ImportTargetRecord);

@@ -46,7 +46,14 @@ fn append_glob_edges(
         .par_iter()
         .map(|(path, facts, _)| collect_file_glob_outputs(inputs, glob_inputs, path, facts))
         .collect::<Vec<_>>();
-    for (path, edges, unresolved, glob_targets, unresolved_globs) in per_file {
+    for FileGlobOutputs {
+        path,
+        edges,
+        unresolved,
+        glob_targets,
+        unresolved_globs,
+    } in per_file
+    {
         pass.edges.extend(edges);
         if !unresolved.is_empty() || !glob_targets.is_empty() || !unresolved_globs.is_empty() {
             let entry = pass.targets.entry(path).or_default();

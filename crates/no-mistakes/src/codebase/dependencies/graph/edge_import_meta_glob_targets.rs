@@ -1,15 +1,17 @@
+struct FileGlobOutputs {
+    path: PathBuf,
+    edges: Vec<Edge>,
+    unresolved: Vec<(String, u32)>,
+    glob_targets: Vec<GlobImportTarget>,
+    unresolved_globs: Vec<no_mistakes_ts_facts::extract::ComputedGlob>,
+}
+
 fn collect_file_glob_outputs(
     inputs: &GraphEdgeBuildInputs<'_>,
     glob_inputs: &GlobMatchInputs<'_>,
     path: &Path,
     facts: &TsFileFacts,
-) -> (
-    PathBuf,
-    Vec<Edge>,
-    Vec<(String, u32)>,
-    Vec<GlobImportTarget>,
-    Vec<no_mistakes_ts_facts::extract::ComputedGlob>,
-) {
+) -> FileGlobOutputs {
     let mut edges = Vec::new();
     let mut unresolved = Vec::new();
     let mut seen_unresolved = crate::fx::fx_set();
@@ -55,11 +57,11 @@ fn collect_file_glob_outputs(
             }
         }
     }
-    (
-        path.to_path_buf(),
+    FileGlobOutputs {
+        path: path.to_path_buf(),
         edges,
         unresolved,
         glob_targets,
         unresolved_globs,
-    )
+    }
 }

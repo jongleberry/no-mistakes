@@ -7,9 +7,9 @@ fn template_prefix_from_specifier(specifier: &str) -> Option<&str> {
 }
 
 pub(crate) fn normalized_slash_path(path: &Path) -> String {
-    crate::codebase::ts_resolver::normalize_path(path)
-        .to_string_lossy()
-        .replace('\\', "/")
+    no_mistakes_invocation::platform::path::os_path_to_slash_string(
+        &crate::codebase::ts_resolver::normalize_path(path),
+    )
 }
 
 fn strip_template_probe(path: &Path) -> Option<String> {

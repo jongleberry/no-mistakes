@@ -13,6 +13,13 @@ fn collect_parsed_imports_from_facts<'a>(
         .collect()
 }
 
+struct FileImportPass {
+    importer: PathBuf,
+    edges: Vec<Edge>,
+    targets: Vec<RecordedImportTarget>,
+    template_prefixes: Vec<(String, TemplatePrefixTarget)>,
+}
+
 fn collect_import_edges(
     parsed_imports: &ParsedImports<'_>,
     resolver: &dyn ImportResolution,
@@ -35,7 +42,13 @@ fn collect_import_edges(
         })
         .collect::<Vec<_>>();
     let mut pass = ImportPass::default();
-    for (importer, edges, targets, template_prefixes) in grouped {
+    for FileImportPass {
+        importer,
+        edges,
+        targets,
+        template_prefixes,
+    } in grouped
+    {
         pass.edges.extend(edges);
         for (specifier, kind, include_in_aggregate, target) in targets {
             merge_import_target_for_kind(

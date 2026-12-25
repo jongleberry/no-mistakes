@@ -12,7 +12,8 @@ use sqlparser::ast::{GroupByExpr, Select, SetExpr};
 enum Shape {
     /// The shape that makes an uncapped read of the view a finding.
     Reportable,
-    /// The same shape with no inheritance parent, so the key holds.
+    /// The same shape with no inheritance parent, where an alias also hides its table name,
+    /// so the key holds.
     Strict,
     /// Also inner joins, join chains, and other items that keep one row for each base row.
     /// It proves keys only, so it never adds a finding.

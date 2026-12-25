@@ -1,8 +1,14 @@
 use super::{select, ScopeVisitor, Snapshot};
 use crate::embedded::walk::transaction_flow::exits;
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BlockStatement, BreakStatement, ContinueStatement, Expression, Statement};
+use oxc_ast::ast::{BlockStatement, BreakStatement, ContinueStatement, Statement};
 use oxc_ast_visit::Visit;
+
+#[path = "abrupt_throw.rs"]
+mod abrupt_throw;
+use abrupt_throw::return_expr_can_throw;
+pub(in crate::embedded::walk::variants) use abrupt_throw::{
+    statement_throws_after, statements_throws_after,
+};
 
 /// How a branch leaves its enclosing statement or function for `given` texts.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -70,8 +76,9 @@ pub(super) fn throws(statement: &Statement<'_>) -> bool {
     }
 }
 
-/// How `statement` leaves without falling through, when every path through it
-/// leaves with a known exit kind. A `break` counts only when `break_ends_loop`.
+/// How `statement` leaves without falling through, judged for a block by its last statement only:
+/// earlier exits are not included. Every `continue` counts; a `break` counts only when
+/// `break_ends_loop` and unlabeled.
 pub(in crate::embedded::walk::variants) fn given_exits(
     statement: &Statement<'_>,
     break_ends_loop: bool,
@@ -83,7 +90,7 @@ pub(in crate::embedded::walk::variants) fn given_exits(
             throw: ret.argument.as_ref().is_some_and(return_expr_can_throw),
             ..GivenExits::default()
         }),
-        Statement::ContinueStatement(cont) => cont.label.is_none().then_some(GivenExits::CONTINUE),
+        Statement::ContinueStatement(_) => Some(GivenExits::CONTINUE),
         Statement::BreakStatement(brk) => {
             (break_ends_loop && brk.label.is_none()).then_some(GivenExits::BREAK)
         }
@@ -101,19 +108,6 @@ pub(in crate::embedded::walk) fn block_given_exits(
     break_ends_loop: bool,
 ) -> Option<GivenExits> {
     given_exits(block.body.last()?, break_ends_loop)
-}
-
-fn return_expr_can_throw(expr: &Expression<'_>) -> bool {
-    !matches!(
-        unwrap_ts_wrappers(expr),
-        Expression::BooleanLiteral(_)
-            | Expression::NullLiteral(_)
-            | Expression::NumericLiteral(_)
-            | Expression::BigIntLiteral(_)
-            | Expression::StringLiteral(_)
-            | Expression::RegExpLiteral(_)
-            | Expression::Identifier(_)
-    )
 }
 
 /// A branch that always leaves the function. A `break` or `continue` inside

@@ -32,6 +32,18 @@ pub(super) enum ArgRole {
 static NO_BUILDER: CallArg = CallArg::NoBuilder;
 static MAY_HOLD: CallArg = CallArg::MayHoldBuilder;
 
+pub(super) fn has_bound(bound: &[(&str, bool)], name: &str) -> bool {
+    bound.iter().any(|(known, _)| *known == name)
+}
+
+pub(super) fn is_safe_callback(bound: &[(&str, bool)], name: &str) -> bool {
+    bound
+        .iter()
+        .rev()
+        .find(|(known, _)| *known == name)
+        .is_some_and(|(_, safe)| *safe)
+}
+
 pub(super) fn binds_param(helper: &Program, name: &str) -> bool {
     helper.params.iter().any(|param| match &param.fields {
         Some(fields) => fields.iter().any(|field| field.name == name),

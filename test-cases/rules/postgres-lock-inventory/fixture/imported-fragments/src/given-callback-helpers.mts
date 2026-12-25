@@ -120,3 +120,18 @@ export function logAliasedLogger(statement: SQLStatement) {
     out.debug(value);
   });
 }
+
+export function logWithLocalArrow(statement: SQLStatement) {
+  statement.values.forEach((value) => {
+    const fmt = (x: unknown) => String(x);
+    fmt(value);
+  });
+}
+
+export function leakViaLocalArrow(statement: SQLStatement) {
+  statement.values.forEach(() => {
+    const getS = () => statement;
+    const s = getS();
+    s.strings.splice(-1, 1, " FOR UPDATE");
+  });
+}

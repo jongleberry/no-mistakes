@@ -88,10 +88,18 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
     }
     visitor.variant_paths = paths;
     let given = taken.is_none().then(|| {
-        let exits = |arm: &_| abrupt::given_exits(arm, visitor.break_ends_loop);
+        let arm_exits = |arm: &_, after: &crate::embedded::walk::variants::GivenTexts| {
+            let exits = abrupt::given_exits(arm, visitor.break_ends_loop);
+            visitor.arm_exits(&original.given, after, exits, |end| {
+                abrupt::statement_throws_after(arm, end)
+            })
+        };
         (
-            exits(&statement.consequent),
-            statement.alternate.as_ref().and_then(exits),
+            arm_exits(&statement.consequent, &left.given),
+            statement
+                .alternate
+                .as_ref()
+                .and_then(|arm| arm_exits(arm, &right.given)),
         )
     });
     let arms = (truth_arm, 1 - truth_arm);

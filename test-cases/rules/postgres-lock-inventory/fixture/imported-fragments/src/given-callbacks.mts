@@ -9,10 +9,12 @@ import {
   lockInCallbackBody,
   lockInCallbackDefault,
   logAliasedLogger,
+  leakViaLocalArrow,
   logFormattedValues,
   logImportedDefault,
   logLevelsInCallback,
   logNullishDefault,
+  logWithLocalArrow,
   plainBody,
   plainCallbackDefault,
   plainLocalInCallback,
@@ -151,4 +153,10 @@ export async function callbackConstants(id: string) {
   const locked = lockedById(id);
   logFormattedValues(locked);
   await query(locked); // LOCK
+  const arrowClean = orderById(id);
+  logWithLocalArrow(arrowClean);
+  await query(arrowClean); // CLEAN
+  const arrowLeak = orderById(id);
+  leakViaLocalArrow(arrowLeak);
+  await query(arrowLeak); // GAP
 }

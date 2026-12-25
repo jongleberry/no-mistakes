@@ -11,6 +11,41 @@ impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn take_try_leaving_given(&mut self) -> TryLeaving {
         self.try_leaving_given.pop().unwrap_or_default()
     }
+    pub(in crate::embedded::walk::variants) fn arm_exits(
+        &self,
+        before: &GivenTexts,
+        after: &GivenTexts,
+        exits: Option<GivenExits>,
+        throws_after: impl FnOnce(u32) -> bool,
+    ) -> Option<GivenExits> {
+        let mut exits = exits?;
+        if !exits.throw && !self.try_leaving_given.is_empty() {
+            if let Some(end) = self.earliest_new_given_end(before, after) {
+                exits.throw = throws_after(end);
+            }
+        }
+        Some(exits)
+    }
+    fn earliest_new_given_end(&self, before: &GivenTexts, after: &GivenTexts) -> Option<u32> {
+        let sites = self.imported_sites.borrow();
+        after
+            .iter()
+            .filter_map(|(index, name, after_text)| {
+                let (after_root, after_steps) = sites.split(after_text);
+                let shared = match find_entry(before, *index, name) {
+                    Some((_, _, before_text)) => {
+                        let (before_root, before_steps) = sites.split(before_text);
+                        if before_root != after_root {
+                            return None;
+                        }
+                        before_steps.iter().zip(&after_steps).take_while(|(a, b)| a == b).count()
+                    }
+                    None => 0,
+                };
+                after_steps[shared..].iter().filter_map(step_end).min()
+            })
+            .min()
+    }
 
     pub(in crate::embedded::walk) fn propagate_try_leaving(
         &mut self,
@@ -140,6 +175,14 @@ impl ScopeVisitor<'_> {
         let mut steps = base_split.1;
         steps.extend_from_slice(delta);
         Some(self.imported_sites.borrow_mut().after(&base_split.0, steps))
+    }
+}
+
+fn step_end(step: &GivenStep) -> Option<u32> {
+    match step {
+        GivenStep::Call(call) => Some(call.span.1),
+        GivenStep::Escaped { at, .. } => Some(*at),
+        GivenStep::Either(left, right) => left.iter().chain(right).filter_map(step_end).min(),
     }
 }
 

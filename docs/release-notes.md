@@ -216,20 +216,20 @@ without a known name, and say which calls they could not judge. Without a change
 in the project, `no-mistakes check` can exit 1 where it exited 0. The cases marked
 with * also change `queues check`.
 
-- **Invalid configuration (*)**: an invalid queue glob stops every command that
+- **Invalid configuration (\*)**: an invalid queue glob stops every command that
   reads the configuration with exit 2, and any configuration error stops the
   `queues` commands and their Node functions. See the list above.
-- **A queue without a known name (*)**: with `queues.requiredJobOptions` and
+- **A queue without a known name (\*)**: with `queues.requiredJobOptions` and
   without `requiredJobOptionsByQueue`, a call on
   `new Queue(process.env.QUEUE_NAME!)` can report `missing-job-option`.
-- **A factory call that was not judged (*)**: in `createQueue("mail", redis)` the
+- **A factory call that was not judged (\*)**: in `createQueue("mail", redis)` the
   second argument hid the defaults. The body of `createQueue` now decides, so
   `missing-job-option` and, with `queues.unboundedJobRetention`,
   `unbounded-job-retention` can appear.
-- **A factory that does not use what the call passes (*)**: for
+- **A factory that does not use what the call passes (\*)**: for
   `createQueue("mail", { defaultJobOptions: { attempts: 3 } })`, a body that ignores
   or replaces those defaults now counts, with the same two findings.
-- **A worker factory on a namespace import (*)**: `ns.createWorker("mail", handle)`
+- **A worker factory on a namespace import (\*)**: `ns.createWorker("mail", handle)`
   no longer accepts every job. `unmatched-producer` can appear for a job that
   `handle` does not dispatch, and `unmatched-worker` for one that nothing enqueues.
 - **`unanalyzable: report` or `error` at the top level**: `queues.unanalyzable`
@@ -277,7 +277,7 @@ although the alias is right.
     tsconfig: web/tsconfig.json
     baseDir: . # change to: web
     mappings:
-      - { prefix: '@', root: '' }
+      - { prefix: "@", root: "" }
 ```
 
 ```json
@@ -1098,6 +1098,7 @@ findings are held back. See the
   Remove the reference, or set `relationships` to the edges that the entry is
   about. The saved examples show [the URLs](../test-cases/codebase-analysis/module-url-references/fixture/src)
   and [the `require()` forms](../test-cases/codebase-analysis/literal-require-scopes/fixture/src).
+
 - PostgreSQL rules that report unresolved SQL, such as the
   [lock inventory](rules/postgres-lock-inventory.md) and
   [no OFFSET](rules/postgres-no-offset.md), can now report a query as
@@ -1464,6 +1465,7 @@ findings are held back. See the
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
+
 - [`postgres-catalog-counts`](rules/postgres-catalog-counts.md) no longer names
   SQL statements of a file whose count did not change, and no longer points at
   one. Counts and the format of `baselineFile` stay the same, but the message and
@@ -1584,6 +1586,7 @@ findings are held back. See the
   `check` that passed then exits 1. Delete the comment. The
   [saved example](../test-cases/rules/production-dependency-declarations/filtered-suppression)
   has one.
+
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
   Python, C# and Swift: a handler no longer reports a connection that was
   checked out before its `try` or `do` when every error of the body left it

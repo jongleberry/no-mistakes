@@ -17,10 +17,7 @@ export function createConstantQueue(
   return new Queue(name, { connection: {}, ...options });
 }
 
-export function createImportedQueue(
-  name: string,
-  options: Partial<QueueOptions> = SHARED_OPTIONS,
-) {
+export function createImportedQueue(name: string, options: Partial<QueueOptions> = SHARED_OPTIONS) {
   return new Queue(name, { connection: {}, ...options });
 }
 

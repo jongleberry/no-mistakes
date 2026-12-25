@@ -52,3 +52,33 @@ pub fn looks_like_file_path(token: &str) -> bool {
     let is_url = token.starts_with("http");
     has_file_shape && !is_flag && !is_url
 }
+
+/// Whether `token` names a file with a script extension (not a bare extension
+/// such as `.ts` or a comma-separated list such as `.js,.jsx`).
+pub(super) fn has_script_extension(token: &str) -> bool {
+    if token.contains(',') {
+        return false;
+    }
+    let Some((stem, ext)) = token.rsplit_once('.') else {
+        return false;
+    };
+    if stem.is_empty() || stem.ends_with('/') {
+        return false;
+    }
+    matches!(
+        ext,
+        "js" | "mjs"
+            | "cjs"
+            | "ts"
+            | "mts"
+            | "cts"
+            | "jsx"
+            | "tsx"
+            | "sh"
+            | "bash"
+            | "zsh"
+            | "py"
+            | "rb"
+            | "pl"
+    )
+}

@@ -1,11 +1,7 @@
 //! A closed, data-only model of a helper function's body.
 //!
-//! The per-file walk lowers each top-level helper once ([`lower`]). The
-//! prepared projection later executes the model against the abstract
-//! arguments of one call site ([`exec`]), forking at tests it cannot decide.
-//! Anything outside the model lowers to `Opaque`, which fails the execution
-//! only when a path actually reaches it, so unrelated unsupported code in a
-//! pruned branch does not block recovery.
+//! Lowered once per file ([`lower`]) and executed per call site ([`exec`]).
+//! Unsupported syntax lowers to `Opaque`, failing only when reached.
 
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 
@@ -132,6 +128,10 @@ pub enum Stmt {
     ForOf(String, Expr, Vec<Stmt>),
     /// Literal returns and a proven throwing `default`.
     Switch(Expr, Vec<SwitchArm>, Option<Expr>),
+    /// `try { body } catch (param) { handler } finally { finalizer }`.
+    Try(Vec<Stmt>, Option<String>, Vec<Stmt>, Vec<Stmt>),
+    /// Object destructuring; `exec` fails closed, `silent` tracks each binding.
+    Destructure(Vec<(String, Expr)>),
     Opaque,
 }
 
@@ -180,12 +180,18 @@ pub enum Expr {
     Add(Box<Expr>, Box<Expr>),
     Append(Box<Expr>, Box<Expr>, Mark),
     Call(String, Vec<Expr>, u32),
-    /// `name.method(args)` or `name.member.method(args)`. It is not run: this
-    /// only says what the call gets.
-    Method(String, Vec<Expr>),
-    /// `receiver.join('sep')`: constant text when the walk proved it, or a
-    /// list this helper formats.
-    Join(Mark, u32, Option<Box<Columns>>),
+    /// `receiver.method(args)` or `new callee(args)`; only read by `silent`.
+    Method(Box<Expr>, Vec<Expr>),
+    /// Pure global read (`JSON.stringify` without replacer).
+    Pure(Vec<Expr>),
+    /// Read-only syntax (`RegExp`, `typeof`, arithmetic/comparisons); `exec` fails.
+    ReadOnly(Vec<Expr>),
+    /// `await expr`; `exec` fails, `keeps_builders` checks the inner value.
+    Await(Box<Expr>),
+    /// Non-async arrow or function expression; `exec` fails.
+    Callback(Vec<String>, Vec<Stmt>),
+    /// `receiver.join('sep')`: constant text or a list this helper formats.
+    Join(Mark, u32, Option<Box<Columns>>, Box<Expr>),
     Opaque,
 }
 

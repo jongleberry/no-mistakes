@@ -715,7 +715,9 @@ findings are held back. See the
   [`postgres-explain-write-rollback`](rules/postgres-explain-write-rollback.md)
   reads the same calls, so it now knows a configured transaction factory declared
   below its caller. A write plan that the handle rolls back is no longer reported
-  there.
+  there. Because the fix lives in the shared call-graph value flow, other
+  commands that read the call graph can also follow a module-level `const` arrow
+  or function expression declared below its caller.
 - [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
   (`postgres-explain-write-rollback`) and
   [JSON relation ids](rules/postgres-json-relation-ids.md)
@@ -1034,9 +1036,12 @@ findings are held back. See the
   `const s = orderById(id); lockRows(s); await query(s);` the lock that
   `lockRows` appends was missed without a message. The lock is now reported. If
   the call cannot be followed, as with a logger from a package, the query is
-  reported as unresolved. `console.log(s)` changes nothing, and neither does a
-  function in the repository that only reads the statement, or that passes only
-  `s.text` to a logger. When only one branch makes the call, both texts are read.
+  reported as unresolved. `console.log(s)` and `JSON.stringify(s)` (without a
+  replacer) change nothing, and neither does a sync or `async` function in the
+  repository that only reads the statement, including chains on `s.text`,
+  `s.sql` or `s.values`, `const` locals, `{ text, values }` destructuring,
+  `try`/`catch` without `throw`, and pure callbacks over `s.values`. When only
+  one branch makes the call, both texts are read.
   The saved examples show [each form](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/given.mts)
   and [branches and loops](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/given-branches.mts).
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
@@ -1433,6 +1438,11 @@ findings are held back. See the
   `resource` edges.
 
 ## Migration notes
+
+- [`postgres-lock-inventory`](rules/postgres-lock-inventory.md) and the other
+  PostgreSQL rules report `"executor SQL alternatives exceed the analysis limit"`
+  instead of `"executor SQL could not be resolved"` when constant text choices
+  exceed the 16-form limit. No findings are added or removed.
 
 - [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) keeps a
   view's primary key through scalar items and inner joins, so some key lookups and

@@ -28,3 +28,7 @@ CREATE VIEW public.v_aggregate AS SELECT pg_catalog.max(id::text)::uuid AS id, p
 CREATE VIEW public.v_cross AS SELECT i.id, i.root_id FROM public.items i CROSS JOIN public.notes n;
 CREATE VIEW public.v_or AS SELECT i.id, i.root_id FROM public.items i JOIN public.notes n ON n.item_id = i.id OR n.item_id = i.root_id;
 CREATE VIEW public.v_inherited AS SELECT i.id, i.root_id FROM public.items i JOIN public.parents p ON p.item_id = i.id;
+
+CREATE TABLE public.slugs (code text PRIMARY KEY CHECK (code = lower(code)), root_id uuid REFERENCES public.items(id));
+CREATE TABLE public.slug_notes (code text PRIMARY KEY REFERENCES public.slugs(code));
+CREATE VIEW public.v_slug_join AS SELECT s.code AS key, s.root_id FROM public.slugs s JOIN public.slug_notes n ON n.code = s.code;

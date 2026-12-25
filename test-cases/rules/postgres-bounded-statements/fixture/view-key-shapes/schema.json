@@ -78,6 +78,30 @@
       "relationKind": "table",
       "inheritedFrom": ["parents"],
       "columns": { "item_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 } }
+    },
+    "slugs": {
+      "relationKind": "table",
+      "columns": {
+        "code": { "dataType": "text", "nullable": false, "ordinalPosition": 1 },
+        "root_id": { "dataType": "uuid", "nullable": true, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["code"] },
+      "indexes": {
+        "pkey": { "accessMethod": "btree", "unique": true, "primary": true, "valid": true, "ready": true, "keys": [{ "column": "code", "expression": "code" }] }
+      },
+      "checkConstraints": {
+        "slugs_code_check": { "definition": "CHECK (code = lower(code))", "validated": true }
+      }
+    },
+    "slug_notes": {
+      "relationKind": "table",
+      "columns": {
+        "code": { "dataType": "text", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["code"] },
+      "indexes": {
+        "pkey": { "accessMethod": "btree", "unique": true, "primary": true, "valid": true, "ready": true, "keys": [{ "column": "code", "expression": "code" }] }
+      }
     }
   },
   "functions": {
@@ -129,6 +153,10 @@
     "v_composite": {
       "materialized": false,
       "definition": "SELECT tenant, id, root_id, (SELECT 1) AS one FROM public.pairs"
+    },
+    "v_slug_join": {
+      "materialized": false,
+      "definition": "SELECT s.code AS key, s.root_id FROM public.slugs s JOIN public.slug_notes n ON n.code = s.code"
     },
     "v_many": {
       "materialized": false,

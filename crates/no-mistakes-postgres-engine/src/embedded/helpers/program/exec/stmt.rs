@@ -67,7 +67,7 @@ impl Machine<'_> {
             Stmt::Switch(discriminant, arms, default) => {
                 self.switch(discriminant, arms, default.as_ref(), path)
             }
-            Stmt::Opaque => None,
+            Stmt::Destructure(..) | Stmt::Try(..) | Stmt::Opaque => None,
         }
     }
 

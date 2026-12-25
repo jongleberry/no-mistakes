@@ -1,7 +1,31 @@
 import sql, { type SQLStatement } from "sql-template-strings";
 import { query } from "@example/db";
 import { log, logger } from "@example/log";
-import { appendTail, countOf, lockRows, lockTail, lockWhen, loggedInside, logEntry, logStatement, orderById, orderColumns } from "./given-helpers.mts";
+import {
+  appendTail,
+  asyncMutate,
+  checkStartsWith,
+  countOf,
+  debugLocal,
+  destructuredLog,
+  lockRows,
+  lockTail,
+  lockWhen,
+  logEntry,
+  loggedInside,
+  logJson,
+  logMappedValues,
+  logQueryTrimmed,
+  logReplaced,
+  logStatement,
+  logStrings,
+  mutateInCallback,
+  orderById,
+  orderColumns,
+  recordMetrics,
+  throwAndMutate,
+  tryLogQuery,
+} from "./given-helpers.mts";
 
 function lockHere(statement: SQLStatement) {
   statement.append(sql` FOR UPDATE`); // LOCK
@@ -163,4 +187,45 @@ export async function columns() {
   const names = orderColumns();
   log({ names });
   await query("SELECT " + names + " FROM orders FOR UPDATE"); // LOCK
+}
+
+// Read-only wrappers over a helper's statement change nothing.
+export async function readOnlyWrappers(id: string) {
+  const replaced = orderById(id);
+  logReplaced(replaced);
+  await query(replaced); // CLEAN
+  const trimmed = orderById(id);
+  logQueryTrimmed(trimmed);
+  checkStartsWith(trimmed);
+  await query(trimmed); // CLEAN
+  const local = orderById(id);
+  debugLocal(local);
+  destructuredLog(local);
+  await query(local); // CLEAN
+  const metrics = orderById(id);
+  await recordMetrics(metrics);
+  await query(metrics); // CLEAN
+  const tried = orderById(id);
+  tryLogQuery(tried);
+  logMappedValues(tried);
+  await query(tried); // CLEAN
+  const json = orderById(id);
+  logJson(json);
+  logger.debug(JSON.stringify(json));
+  await query(json); // CLEAN
+}
+
+export async function mutatingWrappers(id: string) {
+  const inCb = orderById(id);
+  mutateInCallback(inCb);
+  await query(inCb); // GAP
+  const thrown = orderById(id);
+  throwAndMutate(thrown);
+  await query(thrown); // GAP
+  const strings = orderById(id);
+  logStrings(strings);
+  await query(strings); // GAP
+  const asyncOne = orderById(id);
+  await asyncMutate(asyncOne);
+  await query(asyncOne); // GAP
 }

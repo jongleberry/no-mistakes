@@ -1,11 +1,12 @@
 //! Lowers every top-level helper to a [`Program`] once per file.
 
+use super::async_silent;
 use super::reassigned::ReassignedNames;
 use super::shadows::TagShadows;
 use super::Resolvable;
 use crate::embedded::helpers::program::lower::throwing_names;
 use crate::embedded::helpers::program::lower::{lower, Body, Ctx};
-use crate::embedded::helpers::program::Program as HelperProgram;
+use crate::embedded::helpers::program::{Lists, Program as HelperProgram};
 use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -60,6 +61,7 @@ pub(super) fn lower_all(
             insert(&mut found, name, lowered, false);
         }
     }
+    async_silent::collect(program, &ctx, reassigned, &mut found.1);
     found
 }
 
@@ -114,8 +116,7 @@ fn collect_arrows<'a>(
 }
 
 impl super::LocalFunctions {
-    /// Whether parameter `index` of same-file helper `name` is typed as a
-    /// `SQLStatement`, the only parameter that may receive a caller's builder.
+    /// Whether parameter `index` of same-file helper `name` is an `SQLStatement`.
     pub(crate) fn program_takes_builder(&self, name: &str, index: usize) -> bool {
         self.programs
             .get(name)
@@ -179,10 +180,7 @@ impl super::LocalFunctions {
     }
 
     /// Moves the lowered programs out once the walk is finished.
-    pub(crate) fn take_programs(
-        &mut self,
-        lists: crate::embedded::helpers::program::Lists,
-    ) -> Programs {
+    pub(crate) fn take_programs(&mut self, lists: Lists) -> Programs {
         let mut programs = std::mem::take(&mut self.programs);
         if !self.joins.is_empty() || !lists.is_empty() {
             let joins = std::sync::Arc::new(std::mem::take(&mut self.joins));

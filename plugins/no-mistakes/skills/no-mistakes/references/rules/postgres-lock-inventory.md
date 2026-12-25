@@ -211,14 +211,21 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
 A call may be given the statement that a helper returned, inside a helper or beside
 the query (`const s = orderById(id); log(s); await query(s);`). The call is
 followed when its body can be read: a lock that it appends is listed, also when
-only one branch makes the call. `console.*` changes nothing, and neither does a
-function in the repository that only reads the statement, or that passes only
-`statement.text`, `statement.values` or a string, number or boolean to a function
-or logger of its module (`logger.debug(statement.text)`). Any other call may append
-to the statement, so PostgreSQL rules that report unresolved SQL report the query,
-also when it takes no lock. This includes a function from a package, a method such
-as `logger.info({ statement })`, an object with a property or a spread, and a call
-that appends in a callback or in a loop that starts after the statement was made.
+only one branch makes the call. `console.*` and global `JSON.stringify(s)` (without a replacer function)
+change nothing, and neither does a sync or `async` function in the repository
+that only reads the statement — including calling string/array methods or chains
+on `statement.text`, `statement.sql`, or `statement.values`, keeping them in
+`const` locals or `{ text, values }` destructuring, `await`ing read-only calls,
+`try`/`catch`/`finally` without `throw`, and pure callbacks over
+`statement.values` — or that passes only those plain values to a function or
+logger of its module (`logger.debug(statement.text.trim())`). Any other call
+may append to the statement, so PostgreSQL rules that report unresolved SQL
+report the query, also when it takes no lock. This includes a function from a
+package receiving the statement itself, a method such as
+`logger.info({ statement })`, `statement.strings`, an object with a property or
+a spread, a `try` block with `throw`, a `JSON.stringify` replacer callback, a
+mutating or builder-returning callback, and a call that appends in a callback or
+in a loop that starts after the statement was made.
 Make the call beside the query and pass it `statement.text`, or make it after the
 query. A helper itself is only read past such a call when the call gets plain
 values, as in `log(id)`. A statement that is written beside the query itself

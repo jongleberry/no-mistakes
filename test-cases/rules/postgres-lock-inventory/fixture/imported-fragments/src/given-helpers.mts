@@ -78,3 +78,66 @@ export function debugWhole(statement: SQLStatement) {
 export function sendWith(statement: SQLStatement, send: (text: string) => void) {
   send(statement.text);
 }
+
+export function logReplaced(statement: SQLStatement) {
+  logger.debug(statement.text.replace(/\s+/g, " "));
+}
+
+export function logQueryTrimmed(statement: SQLStatement) {
+  logger.debug(statement.text.trim());
+}
+
+export function checkStartsWith(statement: SQLStatement) {
+  if (!statement.text.startsWith("SELECT")) throw new Error("unexpected");
+}
+
+export function debugLocal(statement: SQLStatement) {
+  const text = statement.text;
+  logger.debug(text.slice(0, 200));
+}
+
+export function destructuredLog(statement: SQLStatement) {
+  const { text, values } = statement;
+  logger.debug(text, values);
+}
+
+export async function recordMetrics(statement: SQLStatement) {
+  await logger.debug(statement.text);
+}
+
+export function tryLogQuery(statement: SQLStatement) {
+  try {
+    logger.debug(statement.text);
+  } catch (err) {
+    logger.debug(err);
+  }
+}
+
+export function logMappedValues(statement: SQLStatement) {
+  logger.debug(statement.text, statement.values.map((v) => typeof v));
+}
+
+export function logJson(statement: SQLStatement) {
+  logger.debug(JSON.stringify(statement));
+}
+
+export function mutateInCallback(statement: SQLStatement) {
+  statement.values.map(() => statement.append(sql` FOR UPDATE`));
+}
+
+export function throwAndMutate(statement: SQLStatement) {
+  try {
+    throw statement;
+  } catch (err) {
+    logger.debug(err);
+  }
+}
+
+export function logStrings(statement: SQLStatement) {
+  const { strings } = statement;
+  logger.debug(strings);
+}
+
+export async function asyncMutate(statement: SQLStatement) {
+  statement.append(sql` FOR UPDATE`);
+}

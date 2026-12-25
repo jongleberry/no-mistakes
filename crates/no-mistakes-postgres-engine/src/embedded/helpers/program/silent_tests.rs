@@ -27,7 +27,8 @@ fn only_a_body_known_in_full_that_writes_no_sql_is_silent() {
     let mut checked = 0;
     for line in source.lines() {
         let Some(name) = line
-            .strip_prefix("export function ")
+            .strip_prefix("export async function ")
+            .or_else(|| line.strip_prefix("export function "))
             .or_else(|| line.strip_prefix("export const "))
             .and_then(|rest| rest.split(['(', ' ']).next())
         else {
@@ -39,7 +40,7 @@ fn only_a_body_known_in_full_that_writes_no_sql_is_silent() {
         assert_eq!(keeps_builders(name), keeps, "{name}");
         checked += 1;
     }
-    assert_eq!(checked, 35);
+    assert_eq!(checked, 57);
 }
 
 /// The answer for a helper that could not be run says which kind it is.
@@ -61,7 +62,7 @@ fn a_failed_helper_says_whether_it_may_have_changed_sql() {
 #[test]
 fn unread_code_is_not_silent() {
     assert!(!expr(&Expr::Opaque));
-    let reader = Reader { helper: None };
+    let mut reader = Reader::new(None);
     assert!(!reader.stmt(&Stmt::Opaque));
     assert!(expr(&Expr::Null) && reader.stmt(&Stmt::Throw));
 }

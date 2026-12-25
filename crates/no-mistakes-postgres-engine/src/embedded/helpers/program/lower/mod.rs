@@ -4,6 +4,7 @@ mod columns;
 mod compound;
 mod expr;
 mod params;
+mod readonly;
 pub(super) mod selection;
 mod stmt;
 mod switch;

@@ -1,9 +1,12 @@
 use super::super::{Entry, Expr};
+use super::readonly::{self, CallbackBody};
 use super::{columns, compound, template, Scope};
 use crate::embedded::unpublished_sql_text;
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Argument, CallExpression, Expression, StaticMemberExpression, UnaryOperator};
+use oxc_ast::ast::{
+    Argument, ArrowFunctionBody, CallExpression, Expression, StaticMemberExpression, UnaryOperator,
+};
 use oxc_span::GetSpan;
 
 pub(super) fn lower(scope: &mut Scope<'_, '_>, expr: &Expression<'_>) -> Expr {
@@ -17,6 +20,7 @@ pub(super) fn lower(scope: &mut Scope<'_, '_>, expr: &Expression<'_>) -> Expr {
         Expression::NumericLiteral(n) => Expr::Number(n.value.to_bits()),
         Expression::BooleanLiteral(literal) => Expr::Bool(literal.value),
         Expression::NullLiteral(_) => Expr::Null,
+        Expression::RegExpLiteral(_) => Expr::ReadOnly(Vec::new()),
         // A constant of the module. It is a value that is not known, but no SQL.
         Expression::Identifier(ident)
             if !scope.is_declared(ident.name.as_str())
@@ -43,6 +47,31 @@ pub(super) fn lower(scope: &mut Scope<'_, '_>, expr: &Expression<'_>) -> Expr {
         Expression::UnaryExpression(unary) if unary.operator == UnaryOperator::LogicalNot => {
             Expr::Not(Box::new(lower(scope, &unary.argument)))
         }
+        Expression::UnaryExpression(unary) if readonly::is_pure_unary(unary.operator) => {
+            Expr::ReadOnly(vec![lower(scope, &unary.argument)])
+        }
+        Expression::AwaitExpression(await_expr) => {
+            Expr::Await(Box::new(lower(scope, &await_expr.argument)))
+        }
+        Expression::NewExpression(new_expr) if !readonly::has_spread(&new_expr.arguments) => {
+            Expr::Method(
+                Box::new(lower(scope, &new_expr.callee)),
+                arguments(scope, &new_expr.arguments),
+            )
+        }
+        Expression::ArrowFunctionExpression(arrow) if !arrow.r#async => match &arrow.body {
+            ArrowFunctionBody::FunctionBody(body) => {
+                readonly::callback(scope, &arrow.params, CallbackBody::Block(body))
+            }
+            other => other.as_expression().map_or(Expr::Opaque, |expr| {
+                readonly::callback(scope, &arrow.params, CallbackBody::Expr(expr))
+            }),
+        },
+        Expression::FunctionExpression(func) if !func.r#async && !func.generator => {
+            func.body.as_ref().map_or(Expr::Opaque, |body| {
+                readonly::callback(scope, &func.params, CallbackBody::Block(body))
+            })
+        }
         Expression::BinaryExpression(binary) => compound::binary_expression(scope, binary),
         Expression::CallExpression(call) => call_expression(scope, call),
         _ => Expr::Opaque,
@@ -62,17 +91,10 @@ fn literal_text(scope: &Scope<'_, '_>, node: &Expression<'_>, text: String) -> E
 }
 
 pub(super) fn call_expression(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Expr {
-    if call.optional
-        || call
-            .arguments
-            .iter()
-            .any(|a| matches!(a, Argument::SpreadElement(_)))
-    {
-        return Expr::Opaque;
-    }
+    let plain = !call.optional && !readonly::has_spread(&call.arguments);
     match unwrap_ts_wrappers(&call.callee) {
         Expression::StaticMemberExpression(member)
-            if member.property.name == "append" && !member.optional =>
+            if member.property.name == "append" && plain && !member.optional =>
         {
             let [argument] = call.arguments.as_slice() else {
                 return Expr::Opaque;
@@ -89,41 +111,49 @@ pub(super) fn call_expression(scope: &mut Scope<'_, '_>, call: &CallExpression<'
         }
         Expression::StaticMemberExpression(member)
             if member.property.name == "join"
+                && plain
                 && !member.optional
                 && matches!(call.arguments.as_slice(), [Argument::StringLiteral(_)]) =>
         {
             let columns = columns::lower(scope, call).map(Box::new);
-            Expr::Join(scope.mark(call.span), call.span.end, columns)
+            let receiver = Box::new(lower(scope, &member.object));
+            Expr::Join(scope.mark(call.span), call.span.end, columns, receiver)
         }
-        Expression::Identifier(callee) => Expr::Call(
+        Expression::Identifier(callee) if plain => Expr::Call(
             callee.name.to_string(),
-            arguments(scope, call),
+            arguments(scope, &call.arguments),
             call.span.start,
         ),
-        Expression::StaticMemberExpression(member) if is_console(scope, member) => {
-            let evaluated = Expr::Array(arguments(scope, call));
+        Expression::StaticMemberExpression(member) if plain && is_console(scope, member) => {
+            let evaluated = Expr::Array(arguments(scope, &call.arguments));
             Expr::And(Box::new(evaluated), Box::new(Expr::Undefined))
         }
-        Expression::StaticMemberExpression(member) => match owner(&member.object) {
-            Some(name) => Expr::Method(name.to_string(), arguments(scope, call)),
-            None => Expr::Opaque,
-        },
+        Expression::StaticMemberExpression(member)
+            if readonly::is_json_stringify(scope, member, call) =>
+        {
+            Expr::Pure(arguments(scope, &call.arguments))
+        }
+        Expression::StaticMemberExpression(member) => Expr::Method(
+            Box::new(lower(scope, &member.object)),
+            spread_arguments(scope, &call.arguments),
+        ),
         _ => Expr::Opaque,
     }
 }
 
-fn arguments(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Vec<Expr> {
-    let arguments = call.arguments.iter().filter_map(Argument::as_expression);
-    arguments.map(|argument| lower(scope, argument)).collect()
+fn arguments(scope: &mut Scope<'_, '_>, args: &[Argument<'_>]) -> Vec<Expr> {
+    let args = args.iter().filter_map(Argument::as_expression);
+    args.map(|argument| lower(scope, argument)).collect()
 }
 
-/// `name` in `name.member.member`.
-fn owner<'b>(object: &'b Expression<'_>) -> Option<&'b str> {
-    match unwrap_ts_wrappers(object) {
-        Expression::Identifier(name) => Some(name.name.as_str()),
-        Expression::StaticMemberExpression(member) => owner(&member.object),
-        _ => None,
-    }
+fn spread_arguments(scope: &mut Scope<'_, '_>, args: &[Argument<'_>]) -> Vec<Expr> {
+    args.iter()
+        .filter_map(|argument| match argument {
+            Argument::SpreadElement(spread) => Some(&spread.argument),
+            other => other.as_expression(),
+        })
+        .map(|argument| lower(scope, argument))
+        .collect()
 }
 
 /// A method of the global `console` prints its arguments, changes none of them

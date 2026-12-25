@@ -95,8 +95,9 @@ fn fill_holes(
     Some((call, lines))
 }
 
-/// Hole-site indexes whose marker follows a relation keyword in any template
-/// alternative.
+/// Hole-site indexes whose marker does not stand in a value position in any
+/// template alternative: a relation or column name keeps identifier text,
+/// because PostgreSQL cannot parse a bind there.
 fn relation_constant_sites(template: &EmbeddedSqlCall) -> FxHashSet<usize> {
     let mut out = FxHashSet::default();
     if let Some(sql) = &template.sql_text {
@@ -110,7 +111,7 @@ fn relation_constant_sites(template: &EmbeddedSqlCall) -> FxHashSet<usize> {
 
 fn note_relation_sites(sql: &str, out: &mut FxHashSet<usize>) {
     for (range, site) in sentinel::find_all(sql) {
-        if sentinel::in_relation_slot(sql, range.start) {
+        if !sentinel::value_position(&sql[..range.start]) {
             out.insert(site);
         }
     }

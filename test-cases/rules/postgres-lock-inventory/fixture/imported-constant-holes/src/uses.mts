@@ -1,5 +1,5 @@
 import { query, sql } from "@example/db";
-import { ACTIVE_LOCKED, MAX_PAGE_SIZE, PAGE_SIZE, PLAIN_TEXT, DAY_MS, STATUSES, LIMITS, Status, ENABLED, threshold, NEGATIVE_OFFSET } from "./constants.mts";
+import { ACTIVE_LOCKED, MAX_PAGE_SIZE, PAGE_SIZE, PLAIN_TEXT, DAY_MS, STATUSES, LIMITS, Status, ENABLED, threshold, NEGATIVE_OFFSET, MEMBERS_TABLE, ID_COLUMN } from "./constants.mts";
 import { DAY_MS as BARREL_DAY_MS } from "./barrel.mts";
 import * as limits from "./constants.mts";
 import { PAGE_SIZE as PACKAGE_PAGE_SIZE } from "@acme/limits";
@@ -128,4 +128,20 @@ export async function quietConditionalAppend(owner: string) {
   if (owner) statement.append(sql` AND owner_id = ${owner}`);
   statement.append(sql` OFFSET 0`);
   await query(statement);
+}
+
+// The final review's blocking forms: an imported identifier after `schema.`
+// or in a column position keeps identifier text instead of a bind, so valid
+// SQL still parses and the lock is read. Each beside its twin without one.
+export async function blockingSchemaRelation(owner: string) {
+  await query(sql`SELECT id FROM public.${MEMBERS_TABLE} WHERE owner_id = ${owner} FOR UPDATE`); // LOCK
+  await query(sql`SELECT id FROM public.${MEMBERS_TABLE} WHERE owner_id = ${owner} OFFSET 0`);
+}
+export async function blockingSetColumn(owner: string) {
+  await query(sql`UPDATE members SET ${ID_COLUMN} = 1 WHERE owner_id = ${owner}; SELECT id FROM members FOR UPDATE`); // LOCK
+  await query(sql`UPDATE members SET ${ID_COLUMN} = 1 WHERE owner_id = ${owner}; SELECT id FROM members OFFSET 0`);
+}
+export async function blockingInsertColumns(owner: string) {
+  await query(sql`INSERT INTO members (${ID_COLUMN}) SELECT id FROM owners WHERE owner_id = ${owner} FOR UPDATE`); // LOCK
+  await query(sql`INSERT INTO members (${ID_COLUMN}) SELECT id FROM owners WHERE owner_id = ${owner}`);
 }

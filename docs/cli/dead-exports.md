@@ -12,4 +12,8 @@ conservatively: a namespace import (`import * as ns`) or an `export *` barrel
 keeps every forwarded named export marked `referenced` even when a specific
 export is never read through it. A reference does not prove a read.
 
+A Rust package can compile a file from the folder of another package, and the
+path of that file cannot always be read. An export that such a file could use is
+`uncertain`. It is not reported as dead, because removing it could break a build.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/dead-exports.md)

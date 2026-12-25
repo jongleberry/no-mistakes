@@ -100,9 +100,8 @@ fn parse_rust_file(
     workspace: &OrdinaryWorkspace,
     sources: &SourceStore,
 ) -> Result<(LangFileFacts, ExternalPaths), Arc<std::io::Error>> {
-    let source = read_frontend_source(path, sources).map_err(|error| {
-        sources.record_unread_source(path, SourceLanguage::Rust, &error);
-        error
+    let source = read_frontend_source(path, sources).inspect_err(|error| {
+        sources.record_unread_source(path, SourceLanguage::Rust, error);
     })?;
     let loc = resolve_file_location(root, path, roots, packages, workspace);
     let module = loc.module;

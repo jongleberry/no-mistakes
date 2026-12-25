@@ -226,3 +226,85 @@ fn deno_install_forces_without_taking_the_script() {
     assert_eq!(files(&array), files(&string));
     assert_eq!(array.script.as_deref(), Some("./cli.ts"));
 }
+
+#[test]
+fn wrappers_and_later_commands_apply_folder_flags_and_report_unreadable() {
+    let is_file = |token: &str| matches!(token, "server.mjs" | "app/server.mjs" | ".env");
+    let cases = [
+        (
+            "cross-env A=1 pnpm -C app exec node server.mjs",
+            "cross-env A=1 pnpm -C $DIR exec node server.mjs",
+        ),
+        (
+            "dotenv -- pnpm -C app exec node server.mjs",
+            "dotenv -- pnpm -C $DIR exec node server.mjs",
+        ),
+        (
+            "dotenv -e .env -- pnpm -C app exec node server.mjs",
+            "dotenv -e .env -- pnpm -C $DIR exec node server.mjs",
+        ),
+        (
+            "env A=1 pnpm -C app exec node server.mjs",
+            "env A=1 pnpm -C $DIR exec node server.mjs",
+        ),
+        (
+            "npx pnpm -C app exec node server.mjs",
+            "npx pnpm -C $DIR exec node server.mjs",
+        ),
+        (
+            "nice -n 10 pnpm -C app exec node server.mjs",
+            "nice -n 10 pnpm -C $DIR exec node server.mjs",
+        ),
+        (
+            "time -p pnpm -C app exec node server.mjs",
+            "time -p pnpm -C $DIR exec node server.mjs",
+        ),
+        (
+            "timeout 10 pnpm -C app exec node server.mjs",
+            "timeout 0.5s pnpm -C $DIR exec node server.mjs",
+        ),
+        (
+            "time nice -n 10 cross-env A=1 dotenv -e .env -- pnpm -C app exec node server.mjs",
+            "time nice -n 10 cross-env A=1 dotenv -e .env -- pnpm -C $DIR exec node server.mjs",
+        ),
+        (
+            "doppler run -- pnpm -C app exec node server.mjs",
+            "doppler run -- pnpm -C $DIR exec node server.mjs",
+        ),
+        (
+            "cd other && env -C app node server.mjs",
+            "cd other && env -C $DIR node server.mjs",
+        ),
+        (
+            "echo ok && cross-env A=1 pnpm -C app exec node server.mjs",
+            "echo ok && cross-env A=1 pnpm -C $DIR exec node server.mjs",
+        ),
+    ];
+    for (readable, unreadable) in cases {
+        let moved = shell_launch(ShellWords::of(readable), &is_file);
+        assert_eq!(
+            moved.script.as_deref(),
+            Some("app/server.mjs"),
+            "{readable}"
+        );
+        assert!(moved.unreadable.is_empty(), "{readable}");
+
+        let blocked = shell_launch(ShellWords::of(unreadable), &is_file);
+        assert_eq!(blocked.script, None, "{unreadable}");
+        assert_eq!(blocked.unreadable, ["server.mjs"], "{unreadable}");
+
+        // Without shell operators, Bun.spawn arrays and command strings agree.
+        if !readable.contains("&&") {
+            let elements: Vec<_> = readable
+                .split(' ')
+                .map(|w| Element::Word(w.to_string()))
+                .collect();
+            let array = argv_launch(&elements, Unreadable::KeepLink, &is_file);
+            assert_eq!(
+                array.script.as_deref(),
+                Some("app/server.mjs"),
+                "{readable}"
+            );
+        }
+    }
+}

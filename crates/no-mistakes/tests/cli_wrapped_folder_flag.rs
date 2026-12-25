@@ -1,0 +1,93 @@
+use serde_json::Value;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+fn fixture_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/process-wrapped-folder-flag")
+}
+
+fn process_deps_json(file: &str) -> Value {
+    let root = fixture_root();
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "dependencies",
+            file,
+            "--root",
+            root.to_str().unwrap(),
+            "--relationship",
+            "process",
+            "--format",
+            "json",
+        ])
+        .output()
+        .expect("run no-mistakes");
+    assert!(
+        output.status.success(),
+        "no-mistakes dependencies {file} failed:\nstdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr),
+    );
+    serde_json::from_slice(&output.stdout).expect("parse json output")
+}
+
+fn linked_paths(json: &Value) -> Vec<String> {
+    json["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|v| v["path"].as_str().map(str::to_string))
+        .collect()
+}
+
+fn unreadable_diagnostics(json: &Value) -> Vec<&Value> {
+    json["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|d| d["kind"] == "unreadable-launch-folder")
+        .collect()
+}
+
+#[test]
+fn wrapped_folder_flags_link_moved_file_and_twins_link_root_file() {
+    for stem in [
+        "wrapped-cross-env",
+        "wrapped-dotenv",
+        "wrapped-env",
+        "wrapped-npx",
+        "wrapped-nice",
+        "wrapped-time",
+        "wrapped-timeout",
+        "wrapped-after-operator",
+    ] {
+        let moved = process_deps_json(&format!("{stem}.mts"));
+        assert_eq!(linked_paths(&moved), vec!["app/server.mjs"], "{stem}");
+        assert!(unreadable_diagnostics(&moved).is_empty(), "{stem}");
+
+        let twin = process_deps_json(&format!("{stem}-twin.mts"));
+        assert_eq!(linked_paths(&twin), vec!["server.mjs"], "{stem}-twin");
+        assert!(unreadable_diagnostics(&twin).is_empty(), "{stem}-twin");
+
+        let unreadable = process_deps_json(&format!("{stem}-unreadable.mts"));
+        assert!(
+            linked_paths(&unreadable).is_empty(),
+            "{stem}-unreadable linked {:?}",
+            linked_paths(&unreadable)
+        );
+        assert_eq!(
+            unreadable_diagnostics(&unreadable).len(),
+            1,
+            "{stem}-unreadable diagnostics: {:?}",
+            unreadable["diagnostics"]
+        );
+    }
+
+    let unlisted = process_deps_json("wrapped-unlisted.mts");
+    assert_eq!(linked_paths(&unlisted), vec!["app/server.mjs"]);
+    assert!(unreadable_diagnostics(&unlisted).is_empty());
+
+    let unlisted_unreadable = process_deps_json("wrapped-unlisted-unreadable.mts");
+    assert!(linked_paths(&unlisted_unreadable).is_empty());
+    assert_eq!(unreadable_diagnostics(&unlisted_unreadable).len(), 1);
+}

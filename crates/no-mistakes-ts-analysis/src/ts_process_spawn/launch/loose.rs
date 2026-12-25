@@ -4,7 +4,7 @@ use super::super::resolve::looks_like_file_path;
 use super::super::runtime::{basename, runtime, Runtime};
 use super::flag::{is_env_file_value, is_force, Flag};
 use super::folder::{folder_flag, Folder};
-use super::head::runner_prefix;
+use super::head::{after_runner, is_runner, program, runner_prefix};
 use super::{Element, Launch};
 
 /// The files run by a shell command string. Any program may name the script,
@@ -45,7 +45,9 @@ pub(super) fn loose_launch(
             Element::Spread => continue,
             Element::Operator => {
                 done.add(std::mem::take(&mut launch).moved(&outer));
-                (outer, after_flag, installing) = (Folder::Same, false, false);
+                let (skip, next_outer) = runner_prefix(&elements[index..], is_file);
+                index += skip;
+                (outer, after_flag, installing) = (next_outer, false, false);
                 current = None;
                 continue;
             }
@@ -64,6 +66,10 @@ pub(super) fn loose_launch(
             (index, after_flag) = (index + 1, false);
             continue;
         }
+        if word == "--" {
+            after_flag = false;
+            continue;
+        }
         if word.starts_with('-') {
             // A shell's flags never name a file that another word would hide.
             let flags_of = current.filter(|runtime| *runtime != Runtime::Shell);
@@ -77,12 +83,24 @@ pub(super) fn loose_launch(
             }
             continue;
         }
-        after_flag = false;
         // An assignment such as `NODE_ENV=test` sets the environment. What a
         // substitution prints cannot be read; its own commands are read apart.
         if word.contains('=') || is_substitution(word) {
+            after_flag = false;
             continue;
         }
+        let word_index = index - 1;
+        if current.is_none() && !after_flag {
+            let (name, last) = program(elements, word_index, word);
+            let candidate = outer.path(&launch.folder.path(word));
+            if is_runner(name) && !(looks_like_file_path(word) && is_file(&candidate)) {
+                let (next, own) = after_runner(name, elements, last + 1);
+                outer = outer.then(own);
+                index = next;
+                continue;
+            }
+        }
+        after_flag = false;
         installing |= current == Some(Runtime::Deno) && word == "install";
         let found = runtime(basename(word));
         let path = outer.path(&launch.folder.path(word));

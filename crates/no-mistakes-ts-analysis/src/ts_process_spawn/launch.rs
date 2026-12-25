@@ -7,6 +7,7 @@ mod flag;
 mod folder;
 mod head;
 mod loose;
+mod runners;
 #[cfg(test)]
 mod tests;
 mod words;

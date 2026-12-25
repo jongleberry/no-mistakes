@@ -1,8 +1,9 @@
 //! Finding the program an argument array runs, behind any package runner.
 
 use super::super::resolve::looks_like_file_path;
-use super::super::runtime::{basename, runtime, Runtime};
-use super::folder::{folder_flag, Folder};
+use super::super::runtime::{runtime, Runtime};
+use super::folder::Folder;
+pub(super) use super::runners::{after_runner, is_runner, program};
 use super::Element;
 
 pub(super) enum Head<'a> {
@@ -13,75 +14,6 @@ pub(super) enum Head<'a> {
     /// The command cannot be read; the rest starts here.
     Unreadable(usize),
     Nothing,
-}
-
-/// The flags of one package runner that take the next word, as its help says.
-/// `-w` names a workspace for npm and takes nothing for pnpm.
-fn runner_val_flags(runner: &str) -> &'static [&'static str] {
-    match runner {
-        "npm" => &[
-            "--package",
-            "-w",
-            "--workspace",
-            "--prefix",
-            "-C",
-            "--cache",
-            "--userconfig",
-            "--registry",
-            "--loglevel",
-        ],
-        "npx" => &[
-            "-p",
-            "--package",
-            "-w",
-            "--workspace",
-            "--prefix",
-            "--cache",
-            "--userconfig",
-            "--registry",
-            "--loglevel",
-        ],
-        "pnpm" => &[
-            "-F",
-            "--filter",
-            "-C",
-            "--dir",
-            "--env-file",
-            "--package",
-            "--store-dir",
-        ],
-        "yarn" => &["--cwd", "-p", "--package", "--mutex"],
-        "bunx" => &[
-            "-p",
-            "--package",
-            "--cwd",
-            "--env-file",
-            "--minimum-release-age",
-            "--registry",
-            "--ca",
-            "--cafile",
-        ],
-        "uv" => &[
-            "--env-file",
-            "-w",
-            "--with",
-            "--with-editable",
-            "--with-requirements",
-            "-p",
-            "--python",
-            "--package",
-            "--extra",
-            "--group",
-            "--directory",
-            "--project",
-            "--config-file",
-            "--cache-dir",
-            "--index-url",
-            "--color",
-        ],
-        "env" => &["-u", "--unset", "-C", "--chdir", "-a", "--argv0"],
-        _ => &[],
-    }
 }
 
 /// What an array runs, the folder its runners moved to, and where it was found.
@@ -138,50 +70,6 @@ pub(super) fn runner_prefix(
         }
         let (next, own) = after_runner(name, elements, last + 1);
         (index, folder) = (next, folder.then(own));
-    }
-    (index, folder)
-}
-
-/// The program's name and its last word: `bun x` is one program, `bunx`.
-fn program<'a>(elements: &[Element], index: usize, word: &'a str) -> (&'a str, usize) {
-    let name = basename(word);
-    if name == "bun" && matches!(elements.get(index + 1), Some(Element::Word(x)) if x == "x") {
-        ("bunx", index + 1)
-    } else {
-        (name, index)
-    }
-}
-
-fn is_runner(name: &str) -> bool {
-    matches!(
-        name,
-        "npx" | "bunx" | "pnpm" | "yarn" | "npm" | "uv" | "env"
-    )
-}
-
-/// Skips a package runner's own flags and verbs, and reads its folder flag.
-/// The last folder flag of one program counts.
-pub(super) fn after_runner(name: &str, elements: &[Element], mut index: usize) -> (usize, Folder) {
-    let mut folder = Folder::Same;
-    while let Some(Element::Word(word)) = elements.get(index) {
-        let word = word.as_str();
-        if let Some(named) = folder_flag(name, word, elements.get(index + 1)) {
-            folder = named;
-        }
-        let verb = match name {
-            "pnpm" | "yarn" => matches!(word, "exec" | "dlx" | "run"),
-            "npm" => matches!(word, "exec" | "dlx"),
-            "uv" => word == "run",
-            _ => false,
-        };
-        index +=
-            if runner_val_flags(name).contains(&word) || (name == "yarn" && word == "workspace") {
-                2
-            } else if word.starts_with('-') || verb || (name == "env" && word.contains('=')) {
-                1
-            } else {
-                break;
-            };
     }
     (index, folder)
 }

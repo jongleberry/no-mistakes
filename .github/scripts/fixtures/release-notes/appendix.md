@@ -6,6 +6,7 @@ Section: checks
 
 Thanks @someone and @example-org/widgets. Install `@types/widget` or @types/gadget,
 see [@someone](https://example.com/@someone), or write to team@example.com.
+See https://example.com/?q=@someone too.
 
 <details>
 <summary>Full output</summary>

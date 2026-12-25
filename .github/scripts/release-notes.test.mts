@@ -100,7 +100,31 @@ test("refuses bad arguments and an empty range", (t) => {
   assert.throws(() => releaseNotes(["1.0.0", "1.1.0", file], empty), /no pull request merged/);
 });
 
-test("counts a bot's pull request as None and says so", (t) => {
+test("reads the section of a bot's pull request that has one", (t) => {
+  const file = outputFile(t);
+  const source = {
+    log: () => read("log.txt"),
+    description: (number) => ({ body: read(number === 101 ? "bot-note.md" : "bot.md"), bot: true }),
+  };
+  releaseNotes(["1.0.0", "1.1.0", file], source);
+  const page = readFileSync(file, "utf8");
+  assert.match(page, /^## Breaking\n\n### A newer cache changes results \(#101\)/);
+});
+
+test("refuses a tag left open and an entry it would not publish", (t) => {
+  const file = outputFile(t);
+  for (const [name, message] of [
+    ["open-tag.md", "line 9: close the <details> tag"],
+    ["second-entry-after-rule.md", "line 9: not published"],
+  ]) {
+    const source = saved((number) => (number === 101 ? read(name) : "## Release note\nNone."));
+    assert.throws(() => releaseNotes(["1.0.0", "1.1.0", file], source), {
+      message: new RegExp(`^#101: ${message}`),
+    });
+  }
+});
+
+test("counts a bot's pull request without a section as None and says so", (t) => {
   const file = outputFile(t);
   const source = {
     log: () => read("log.txt"),
@@ -108,7 +132,7 @@ test("counts a bot's pull request as None and says so", (t) => {
   };
   const { err } = releaseNotes(["1.0.0", "1.1.0", file], source);
   assert.equal(readFileSync(file, "utf8"), "");
-  assert.match(err, /#101: opened by a bot, counted as None\n#102: opened by a bot/);
+  assert.match(err, /#101: a bot's pull request without a section, counted as None\n#102: /);
 });
 
 test("takes None with a reason, and None before an appended block", (t) => {

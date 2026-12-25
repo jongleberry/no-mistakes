@@ -9,8 +9,22 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 const REPO = "jongleberry/no-mistakes";
 const MAIN_URL = new RegExp(`https://github\\.com/${REPO}/(blob|tree)/main/`, "g");
 const SECTION_LINE = /^section:/i;
-// GitHub notifies the account that a release text names outside code.
-const MENTION = /(?<![\w./\\`])@[A-Za-z0-9][\w-]*(?:\/[\w-]+(?:\.[\w-]+)*)?/g;
+// GitHub notifies the account that a release text names outside code. A URL is
+// matched first, so that an @ inside one is left alone.
+const URL_OR_MENTION =
+  /(https?:\/\/[^\s<>]+)|(?<![\w./\\`])@[A-Za-z0-9][\w-]*(?:\/[\w-]+(?:\.[\w-]+)*)?/g;
+const FOOTER = /^(?:\u{1F916}|https:\/\/claude\.ai\/code\/|co-authored-by:|claude-session:)/iu;
+// An element of one of these, left open, takes in what follows it in the release.
+// No HTML parser is among the dependencies, so tags are matched only in what the
+// Markdown parser read as HTML.
+const BLOCK_TAGS = new Set(
+  (
+    "address article aside blockquote body caption center colgroup dd details dialog dir div " +
+    "dl dt fieldset figcaption figure footer form frameset h1 h2 h3 h4 h5 h6 head header html " +
+    "iframe legend li main menu nav noframes ol optgroup option p pre script section style " +
+    "summary table tbody td textarea tfoot th thead title tr ul"
+  ).split(" "),
+);
 // Blocks that tools append after the description.
 const APPENDIX = /^<details[^>]*>\s*<summary>\s*(?:Provenance|Shepherd Journal)\b/i;
 // GitHub refuses a longer release text.
@@ -72,47 +86,95 @@ function endsSection(node, kept, source) {
       `line ${line}: "---" or "===" under text makes it a heading, which ends the section; put a blank line before it`,
     );
   }
-  if (node.type === "paragraph") {
-    return /^(?:\u{1F916}|https:\/\/claude\.ai\/code\/)/u.test(source(node));
-  }
+  if (node.type === "paragraph") return FOOTER.test(source(node));
   if (node.type !== "html" || !/^<details\b/i.test(node.value)) return false;
   return APPENDIX.test(node.value) || isNone(kept, source);
 }
 
-// An entry written after the end would be left out without a word.
-function refuseLateEntry(nodes, source) {
+// What follows the section is not published. Only the footer and appended
+// <details> blocks may be there, so that nothing is left out without a word.
+function refuseUnpublished(nodes) {
+  let open = 0;
+  // Counts the <details> tags and returns the text outside every such block.
+  const outsideDetails = (html) => {
+    let outside = "";
+    let at = 0;
+    for (const tag of html.matchAll(/<(\/?)details\b[^>]*>/gi)) {
+      if (open === 0) outside += html.slice(at, tag.index);
+      open = tag[1] ? Math.max(open - 1, 0) : open + 1;
+      at = tag.index + tag[0].length;
+    }
+    return open === 0 ? outside + html.slice(at) : outside;
+  };
   for (const node of nodes) {
-    if (node.type === "code") continue;
-    const at = source(node)
-      .split("\n")
-      .findIndex((line) => SECTION_LINE.test(line));
-    if (at !== -1) {
-      const line = node.position.start.line + at;
-      throw new Error(`line ${line}: a "Section:" line after the end of the "Release note" section`);
+    const appended = open > 0;
+    let outside = "";
+    walk(node, (child) => {
+      if (child.type === "html") outside += outsideDetails(withoutComments(child.value));
+    });
+    const allowed =
+      appended ||
+      node.type === "thematicBreak" ||
+      node.type === "definition" ||
+      (node.type === "paragraph" && FOOTER.test(textOf(node))) ||
+      (node.type === "html" && outside.trim() === "");
+    if (!allowed) {
+      throw new Error(
+        `line ${node.position.start.line}: not published, because only the footer and an appended <details> may follow the entries; move it into an entry or above "## Release note"`,
+      );
     }
   }
+  if (open > 0) throw new Error("close the appended <details>");
 }
+
+const isReleaseNote = (node) =>
+  node.type === "heading" &&
+  node.depth === 2 &&
+  textOf(node).trim().toLowerCase() === "release note";
 
 /** The blocks of the section, up to the next section or the footer. */
 function sectionNodes(tree, source) {
-  const isStart = (node) =>
-    node.type === "heading" &&
-    node.depth === 2 &&
-    textOf(node).trim().toLowerCase() === "release note";
-  const starts = tree.children.filter(isStart);
-  if (starts.length === 0) throw new Error('no "## Release note" section');
+  const starts = tree.children.filter(isReleaseNote);
+  if (starts.length === 0) {
+    throw new Error('no "## Release note" section; add one with "None." or an entry');
+  }
   if (starts.length > 1) throw new Error('two "## Release note" sections; keep one');
   const after = tree.children.slice(tree.children.indexOf(starts[0]) + 1);
   const kept = [];
   for (const [index, node] of after.entries()) {
     if (endsSection(node, kept, source)) {
-      refuseLateEntry(after.slice(index), source);
+      refuseUnpublished(after.slice(index));
       break;
     }
     const comment = node.type === "html" && node.value.startsWith("<!--");
     if (!comment || withoutComments(node.value).trim() !== "") kept.push(node);
   }
   return kept;
+}
+
+function refuseOpenTags(nodes) {
+  const open = [];
+  for (const root of nodes) {
+    walk(root, (node) => {
+      if (node.type !== "html") return;
+      const html = withoutComments(node.value);
+      const tags = html.matchAll(/<(\/?)([a-z][a-z0-9-]*)(?:"[^"]*"|'[^']*'|[^"'<>])*>/gi);
+      for (const tag of tags) {
+        const name = tag[2].toLowerCase();
+        if (!BLOCK_TAGS.has(name)) continue;
+        const line = node.position.start.line + html.slice(0, tag.index).split("\n").length - 1;
+        if (!tag[1]) open.push({ name, line });
+        else {
+          const at = open.findLastIndex((other) => other.name === name);
+          if (at !== -1) open.splice(at, 1);
+        }
+      }
+    });
+  }
+  if (open.length > 0) {
+    const [{ name, line }] = open;
+    throw new Error(`line ${line}: close the <${name}> tag, or write it as code`);
+  }
 }
 
 /** Splits the section at its "Section:" lines. */
@@ -129,7 +191,9 @@ function groupBySection(nodes, source) {
       throw new Error('put a blank line before each "Section:" line');
     }
     if (!lines[0]?.startsWith("Section:")) {
-      if (groups.length === 0) throw new Error(`start with a "Section:" line, one of: ${known}`);
+      if (groups.length === 0) {
+        throw new Error(`start with a "Section:" line, one of: ${known}; or write only "None."`);
+      }
       groups.at(-1).nodes.push(node);
       continue;
     }
@@ -162,6 +226,7 @@ function render(nodes, { body, definitions, number, tag }) {
     if (!/^(?:https?|mailto):/i.test(url)) throw new Error(`use a full URL for the link to ${url}`);
     return url;
   };
+  refuseOpenTags(nodes);
   for (const root of nodes) {
     walk(root, (node) => {
       if (node.type === "code" && isOpenFence(source(node))) {
@@ -189,7 +254,8 @@ function render(nodes, { body, definitions, number, tag }) {
       } else if (node.type === "html") {
         replace(node, pin(withoutComments(source(node))));
       } else if (node.type === "text") {
-        replace(node, pin(source(node)).replace(MENTION, "`$&`"));
+        const quote = (match, url) => url ?? `\`${match}\``;
+        replace(node, pin(source(node)).replace(URL_OR_MENTION, quote));
       } else if (node.type === "link" || node.type === "image") {
         replace(node, pin(source(node)));
       }
@@ -211,11 +277,15 @@ function render(nodes, { body, definitions, number, tag }) {
   return text;
 }
 
-/** The entries of one pull request: none when its section says "None.". */
-function parseNote(description, number, tag) {
+/**
+ * The entries of one pull request: none when its section says "None.", and null
+ * for a bot's pull request without a section.
+ */
+function parseNote({ body: description, bot }, number, tag) {
   const body = description.replace(/\r\n?/g, "\n");
   const tree = fromMarkdown(body);
   const source = (node) => body.slice(node.position.start.offset, node.position.end.offset);
+  if (bot && !tree.children.some(isReleaseNote)) return null;
   const nodes = sectionNodes(tree, source);
   if (nodes.length === 0) {
     throw new Error('the "## Release note" section is empty; write "None." or an entry');
@@ -285,13 +355,11 @@ function releaseNotes(argv, source) {
   const bots = [];
   for (const number of numbers) {
     // Outside the try: a read that fails stops the run, not only this note.
-    const { body, bot } = source.description(number);
-    if (bot) {
-      bots.push(`#${number}: opened by a bot, counted as None\n`);
-      continue;
-    }
+    const description = source.description(number);
     try {
-      entries.push(...parseNote(body, number, tag));
+      const notes = parseNote(description, number, tag);
+      if (notes) entries.push(...notes);
+      else bots.push(`#${number}: a bot's pull request without a section, counted as None\n`);
     } catch (error) {
       errors.push(`#${number}: ${error.message}`);
     }

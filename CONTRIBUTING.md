@@ -630,13 +630,16 @@ for that line.
   `blob/main` becomes a link to the release's tag.
 - When users do not notice the change (CI, tests, the repository's own docs),
   the section says `None.`, and may add the reason after it. A bot's pull
-  request needs no section.
+  request needs no section; one that has a section is read.
 - An `@name` outside code is released as code, so that nobody is notified.
+- Close every block tag, such as `<details>`, `<pre>` or `<table>`, or write it
+  as code. An open one would take in the notes that follow.
 
-The section ends at the next `#` or `##` heading, at a `---` line, at a `🤖`
-footer, or at a `<details>` block summed up as "Provenance" or "Shepherd
-Journal" (after `None.`, at any `<details>`). A `Section:` line after the end
-is an error, and so is a `---` or `===` directly under text, which makes it a
+Nothing under the heading is left out in silence. After the entries come only
+the footer (a `🤖`, Claude session, `Co-Authored-By:` or `Claude-Session:`
+line) and appended `<details>` blocks, such as "Provenance" or "Shepherd
+Journal". Anything else after a `---` line, a `#` or `##` heading or the footer
+is an error. So is a `---` or `===` directly under text, which makes it a
 heading. [The release step](docs/development/change-classes.md#release)
 builds the notes from these sections and names each pull request whose section
 is missing or wrong. Edit that description, also after the merge, and run the

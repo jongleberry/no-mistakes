@@ -92,7 +92,7 @@ fn queue_unnamed_required_options_check_json_snapshot() {
     assert_eq!(result["exitCode"], 1);
     let findings = result["report"]["queues"].as_array().unwrap();
     let lines: Vec<_> = findings.iter().map(|finding| &finding["line"]).collect();
-    assert_eq!(lines, [11, 12, 7], "{findings:?}");
+    assert_eq!(lines, [12, 11, 12, 7], "{findings:?}");
     assert_eq!(
         result["report"]["warnings"],
         serde_json::json!([

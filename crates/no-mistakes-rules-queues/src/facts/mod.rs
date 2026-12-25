@@ -10,6 +10,7 @@ mod queue_library;
 pub use job_state::{JobStatePattern, JobStateSite};
 mod rate_limit;
 pub mod usage;
+mod worker;
 mod worker_rate_limit;
 pub mod wrapper;
 pub use job_options::{
@@ -19,6 +20,7 @@ pub use job_options::{
 pub use ordering_key::OrderingKey;
 pub use queue_library::QueueLibrary;
 pub use rate_limit::{RateLimitExport, RateLimitSite, RateLimitSiteKind};
+pub use worker::{SweepCall, WorkerSite};
 pub use worker_rate_limit::{ExportedWorkerBinding, WorkerRateLimitCall, WorkerRateLimitTarget};
 
 #[derive(Debug, Clone)]
@@ -68,40 +70,6 @@ pub enum EnqueuePriority {
     Unprioritized,
     Prioritized(f64),
     Dynamic,
-}
-
-#[derive(Debug, Clone)]
-pub struct SweepCall {
-    pub case: String,
-    pub line: usize,
-    /// Import specifier shown in findings. Resolution rewrites local imports to their module path.
-    pub module: String,
-    pub export: String,
-    /// Resolved module identity used for grouping. Extraction leaves this empty.
-    pub identity: String,
-    /// Whether the import specifier and export matched the configuration before resolution.
-    pub configured: bool,
-    /// Whether the imported export name appeared in any `queues.singleFlight` entry.
-    pub matches_configured_name: bool,
-    /// Whether resolving a local module's defining export failed.
-    pub origin_unresolved: bool,
-    /// Export names encountered before resolution failed.
-    pub unresolved_exports: Vec<String>,
-}
-
-#[derive(Debug, Clone)]
-pub struct WorkerSite {
-    pub file: PathBuf,
-    pub line: usize,
-    pub queue_name: Option<String>,
-    /// Local identifier of a queue-name argument that is imported, not a literal.
-    pub queue_name_import: Option<String>,
-    pub jobs: Vec<String>,
-    pub processor_specifier: Option<String>,
-    pub processor_file: Option<PathBuf>,
-    pub sweep_calls: Vec<SweepCall>, // Direct single-flight calls of dispatch cases.
-    pub wildcard: bool,
-    pub class_worker: bool, // `extends Worker` or `@Processor`.
 }
 
 #[derive(Debug, Clone)]

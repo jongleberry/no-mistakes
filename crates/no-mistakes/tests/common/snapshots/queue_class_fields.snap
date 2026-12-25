@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 152
 ---
 {
   "forms": {
@@ -680,6 +681,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "queues-check: src/typed.ts:7 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/unread-callers.ts:47 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/unresolved.ts:12 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
+        "queues-check: src/unresolved.ts:21 job-state-as-record was not judged because the queue receiver did not resolve",
         "queues-check: src/unresolved.ts:25 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/unresolved.ts:33 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/unresolved.ts:51 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"

@@ -1,4 +1,4 @@
-use super::super::defaults::DefaultsIndex;
+use super::super::defaults_index::DefaultsIndex;
 use super::{Note, NoteBody};
 use crate::extract_model::{JobOptionFinding, JobOptionSite, RequiredJobOptions};
 use std::collections::BTreeSet;

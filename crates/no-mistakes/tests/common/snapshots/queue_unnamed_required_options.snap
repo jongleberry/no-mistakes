@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 152
 ---
 {
   "default": {
@@ -9,6 +10,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "codebase": [],
       "integration": [],
       "queues": [
+        {
+          "file": "class-fields.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 12,
+          "message": "job options missing attempts",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await this.queue.add(\"missing\", { id });"
+        },
         {
           "file": "enqueue.ts",
           "job": "missing",

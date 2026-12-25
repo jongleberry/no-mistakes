@@ -33,6 +33,7 @@ reasons! {
     IncompleteCjsExports => "incomplete-cjs-exports",
     ComputedImport => "computed-import",
     UnreadInclude => "unread-include",
+    UnresolvedGlob => "unresolved-glob",
     // Only the named-file queries (`stringLiterals`, `staticCallProperties`),
     // which publish their own unions.
     UnsupportedFile => "unsupported-file",

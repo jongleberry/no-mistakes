@@ -1201,6 +1201,15 @@ findings are held back. See the
   [saved example](../test-cases/rules/postgres-lock-ordering/fixture/directive-builders-ts/src/waived.ts)
   shows the accepted places.
 
+## New options
+
+- [`postgres-relational-storage`](rules/postgres-relational-storage.md#generated-members)
+  has `checkGeneratedCompositePrimaryKeys`, which is off by default. With it, a
+  composite primary key member needs a foreign key also when its default
+  generates a UUID. It needs `checkCompositePrimaryKeys: true`.
+  A row's own generated id, such as `id` in `(id, created_at)`, is reported too,
+  so list it in `compositePrimaryKeys` with a reason.
+
 ## Test plans
 
 - [Resource impact](../plugins/no-mistakes/skills/no-mistakes/references/docs/graph-edges.md)
@@ -1223,6 +1232,16 @@ findings are held back. See the
   `require()` with a path built at run time may load the queried file, or when an
   `import.meta.glob` that cannot be read may match it. Exit codes do not change.
   Check the listed files before you delete an export.
+- `import.meta.glob` now counts as a load of each file that it matches: of every
+  export, or of one with `{ import: "name" }`. `dead-exports` can exit 0 where it
+  exited 1, `exports-of` lists more importers, and `dependents file#symbol` and
+  symbol test plans can list more files and tests. They can also leave out a file
+  whose glob takes only another name from a barrel, such as
+  `{ import: "routes" }`, as they already do for an `import` of another name.
+- `dead-exports`, `exports-of`, `importers` and `call-sites` have a new reason for
+  `partial: true`, `unresolved-glob`: a glob that may match the queried file uses
+  an alias that no tsconfig `paths` entry names. Exit codes do not change. Add the
+  alias to `paths`.
 - [`production-dependency-declarations`](rules/production-dependency-declarations.md)
   now applies `include` and `exclude`, which it ignored before. Some findings go
   away, and a `check` can exit 0 where it exited 1:

@@ -28,7 +28,8 @@ export type QueryIncompleteReason =
   | "computed-created-require"
   | "incomplete-cjs-exports"
   | "computed-import"
-  | "unread-include";
+  | "unread-include"
+  | "unresolved-glob";
 
 export interface QueryIncompleteFile {
   /** Root-relative candidate path; relevance can be unknown when imports are missing. */

@@ -315,7 +315,8 @@ scope. Known limits:
   declared inside a function or block gives no link, and it hides a helper of
   the same name there. In two places the link to the file-level helper wrongly
   stays: inside the body of another route helper, and in a function that
-  declares the name with a `var` two or more blocks deep, after those blocks.
+  declares the name with a `var` in a loop, in a `switch` case, or two or more
+  blocks deep, after that loop, `switch` or block.
 - A register object that is a function parameter, as in
   `(app) => app.get("/users", handler)`, or is declared inside a function, gives
   no route. Declare the object at file level and do not shadow it where the

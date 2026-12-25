@@ -1,6 +1,6 @@
 use super::{
     compile::{Compiled, CompiledEntry},
-    text::{mismatch_text, policy_text, stale_message, Policy},
+    text::{mismatch_text, policy_text, Policy},
     RULE_ID,
 };
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef};
@@ -59,86 +59,89 @@ pub(super) fn alias_findings(
         }
     }
     if audit_allowances {
-        for entry in &compiled.aliases {
+        for (index, entry) in compiled.aliases.iter().enumerate() {
             let unresolved_match = unresolved.iter().any(|object| entry.matches_object(object));
             let shaped_match = shaped.iter().any(|object| entry.matches_object(object));
             let reported_mismatch = mismatches.keys().any(|object| {
                 entry.matches_object(object) && !matches_any(&compiled.opaque_ids, object)
             });
             if !unresolved_match && !shaped_match && !reported_mismatch {
-                out.push(stale_finding(path, "aliases", entry.label()));
+                out.push(
+                    compiled
+                        .config
+                        .stale(RULE_ID, "aliases", index, entry.label()),
+                );
             }
         }
     }
     out
 }
 
-pub(super) fn stale_findings(
-    compiled: &Compiled,
-    ctx: &StaleContext<'_>,
-    path: &str,
-) -> Vec<RuleFinding> {
+pub(super) fn stale_findings(compiled: &Compiled, ctx: &StaleContext<'_>) -> Vec<RuleFinding> {
     let mut out = stale_entries(
+        compiled,
         "opaqueIds",
         &compiled.opaque_ids,
         ctx.raw,
         ctx.unknown_ids,
         |policy| matches!(policy, Policy::Identifier(_)),
-        path,
     );
     out.extend(stale_entries(
+        compiled,
         "opaqueJson",
         &compiled.opaque_json,
         ctx.raw,
         ctx.unresolved,
         |policy| matches!(policy, Policy::Json(_)),
-        path,
     ));
     out.extend(stale_entries(
+        compiled,
         "sharedPrimaryKeys",
         &compiled.shared_primary_keys,
         ctx.raw,
         ctx.unresolved_shared_pks,
         |policy| matches!(policy, Policy::SharedPrimaryKey),
-        path,
     ));
     out.extend(stale_entries(
+        compiled,
         "compositePrimaryKeys",
         &compiled.composite_primary_keys,
         ctx.raw,
         ctx.unresolved_composite_pks,
-        |policy| matches!(policy, Policy::CompositePrimaryKey),
-        path,
+        |policy| matches!(policy, Policy::CompositePrimaryKey { .. }),
     ));
-    for (pattern, used) in compiled
+    for (index, (pattern, used)) in compiled
         .encoded_name_patterns
         .iter()
         .zip(ctx.used_name_patterns)
+        .enumerate()
     {
         if !used {
-            out.push(stale_finding(path, "encodedIdNamePatterns", &pattern.raw));
+            let option = "encodedIdNamePatterns";
+            out.push(compiled.config.stale(RULE_ID, option, index, &pattern.raw));
         }
     }
     out
 }
 
 fn stale_entries(
+    compiled: &Compiled,
     list: &str,
     entries: &[CompiledEntry],
     raw: &BTreeMap<String, RawColumn>,
     unresolved: &BTreeSet<String>,
     matches: impl Fn(&Policy) -> bool,
-    path: &str,
 ) -> Vec<RuleFinding> {
     entries
         .iter()
-        .filter(|entry| {
+        .enumerate()
+        .filter(|(_, entry)| {
             !unresolved.iter().any(|object| entry.matches_object(object))
                 && !raw
                     .iter()
                     .any(|(object, column)| entry.matches_object(object) && matches(&column.policy))
         })
-        .map(|entry| stale_finding(path, list, entry.label()))
+        .map(|(index, entry)| compiled.config.stale(RULE_ID, list, index, entry.label()))
         .collect()
 }
 
@@ -156,7 +159,7 @@ fn excused(compiled: &Compiled, object: &str, policy: &Policy, shaped: &BTreeSet
             matches_any(&compiled.opaque_ids, object) || shaped.contains(object)
         }
         Policy::SharedPrimaryKey => matches_any(&compiled.shared_primary_keys, object),
-        Policy::CompositePrimaryKey => matches_any(&compiled.composite_primary_keys, object),
+        Policy::CompositePrimaryKey { .. } => matches_any(&compiled.composite_primary_keys, object),
         Policy::Json(_) => matches_any(&compiled.opaque_json, object),
         Policy::UuidArray | Policy::Unknown(_) => false,
     }
@@ -171,19 +174,6 @@ fn policy_finding(path: &str, column: &RawColumn, custom: Option<&str>) -> RuleF
     );
     finding.line = column.line;
     finding
-}
-
-fn stale_finding(path: &str, list: &str, label: &str) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: path.to_string(),
-        line: 1,
-        message: stale_message(path, list, label),
-        import: None,
-        target: Some(label.to_string()),
-    }
 }
 
 fn column_ref(table: &str, column: &str) -> CatalogObjectRef {

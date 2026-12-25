@@ -123,7 +123,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/forms.ts",
       "queueName": "constructed",
       "job": "one",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -132,7 +132,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/forms.ts",
       "queueName": "constructed",
       "job": null,
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -141,7 +141,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/forms.ts",
       "queueName": "constructed",
       "job": "one",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -150,7 +150,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/forms.ts",
       "queueName": "private-name",
       "job": "one",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -159,7 +159,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/forms.ts",
       "queueName": "late-name",
       "job": "optional",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -168,7 +168,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/forms.ts",
       "queueName": "late-name",
       "job": "asserted",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -177,7 +177,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/forms.ts",
       "queueName": "late-name",
       "job": "cast",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -186,7 +186,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/forms.ts",
       "queueName": "alias-target",
       "job": "arrow",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -195,7 +195,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/forms.ts",
       "queueName": "constructed",
       "job": "parent",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -204,7 +204,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/held-source.ts",
       "queueName": "held-queue",
       "job": "literal",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -213,7 +213,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/held-source.ts",
       "queueName": "held-queue",
       "job": "dynamic",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -222,7 +222,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/held-source.ts",
       "queueName": "held-queue",
       "job": "factory",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -231,7 +231,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/held-source.ts",
       "queueName": "held-queue",
       "job": "wrapped",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -240,7 +240,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/module-control.ts",
       "queueName": "module-control",
       "job": "create",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -249,7 +249,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/orders.service.ts",
       "queueName": "orders",
       "job": "create",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -267,7 +267,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/scoped-options.ts",
       "queueName": "base-unbounded",
       "job": "base-unbounded",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -276,7 +276,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/scopes.ts",
       "queueName": "scope-first",
       "job": "first",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -285,7 +285,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/scopes.ts",
       "queueName": "scope-second",
       "job": "second",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -294,7 +294,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/scopes.ts",
       "queueName": "scope-cast",
       "job": "cast-below",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -303,7 +303,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/scopes.ts",
       "queueName": "scope-template",
       "job": "template-below",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -312,7 +312,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/scopes.ts",
       "queueName": "scope-imported",
       "job": "imported-name",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -321,7 +321,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/statics.ts",
       "queueName": "static-field",
       "job": "static",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -330,7 +330,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/statics.ts",
       "queueName": "private-side",
       "job": "reported",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -339,7 +339,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/statics.ts",
       "queueName": "local-alias",
       "job": "one",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -348,7 +348,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/statics.ts",
       "queueName": "local-alias",
       "job": "one",
-      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
       "kind": "unbounded-job-retention",
@@ -357,7 +357,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": null,
       "queueName": null,
       "job": "two",
-      "message": "unbounded job retention: removeOnComplete kept without a bound"
+      "message": "unbounded job retention: removeOnComplete kept without a bound; set a count or an age on this call"
     },
     {
       "kind": "unbounded-job-retention",
@@ -366,7 +366,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/wrapped.ts",
       "queueName": "wrapped",
       "job": "one",
-      "message": "unbounded job retention: removeOnComplete kept without a bound"
+      "message": "unbounded job retention: removeOnComplete kept without a bound; set a count or an age on this call"
     },
     {
       "kind": "unmatched-producer",

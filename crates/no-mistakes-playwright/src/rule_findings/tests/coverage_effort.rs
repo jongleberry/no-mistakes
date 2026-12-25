@@ -10,6 +10,7 @@ use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 fn low_coverage_skips_recovered_uncovered_selectors() {
     let report = CoverageReport {
         warnings: Vec::new(),
+        browser_setting_warnings: Vec::new(),
         summary: Summary {
             total_routes: 0,
             covered_routes: 0,
@@ -91,6 +92,7 @@ fn low_coverage_skips_recovered_uncovered_selectors() {
 fn low_coverage_skips_unanalyzable_when_selector_coverage_is_disabled() {
     let report = CoverageReport {
         warnings: Vec::new(),
+        browser_setting_warnings: Vec::new(),
         summary: Summary {
             total_routes: 0,
             covered_routes: 0,

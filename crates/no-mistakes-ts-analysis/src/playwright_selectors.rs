@@ -51,7 +51,7 @@ pub struct ExactSelector<'a> {
     pub certainty: Certainty,
 }
 
-#[derive(Serialize)]
+#[derive(PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DuplicateSelector {
     pub attribute: String,

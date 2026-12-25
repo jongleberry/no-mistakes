@@ -59,6 +59,7 @@ fn report_findings(
 fn findings_from_report_maps_routes_selectors_and_duplicates() {
     let report = CoverageReport {
         warnings: Vec::new(),
+        browser_setting_warnings: Vec::new(),
         summary: Summary {
             total_routes: 1,
             covered_routes: 0,
@@ -142,6 +143,7 @@ fn findings_from_report_maps_routes_selectors_and_duplicates() {
 fn coverage_findings_omit_selectors_when_selector_coverage_is_disabled() {
     let report = CoverageReport {
         warnings: Vec::new(),
+        browser_setting_warnings: Vec::new(),
         summary: Summary {
             total_routes: 1,
             covered_routes: 0,
@@ -200,7 +202,6 @@ fn coverage_findings_omit_selectors_when_selector_coverage_is_disabled() {
 #[test]
 fn findings_from_report_filters_disabled_duplicate_rules() {
     let report = CoverageReport {
-        warnings: Vec::new(),
         summary: Summary {
             total_routes: 0,
             covered_routes: 0,
@@ -213,9 +214,6 @@ fn findings_from_report_filters_disabled_duplicate_rules() {
             covered_fetch_apis: 0,
             uncovered_fetch_apis: 0,
         },
-        routes: vec![],
-        selectors: vec![],
-        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![
             DuplicateSelector {
                 attribute: "data-testid".to_string(),
@@ -230,7 +228,7 @@ fn findings_from_report_filters_disabled_duplicate_rules() {
                 line: 2,
             },
         ],
-        fetch_apis: vec![],
+        ..empty_report()
     };
 
     let findings = report_findings(&analysis(report, vec![]), false, false, true, false);
@@ -245,6 +243,7 @@ fn findings_from_report_skips_unsupported_dynamic_selectors() {
     // `data-pw={id}`) must NOT produce playwright-coverage findings.
     let report = CoverageReport {
         warnings: Vec::new(),
+        browser_setting_warnings: Vec::new(),
         summary: Summary {
             total_routes: 0,
             covered_routes: 0,
@@ -307,7 +306,6 @@ fn findings_from_report_skips_unsupported_dynamic_selectors() {
 #[test]
 fn findings_from_report_maps_id_duplicates_to_test_ids_when_html_rule_is_disabled() {
     let report = CoverageReport {
-        warnings: Vec::new(),
         summary: Summary {
             total_routes: 0,
             covered_routes: 0,
@@ -320,16 +318,13 @@ fn findings_from_report_maps_id_duplicates_to_test_ids_when_html_rule_is_disable
             covered_fetch_apis: 0,
             uncovered_fetch_apis: 0,
         },
-        routes: vec![],
-        selectors: vec![],
-        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![DuplicateSelector {
             attribute: HTML_ID_ATTRIBUTE.to_string(),
             value: "save".to_string(),
             file: "web/app/page.tsx".to_string(),
             line: 2,
         }],
-        fetch_apis: vec![],
+        ..empty_report()
     };
 
     let findings = report_findings(&analysis(report, vec![]), false, true, false, false);
@@ -475,6 +470,7 @@ pub(super) fn analysis(report: CoverageReport, edges: Vec<Edge>) -> Analysis {
 fn empty_report() -> CoverageReport {
     CoverageReport {
         warnings: Vec::new(),
+        browser_setting_warnings: Vec::new(),
         summary: Summary {
             total_routes: 0,
             covered_routes: 0,

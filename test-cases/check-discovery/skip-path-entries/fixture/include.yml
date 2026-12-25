@@ -1,0 +1,6 @@
+filesystem:
+  skipDirectories: [web/gen]
+rules:
+  - rule: unique-exports
+    scope: repository
+    include: ["src/**", "web/gen/**", "fixtures/**"]

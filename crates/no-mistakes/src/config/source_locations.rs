@@ -64,6 +64,33 @@ impl ConfigLocations {
         Some(alias_line.unwrap_or(line))
     }
 
+    /// The line of the first scalar item equal to `value` in the list at `path`.
+    pub(crate) fn item_line(&self, path: &ConfigPath, value: &str) -> Option<usize> {
+        (0..)
+            .map_while(|index| {
+                let item = path.clone().index(index);
+                let line = self.line(&item)?;
+                Some((line, self.scalar(&item)))
+            })
+            .find_map(|(line, scalar)| (scalar == Some(value)).then_some(line))
+    }
+
+    fn scalar(&self, path: &ConfigPath) -> Option<&str> {
+        let mut id = 0;
+        for segment in path.as_slice() {
+            id = self.resolve(id, &mut None)?;
+            id = match (segment, &self.nodes[id].kind) {
+                (Segment::Key(key), Kind::Mapping(properties)) => properties.get(key)?.value,
+                (Segment::Index(index), Kind::Sequence(children)) => *children.get(*index)?,
+                _ => return None,
+            };
+        }
+        match &self.nodes[self.resolve(id, &mut None)?].kind {
+            Kind::Scalar(text) => Some(text),
+            _ => None,
+        }
+    }
+
     fn resolve(&self, mut id: usize, alias_line: &mut Option<usize>) -> Option<usize> {
         // Bound alias traversal even for recursive anchors; never expand subtrees.
         for _ in 0..self.nodes.len() {

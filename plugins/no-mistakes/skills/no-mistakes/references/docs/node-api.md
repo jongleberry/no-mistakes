@@ -1132,7 +1132,10 @@ matcher uncertainty in their existing `warnings` field; see
 [Playwright file matchers](configuration/tests.md#playwright-file-matchers).
 `playwrightCheck()` includes an optional `warnings` array for the same uncertainty;
 the field is omitted when all configured matchers can be analyzed. Import
-`PlaywrightCoverageReport` to name the warning-bearing result.
+`PlaywrightCoverageReport` to name the warning-bearing result. An optional
+`browserSettingWarnings` array names each `baseURL` or `testIdAttribute` that
+cannot be read and cost a match. It leaves the test selection certain, so treat
+only `warnings` as a failure, as the CLI does.
 Route, selector and fetch rows expose optional `possibleTests: string[]` for
 files with uncertain selection. These files contribute no confirmed coverage.
 `playwrightEdges()` returns `PlaywrightEdgesReport` with optional

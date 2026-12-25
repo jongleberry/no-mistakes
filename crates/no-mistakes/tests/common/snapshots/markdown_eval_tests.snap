@@ -89,5 +89,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": []
     }
+  },
+  "unneeded_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/markdown-eval-tests/configs/unneeded-allow.yml",
+          "line": 8,
+          "message": "stale markdown-eval-tests allow entry: content.test.mts; nothing needs it, so remove the entry",
+          "rule": "markdown-eval-tests",
+          "sourceLine": "- content.test.mts",
+          "target": "content.test.mts"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

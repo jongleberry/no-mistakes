@@ -5,7 +5,7 @@
 Check cross-file Playwright test flows. A navigation needs an awaited web-first
 assertion or an awaited `page.waitForURL()` on the same page before the next
 navigation on that page or the end of the test. A test that navigates also
-needs an awaited user action, such as a click or fill. Mark navigation-only
+needs an awaited user action, such as a click, a fill or a hover. Mark navigation-only
 tests with the `@smoke` tag on the test or an enclosing Playwright describe
 suite.
 
@@ -134,8 +134,9 @@ If a selected spec fails to parse, `file` is relative to the check root for
 specs under that root. For specs in an external `testDir`, `file` is the
 normalized absolute path. In both cases, `message` includes the parser details.
 
-A click with a runtime-dependent `trial` option cannot establish interaction
-on its own. A later action with known non-trial options satisfies the
+A click, hover or other action with a `trial: true` option is no interaction, and
+one with a runtime-dependent `trial` option cannot establish interaction on its own.
+Neither do `focus()` and `mouse.move()`. A later action with known non-trial options satisfies the
 interaction requirement only if the test awaits it.
 
 ## Counterexample

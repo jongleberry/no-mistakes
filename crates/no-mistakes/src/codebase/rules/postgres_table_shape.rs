@@ -32,12 +32,15 @@ pub(crate) fn check_with_files_sources_and_facts(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
-    _sources: &SourceStore,
+    sources: &SourceStore,
     facts: &CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = Vec::new();
     for rule in config.rule_applications(RULE_ID) {
-        let compiled = compile_options(&rule.try_rule_options()?, rule.message.clone())?;
+        let compiled = compile_options(&rule.try_rule_options()?, rule.message.clone())?
+            .with_config_entries(super::config_diagnostic::config_entries(
+                root, config, sources, rule,
+            ));
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
         if !facts.catalog_matches_path(compiled.schema_catalog_path(), |path| filter.is_match(path))
         {

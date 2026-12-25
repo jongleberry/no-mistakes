@@ -123,11 +123,7 @@ fn a_dependents_report_names_a_test_in_an_undecided_folder_after_another_report(
         named
             .map(|problem| problem["file"].as_str())
             .collect::<Vec<_>>(),
-        [
-            None,
-            Some("mid/web/scripts/run.mts"),
-            Some("mid/web/src/a.test.ts")
-        ]
+        [None, Some("mid/web/src/a.test.ts")]
     );
     let alone = batch(&root, std::slice::from_ref(&dependents));
     assert_eq!(alone, std::slice::from_ref(&expected));

@@ -11,10 +11,7 @@ use super::dependencies::{
     },
 };
 use super::playwright_facts::{
-    integration::{PreparedLinks, RouteOccurrence},
-    selectors::AppSelector,
-    text::AppTextTarget,
-    Settings, StaticExportValues,
+    integration::PreparedLinks, selectors::AppSelector, text::AppTextTarget, Settings,
 };
 use super::ts_resolver::{ImportResolution, TsConfig};
 use super::ts_source::{FileIdMap, SourceStore, VisiblePathSnapshot};
@@ -22,16 +19,18 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use dashmap::DashMap;
 use globset::GlobSet;
+use no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingUse;
 use oxc_ast::ast::Program;
-use oxc_semantic::{Semantic, SemanticBuilderReturn};
+use oxc_semantic::SemanticBuilderReturn;
 use std::{
-    collections::HashMap,
     path::{Path, PathBuf},
     sync::{Arc, OnceLock},
 };
 
 mod navigations;
+mod source;
 pub(crate) use navigations::{PlaywrightNavigations, PlaywrightRouteEdges, UnreadNavigation};
+pub(crate) use source::{SourceFacts, SourceRequest};
 
 pub use no_mistakes_playwright::schema::{
     UnresolvedPlaywrightCause, UnresolvedPlaywrightProject, UnresolvedProjects,
@@ -77,26 +76,15 @@ pub(crate) struct PlaywrightSelectorEdgeInputs<'a> {
     pub(crate) snapshot: &'a VisiblePathSnapshot,
     pub(crate) prepared_settings: PlaywrightGraphScope<'a>,
     pub(crate) interner: &'a PathInterner,
+    // Each app pushes the uses of an unreadable `baseURL`/`testIdAttribute` here;
+    // the builder joins them on the finished graph for plan warnings.
+    pub(crate) browser_setting_uses: &'a std::sync::Mutex<Vec<BrowserSettingUse>>,
 }
 
 impl PlaywrightSelectorEdgeInputs<'_> {
     pub(crate) fn route_import(&self) -> Option<(&DepGraph, &TsConfig)> {
         self.partial_graph.zip(self.graph_tsconfig)
     }
-}
-
-/// What the request already knows or wants from the file `source_facts` reads.
-pub(crate) struct SourceRequest<'r, 'a> {
-    pub(crate) collect_exports: bool,
-    pub(crate) semantic: Option<&'r Semantic<'a>>,
-}
-
-#[derive(Default)]
-pub(crate) struct SourceFacts {
-    pub(crate) selectors: HashMap<(PlaywrightSettingsKey, bool), Vec<AppSelector>>,
-    pub(crate) text_targets: HashMap<PlaywrightSettingsKey, Vec<AppTextTarget>>,
-    pub(crate) integration_routes: Vec<RouteOccurrence>,
-    pub(crate) static_exports: Option<StaticExportValues>,
 }
 
 pub(crate) type AppSelectorOccurrencesCache =

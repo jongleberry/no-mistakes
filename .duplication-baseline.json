@@ -232,21 +232,6 @@
       "max": 26
     },
     {
-      "file": "crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target.rs#62612c89b8a03541:62612c89b8a03541",
-      "max": 20
-    },
-    {
-      "file": "crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/postgres_relational_storage.rs#62612c89b8a03541:62612c89b8a03541",
-      "max": 20
-    },
-    {
-      "file": "crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/postgres_relational_storage.rs#eab4d2d5e9abe0fc:eab4d2d5e9abe0fc",
-      "max": 36
-    },
-    {
       "file": "crates/no-mistakes/src/codebase/rules/require_storybook_stories/config/story_patterns/export_config.rs",
       "symbol": "crates/no-mistakes/src/codebase/rules/vite_optimize_deps_nested_imports/config_object.rs#b4c72729cc0f812b:103f8c1852d3ba74",
       "max": 31

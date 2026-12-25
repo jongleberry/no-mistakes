@@ -35,6 +35,10 @@ fetches. So `--assert-no-fetch` passes even when that component fetches.
 
 Key option: `--assert-no-fetch`.
 
+With nothing to report and exit 0, `--format json` prints `[]` and `--format yml`
+an empty list; the text formats print nothing. When a target cannot be read and
+there is no violation to list, every format prints nothing and the command exits 2.
+
 Node API: `reactCheck(options)` returns the violations, and rejects when a target
 cannot be read. Set `includeDiagnostics: true` for
 `{ findings, incompleteFiles }`, which does not reject for that.

@@ -38,6 +38,7 @@ fn duplicate(attribute: &str) -> DuplicateSelector {
 fn report() -> CoverageReport {
     CoverageReport {
         warnings: vec![],
+        browser_setting_warnings: vec![],
         summary: Summary {
             total_routes: 0,
             covered_routes: 0,
@@ -97,12 +98,12 @@ fn an_uncertain_value_follows_the_policy_of_its_own_rule() {
     assert_eq!(
         rows(&outcome.findings),
         [
-            (PLAYWRIGHT_COVERAGE, "data-testid=row-sure"),
             (PLAYWRIGHT_COVERAGE, "data-testid=row-empty"),
+            (PLAYWRIGHT_COVERAGE, "data-testid=row-sure"),
         ]
     );
     let says = |index: usize| outcome.findings[index].message.ends_with(REWRITE);
-    assert!(!says(0) && says(1));
+    assert!(says(0) && !says(1));
     assert_eq!(
         rows(&outcome.advisories),
         [(PLAYWRIGHT_UNIQUE_TEST_IDS, "data-testid=row-empty")]

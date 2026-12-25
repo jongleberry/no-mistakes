@@ -435,15 +435,16 @@ fn an_unrelated_query_never_names_a_test_in_an_undecided_scanned_folder() {
         ["invalid-config", "ambiguous-ownership"],
         "{followed:#?}"
     );
-    // Any file of the folder could be an importer that lost its aliases.
+    // The test could be an importer that lost its aliases. The script of the
+    // same folder imports nothing, so it could not.
     let missed = dependents(&root, "src/root.ts");
     assert_eq!(
         kinds(&missed),
-        [
-            "invalid-config",
-            "ambiguous-ownership",
-            "ambiguous-ownership"
-        ],
+        ["invalid-config", "ambiguous-ownership"],
+        "{missed:#?}"
+    );
+    assert_eq!(
+        missed["diagnostics"][1]["file"], "mid/web/src/a.test.ts",
         "{missed:#?}"
     );
 }
@@ -467,9 +468,14 @@ fn several_covering_scanned_configs_are_silent_when_one_is_chosen() {
     assert_eq!(ambiguous(&undecided), ["lib/src/b.ts"], "{undecided:#?}");
     let importers = dependents(&root, "web/src/value.ts");
     assert_eq!(paths(&importers), ["web/src/a.ts"], "{importers:#?}");
+    // `lib/src/value.ts` imports nothing and `lib/src/c.ts` only a relative
+    // path, so no alias can hide them.
+    assert_eq!(ambiguous(&importers), ["lib/src/b.ts"], "{importers:#?}");
+    let plan = vitest_plan_for_change(&root, "web/src/value.ts");
+    let named = plan["warnings"].as_array().unwrap().iter();
     assert_eq!(
-        ambiguous(&importers),
-        ["lib/src/b.ts", "lib/src/value.ts"],
-        "{importers:#?}"
+        named.map(|warning| &warning["file"]).collect::<Vec<_>>(),
+        ["lib/src/b.ts"],
+        "{plan:#?}"
     );
 }

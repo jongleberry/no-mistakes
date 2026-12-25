@@ -170,6 +170,7 @@ pub fn build_coverage(inputs: CoverageInputs<'_>) -> CoverageReport {
 
     CoverageReport {
         warnings: Vec::new(),
+        browser_setting_warnings: Vec::new(),
         summary: Summary {
             total_routes,
             covered_routes,

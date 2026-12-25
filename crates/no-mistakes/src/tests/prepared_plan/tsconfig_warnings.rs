@@ -8,8 +8,9 @@ use std::path::{Path, PathBuf};
 impl PreparedTestPlanRequest {
     /// The tsconfig problems that can change which tests a `framework` plan
     /// selects. A JavaScript plan, or one for all frameworks, reads every
-    /// importer. Any other plan follows a TypeScript import only behind a file
-    /// that its own tests reach.
+    /// importer, except those that link the same way under any config. Any
+    /// other plan follows a TypeScript import only behind a file that its own
+    /// tests reach.
     pub(crate) fn tsconfig_warnings(&self, framework: Option<TestFramework>) -> Vec<Warning> {
         let prepared = self.graph.get().and_then(|graph| graph.as_ref().ok());
         let diagnostics = match framework {
@@ -17,14 +18,26 @@ impl PreparedTestPlanRequest {
                 .map(|prepared| self.native_tsconfig_diagnostics(native, prepared))
                 .unwrap_or_default(),
             _ => {
-                if let Some(prepared) = prepared {
-                    let files = prepared.graph_files.indexable();
-                    self.tsconfig_catalog
-                        .record_held_configs(files.iter().map(PathBuf::as_path));
-                }
-                self.tsconfig_catalog.diagnostics()
+                let Some(prepared) = prepared else {
+                    return self.warnings_for(self.tsconfig_catalog.diagnostics());
+                };
+                let independent = &prepared.config_independent;
+                let files = prepared.graph_files.indexable().iter();
+                let dependent = files.filter(|file| !independent.contains(*file));
+                self.tsconfig_catalog
+                    .record_held_configs(dependent.map(PathBuf::as_path));
+                let mut diagnostics = self.tsconfig_catalog.diagnostics();
+                self.tsconfig_catalog.drop_scanned_ambiguities(
+                    &mut diagnostics,
+                    independent.iter().map(PathBuf::as_path),
+                );
+                diagnostics
             }
         };
+        self.warnings_for(diagnostics)
+    }
+
+    fn warnings_for(&self, diagnostics: Vec<TsConfigDiagnostic>) -> Vec<Warning> {
         diagnostics
             .into_iter()
             .map(|diagnostic| self.tsconfig_warning(diagnostic))

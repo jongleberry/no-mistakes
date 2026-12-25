@@ -53,6 +53,23 @@ impl TsConfigCatalog {
         diagnostics.extend(rooted.chain(scanned).cloned());
     }
 
+    /// Drop the ambiguities of `files` in folders that only the scan found, for
+    /// files that resolve the same way under any config. An ambiguity in a
+    /// rooted folder stays, as in the legacy catalog.
+    pub fn drop_scanned_ambiguities<'a>(
+        &self,
+        diagnostics: &mut Vec<TsConfigDiagnostic>,
+        files: impl IntoIterator<Item = &'a Path>,
+    ) {
+        if !diagnostics.iter().any(|diagnostic| self.is_scanned_ambiguity(diagnostic)) {
+            return;
+        }
+        let dropped = self.ambiguities(files).into_iter().collect::<BTreeSet<_>>();
+        diagnostics.retain(|diagnostic| {
+            !dropped.contains(diagnostic) || !self.is_scanned_ambiguity(diagnostic)
+        });
+    }
+
     /// The tsconfig problems behind `files` alone, whatever was resolved before.
     /// Problems of rooted configs always count, unless there is no file.
     pub fn diagnostics_for(&self, files: &[&Path]) -> Vec<TsConfigDiagnostic> {

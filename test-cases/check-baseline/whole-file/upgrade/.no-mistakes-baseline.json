@@ -20,12 +20,6 @@
       "count": 2
     },
     {
-      "kind": "advisory:package-json-registry-only",
-      "file": "package.json",
-      "fingerprint": "2a0e24c8303faefc98957e33e5564f43",
-      "count": 1
-    },
-    {
       "kind": "advisory:require-files-in-subdirs",
       "file": "services/billing",
       "fingerprint": "e13744b5213723f155205f176aa34ac3",

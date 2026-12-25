@@ -66,6 +66,7 @@ pub fn check(
                 &settings,
                 test_policy,
                 unique_policy,
+                false,
                 &snapshot,
             )
         } else {

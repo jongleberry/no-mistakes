@@ -131,7 +131,8 @@ impl Target {
                 all,
                 self.visible_paths.paths_for(&self.root).as_ref().clone(),
             );
-        graph_files.set_skipped_candidates(&self.root, self.skipped_import_candidates(&visible_paths)?);
+        graph_files
+            .set_skipped_candidates(&self.root, self.skipped_import_candidates(&visible_paths)?);
         let runtime_workspace = self.dataset.workspace();
         let workspace = runtime_workspace.for_reverse_queries();
         let tsconfig_catalog = match &self.explicit_tsconfig {

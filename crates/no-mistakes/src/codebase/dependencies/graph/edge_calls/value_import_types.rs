@@ -116,7 +116,7 @@ impl ValueImportProjection<'_, '_> {
 }
 
 /// The imported type names the module's annotations need, each with its role:
-/// 1 for `(typeof NAME)[number]`, 2 for a type name, 3 for both.
+/// 1 for a value name read through `typeof`, 2 for a type name, 3 for both.
 fn type_demands(
     flow: &crate::codebase::dependencies::extract::ValueFlowFacts,
 ) -> std::collections::BTreeMap<&str, u8> {

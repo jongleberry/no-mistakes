@@ -3,6 +3,7 @@
 // from spread copies and plain object literals, and closed declared types.
 // No query in this file is reported.
 import { query } from '@example/db';
+import { ImportedSortEnum } from './widened-objects';
 
 const ALLOWED = ['name', 'created_at'];
 const USERS = 'users';
@@ -25,7 +26,7 @@ const COLUMN_KEYS = { name: 1, created_at: 2 } as const;
 const COLUMN_VALUES = { name: 'name', created: 'created_at' } as const;
 const DEFAULTS: Page = { sort: 'name' };
 
-// Finding 2: checked optional chains.
+// Checked optional chains.
 export function checkedTernary(o: { page?: { sort: string } }) {
   const v = ALLOWED.includes(o.page?.sort as string) ? o.page?.sort : 'name';
   return query(`SELECT id FROM users ORDER BY ${v}`);
@@ -68,7 +69,7 @@ export function checkedInequalityExitGuard(o: { page?: { sort: string } }) {
   return query(`SELECT id FROM users ORDER BY ${o.page?.sort ?? 'name'}`);
 }
 
-// Finding 3: checked or closed values put into objects.
+// Checked or closed values put into objects.
 export function checkedSpreadInline(o: { sort: string; limit: number }) {
   const all = { ...o, sort: ALLOWED.includes(o.sort) ? o.sort : 'name' };
   return query(`SELECT id FROM users ORDER BY ${all.sort}`);
@@ -117,7 +118,7 @@ export function requiredParamSpread(o: { limit: number }, sort: Sort) {
   return query(`SELECT id FROM users ORDER BY ${all.sort}`);
 }
 
-// Finding 4: bind values read from spread copies and plain object literals.
+// Bind values read from spread copies and plain object literals.
 export function bindFromSpread(o: { id: string }) {
   const all = { ...o };
   return query(`SELECT id FROM ${USERS} WHERE id = ${all.id}`);
@@ -134,7 +135,7 @@ export function bindFromPlainObject(o: { id: string }) {
   return query(`SELECT id FROM ${USERS} WHERE id = ${all.id}`);
 }
 
-// Finding 5: newly supported closed declared types.
+// Closed declared types.
 export function enumChain(o: { page?: { sort: SortEnum } }) {
   return query(`SELECT id FROM users ORDER BY ${o.page?.sort}`);
 }
@@ -177,4 +178,45 @@ export function requiredChain(o: { page?: Required<OptionalPage> }) {
 
 export function extendsChain(o: { page?: ExtendedPage }) {
   return query(`SELECT id FROM users ORDER BY ${o.page?.sort}`);
+}
+
+const PLAIN_KEYS = { name: 1, created_at: 2 };
+const SATISFIED_KEYS = { name: 1, created_at: 2 } satisfies Record<string, number>;
+const FROZEN_BUILTIN_KEYS = Object.freeze({ name: 1, created_at: 2 });
+const FROZEN_CONST_VALUES = Object.freeze({ name: 'name', created: 'created_at' } as const);
+const SATISFIED_CONST_VALUES = ({ name: 'name', created: 'created_at' } as const) satisfies Record<
+  string,
+  string
+>;
+
+export function keyofPlainObject(o: { sort: keyof typeof PLAIN_KEYS }) {
+  return query(`SELECT id FROM users ORDER BY ${o.sort}`);
+}
+
+export function keyofSatisfies(o: { sort: keyof typeof SATISFIED_KEYS }) {
+  return query(`SELECT id FROM users ORDER BY ${o.sort}`);
+}
+
+export function keyofFrozenBuiltin(o: { sort: keyof typeof FROZEN_BUILTIN_KEYS }) {
+  return query(`SELECT id FROM users ORDER BY ${o.sort}`);
+}
+
+export function objectValuesFrozenConst(
+  col: (typeof FROZEN_CONST_VALUES)[keyof typeof FROZEN_CONST_VALUES],
+) {
+  return query(`SELECT id FROM users ORDER BY ${col}`);
+}
+
+export function objectValuesSatisfiesConst(
+  col: (typeof SATISFIED_CONST_VALUES)[keyof typeof SATISFIED_CONST_VALUES],
+) {
+  return query(`SELECT id FROM users ORDER BY ${col}`);
+}
+
+export function enumDefaultLocal(sort: SortEnum = SortEnum.Name) {
+  return query(`SELECT id FROM users ORDER BY ${sort}`);
+}
+
+export function enumDefaultImported(sort: ImportedSortEnum = ImportedSortEnum.Name) {
+  return query(`SELECT id FROM users ORDER BY ${sort}`);
 }

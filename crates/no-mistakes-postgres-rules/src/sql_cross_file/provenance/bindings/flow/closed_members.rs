@@ -72,7 +72,7 @@ impl Bindings<'_> {
 
     /// Whether the member at `path` of `shape` is a number or a finite set of
     /// strings, or one of these joined with `null` or `undefined`. A member that
-    /// the type does not declare itself is not.
+    /// neither the type nor an interface it extends declares is not.
     fn closed_shape(
         &self,
         file: &Path,

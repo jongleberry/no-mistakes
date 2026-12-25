@@ -4,6 +4,11 @@ const SORTS = ["name", "created_at"] as const;
 type Sort = "name" | "created_at";
 type MaybeSort = Sort | null;
 const DEFAULT_SORT = "name";
+declare function readBucket(): number;
+enum SortEnum {
+  Name = "name",
+  Created = "created_at",
+}
 
 export const required = (sort: Sort) =>
   query(`SELECT id FROM orders ORDER BY ${sort}`);
@@ -85,3 +90,15 @@ export const nullableNumber = (bucket: number | null) =>
 
 export const defaultedNumber = (bucket: number = 0) =>
   query(`SELECT id FROM events_${bucket}`);
+
+export const defaultedComputedNumber = (year: number = new Date().getUTCFullYear()) =>
+  query(`SELECT id FROM events_${year}`);
+
+export const defaultedOpenNumber = (bucket: number = readBucket()) =>
+  query(`SELECT id FROM events_${bucket}`);
+
+export const defaultedNullableComputedNumber = (bucket: number | null = readBucket()) =>
+  query(`SELECT id FROM events_${bucket ?? 0}`);
+
+export const defaultedEnumMember = (sort: SortEnum = SortEnum.Name) =>
+  query(`SELECT id FROM orders ORDER BY ${sort}`);

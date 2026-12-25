@@ -3,6 +3,7 @@
 // spreadOverrideBeforeClosedLate controls, whose literal properties after
 // the spread decide the member.
 import { query } from '@example/db';
+import { IMPORTED_ANNOTATED_KEYS, IMPORTED_NO_AS_CONST } from './widened-objects';
 
 interface OpenPage {
   sort: string;
@@ -93,4 +94,40 @@ const USERS = 'users';
 export function envInSpreadWhere(o: { id: string }) {
   const all = { ...o, id: process.env.ID };
   return query(`SELECT id FROM ${USERS} WHERE id = ${all.id}`);
+}
+
+const NO_AS_CONST = { name: 'name', created: 'created_at' };
+const ANNOTATED_VALUES: Record<string, string> = { name: 'name' };
+const CAST_VALUES = { name: 'name' } as Record<string, string>;
+const ANNOTATED_KEYS: Record<string, string> = { a: 'a' };
+const CAST_KEYS = { a: 'a' } as Record<string, string>;
+
+export function objectValuesNoAsConst(col: (typeof NO_AS_CONST)[keyof typeof NO_AS_CONST]) {
+  return query(`SELECT id FROM users ORDER BY ${col}`);
+}
+
+export function objectValuesAnnotated(col: (typeof ANNOTATED_VALUES)[keyof typeof ANNOTATED_VALUES]) {
+  return query(`SELECT id FROM users ORDER BY ${col}`);
+}
+
+export function objectValuesCast(col: (typeof CAST_VALUES)[keyof typeof CAST_VALUES]) {
+  return query(`SELECT id FROM users ORDER BY ${col}`);
+}
+
+export function objectValuesImportedNoAsConst(
+  col: (typeof IMPORTED_NO_AS_CONST)[keyof typeof IMPORTED_NO_AS_CONST],
+) {
+  return query(`SELECT id FROM users ORDER BY ${col}`);
+}
+
+export function keyofAnnotated(col: keyof typeof ANNOTATED_KEYS) {
+  return query(`SELECT id FROM users ORDER BY ${col}`);
+}
+
+export function keyofCast(col: keyof typeof CAST_KEYS) {
+  return query(`SELECT id FROM users ORDER BY ${col}`);
+}
+
+export function keyofImportedAnnotated(col: keyof typeof IMPORTED_ANNOTATED_KEYS) {
+  return query(`SELECT id FROM users ORDER BY ${col}`);
 }

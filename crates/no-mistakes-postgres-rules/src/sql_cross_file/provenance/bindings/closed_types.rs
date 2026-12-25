@@ -32,11 +32,11 @@ impl Bindings<'_> {
         match &parameter.type_reference {
             Some(ValueType::Number) if !self.numeric_parameter_bounds_only => true,
             Some(shape) if self.numeric_parameter_bounds_only => {
-                (numeric_type(shape)
+                numeric_type(shape)
                     || (parameter.invalidated_at.is_none()
                         && parameter.mutation_contexts.is_empty()
-                        && self.finite_string_type(file, shape)))
-                    && self.closed_parameter_default(file, parameter, seen)
+                        && self.finite_string_type(file, shape)
+                        && self.closed_parameter_default(file, parameter, seen))
             }
             _ if self.numeric_parameter_bounds_only => false,
             Some(shape) => self.catalog_type(file, shape),

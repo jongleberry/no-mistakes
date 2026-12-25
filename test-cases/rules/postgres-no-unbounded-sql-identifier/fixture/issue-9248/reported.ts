@@ -2,7 +2,7 @@ import { query } from "@example/db";
 
 type Sort = "name" | "created_at";
 declare function readSort(): Sort;
-declare function readBucket(): number;
+declare const openObj: { sort: Sort };
 declare const unknownDefault: Sort;
 let mutableSort = readSort();
 
@@ -77,5 +77,5 @@ export function widenedCopiedOptional(sort?: Sort) {
   return query(`SELECT id FROM orders ORDER BY ${column}`);
 }
 
-export const defaultedOpenNumber = (bucket: number = readBucket()) =>
-  query(`SELECT id FROM events_${bucket}`);
+export const defaultedOpenMember = (sort: Sort = openObj.sort) =>
+  query(`SELECT id FROM orders ORDER BY ${sort}`);

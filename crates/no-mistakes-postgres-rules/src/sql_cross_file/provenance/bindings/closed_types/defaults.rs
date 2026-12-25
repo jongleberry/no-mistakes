@@ -1,4 +1,4 @@
-use super::{Bindings, Path, ValueExpression, ValueParameter};
+use super::{Bindings, Path, ValueExpression, ValueParameter, ValueType};
 use no_mistakes_ts_facts::extract::TextOrigin;
 use no_mistakes_ts_facts::fx::FxHashSet;
 
@@ -55,8 +55,38 @@ impl Bindings<'_> {
             ValueExpression::Derived(parts) => {
                 !parts.is_empty() && self.closed_default_parts(file, parts.iter(), origin, seen)
             }
+            ValueExpression::Member(base, _) => self.closed_enum_member(file, base),
             _ => false,
         }
+    }
+
+    fn closed_enum_member(&self, file: &Path, base: &ValueExpression) -> bool {
+        let ValueExpression::Named { name, scope, .. } = base else {
+            return false;
+        };
+        if scope.is_some_and(|scope| scope != 0) {
+            return false;
+        }
+        if self.is_string_enum(file, name) {
+            return true;
+        }
+        let Some(graph) = self.graph else {
+            return false;
+        };
+        graph
+            .imported_type(file, name)
+            .is_some_and(|(producer, local)| self.is_string_enum(&producer, &local))
+            || crate::sql_cross_file::unique_export(graph, self.facts, &self.routes, file, name)
+                .is_some_and(|unique| self.is_string_enum(&unique.producer, &unique.exported))
+    }
+
+    fn is_string_enum(&self, file: &Path, name: &str) -> bool {
+        self.facts.get_ts_facts(file).is_some_and(|ts| {
+            matches!(
+                ts.value_flow.identifiers.interfaces.get(name),
+                Some(ValueType::FiniteStringLiterals)
+            )
+        })
     }
 
     fn closed_default_parts<'a>(

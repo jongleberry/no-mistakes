@@ -25,8 +25,9 @@ pub(super) fn value(value: &ValueExpression) -> Option<(String, usize, Vec<Strin
     }
 }
 
-/// Visits each membership test that must have passed when `expr` is `outcome`:
-/// an operand of `&&` when true, a negated operand of `||` when false.
+/// Visits the membership tests that bound a value when `expr` is `outcome`: an
+/// operand of `&&` when true, a negated operand of `||` when false, and a negated
+/// operand of a false `&&` whose other operand tests that the same path is present.
 pub(super) fn implied_memberships<'a>(
     expr: &'a Expression<'a>,
     outcome: bool,

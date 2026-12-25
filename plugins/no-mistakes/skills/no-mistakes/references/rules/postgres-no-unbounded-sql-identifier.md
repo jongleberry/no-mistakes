@@ -125,7 +125,11 @@ reported. Copy the value into a `const` and check the copy.
 
 A member is bounded when the parameter's declared type closes it: a number,
 a union of string literals, `(typeof LIST)[number]`, a string `enum`,
-`keyof typeof X`, `(typeof X)[keyof typeof X]`, or an alias of one, at any
+`keyof typeof X` (on an unannotated `const` object with no widening `as` cast;
+`satisfies` and builtin `Object.freeze(...)` are accepted),
+`(typeof X)[keyof typeof X]` (on an unannotated `const` object initialized with
+`as const` string literals and no widening `as` cast; `satisfies` and builtin
+`Object.freeze(... as const)` are accepted), or an alias of one, at any
 depth, also on an optional member, joined with `null` or `undefined`
 (`'asc' | 'desc' | null`), with or without a `??` or `||` fallback, and read
 directly (`${options.sort}`), through an optional chain, through a spread copy,
@@ -640,11 +644,10 @@ supported generated identifier shape, or an explicit trusted helper contract:
   remain supported.
 
 - A parameter annotated `number` or `bigint`, including optional, nullable
-  (`number | null | undefined`), and closed-defaulted forms, interpolated
-  directly (`events_${n}`) or beside a catalog name
-  (`${table}__p_${yyyy}_${mm}`). A `string` parameter, a non-closed default,
-  or a string glued to a numeric suffix, stays unbounded
-  (`fail-open-string-parameter`).
+  (`number | null | undefined`), and defaulted forms regardless of default,
+  interpolated directly (`events_${n}`) or beside a catalog name
+  (`${table}__p_${yyyy}_${mm}`). A `string` parameter, or a string glued to a
+  numeric suffix, stays unbounded (`fail-open-string-parameter`).
 - A value checked by a dominating closed-set guard may be annotated
   `(typeof CATALOG)[number]`, directly or through an imported type alias.
   The annotation alone does not validate an incoming SQL identifier. Keep the
@@ -694,8 +697,8 @@ the same statement.
 At max effort, a parameter declared with a finite string-literal union is
 bounded, including in an exported function, when optional (`sort?: Sort`), joined
 with `null` or `undefined` (`sort: Sort | null | undefined`), or defaulted to a
-closed value (`sort: Sort = "name"`, `null`, `undefined`, an immutable closed
-local, or another closed parameter). For example, `kind: "orders" | "refunds"`
+closed value (`sort: Sort = "name"`, `null`, `undefined`, a string `enum` member
+such as `Sort.Name`, an immutable closed local, or another closed parameter). For example, `kind: "orders" | "refunds"`
 may appear in `SELECT 1 FROM ${kind}_accounts`. The rule trusts this declared
 parameter contract. Parentheses and resolvable module-level finite type aliases
 preserve it, including assertions through those aliases or nullable forms

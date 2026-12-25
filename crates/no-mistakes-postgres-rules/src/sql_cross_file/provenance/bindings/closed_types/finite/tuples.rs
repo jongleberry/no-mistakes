@@ -4,11 +4,17 @@ use no_mistakes_ts_facts::fx::{fx_map, fx_set};
 
 impl<'a> Bindings<'a> {
     pub(super) fn finite_tuple(&self, file: &Path, name: &str) -> bool {
-        self.finite_registry(file, name, RegistryKind::Array, true)
+        self.finite_tuples
+            .get_or_init(|| self.collect_registries(RegistryKind::Array))
+            .get(file)
+            .is_some_and(|names| names.contains(name))
     }
 
     pub(super) fn finite_string_object(&self, file: &Path, name: &str) -> bool {
-        self.finite_registry(file, name, RegistryKind::Object, false)
+        self.finite_const_objects
+            .get_or_init(|| self.collect_registries(RegistryKind::Object))
+            .get(file)
+            .is_some_and(|names| names.contains(name))
     }
 
     pub(super) fn finite_key_object(&self, file: &Path, name: &str) -> bool {
@@ -35,29 +41,9 @@ impl<'a> Bindings<'a> {
         )
     }
 
-    fn finite_registry(
-        &self,
-        file: &Path,
-        name: &str,
-        kind: RegistryKind,
-        tuple_only: bool,
-    ) -> bool {
-        if tuple_only {
-            return self
-                .finite_tuples
-                .get_or_init(|| self.collect_registries(RegistryKind::Array, true))
-                .get(file)
-                .is_some_and(|names| names.contains(name));
-        }
-        self.collect_registries(kind, false)
-            .get(file)
-            .is_some_and(|names| names.contains(name))
-    }
-
     fn collect_registries(
         &self,
         kind: RegistryKind,
-        tuple_only: bool,
     ) -> no_mistakes_ts_facts::fx::FxHashMap<&'a Path, no_mistakes_ts_facts::fx::FxHashSet<&'a str>>
     {
         let mut files = fx_map();
@@ -75,7 +61,7 @@ impl<'a> Bindings<'a> {
             let mut names = fx_set();
             for registry in &flow.closed_string_registries {
                 if registry.scope != 0
-                    || (tuple_only && !registry.const_tuple)
+                    || !registry.const_tuple
                     || registry.kind != kind
                     || mutated.contains(&(0, registry.name.as_str()))
                 {

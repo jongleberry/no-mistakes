@@ -104,6 +104,7 @@ pub struct LiteralFacts<'a> {
 pub trait FiniteSetInputs {
     fn read_path(&self, path: &Path) -> Result<Arc<str>, Arc<std::io::Error>>;
     fn parse_yaml_path(&self, path: &Path) -> Result<Arc<serde_yaml::Value>, String>;
+    fn parse_json_path(&self, path: &Path) -> Result<Arc<serde_json::Value>, String>;
     fn calls(&self, path: &Path) -> Option<CallFacts<'_>>;
     fn literal_set(&self, path: &Path, key: &Target) -> Option<LiteralFacts<'_>>;
     fn suppress(&self, root: &Path, findings: &mut Vec<RuleFinding>);

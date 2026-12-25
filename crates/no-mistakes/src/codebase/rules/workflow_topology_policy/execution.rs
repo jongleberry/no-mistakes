@@ -36,15 +36,19 @@ pub fn diagnostics_prepared(
     let mut output = AnalysisDiagnostics::default();
     let unlocated = malformed::unlocated_merge_findings(inputs.topology());
     let availability = MergeAvailability::new(inputs.topology());
-    let mut check_reusable = false;
+    // The strictest application that needs reusable files decides unreadable ones.
+    let mut reusable: Option<Unanalyzable> = None;
     let mut locations = locations::Locations::default();
     let mut with_custom_message = Vec::new();
     for rule in config.rule_applications(RULE_ID) {
         let opts: Options = rule.try_rule_options()?;
         let unanalyzable = resolve_unanalyzable(config, rule)?;
+        if opts.forbid_reusable_workflow_concurrency {
+            let policy = config.effective_rule_analysis(rule)?.unanalyzable;
+            reusable = Some(reusable.map_or(policy, |current| current.stricter(policy)));
+        }
         let entries =
             crate::codebase::rules::config_diagnostic::config_entries(root, config, sources, rule);
-        check_reusable |= opts.forbid_reusable_workflow_concurrency;
         let first_finding = output.findings.len();
         let topology_findings = evaluate(inputs.topology(), &opts, &availability)?;
         let inventory = opts
@@ -98,10 +102,20 @@ pub fn diagnostics_prepared(
     // Two entries can have the same message too.
     no_mistakes_rule_kernel::finding::join_targets(&mut with_custom_message);
     output.findings.append(&mut with_custom_message);
-    if check_reusable {
+    if let Some(policy) = reusable {
         for diagnostic in &inputs.topology().diagnostics {
             if diagnostic.code == DiagnosticCode::MalformedWorkflow {
-                malformed::report_malformed(diagnostic, session)?;
+                match policy {
+                    Unanalyzable::Advise | Unanalyzable::Ignore => {
+                        // Unjudged all the same: its disable comments are not unused.
+                        if let Some(session) = session {
+                            let file = Path::new(&diagnostic.workflow_path);
+                            session.record_check_file_analysis_gap(RULE_ID, file);
+                        }
+                        output.unanalyzable(policy, malformed::advisory(diagnostic));
+                    }
+                    _ => malformed::report_malformed(diagnostic, session)?,
+                }
             }
         }
     }

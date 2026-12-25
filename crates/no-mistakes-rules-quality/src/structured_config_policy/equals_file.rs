@@ -125,9 +125,9 @@ fn values_match(
 }
 
 /// The first value to change: the one that differs from its counterpart, or the first one
-/// past the end of the compared values. Nothing when any entry of a list may match, or when
-/// either file lacks a value or an entry before the end: the values after the gap no longer
-/// stand beside their counterparts.
+/// past the end of the compared values. Nothing when any entry of a list may match, when
+/// either file lacks a selected value, or when a value differs and the two sides have
+/// different counts: the values may no longer stand beside their counterparts.
 fn differing_key(
     left: &Value,
     right: &Value,

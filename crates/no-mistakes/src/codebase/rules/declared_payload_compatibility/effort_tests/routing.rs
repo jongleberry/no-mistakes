@@ -99,13 +99,15 @@ fn consumer_only_nested_shape_anchors_both_channels_to_the_consumer_file() {
 }
 
 #[test]
-fn malformed_flat_schemas_stay_hard_errors_under_ignore() {
-    for name in [
-        "invalid",
-        "badProperties",
-        "badChild",
-        "badItems",
-        "notSchema",
+fn invalid_flat_schemas_stay_hard_errors_under_ignore() {
+    // `format`, an array without `items` and a boolean schema are valid JSON
+    // Schema the rule cannot compare; a bad `properties` or `type` is not valid.
+    for (name, invalid) in [
+        ("invalid", false),
+        ("badProperties", true),
+        ("badChild", true),
+        ("badItems", false),
+        ("notSchema", false),
     ] {
         for contract in [contract(name, "scalar"), contract("scalar", name)] {
             let result = run(vec![rule(
@@ -113,8 +115,11 @@ fn malformed_flat_schemas_stay_hard_errors_under_ignore() {
                 Unanalyzable::Ignore,
                 vec![contract],
             )]);
-            assert_eq!(result.findings.len(), 1);
-            assert!(result.findings[0].message.contains("unproven"));
+            assert_eq!(result.findings.len(), usize::from(invalid), "{name}");
+            assert!(result
+                .findings
+                .iter()
+                .all(|finding| finding.message.contains("unproven")));
             assert!(result.advisories.is_empty());
         }
     }

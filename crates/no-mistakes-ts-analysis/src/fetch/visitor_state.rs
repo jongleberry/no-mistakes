@@ -31,7 +31,7 @@ pub struct FetchVisitor<'a> {
     pub fetch_outer_functions: Vec<Option<(String, SymbolId)>>,
     pub(crate) pending_var_symbol: Option<SymbolId>,
     /// Same-file functions that return their argument, or return a function
-    /// which calls it, plus React `cache` and `unstable_cache`. Filled only
+    /// which calls or returns it, plus React `cache` and `unstable_cache`. Filled only
     /// when `helpers_only` is set.
     pub(crate) deferring_names: rustc_hash::FxHashSet<String>,
     /// Default or namespace import of `react`, so `React.cache` can name an export.

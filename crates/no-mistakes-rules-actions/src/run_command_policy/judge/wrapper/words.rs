@@ -8,6 +8,7 @@ mod redirects;
 mod value;
 
 pub(super) use redirects::words as redirected;
+pub(super) use value::{unescape, unescape_quoted};
 
 /// The words of one `command` node, without its assignments and redirect targets.
 pub(super) struct Words {
@@ -17,6 +18,8 @@ pub(super) struct Words {
     values: Vec<Option<String>>,
     /// The literal file name of a word with a variable, such as `"$DIR/x.sh"`.
     file_names: Vec<Option<String>>,
+    /// Safe exact source text of a word with only allowed runner variables.
+    runner_operands: Vec<Option<String>>,
     /// The leading assignments and then every word, lexed as the command
     /// policies read them.
     pub(super) lexed: Vec<Word>,
@@ -32,6 +35,7 @@ impl Words {
             dynamic: Vec::new(),
             values: Vec::new(),
             file_names: Vec::new(),
+            runner_operands: Vec::new(),
             lexed: Vec::new(),
             prefix: 0,
             command_dynamic: false,
@@ -66,6 +70,10 @@ impl Words {
         self.values.push(value::of(node, source));
         let file_name = dynamic.then(|| file_name::of(node, source)).flatten();
         self.file_names.push(file_name);
+        let runner = dynamic
+            .then(|| super::runner_var::operand_source(node, source))
+            .flatten();
+        self.runner_operands.push(runner);
     }
 
     fn lex(&mut self, node: Node<'_>, source: &str, line_offset: usize) -> (Word, bool) {
@@ -100,6 +108,10 @@ impl Words {
 
     pub(super) fn file_name(&self, index: usize) -> Option<&str> {
         self.file_names.get(index)?.as_deref()
+    }
+
+    pub(super) fn runner_operand(&self, index: usize) -> Option<&str> {
+        self.runner_operands.get(index)?.as_deref()
     }
 
     /// The words an `except` entry is matched against: the command at `index`

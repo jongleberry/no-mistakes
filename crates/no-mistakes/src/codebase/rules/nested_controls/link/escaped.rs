@@ -29,7 +29,6 @@ impl<'a> Link<'a> {
             facts,
             graph,
             root,
-            session,
             workspace,
             selected,
             escaped: OnceCell::new(),
@@ -57,20 +56,12 @@ impl<'a> Link<'a> {
                         );
                     }
                 } else if !self.is_selected(path) {
-                    let reread_loads = self.collect_unselected_without_facts(
+                    self.collect_unselected_without_facts(
                         path,
                         file_facts,
                         &mut found,
                         &mut unresolved_names,
                     );
-                    if let Some(root) = self.root {
-                        push_unselected_dynamic_loads(
-                            root,
-                            path,
-                            &reread_loads,
-                            &mut unselected_loads,
-                        );
-                    }
                 }
                 if let Some(root) = self.root.filter(|_| !self.is_selected(path)) {
                     let rel = relative_slash_path(root, path);

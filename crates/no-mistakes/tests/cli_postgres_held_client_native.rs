@@ -23,7 +23,7 @@ fn postgres_held_client_go_assigned_requests_json_matches_snapshot() {
         let unproven = line.contains("// unproven") && finding["target"] == "unanalyzable";
         assert!(line.contains("// reported") || unproven, "{finding}");
     }
-    assert_eq!(rules("listed").len(), 87);
+    assert_eq!(rules("listed").len(), 90);
     for label in ["unlisted", "allowed"] {
         // Deferred pool queries on escaped checkouts and acquisitions from unnamed pools are
         // reported even without net/http.

@@ -27,11 +27,15 @@ Baselines may mix keys with and without a hash.
 
 A file falls back to the position-only behavior whenever a baseline entry in
 that file lacks a hash or no longer matches a current statement (for example,
-after an earlier edit that kept the file's count equal): a statement is certain
-to be new only in a file that had none before (`added objects`), and in any
-other file whose count rose the message lists the positions that the baseline
-lacks and notes that the new statement can be at another line. Two consequences
-apply whenever a file cannot be matched by hash or moves across files:
+after an earlier edit that kept the file's count equal): a rising count reports
+`added objects` only in a file that had none before (or when every baseline
+entry matches a current statement), and in any other file whose count rose the
+message lists the positions that the baseline lacks and notes that the new
+statement can be at another line. A falling count lists `removed objects` when
+every current statement in the file matches a hashed baseline entry, or the file
+has no statement left; otherwise it lists the unmatched positions as `only in
+the baseline`. Two consequences apply whenever a file cannot be matched by hash
+or moves across files:
 
 - When one statement goes and another comes in the same file, its count stays
   equal, so the new one is not named, also when another file's count rises.

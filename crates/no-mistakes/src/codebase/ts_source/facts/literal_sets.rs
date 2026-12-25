@@ -5,6 +5,7 @@ use oxc_ast::ast::{
 use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod bindings;
 mod members;
 mod returned;
 
@@ -18,6 +19,7 @@ struct Collector<'t, 's> {
     targets: Vec<&'t Target>,
     sets: Sets,
     helpers: returned::Helpers,
+    bindings: bindings::ModuleBindings<'s>,
 }
 
 /// A module-level declaration wins, exported or not. Only a kind that also
@@ -28,6 +30,7 @@ pub(crate) fn collect(program: &Program<'_>, targets: &Targets) -> Sets {
         targets: targets.iter().collect(),
         sets: Sets::new(),
         helpers: returned::Helpers::in_module(program),
+        bindings: bindings::ModuleBindings::in_module(program),
     };
     for statement in &program.body {
         let declaration = match statement {
@@ -43,8 +46,9 @@ pub(crate) fn collect(program: &Program<'_>, targets: &Targets) -> Sets {
     let Collector { targets, sets, .. } = &mut collector;
     targets.retain(|target| !target.module_level_only() && !sets.contains_key(target));
     if !targets.is_empty() {
-        // A nested scope can have its own function with the name of a helper.
+        // A nested scope can have its own bindings with the name of a module one.
         collector.helpers = returned::Helpers::default();
+        collector.bindings = bindings::ModuleBindings::default();
         collector.visit_program(program);
     }
     collector.sets
@@ -57,8 +61,8 @@ impl Collector<'_, '_> {
             alias.id.name.as_str(),
             true,
             line,
-            |source, target, _, set| {
-                members::from_type(source, target, &alias.type_annotation, set);
+            |source, target, _, bindings, set| {
+                bindings::from_type(source, target, bindings, &alias.type_annotation, set);
             },
         );
     }
@@ -76,8 +80,15 @@ impl Collector<'_, '_> {
                 id.name.as_str(),
                 false,
                 line,
-                |source, target, helpers, set| {
-                    members::from_initializer(source, target, helpers, var.init.as_ref(), set);
+                |source, target, helpers, bindings, set| {
+                    members::from_initializer(
+                        source,
+                        target,
+                        helpers,
+                        bindings,
+                        var.init.as_ref(),
+                        set,
+                    );
                 },
             );
         }
@@ -88,7 +99,7 @@ impl Collector<'_, '_> {
         name: &str,
         is_type: bool,
         line: usize,
-        read: impl Fn(&str, &Target, &returned::Helpers, &mut LiteralSet),
+        read: impl Fn(&str, &Target, &returned::Helpers, &bindings::ModuleBindings<'_>, &mut LiteralSet),
     ) {
         for target in &self.targets {
             if target.name() != name
@@ -101,7 +112,7 @@ impl Collector<'_, '_> {
                 line,
                 ..Default::default()
             };
-            read(self.source, target, &self.helpers, &mut set);
+            read(self.source, target, &self.helpers, &self.bindings, &mut set);
             self.sets.insert((*target).clone(), set);
         }
     }

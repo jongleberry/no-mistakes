@@ -15,7 +15,6 @@ pub(super) use slot::Slot;
 use slot::Placements;
 
 use super::extract::{Component, Export, FileControls, Target};
-use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
@@ -31,7 +30,6 @@ pub(super) struct Link<'a> {
     /// Without it only components of the same file are followed.
     graph: Option<&'a DepGraph>,
     root: Option<&'a Path>,
-    session: Option<&'a AnalysisSession>,
     workspace: Option<Arc<IndexedWorkspaceMap>>,
     selected: Option<FxHashSet<PathBuf>>,
     escaped: OnceCell<FxHashMap<Key, EscapeCause>>,

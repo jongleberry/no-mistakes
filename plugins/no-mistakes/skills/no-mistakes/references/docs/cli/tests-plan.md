@@ -674,6 +674,14 @@ on `stderr`. Install the SDK and put `dotnet` on PATH. Tests from readable
 projects remain selected, and the warning does not trigger a full-suite run or
 change the exit code.
 
+For `empty-queue-glob` in `warnings`, correct the `projects.<name>.queues` glob at
+`file` and `line`. It matches no file, so queue edges of Kafka topics and of
+languages other than TypeScript and JavaScript, and the tests behind them, can be
+missing. Queue edges between TypeScript and JavaScript files do not depend on the
+globs here, so tests of a producer outside `enqueues` are selected too.
+`--format commands` and `--format paths` print this warning on `stderr`. The exit
+code is unchanged.
+
 For `dotnet-incomplete-project`, repair the indicated project or imported
 MSBuild XML, make a skipped import readable and inside the visit cap, or
 evaluate the unresolved compile include, and rerun the plan.

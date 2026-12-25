@@ -1,0 +1,14 @@
+# An empty list names no files. These policies need none, so they still run.
+projects:
+  shop:
+    root: .
+    queues:
+      enqueues: []
+      workers: []
+queues:
+  requiredJobOptions: [attempts]
+  requiredJobOptionsByQueue:
+    mail: [priority]
+  singleFlight:
+    "@shop/cleanup": [sweep, compact]
+    "./storage": [purge]

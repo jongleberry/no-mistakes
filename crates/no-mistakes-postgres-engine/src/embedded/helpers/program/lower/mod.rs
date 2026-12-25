@@ -107,7 +107,10 @@ pub(crate) fn lower(
         // Runs first, so a hoisted function is never silently skipped.
         body.insert(0, Stmt::Opaque);
     }
-    Some(Program::new(lowered, body))
+    Some(Program {
+        top_level: true,
+        ..Program::new(lowered, body)
+    })
 }
 
 impl Program {

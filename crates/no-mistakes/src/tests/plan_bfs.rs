@@ -46,6 +46,13 @@ pub(crate) fn bfs_path_find(
     bfs_path_find_from(graph, std::slice::from_ref(start), test_filter, root)
 }
 
+struct BfsState(
+    HashSet<NodeId>,
+    PathParents,
+    VecDeque<NodeId>,
+    StrongestFirst,
+);
+
 /// One search from several starts, as if they were one node.
 pub(crate) fn bfs_path_find_from(
     graph: &DepGraph,
@@ -53,15 +60,42 @@ pub(crate) fn bfs_path_find_from(
     test_filter: &TestFileFilter,
     root: &Path,
 ) -> (ReachableTestPaths, PathParents) {
-    let mut queue = VecDeque::new();
-    let mut parents: PathParents = HashMap::new();
-    let mut visited = HashSet::new();
+    let state = BfsState(
+        starts.iter().cloned().collect(),
+        HashMap::new(),
+        starts.iter().cloned().collect(),
+        StrongestFirst::new(starts),
+    );
+    run_bfs_from(graph, starts, test_filter, root, state)
+}
+
+/// One search from scoped importer files entered via `(package, importer, kind)`.
+pub(crate) fn bfs_path_find_prefixed(
+    graph: &DepGraph,
+    prefixed: &[(NodeId, NodeId, EdgeKind)],
+    test_filter: &TestFileFilter,
+    root: &Path,
+) -> (ReachableTestPaths, PathParents) {
+    let (mut visited, mut parents, mut queue) = (HashSet::new(), HashMap::new(), VecDeque::new());
+    let later = StrongestFirst::seed_prefixed(prefixed, &mut visited, &mut parents, &mut queue);
+    run_bfs_from(
+        graph,
+        &[],
+        test_filter,
+        root,
+        BfsState(visited, parents, queue, later),
+    )
+}
+
+fn run_bfs_from(
+    graph: &DepGraph,
+    starts: &[NodeId],
+    test_filter: &TestFileFilter,
+    root: &Path,
+    BfsState(mut visited, mut parents, mut queue, mut later): BfsState,
+) -> (ReachableTestPaths, PathParents) {
     let mut owner_widened_files = HashSet::new();
     let mut reachable = Vec::new();
-
-    queue.extend(starts.iter().cloned());
-    visited.extend(starts.iter().cloned());
-    let mut later = StrongestFirst::new(starts);
     while let Some(current) = queue
         .pop_front()
         .or_else(|| later.resume(&mut visited, &mut parents, &mut queue))

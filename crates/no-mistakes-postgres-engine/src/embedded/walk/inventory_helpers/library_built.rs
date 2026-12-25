@@ -14,7 +14,8 @@ use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 #[derive(Clone)]
 pub(super) struct Built {
     pub fields: Fields,
-    /// Nothing but the transaction by name and literals. `copied` leaves such an
+    /// Nothing but the transaction by name and string, numeric, or boolean
+    /// literals (`null` and templates are not plain). `copied` leaves such an
     /// object out: it is not treated as a copy.
     pub plain: bool,
     /// Where its name is declared.

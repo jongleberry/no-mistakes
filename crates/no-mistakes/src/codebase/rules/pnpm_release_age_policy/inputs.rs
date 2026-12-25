@@ -98,7 +98,12 @@ pub(super) fn active_names(
                 continue;
             };
             for (name, spec) in deps {
-                origins.record(name, spec.as_str().is_some_and(is_local_spec));
+                let local = spec.as_str().is_some_and(is_local_spec);
+                // A peer range asks the consumer for the package: it downloads
+                // nothing here, so it says nothing about where the name comes from.
+                if local || field != "peerDependencies" {
+                    origins.record(name, local);
+                }
                 names.insert(name.clone());
             }
         }

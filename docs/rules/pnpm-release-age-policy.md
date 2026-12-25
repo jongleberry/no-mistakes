@@ -45,7 +45,9 @@ Every active package under a `scopedPrefixes` prefix must be in
 `permanentPackages`, because first-party releases are the ones that should not
 wait. A `workspace:`, `link:` or `file:` dependency is never downloaded, so it
 needs no entry. A name that any manifest or lockfile entry takes from a
-registry still does.
+registry still does. A range in `peerDependencies` downloads nothing by
+itself, so it does not count as taking the name from a registry when another
+entry names it locally.
 
 ### Package-name patterns
 

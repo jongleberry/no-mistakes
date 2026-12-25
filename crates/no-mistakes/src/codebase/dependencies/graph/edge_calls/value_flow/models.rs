@@ -32,6 +32,7 @@ pub(super) struct ParameterInput {
     pub(super) callee: String,
     pub(super) synthetic_callback: bool,
     pub(super) callback: bool,
+    pub(super) top_level: bool,
 }
 impl ParameterInput {
     pub(super) fn from_site(
@@ -44,6 +45,7 @@ impl ParameterInput {
                 && !indexes.file(facts, &site.file).is_some_and(|index| {
                     index.values.forwarded_callbacks.contains(&site.offset)
                 }),
+            top_level: site.caller_id.is_none(),
             file: site.file.clone(),
             offset: site.offset,
             callee: site.source_callee.clone(),

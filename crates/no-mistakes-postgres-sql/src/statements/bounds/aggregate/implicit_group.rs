@@ -67,7 +67,7 @@ fn has_empty_grouping_set(select: &Select) -> bool {
     )
 }
 
-pub(super) fn contains_plain_aggregate(expr: &Expr) -> bool {
+pub(in crate::statements::bounds) fn contains_plain_aggregate(expr: &Expr) -> bool {
     if let Expr::Function(function) = expr {
         if is_plain_aggregate(function) {
             return true;

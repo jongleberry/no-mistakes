@@ -18,6 +18,7 @@ fn missing_prepared_policy_never_reads_or_parses_sources() {
     no_mistakes::ast::begin_parse_count(&root);
     for session in [None, Some(session.as_ref())] {
         let prepared = rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+            dependency_graph: None,
             session,
             next_config_resolver: None,
             snapshot: &snapshot,

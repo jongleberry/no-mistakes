@@ -140,7 +140,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 10,
-          "message": "queries.ts:10: executed SQL is not statically recoverable for explicit columns",
+          "message": "queries.ts:10: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query(sqlText);",
           "target": "unanalyzable"

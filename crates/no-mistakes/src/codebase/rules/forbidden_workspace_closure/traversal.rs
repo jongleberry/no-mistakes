@@ -1,7 +1,9 @@
 use super::{Dependency, PackageNode, RULE_ID};
-use crate::codebase::ts_source::relative_slash_path;
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use globset::GlobSet;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::source_access::RuleSources;
+use no_mistakes_rule_kernel::validate_options::ConfigPath;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
 
@@ -11,7 +13,7 @@ pub(super) struct Traversal<'a> {
     workspace_names: &'a BTreeSet<String>,
     forbidden: &'a GlobSet,
     source_filter: &'a crate::codebase::rules::path_filter::RulePathFilter,
-    observer: Option<&'a crate::diagnostics::InvocationObserver>,
+    sources: Option<&'a SourceStore>,
 }
 
 impl<'a> Traversal<'a> {
@@ -21,7 +23,7 @@ impl<'a> Traversal<'a> {
         workspace_names: &'a BTreeSet<String>,
         forbidden: &'a GlobSet,
         source_filter: &'a crate::codebase::rules::path_filter::RulePathFilter,
-        observer: Option<&'a crate::diagnostics::InvocationObserver>,
+        sources: Option<&'a SourceStore>,
     ) -> Self {
         Self {
             root,
@@ -29,8 +31,16 @@ impl<'a> Traversal<'a> {
             workspace_names,
             forbidden,
             source_filter,
-            observer,
+            sources,
         }
+    }
+
+    /// The dependency's own line. A name read from a lockfile alone has none.
+    fn key_line(&self, node: &PackageNode, dep: &Dependency) -> usize {
+        let key = ConfigPath::default().key(&dep.field).key(&dep.name);
+        self.sources
+            .and_then(|sources| sources.key_line(&node.manifest, &key))
+            .unwrap_or(1)
     }
 
     pub(super) fn collect_findings_for_package<'b>(
@@ -69,7 +79,7 @@ impl<'a> Traversal<'a> {
                             && dep.workspace_name.as_deref() != Some(start))
                     {
                         let mut chain = reconstruct_chain(start, package, &predecessors);
-                        if let Some(observer) = self.observer {
+                        if let Some(observer) = self.sources.and_then(SourceStore::observer) {
                             observer
                                 .increment("forbidden_workspace_closure.path_reconstructions", 1);
                         }
@@ -78,7 +88,7 @@ impl<'a> Traversal<'a> {
                         } else {
                             target
                         });
-                        sink.push(&chain, target, node);
+                        sink.push(&chain, target, (node, self.key_line(node, dep)));
                     }
                 }
                 let Some(workspace_dep) = dep.workspace_name.as_deref() else {
@@ -133,13 +143,13 @@ struct FindingSink<'a> {
 }
 
 impl FindingSink<'_> {
-    fn push(&mut self, chain: &[&str], target: &str, node: &PackageNode) {
+    fn push(&mut self, chain: &[&str], target: &str, (node, line): (&PackageNode, usize)) {
         let file = relative_slash_path(self.root, &node.manifest);
         let chain_text = chain.join(" -> ");
         self.findings.push(RuleFinding { causes: Vec::new(),
             rule: RULE_ID.to_string(),
             file,
-            line: 1,
+            line,
             message: format!(
                 "{} reaches forbidden package '{}' through {} dependency chain: {chain_text}. Remove the dependency or move it outside this workspace closure.",
                 self.start, target, self.ecosystem

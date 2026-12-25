@@ -1,4 +1,5 @@
 //! A PK-keyed target of an opaque recordset is not itself a root.
+use super::keys::table_pinned_columns;
 use super::Offender;
 use no_mistakes_postgres_engine::statements::{
     SqlBoundItem, SqlBoundItemKind, SqlBoundQuery, SqlPinSource,
@@ -33,16 +34,16 @@ fn explained(item: &SqlBoundItem, query: &SqlBoundQuery, catalog: &SchemaCatalog
     let SqlBoundItemKind::Table(name) = &item.kind else {
         return false;
     };
+    let columns = table_pinned_columns(item, catalog);
     catalog
         .unique_keys_for_scan(name, item.only)
         .into_iter()
         .any(|key| {
             !key.is_empty()
                 && key.iter().all(|column| {
-                    item.pins.iter().any(|pin| {
-                        pin.column == *column
+                    item.pins.iter().zip(&columns).any(|(pin, pinned)| {
+                        pinned.as_ref() == Some(column)
                             && pin.alternative.is_none()
-                            && pin.expression.is_none()
                             && !pin.unqualified_candidate
                             && opaque_queries(&pin.source, query)
                     })

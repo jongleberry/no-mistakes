@@ -44,6 +44,7 @@ fn assemble(
                 .collect(),
         )?,
         message,
+        config: Default::default(),
     })
 }
 

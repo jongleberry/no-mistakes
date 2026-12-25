@@ -3643,7 +3643,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/upsert.ts",
           "line": 4,
-          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable",
+          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[${position}] = 2`);",
           "target": "insert"
@@ -3961,7 +3961,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/upsert.ts",
           "line": 4,
-          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable",
+          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[${position}] = 2`);",
           "target": "insert"
@@ -4047,7 +4047,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/upsert.ts",
           "line": 4,
-          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable",
+          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[${position}] = 2`);",
           "target": "insert"
@@ -4141,7 +4141,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/upsert.ts",
           "line": 4,
-          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable",
+          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[${position}] = 2`);",
           "target": "insert"
@@ -4226,7 +4226,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/upsert.ts",
           "line": 4,
-          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable",
+          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[${position}] = 2`);",
           "target": "insert"
@@ -4552,7 +4552,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/upsert.ts",
           "line": 4,
-          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable",
+          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[${position}] = 2`);",
           "target": "insert"

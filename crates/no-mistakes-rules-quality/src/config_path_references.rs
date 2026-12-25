@@ -1,5 +1,6 @@
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::validate_options::ConfigPath;
 use serde::Deserialize;
 use serde_yaml::Value;
 use std::path::Path;
@@ -51,33 +52,39 @@ pub fn check_keys(
     path: &Path,
     rel: &str,
     opts: &Options,
-    value: &Value,
+    (value, key_line): (&Value, KeyLine<'_>),
     rel_files: &[String],
     findings: &mut Vec<RuleFinding>,
 ) -> Result<()> {
     for key in &opts.keys {
-        for reference in values_at_key(value, key) {
+        let at = key.split('.').fold(ConfigPath::default(), ConfigPath::key);
+        for (index, reference) in values_at_key(value, key) {
             if !reference_exists(root, path, opts, &reference, rel_files)? {
-                findings.push(missing_finding(rel, &reference, key));
+                let line = key_line(&at.clone().index(index)).unwrap_or(1);
+                findings.push(missing_finding((rel, line), &reference, key));
             }
         }
     }
     Ok(())
 }
-fn missing_finding(rel: &str, reference: &str, key: &str) -> RuleFinding {
+
+/// The line of a key or item in the config file under check, when it is known.
+pub type KeyLine<'a> = &'a dyn Fn(&ConfigPath) -> Option<usize>;
+
+fn missing_finding((rel, line): (&str, usize), reference: &str, key: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: rel.to_string(),
-        line: 1,
-        message: format!("{rel}: config path `{reference}` from `{key}` does not exist"),
+        line,
+        message: format!("{rel}: config path `{reference}` from `{key}` does not exist; correct the path, or remove the entry if the file is gone for good"),
         import: None,
         target: Some(reference.to_string()),
     }
 }
 
-fn values_at_key(value: &Value, key: &str) -> Vec<String> {
+fn values_at_key(value: &Value, key: &str) -> Vec<(usize, String)> {
     let Some(value) = key
         .split('.')
         .try_fold(value, |current, part| current.get(part))
@@ -85,10 +92,11 @@ fn values_at_key(value: &Value, key: &str) -> Vec<String> {
         return Vec::new();
     };
     match value {
-        Value::String(value) => vec![value.clone()],
+        Value::String(value) => vec![(0, value.clone())],
         Value::Sequence(values) => values
             .iter()
-            .filter_map(|value| value.as_str().map(str::to_string))
+            .enumerate()
+            .filter_map(|(index, value)| Some((index, value.as_str()?.to_string())))
             .collect(),
         _ => Vec::new(),
     }

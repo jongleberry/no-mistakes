@@ -14,6 +14,8 @@ struct Refs {
     /// Bare columns that subqueries of the expression read, if no table of theirs has them.
     reads: Vec<SqlBareRead>,
     qualified_reads: Vec<SqlQualifiedRead>,
+    /// Keep a qualified column of an enclosing query as a read instead of an unknown.
+    correlated: bool,
 }
 
 impl Resolver {
@@ -59,35 +61,34 @@ impl Resolver {
                         found.items.insert(item);
                     }
                 }
-                None => found.unknown = true,
+                None => match self.outer_read(expr).filter(|_| found.correlated) {
+                    Some(read) => found.qualified_reads.push(read),
+                    None => found.unknown = true,
+                },
             },
             other => visit_child_exprs(other, &mut |child| self.refs(child, found)),
         }
     }
 
+    /// What `value` is sized by. A column of an enclosing query is one value for each of its
+    /// rows: the catalog side credits it only after it finds the enclosing relation.
     pub(in super::super) fn source(&self, value: &Expr, pinned: usize) -> Option<Sourced> {
         self.source_excluding(value, Some(pinned))
     }
 
-    pub(in super::super) fn correlated_source(&self, value: &Expr) -> Option<Sourced> {
-        let Expr::CompoundIdentifier(parts) = unwrap_expr(value) else {
+    pub(in super::super) fn outer_read(&self, column: &Expr) -> Option<SqlQualifiedRead> {
+        let Expr::CompoundIdentifier(parts) = column else {
             return None;
         };
-        if parts.len() != 2
-            || self.column(value).is_some()
-            || self
-                .join_aliases
-                .contains(&crate::idents::ident_key(&parts[0]))
-        {
+        let [qualifier, _] = parts.as_slice() else {
             return None;
-        }
-        Some(Sourced {
-            source: SqlPinSource::Value,
-            reads: Vec::new(),
-            qualified_reads: vec![SqlQualifiedRead {
-                qualifier: parts[0].to_string(),
-                scopes: Vec::new(),
-            }],
+        };
+        (!self
+            .join_aliases
+            .contains(&crate::idents::ident_key(qualifier)))
+        .then(|| SqlQualifiedRead {
+            qualifier: qualifier.to_string(),
+            scopes: Vec::new(),
         })
     }
 
@@ -97,8 +98,13 @@ impl Resolver {
     }
 
     fn source_excluding(&self, value: &Expr, pinned: Option<usize>) -> Option<Sourced> {
-        let mut found = Refs::default();
+        let mut found = Refs {
+            correlated: pinned.is_some(),
+            ..Refs::default()
+        };
         self.refs(value, &mut found);
+        found.qualified_reads.sort();
+        found.qualified_reads.dedup();
         if found.unknown || pinned.is_some_and(|pinned| found.items.contains(&pinned)) {
             return None;
         }

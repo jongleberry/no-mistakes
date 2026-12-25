@@ -1,7 +1,7 @@
 use super::options::{CompiledComplexityOptions, RULE_ID};
 use super::total::check_total;
 use no_mistakes_metrics::FunctionComplexity;
-use no_mistakes_rule_kernel::baseline::{BaselineIndex, BaselineSource};
+use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::file_diagnostics::{sorted, AnalysisDiagnostics, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
@@ -32,13 +32,21 @@ pub struct EvaluateRequest<'a> {
 /// files never produce false-positive "function no longer exists" findings. Deleted files are
 /// therefore not flagged by partial or absent-file runs.
 pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
+    evaluate_with_disabled_files(request, &|_| false)
+}
+
+/// `disabled` tells whether a comment in the file turns this rule off.
+pub fn evaluate_with_disabled_files(
+    request: EvaluateRequest<'_>,
+    disabled: &dyn Fn(&str) -> bool,
+) -> AnalysisDiagnostics {
     let mut diagnostics = AnalysisDiagnostics::default();
     let mut analyzed_files = BTreeSet::new();
     let mut observed: BTreeMap<(&str, &str), (u32, u32)> = BTreeMap::new();
 
     for input in request.files {
         if input.unanalyzable.is_empty() {
-            check_total(&request, input, &mut diagnostics);
+            check_total(&request, input, disabled, &mut diagnostics);
             analyzed_files.insert(input.file.as_str());
         }
         for mut unanalyzable in input.unanalyzable.iter().cloned() {
@@ -87,7 +95,13 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
         }
     }
 
-    append_stale_baseline_findings(&request, &analyzed_files, &observed, &mut diagnostics);
+    append_stale_baseline_findings(
+        &request,
+        &analyzed_files,
+        &observed,
+        disabled,
+        &mut diagnostics,
+    );
     sorted(diagnostics)
 }
 
@@ -95,6 +109,7 @@ fn append_stale_baseline_findings(
     request: &EvaluateRequest<'_>,
     analyzed_files: &BTreeSet<&str>,
     observed: &BTreeMap<(&str, &str), (u32, u32)>,
+    disabled: &dyn Fn(&str) -> bool,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     for indexed in request.baseline.entries() {
@@ -103,23 +118,18 @@ fn append_stale_baseline_findings(
             continue;
         }
         let threshold = request.options.threshold_for(&entry.file);
-        let (finding_file, finding_line) = match indexed.source {
-            BaselineSource::File => (request.baseline_file.unwrap_or(&entry.file), 1usize),
-            BaselineSource::Inline => {
-                let line = observed
-                    .get(&(entry.file.as_str(), entry.symbol.as_str()))
-                    .map(|(_, line)| *line as usize)
-                    .unwrap_or(1);
-                (entry.file.as_str(), line)
-            }
+        let stale = request.options.stale_entry(indexed, request.baseline_file);
+        let (kind, removal) = match stale.kind {
+            "baseline" => ("baseline", "it from the complexity baseline"),
+            kind => (kind, "the entry"),
         };
         let detail = match observed.get(&(entry.file.as_str(), entry.symbol.as_str())) {
             None => Some(format!(
-                "stale baseline entry for `{}` in `{}`: function no longer exists; remove it from the complexity baseline",
+                "stale {kind} entry for `{}` in `{}`: function no longer exists; remove {removal}",
                 entry.symbol, entry.file
             )),
             Some((complexity, _)) if *complexity <= threshold => Some(format!(
-                "stale baseline entry for `{}` in `{}`: cyclomatic complexity {} is already within threshold {}; remove it from the complexity baseline",
+                "stale {kind} entry for `{}` in `{}`: cyclomatic complexity {} is already within threshold {}; remove {removal}",
                 entry.symbol, entry.file, complexity, threshold
             )),
             Some(_) => None,
@@ -129,10 +139,11 @@ fn append_stale_baseline_findings(
                 Some(custom) => format!("{custom}: {default_message}"),
                 None => default_message,
             };
+            let stale = stale.unless_disabled(&entry.file, disabled);
             diagnostics.findings.push(RuleFinding {
                 rule: RULE_ID.to_string(),
-                file: finding_file.to_string(),
-                line: finding_line,
+                file: stale.file,
+                line: stale.line,
                 message,
                 import: None,
                 target: Some("stale-baseline".to_string()),

@@ -151,3 +151,36 @@ fn incomplete_policy_never_hides_definite_shellcheck_findings() {
         assert_eq!(diagnostics.advisories.len(), usize::from(policy == Advise));
     }
 }
+
+#[test]
+fn findings_list_the_problems_and_shorten_a_long_list() {
+    let (root, scripts) = selected();
+    let path = scripts[0].display();
+    let report = |count: usize| {
+        let stdout: String = (1..=count)
+            .map(|line| format!("{path}:{line}:1: note: Quote this. [SC2086]\n"))
+            .collect();
+        let output = std::process::Output {
+            status: make_exit_status(1),
+            stdout: stdout.into_bytes(),
+            stderr: Vec::new(),
+        };
+        let mut findings = handle_shellcheck_result(&root, &scripts, Ok(output)).unwrap();
+        assert_eq!((findings.len(), findings[0].line), (1, 1));
+        findings.remove(0).message
+    };
+    let one = report(1);
+    assert!(
+        one.ends_with(": shellcheck found 1 issue: line 1 SC2086 (note) Quote this."),
+        "{one}"
+    );
+    assert!(!report(10).contains("for the rest"));
+    let many = report(11);
+    assert!(many.contains("shellcheck found 11 issues: line 1 "));
+    assert!(
+        many.ends_with(
+            "line 10 SC2086 (note) Quote this.; run shellcheck on the file for the rest"
+        ),
+        "{many}"
+    );
+}

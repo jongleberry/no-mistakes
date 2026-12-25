@@ -17,7 +17,7 @@ Some children are not followed, so a clean result does not show that the tree ma
 - another loader for `lazy` or `dynamic`, such as a computed `import()` path
 - a function that is called instead of rendered, as in `{renderHeader()}`
 
-Components may be in `.tsx`, `.ts`, `.jsx`, `.js`, `.mjs` and `.cjs` files, with JSX in the last three too. A file that cannot be read or parsed gives no finding. Aggregate `check` lists it in `incomplete`, and `react check` names it on stderr and exits with 2 when a target without a violation is, or renders, that file.
+Components may be in `.tsx`, `.ts`, `.jsx`, `.js`, `.mjs` and `.cjs` files, with JSX in the last three too. A file that cannot be read or parsed gives no finding. Aggregate `check` lists it in `incomplete`, and `react check` names it on stderr and exits with 2 when that file is a target, or when a component without a violation renders a component from it. A broken file behind a child that is not followed is not named, and the check can pass.
 
 A component is a violation when its own fetch facts are non-empty or a child aggregate has a fetch. The finding names the component and, when the extractor recorded one, the first fetch shape:
 

@@ -1,6 +1,5 @@
-use super::{named_rule, DisableDirective, HostDirective, Misplacement};
+use super::{DisableDirective, HostDirective, Misplacement};
 use crate::codebase::rules::{disable_directive_audit::known_rule, duplication::RULE_ID};
-use crate::codebase::ts_source::rule_reason;
 use ra_ap_rustc_lexer::{tokenize, FrontmatterAllowed, TokenKind};
 
 #[path = "rust_docs.rs"]
@@ -33,14 +32,15 @@ pub(super) fn directives(source: &str) -> Vec<HostDirective> {
                 code_before = false;
             }
             TokenKind::LineComment { .. } => {
-                found.extend(parse(&text[2..], line, header, leading));
+                found.extend(parse(&text[2..], line, header, leading).into_iter().flatten());
             }
             TokenKind::BlockComment { terminated, .. } => {
                 let body = &text[2..text.len() - if terminated { 2 } else { 0 }];
                 let long = body.contains('\n');
                 for (index, part) in body.lines().enumerate() {
-                    let item = block_directive(part, index, line, header, leading);
-                    found.extend(item.and_then(|item| judge_block(item, long)));
+                    let items = block_directive(part, index, line, header, leading);
+                    let items = items.into_iter().flatten();
+                    found.extend(items.filter_map(|item| judge_block(item, long)));
                 }
             }
             _ => {
@@ -64,7 +64,7 @@ fn block_directive(
     line: u32,
     header: bool,
     leading: bool,
-) -> Option<HostDirective> {
+) -> Option<Vec<HostDirective>> {
     let body = if index == 0 {
         part
     } else {
@@ -88,16 +88,11 @@ fn judge_block(mut item: HostDirective, long: bool) -> Option<HostDirective> {
     (item.misplaced.is_none() || !long).then_some(item)
 }
 
-fn parse(body: &str, line: u32, header: bool, leading: bool) -> Option<HostDirective> {
+fn parse(body: &str, line: u32, header: bool, leading: bool) -> Option<Vec<HostDirective>> {
     let (suffix, rest) = body
         .trim_start()
         .strip_prefix("no-mistakes-disable-")?
         .split_once(' ')?;
-    let part = rest.trim();
-    let rule = named_rule(part);
-    if rule.is_empty() {
-        return None;
-    }
     let (directive, misplaced) = match suffix {
         "file" => (
             DisableDirective::File { line },
@@ -110,11 +105,5 @@ fn parse(body: &str, line: u32, header: bool, leading: bool) -> Option<HostDirec
         "line" => (DisableDirective::Line { line }, None),
         _ => return None,
     };
-    Some(HostDirective {
-        rule: rule.into(),
-        reason: rule_reason(part, rule).map(Into::into),
-        directive,
-        misplaced,
-        audited: true,
-    })
+    Some(HostDirective::read(rest.trim(), directive, misplaced))
 }

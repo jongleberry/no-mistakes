@@ -14,6 +14,7 @@ use crate::integration_tests::test_config::shared_project_arrays::object_calls::
 use crate::integration_tests::test_config::shared_project_arrays::static_initializer::source::spread_has_getter;
 mod concurrent;
 mod config_extends;
+pub(super) mod config_root;
 mod dynamic_triggers;
 mod exports;
 use crate::integration_tests::test_config::shared_project_arrays::object_members::{
@@ -26,14 +27,12 @@ mod properties;
 mod property_options;
 mod setup_dependencies;
 mod setup_imports;
+pub(super) mod spread_keys;
 mod static_members;
 
-pub(super) use config_extends::merged::{
-    callback_config_object, default_options as raw_config_options, raw_failure_reason,
-};
 use config_extends::resolve_config_extends;
 use merge::merge_options;
-pub(super) use object_expressions::expression_object_options;
+pub(super) use object_expressions::{expression_object_options, unprove_deadlines};
 use object_expressions::{imported_options, spread_options};
 use setup_dependencies::setup_dependencies;
 
@@ -88,10 +87,13 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
             || matches!(property, ObjectPropertyKind::MethodProperty(property)
             if shared::property_key_name(&property.key).as_deref() == Some("test"))
     });
-    for property in &object.properties {
+    for (index, property) in object.properties.iter().enumerate() {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
                 property_options::apply_property(&mut options, property, nested_test, ctx)?;
+                if shared::property_key_name(&property.key).is_none() {
+                    options.replaced_fields |= spread_keys::follows_fields(object, index, ctx);
+                }
             }
             ObjectPropertyKind::MethodProperty(property) => {
                 property_options::apply_method_property(&mut options, property, nested_test, ctx);
@@ -105,6 +107,11 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
                     }
                     unresolved => {
                         options.incomplete_projects |= unresolved.is_some() || getter_spread;
+                        if spread_keys::hides_fields(object, index, spread, ctx) {
+                            options.hidden_fields = true;
+                            options.replaced_fields |=
+                                spread_keys::replaces_fields(object, index, ctx);
+                        }
                         options.concurrent = Some(true);
                         deadlines::obscure(
                             &mut options.deadlines,

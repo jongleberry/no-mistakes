@@ -32,10 +32,14 @@ import that is exported again. A barrel can also be the target. When a barrel
 exports a namespace by name (`export * as ui from`), `<ui.Button>` counts for
 `Button` and `<ui.Card>` does not.
 
-The command exits 2 when a scanned file, or a barrel that an import reaches,
-cannot be read or parsed, because it could render the target. `reactUsages()`
-and the `analyzeProject()` report reject in the same way. The error names the
-file.
+A scanned file, or a barrel that an import reaches, can fail to be read or
+parsed. The report then lists it in `incompleteFiles` and the CLI adds a warning
+on stderr, because callsites behind that file are missing. The target is listed
+too when prop types are asked for, because `propTypes` is then empty without
+proof. The exit code stays 0. Fix the file before you rely on the list.
+
+`.js`, `.mjs` and `.cjs` files may contain JSX. A component that a file gets from
+`require()` is not followed, so such a callsite is not listed.
 
 An import that resolves to no file is not listed. The `diagnostics` of
 `dependents <file> --format json` say when a tsconfig setup leaves an alias
@@ -48,8 +52,9 @@ a missing or invalid file rejects the call. The CLI has no flag for it.
 
 - `--scan <glob>` (repeatable) — limit which files are scanned for callsites.
   A file or a glob: root-relative, starting with `./` or `../`, or absolute.
-  Defaults to the same TS/JS universe as `react analyze` (root globs, falling
-  back to the configured `frontendRoot`).
+  Defaults to the same files as `react analyze`: `.tsx`, `.ts`, `.jsx`, `.js`,
+  `.mjs` and `.cjs` under the root, falling back to the configured
+  `frontendRoot`.
 - `--include stories,tests,props` — emit only the named sections. Callsites are
   always included. Omit the flag to emit every section.
 - `--format json|yml|md|paths|human` — `paths` prints the deduplicated callsite,
@@ -83,6 +88,8 @@ a missing or invalid file rejects the call. The CLI has no flag for it.
   may be incomplete.
 - `stories` / `tests` list files that import the target, classified by filename
   (`*.stories.*`, `*.test.*` / `*.spec.*`).
+- `incompleteFiles` is present only when a file could not be read or parsed. Each
+  entry has `file`, `reason` (`parse-error` or `operational-error`) and `message`.
 - Each section is omitted when not requested via `--include`.
 
 Node API: `reactUsages({ target, ... })`.

@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      include: ["src/**/*.mts"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      idKeyPattern: "_id$"
+      unanalyzable: ignore

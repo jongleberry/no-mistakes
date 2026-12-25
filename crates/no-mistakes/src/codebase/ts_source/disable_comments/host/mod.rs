@@ -8,6 +8,7 @@ use std::path::Path;
 mod javascript;
 mod judge;
 pub(super) mod markdown;
+mod named;
 mod rust;
 mod sql;
 mod tokens;
@@ -24,6 +25,8 @@ pub(crate) enum Misplacement {
     NextLineAfterCode,
     BlockComment,
     MissingSpace,
+    /// Not the first name of a comma-separated list, which only ESLint reads.
+    Listed,
 }
 
 impl Misplacement {
@@ -43,6 +46,9 @@ impl Misplacement {
                 "in a block comment cannot suppress findings here; use a line comment instead"
             }
             Self::MissingSpace => "needs a space after `--` to suppress findings",
+            Self::Listed => {
+                "in a comma-separated list cannot suppress findings; give each rule its own comment"
+            }
         }
     }
 }

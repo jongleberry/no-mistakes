@@ -15,10 +15,33 @@ exits non-zero when any checked export is dead, which is convenient in CI and
 agent loops.
 
 References are counted from import edges, including re-export barrels (named and
-`export *`), namespace imports (`import * as ns`), and default imports. Dynamic or
-string-keyed access (`obj["fn"]`) and inline import-type references
-(`type T = import('./x').Foo`) are not detected, so a "dead" verdict means "no
-file imports this symbol." Wildcard edges are counted conservatively: an
+`export *`), namespace imports (`import * as ns`), default imports, `import()`
+and whole-module `require()`. A load counts for the exports it reads (by member,
+destructuring, `.then`, or `React.lazy` and `next/dynamic` for `default`), and
+for every export when the module is passed on whole. A preload that reads nothing
+does not count, and neither does an `import()` that only names a module for
+`vi.mock`, `vi.doMock`, `vi.unmock` or `vi.doUnmock`, or a
+`typeof import("./x")` that only types a mocked module: on the `mock` or
+`doMock` call itself or, inside that mock's factory, on `importOriginal`,
+`vi.importActual`, `jest.requireActual`, an `as` type or a type annotation.
+Outside a factory, the type on `importActual` or `requireActual` counts for
+every export. The calls themselves are not counted, so without that type an
+export that a test reads only through them is reported dead. This applies to
+importer lists only: `dependents file#symbol` and symbol test plans still follow
+a mocked module's `import()` and type, because a partial mock runs the real code.
+A load read with a
+computed or string key counts for every export. An inline type counts too:
+`import("./x").Name` for `Name`, and `typeof import("./x")` for every export.
+An `import()` or `require()` whose path is built at run time gives no importer,
+so a "dead" verdict means "no file imports this symbol." When such a path may
+name the queried file, the report sets `partial: true` and lists the loading
+file with the reason `computed-import`. A template that starts with `./` or
+`../`, such as `` `./pages/${name}.tsx` ``, may name only files under that fixed
+start. A variable (also a constant one), a concatenation or an alias may name any
+file. An `import.meta.glob` call that cannot be read (a non-literal argument or
+option, an extglob group, or a pattern that starts with `**`) is listed with the
+same reason, unless its literal patterns end in another extension or a `**`
+pattern does not match the queried file. Wildcard edges are counted conservatively: an
 `export *` barrel or `import * as ns` that may forward a symbol keeps it
 "referenced" even if that specific symbol is shadowed or unused through the
 barrel — `dead-exports` favors a false "referenced" over a false "dead".
@@ -38,7 +61,7 @@ Node API: `deadExports(options)`.
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, or `incomplete-cjs-exports`), and a `message`. The
+`computed-created-require`, `computed-import`, or `incomplete-cjs-exports`), and a `message`. The
 list covers the prepared
 TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.

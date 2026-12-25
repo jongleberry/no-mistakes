@@ -297,7 +297,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "coverage-producer-assertion-owner",
           "file": "src/broken.mts",
-          "message": "source failure in src/broken.mts: parsing src/broken.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 41, end: 42 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "source failure in src/broken.mts: 1:42: syntax error: Unexpected token"
         }
       ],
       "integration": [],

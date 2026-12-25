@@ -155,10 +155,10 @@ fn imported(
             .map(PathBuf::as_path),
     ) {
         if let Some(error) = graph.parse_error(path) {
-            anyhow::bail!(
-                "{RULE_ID}: callback source {} failed to parse: {error}",
-                path.display()
-            );
+            anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
+                path.display(),
+                error
+            ));
         }
     }
     Ok(graph

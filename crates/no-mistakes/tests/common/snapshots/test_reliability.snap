@@ -1346,7 +1346,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-no-serial",
           "file": "broken.spec.ts",
-          "message": "parsing broken.spec.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 13, end: 14 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }. Repair this file so playwright-no-serial can verify its test settings."
+          "message": "1:14: syntax error: Unexpected token. Repair this file so playwright-no-serial can verify its test settings."
         },
         {
           "consumer": "test-no-retries",
@@ -1356,7 +1356,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "test-no-retries",
           "file": "broken.spec.ts",
-          "message": "parsing broken.spec.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 13, end: 14 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }. Repair this file so test-no-retries can verify its test settings."
+          "message": "1:14: syntax error: Unexpected token. Repair this file so test-no-retries can verify its test settings."
         }
       ],
       "integration": [],

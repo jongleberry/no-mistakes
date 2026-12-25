@@ -187,7 +187,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "broken.test.ts",
           "line": 1,
-          "message": "broken.test.ts: could not analyze test subject: parsing broken.test.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 19, end: 19 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }",
+          "message": "broken.test.ts: could not analyze test subject: 2:1: syntax error: Unexpected token",
           "rule": "test-correspondence",
           "sourceLine": "const unfinished =",
           "target": "unanalyzable"
@@ -226,7 +226,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "broken.test.ts",
           "line": 1,
-          "message": "broken.test.ts: could not analyze test subject: parsing broken.test.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 19, end: 19 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }",
+          "message": "broken.test.ts: could not analyze test subject: 2:1: syntax error: Unexpected token",
           "rule": "test-correspondence",
           "sourceLine": "const unfinished =",
           "target": "unanalyzable"

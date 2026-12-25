@@ -18,7 +18,13 @@ pub fn prepared_findings(
     if super::super::directive::has_safe_variant_directive(waived, sql, &opts.safe_directive) {
         return;
     }
-    if statement.parse_failed && super::super::directive::contains_for_update(sql) {
+    let missing_lock = statement.parse_failed
+        || (call.poisoned_member
+            && statement
+                .variant_locations
+                .as_ref()
+                .is_some_and(|locations| locations.locking.is_empty()));
+    if missing_lock && super::super::directive::contains_for_update(sql) {
         *unparseable = true;
         emit(
             SqlFactSite::Origin,
@@ -41,3 +47,6 @@ pub fn prepared_findings(
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

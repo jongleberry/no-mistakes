@@ -1,0 +1,189 @@
+version: 2
+effort: max
+rules:
+  - rule: postgres-lock-ordering
+    scope: repository
+    include: [for-update-ternary.test.ts, schema.json]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+      unanalyzableSql: fail
+  - rule: postgres-lock-reason
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: postgres-lock-inventory
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: postgres-catalog-counts
+    scope: repository
+    include: [for-update-ternary.test.ts, schema.json, catalog-counts.json]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+      baselineFile: catalog-counts.json
+      unanalyzableSql: fail
+      shapes:
+        - name: unions
+          select:
+            kind: sql-shape
+            shape: union
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzableSql: fail
+  - rule: postgres-no-test-state-mutation
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      testGlobs: [for-update-ternary.test.ts]
+      unanalyzableSql: fail
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    include: [for-update-ternary.test.ts, schema.json]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+      unanalyzableSql: fail
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedStatements: [TRUNCATE]
+      unanalyzableSql: fail
+  - rule: postgres-bounded-statements
+    scope: repository
+    include: [for-update-ternary.test.ts, schema.json]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+      unanalyzableSql: fail
+  - rule: postgres-required-predicates
+    scope: repository
+    include: [for-update-ternary.test.ts, schema.json]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+      relations: [{ table: accounts, requireColumns: [tenant_id] }]
+      partitionKeys: "off"
+      unanalyzableSql: fail
+  - rule: postgres-explicit-columns
+    scope: repository
+    include: [for-update-ternary.test.ts, schema.json]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+      maxColumns: 0
+      unanalyzableSql: fail
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedShapes: [literal-limit]
+      unanalyzableSql: fail
+  - rule: postgres-generated-column-predicates
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      extraGeneratedColumns: [{ table: accounts, column: created_at, sourceColumn: id }]
+      requireArgumentIsPrimaryKey: false
+      unanalyzableSql: fail
+  - rule: postgres-idempotent-insert
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzableSql: fail
+  - rule: postgres-no-offset
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzableSql: fail
+  - rule: postgres-require-query-annotation
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzableSql: report
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      extraGeneratedColumns: [{ table: accounts, column: created_at }]
+      unanalyzableSql: fail
+  - rule: postgres-conflict-ordering
+    scope: repository
+    include: [for-update-ternary.test.ts, schema.json]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+      unanalyzableSql: fail
+  - rule: postgres-grouping-not-aggregation
+    scope: repository
+    include: [for-update-ternary.test.ts, schema.json]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+      unanalyzableSql: fail
+  - rule: postgres-json-relation-ids
+    scope: repository
+    include: [for-update-ternary.test.ts, schema.json]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+      idKeyPattern: "Id$"
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: postgres-no-unbounded-sql-identifier
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: postgres-no-mutable-sql-registry
+    scope: repository
+    include: [for-update-ternary.test.ts]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]

@@ -159,7 +159,7 @@ fn helper_recovery_keeps_low_max_and_scoped_application_outputs() {
 #[test]
 fn prepared_unparsed_and_partly_read_sql_matches_standalone() {
     let root = repo_fixture(&["fixtures", "postgres", "unparsed-and-partly-read-sql"]);
-    for config in ["max.yml", "low.yml"] {
+    for config in ["max.yml", "low.yml", "all-postgres-rules.yml"] {
         let standalone = parse_json(
             crate::check_json_impl(crate::options::test_json_arg(json!({
                 "root": root, "config": config

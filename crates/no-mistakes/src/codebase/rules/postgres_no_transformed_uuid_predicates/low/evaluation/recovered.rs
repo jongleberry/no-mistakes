@@ -45,14 +45,13 @@ pub(super) fn recovered(
         outcome.uncertain = true;
         outcome.mark_uncertain(invalid);
     }
-    if parse_failed && options.fail_unanalyzable {
+    if !proof.complete() || missing_projection {
+        add_unknown(relative, call.line as usize, options, findings);
+    } else if parse_failed && options.fail_unanalyzable {
         findings.push(super::super::super::scan::unparsed(
             relative,
             call.line as usize,
         ));
-    }
-    if !proof.complete() || missing_projection {
-        add_unknown(relative, call.line as usize, options, findings);
     }
 }
 

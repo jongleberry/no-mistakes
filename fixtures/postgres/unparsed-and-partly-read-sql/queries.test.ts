@@ -37,3 +37,7 @@ function accountsSql() {
 export async function fromHelper() {
   await query(accountsSql())
 }
+
+export async function partialAndUnparsed(all: boolean, filter: string) {
+  await query(all ? sql`SELECT id FROM accounts WHERE` : filter)
+}

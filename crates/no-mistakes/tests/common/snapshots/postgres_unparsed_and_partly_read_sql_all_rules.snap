@@ -1,0 +1,240 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "all_rules": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: postgres-require-query-annotation application #0 has unresolved SQL for sql-composition: SQL append variants truncated at the per-site exploration bound (cap or loop iterations); explored variants were still checked",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "sql-composition"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: executed INSERT SQL is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "insert"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: executed SQL is not statically recoverable for generated column predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "literal-limit"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: executed SQL is not statically recoverable, so a write to a generated or trigger-maintained column cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: advise or ignore",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: keep FOR UPDATE SQL parseable so lock ordering can be checked, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unparseable"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "annotation"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "annotation"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "for-update-ternary.test.ts:9: unanalyzable: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "for-update-ternary.test.ts",
+          "line": 9,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-catalog-counts",
+            "postgres-explicit-columns",
+            "postgres-generated-column-predicates",
+            "postgres-idempotent-insert",
+            "postgres-lock-inventory",
+            "postgres-lock-ordering",
+            "postgres-lock-reason",
+            "postgres-lock-written-rows-only",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-generated-column-writes",
+            "postgres-no-offset",
+            "postgres-no-test-state-mutation",
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-require-query-annotation",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "lock_ordering_baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": "lock-ordering-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "unanalyzable": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 1,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "for-update-ternary.test.ts",
+            "fingerprint": "fa3c223d5b0c089094574c3be84bb177",
+            "kind": "unanalyzable",
+            "line": 9,
+            "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)"
+          }
+        ],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

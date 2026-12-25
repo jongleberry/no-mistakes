@@ -349,6 +349,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries.test.ts",
+          "line": 42,
+          "message": "queries.test.ts:42: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "await query(all ? sql`SELECT id FROM accounts WHERE` : filter)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.test.ts",
+          "line": 42,
+          "message": "queries.test.ts:42: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(all ? sql`SELECT id FROM accounts WHERE` : filter)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "queries.test.ts",
+          "line": 42,
+          "message": "queries.test.ts:42: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: advise or ignore",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "await query(all ? sql`SELECT id FROM accounts WHERE` : filter)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.test.ts",
+          "line": 42,
+          "message": "queries.test.ts:42: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await query(all ? sql`SELECT id FROM accounts WHERE` : filter)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "queries.test.ts",
+          "line": 42,
+          "message": "queries.test.ts:42: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await query(all ? sql`SELECT id FROM accounts WHERE` : filter)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "queries.test.ts",
           "line": 7,
           "message": "queries.test.ts:7: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
@@ -788,6 +828,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries.test.ts:34: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "return 'SELECT id FROM accounts WHERE'",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "queries.test.ts",
+          "line": 42,
+          "message": "queries.test.ts:42: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "await query(all ? sql`SELECT id FROM accounts WHERE` : filter)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.test.ts",
+          "line": 42,
+          "message": "queries.test.ts:42: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(all ? sql`SELECT id FROM accounts WHERE` : filter)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "queries.test.ts",
+          "line": 42,
+          "message": "queries.test.ts:42: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: advise or ignore",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "await query(all ? sql`SELECT id FROM accounts WHERE` : filter)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.test.ts",
+          "line": 42,
+          "message": "queries.test.ts:42: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await query(all ? sql`SELECT id FROM accounts WHERE` : filter)",
           "target": "unanalyzable-sql"
         },
         {

@@ -1,8 +1,7 @@
 //! Name columns returned from `INSERT ... VALUES (...) RETURNING`.
 use super::query::caller_value;
 use super::returning::{name_returning, returning_name};
-use crate::statements::SqlBoundOutput;
-use crate::statements::SqlBoundQuery;
+use crate::statements::{SqlBoundItemKind, SqlBoundOutput, SqlBoundQuery};
 use sqlparser::ast::{Query, SelectItem, SetExpr};
 
 pub(super) fn name(
@@ -11,10 +10,7 @@ pub(super) fn name(
     returning: &[SelectItem],
     positions: super::super::value::PlaceholderPositions<'_>,
 ) {
-    for output in &mut query.outputs {
-        output.source_column = None;
-        output.recursive_domain = false;
-    }
+    forget_columns(query);
     if query.outputs.len() == returning.len() {
         name_returning(query, returning);
         return;
@@ -45,4 +41,20 @@ pub(super) fn name(
             recursive_domain: false,
         })
         .collect();
+}
+
+/// `RETURNING` names columns of the target. The source fills them by position in the column
+/// list of the `INSERT`, so no output of the source, or of its arms, is known to be one.
+fn forget_columns(query: &mut SqlBoundQuery) {
+    query.item_columns = false;
+    for output in &mut query.outputs {
+        output.source_column = None;
+        output.constant_null = false;
+        output.recursive_domain = false;
+    }
+    for item in &mut query.items {
+        if let (true, SqlBoundItemKind::Query(arm)) = (item.set_operation_arm, &mut item.kind) {
+            forget_columns(arm);
+        }
+    }
 }

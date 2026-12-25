@@ -1,0 +1,35 @@
+const { env } = process;
+
+const step0 = { test: { retry: 3 } };
+const step1 = env.STEP_1 ? step0 : step0;
+const step2 = env.STEP_2 ? step1 : step1;
+const step3 = env.STEP_3 ? step2 : step2;
+const step4 = env.STEP_4 ? step3 : step3;
+const step5 = env.STEP_5 ? step4 : step4;
+const step6 = env.STEP_6 ? step5 : step5;
+const step7 = env.STEP_7 ? step6 : step6;
+const step8 = env.STEP_8 ? step7 : step7;
+const step9 = env.STEP_9 ? step8 : step8;
+const step10 = env.STEP_10 ? step9 : step9;
+const step11 = env.STEP_11 ? step10 : step10;
+const step12 = env.STEP_12 ? step11 : step11;
+const step13 = env.STEP_13 ? step12 : step12;
+const step14 = env.STEP_14 ? step13 : step13;
+const step15 = env.STEP_15 ? step14 : step14;
+const step16 = env.STEP_16 ? step15 : step15;
+const step17 = env.STEP_17 ? step16 : step16;
+const step18 = env.STEP_18 ? step17 : step17;
+const step19 = env.STEP_19 ? step18 : step18;
+const step20 = env.STEP_20 ? step19 : step19;
+const step21 = env.STEP_21 ? step20 : step20;
+const step22 = env.STEP_22 ? step21 : step21;
+const step23 = env.STEP_23 ? step22 : step22;
+const step24 = env.STEP_24 ? step23 : step23;
+const step25 = env.STEP_25 ? step24 : step24;
+const step26 = env.STEP_26 ? step25 : step25;
+const step27 = env.STEP_27 ? step26 : step26;
+const step28 = env.STEP_28 ? step27 : step27;
+const step29 = env.STEP_29 ? step28 : step28;
+const step30 = env.STEP_30 ? step29 : step29;
+
+export default step30;

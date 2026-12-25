@@ -1,0 +1,19 @@
+name: CI
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: pnpm test
+        # no-mistakes-disable-next-line github-actions-job-timeouts: the job limit is the real one
+        timeout-minutes: 15
+      # no-mistakes-disable-next-line github-actions-job-timeouts: the job limit is the real one
+      - { name: Flow step, run: pnpm test:flow, timeout-minutes: 17 }
+  # no-mistakes-disable-next-line github-actions-job-timeouts: runs until it is cancelled
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm watch

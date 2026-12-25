@@ -5,7 +5,7 @@ use std::path::Path;
 
 mod aggregate;
 pub use aggregate::PreparedReactFindings;
-use aggregate::{assert_no_fetch_violations, assert_no_fetch_violations_with_suppression};
+use aggregate::{assert_no_fetch_violations_with_suppression, judge_no_fetch};
 
 /// Parsed React check settings that can be shared across one request.
 #[doc(hidden)]
@@ -62,7 +62,7 @@ pub fn run_check_with_tsconfig(
         &visible_paths,
         (&session, Some(sources.as_ref()), tsconfig),
     );
-    Ok(facts_list?.map(assert_no_fetch_violations))
+    Ok(judge_no_fetch(facts_list?))
 }
 
 pub fn run_check_with_facts(
@@ -131,7 +131,7 @@ pub fn run_check_with_prepared_facts(
         shared,
         resolution,
     );
-    Ok(facts_list?.map(assert_no_fetch_violations))
+    Ok(judge_no_fetch(facts_list?))
 }
 
 #[doc(hidden)]

@@ -8,6 +8,8 @@ mod folder;
 mod head;
 mod loose;
 #[cfg(test)]
+mod parity_shell_tests;
+#[cfg(test)]
 mod parity_tests;
 mod runners;
 #[cfg(test)]

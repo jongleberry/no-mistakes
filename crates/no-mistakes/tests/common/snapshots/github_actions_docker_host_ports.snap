@@ -1384,6 +1384,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/ci.yml",
+          "line": 14,
+          "message": ".github/workflows/ci.yml:14: job `ports` step 9 pins host port `5440` in `5440:5432`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: sudo --user=$(id -un) docker run -p 5440:5432 postgres",
+          "target": "ports"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 15,
+          "message": ".github/workflows/ci.yml:15: job `ports` step 10 pins host port `5441` in `5441:5432`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: sudo --stdin docker run -p 5441:5432 postgres",
+          "target": "ports"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 16,
+          "message": ".github/workflows/ci.yml:16: job `ports` step 11 pins host port `5442` in `5442:5432`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: env a.b=1 docker run -p 5442:5432 postgres",
+          "target": "ports"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 17,
+          "message": ".github/workflows/ci.yml:17: job `ports` step 12 uses unread `env` wrapper option `$(...)`, so published host ports cannot be checked. Write literal wrapper options or invoke Docker directly.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: env $(cat .env | xargs) docker run -p 5443:5432 postgres",
+          "target": "ports"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
           "line": 6,
           "message": ".github/workflows/ci.yml:6: job `ports` step 1 pins host port `5432` in `5432:5432`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
           "rule": "github-actions-docker-host-ports",

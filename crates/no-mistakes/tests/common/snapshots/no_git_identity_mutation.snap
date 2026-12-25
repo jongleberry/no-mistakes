@@ -886,6 +886,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "git config user.name \"Synthetic Bot\""
         },
         {
+          "file": "scripts/apostrophe-comment",
+          "line": 2,
+          "message": "scripts/apostrophe-comment:2: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.email bot@example.com"
+        },
+        {
           "file": "usr-bin-bash",
           "line": 2,
           "message": "usr-bin-bash:2: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",

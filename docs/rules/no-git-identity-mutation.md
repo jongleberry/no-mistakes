@@ -17,7 +17,7 @@ options use separate arguments, such as `-C .` or `-c color.ui=false`.
 Option arguments are never evaluated, and dynamically constructed
 executable/subcommand words are not interpreted.
 
-Shell files (including scripts without an extension whose shebang runs a POSIX shell,
+Shell files (including scripts without an extension whose shebang runs a POSIX shell or `fish`,
 such as `#!/usr/bin/bash`, `#!/usr/bin/env -S bash -e`, or `env` with `-u`,
 `-C`, or `-a`) and POSIX `run` steps are read as commands, so a write is found
 after `&&`, `;` or `|` and behind a launcher such as `sudo`, while help text

@@ -1,14 +1,39 @@
 //! Step helpers for [`super::read_wrappers`].
 
 use super::super::{Launcher, Step};
-use super::env_effects::{env_split_string, parse_env_split, push_option_effects, EnvEffect};
-use super::{unquote, UnreadWrapper, WrapperWord};
+use super::env_effects::{
+    env_split_string, is_dynamic_text, parse_env_split, push_option_effects, EnvEffect,
+};
+use super::{unquote, FolderStep, UnreadWrapper, WrapperWord};
 
 pub(super) enum StepResult<'a> {
-    Advance(usize, Option<String>),
+    Advance(usize, Option<FolderStep>),
     Break(usize),
     NoCommand,
     Unread(UnreadWrapper<'a>),
+}
+
+/// Whether `base` names a container CLI, shell, or wrapper command that an
+/// unread wrapper option might hide.
+pub(crate) fn is_wrapper_or_shell_target(base: &str) -> bool {
+    matches!(
+        base,
+        "docker"
+            | "bash"
+            | "sh"
+            | "zsh"
+            | "dash"
+            | "ash"
+            | "ksh"
+            | "env"
+            | "sudo"
+            | "nohup"
+            | "exec"
+            | "time"
+            | "command"
+            | "builtin"
+            | "noglob"
+    )
 }
 
 pub(super) fn can_assign_here(name: &str, allow: bool, after_dd: bool, opts_done: bool) -> bool {
@@ -39,7 +64,7 @@ pub(super) fn handle_env_split<'a>(
         env_effects.push(EnvEffect::Clear);
     }
     let (payload, dynamic, width) = match attached {
-        Some(val) => (val, false, 1),
+        Some(val) => (val, words[at].dynamic, 1),
         None => match words.get(at + 1) {
             Some(next) => (unquote(next.text), next.dynamic, 2),
             None => return StepResult::Break(at + 1),
@@ -49,7 +74,7 @@ pub(super) fn handle_env_split<'a>(
         return StepResult::Unread(unread(name, text, at));
     };
     env_effects.extend(split_effects);
-    StepResult::Advance(at + width, split_folder)
+    StepResult::Advance(at + width, split_folder.map(FolderStep::Path))
 }
 
 pub(super) fn handle_option<'a>(
@@ -65,13 +90,23 @@ pub(super) fn handle_option<'a>(
         Step::Command => StepResult::Break(at),
         Step::Unknown => StepResult::Unread(unread(name, text, at)),
         Step::Option(width) => {
+            if word.dynamic && width > 1 {
+                return StepResult::Unread(unread(name, text, at));
+            }
             if name == "command" && is_command_lookup(text) {
                 return StepResult::NoCommand;
             }
             let next = words.get(at + 1).filter(|_| width > 1);
-            let folder = spec
-                .folder(text, next.map(|w| w.text))
-                .map(|f| unquote(f).to_owned());
+            let folder = spec.folder(text, next.map(|w| w.text)).map(|f| {
+                if (width == 1 && word.dynamic)
+                    || next.is_some_and(|w| w.dynamic)
+                    || is_dynamic_text(f)
+                {
+                    FolderStep::Unknown
+                } else {
+                    FolderStep::Path(unquote(f).to_owned())
+                }
+            });
             if name == "env" && width > 1 && next.is_none() {
                 return StepResult::Break(at + 1);
             }

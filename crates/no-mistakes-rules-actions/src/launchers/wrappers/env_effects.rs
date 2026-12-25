@@ -1,7 +1,7 @@
 //! Environment-mutation helpers for [`super::read_wrappers`].
 
 use super::super::{Launcher, Step};
-use super::{unquote, WrapperWord};
+use super::{env_key_value_name, unquote, WrapperWord};
 use crate::command_lex::words::{split_quoted_words, Whitespace};
 
 /// An environment change applied by a wrapper before starting the command.
@@ -68,7 +68,7 @@ pub(super) fn parse_env_split(
     let mut effects = Vec::new();
     let mut at = 0;
     while let Some(word) = split.get(at) {
-        if let Some(var_name) = env_assignment_name(word) {
+        if let Some(var_name) = env_key_value_name(word) {
             effects.push(EnvEffect::Set {
                 name: var_name.to_owned(),
                 word_index: None,
@@ -158,7 +158,7 @@ fn push_unset_value(value: &str, may_split: bool, effects: &mut Vec<EnvEffect>) 
     true
 }
 
-fn is_dynamic_text(text: &str) -> bool {
+pub(super) fn is_dynamic_text(text: &str) -> bool {
     text.contains('$') || text.contains('`') || text.contains("${{")
 }
 

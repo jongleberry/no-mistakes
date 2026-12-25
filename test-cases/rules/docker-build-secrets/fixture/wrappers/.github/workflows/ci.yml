@@ -18,3 +18,11 @@ jobs:
       - run: /usr/bin/time -o timing.log docker build --build-arg TOKEN=$NPM_TOKEN .
       - run: env --unknown-flag docker build --build-arg TOKEN=$NPM_TOKEN .
       - run: env -S "docker build --build-arg TOKEN=$NPM_TOKEN ."
+      - run: env --chdir="$GITHUB_WORKSPACE" docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: sudo --user="$APP_USER" docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: sudo --stdin docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: env a.b=1 docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: env spring.profiles.active=ci docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: NPM_TOKEN=$(cat token.txt) docker build --build-arg NPM_TOKEN .
+      - run: env NPM_TOKEN=$(cat token.txt) docker build --build-arg NPM_TOKEN .
+      - run: sudo $OPTS docker build --build-arg TOKEN=$NPM_TOKEN .

@@ -1,5 +1,6 @@
 use super::{
-    env_split_string, read_wrappers, EnvEffect, UnreadWrapper, WrapperOutcome, WrapperWord,
+    env_split_string, read_wrappers, EnvEffect, FolderStep, UnreadWrapper, WrapperOutcome,
+    WrapperWord,
 };
 
 fn words<'a>(items: &'a [&'a str]) -> Vec<WrapperWord<'a>> {
@@ -137,7 +138,7 @@ fn tracks_env_folders_and_sudo_assignments_before_double_dash() {
         panic!("expected command");
     };
     assert_eq!(wrapped.command_index, 6);
-    assert_eq!(wrapped.folders, vec!["sub".to_owned()]);
+    assert_eq!(wrapped.folders, vec![FolderStep::Path("sub".to_owned())]);
     assert_eq!(
         wrapped.env_effects,
         vec![EnvEffect::Set {
@@ -150,13 +151,64 @@ fn tracks_env_folders_and_sudo_assignments_before_double_dash() {
     let WrapperOutcome::Command(wrapped) = read_wrappers(&nested) else {
         panic!("expected command");
     };
-    assert_eq!(wrapped.folders, vec!["app".to_owned(), "sub".to_owned()]);
+    assert_eq!(
+        wrapped.folders,
+        vec![
+            FolderStep::Path("app".to_owned()),
+            FolderStep::Path("sub".to_owned())
+        ]
+    );
 
     let override_split = words(&["env", "-S", "-C app", "-C", "sub", "docker"]);
     let WrapperOutcome::Command(wrapped) = read_wrappers(&override_split) else {
         panic!("expected command");
     };
-    assert_eq!(wrapped.folders, vec!["sub".to_owned()]);
+    assert_eq!(wrapped.folders, vec![FolderStep::Path("sub".to_owned())]);
+
+    let dyn_chdir = words(&["env", "--chdir=\"$DIR\"", "docker"]);
+    let WrapperOutcome::Command(wrapped) = read_wrappers(&dyn_chdir) else {
+        panic!("expected command");
+    };
+    assert_eq!(wrapped.command_index, 2);
+    assert_eq!(wrapped.folders, vec![FolderStep::Unknown]);
+
+    let dyn_user = words(&["sudo", "--user=\"$USER\"", "--stdin", "docker"]);
+    let WrapperOutcome::Command(wrapped) = read_wrappers(&dyn_user) else {
+        panic!("expected command");
+    };
+    assert_eq!(wrapped.command_index, 3);
+
+    let dyn_short_user = words(&["sudo", "-u$(id -un)", "docker"]);
+    let WrapperOutcome::Command(wrapped) = read_wrappers(&dyn_short_user) else {
+        panic!("expected command");
+    };
+    assert_eq!(wrapped.command_index, 2);
+
+    let dotted_env = words(&["env", "a.b=1", "docker"]);
+    let WrapperOutcome::Command(wrapped) = read_wrappers(&dotted_env) else {
+        panic!("expected command");
+    };
+    assert_eq!(wrapped.command_index, 2);
+    assert_eq!(
+        wrapped.env_effects,
+        vec![EnvEffect::Set {
+            name: "a.b".to_owned(),
+            word_index: Some(1),
+        }]
+    );
+
+    let dotted_split = words(&["env", "-S", "a.b=1", "docker"]);
+    let WrapperOutcome::Command(wrapped) = read_wrappers(&dotted_split) else {
+        panic!("expected command");
+    };
+    assert_eq!(wrapped.command_index, 3);
+    assert_eq!(
+        wrapped.env_effects,
+        vec![EnvEffect::Set {
+            name: "a.b".to_owned(),
+            word_index: None,
+        }]
+    );
 }
 
 #[test]
@@ -241,7 +293,10 @@ fn covers_dynamic_bare_env_split_and_extra_wrappers() {
     else {
         panic!("expected command");
     };
-    assert_eq!(folder_split.folders, vec!["app".to_owned()]);
+    assert_eq!(
+        folder_split.folders,
+        vec![FolderStep::Path("app".to_owned())]
+    );
     assert_eq!(
         folder_split.env_effects,
         vec![EnvEffect::Unset("FOO".to_owned())]

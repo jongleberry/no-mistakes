@@ -1,7 +1,7 @@
 //! Shared reader for script shebang (`#!`) lines, including `env` options.
 
 use crate::command_lex::words::{split_quoted_words, Whitespace};
-use crate::launchers::wrappers::env_split_string;
+use crate::launchers::wrappers::{env_key_value_name, env_split_string};
 use crate::launchers::{launcher, Step};
 use std::collections::VecDeque;
 
@@ -9,14 +9,15 @@ use std::collections::VecDeque;
 #[must_use]
 pub fn interpreter(source: &str) -> Option<String> {
     let header = source.lines().next()?.strip_prefix("#!")?.trim();
-    let words = split_quoted_words(header, Whitespace::Ascii)?;
-    let first = words.first()?;
+    let first = header.split_ascii_whitespace().next()?;
     if !first.starts_with('/') {
         return None;
     }
     let base = basename(first)?;
     if base == "env" {
-        env_interpreter(&words[1..])
+        let rest = header.strip_prefix(first)?.trim_start();
+        let words = split_quoted_words(rest, Whitespace::Ascii)?;
+        env_interpreter(&words)
     } else {
         Some(base.to_owned())
     }
@@ -31,7 +32,7 @@ fn env_interpreter(words: &[String]) -> Option<String> {
             continue;
         }
         if after_double_dash {
-            if is_env_assignment(word) {
+            if env_key_value_name(word).is_some() {
                 continue;
             }
             return basename(word).map(str::to_owned);
@@ -46,7 +47,7 @@ fn env_interpreter(words: &[String]) -> Option<String> {
             }
             continue;
         }
-        if is_env_assignment(word) {
+        if env_key_value_name(word).is_some() {
             after_double_dash = true;
             continue;
         }
@@ -60,11 +61,6 @@ fn env_interpreter(words: &[String]) -> Option<String> {
         }
     }
     None
-}
-
-fn is_env_assignment(word: &str) -> bool {
-    word.split_once('=')
-        .is_some_and(|(name, _)| !name.is_empty() && !name.starts_with('-'))
 }
 
 fn basename(path: &str) -> Option<&str> {

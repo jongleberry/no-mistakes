@@ -11,3 +11,8 @@ jobs:
       - run: /usr/bin/time -o timing.log docker run -p 5437:5432 postgres
       - run: sudo --unknown-flag pw docker run -p 5438:5432 postgres
       - run: env -S "docker run -p 5439:5432 postgres"
+      - run: sudo --user=$(id -un) docker run -p 5440:5432 postgres
+      - run: sudo --stdin docker run -p 5441:5432 postgres
+      - run: env a.b=1 docker run -p 5442:5432 postgres
+      - run: env $(cat .env | xargs) docker run -p 5443:5432 postgres
+      - run: sudo --stdin dash -c 'docker run -p 5444:5432 postgres'

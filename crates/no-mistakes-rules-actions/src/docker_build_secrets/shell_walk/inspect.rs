@@ -6,7 +6,8 @@ use super::super::shell_invoke::{handle_shell_invocation, parse_cd_target, DirSt
 use super::variables::{self, ShellVariables};
 use super::{constants, ShellWalker};
 use crate::launchers::wrappers::{
-    env_split_string, read_wrappers, UnreadWrapper, WrapperOutcome, WrapperWord,
+    env_split_string, is_wrapper_or_shell_target, read_wrappers, FolderStep, UnreadWrapper,
+    WrapperOutcome, WrapperWord,
 };
 use tree_sitter::Node;
 
@@ -47,7 +48,7 @@ impl<'t> ShellWalker<'_, '_, 't> {
         let wrapped = match read_wrappers(&wrapper_words) {
             WrapperOutcome::NoCommand => return,
             WrapperOutcome::Unread(unread) => {
-                if unread_may_hide_build_or_script(&words, &wrapper_words, &unread) {
+                if unread_may_hide_build_or_script(&words, &unread) {
                     let line = self.ctx.base_line + words[unread.token_index].1;
                     let reason = format!(
                         "cannot read `{}` wrapper option `{}`",
@@ -61,7 +62,10 @@ impl<'t> ShellWalker<'_, '_, 't> {
         };
         let mut cmd_dir = dir.clone();
         for folder in &wrapped.folders {
-            cmd_dir = cmd_dir.step(folder);
+            cmd_dir = match folder {
+                FolderStep::Path(path) => cmd_dir.step(path),
+                FolderStep::Unknown => DirState::Unknown,
+            };
         }
         let words = &words[wrapped.command_index..];
         let Some(&(cmd, cmd_row)) = words.first() else {
@@ -122,47 +126,17 @@ fn unquoted_dynamic(node: Node<'_>) -> bool {
     }
 }
 
-fn unread_may_hide_build_or_script(
-    words: &[(&str, usize)],
-    wrapper_words: &[WrapperWord<'_>],
-    unread: &UnreadWrapper<'_>,
-) -> bool {
+fn unread_may_hide_build_or_script(words: &[(&str, usize)], unread: &UnreadWrapper<'_>) -> bool {
     if unread.wrapper == "env" && env_split_string(unread.token).is_some() {
         return true;
     }
-    let start = if wrapper_words[unread.token_index].dynamic {
-        unread.token_index
-    } else {
-        unread.token_index + 1
-    };
-    words[start..]
-        .iter()
-        .zip(&wrapper_words[start..])
-        .any(|(&(raw, _), w)| {
-            let text = unquote(raw);
-            let base = text.rsplit('/').next().unwrap_or(text);
-            w.dynamic
-                || text.starts_with("./")
-                || text.ends_with(".sh")
-                || text == "."
-                || matches!(
-                    base,
-                    "docker"
-                        | "bash"
-                        | "sh"
-                        | "zsh"
-                        | "dash"
-                        | "ash"
-                        | "ksh"
-                        | "source"
-                        | "env"
-                        | "sudo"
-                        | "nohup"
-                        | "exec"
-                        | "time"
-                        | "command"
-                        | "builtin"
-                        | "noglob"
-                )
-        })
+    words[unread.token_index + 1..].iter().any(|&(raw, _)| {
+        let text = unquote(raw);
+        let base = text.rsplit('/').next().unwrap_or(text);
+        text.starts_with("./")
+            || text.ends_with(".sh")
+            || text == "."
+            || base == "source"
+            || is_wrapper_or_shell_target(base)
+    })
 }

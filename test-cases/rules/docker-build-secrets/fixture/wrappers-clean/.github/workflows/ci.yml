@@ -17,3 +17,11 @@ jobs:
       - run: env -a name docker build --secret id=NPM_TOKEN,env=NPM_TOKEN .
       - run: command -v docker build --build-arg NPM_TOKEN .
       - run: env --unknown-flag echo ok
+      - run: exec "$BIN" "$@"
+      - run: sudo "$TOOL" install
+      - run: time $PYTHON script.py
+      - run: sudo --stdin docker build .
+      - run: env --chdir="$GITHUB_WORKSPACE" docker build .
+      - run: sudo --user="$APP_USER" docker build .
+      - run: NPM_TOKEN=test docker build --build-arg NPM_TOKEN .
+      - run: env NPM_TOKEN=test docker build --build-arg NPM_TOKEN .

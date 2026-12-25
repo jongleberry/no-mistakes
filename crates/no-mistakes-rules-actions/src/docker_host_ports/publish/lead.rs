@@ -1,7 +1,9 @@
 use super::super::flags::{basename, is_assign};
 use super::super::shell::Word;
 use super::wrappers::{skip_adjusted, skip_xargs};
-use crate::launchers::wrappers::{env_split_string, read_wrappers, WrapperOutcome, WrapperWord};
+use crate::launchers::wrappers::{
+    env_split_string, is_wrapper_or_shell_target, read_wrappers, WrapperOutcome, WrapperWord,
+};
 
 const LEADING: &[&str] = &[
     "if", "then", "elif", "else", "do", "while", "until", "!", "{", "(", "setsid",
@@ -51,9 +53,15 @@ pub(crate) fn skip_prefix(words: &[Word]) -> PrefixResult<'_> {
             WrapperOutcome::NoCommand => return PrefixResult::NoCommand,
             WrapperOutcome::Unread(u) => {
                 let token_index = index + u.token_index;
+                let raw_token = words[token_index].text.as_str();
+                let token = if raw_token.is_empty() {
+                    "$(...)"
+                } else {
+                    raw_token
+                };
                 return PrefixResult::Unread {
                     wrapper: u.wrapper,
-                    token: words[token_index].text.as_str(),
+                    token,
                     line: words[token_index].line,
                     token_index,
                 };
@@ -88,35 +96,19 @@ pub(crate) fn unread_hides_target(
     if wrapper == "env" && env_split_string(token).is_some() {
         return true;
     }
-    let start = if words[token_index].dynamic {
+    let start = if include_dynamic && words[token_index].dynamic {
         token_index
     } else {
         token_index + 1
     };
     words[start..].iter().any(|word| {
+        let base = basename(command_text(&word.text));
         (include_dynamic
             && (word.dynamic || word.text.contains(['$', '`']) || word.text.contains("${{")))
+            || is_wrapper_or_shell_target(base)
             || matches!(
-                basename(command_text(&word.text)),
-                "docker"
-                    | "podman"
-                    | "nerdctl"
-                    | "bash"
-                    | "sh"
-                    | "zsh"
-                    | "eval"
-                    | "env"
-                    | "sudo"
-                    | "nohup"
-                    | "exec"
-                    | "time"
-                    | "command"
-                    | "builtin"
-                    | "timeout"
-                    | "nice"
-                    | "xargs"
-                    | "stdbuf"
-                    | "setsid"
+                base,
+                "podman" | "nerdctl" | "eval" | "timeout" | "nice" | "xargs" | "stdbuf" | "setsid"
             )
     })
 }

@@ -10,3 +10,6 @@ jobs:
       - run: time -p docker run -p ::5432 postgres
       - run: command -v docker run -p 5432:5432 postgres
       - run: sudo --unknown-flag pw echo ok
+      - run: exec "$BIN" "$@"
+      - run: sudo "$TOOL" install
+      - run: sudo --stdin docker run -p 127.0.0.1::5432 postgres

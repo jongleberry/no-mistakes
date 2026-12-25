@@ -71,6 +71,10 @@ fn reads_direct_and_env_shebangs_with_shared_options() {
         interpreter("#!/usr/bin/env -S FOO.BAR=/bin/bash python3\n").as_deref(),
         Some("python3")
     );
+    assert_eq!(
+        interpreter("#!/bin/bash # don't edit\n").as_deref(),
+        Some("bash")
+    );
     assert_eq!(interpreter("echo hi\n"), None);
     assert_eq!(interpreter("#!bash\n"), None);
 }

@@ -1,7 +1,9 @@
 use super::LiteralObjects;
 use crate::embedded::helpers::split::coordinate;
 use crate::embedded::helpers::unpublish::unpublish;
-use crate::embedded::placeholders::{internal_placeholder, publish_placeholders_with_positions};
+use crate::embedded::placeholders::{
+    internal_placeholder, publish_placeholders, publish_placeholders_with_positions,
+};
 use crate::embedded::source_positions::replace;
 use crate::embedded::{
     EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlSourcePosition, EmbeddedSqlVariant, QueryArm,
@@ -86,15 +88,11 @@ pub(super) fn apply_variant(objects: &LiteralObjects, variant: &mut EmbeddedSqlV
     };
     variant.sql_text = outcome.sql;
     variant.sql_source_offsets.clear();
-    if outcome.poisoned {
-        variant.sql_source_positions.clear();
-    } else {
-        move_positions(
-            &outcome.spliced,
-            &mut variant.sql_source_positions,
-            variant.line,
-        );
-    }
+    move_positions(
+        &outcome.spliced,
+        &mut variant.sql_source_positions,
+        variant.line,
+    );
     variant.recovered_placeholder_positions = outcome.placeholders;
     variant.variants_truncated |= outcome.poisoned;
     outcome.poisoned
@@ -128,11 +126,7 @@ pub(super) fn apply_optional(
     };
     *sql = Some(outcome.sql);
     *placeholders = outcome.placeholders;
-    if outcome.poisoned {
-        source_positions.clear();
-    } else {
-        move_positions(&outcome.spliced, source_positions, first_line);
-    }
+    move_positions(&outcome.spliced, source_positions, first_line);
     outcome.poisoned
 }
 
@@ -160,17 +154,18 @@ fn rewrite(objects: &LiteralObjects, text: &str, placeholders: &[(u32, u32)]) ->
             .and_then(|(end, index)| literals.get(index).map(|splice| (end, splice)));
         if let Some((end, splice)) = closed {
             replaced = true;
-            if objects.poisoned.contains(&splice.name) {
-                out.push_str(&internal_placeholder(splice.placeholder as usize));
+            let replacement = if objects.poisoned.contains(&splice.name) {
                 poisoned = true;
+                internal_placeholder(splice.placeholder as usize)
             } else {
-                spliced.push(Spliced {
-                    at: coordinate(&out, out.len()),
-                    width: end as u32 + 2,
-                    text: splice.literal.clone(),
-                });
-                out.push_str(&splice.literal);
-            }
+                splice.literal.clone()
+            };
+            spliced.push(Spliced {
+                at: coordinate(&out, out.len()),
+                width: end as u32 + 2,
+                text: publish_placeholders(replacement.clone()),
+            });
+            out.push_str(&replacement);
             rest = &after[end + 1..];
             continue;
         }

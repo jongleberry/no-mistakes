@@ -20,28 +20,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         },
         {
+          "file": "src/append-and-helper-join.mts",
+          "line": 16,
+          "message": "src/append-and-helper-join.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "statement.append(PARTS.join('\\n'))",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/append-and-helper-join.mts",
+          "line": 28,
+          "message": "src/append-and-helper-join.mts:28: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "statement.append(PARTS.join('\\n'))",
+          "target": "offset"
+        },
+        {
           "file": "src/array-join.mts",
-          "line": 12,
-          "message": "src/array-join.mts:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "line": 27,
+          "message": "src/array-join.mts:27: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "const QUERY = PARTS.join('\\n')",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/array-join.mts",
+          "line": 31,
+          "message": "src/array-join.mts:31: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(PARTS.join('\\n'))",
           "target": "offset"
         },
         {
           "file": "src/array-join.mts",
-          "line": 20,
-          "message": "src/array-join.mts:20: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "line": 47,
+          "message": "src/array-join.mts:47: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
-          "sourceLine": "return query(on ? PARTS.join('\\n') : 'SELECT 1')",
+          "sourceLine": "return query(PARTS.map(part => part).join('\\n'))",
           "target": "offset#3"
         },
         {
           "file": "src/array-join.mts",
-          "line": 9,
-          "message": "src/array-join.mts:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "line": 55,
+          "message": "src/array-join.mts:55: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
-          "sourceLine": "const QUERY = PARTS.join('\\n')",
-          "target": "offset#2"
+          "sourceLine": "return query(Object.values(CLAUSES).join('\\n'))",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/array-join.mts",
+          "line": 63,
+          "message": "src/array-join.mts:63: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(on ? PARTS.join('\\n') : 'SELECT 1')",
+          "target": "offset#5"
         },
         {
           "file": "src/changed-constant.mts",
@@ -50,6 +82,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "OFFSET 5`)",
           "target": "offset"
+        },
+        {
+          "file": "src/composed-unmapped.mts",
+          "line": 25,
+          "message": "src/composed-unmapped.mts:25: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "const COMBINED = HEAD_LINES + 'OFFSET 5'",
+          "target": "offset#6"
+        },
+        {
+          "file": "src/composed-unmapped.mts",
+          "line": 27,
+          "message": "src/composed-unmapped.mts:27: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "const JOINED = HEAD + PARTS.join('\\n')",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/composed-unmapped.mts",
+          "line": 31,
+          "message": "src/composed-unmapped.mts:31: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query('SELECT id\\n' + PARTS.join('\\n'))",
+          "target": "offset"
+        },
+        {
+          "file": "src/composed-unmapped.mts",
+          "line": 39,
+          "message": "src/composed-unmapped.mts:39: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(HEAD + PARTS.join('\\n'))",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/composed-unmapped.mts",
+          "line": 55,
+          "message": "src/composed-unmapped.mts:55: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT id\\n` + `${TAIL}`)",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/composed-unmapped.mts",
+          "line": 63,
+          "message": "src/composed-unmapped.mts:63: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query('SELECT id\\n' + RECORD.tail)",
+          "target": "offset#5"
         },
         {
           "file": "src/conditional-append.mts",
@@ -124,6 +204,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         },
         {
+          "file": "src/named-paster-join.mts",
+          "line": 9,
+          "message": "src/named-paster-join.mts:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`SELECT id FROM rooms WHERE ${kept.map(formatColumn).join('\\nOR id IN (SELECT id FROM rooms OFFSET 5)\\nOR ')}`,",
+          "target": "offset"
+        },
+        {
           "file": "src/nested-constant.mts",
           "line": 12,
           "message": "src/nested-constant.mts:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -145,6 +233,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/object-member.mts:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(`SELECT id FROM rooms ${CLAUSES.tail}`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/record-constants.mts",
+          "line": 2,
+          "message": "src/record-constants.mts:2: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "export const QUERIES = {",
           "target": "offset"
         },
         {

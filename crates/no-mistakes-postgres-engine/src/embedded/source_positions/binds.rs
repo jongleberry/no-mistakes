@@ -1,4 +1,4 @@
-use super::{for_expression_with_offset, EmbeddedSqlSourcePosition, Expansions};
+use super::{try_for_expression_with_offset, EmbeddedSqlSourcePosition, Expansions};
 use crate::embedded::{placeholders, unpublished_sql_text};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
@@ -22,18 +22,37 @@ pub(in crate::embedded) fn for_spliced_expression(
     sql: Option<&str>,
     expansions: &Expansions,
 ) -> Vec<EmbeddedSqlSourcePosition> {
+    try_for_spliced_expression(expr, source, start, line, sql, expansions).unwrap_or_else(|| {
+        let mut positions = Vec::new();
+        if let Some(sql) = sql {
+            super::pin_unmapped(&mut positions, sql, line);
+        }
+        positions
+    })
+}
+
+/// Like [`for_spliced_expression`], returning `None` when `expr` could not be
+/// mapped to physical source lines.
+pub(in crate::embedded) fn try_for_spliced_expression(
+    expr: &Expression<'_>,
+    source: &str,
+    start: usize,
+    line: u32,
+    sql: Option<&str>,
+    expansions: &Expansions,
+) -> Option<Vec<EmbeddedSqlSourcePosition>> {
     let spliced = sql.map(|sql| (expansions, sql));
-    let mut positions = for_expression_with_offset(expr, source, start, line, 0, spliced);
+    let mut positions = try_for_expression_with_offset(expr, source, start, line, 0, spliced)?;
     let Some(sql) = sql.filter(|_| {
         matches!(
             unwrap_ts_wrappers(expr),
             Expression::TaggedTemplateExpression(_)
         )
     }) else {
-        return positions;
+        return Some(positions);
     };
     let Some(canonical) = unpublished_sql_text(expr) else {
-        return positions;
+        return Some(positions);
     };
     let binds: Vec<_> = placeholders::markers(sql)
         .map(|(at, internal, _)| {
@@ -47,7 +66,7 @@ pub(in crate::embedded) fn for_spliced_expression(
         })
         .collect();
     if placeholders::markers(&canonical).count() != binds.len() {
-        return positions;
+        return Some(positions);
     }
     let mut shifts = Vec::new();
     let (mut cursor, mut sql_line, mut sql_column) = (0, 1, 1);
@@ -77,7 +96,7 @@ pub(in crate::embedded) fn for_spliced_expression(
             .sum();
         position.sql_column = position.sql_column.saturating_sub(shift);
     }
-    positions
+    Some(positions)
 }
 
 fn advance(text: &str, line: &mut u32, column: &mut u32) {

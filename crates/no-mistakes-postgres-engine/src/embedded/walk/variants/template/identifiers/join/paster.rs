@@ -102,12 +102,14 @@ impl ScopeVisitor<'_> {
             },
             _ => return None,
         };
+        let line =
+            no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(self.source, start as usize);
         let choice = u64::from(*declaration) | (1 << 63);
         subsets
             .iter()
             .enumerate()
             .map(|(index, members)| {
-                let mut text = paster.join(members, &separator, start)?;
+                let mut text = paster.join(members, &separator, start, line)?;
                 text.choices = vec![(choice, index as u32)];
                 text.fragment = false;
                 Some(text)
@@ -117,16 +119,23 @@ impl ScopeVisitor<'_> {
 }
 
 impl Paster {
-    pub(super) fn join(&self, values: &[String], separator: &str, start: u32) -> Option<Recovered> {
+    pub(super) fn join(
+        &self,
+        values: &[String],
+        separator: &str,
+        start: u32,
+        line: u32,
+    ) -> Option<Recovered> {
         if !values.iter().all(|value| plain_value(value)) {
             return None;
         }
         let fixed = |value: &str| {
             let mut fragment = self.pieces[0].clone();
+            fragment.line = line;
             fragment.sql = value.to_owned();
             fragment.origins = vec![start; value.len()];
             fragment.positions = Vec::new();
-            pin_unmapped(&mut fragment.positions, value, fragment.line);
+            pin_unmapped(&mut fragment.positions, value, line);
             fragment
         };
         let mut text = if values.is_empty() {

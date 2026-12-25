@@ -91,6 +91,7 @@ pub(in crate::embedded::walk::resolve) fn append_chain_source_positions(
         return None;
     }
     recovered_positions(expr, visitor, sql)
+        .or_else(|| anchor_positions(super::resolve_dynamic_chain_prefix(expr, visitor)?, sql))
 }
 
 fn recovered_positions(
@@ -98,7 +99,13 @@ fn recovered_positions(
     visitor: &ScopeVisitor<'_>,
     sql: &str,
 ) -> Option<Vec<crate::embedded::EmbeddedSqlSourcePosition>> {
-    let recovered = super::resolve_chain_recovered(expr, visitor)?;
+    anchor_positions(super::resolve_chain_recovered(expr, visitor)?, sql)
+}
+
+fn anchor_positions(
+    recovered: super::functions::provenance::RecoveredSql,
+    sql: &str,
+) -> Option<Vec<crate::embedded::EmbeddedSqlSourcePosition>> {
     if recovered.sql != sql {
         return None;
     }
@@ -142,17 +149,52 @@ fn mentions_binding(expr: &Expression<'_>) -> bool {
     }
 }
 
-pub(in crate::embedded::walk) fn pin_closed_join(
+pub(in crate::embedded::walk) fn non_helper_source_positions(
     expr: &Expression<'_>,
     visitor: &ScopeVisitor<'_>,
-    sql: &str,
+    start: usize,
     line: u32,
-    positions: &mut Vec<crate::embedded::EmbeddedSqlSourcePosition>,
-) {
-    if matches!(
-        unwrap_ts_wrappers(expr),
-        Expression::CallExpression(call) if visitor.closed_join(call).is_some()
-    ) {
-        crate::embedded::source_positions::pin_unmapped(positions, sql, line);
+    sql: Option<&str>,
+) -> Vec<crate::embedded::EmbeddedSqlSourcePosition> {
+    if let Some(positions) = parameter_source_positions(expr, visitor) {
+        return positions;
     }
+    let mapped = {
+        let expansions = visitor.literal_objects.expansions.borrow();
+        crate::embedded::source_positions::try_for_spliced_expression(
+            expr,
+            visitor.source,
+            start,
+            line,
+            sql,
+            &expansions,
+        )
+    };
+    if let Some(positions) = mapped {
+        return positions;
+    }
+    let Some(text) = sql else {
+        return Vec::new();
+    };
+    if let Some(positions) = binding_source_positions(expr, visitor, text)
+        .or_else(|| append_chain_source_positions(expr, visitor, text))
+    {
+        return positions;
+    }
+    let mut positions = Vec::new();
+    crate::embedded::source_positions::pin_unmapped(&mut positions, text, line);
+    positions
+}
+
+pub(in crate::embedded::walk) fn expression_source_positions(
+    expr: &Expression<'_>,
+    visitor: &ScopeVisitor<'_>,
+    start: usize,
+    line: u32,
+    sql: Option<&str>,
+) -> Vec<crate::embedded::EmbeddedSqlSourcePosition> {
+    super::helper_provenance(expr, visitor)
+        .filter(|provenance| sql == Some(provenance.sql.as_str()))
+        .map(|provenance| provenance.positions)
+        .unwrap_or_else(|| non_helper_source_positions(expr, visitor, start, line, sql))
 }

@@ -27,14 +27,31 @@ pub(in crate::embedded::walk) fn fragment(
         return (provenance.line, provenance.positions);
     }
     let line = byte_offset_to_line(visitor.source, call.span.start as usize);
-    let positions = source_positions::for_expression_with_offset(
-        expression,
-        visitor.source,
-        call.span.start as usize,
-        line,
-        offset.all as usize,
-        Some((&*visitor.literal_objects.expansions.borrow(), sql)),
-    );
+    let mapped = {
+        let expansions = visitor.literal_objects.expansions.borrow();
+        source_positions::try_for_expression_with_offset(
+            expression,
+            visitor.source,
+            call.span.start as usize,
+            line,
+            offset.all as usize,
+            Some((&*expansions, sql)),
+        )
+    };
+    if let Some(positions) = mapped {
+        return (line, positions);
+    }
+    if let Some(mut positions) =
+        super::super::compose::binding_source_positions(expression, visitor, sql).or_else(|| {
+            super::super::compose::append_chain_source_positions(expression, visitor, sql)
+        })
+    {
+        renumber(&mut positions, sql, offset);
+        let origin = positions.first().map_or(line, |p| p.source_line);
+        return (origin, positions);
+    }
+    let mut positions = Vec::new();
+    source_positions::pin_unmapped(&mut positions, sql, line);
     (line, positions)
 }
 

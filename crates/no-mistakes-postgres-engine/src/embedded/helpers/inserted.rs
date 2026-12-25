@@ -23,3 +23,14 @@ pub fn imported(sql: RecoveredSql, origin: &Path, line: u32) -> RecoveredSql {
     }
     sql
 }
+
+/// `text` read from another module, with every SQL line pinned to `line`.
+pub fn pinned_in_module(text: &str, line: u32, origin: &Path) -> RecoveredSql {
+    RecoveredSql {
+        origins: vec![0; text.len()],
+        sql: text.to_owned(),
+        line,
+        positions: pinned(text, line, Some(origin)),
+        invocations: Default::default(),
+    }
+}

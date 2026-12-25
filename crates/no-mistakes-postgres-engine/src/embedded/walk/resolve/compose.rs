@@ -14,10 +14,9 @@ mod parameter_positions;
 pub(in crate::embedded::walk) use builder::{
     appended_builder_fragment, builder_binding_recovered, builder_fragment, is_builder_append,
 };
-pub(super) use parameter_positions::parameter_source_positions;
 pub(super) use parameter_positions::{append_chain_source_positions, binding_source_positions};
 pub(in crate::embedded::walk) use parameter_positions::{
-    contains_parameter_helper, pin_closed_join,
+    contains_parameter_helper, expression_source_positions, non_helper_source_positions,
 };
 
 pub(super) const DYNAMIC_SQL_FRAGMENT: &str = "sql_dynamic_outer.column";
@@ -62,7 +61,7 @@ pub(in crate::embedded::walk) fn classify_init(
             Some(text) if is_const => (Some(text), EmbeddedSqlKind::Composed),
             Some(text) => (Some(text), EmbeddedSqlKind::Dynamic),
             None => (
-                resolve_dynamic_chain_prefix(expr, visitor),
+                resolve_dynamic_chain_prefix(expr, visitor).map(|value| value.sql),
                 EmbeddedSqlKind::Dynamic,
             ),
         },
@@ -148,10 +147,10 @@ pub(in crate::embedded::walk) fn resolve_chain_recovered(
     )
 }
 
-fn resolve_dynamic_chain_prefix(
+pub(super) fn resolve_dynamic_chain_prefix(
     expr: &Expression<'_>,
     visitor: &ScopeVisitor<'_>,
-) -> Option<String> {
+) -> Option<functions::provenance::RecoveredSql> {
     let mut lookup = |call: &oxc_ast::ast::CallExpression<'_>, name: &str, depth: u8| {
         if visitor.shadowed_locally(name) {
             return None;
@@ -170,7 +169,6 @@ fn resolve_dynamic_chain_prefix(
         &mut idents,
         visitor.functions.imported_sql_tags(),
     )
-    .map(|value| value.sql)
 }
 
 pub(super) fn untrusted_tag(expr: &Expression<'_>, visitor: &ScopeVisitor<'_>) -> bool {

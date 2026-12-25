@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 mod binds;
 mod compose;
-pub(in crate::embedded) use binds::{for_rendered_expression, for_spliced_expression};
+pub(in crate::embedded) use binds::{for_rendered_expression, try_for_spliced_expression};
 pub(in crate::embedded) mod origins;
 mod variants;
 pub(in crate::embedded) use variants::piece;
@@ -39,17 +39,17 @@ pub(super) fn for_expression(
     start: usize,
     line: u32,
 ) -> Vec<EmbeddedSqlSourcePosition> {
-    for_expression_with_offset(expr, source, start, line, 0, None)
+    try_for_expression_with_offset(expr, source, start, line, 0, None).unwrap_or_default()
 }
 
-pub(super) fn for_expression_with_offset(
+pub(super) fn try_for_expression_with_offset(
     expr: &Expression<'_>,
     source: &str,
     start: usize,
     line: u32,
     placeholder_offset: usize,
     spliced: Option<(&Expansions, &str)>,
-) -> Vec<EmbeddedSqlSourcePosition> {
+) -> Option<Vec<EmbeddedSqlSourcePosition>> {
     let expr = unwrap_ts_wrappers(expr);
     let mut out = Positions {
         origin: line,
@@ -60,35 +60,40 @@ pub(super) fn for_expression_with_offset(
     match expr {
         Expression::StringLiteral(literal) => {
             let raw = &source[literal.span.start as usize + 1..literal.span.end as usize - 1];
-            out.append(
-                raw,
-                no_mistakes_ts_facts::ast::js_literal(literal).as_ref(),
-                line,
-                false,
-            );
+            let decoded = no_mistakes_ts_facts::ast::js_literal(literal);
+            out.append(raw, decoded.as_ref(), line, false);
         }
         Expression::TemplateLiteral(template) => {
-            let holes =
-                spliced.and_then(|(expansions, sql)| template::used_by(template, expansions, sql));
+            let holes = match spliced {
+                Some((expansions, sql)) if !template.expressions.is_empty() => {
+                    if let Some(holes) = template::used_by(template, expansions, sql) {
+                        Some(holes)
+                    } else if super::unpublished_sql_text(expr).as_deref() == Some(sql) {
+                        None
+                    } else {
+                        return None;
+                    }
+                }
+                _ => None,
+            };
             template_positions(template, source, line, &mut out, false, holes);
         }
         Expression::TaggedTemplateExpression(tagged) => {
-            let line = line
-                + newlines(&source[tagged.span.start as usize..tagged.quasi.span.start as usize]);
-            template_positions(
-                &tagged.quasi,
-                source,
-                line,
-                &mut out,
-                tags::is_string_raw_tag_spelling(&tagged.tag),
-                None,
-            );
+            if spliced.is_some_and(|(_, sql)| {
+                super::unpublished_sql_text(expr).is_some_and(|raw| newlines(&raw) != newlines(sql))
+            }) {
+                return None;
+            }
+            let quasi = &tagged.quasi;
+            let at =
+                line + newlines(&source[tagged.span.start as usize..quasi.span.start as usize]);
+            let raw = tags::is_string_raw_tag_spelling(&tagged.tag);
+            template_positions(quasi, source, at, &mut out, raw, None);
         }
-        _ => {
-            compose::try_append(expr, source, expr.span().start as usize, line, &mut out);
-        }
+        _ => compose::try_append(expr, source, expr.span().start as usize, line, &mut out)
+            .then_some(())?,
     }
-    out.positions
+    Some(out.positions)
 }
 
 fn newlines(text: &str) -> u32 {

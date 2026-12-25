@@ -78,57 +78,25 @@ pub(super) fn legacy_executor_call(
         _ => {
             let (sql, kind) = classify_init(argument, true, visitor);
             let mut sql_source_offsets = Vec::new();
-            let mut sql_source_positions =
-                super::super::compose::helper_provenance(argument, visitor)
-                    .map(|provenance| {
-                        sql_source_offsets = super::super::rewrite_origins(
-                            &provenance.sql,
-                            &provenance.origins,
-                            0,
-                            true,
-                        );
-                        provenance.positions
-                    })
-                    .or_else(|| {
-                        super::super::compose::parameter_source_positions(argument, visitor)
-                    })
-                    .unwrap_or_else(|| {
-                        super::super::super::super::source_positions::for_spliced_expression(
-                            argument,
-                            visitor.source,
-                            call.span.start as usize,
-                            line,
-                            sql.as_deref(),
-                            &visitor.literal_objects.expansions.borrow(),
-                        )
-                    });
-            if let Some(positions) = sql
-                .as_deref()
-                .filter(|_| sql_source_positions.is_empty())
-                .and_then(|text| {
-                    super::super::compose::binding_source_positions(argument, visitor, text)
+            let sql_source_positions = super::super::compose::helper_provenance(argument, visitor)
+                .map(|provenance| {
+                    sql_source_offsets = super::super::rewrite_origins(
+                        &provenance.sql,
+                        &provenance.origins,
+                        0,
+                        true,
+                    );
+                    provenance.positions
                 })
-            {
-                sql_source_positions = positions;
-            }
-            if let Some(positions) = sql
-                .as_deref()
-                .filter(|_| sql_source_positions.is_empty())
-                .and_then(|text| {
-                    super::super::compose::append_chain_source_positions(argument, visitor, text)
-                })
-            {
-                sql_source_positions = positions;
-            }
-            if let Some(text) = sql.as_deref() {
-                super::super::compose::pin_closed_join(
-                    argument,
-                    visitor,
-                    text,
-                    line,
-                    &mut sql_source_positions,
-                );
-            }
+                .unwrap_or_else(|| {
+                    super::super::compose::non_helper_source_positions(
+                        argument,
+                        visitor,
+                        call.span.start as usize,
+                        line,
+                        sql.as_deref(),
+                    )
+                });
             super::super::exact_origins::fill(
                 visitor,
                 argument,

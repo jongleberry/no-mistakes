@@ -1,6 +1,5 @@
 "use strict";
 
-const path = require("node:path");
 const {
   holdByName,
   identName,
@@ -8,30 +7,7 @@ const {
   propName,
   unwrap,
 } = require("./postgres-held-client-straight-facts");
-
-const SCRIPT_EXTENSIONS = /\.(?:[cm]?[tj]sx?)$/;
-
-function stripExt(value) {
-  return value.replace(SCRIPT_EXTENSIONS, "").replace(/\/index$/, "");
-}
-
-function normalizePosix(value) {
-  return String(value || "").replace(/\\/g, "/");
-}
-
-function matchesModule(specifier, configured, filename) {
-  if (!specifier || !configured) return false;
-  if (specifier === configured) return true;
-  const cleanConfigured = configured.replace(/^\.\//, "");
-  if (specifier.startsWith("./") || specifier.startsWith("../")) {
-    if (!filename) return stripExt(specifier.replace(/^\.\//, "")) === stripExt(cleanConfigured);
-    const dir = path.posix.dirname(normalizePosix(filename));
-    const resolved = stripExt(path.posix.normalize(path.posix.join(dir, specifier)));
-    const target = stripExt(cleanConfigured);
-    return resolved === target || resolved.endsWith(`/${target}`);
-  }
-  return false;
-}
+const { matchConfiguredCallee } = require("./postgres-held-client-configured-callee");
 
 function matchFactoryCall(init, imports, env, context) {
   if (!env.transactionFactories?.length) return null;
@@ -39,30 +15,7 @@ function matchFactoryCall(init, imports, env, context) {
   if (awaited?.type !== "AwaitExpression") return null;
   const call = unwrap(awaited.argument);
   if (!call || call.type !== "CallExpression" || call.optional) return null;
-  const callee = unwrap(call.callee);
-  let source = null;
-  let exported = null;
-  if (callee?.type === "Identifier") {
-    const binding = importBinding(callee, imports, context);
-    if (!binding) return null;
-    source = binding.source;
-    exported = binding.imported;
-  } else if (callee?.type === "MemberExpression" && !callee.optional) {
-    const member = propName(callee);
-    const binding = importBinding(callee.object, imports, context);
-    if (!member || !binding || (binding.kind !== "namespace" && binding.kind !== "default")) {
-      return null;
-    }
-    source = binding.source;
-    exported = member;
-  } else {
-    return null;
-  }
-  return (
-    env.transactionFactories.find(
-      (entry) => entry.export === exported && matchesModule(source, entry.module, context.filename),
-    ) ?? null
-  );
+  return matchConfiguredCallee(call, env.transactionFactories, imports, context);
 }
 
 function matchCheckoutHelperCall(init, localPools, imports, locals, env, context, external) {
@@ -125,7 +78,22 @@ function directEndIds(call, holds, awaited) {
   return null;
 }
 
-function matchingEndIds(node, holds) {
+function endHelperIds(call, holds, awaited, ctx) {
+  if (!awaited || !ctx?.env.transactionEndHelpers?.length) return null;
+  const entry = matchConfiguredCallee(
+    call,
+    ctx.env.transactionEndHelpers,
+    ctx.imports,
+    ctx.context,
+  );
+  if (!entry) return null;
+  const argument = call.arguments?.[entry.transactionArgument ?? 0];
+  const hold = holdByName(holds, identName(argument));
+  if (!hold || !(hold.factory || hold.isTx)) return null;
+  return new Set([hold.id]);
+}
+
+function matchingEndIds(node, holds, ctx) {
   const value = unwrap(node);
   const expr = value?.type === "ExpressionStatement" ? unwrap(value.expression) : value;
   const awaited = expr?.type === "AwaitExpression";
@@ -135,7 +103,7 @@ function matchingEndIds(node, holds) {
   let current = outerCall;
   while (current && current.type === "CallExpression" && !current.optional) {
     args.push(...(current.arguments ?? []));
-    const ids = directEndIds(current, holds, awaited);
+    const ids = directEndIds(current, holds, awaited) ?? endHelperIds(current, holds, awaited, ctx);
     if (ids) return { ids, call: outerCall, args };
     if (!awaited) return null;
     const callee = unwrap(current.callee);

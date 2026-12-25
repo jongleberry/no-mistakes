@@ -490,9 +490,12 @@ by `module` and `export` with optional `endMethods` (default `["commit", "rollba
 and optional `poolArgument`.
 Entries share their shape with `postgres-explain-write-rollback`, so
 `rollbackOnDispose` and `clientProperty` are accepted and have no effect here.
-`transactionHelpers?: string[]` names calls whose callback holds a client; the
-default is none. A helper imported from another file stays quiet unless its
-module is external. See
+`transactionEndHelpers?: PostgresTransactionEndHelper[]` names imported functions
+by `module` and `export` that commit or roll back the transaction at
+`transactionArgument` (default `0`) before the returned promise resolves; only an
+awaited call ends the hold. `transactionHelpers?: string[]` names calls whose
+callback holds a client; the default is none. A helper imported from another
+file stays quiet unless its module is external. See
 [the rule reference](eslint-rules/postgres-no-external-call-while-holding-client.md).
 
 ### `postgres-no-pool-query-while-holding-client`

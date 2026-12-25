@@ -25,6 +25,24 @@ const factoryOptions = [
     ],
   },
 ];
+const endHelperBaseOptions = [
+  {
+    externalModules: ["vendor-sdk"],
+    transactionFactories: [{ module: "./db", export: "beginTransaction" }],
+  },
+];
+const endHelperOptions = [
+  {
+    ...endHelperBaseOptions[0],
+    transactionEndHelpers: [{ module: "./finalize", export: "finalize" }],
+  },
+];
+const endHelperIndexOptions = [
+  {
+    ...endHelperBaseOptions[0],
+    transactionEndHelpers: [{ module: "./finalize", export: "finalize", transactionArgument: 1 }],
+  },
+];
 
 function externalCase(name, options) {
   return {
@@ -111,6 +129,8 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("after-exit-declarations-clean.ts"),
       externalCase("after-exit-declarations-clean.ts", factoryOptions),
       externalCase("factory-issue-8472.ts"),
+      externalCase("factory-imported-end-helper.ts", endHelperOptions),
+      externalCase("factory-imported-end-helper-index.ts", endHelperIndexOptions),
     ],
     invalid: [
       externalCase("straight-fetch.js"),
@@ -131,6 +151,8 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("factory-loop-switch-label.ts", factoryOptions),
       externalCase("factory-edge-coverage.ts", factoryOptions),
       externalCase("checkout-helper-imported-pool.ts", factoryOptions),
+      externalCase("factory-imported-end-helper.ts", endHelperBaseOptions),
+      externalCase("factory-imported-end-helper-unawaited.ts", endHelperOptions),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(
@@ -157,6 +179,24 @@ it("validates external-call options", () => {
   expect(() => messages(code, rule, { transactionFactories: "beginTransaction" })).toThrow(
     /should be array/,
   );
+  expect(() => messages(code, rule, { transactionEndHelpers: "finalize" })).toThrow(
+    /should be array/,
+  );
+  expect(() => messages(code, rule, { transactionEndHelpers: [{ module: "./finalize" }] })).toThrow(
+    /required property 'export'/,
+  );
+  expect(() =>
+    messages(code, rule, {
+      transactionEndHelpers: [
+        { module: "./finalize", export: "finalize", transactionArgument: -1 },
+      ],
+    }),
+  ).toThrow(/must be >= 0|should be >= 0/);
+  expect(() =>
+    messages(code, rule, {
+      transactionEndHelpers: [{ module: "./finalize", export: "finalize", transactionArgument: 1 }],
+    }),
+  ).not.toThrow();
   expect(() => messages(code, rule, { transactionFactories: [{ module: "./db" }] })).toThrow(
     /required property 'export'/,
   );

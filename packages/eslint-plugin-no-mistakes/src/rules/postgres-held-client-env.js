@@ -41,6 +41,24 @@ function factoryList(values) {
   return factories;
 }
 
+function endHelperList(values) {
+  const helpers = [];
+  if (!Array.isArray(values)) return helpers;
+  for (const entry of values) {
+    if (!entry || typeof entry !== "object") continue;
+    const mod = typeof entry.module === "string" ? entry.module.trim() : "";
+    const exp = typeof entry.export === "string" ? entry.export.trim() : "";
+    if (!mod || !exp) continue;
+    helpers.push({
+      module: mod,
+      export: exp,
+      transactionArgument:
+        typeof entry.transactionArgument === "number" ? entry.transactionArgument : 0,
+    });
+  }
+  return helpers;
+}
+
 function heldClientEnv(options = {}, { external = false } = {}) {
   const pgModules = new Set(["pg", ...stringSet(options.extraModules)]);
   const allowModules = stringSet(options.allowModules);
@@ -58,6 +76,7 @@ function heldClientEnv(options = {}, { external = false } = {}) {
     held: new Map(),
     pgModules,
     poolFactories: stringSet(options.poolFactories),
+    transactionEndHelpers: endHelperList(options.transactionEndHelpers),
     transactionFactories: factoryList(options.transactionFactories),
     transactionHelpers: stringSet(options.transactionHelpers),
   };

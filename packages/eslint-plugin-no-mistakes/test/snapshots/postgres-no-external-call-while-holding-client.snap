@@ -764,6 +764,55 @@
     "options": null
   },
   {
+    "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper.ts",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "externalModules": [
+          "vendor-sdk"
+        ],
+        "transactionEndHelpers": [
+          {
+            "export": "finalize",
+            "module": "./finalize"
+          }
+        ],
+        "transactionFactories": [
+          {
+            "export": "beginTransaction",
+            "module": "./db"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-index.ts",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "externalModules": [
+          "vendor-sdk"
+        ],
+        "transactionEndHelpers": [
+          {
+            "export": "finalize",
+            "module": "./finalize",
+            "transactionArgument": 1
+          }
+        ],
+        "transactionFactories": [
+          {
+            "export": "beginTransaction",
+            "module": "./db"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "file": "postgres-no-external-call-while-holding-client/straight-fetch.js",
     "findings": [
       {
@@ -2142,6 +2191,72 @@
         ],
         "transactionHelpers": [
           "runWithTransaction"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper.ts",
+    "findings": [
+      {
+        "column": 9,
+        "endColumn": 15,
+        "endLine": 8,
+        "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper.ts",
+        "line": 8,
+        "message": "This awaited call to send keeps query checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "externalModules": [
+          "vendor-sdk"
+        ],
+        "transactionFactories": [
+          {
+            "export": "beginTransaction",
+            "module": "./db"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-unawaited.ts",
+    "findings": [
+      {
+        "column": 9,
+        "endColumn": 15,
+        "endLine": 8,
+        "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-unawaited.ts",
+        "line": 8,
+        "message": "This awaited call to send keeps query checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "externalModules": [
+          "vendor-sdk"
+        ],
+        "transactionEndHelpers": [
+          {
+            "export": "finalize",
+            "module": "./finalize"
+          }
+        ],
+        "transactionFactories": [
+          {
+            "export": "beginTransaction",
+            "module": "./db"
+          }
         ]
       }
     ]

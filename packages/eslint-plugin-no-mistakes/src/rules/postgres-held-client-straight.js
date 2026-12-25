@@ -100,7 +100,7 @@ function scanList(statements, pools, ctx, initialHolds, exits, txOnly = false) {
       continue;
     }
     if (BARRIER.has(stmt.type)) {
-      holds = afterBarrier(stmt, holds);
+      holds = afterBarrier(stmt, holds, ctx);
       scanNested(stmt, localPools, ctx);
       continue;
     }
@@ -117,7 +117,7 @@ function scanList(statements, pools, ctx, initialHolds, exits, txOnly = false) {
       );
       continue;
     }
-    const ended = matchingEndIds(stmt, holds);
+    const ended = matchingEndIds(stmt, holds, ctx);
     if (ended) {
       for (const arg of ended.args) scanExpr(arg, holds, localPools, ctx);
       scanNested(stmt, localPools, ctx);

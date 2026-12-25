@@ -174,10 +174,10 @@ function scanAssignment(stmt, holds, localPools, ctx, txOnly) {
   return assigned;
 }
 
-function afterBarrier(stmt, holds) {
+function afterBarrier(stmt, holds, ctx) {
   if (!PRESERVE_TX_BARRIER.has(stmt.type)) return [];
   const next = factoryHoldsOnly(holds);
-  dropEndedInSubtree(stmt, next);
+  dropEndedInSubtree(stmt, next, ctx);
   return next;
 }
 

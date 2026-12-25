@@ -120,8 +120,8 @@ pub struct EmbeddedSqlFileFacts {
     /// Queries that are an object or a choice, keyed by call span.
     #[doc(hidden)]
     pub object_queries: std::collections::BTreeMap<(u32, u32), super::ObjectQuery>,
-    /// Every way an unread query can start, where the other records do not say it.
-    pub query_starts: crate::fx::FxHashMap<(u32, u32), Vec<String>>,
+    /// Every way an unread query can be written, where the other records do not say it.
+    pub query_starts: crate::fx::FxHashMap<(u32, u32), Vec<super::QueryStart>>,
     /// Fragments appended to an outer SQL builder from a runtime for-of loop.
     pub runtime_loop_appends: Vec<CallSqlFragment>,
     /// Builders composed in this file, filled only on `track_composed_builders`.

@@ -1,43 +1,52 @@
 //! The start of a text that a method builds from known text.
 use super::super::super::ScopeVisitor;
-use crate::embedded::{placeholders, unpublished_sql_text};
+use crate::embedded::{placeholders, unpublished_sql_text, QueryStart};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, LogicalOperator};
 
 impl ScopeVisitor<'_> {
     /// The start of `text.trim()` and of `[first, …].filter(Boolean).join(…)`.
-    pub(super) fn called_start(&self, call: &CallExpression<'_>, depth: u8) -> Option<Vec<String>> {
+    pub(super) fn called_start(
+        &self,
+        call: &CallExpression<'_>,
+        depth: u8,
+    ) -> Option<Vec<QueryStart>> {
         let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
             return None;
         };
         match member.property.name.as_str() {
             "trim" | "trimStart" | "trimEnd" => {
                 let starts = self.composed_start(&member.object, depth)?;
-                let one = |text: &String| !text.trim_end().trim_end_matches(';').contains(';');
+                let one = |start: &QueryStart| {
+                    !(start.sql.trim_end().trim_end_matches(';')).contains(';')
+                };
                 starts.iter().all(one).then_some(starts)
             }
             "join" => {
                 let Expression::ArrayExpression(list) = without_filter(&member.object) else {
                     return None;
                 };
-                // Behind a `;` any part may start another statement.
-                let separator = call.arguments.first();
-                let plain = separator.is_none_or(|text| {
-                    (text.as_expression().and_then(literal)).is_some_and(|text| !text.contains(';'))
-                });
-                let mut parts = list.elements.iter().filter_map(|part| part.as_expression());
-                if !plain || parts.any(|part| self.may_end_statement(part, depth)) {
+                let separator = match call.arguments.first() {
+                    Some(text) => text.as_expression().and_then(literal)?,
+                    None => ",".to_string(),
+                };
+                let (first, rest) = list.elements.split_first()?;
+                let mut starts = self.composed_start(first.as_expression()?, depth)?;
+                let mut after = String::new();
+                for part in rest {
+                    after.push_str(&separator);
+                    after.push_str(&self.joined_part(part.as_expression(), depth));
+                }
+                // Behind a `;` any part may start another statement, and the next
+                // part starts the text when the first is empty.
+                let apart =
+                    |start: &QueryStart| start.sql.contains(';') || start.sql.trim().is_empty();
+                if after.contains(';') || starts.iter().any(apart) {
                     return None;
                 }
-                let first = list.elements.first()?.as_expression()?;
-                let mut starts = self.composed_start(first, depth)?;
                 for start in &mut starts {
-                    // The next part starts the text when this one is empty.
-                    if start.trim().is_empty() {
-                        return None;
-                    }
-                    start.push(' ');
-                    start.push_str(&placeholders::internal_placeholder(1));
+                    start.sql.push_str(&after);
+                    start.open = true;
                 }
                 Some(starts)
             }
@@ -45,16 +54,22 @@ impl ScopeVisitor<'_> {
         }
     }
 
-    /// Whether the known text of a joined part has a `;`.
-    fn may_end_statement(&self, part: &Expression<'_>, depth: u8) -> bool {
-        let part = match unwrap_ts_wrappers(part) {
+    /// The text of a joined part, or a marker when it is not read. A part that can
+    /// be left out counts as there.
+    fn joined_part(&self, part: Option<&Expression<'_>>, depth: u8) -> String {
+        let part = part.map(|part| match unwrap_ts_wrappers(part) {
             Expression::LogicalExpression(logic) if logic.operator == LogicalOperator::And => {
                 &logic.right
             }
-            part => part,
-        };
-        let starts = self.composed_start(part, depth);
-        starts.is_some_and(|starts| starts.iter().any(|text| text.contains(';')))
+            _ => part,
+        });
+        let texts = part.and_then(|part| self.composed_start(part, depth));
+        match texts.as_deref() {
+            Some([one]) => one.sql.clone(),
+            // Any of them may end the statement.
+            Some(texts) if texts.iter().any(|text| text.sql.contains(';')) => ";".to_string(),
+            _ => placeholders::internal_placeholder(1),
+        }
     }
 }
 

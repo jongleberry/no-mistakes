@@ -2,7 +2,7 @@
 //! read here, and the rest are reported as unread.
 use super::RULE_ID;
 use crate::lock_reason::is_unresolved_call;
-use crate::unread::{start_may, templates};
+use crate::unread::text_may;
 use no_mistakes_postgres_engine::embedded::CallSqlFragment;
 use no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_policy;
 use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlFileFacts, SqlStatementFileFacts};
@@ -48,44 +48,6 @@ pub fn written_statements(embedded: &EmbeddedSqlFileFacts) -> Vec<SqlStatementFi
     embedded_call_facts_with_policy(&read, false, false, SqlLocationDemand::None, policy)
 }
 
-/// Whether `piece` is written in the call at `span` and is not appended to it. A
-/// variable or a helper's result may have been appended to since.
-fn written_in(piece: &CallSqlFragment, span: (u32, u32)) -> bool {
-    piece.append_site.is_none()
-        && !piece.deferred_append
-        && piece.span.0 >= span.0
-        && piece.span.1 <= span.1
-}
-
-/// The whole template of a call whose text was cut at a helper that was not found.
-fn whole_text<'a>(
-    call: &EmbeddedSqlCall,
-    embedded: &'a EmbeddedSqlFileFacts,
-    span: (u32, u32),
-) -> Option<&'a str> {
-    let elsewhere = embedded.object_queries.contains_key(&span)
-        || embedded.query_starts.contains_key(&span)
-        || !call.variants.is_empty();
-    let cut = call.sql_text.as_deref().filter(|_| !elsewhere)?;
-    let pieces = embedded.call_fragments.get(&span)?;
-    let mut whole = templates(pieces);
-    let piece = whole.next().filter(|_| whole.next().is_none())?;
-    let same =
-        pieces.iter().all(|piece| written_in(piece, span)) && piece.sql.starts_with(cut.trim_end());
-    same.then_some(piece.sql.as_str())
-}
-
-/// Whether text may follow the templates that are known.
-fn may_continue(call: &EmbeddedSqlCall, embedded: &EmbeddedSqlFileFacts, span: (u32, u32)) -> bool {
-    let arms = (embedded.object_queries.get(&span).into_iter()).flat_map(|query| &query.arms);
-    let mut pieces = (embedded.call_fragments.get(&span).into_iter().flatten())
-        .chain(arms.clone().flat_map(|arm| &arm.fragments));
-    let mut calls = arms.map(|arm| &arm.call).chain([call]);
-    embedded.query_starts.contains_key(&span)
-        || calls.any(|call| call.sql_text.is_some())
-        || pieces.any(|piece| !written_in(piece, span))
-}
-
 /// Whether an appended piece ends the statement and starts one that may write JSON.
 fn appends_json_write(
     embedded: &EmbeddedSqlFileFacts,
@@ -119,16 +81,10 @@ fn may_hold_json_write(
     span: (u32, u32),
     columns: &JsonColumns<'_>,
 ) -> bool {
-    if appends_json_write(embedded, span, columns) {
-        return true;
-    }
-    if let Some(text) = whole_text(call, embedded, span) {
-        return may_write_json(text, false, columns);
-    }
-    let open = may_continue(call, embedded, span);
-    start_may(call, None, embedded, span, |known| {
-        may_write_json(known, open, columns)
-    })
+    appends_json_write(embedded, span, columns)
+        || text_may(call, None, embedded, span, |text, open| {
+            may_write_json(text, open, columns)
+        })
 }
 
 /// One finding for each query that was not read and may write JSON into a column.

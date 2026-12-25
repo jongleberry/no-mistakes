@@ -3,10 +3,11 @@ use super::split::coordinate;
 use super::summary::{ImportedSite, PendingImportedSql};
 use crate::embedded::relative::PendingRelativeCall;
 use crate::embedded::EmbeddedSqlVariant;
-use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlFragment, EmbeddedSqlKind};
+use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlFragment, EmbeddedSqlKind, QueryStart};
 use std::collections::BTreeMap;
 
 mod policy;
+pub(crate) mod starts;
 use policy::trimmed_prefix;
 
 pub(crate) struct Walked<'a> {
@@ -14,7 +15,7 @@ pub(crate) struct Walked<'a> {
     pub(crate) call_spans: &'a [(u32, u32)],
     pub(crate) pending_calls: &'a mut [PendingRelativeCall],
     pub(crate) pending_spans: &'a BTreeMap<u32, (u32, u32)>,
-    pub(crate) query_starts: &'a mut crate::fx::FxHashMap<(u32, u32), Vec<String>>,
+    pub(crate) query_starts: &'a mut crate::fx::FxHashMap<(u32, u32), Vec<QueryStart>>,
     pub(crate) fragments: &'a mut [EmbeddedSqlFragment],
     pub(crate) fragment_variants: &'a mut [Vec<EmbeddedSqlVariant>],
 }
@@ -26,8 +27,8 @@ pub(crate) fn finalize(
 ) -> Vec<PendingImportedSql> {
     let mut pending = Vec::new();
     let mut note_starts = |call: &EmbeddedSqlCall, span: (u32, u32)| {
-        if let Some(starts) = every_start(call, sites) {
-            walked.query_starts.entry(span).or_default().extend(starts);
+        if let Some(starts) = starts::every_start(call) {
+            walked.query_starts.entry(span).or_insert(starts);
         }
     };
     for (call, span) in walked.calls.iter_mut().zip(walked.call_spans) {
@@ -68,13 +69,6 @@ pub(crate) fn finalize(
         }
     }
     pending
-}
-
-/// The text of each variant, when `publish_call` is about to keep only the first.
-fn every_start(call: &EmbeddedSqlCall, sites: &[ImportedSite]) -> Option<Vec<String>> {
-    let texts = || call.variants.iter().map(|variant| &variant.sql_text);
-    (texts().len() > 1 && texts().any(|text| sentinel::contains(text)))
-        .then(|| texts().map(|text| policy::publish(text, sites).0).collect())
 }
 
 pub(crate) fn take_pending(

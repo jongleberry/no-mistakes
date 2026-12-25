@@ -1,94 +1,30 @@
-//! How a query starts when the walk keeps no piece of it. Only the decision
-//! whether an unread query matters to a rule reads this; it is no SQL to judge.
+//! Every way a query can be written that the walk does not read completely. Only
+//! the decision whether an unread query matters to a rule reads this; it is no
+//! SQL to judge.
 use super::super::ScopeVisitor;
 use super::partial;
-use crate::embedded::{placeholders, CallSqlFragment, CallSqlFragmentAssembly, EmbeddedSqlCall};
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::embedded::helpers::finalize::starts::marked;
+use crate::embedded::{placeholders, CallSqlFragment, CallSqlFragmentAssembly, QueryStart};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, LogicalOperator};
+use oxc_ast::ast::{Expression, LogicalOperator};
 
 mod called;
+mod notes;
+pub(in crate::embedded::walk) use notes::QueryStarts;
 
 const DEPTH: u8 = 8;
 
-#[derive(Default)]
-pub(in crate::embedded::walk) struct QueryStarts {
-    /// By the scope and the name of a `const`.
-    consts: FxHashMap<(usize, String), Vec<String>>,
-    /// The functions with a `return` of which nothing is read.
-    unread_returns: FxHashSet<(u32, String)>,
-    /// By the span of the executor call.
-    pub(in crate::embedded::walk) calls: FxHashMap<(u32, u32), Vec<String>>,
-}
-
-impl QueryStarts {
-    pub(super) fn pop(&mut self, scope_index: usize, scope_id: Option<u32>) {
-        self.consts.retain(|(scope, _), _| *scope != scope_index);
-        self.unread_returns
-            .retain(|(owner_scope, _)| Some(*owner_scope) != scope_id);
+/// A text of which nothing is read.
+fn unread() -> QueryStart {
+    QueryStart {
+        sql: placeholders::internal_placeholder(1),
+        open: true,
     }
-}
-
-/// The start of a text of which nothing is read.
-fn unread() -> String {
-    placeholders::internal_placeholder(1)
 }
 
 impl ScopeVisitor<'_> {
-    pub(in crate::embedded::walk) fn note_const_start(
-        &mut self,
-        scope_index: usize,
-        name: &str,
-        init: &Expression<'_>,
-    ) {
-        if self.head_calls_only {
-            return;
-        }
-        if let Some(starts) = self.composed_start(init, DEPTH) {
-            let key = (scope_index, name.to_string());
-            self.query_starts.consts.insert(key, starts);
-        }
-    }
-
-    pub(super) fn note_unread_return(&mut self, owner: &(u32, String), returned: &Expression<'_>) {
-        let nothing = matches!(returned, Expression::NullLiteral(_));
-        if !nothing && !returned.is_undefined() {
-            self.query_starts.unread_returns.insert(owner.clone());
-        }
-    }
-
-    /// `pieces` says that the walk keeps pieces of the query. They leave out what
-    /// is not read, so only an unread arm or `return` is noted beside them.
-    pub(in crate::embedded::walk) fn note_query_start(
-        &mut self,
-        call: &CallExpression<'_>,
-        recovered: &EmbeddedSqlCall,
-        argument: &Expression<'_>,
-        pieces: bool,
-    ) {
-        let known = pieces || recovered.sql_text.is_some() || !recovered.variants.is_empty();
-        let may_leave_out = matches!(
-            unwrap_ts_wrappers(argument),
-            Expression::ConditionalExpression(_)
-                | Expression::LogicalExpression(_)
-                | Expression::Identifier(_)
-                | Expression::CallExpression(_)
-        );
-        if self.head_calls_only || (known && !may_leave_out) {
-            return;
-        }
-        if let Some(starts) = self.composed_start(argument, DEPTH) {
-            if known && !starts.contains(&unread()) {
-                return;
-            }
-            let starts = starts.into_iter().map(placeholders::publish_placeholders);
-            let span = (call.span.start, call.span.end);
-            self.query_starts.calls.insert(span, starts.collect());
-        }
-    }
-
-    /// Every way the text of `expr` can start, or `None` when one is not known.
-    fn composed_start(&self, expr: &Expression<'_>, depth: u8) -> Option<Vec<String>> {
+    /// Every way the text of `expr` can be written, or `None` when one is not known.
+    fn composed_start(&self, expr: &Expression<'_>, depth: u8) -> Option<Vec<QueryStart>> {
         let depth = depth.checked_sub(1)?;
         match unwrap_ts_wrappers(expr) {
             Expression::ConditionalExpression(choice) => {
@@ -103,13 +39,12 @@ impl ScopeVisitor<'_> {
             }
             Expression::Identifier(id) => {
                 let key = (self.lookup_scope(&id.name)?, id.name.to_string());
-                self.query_starts.consts.get(&key).cloned()
+                self.query_starts.texts.get(&key).cloned()
             }
             Expression::CallExpression(call) => match unwrap_ts_wrappers(&call.callee) {
                 Expression::Identifier(callee) => {
                     let owner = self.plain_key(&callee.name);
-                    let unread_return = self.query_starts.unread_returns.contains(&owner);
-                    unread_return.then(|| vec![unread()])
+                    self.query_starts.returns.get(&owner).cloned()
                 }
                 _ => self.called_start(call, depth),
             },
@@ -117,46 +52,75 @@ impl ScopeVisitor<'_> {
             | Expression::TemplateLiteral(_)
             | Expression::TaggedTemplateExpression(_)
             | Expression::BinaryExpression(_)) => {
-                whole_starts(&partial::expr_fragments(self, text, None, None))
+                // A tag makes a builder, which other code may append to.
+                let open = matches!(text, Expression::TaggedTemplateExpression(_));
+                whole_starts(&partial::expr_fragments(self, text, None, None), open)
             }
             _ => None,
         }
     }
 
-    /// How a query starts when it is this arm of a choice. An arm that is not read
-    /// may be any statement, so the other arms do not stand for it.
-    fn arm_start(&self, arm: &Expression<'_>, depth: u8) -> Vec<String> {
+    /// How a query is written when it is this arm of a choice. An arm that is not
+    /// read may be any statement, so the other arms do not stand for it.
+    fn arm_start(&self, arm: &Expression<'_>, depth: u8) -> Vec<QueryStart> {
+        (self.composed_start(arm, depth))
+            .or_else(|| self.traced_start(arm))
+            .or_else(|| self.recovered_start(arm))
+            .unwrap_or_else(|| vec![unread()])
+    }
+
+    /// The first text of a variable or a function that is built in steps.
+    fn traced_start(&self, expr: &Expression<'_>) -> Option<Vec<QueryStart>> {
         let state = &self.call_fragment_state;
-        let traced = || match unwrap_ts_wrappers(arm) {
+        match unwrap_ts_wrappers(expr) {
             Expression::Identifier(id) => {
                 let key = (self.lookup_scope(&id.name)?, id.name.to_string());
-                whole_starts(&state.builders.get(&key)?.fragments)
+                whole_starts(&state.builders.get(&key)?.fragments, true)
             }
             Expression::CallExpression(call) => match unwrap_ts_wrappers(&call.callee) {
                 Expression::Identifier(callee) => {
                     let owner = self.plain_key(&callee.name);
-                    whole_starts(&state.function_returns.get(&owner)?.fragments)
+                    whole_starts(&state.function_returns.get(&owner)?.fragments, true)
                 }
                 _ => None,
             },
             member @ Expression::StaticMemberExpression(_) => {
-                whole_starts(&partial::expr_fragments(self, member, None, None))
+                whole_starts(&partial::expr_fragments(self, member, None, None), false)
             }
             _ => None,
-        };
-        (self.composed_start(arm, depth).or_else(traced)).unwrap_or_else(|| vec![unread()])
+        }
+    }
+
+    /// The texts of a name or a member that can hold only known ones.
+    fn recovered_start(&self, expr: &Expression<'_>) -> Option<Vec<QueryStart>> {
+        let expr = unwrap_ts_wrappers(expr);
+        if !matches!(expr, Expression::Identifier(_)) && !expr.is_member_expression() {
+            return None;
+        }
+        let texts = self.recover_variants(expr)?;
+        let known = !texts.is_empty() && texts.iter().all(|text| !text.variants_truncated);
+        known.then(|| {
+            let start = |sql: &str| QueryStart {
+                sql: marked(sql),
+                open: true,
+            };
+            texts.iter().map(|text| start(&text.sql)).collect()
+        })
     }
 }
 
-/// The starts in `pieces`, without the pieces that follow one.
-fn whole_starts(pieces: &[CallSqlFragment]) -> Option<Vec<String>> {
-    let starts: Vec<String> = (pieces.iter())
+/// The texts in `pieces`, without the pieces that follow one.
+fn whole_starts(pieces: &[CallSqlFragment], open: bool) -> Option<Vec<QueryStart>> {
+    let starts: Vec<QueryStart> = (pieces.iter())
         .filter(|piece| {
             piece.append_site.is_none()
                 && !piece.deferred_append
                 && piece.assembly != CallSqlFragmentAssembly::TrailingPiece
         })
-        .map(|piece| piece.sql.clone())
+        .map(|piece| QueryStart {
+            sql: piece.sql.clone(),
+            open,
+        })
         .collect();
     (!starts.is_empty()).then_some(starts)
 }

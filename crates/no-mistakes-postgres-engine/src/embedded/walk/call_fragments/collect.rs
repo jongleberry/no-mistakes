@@ -55,9 +55,7 @@ impl ScopeVisitor<'_> {
             }
             _ => None,
         };
-        if returned.is_none() {
-            self.note_unread_return(&owner, unwrap_ts_wrappers(expr));
-        }
+        self.note_return_start(&owner, expr, returned.as_ref());
         if let Some(trace) = returned {
             self.call_fragment_state
                 .function_returns

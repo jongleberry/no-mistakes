@@ -16,7 +16,7 @@ pub(crate) struct CollectedCalls {
     pub(crate) undeclared_executor_types: Vec<UndeclaredExecutorType>,
     pub(crate) calls: Vec<EmbeddedSqlCall>,
     pub(crate) object_queries: BTreeMap<(u32, u32), crate::embedded::ObjectQuery>,
-    pub(crate) query_starts: crate::fx::FxHashMap<(u32, u32), Vec<String>>,
+    pub(crate) query_starts: crate::fx::FxHashMap<(u32, u32), Vec<crate::embedded::QueryStart>>,
     pub(crate) call_spans: Vec<(u32, u32)>,
     pub(crate) exported_helpers: crate::fx::FxHashMap<String, helpers::HelperSummary>,
     pub(crate) exported_programs:
@@ -127,6 +127,10 @@ pub(super) fn finalize_pending(
     );
     for (&span, query) in &mut visitor.object_queries {
         for (index, arm) in query.arms.iter_mut().enumerate() {
+            if arm.starts.is_empty() {
+                let starts = helpers::finalize::starts::every_start(&arm.call);
+                arm.starts = starts.unwrap_or_default();
+            }
             let taken = helpers::finalize::take_pending(&mut arm.call, span, &sites, &site_groups);
             pending.extend(taken.map(|taken| helpers::PendingImportedSql {
                 arm: Some(index),

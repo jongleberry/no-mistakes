@@ -34,6 +34,10 @@ impl<'a> Cursor<'a> {
         self.pass_unread = pass;
     }
 
+    pub(super) fn rest(&self) -> &'a [Token] {
+        self.tokens.get(self.at..).unwrap_or_default()
+    }
+
     fn peek(&self) -> Option<&'a Token> {
         self.tokens.get(self.at)
     }

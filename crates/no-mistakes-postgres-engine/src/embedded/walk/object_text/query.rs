@@ -92,9 +92,13 @@ impl ScopeVisitor<'_> {
         let fragments = text
             .map(|text| self.collect_call_fragments(call, &read, text))
             .unwrap_or_default();
+        let starts = text
+            .map(|text| self.starts_of(&read, text, !fragments.is_empty()))
+            .unwrap_or_default();
         QueryArm {
             call: read,
             fragments,
+            starts,
             lines: Vec::new(),
         }
     }

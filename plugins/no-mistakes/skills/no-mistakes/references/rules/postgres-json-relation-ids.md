@@ -109,7 +109,7 @@ resolved)". It is raised only when the unread part could put JSON into a column.
 | `` query(`UPDATE articles SET meta = ${value}`) ``, where the catalog has no `meta` | yes, a migration outside `sqlInclude` may add it as JSON |
 | `query(["SET …", write].join("; "))`, `` q += `; ${write}` `` | yes, a statement after `;` may write |
 | `` query(`INSERT INTO events (id) VALUES (1) ${tail}`) `` | yes, the rest may be `ON CONFLICT … DO UPDATE SET payload = …` |
-| `` query(`WITH ${items} SELECT id FROM articles`) `` | yes, an item of the `WITH` may write |
+| `` query(`WITH ${items} SELECT id FROM articles`) ``, `` query(`WITH moved AS (${body}) SELECT id FROM moved`) `` | yes, an item of the `WITH` may write |
 | `` query(`EXPLAIN ANALYZE UPDATE articles SET title = ${title}`) `` | yes, an `EXPLAIN` or `PREPARE` around a write is not looked into |
 | `` query(`UPDATE events SET id = ${id} WHERE ${filter}`) `` | no, the only written column is known and is not JSON |
 | `` query(`INSERT INTO events (id) SELECT id FROM articles WHERE ${filter} RETURNING id`) `` | no, nothing after `RETURNING` writes |
@@ -122,15 +122,16 @@ JSON; so does a domain or a composite type. Set `postgresCatalog.sqlInclude` to
 quiet these. A table name without a schema means the only table with that name;
 when two schemas have one, set `postgresCatalog.schema`. An unread part in the
 place of a value counts as a value. Each arm of a ternary, `||` or `??` and each
-`return` of a local function is judged. One that may write JSON, or that is not
-read, is enough.
+`return` of a local function is judged, and so is each statement after a `;`. One
+that may write JSON, or that is not read, is enough. It makes no difference
+whether the text is written in the call, in a variable, or in `{ text }`.
 
 A `{ text, values }` query is read like the same text passed plainly: a literal,
 a variable built with `+=`, a member of a constant record, or a declared object,
-also after `request.text += …` and in each arm of a ternary. Only the start of
-the `text` decides when a part is unknown, or when the object can change out of
-order: under a second name, in other code that gets it, in another function, or
-in a loop that also runs the query.
+also after `request.text += …` and in each arm of a ternary. When the object can
+change out of order, more text may follow what is written: under a second name,
+in other code that gets it, in another function, or in a loop that also runs the
+query.
 
 These are unread: an object that is imported or returned by a function, and a
 text that is only an imported constant, `query(GET_JOB)` or

@@ -197,6 +197,230 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(statement);",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 11,
+          "message": "src/wrapped-advised.mts:11: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(title ? `UPDATE articles SET title = ${filterFor(id)}` : `UPDATE events SET payload = ${filterFor(id)}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 12,
+          "message": "src/wrapped-advised.mts:12: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: title ? `UPDATE articles SET title = ${filterFor(id)}` : `UPDATE events SET payload = ${filterFor(id)}`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 14,
+          "message": "src/wrapped-advised.mts:14: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 15,
+          "message": "src/wrapped-advised.mts:15: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 17,
+          "message": "src/wrapped-advised.mts:17: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 21,
+          "message": "src/wrapped-advised.mts:21: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: title ? `UPDATE articles SET title = ${filterFor(id)}` : eventsUpdate(id), values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 22,
+          "message": "src/wrapped-advised.mts:22: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: given || `UPDATE articles SET title = ${filterFor(id)}`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 23,
+          "message": "src/wrapped-advised.mts:23: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: given ?? `UPDATE articles SET title = ${filterFor(id)}`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 27,
+          "message": "src/wrapped-advised.mts:27: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`WITH moved AS (${movedFor(id)}) SELECT id FROM moved`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 28,
+          "message": "src/wrapped-advised.mts:28: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: `WITH moved AS (${movedFor(id)}) SELECT id FROM moved`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 30,
+          "message": "src/wrapped-advised.mts:30: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 32,
+          "message": "src/wrapped-advised.mts:32: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 36,
+          "message": "src/wrapped-advised.mts:36: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`WITH moved AS (${movedFor(id)}) DELETE FROM articles WHERE id = 1`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 37,
+          "message": "src/wrapped-advised.mts:37: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`WITH a AS (SELECT 1), moved AS (${movedFor(id)}) SELECT id FROM moved`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 38,
+          "message": "src/wrapped-advised.mts:38: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`WITH moved AS (${body}) SELECT id FROM moved`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 42,
+          "message": "src/wrapped-advised.mts:42: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`UPDATE articles SET title = 'x' WHERE ${filterFor(id)}; UPDATE events SET payload = '{}'`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 43,
+          "message": "src/wrapped-advised.mts:43: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: `UPDATE articles SET title = 'x' WHERE ${filterFor(id)}; UPDATE events SET payload = '{}'`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 45,
+          "message": "src/wrapped-advised.mts:45: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 47,
+          "message": "src/wrapped-advised.mts:47: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 51,
+          "message": "src/wrapped-advised.mts:51: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`INSERT INTO articles (id) VALUES ${rowsFor(id)} ON CONFLICT (id) DO UPDATE SET meta = excluded.meta`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 52,
+          "message": "src/wrapped-advised.mts:52: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: `INSERT INTO articles (id) VALUES ${rowsFor(id)} ON CONFLICT (id) DO UPDATE SET meta = excluded.meta`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 54,
+          "message": "src/wrapped-advised.mts:54: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 56,
+          "message": "src/wrapped-advised.mts:56: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 57,
+          "message": "src/wrapped-advised.mts:57: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query([\"INSERT INTO articles (id)\", rowsFor(id), \"ON CONFLICT (id) DO UPDATE SET meta = excluded.meta\"].join(\" \"));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 66,
+          "message": "src/wrapped-advised.mts:66: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(readOrWritten(id, all, old));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 67,
+          "message": "src/wrapped-advised.mts:67: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: readOrWritten(id, all, old), values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 73,
+          "message": "src/wrapped-advised.mts:73: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 76,
+          "message": "src/wrapped-advised.mts:76: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(added);",
+          "target": "unanalyzable"
         }
       ],
       "codebase": [],
@@ -505,6 +729,406 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/quiet.mts:9: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(`/* markCovers */",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 11,
+          "message": "src/wrapped-advised.mts:11: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(title ? `UPDATE articles SET title = ${filterFor(id)}` : `UPDATE events SET payload = ${filterFor(id)}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 12,
+          "message": "src/wrapped-advised.mts:12: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: title ? `UPDATE articles SET title = ${filterFor(id)}` : `UPDATE events SET payload = ${filterFor(id)}`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 14,
+          "message": "src/wrapped-advised.mts:14: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 15,
+          "message": "src/wrapped-advised.mts:15: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 17,
+          "message": "src/wrapped-advised.mts:17: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 21,
+          "message": "src/wrapped-advised.mts:21: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: title ? `UPDATE articles SET title = ${filterFor(id)}` : eventsUpdate(id), values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 22,
+          "message": "src/wrapped-advised.mts:22: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: given || `UPDATE articles SET title = ${filterFor(id)}`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 23,
+          "message": "src/wrapped-advised.mts:23: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: given ?? `UPDATE articles SET title = ${filterFor(id)}`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 27,
+          "message": "src/wrapped-advised.mts:27: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`WITH moved AS (${movedFor(id)}) SELECT id FROM moved`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 28,
+          "message": "src/wrapped-advised.mts:28: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: `WITH moved AS (${movedFor(id)}) SELECT id FROM moved`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 30,
+          "message": "src/wrapped-advised.mts:30: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 32,
+          "message": "src/wrapped-advised.mts:32: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 36,
+          "message": "src/wrapped-advised.mts:36: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`WITH moved AS (${movedFor(id)}) DELETE FROM articles WHERE id = 1`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 37,
+          "message": "src/wrapped-advised.mts:37: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`WITH a AS (SELECT 1), moved AS (${movedFor(id)}) SELECT id FROM moved`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 38,
+          "message": "src/wrapped-advised.mts:38: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`WITH moved AS (${body}) SELECT id FROM moved`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 42,
+          "message": "src/wrapped-advised.mts:42: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`UPDATE articles SET title = 'x' WHERE ${filterFor(id)}; UPDATE events SET payload = '{}'`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 43,
+          "message": "src/wrapped-advised.mts:43: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: `UPDATE articles SET title = 'x' WHERE ${filterFor(id)}; UPDATE events SET payload = '{}'`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 45,
+          "message": "src/wrapped-advised.mts:45: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 47,
+          "message": "src/wrapped-advised.mts:47: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 51,
+          "message": "src/wrapped-advised.mts:51: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`INSERT INTO articles (id) VALUES ${rowsFor(id)} ON CONFLICT (id) DO UPDATE SET meta = excluded.meta`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 52,
+          "message": "src/wrapped-advised.mts:52: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: `INSERT INTO articles (id) VALUES ${rowsFor(id)} ON CONFLICT (id) DO UPDATE SET meta = excluded.meta`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 54,
+          "message": "src/wrapped-advised.mts:54: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 56,
+          "message": "src/wrapped-advised.mts:56: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 57,
+          "message": "src/wrapped-advised.mts:57: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query([\"INSERT INTO articles (id)\", rowsFor(id), \"ON CONFLICT (id) DO UPDATE SET meta = excluded.meta\"].join(\" \"));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 66,
+          "message": "src/wrapped-advised.mts:66: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(readOrWritten(id, all, old));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 67,
+          "message": "src/wrapped-advised.mts:67: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: readOrWritten(id, all, old), values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 73,
+          "message": "src/wrapped-advised.mts:73: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-advised.mts",
+          "line": 76,
+          "message": "src/wrapped-advised.mts:76: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(added);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 11,
+          "message": "src/wrapped-quiet.mts:11: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(title ? `UPDATE articles SET title = ${filterFor(id)}` : `UPDATE events SET account_id = ${filterFor(id)}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 12,
+          "message": "src/wrapped-quiet.mts:12: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: title ? `UPDATE articles SET title = ${filterFor(id)}` : `UPDATE events SET account_id = ${filterFor(id)}`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 14,
+          "message": "src/wrapped-quiet.mts:14: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 15,
+          "message": "src/wrapped-quiet.mts:15: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 17,
+          "message": "src/wrapped-quiet.mts:17: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 21,
+          "message": "src/wrapped-quiet.mts:21: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: title ? `UPDATE articles SET title = ${filterFor(id)}` : articlesUpdate(id), values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 22,
+          "message": "src/wrapped-quiet.mts:22: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: articlesUpdate(id) || `UPDATE articles SET title = ${filterFor(id)}`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 23,
+          "message": "src/wrapped-quiet.mts:23: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: articlesUpdate(id) ?? `UPDATE articles SET title = ${filterFor(id)}`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 37,
+          "message": "src/wrapped-quiet.mts:37: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`WITH a AS (SELECT 1), moved AS (UPDATE articles SET title = ${filterFor(id)} RETURNING id) SELECT id FROM moved`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 42,
+          "message": "src/wrapped-quiet.mts:42: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`UPDATE articles SET title = 'x' WHERE ${filterFor(id)}; UPDATE bookings SET guest_id = 1`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 43,
+          "message": "src/wrapped-quiet.mts:43: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: `UPDATE articles SET title = 'x' WHERE ${filterFor(id)}; UPDATE bookings SET guest_id = 1`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 45,
+          "message": "src/wrapped-quiet.mts:45: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 47,
+          "message": "src/wrapped-quiet.mts:47: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 51,
+          "message": "src/wrapped-quiet.mts:51: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`INSERT INTO articles (id) VALUES ${rowsFor(id)} ON CONFLICT (id) DO UPDATE SET title = excluded.title`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 52,
+          "message": "src/wrapped-quiet.mts:52: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: `INSERT INTO articles (id) VALUES ${rowsFor(id)} ON CONFLICT (id) DO UPDATE SET title = excluded.title`, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 54,
+          "message": "src/wrapped-quiet.mts:54: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 56,
+          "message": "src/wrapped-quiet.mts:56: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 57,
+          "message": "src/wrapped-quiet.mts:57: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query([\"INSERT INTO articles (id)\", rowsFor(id), \"ON CONFLICT (id) DO UPDATE SET title = excluded.title\"].join(\" \"));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 87,
+          "message": "src/wrapped-quiet.mts:87: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 89,
+          "message": "src/wrapped-quiet.mts:89: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(whole);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 94,
+          "message": "src/wrapped-quiet.mts:94: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped-quiet.mts",
+          "line": 95,
+          "message": "src/wrapped-quiet.mts:95: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text, values: [] });",
           "target": "unanalyzable"
         }
       ],

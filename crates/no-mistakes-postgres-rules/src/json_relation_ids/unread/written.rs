@@ -36,14 +36,19 @@ pub(super) fn may_write_json(known: &str, open: bool, columns: &JsonColumns<'_>)
 }
 
 fn statement_may(tokens: &[Token], open: bool, columns: &JsonColumns<'_>) -> bool {
+    let mut cursor = Cursor::new(tokens);
+    // An item can hide a write that this check of the written words misses.
+    if cursor.eat(Keyword::WITH) {
+        return with_may(&mut cursor, columns)
+            || cursor.rest().is_empty()
+            || statement_may(cursor.rest(), open, columns);
+    }
     let text: Vec<String> = tokens.iter().map(Token::to_string).collect();
-    column_write_may_start(&text.join(" ")) && write_may(&mut Cursor::new(tokens), open, columns)
+    column_write_may_start(&text.join(" ")) && write_may(&mut cursor, open, columns)
 }
 
 fn write_may(cursor: &mut Cursor<'_>, open: bool, columns: &JsonColumns<'_>) -> bool {
     match cursor.next_keyword() {
-        Some(Keyword::SELECT | Keyword::DELETE | Keyword::VALUES | Keyword::TABLE) => false,
-        Some(Keyword::WITH) => with_may(cursor, open, columns),
         Some(Keyword::INSERT) => insert_may(cursor, open, columns),
         Some(Keyword::UPDATE) => update_may(cursor, open, columns),
         Some(Keyword::MERGE) => merge_may(cursor, open, columns),
@@ -51,8 +56,8 @@ fn write_may(cursor: &mut Cursor<'_>, open: bool, columns: &JsonColumns<'_>) -> 
     }
 }
 
-/// A `WITH` item may write too, so each one has to be read.
-fn with_may(cursor: &mut Cursor<'_>, open: bool, columns: &JsonColumns<'_>) -> bool {
+/// Whether an item of a `WITH` may write JSON. Stops at the statement after them.
+fn with_may(cursor: &mut Cursor<'_>, columns: &JsonColumns<'_>) -> bool {
     cursor.eat(Keyword::RECURSIVE);
     loop {
         if cursor.name().is_none() {
@@ -71,7 +76,7 @@ fn with_may(cursor: &mut Cursor<'_>, open: bool, columns: &JsonColumns<'_>) -> b
             return true;
         }
         if !cursor.eat_token(&Token::Comma) {
-            return write_may(cursor, open, columns);
+            return false;
         }
     }
 }
@@ -88,7 +93,7 @@ fn insert_may(cursor: &mut Cursor<'_>, open: bool, columns: &JsonColumns<'_>) ->
     }
     let list = cursor.group();
     // The items of a `WITH` in front of the inserted rows may write as well.
-    if cursor.eat(Keyword::WITH) && with_may(cursor, false, columns) {
+    if cursor.eat(Keyword::WITH) && with_may(cursor, columns) {
         return true;
     }
     if list.map_or(table.json, |list| table.may_hold(list)) {

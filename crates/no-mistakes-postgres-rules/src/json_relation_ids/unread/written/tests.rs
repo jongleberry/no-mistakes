@@ -46,6 +46,9 @@ fn a_write_without_a_json_column_is_quiet() {
         "WITH a AS (SELECT ?), b(id) AS NOT MATERIALIZED (UPDATE articles SET ? RETURNING id) \
          SELECT * FROM b WHERE ?",
         "INSERT INTO articles (id) WITH a AS (SELECT ?) SELECT id FROM a",
+        "WITH a AS (VALUES (?)) (SELECT id FROM a WHERE ?)",
+        "WITH a AS ((SELECT 1) UNION (SELECT ?)) DELETE FROM articles",
+        "UPDATE articles SET title = 1 WHERE ?; UPDATE articles SET id = 1",
         "UPDATE articles SET ? FROM a, b WHERE a.id = 1",
         "INSERT INTO articles (id, ?) VALUES ? ON CONFLICT (id) DO UPDATE SET title = ?",
         "MERGE INTO articles USING ? ON ? WHEN MATCHED THEN UPDATE SET title = ?, id = 2 \
@@ -67,6 +70,11 @@ fn a_write_that_may_reach_a_json_column_advises() {
         "",
         "?",
         "? articles SET title = 1",
+        "WITH a AS (?) SELECT id FROM a",
+        "WITH a AS (SELECT 1), b AS (?) DELETE FROM articles",
+        "WITH a AS (WITH b AS (?) SELECT id FROM b) SELECT id FROM a",
+        "WITH a AS (SELECT 1)",
+        "UPDATE articles SET title = 1 WHERE ?; UPDATE events SET payload = 1",
         "UPDATE ? SET title = 1",
         "UPDATE articles_? SET title = 1",
         "UPDATE missing SET title = ?",

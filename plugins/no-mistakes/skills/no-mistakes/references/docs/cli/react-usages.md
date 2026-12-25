@@ -34,9 +34,10 @@ exports a namespace by name (`export * as ui from`), `<ui.Button>` counts for
 
 A scanned file, or a barrel that an import reaches, can fail to be read or
 parsed. The report then lists it in `incompleteFiles` and the CLI adds a warning
-on stderr, because callsites behind that file are missing. The target is listed
-too when prop types are asked for, because `propTypes` is then empty without
-proof. The exit code stays 0. Fix the file before you rely on the list.
+on stderr, because callsites behind that file are missing. A target that the scan
+leaves out is listed only when prop types are asked for and none can be read,
+because `propTypes` is then empty without proof. The exit code stays 0. Fix the
+file before you rely on the list.
 
 `.js`, `.mjs` and `.cjs` files may contain JSX. A component that a file gets from
 `require()` is not followed, so such a callsite is not listed.

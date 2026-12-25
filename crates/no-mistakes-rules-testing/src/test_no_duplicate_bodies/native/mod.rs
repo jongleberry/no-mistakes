@@ -1,7 +1,8 @@
 use super::extract::{Segment, TestBody};
-use rustc_hash::FxHasher;
+use crate::xctest::{judge_files, Parsed};
+use rustc_hash::{FxHashMap, FxHasher};
 use std::hash::{Hash, Hasher};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tree_sitter::Node;
 
 mod csharp;
@@ -11,6 +12,7 @@ mod rust;
 pub(crate) mod swift;
 
 pub use csharp_usings::CsharpUsings;
+pub use swift::{parse as parse_swift, JudgedBodies, SwiftBodies};
 
 pub fn is_native_test_source(path: &Path) -> bool {
     matches!(
@@ -19,11 +21,20 @@ pub fn is_native_test_source(path: &Path) -> bool {
     )
 }
 
+pub fn judge_swift(
+    parsed: Vec<(PathBuf, Parsed<(String, SwiftBodies)>)>,
+) -> FxHashMap<PathBuf, Result<JudgedBodies, String>> {
+    judge_files(parsed, |(display, found), scope| {
+        swift::judge(&display, found, scope)
+    })
+}
+
+/// Collects one file. Swift files need each other, so they go through
+/// [`parse_swift`] and [`judge_swift`].
 pub fn collect(path: &Path, source: &str) -> Result<Vec<TestBody>, String> {
     match path.extension().and_then(|ext| ext.to_str()) {
         Some("rs") => rust::collect(source),
         Some("cs") => csharp::collect(source),
-        Some("swift") => swift::collect(source),
         Some("go") => go::collect(source),
         _ => Ok(Vec::new()),
     }

@@ -1884,10 +1884,6 @@ findings are held back. See the
   as `"$GITHUB_ACTION_PATH/local.sh"`. Delete a disable comment that covered one if
   the audit flags it. The default advice names `except` only where an entry can
   excuse the command.
-- `github-actions-run-command-policy` has a new option,
-  `requireWrapper.maxPerStep`. It limits how many
-  [wrapped commands run one after another in a step](rules/github-actions-run-command-policy.md#more-than-one-wrapped-command-in-a-step),
-  because their time limits add up. It is off unless it is set.
 - [Migration replay](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md#postgresql-schema-supplements) can leave
   a domain cast unresolved after an unqualified call that could invoke an
   overload. Use the `pg_catalog.` qualifier for intended built-ins.

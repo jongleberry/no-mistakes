@@ -1,6 +1,6 @@
 use super::super::{
-    classify_prepared, classify_resolution_operations, module_url_rows, unresolved_glob_alias_rows,
-    ResolveCheckReport, Status,
+    classify, classify_resolution_operations, module_url_rows, unresolved_glob_alias_rows,
+    Importer, ResolveCheckReport, Status,
 };
 use super::{batch_report, BatchResolveCheckReport};
 use crate::codebase::dependencies::extract::is_indexable;
@@ -90,10 +90,16 @@ pub fn batch_report_from_prepared_facts(
                 resolver_cache,
                 session,
             );
+            let importer = Importer {
+                file,
+                root,
+                facts: file_facts,
+                sources: source_store,
+            };
             let mut rows = Vec::new();
             for imp in &file_facts.imports {
                 rows.extend(classify_resolution_operations(imp, |operation| {
-                    classify_prepared(operation, file, root, &resolver, workspace, visible)
+                    classify(operation, importer, &resolver, workspace, visible)
                 }));
             }
             rows.extend(unresolved_glob_alias_rows(

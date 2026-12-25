@@ -1,6 +1,6 @@
 use super::{
     classify, classify_resolution_operations, module_url_rows, unresolved_glob_alias_rows,
-    ImportRow, ResolveCheckArgs, ResolveCheckReport, Status,
+    ImportRow, Importer, ResolveCheckArgs, ResolveCheckReport, Status,
 };
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::queries::render::Report;
@@ -27,10 +27,22 @@ fn compute_target(
     resolver: &ImportResolver<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 ) -> Result<ResolveCheckReport> {
+    let importer = Importer {
+        file: &target.abs_file,
+        root: &target.root,
+        facts,
+        sources: &target.sources,
+    };
     let mut rows = Vec::new();
     for imp in &facts.imports {
         rows.extend(classify_resolution_operations(imp, |operation| {
-            classify(operation, target, resolver, workspace)
+            classify(
+                operation,
+                importer,
+                resolver,
+                workspace,
+                target.visible_files(),
+            )
         }));
     }
     rows.extend(unresolved_glob_alias_rows(

@@ -18,7 +18,7 @@ impl crate::source_access::SourceAccess for EmptySources {
 }
 
 use super::super::mode::ConditionMode;
-use super::{source_targets, targets};
+use super::{names_subpath, source_targets, targets};
 use serde_json::json;
 use std::path::Path;
 
@@ -148,4 +148,34 @@ fn declaration_targets_substitute_a_star_pattern() {
     .unwrap();
     assert!(!typed);
     assert_eq!(found[0].path, "./list-files.d.ts");
+}
+
+#[test]
+fn exports_name_a_subpath_by_key_star_or_folder() {
+    let exports = json!({
+        ".": "./index.js",
+        "./brushes": { "import": "./brushes.js" },
+        "./tools/*": "./tools.js",
+        "./tools/private/*": null,
+        "./colors/": "./colors/",
+        "./closed": null
+    });
+    for (subpath, named) in [
+        ("brushes", true),
+        ("tools/roller", true),
+        ("colors/red.js", true),
+        ("tools/private/key", false),
+        ("closed", false),
+        ("brushes/flat", false),
+        ("colors", false),
+    ] {
+        assert_eq!(names_subpath(&exports, subpath), named, "{subpath}");
+    }
+}
+
+#[test]
+fn exports_without_subpath_keys_name_none() {
+    assert!(!names_subpath(&json!("./index.js"), "brushes"));
+    let conditions = json!({ "import": "./index.js" });
+    assert!(!names_subpath(&conditions, "brushes"));
 }

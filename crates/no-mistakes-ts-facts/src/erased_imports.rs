@@ -1,0 +1,101 @@
+//! Modules that a TypeScript file imports without `type` and uses only as types.
+//!
+//! TypeScript removes such an import from its output, so the module needs no
+//! runtime file. The walk compares names and not bindings: a name that is read as
+//! a value anywhere, even as a shadowing local, keeps its import.
+
+use crate::fx::FxHashSet;
+use oxc_ast::ast::{
+    ExportNamedDeclaration, ExportSpecifier, IdentifierReference, ImportDeclaration,
+    ImportDeclarationSpecifier, Program, Statement, TSClassImplements, TSInterfaceDeclaration,
+    TSType,
+};
+use oxc_ast_visit::{walk, Visit};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Specifiers whose imported names, over all their declarations, are never used
+/// as a value.
+pub fn collect(program: &Program<'_>) -> BTreeSet<String> {
+    // JavaScript output keeps an import that nothing uses.
+    if !program.source_type.is_typescript() {
+        return BTreeSet::new();
+    }
+    let mut imported: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    // Loaded at runtime, whatever another import of the same module does.
+    let mut loaded = BTreeSet::new();
+    for statement in &program.body {
+        match statement {
+            Statement::ImportDeclaration(import) if !import.import_kind.is_type() => {
+                let specifier = crate::ast::js_literal(&import.source).into_owned();
+                if import.specifiers.iter().flatten().next().is_none() {
+                    loaded.insert(specifier);
+                } else {
+                    imported
+                        .entry(specifier)
+                        .or_default()
+                        .extend(value_names(import));
+                }
+            }
+            Statement::ExportFromDeclaration(export) if !export.export_kind.is_type() => {
+                loaded.insert(crate::ast::js_literal(&export.source).into_owned());
+            }
+            Statement::ExportAllDeclaration(export) if !export.export_kind.is_type() => {
+                loaded.insert(crate::ast::js_literal(&export.source).into_owned());
+            }
+            _ => {}
+        }
+    }
+    let mut unused = Unused(imported.values().flatten().copied().collect());
+    unused.visit_program(program);
+    imported.retain(|specifier, names| {
+        !names.is_empty()
+            && !loaded.contains(specifier)
+            && names.iter().all(|name| unused.0.contains(name))
+    });
+    imported.into_keys().collect()
+}
+
+/// Local names of an import declaration, without those marked `type`.
+fn value_names<'a>(import: &'a ImportDeclaration<'_>) -> impl Iterator<Item = &'a str> {
+    let specifiers = import.specifiers.iter().flatten();
+    specifiers.filter_map(|specifier| {
+        let type_only = matches!(specifier, ImportDeclarationSpecifier::ImportSpecifier(named)
+            if named.import_kind.is_type());
+        (!type_only).then(|| specifier.local().name.as_str())
+    })
+}
+
+/// Imported names that no value position has read so far.
+struct Unused<'n>(FxHashSet<&'n str>);
+
+impl<'a> Visit<'a> for Unused<'_> {
+    fn visit_statement(&mut self, statement: &Statement<'a>) {
+        if !self.0.is_empty() {
+            walk::walk_statement(self, statement);
+        }
+    }
+
+    fn visit_identifier_reference(&mut self, identifier: &IdentifierReference<'a>) {
+        self.0.remove(identifier.name.as_str());
+    }
+
+    fn visit_export_named_declaration(&mut self, export: &ExportNamedDeclaration<'a>) {
+        if !export.export_kind.is_type() {
+            walk::walk_export_named_declaration(self, export);
+        }
+    }
+
+    fn visit_export_specifier(&mut self, specifier: &ExportSpecifier<'a>) {
+        if !specifier.export_kind.is_type() {
+            walk::walk_export_specifier(self, specifier);
+        }
+    }
+
+    fn visit_ts_type(&mut self, _: &TSType<'a>) {}
+    fn visit_ts_interface_declaration(&mut self, _: &TSInterfaceDeclaration<'a>) {}
+    fn visit_ts_class_implements(&mut self, _: &TSClassImplements<'a>) {}
+}
+
+#[cfg(test)]
+#[path = "erased_imports_tests.rs"]
+mod tests;

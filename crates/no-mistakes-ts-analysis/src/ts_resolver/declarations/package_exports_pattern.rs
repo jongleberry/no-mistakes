@@ -37,6 +37,29 @@ pub(super) fn pattern_export<'a>(map: &'a Map<String, Value>, key: &str) -> Opti
     })
 }
 
+/// Whether a key of `exports` offers `subpath`. The longest match decides, and a
+/// `null` value hides the path. The targets themselves are not checked.
+pub(in super::super) fn names_subpath(exports: &Value, subpath: &str) -> bool {
+    let key = format!("./{subpath}");
+    let Some(map) = exports.as_object() else {
+        return false;
+    };
+    let value = map.get(&key).or_else(|| {
+        map.iter()
+            .filter_map(|(pattern, value)| {
+                // `"./lib/"` offers every path below `lib`.
+                let folder = pattern.ends_with('/') && key.starts_with(pattern.as_str());
+                let length = folder
+                    .then_some(pattern.len())
+                    .or_else(|| matched(pattern, &key).map(|(_, star)| star))?;
+                Some((length, value))
+            })
+            .max_by_key(|(length, _)| *length)
+            .map(|(_, value)| value)
+    });
+    value.is_some_and(|value| !value.is_null())
+}
+
 /// Subpath whose `*` capture makes `template` equal `file` (`./shape.ts`).
 pub(super) fn subpath_for_file(pattern_key: &str, template: &str, file: &str) -> Option<String> {
     let (capture, _) = matched(template, file)?;

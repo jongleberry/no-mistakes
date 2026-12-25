@@ -125,6 +125,10 @@ fn check_fact_plan(
         .reports
         .iter()
         .any(|request| request.report_type == "stringLiterals");
+    graph.0.erased_imports = options
+        .reports
+        .iter()
+        .any(|request| request.report_type == "resolveCheckDependencies");
     let call_property_files = static_call_property_files(options)?;
     graph.0.static_calls = !call_property_files.is_empty();
     graph.1.static_call_files = std::sync::Arc::new(call_property_files.into_iter().collect());

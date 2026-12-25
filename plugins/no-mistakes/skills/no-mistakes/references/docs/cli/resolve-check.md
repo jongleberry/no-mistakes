@@ -41,17 +41,40 @@ resolve package `exports` or `main` to root-relative targets; recognized workspa
 packages with missing or blocked subpaths are `unresolved`. Installed third-party
 packages and unmatched package names remain `external`, so consumers can apply
 additional policy to unknown first-party scopes. Package `#imports` mappings are
-also checked when recognized. Runtime imports cannot be satisfied by declaration
-files; type-only imports can. A configured alias takes precedence even when it
-matches a workspace package name, including when the alias target is missing.
+also checked when recognized.
 
-A configured tsconfig path alias whose target is missing counts as `unresolved`,
-not `external`. In a workspace, the omitted default selects the nearest
+A declaration file (`.d.ts`) resolves an import that needs no runtime module: an
+`import type`, any import in a file that is a declaration file itself, and an
+import without `type` whose names the TypeScript file uses only as types, because
+TypeScript removes it from the output. It does not resolve an import whose name is
+used as a value, an import for its effects (`import "./shapes"`), or a re-export
+without `type`: write `export type { Shape } from "./shapes"`. An imported name
+counts as a value when the file reads the same name as a value anywhere.
+
+A tsconfig path alias with a file comes first, also when a workspace package has the
+same name. When no target of the alias exists, the lookup goes on, as in TypeScript.
+This matters most for a catch-all mapping (`"*": [...]`), which matches every bare
+specifier:
+
+| The import names | Status |
+| --- | --- |
+| A file of a workspace package | `resolved` |
+| A Node.js builtin, or any `node:` or `bun:` name | `external` |
+| A package in a `node_modules` above the file, or its `@types` package | `external` |
+| A path that the installed package does not have | `unresolved` |
+| A package that is not installed, but is a dependency in a `package.json` above the file | `external` |
+| Anything else | `unresolved` |
+
+A path in an installed package exists when `exports` names it or the file is there. A
+package with `typesVersions` or with a `package.json` that cannot be read is not
+judged, so its paths are `external`. A module that only `declare module` or a bundler
+plugin provides is still `unresolved` under a catch-all mapping. Without a matching
+alias, installed packages are not looked up: every bare name outside the workspace is
+`external`.
+
+In a workspace, the omitted default selects the nearest
 tsconfig above the file, with no ownership check; pass `--tsconfig` only to
-force a particular config. A
-catch-all mapping (`"*": [...]`) matches every bare specifier, so under one a bare
-npm package whose fallback target is absent is reported `unresolved` rather than
-`external`. Conversely, with only `baseUrl` set (no `paths`), a missing
+force a particular config. With only `baseUrl` set (no `paths`), a missing
 `baseUrl`-relative import like `src/typo` is indistinguishable from a bare npm
 package and is reported `external` rather than `unresolved`. Emitted `.js`/`.mjs`/`.cjs` specifiers resolve to their `.ts`/`.mts`/`.cts`
 sources (NodeNext/ESM), and a type-only import resolves declaration (`.d.ts`)

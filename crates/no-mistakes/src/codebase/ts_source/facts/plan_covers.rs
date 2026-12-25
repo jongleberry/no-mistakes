@@ -19,6 +19,7 @@ impl TsFactPlan {
             && (!required.module_initialization || self.module_initialization)
             && (!required.source || self.source)
             && (!required.string_literals || self.string_literals)
+            && (!required.erased_imports || self.erased_imports)
             && (!required.static_calls || self.static_calls)
             && (!required.sql_relations || self.sql_relations)
     }

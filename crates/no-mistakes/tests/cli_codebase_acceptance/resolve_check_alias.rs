@@ -1,0 +1,133 @@
+//! An alias that matches an import and has no file for it. TypeScript goes on to
+//! `node_modules` then, so only what nothing provides is missing.
+
+use super::common::{fixture, run};
+use serde_json::{json, Value};
+
+/// Exit code, and each specifier with its status and target.
+fn check(file: &str) -> (Option<i32>, Vec<(String, String, Value)>) {
+    let root = fixture("resolve-check-alias-fallthrough");
+    let output = run(&[
+        "resolve-check",
+        file,
+        "--root",
+        root.to_str().expect("utf8 root"),
+        "--format",
+        "json",
+    ]);
+    let report: Value = serde_json::from_slice(&output.stdout).expect("resolve-check JSON");
+    let text = |value: &Value| value.as_str().expect("text").to_owned();
+    let rows = report["imports"].as_array().expect("imports").iter();
+    let rows = rows.map(|row| {
+        let target = row["resolved"].clone();
+        (text(&row["specifier"]), text(&row["status"]), target)
+    });
+    (output.status.code(), rows.collect())
+}
+
+fn row(specifier: &str, status: &str, target: Value) -> (String, String, Value) {
+    (specifier.to_owned(), status.to_owned(), target)
+}
+
+#[test]
+fn an_import_that_a_package_or_the_runtime_provides_is_not_missing() {
+    let external = |specifier| row(specifier, "external", Value::Null);
+    let (code, rows) = check("src/correct.ts");
+    assert_eq!(
+        rows,
+        [
+            external("paint-kit"),
+            external("paint-kit/brushes"),
+            external("paint-kit/tools/roller"),
+            external("plain-kit/lib/scale"),
+            external("plain-kit/lib"),
+            external("brush-set"),
+            external("brush-set/strokes"),
+            external("mapped-kit/tone"),
+            // The alias finds only the types, and the package has the code.
+            external("legacy-kit"),
+            row(
+                "@mural/frames",
+                "resolved",
+                json!("packages/frames/src/index.ts")
+            ),
+            external("node:fs"),
+            external("path"),
+            external("path/posix"),
+            external("node:test"),
+            external("bun:test"),
+            row("shimmed", "resolved", json!("src/shims/shimmed.ts")),
+        ]
+    );
+    assert_eq!(code, Some(0));
+}
+
+#[test]
+fn an_import_that_the_checkout_cannot_judge_is_not_missing() {
+    let (code, rows) = check("src/unjudged.ts");
+    assert_eq!(rows.len(), 4);
+    for (specifier, status, _) in rows {
+        assert_eq!(status, "external", "{specifier}");
+    }
+    assert_eq!(code, Some(0));
+}
+
+#[test]
+fn an_import_that_nothing_provides_is_missing() {
+    let (code, rows) = check("src/missing.ts");
+    let expected = [
+        "gone-kit",
+        "@parts/gone",
+        "./gone",
+        "paint-kit/gone",
+        "plain-kit/lib/gone",
+        "brush-set/gone",
+        "@mural/frames/gone",
+        "path/gone",
+    ];
+    assert_eq!(
+        rows,
+        expected.map(|specifier| row(specifier, "unresolved", Value::Null))
+    );
+    assert_eq!(code, Some(1));
+}
+
+#[test]
+fn a_declaration_file_answers_an_import_used_only_as_a_type() {
+    let shapes = || json!("src/shapes.d.ts");
+    let outline = json!("src/parts/outline.d.ts");
+    let (code, rows) = check("src/shape-types.ts");
+    assert_eq!(
+        rows,
+        [
+            row("./shapes", "resolved", shapes()),
+            row("./shapes.d.ts", "resolved", shapes()),
+            row("./shapes.js", "resolved", shapes()),
+            row("@parts/outline", "resolved", outline.clone()),
+        ]
+    );
+    assert_eq!(code, Some(0));
+
+    // A declaration file has no output, so none of its imports is loaded.
+    let (code, rows) = check("src/ambient.d.ts");
+    assert_eq!(
+        rows,
+        [
+            row("./shapes", "resolved", shapes()),
+            row("@parts/outline", "resolved", outline),
+            row("./gone", "unresolved", Value::Null),
+        ]
+    );
+    assert_eq!(code, Some(1));
+}
+
+#[test]
+fn a_declaration_file_does_not_answer_an_import_that_runs() {
+    let (code, rows) = check("src/shape-values.ts");
+    let expected = ["./shapes", "@parts/outline", "./shapes.js"];
+    assert_eq!(
+        rows,
+        expected.map(|specifier| row(specifier, "unresolved", Value::Null))
+    );
+    assert_eq!(code, Some(1));
+}

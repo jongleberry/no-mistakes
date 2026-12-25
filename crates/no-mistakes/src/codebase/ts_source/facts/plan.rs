@@ -27,6 +27,8 @@ pub struct TsFactPlan {
     pub call_sites: bool,
     /// Static string values, for the `stringLiterals` query.
     pub string_literals: bool,
+    /// Modules a file imports and uses only as types, for `resolve-check`.
+    pub erased_imports: bool,
     /// Calls and their argument objects, for the `staticCallProperties` query.
     pub static_calls: bool,
     /// Relations of trusted SQL templates, for the `sqlRelations` query.
@@ -77,6 +79,7 @@ impl TsFactPlan {
         self.query_chunk_proofs |= other.query_chunk_proofs;
         self.call_sites |= other.call_sites;
         self.string_literals |= other.string_literals;
+        self.erased_imports |= other.erased_imports;
         self.static_calls |= other.static_calls;
         self.sql_relations |= other.sql_relations;
         self.resources |= other.resources;

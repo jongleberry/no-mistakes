@@ -35,10 +35,10 @@ pub(in crate::codebase::rules) fn is_supported_source(path: &Path) -> bool {
 }
 
 pub(super) struct Application<'a> {
+    pub(super) rule: &'a RuleDef,
     pub(super) options: CompiledComplexityOptions,
     pub(super) filter: RulePathFilter,
     pub(super) target_files: Vec<PathBuf>,
-    pub(super) rule: &'a RuleDef,
     pub(super) unanalyzable: Unanalyzable,
 }
 
@@ -80,10 +80,10 @@ pub(super) fn applications<'a>(
             .cloned()
             .collect();
         applications.push(Application {
+            rule,
             options,
             filter,
             target_files,
-            rule,
             unanalyzable,
         });
     }

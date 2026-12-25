@@ -1,0 +1,3 @@
+queues:
+  jobStateAsRecord:
+    allowPaths: ["src/**"]

@@ -10,6 +10,12 @@ Swift `@Test`/XCTest `test*`, Go `Test*(t *testing.T)`) are compared;
 parameterized tests and non-test helper functions are skipped. Malformed native
 files produce a structured `incomplete` entry.
 
+An XCTest class can inherit `XCTestCase` through another class or a type alias
+in the selected files, and its tests can be in an `extension`. When the base is
+not in those files, the rule cannot tell if the class holds tests. It leaves
+them out of the comparison and says so in an advisory that names the class and
+its base.
+
 A full check reports a configuration error when a literal include names a
 missing test in the active scope. For example, after a rename, an include
 of `spec/old.test.js` would silently lose coverage. A pattern such as

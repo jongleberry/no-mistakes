@@ -1,0 +1,5 @@
+app: demo
+
+runtime:
+  level: 3
+  mode: loose

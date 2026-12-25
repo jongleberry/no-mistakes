@@ -1,0 +1,13 @@
+projects:
+  shop:
+    root: .
+    queues:
+      enqueues: ["src/**", "mail/**", "reports/**"]
+      workers: ["src/**", "mail/**", "reports/**"]
+queues:
+  requiredJobOptions: [attempts]
+tests:
+  rails:
+    apps: [mail]
+  go:
+    modules: [reports]

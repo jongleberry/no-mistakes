@@ -101,6 +101,25 @@ impl DepGraph {
         }
     }
 
+    /// True when this import makes an edge of an allowed kind.
+    pub(crate) fn follows_import(
+        &self,
+        importer: &Path,
+        specifier: &str,
+        kind: ImportKind,
+        allowed: Option<&std::collections::HashSet<super::EdgeKind>>,
+    ) -> bool {
+        self.import_targets
+            .get(importer)
+            .and_then(|targets| targets.record_for_kind(specifier, kind))
+            .is_some_and(|record| {
+                super::ORDERED_IMPORT_EDGES.into_iter().any(|edge| {
+                    record.graph_edges & super::import_edge_bit(edge) != 0
+                        && allowed.is_none_or(|allowed| allowed.contains(&edge))
+                })
+            })
+    }
+
     #[doc(hidden)]
     pub fn local_import_resolutions(
         &self,

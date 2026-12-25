@@ -1,0 +1,12 @@
+lockfileVersion: '9.0'
+packages:
+  '@acme/local@file:packages/local':
+    resolution: {directory: packages/local, type: directory}
+  '@acme/injected@file:packages/injected':
+    resolution: {directory: packages/injected, type: directory}
+  '@acme/mixed@1.0.0':
+    resolution: {}
+  '@acme/registry@1.0.0':
+    resolution: {}
+  '@acme/transitive@1.0.0':
+    resolution: {}

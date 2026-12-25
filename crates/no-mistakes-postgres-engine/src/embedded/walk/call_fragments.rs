@@ -14,6 +14,7 @@ mod inline_append;
 mod partial;
 mod relation_slot;
 mod runtime_loop;
+pub(super) mod starts;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 mod trace;

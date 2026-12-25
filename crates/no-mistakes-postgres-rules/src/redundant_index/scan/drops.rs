@@ -1,4 +1,4 @@
-use super::super::redundancy::LiveIndex;
+use super::super::redundancy::{table_identity, LiveIndex};
 use no_mistakes_postgres_sql::idents::{relation_part_key, relation_suffix_key};
 use no_mistakes_postgres_sql::migration_order::cmp_sql_rel;
 use no_mistakes_postgres_sql::{SqlCreateIndexMetadata, SqlDropIndexMetadata, SqlSchemaFileFacts};
@@ -35,7 +35,7 @@ pub(super) fn live_indexes<'a>(
                 continue;
             }
             indexes
-                .entry(index.table_name.clone())
+                .entry(table_identity(index).to_string())
                 .or_default()
                 .push(LiveIndex {
                     rel: rel.clone(),
@@ -89,10 +89,6 @@ fn drops_index(drop: &str, index: &SqlCreateIndexMetadata, default_schema: &str)
     };
     relation_suffix_key(drop) == name
         && schema == schema_key(table_identity(index)).unwrap_or(&relation_part_key(default_schema))
-}
-
-fn table_identity(index: &SqlCreateIndexMetadata) -> &str {
-    index.table_identity.as_deref().unwrap_or(&index.table_name)
 }
 
 fn schema_key(identity: &str) -> Option<&str> {

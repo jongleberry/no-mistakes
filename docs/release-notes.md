@@ -336,14 +336,6 @@ names the queue, as in `queues.ts#emails:cleanup`, and its JSON entry in
 [saved example](../test-cases/codebase-analysis/queue-worker-processors/shared-job-both-queues)
 shows the case.
 
-### An unread Markdown page can make a baseline row stale
-
-[`forbidden-dependencies`](rules/forbidden-dependencies.md) no longer calls an
-exception unused when the rule follows `md` links and reached a Markdown page that
-cannot be read. Where `baselineRatchet` holds a row for that advisory, the row is
-stale and `check` exits 1. Run `no-mistakes check --write-baseline` and commit the
-result, or repair the page.
-
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it
@@ -1598,3 +1590,8 @@ findings are held back. See the
   depend on such a page and add an `unreadable-markdown` warning, because the
   page could link to a changed file. With `--format paths` or `commands` the
   warning is on stderr. Repair the page to narrow the plan again.
+- [`forbidden-dependencies`](rules/forbidden-dependencies.md) no longer calls an
+  exception unused when the rule follows `md` links and reached such a page. Where
+  `baselineRatchet` holds a row for that advisory, the row is stale and `check`
+  exits 1. Run `no-mistakes check --write-baseline` and commit the result, or
+  repair the page.

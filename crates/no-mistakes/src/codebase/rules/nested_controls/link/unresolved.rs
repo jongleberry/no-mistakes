@@ -10,7 +10,6 @@ use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::workspace_resolution::WorkspaceLoadKind;
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 pub(super) enum Resolve {
     File(PathBuf),
@@ -86,31 +85,10 @@ impl Link<'_> {
         file_facts: &CheckFileFacts,
         found: &mut Found,
         unresolved_names: &mut FxHashSet<String>,
-    ) -> Vec<crate::codebase::rules::nested_controls::extract::DynamicLoad> {
-        let failure = crate::codebase::analysis_session::parsing::unread::failure(
-            file_facts.parse_error.as_deref(),
-            file_facts.ts.operational_error.as_deref(),
-        );
-        if let (Some(failure), Some(root), Some(session)) = (failure, self.root, self.session) {
-            let reread = session.reread_program(root, path, &failure, |program, source| {
-                Arc::new(super::super::extract::collect(source, program, None))
-            });
-            if let Ok(reread) = reread {
-                self.collect_file_escapes(path, &reread, found, unresolved_names);
-                return reread
-                    .dynamic_loads
-                    .iter()
-                    .map(|load| crate::codebase::rules::nested_controls::extract::DynamicLoad {
-                        line: load.line,
-                        prefix: load.prefix.clone(),
-                    })
-                    .collect();
-            }
-        }
+    ) {
         if file_facts.parse_error.is_some() {
             self.collect_unparsed_imports(path, &file_facts.ts, found, unresolved_names);
         }
-        Vec::new()
     }
 
     fn collect_unparsed_imports(

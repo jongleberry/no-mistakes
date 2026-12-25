@@ -1,0 +1,8 @@
+# A finished file: its disable comment suppresses nothing and is still reported.
+# no-mistakes-disable-file workflow-topology-policy
+on: workflow_call
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: "true"

@@ -37,6 +37,8 @@ mod cli_check_production_exports_test_only;
 mod cli_check_rule_severity;
 #[path = "cli_check_terraform_iam_wildcards.rs"]
 mod cli_check_terraform_iam_wildcards;
+#[path = "cli_check_uncertain_inputs.rs"]
+mod cli_check_uncertain_inputs;
 #[path = "cli_check_unused_allow_entries.rs"]
 mod cli_check_unused_allow_entries;
 #[path = "cli_diagnostics_fallback.rs"]
@@ -459,6 +461,9 @@ mod cli_check_queue_unread_files;
 
 #[path = "cli_check_queue_followups.rs"]
 mod cli_check_queue_followups;
+
+#[path = "cli_queue_file_scope.rs"]
+mod cli_queue_file_scope;
 
 #[path = "cli_check_queue_priority.rs"]
 mod cli_check_queue_priority;

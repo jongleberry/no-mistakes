@@ -180,9 +180,8 @@ pub fn collect_and_filter_entries_prepared(
         let graph = report_graph(args, shared, allowed.as_ref())?;
         runtime_diagnostics.extend(launch_folder_diagnostics(&graph, direction, [&roots, &reached], &entries));
     }
-    if graph::GraphBuildPlan::from_allowed(allowed.as_ref()).needs_dotnet_facts() {
-        runtime_diagnostics.extend(dotnet_traversal_diagnostics(shared));
-    }
+    let build_plan = graph::GraphBuildPlan::from_allowed(allowed.as_ref());
+    runtime_diagnostics.extend(configuration_diagnostics(shared, build_plan));
     let diagnostics = ordinary_report_diagnostics(shared, runtime_diagnostics, ordinary_excluded.as_ref());
     Ok(TraversalResult {
         entries,

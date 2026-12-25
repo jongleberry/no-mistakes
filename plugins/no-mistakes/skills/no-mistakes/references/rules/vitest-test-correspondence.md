@@ -85,7 +85,7 @@ rejected path onto the configured naming convention.
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing this rule cannot prove is treated as clean, and it has no such inputs.
+Nothing this rule cannot prove is treated as clean, and it has no such inputs.
 
 - This rule has no unanalyzable inputs: it judges the presence of sibling test files. Nothing is routed through `options.unanalyzable`.
 

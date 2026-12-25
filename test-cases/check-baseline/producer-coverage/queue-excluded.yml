@@ -4,8 +4,9 @@ projects:
   dispatch:
     root: .
     queues:
-      enqueues: [usage.ts]
-      workers: [usage.ts]
+      # Still matches a file when the test deletes usage.ts.
+      enqueues: ["{usage,src/directive}.ts"]
+      workers: ["{usage,src/directive}.ts"]
 queues:
   jobStateAsRecord:
     allowPaths: [usage.ts]

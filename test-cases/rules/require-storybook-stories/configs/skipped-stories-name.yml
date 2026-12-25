@@ -1,0 +1,11 @@
+version: 2
+filesystem:
+  skipDirectories: [gen]
+projects:
+  ui:
+    root: web
+rules:
+  - rule: require-storybook-stories
+    projects: [ui]
+    options:
+      includeAllReactNamedExports: true

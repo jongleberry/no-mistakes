@@ -1,0 +1,35 @@
+name: CI
+on: push
+jobs:
+  clean-after-checkout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash "$GITHUB_WORKSPACE/ci/bounded.sh"
+      - env:
+          GITHUB_ACTION_PATH: /runner/override
+        run: bash "$GITHUB_WORKSPACE/ci/bounded.sh"
+  job-env-assigns-workspace:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_WORKSPACE: /runner/override
+    steps:
+      - run: bash "$GITHUB_WORKSPACE/ci/bounded.sh"
+  step-env-assigns-workspace:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GITHUB_WORKSPACE: /runner/override
+        run: bash "$GITHUB_WORKSPACE/ci/bounded.sh"
+  script-assigns-forms:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          export GITHUB_WORKSPACE=/runner/override
+          bash "$GITHUB_WORKSPACE/ci/bounded.sh"
+      - run: |
+          for GITHUB_WORKSPACE in /runner/override; do
+            bash "$GITHUB_WORKSPACE/ci/bounded.sh"
+          done
+      - run: GITHUB_WORKSPACE=/runner/override bash -c 'bash "$GITHUB_WORKSPACE/ci/bounded.sh"'
+      - run: env GITHUB_WORKSPACE=/runner/override bash -c 'bash "$GITHUB_WORKSPACE/ci/bounded.sh"'

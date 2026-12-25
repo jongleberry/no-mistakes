@@ -146,7 +146,7 @@ Some declared SQL is left out with no gap, so a missing lock site is not proof
 that there is no lock. See "What is still not seen" in
 [`postgres-lock-reason`](postgres-lock-reason.md#helpers-that-take-an-executor):
 it lists a namespace call, another value or a spread beside the SQL, SQL that
-cannot be read at all, and SQL given by the name of a constant in a helper.
+cannot be read in full, and SQL given by the name of a constant in a helper.
 
 ## What it catches
 
@@ -271,7 +271,8 @@ object, destructured, whole-entry, and defaulted context parameters, across
 all helper shapes including destructured-parameter helpers with branches), and
 statement parameters typed as `SQLStatement | string`
 or `{ text: string }` — or that passes only those plain values to a function or
-logger of its module (`logger.debug(statement.text.trim())`). Like a literal
+logger of its module (`logger.debug(statement.text.trim())`). A constant or an import of
+that module may be passed too, also inside an object (`format({ ...DEFAULTS, value })`). Like a literal
 `sql` statement, any other call or unmodeled reference to a helper's statement —
 including storing the statement in an object or array, assigning it to a
 property, reading a property other than `.text`, `.sql`, or `.values`, iterating over it in a loop or

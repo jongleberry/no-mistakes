@@ -73,7 +73,15 @@ fn column(items: &[SqlBoundItem], (index, name): &(usize, String)) -> bool {
                 .iter()
                 .enumerate()
                 .filter(|(index, output)| {
-                    item.column_aliases.get(*index).or(output.name.as_ref()) == Some(name)
+                    item.column_aliases
+                        .get(*index)
+                        .map(String::as_str)
+                        .or(output.name.as_deref())
+                        .or(output
+                            .source_column
+                            .as_ref()
+                            .map(|(_, source)| source.as_str()))
+                        == Some(name.as_str())
                 })
                 .map(|(_, output)| output);
             let Some(output) = outputs.next() else {

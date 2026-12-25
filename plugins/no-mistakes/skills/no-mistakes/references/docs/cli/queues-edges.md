@@ -16,3 +16,10 @@ use this command. The job identity is `<cluster>:<topic>` when a project
 cluster is set, and the bare topic otherwise.
 
 Node API: `queueEdges(options)`.
+
+An edge needs its producer file in `projects.<name>.queues.enqueues` and its
+worker file in `workers`, when those keys are set. See
+[File scope](../configuration/queues.md#file-scope).
+A glob that matches no file gives a warning on stderr with its file and line. The
+Node API returns only the rows: read `empty-glob` in the `check` list of
+`queues()`.

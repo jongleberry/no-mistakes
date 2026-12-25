@@ -126,7 +126,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because it compares explicitly configured document facts that are read directly from files, so `options.unanalyzable` has no effect on it.
+Nothing is silently treated as clean; this rule has no unanalyzable inputs because it compares explicitly configured document facts that are read directly from files, so `options.unanalyzable` has no effect on it.
 
 ## Suppression
 

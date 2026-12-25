@@ -39,7 +39,9 @@ receivers (`browser.waitForTimeout()`), `this.waitForTimeout()`, static
 computed members (`page["waitForTimeout"]()`), and chained receivers recorded
 as `<unknown>.waitForTimeout()` all match `terminal: waitForTimeout`. Dynamic
 computed access such as `page[method]()` and other unresolved, shadowed, or
-dynamic calls report `unknown call` by default. Instance calls through `this`
+dynamic calls report `unknown call` by default. Such a report says that the rule
+cannot judge the call, so the `unanalyzable` policy decides whether it fails.
+Instance calls through `this`
 on exported classes (or classes with exported descendants) also report
 `unknown call` when the target member is `public` or `protected`, because a
 subclass outside the file can override it. Visibility belongs to the called

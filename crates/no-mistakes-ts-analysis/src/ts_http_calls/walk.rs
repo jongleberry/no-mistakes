@@ -101,7 +101,13 @@ struct HttpCallVisitor<'p, 'a> {
 impl<'a> Visit<'a> for HttpCallVisitor<'_, 'a> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if self.http_ok {
-            record_http_call_with_env(call, self.source, self.prefixes, self.env, &mut self.results);
+            record_http_call_with_env(
+                call,
+                self.source,
+                self.prefixes,
+                self.env,
+                &mut self.results,
+            );
         }
         walk::walk_call_expression(self, call);
     }
@@ -143,7 +149,9 @@ fn fetch_static_path<'a>(
 fn static_path_from_arg(arg: &Argument<'_>) -> Option<String> {
     match unwrap_ts_wrappers(arg.as_expression()?) {
         Expression::StringLiteral(s) => Some(no_mistakes_ts_facts::ast::js_literal(s).into_owned()),
-        Expression::TemplateLiteral(tl) if tl.expressions.is_empty() => Some(normalize_template(tl)),
+        Expression::TemplateLiteral(tl) if tl.expressions.is_empty() => {
+            Some(normalize_template(tl))
+        }
         _ => None,
     }
 }

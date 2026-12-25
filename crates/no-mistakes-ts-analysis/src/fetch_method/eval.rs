@@ -129,12 +129,11 @@ pub(super) fn eval_init_expr(
             let right = eval_init_expr(&cond.alternate, lookup, depth + 1);
             join_init_methods(left, right)
         }
-        Expression::SequenceExpression(seq) => seq
-            .expressions
-            .last()
-            .map_or(InitMethod::Unknown, |last| {
+        Expression::SequenceExpression(seq) => {
+            seq.expressions.last().map_or(InitMethod::Unknown, |last| {
                 eval_init_expr(last, lookup, depth + 1)
-            }),
+            })
+        }
         _ => InitMethod::Unknown,
     }
 }

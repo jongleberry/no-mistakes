@@ -108,7 +108,9 @@ pub enum ConstRequestUrl {
 #[derive(Clone, Debug)]
 pub enum ResolvedFetchInput<'a> {
     Argument(&'a Argument<'a>),
-    EmptyRequest { raw_source: String },
+    EmptyRequest {
+        raw_source: String,
+    },
     ConstRequest {
         url: Option<ConstRequestUrl>,
         raw_ident: &'a str,

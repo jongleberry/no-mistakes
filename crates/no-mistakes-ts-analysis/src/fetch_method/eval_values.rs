@@ -113,8 +113,7 @@ fn eval_template_string(
 }
 
 fn normalize_method_token(raw: &str) -> Option<String> {
-    (!raw.is_empty() && raw.bytes().all(|b| b.is_ascii_graphic()))
-        .then(|| raw.to_ascii_uppercase())
+    (!raw.is_empty() && raw.bytes().all(|b| b.is_ascii_graphic())).then(|| raw.to_ascii_uppercase())
 }
 
 pub(super) fn is_global_request_new(

@@ -126,7 +126,10 @@ fn fetch_visitor_matches_full_fetch_method_matrix() {
 
     // Shadowed Request must not be treated as global Request.
     assert!(
-        !visitor.fetches.iter().any(|f| f.path == "/api/shadowed-req"),
+        !visitor
+            .fetches
+            .iter()
+            .any(|f| f.path == "/api/shadowed-req"),
         "shadowed Request must not resolve /api/shadowed-req"
     );
 }

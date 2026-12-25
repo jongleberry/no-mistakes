@@ -1,16 +1,23 @@
 use super::{ConfigSetupData, TestFilter};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub(in super::super) struct PreparedConfig {
     test_filter: TestFilter,
     setup_data: Vec<ConfigSetupData>,
+    unresolved_vitest: BTreeMap<PathBuf, u32>,
 }
 
 impl PreparedConfig {
     pub(in super::super) fn test_filter(&self) -> &TestFilter {
         &self.test_filter
+    }
+
+    /// Vitest configs that were not fully read.
+    pub(in super::super) fn unresolved_vitest(&self) -> &BTreeMap<PathBuf, u32> {
+        &self.unresolved_vitest
     }
 
     pub(in super::super) fn setup_data(&self) -> &[ConfigSetupData] {
@@ -37,6 +44,12 @@ pub(super) fn prepare_inner(
 ) -> Result<PreparedConfig> {
     let config_files =
         super::runner_catalog::config_files(root, config, visible_files, facts.is_some());
+    let unresolved_vitest = config_files
+        .iter()
+        .filter(|file| file.runner == super::discovery::Runner::Vitest)
+        .filter_map(|file| facts?.get(&file.path))
+        .flat_map(|facts| facts.unresolved_vitest.clone())
+        .collect();
     let targets =
         super::rule_targets::prepare(root, config, facts.map(|facts| (visible_files, facts)))?;
     let visible_files = visible_files
@@ -72,5 +85,6 @@ pub(super) fn prepare_inner(
     Ok(PreparedConfig {
         test_filter,
         setup_data,
+        unresolved_vitest,
     })
 }

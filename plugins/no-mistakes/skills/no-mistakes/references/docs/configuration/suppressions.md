@@ -111,7 +111,9 @@ Comma-separated rule IDs are not supported. For example,
 `no-mistakes-disable-next-line rule-a, rule-b` does not match `rule-a`: the
 comma is not a valid separator between the rule ID and an optional reason.
 `rule-b` is not matched either. The `no-mistakes-disable-file` and
-`no-mistakes-disable-line` forms follow the same one-rule grammar.
+`no-mistakes-disable-line` forms follow the same one-rule grammar. The audit
+reports both names with `invalid-disable-directive`. Only ESLint reads lists; see
+[the names that ESLint owns](#names-that-eslint-owns).
 
 The result describes this invocation. It does not establish whether an
 exception would be needed under a different configuration.
@@ -121,7 +123,7 @@ exception would be needed under a different configuration.
 | Directive | Place it |
 | --- | --- |
 | `no-mistakes-disable-file` | In a line comment before the first statement. A shebang, a licence comment, a leading `---`, and Markdown front matter may come first. `"use client"`, a Python docstring, and SQL such as `BEGIN;` are statements, so put the comment above them. |
-| `no-mistakes-disable-next-line` | On its own line, directly above the finding. |
+| `no-mistakes-disable-next-line` | On its own line, directly above the finding, with no code before or after it. |
 | `no-mistakes-disable-line` | In a comment at the end of the line with the finding. |
 
 JavaScript and TypeScript also accept `disable-line` and `disable-next-line` in
@@ -134,7 +136,8 @@ a one-line block comment. JSX children have no other comment form:
 
 `invalid-disable-directive` reports a comment that cannot suppress anything
 where it stands: a file directive after the first statement, a next-line
-directive that shares its line with code, a directive in a block comment that
+directive that shares its line with code (also code after a block comment, as in
+`/* no-mistakes-disable-next-line rule */ run();`), a directive in a block comment that
 the language does not accept, and `--no-mistakes-disable-...` in SQL without a
 space after `--`. The message says where to move it. A directive inside a
 longer block comment is treated as documentation and is not reported.
@@ -156,7 +159,8 @@ In Rust, only [`duplication`](../../rules/duplication.md) reads ordinary block
 comments (`/* ... */`). A one-line block comment that names any other rule
 suppresses nothing and is reported as `invalid-disable-directive`; write it as a
 `//` comment. A longer block is documentation and is not reported, except that an
-unknown rule ID in it is reported as a likely typo.
+unknown rule ID in it is reported as a likely typo. A next-line block comment for
+`duplication` also works when code follows it on the same line.
 
 Rust documentation comments (`///`, `//!`, `/** ... */`, and `/*! ... */`)
 are documentation, not suppression comments. A directive written in one is
@@ -252,6 +256,8 @@ as used, including when an unsuppressed fetch keeps the component's violation
 visible. An entry-file directive on a Next.js config also counts when it hides
 a finding attributed to a delegated helper.
 
+### Names that ESLint owns
+
 This audit covers no-mistakes check rules. `eslint-plugin-no-mistakes` uses the
 same comment keywords for its own rules, so the rule name decides who owns a
 comment:
@@ -262,6 +268,25 @@ comment:
 | A rule that only the plugin has, such as `vitest-timeout-cap` | ESLint. This audit does not report it. |
 | A plugin rule with its prefix, `no-mistakes/vitest-timeout-cap` | ESLint. |
 | Anything else, such as a misspelled name or `no-mistakes/complexity` | Reported as `invalid-disable-directive`. |
+
+ESLint also accepts a comma-separated list and ignores the names that it does not
+know. The audit therefore checks each name after the first and reports, with
+`invalid-disable-directive`:
+
+- a name that neither tool has, such as a misspelled one;
+- a name that only `check` has, because `check` does not read lists. Give that
+  rule its own comment.
+
+```ts
+// Reported: the second name is misspelled, so ESLint ignores it.
+// no-mistakes-disable-next-line vitest-timeout-cap, test-no-unfailable-asertion -- reviewed
+// Correct:
+// no-mistakes-disable-next-line vitest-timeout-cap, test-no-unfailable-assertion -- reviewed
+```
+
+Write the reason after `--`. The list also ends at a `:` and at an entry of more
+than one word, because the audit takes that for a reason. Names separated only by
+spaces are not checked for the same reason, so use commas.
 
 ESLint reports its own unused comments through its
 `reportUnusedDisableDirectives` setting.
@@ -399,6 +424,7 @@ use the same finding-based accounting:
 | `postgres-sql-shape-policy` | `shapeOptions.keysetOnlySweep.ignoreTables` | The configured SQL and embedded-executor domain is fully checked. Only otherwise reportable full-table sweeps use matching selectors; partial, failed, or unrecoverable analysis cannot prove staleness. |
 | `dependabot-cooldown-policy` | `exemptEcosystems` | Every in-scope Dependabot config was checked successfully. |
 | `duplication` | `exceptions`, `baselineFile` | The clone scope was fully checked, including both sides of potential clone pairs, or one of the two files was deleted. The scope of `baselineFile` is the application's `include`. For `exceptions`, files outside `include` count as unchecked. |
+| `coverage-patch` | `exceptions`, `baselineFile` | The entry's file was deleted. For `exceptions`, complete LCOV evidence for a changed file is enough too. |
 | `no-cross-package-relative-imports` | `allow` | Candidate importers for the package pair were checked successfully. |
 | `postgres-held-client-imported-calls` | `allowModules` | The TypeScript call analysis covers the whole configured scope and its available supporting graph facts. |
 | `postgres-materialized-view-shape` | `allowBaseTables`, `allow` | The catalog and view-analysis evidence are complete. |

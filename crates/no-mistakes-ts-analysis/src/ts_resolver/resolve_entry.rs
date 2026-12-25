@@ -158,8 +158,9 @@ pub fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
     }
 }
 
-/// `path`, then the TypeScript sources that emit it. The literal file wins here,
-/// because a URL names a file and does not resolve a module.
+/// `path`, then the TypeScript sources that emit it, in byte order. The literal
+/// file comes first, because a URL names a file and does not resolve a module.
+/// Graph edges lead to every one that exists: a build can leave both on disk.
 pub fn emitted_module_paths(path: &Path) -> Vec<PathBuf> {
     let extension = path.extension().and_then(|extension| extension.to_str());
     let sources = emitted_source_candidates(extension.unwrap_or_default());
@@ -176,7 +177,7 @@ pub fn emitted_fallback_candidates(extension: &str) -> &'static [&'static str] {
         "mjs" => &[".d.mts"],
         "cjs" => &[".d.cts"],
         "js" => &[".jsx", ".d.ts"],
-        "jsx" => &[".tsx", ".ts"],
+        "jsx" => &[".tsx", ".ts", ".d.ts"],
         _ => &[],
     }
 }

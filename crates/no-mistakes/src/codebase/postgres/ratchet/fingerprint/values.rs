@@ -15,8 +15,26 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct Values {
     /// Empty when the name has no local value, as with a parameter or an import.
     pub(super) spans: BTreeSet<Span>,
-    /// Some value is more than fixed text, so recovered SQL cannot stand in for it.
+    /// Some value is more than fixed text, or low effort did not follow it, so recovered SQL
+    /// cannot stand in for it.
     pub(super) dynamic: bool,
+    /// Some name on the way has no local value.
+    pub(super) unbound: bool,
+    /// Low effort lists fewer values for this call.
+    pub(super) past_low: bool,
+}
+
+impl Values {
+    /// Low effort follows constants only. It stops at a `let` or a query object, and what it lists
+    /// for an alias of a parameter equals what it lists for an alias of a `let`.
+    /// Returns whether these values say more than `inits`, and adds `inits` to them.
+    pub(super) fn extend_past(&mut self, inits: &[Span]) -> bool {
+        self.past_low = self.unbound || self.spans.iter().any(|span| !inits.contains(span));
+        // The SQL that low effort recovered leaves out what it did not follow.
+        self.dynamic |= self.past_low;
+        self.spans.extend(inits);
+        self.past_low
+    }
 }
 
 pub(super) fn collect(program: &Program<'_>, calls: &BTreeSet<Span>) -> BTreeMap<Span, Values> {
@@ -55,7 +73,7 @@ fn values<'a>(semantic: &Semantic<'a>, argument: &'a Expression<'a>) -> Option<V
             .get()
             .and_then(|id| semantic.scoping().get_reference(id).symbol_id());
         let assigned = symbol.map_or_else(Vec::new, |symbol| assigned(semantic, symbol));
-        values.dynamic |= assigned.is_empty();
+        values.unbound |= assigned.is_empty();
         if symbol.is_some_and(|symbol| !seen.insert(symbol)) {
             continue;
         }
@@ -65,6 +83,7 @@ fn values<'a>(semantic: &Semantic<'a>, argument: &'a Expression<'a>) -> Option<V
             pending.extend(names(value));
         }
     }
+    values.dynamic |= values.unbound;
     Some(values)
 }
 

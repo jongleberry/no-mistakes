@@ -1,0 +1,15 @@
+# The twin of `.no-mistakes.yml`: this root does add to the SMS queue.
+rules:
+  - rule: queue-dashboard-reachability
+    scope: repository
+    options:
+      queuePattern: queues.ts
+      factorySpecifier: "./factory"
+      factoryFunction: createQueue
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - sms-cleanup.ts
+      forbiddenFiles:
+        - sms/**

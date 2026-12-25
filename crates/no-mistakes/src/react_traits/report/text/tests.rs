@@ -177,6 +177,7 @@ fn aggregated_facts_keeps_the_public_seven_field_literal_shape() {
         uses_context_provider: false,
         uses_suspense: false,
         has_fetch: false,
+        incomplete_files: Vec::new(),
     };
 }
 
@@ -196,6 +197,7 @@ fn usages_report() -> UsagesReport {
         stories: Some(vec!["app/Widget.stories.tsx".into()]),
         tests: Some(vec!["app/Widget.test.tsx".into()]),
         prop_types: Some(vec!["WidgetProps".into()]),
+        incomplete_files: Vec::new(),
     }
 }
 
@@ -267,6 +269,7 @@ app/Widget.tsx#Widget
         stories: None,
         tests: None,
         prop_types: None,
+        incomplete_files: Vec::new(),
     };
     assert_eq!(target_label(&file_only), "app/Widget.tsx");
     assert_eq!(callsite_props(&file_only.callsites[0]), "");

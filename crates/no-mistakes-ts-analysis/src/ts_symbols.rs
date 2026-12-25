@@ -2,12 +2,12 @@ use crate::text::byte_offset_to_line;
 use anyhow::{bail, Result};
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
-    AssignmentOperator, AssignmentTarget, BindingPattern, Declaration, ExportAllDeclaration,
-    ExportDeclaration, ExportDefaultDeclaration, ExportDefaultDeclarationKind,
-    ExportFromDeclaration, ExportNamedDeclaration, Expression, ImportDeclaration,
-    ImportDeclarationSpecifier, ObjectPropertyKind, Program, PropertyKey, SimpleAssignmentTarget,
-    Statement, TSExportAssignment, TSImportEqualsDeclaration, TSModuleReference, UnaryOperator,
-    VariableDeclaration, VariableDeclarationKind,
+    AssignmentOperator, AssignmentTarget, BindingIdentifier, BindingPattern, Declaration,
+    ExportAllDeclaration, ExportDeclaration, ExportDefaultDeclaration,
+    ExportDefaultDeclarationKind, ExportFromDeclaration, ExportNamedDeclaration, Expression,
+    ImportDeclaration, ImportDeclarationSpecifier, ObjectPropertyKind, Program, PropertyKey,
+    SimpleAssignmentTarget, Statement, TSExportAssignment, TSImportEqualsDeclaration,
+    TSModuleReference, UnaryOperator, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_span::SourceType;
 use std::cell::OnceCell;

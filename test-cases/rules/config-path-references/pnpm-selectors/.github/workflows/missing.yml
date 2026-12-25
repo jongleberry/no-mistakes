@@ -54,3 +54,7 @@ jobs:
           don't
           EOF
           pnpm install --filter './apps/gone-after-ansi-heredoc'
+      - run: pnpm --filter="./apps/*-gone" build
+      - run: pnpm -F "./apps/*-gone" build
+      - run: pnpm --filter="./apps/{gone,lost}" build
+      - run: pnpm --filter "{apps/*-gone}" build

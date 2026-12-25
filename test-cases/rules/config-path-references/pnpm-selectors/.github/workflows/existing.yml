@@ -21,6 +21,10 @@ jobs:
       - run: pnpm --filter './apps/[slug]' build
       - run: pnpm --filter '{./apps/[slug]}' build
       - run: pnpm --filter . --filter ./ --filter '{.}' build
+      - run: pnpm --filter="./apps/*-service" build
+      - run: pnpm -F "./apps/*-service" build
+      - run: pnpm --filter="./apps/{web,api-service}" build
+      - run: pnpm --filter "{apps/*-service}" build
   not_a_path:
     runs-on: ubuntu-latest
     steps:
@@ -62,6 +66,7 @@ jobs:
       - run: cd "$FOLDER" && pnpm --filter ./apps/web build
       - run: pnpm --filter ./web build
         working-directory: ${{ github.workspace }}/apps
+      - run: cd apps && pnpm --filter="./*-service" build
   other_default_folder:
     runs-on: ubuntu-latest
     defaults:

@@ -322,3 +322,41 @@ rules:
         "packages/app/.no-mistakes.yml"
     ));
 }
+
+#[test]
+fn glob_references_match_tracked_folders_and_reject_missing_ones() {
+    let root = fixture_root("fixture");
+    let opts = Options {
+        allow_globs: true,
+        base_dir: BaseDir::Root,
+        ..Default::default()
+    };
+    let rel_files = vec![
+        "apps/web/package.json".to_string(),
+        "apps/api-service/package.json".to_string(),
+    ];
+    let config = root.join(".github/workflows/ci.yml");
+
+    for present in [
+        "./apps/*-service",
+        "./apps/{web,api-service}",
+        "apps/*-service",
+        "apps/w*b",
+    ] {
+        assert!(
+            reference_exists(&root, &config, &opts, present, &rel_files).unwrap(),
+            "expected {present} to match tracked folders"
+        );
+    }
+    for missing in [
+        "./apps/*-gone",
+        "./apps/{gone,lost}",
+        "apps/*-gone",
+        "apps/z*b",
+    ] {
+        assert!(
+            !reference_exists(&root, &config, &opts, missing, &rel_files).unwrap(),
+            "expected {missing} not to match tracked folders"
+        );
+    }
+}

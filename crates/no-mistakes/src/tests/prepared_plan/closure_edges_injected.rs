@@ -29,6 +29,14 @@ pub(super) fn admit_injected_frontier<'a>(
             .filter_map(|path| Some((path.as_path(), facts_for(path)?))),
         resolve,
         |path, source| resolve(path, source, ImportKind::Require),
+        |path| match (scope.session, scope.sources) {
+            (Some(session), Some(sources)) => {
+                crate::codebase::ts_source::facts::extract_function_calls_for_injected(
+                    session, sources, path,
+                )
+            }
+            _ => Vec::new(),
+        },
     );
     admit_targets(
         injected.into_iter().map(|(_, target)| target),

@@ -4,6 +4,7 @@ pub(crate) fn injected_dependencies<'a>(
     inputs: impl Iterator<Item = (&'a Path, &'a TsFileFacts)> + Clone,
     module: impl Fn(&Path, &str, ImportKind) -> Option<PathBuf>,
     resolve: impl Fn(&Path, &str) -> Option<PathBuf>,
+    load_calls: impl Fn(&Path) -> Vec<FunctionCall>,
 ) -> Vec<(PathBuf, PathBuf)> {
     use crate::codebase::dependencies::extract::CallTargetIdentity;
     if !inputs
@@ -14,10 +15,19 @@ pub(crate) fn injected_dependencies<'a>(
     }
     let files: HashMap<_, _> = inputs.clone().collect();
     let mut edges = Vec::new();
+    let mut lazy_calls: HashMap<&Path, Vec<FunctionCall>> = HashMap::new();
     for (path, facts) in inputs {
         let mut paths = std::collections::BTreeSet::new();
         let mut calls = HashMap::new();
-        for call in facts.function_calls.iter().filter(|call| !call.is_callback) {
+        let calls_slice = if facts.has_function_calls() {
+            facts.function_calls()
+        } else {
+            lazy_calls
+                .entry(path)
+                .or_insert_with(|| load_calls(path))
+                .as_slice()
+        };
+        for call in calls_slice.iter().filter(|call| !call.is_callback) {
             let providers = calls
                 .entry((&call.callee, call.callee_binding_scope))
                 .or_insert_with(|| {
@@ -152,41 +162,5 @@ fn loader_providers<'a>(
         opaque
     } else {
         providers
-    }
-}
-
-fn project_injected_paths(
-    pass: &mut ImportPass,
-    parsed: &ParsedImports<'_>,
-    resolver: &dyn ImportResolution,
-    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    files: &GraphFiles,
-    interner: &PathInterner,
-) {
-    let edges = injected_dependencies(
-        parsed
-            .iter()
-            .map(|(path, facts, _)| (path.as_path(), *facts)),
-        |path, source, kind| match pass.targets.get(path)?.get_for_kind(source, kind)? {
-            ImportTarget::File(file) => Some(file.clone()),
-            _ => None,
-        },
-        |path, source| {
-            let classification =
-                resolver.classify_import(source, path, workspace, files, ImportKind::Require);
-            classification
-                .resolver_path()
-                .or_else(|| classification.workspace_path())
-                .and_then(|target| files.visible_path(target))
-                .map(Path::to_owned)
-        },
-    );
-    for (path, target) in edges {
-        pass.edges.push((
-            NodeId::file_in(interner, &path),
-            NodeId::file_in(interner, &target),
-            EdgeKind::Require,
-        ));
-        pass.targets.entry(path).or_default().injected.push(target);
     }
 }

@@ -187,7 +187,7 @@ fn per_item_metadata_is_explicit_demand_and_display_roots_remain_supported() {
         crate::codebase::ts_source::facts::TsFactPlan::imports(),
     );
     let facts = facts.get(&file).unwrap();
-    assert!(!facts.function_calls.is_empty());
+    assert!(!facts.function_calls().is_empty());
     assert!(facts.per_item_calls.is_empty());
     let site = ResolvedCallSite {
         file,

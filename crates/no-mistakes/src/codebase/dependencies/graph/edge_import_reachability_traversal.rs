@@ -9,8 +9,27 @@ fn import_scopes(
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
     roots: ImportRoots,
 ) -> HashSet<crate::codebase::dependencies::extract::CallableId> {
+    if let Some(precomputed) = &facts.call_demand.import_reachability {
+        return match roots {
+            ImportRoots::Dependency => precomputed.dependency.clone(),
+            ImportRoots::Evaluation => precomputed.evaluation.clone(),
+            ImportRoots::Exported => precomputed.exported.clone(),
+            ImportRoots::Resource => precomputed.resource.clone(),
+        };
+    }
+    if !facts.has_function_calls() {
+        return HashSet::new();
+    }
+    import_scopes_from_calls(facts, facts.function_calls(), roots)
+}
+
+fn import_scopes_from_calls(
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    calls: &[FunctionCall],
+    roots: ImportRoots,
+) -> HashSet<crate::codebase::dependencies::extract::CallableId> {
     use crate::codebase::dependencies::extract::InvocationKind;
-    let known_scopes = known_function_scopes(facts);
+    let known_scopes = known_function_scopes(facts, calls);
     let index = CallableFileIndex::from_facts(facts);
     let mut by_caller: HashMap<
         Option<crate::codebase::dependencies::extract::CallableId>,
@@ -26,7 +45,7 @@ fn import_scopes(
                 constructs_callee: false,
             });
     }
-    for call in facts.function_calls.iter().filter(|call| {
+    for call in calls.iter().filter(|call| {
         // A callback passed to an executing call can run during evaluation.
         // Merely returning a closure only establishes a dependency.
         !call.is_callback

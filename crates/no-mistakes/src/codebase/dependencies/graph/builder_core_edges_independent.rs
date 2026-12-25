@@ -17,6 +17,7 @@ fn collect_independent_core_edges(
     facts: Option<&dyn TsFactLookup>,
     resolver: &dyn ImportResolution,
     session: &crate::codebase::analysis_session::AnalysisSession,
+    sources: &SourceStore,
     parsed_imports: &ParsedImports<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 ) -> CoreIndependentEdges {
@@ -33,6 +34,8 @@ fn collect_independent_core_edges(
                                     parsed_imports,
                                     resolver,
                                     workspace,
+                                    session,
+                                    sources,
                                 )
                             })
                         },
@@ -152,16 +155,12 @@ fn traced_parallel_edges<T: Default + Send>(
     })
 }
 
-fn merge_independent_core_edges(
-    forward: &mut EdgeMap,
-    reverse: &mut EdgeMap,
-    edges: CoreIndependentEdges,
-) {
-    merge_edges(forward, reverse, edges.imports);
-    merge_edges(forward, reverse, edges.route_imports);
-    merge_edges(forward, reverse, edges.workspace);
-    merge_edges(forward, reverse, edges.package);
-    merge_edges(forward, reverse, edges.assets);
-    merge_edges(forward, reverse, edges.symbols.0);
-    merge_edges(forward, reverse, edges.tests);
+fn merge_independent_core_edges(forward: &mut EdgeMap, edges: CoreIndependentEdges) {
+    merge_edges(forward, edges.imports);
+    merge_edges(forward, edges.route_imports);
+    merge_edges(forward, edges.workspace);
+    merge_edges(forward, edges.package);
+    merge_edges(forward, edges.assets);
+    merge_edges(forward, edges.symbols.0);
+    merge_edges(forward, edges.tests);
 }

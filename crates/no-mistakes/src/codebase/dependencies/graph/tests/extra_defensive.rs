@@ -87,14 +87,12 @@ fn graph_collectors_cover_defensive_empty_and_error_paths() {
     );
 
     let mut forward = EdgeMap::default();
-    let mut reverse = EdgeMap::default();
     let parsed = parsed_workflow_set(&root.join("missing"), &[]);
     add_ci_edges(
         &root.join("missing"),
         &[],
         &parsed,
         &mut forward,
-        &mut reverse,
         &crate::codebase::analysis_session::PathInterner::new(),
         None,
     );
@@ -111,6 +109,7 @@ fn graph_collectors_cover_defensive_empty_and_error_paths() {
         )
         .is_empty()
     );
+    let mut reverse = EdgeMap::default();
     test_support::add_queue_edges(
         &root.join("missing"),
         &crate::codebase::ts_resolver::ImportResolver::new(&tsconfig),

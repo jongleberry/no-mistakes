@@ -60,21 +60,21 @@ impl PreparedReachability {
         let mut external_seeds: FxHashMap<PathBuf, FxHashSet<PathBuf>> = FxHashMap::default();
         // Group external production seeds by target owner in one pass. Package
         // BFS below never scans another package's imports or resolves an edge.
-        for edge in edges.edges() {
-            let Some(owner) = ctx.owners.get(&edge.to) else {
+        for (from, to, _) in edges.iter_edges() {
+            let Some(owner) = ctx.owners.get(to) else {
                 continue;
             };
-            if ctx.owners.get(&edge.from) == Some(owner)
+            if ctx.owners.get(from) == Some(owner)
                 || ctx
                     .test_globset
-                    .is_match(relative_slash_path(ctx.root, &edge.from))
+                    .is_match(relative_slash_path(ctx.root, from))
             {
                 continue;
             }
             external_seeds
                 .entry(owner.clone())
                 .or_default()
-                .insert(edge.to.clone());
+                .insert(to.clone());
         }
         Self {
             edges,

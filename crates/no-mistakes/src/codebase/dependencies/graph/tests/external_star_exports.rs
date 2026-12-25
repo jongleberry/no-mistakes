@@ -8,7 +8,7 @@ fn external_star_exports_follow_public_maps_without_hiding_uncertain_selectors()
         .dependencies_of_node(&consumer)
         .into_iter()
         .flatten()
-        .filter(|(_, kind)| *kind == EdgeKind::SymbolImportUnknown)
+        .filter(|(_, kind)| **kind == EdgeKind::SymbolImportUnknown)
         .collect();
     assert!(
         unknown.is_empty(),
@@ -20,14 +20,14 @@ fn external_star_exports_follow_public_maps_without_hiding_uncertain_selectors()
             .dependencies_of_node(&consumer)
             .into_iter()
             .flatten()
-            .any(|(target, kind)| target == &symbol && *kind == EdgeKind::SymbolImport));
+            .any(|(target, kind)| *target == symbol && *kind == EdgeKind::SymbolImport));
     }
     let controls = NodeId::file(dir.path().join("src/controls.mts"));
     let unknown: Vec<_> = graph
         .dependencies_of_node(&controls)
         .into_iter()
         .flatten()
-        .filter(|(_, kind)| *kind == EdgeKind::SymbolImportUnknown)
+        .filter(|(_, kind)| **kind == EdgeKind::SymbolImportUnknown)
         .collect();
     for suffix in [
         "blocked.mts#Queue",

@@ -6,11 +6,14 @@ use crate::fx::{fx_map, FxHashMap};
 mod adjacency;
 mod aliases;
 mod build;
+mod overlay;
 mod prepared;
+mod queries;
 mod traversal;
 
-pub(crate) use adjacency::Adjacency;
+pub use adjacency::EdgeNeighbors;
 pub(crate) use aliases::NodeAliases;
+pub(crate) use overlay::{SetupEdgeOverlay, TraversalEdges};
 pub(crate) use prepared::PreparedRelationshipIndex;
 
 #[cfg(test)]
@@ -34,6 +37,14 @@ impl<Node, Kind> CanonicalEdge<Node, Kind> {
     }
 }
 
+/// One edge stored by dense node indices so endpoints are not duplicated per edge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct IndexedEdge<Kind> {
+    pub(crate) from: u32,
+    pub(crate) to: u32,
+    pub(crate) kind: Kind,
+}
+
 /// Direction used when projecting relationships from an [`EdgeIndex`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum EdgeDirection {
@@ -42,25 +53,48 @@ pub(crate) enum EdgeDirection {
     Both,
 }
 
-/// Canonical edges plus deterministic forward and reverse adjacency.
+/// Compact CSR edge index: each distinct node and each unique edge is stored once.
 ///
-/// The edge vector retains the first input ordinal for every unique edge. The
-/// adjacency lists are independently sorted and deduplicated for graph walks.
+/// `edges` retains canonical first-seen / flattened ordinals. `forward_ordinals`
+/// and `reverse_ordinals` store `u32` indices into `edges` sorted independently
+/// per node for deterministic walks without copying node payloads.
 #[derive(Debug, Clone)]
 pub(crate) struct EdgeIndex<Node, Kind> {
-    edges: Vec<CanonicalEdge<Node, Kind>>,
-    forward: FxHashMap<Node, Adjacency<Node, Kind>>,
-    reverse: FxHashMap<Node, Adjacency<Node, Kind>>,
+    nodes: Vec<Node>,
+    node_ids: FxHashMap<Node, u32>,
+    has_forward: Vec<bool>,
+    has_reverse: Vec<bool>,
+    edges: Vec<IndexedEdge<Kind>>,
+    forward_offsets: Vec<u32>,
+    forward_ordinals: Vec<u32>,
+    reverse_offsets: Vec<u32>,
+    reverse_ordinals: Vec<u32>,
 }
 
 impl<Node, Kind> Default for EdgeIndex<Node, Kind> {
     fn default() -> Self {
         Self {
+            nodes: Vec::new(),
+            node_ids: fx_map(),
+            has_forward: Vec::new(),
+            has_reverse: Vec::new(),
             edges: Vec::new(),
-            forward: fx_map(),
-            reverse: fx_map(),
+            forward_offsets: Vec::new(),
+            forward_ordinals: Vec::new(),
+            reverse_offsets: Vec::new(),
+            reverse_ordinals: Vec::new(),
         }
     }
+}
+
+pub(crate) fn csr_slice<'a>(offsets: &[u32], ordinals: &'a [u32], id: u32) -> &'a [u32] {
+    let i = id as usize;
+    if i + 1 >= offsets.len() {
+        return &[];
+    }
+    let start = offsets[i] as usize;
+    let end = offsets[i + 1] as usize;
+    &ordinals[start..end]
 }
 
 impl<Node, Kind> EdgeIndex<Node, Kind>
@@ -68,35 +102,17 @@ where
     Node: Clone + Eq + Hash + Ord,
     Kind: Clone + Eq + Hash + Ord,
 {
-    pub(crate) fn edges(&self) -> &[CanonicalEdge<Node, Kind>] {
-        &self.edges
-    }
-
-    pub(crate) fn forward(&self) -> &FxHashMap<Node, Adjacency<Node, Kind>> {
-        &self.forward
-    }
-
-    pub(crate) fn reverse(&self) -> &FxHashMap<Node, Adjacency<Node, Kind>> {
-        &self.reverse
-    }
-
     pub(crate) fn sort_adjacency_by(
         &mut self,
-        mut compare: impl FnMut(&(Node, Kind), &(Node, Kind)) -> Ordering,
+        mut compare: impl FnMut(&(&Node, &Kind), &(&Node, &Kind)) -> Ordering,
     ) {
-        for adjacent in self.forward.values_mut().chain(self.reverse.values_mut()) {
-            adjacent.sort_by(&mut compare);
-        }
+        build::sort_csr_by(self, &mut compare);
     }
 
-    pub(crate) fn sort_adjacency_by_cached_key<K>(
+    pub(crate) fn sort_adjacency_by_cached_key<K: Ord>(
         &mut self,
-        mut key: impl FnMut(&(Node, Kind)) -> K,
-    ) where
-        K: Ord,
-    {
-        for adjacent in self.forward.values_mut().chain(self.reverse.values_mut()) {
-            adjacent.sort_by_cached_key(&mut key);
-        }
+        mut key: impl FnMut(&(&Node, &Kind)) -> K,
+    ) {
+        build::sort_csr_by_cached_key(self, &mut key);
     }
 }

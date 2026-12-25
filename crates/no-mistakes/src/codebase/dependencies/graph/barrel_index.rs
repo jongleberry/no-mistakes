@@ -33,32 +33,32 @@ impl BarrelReexportIndex {
                 .is_none_or(|pure| pure.contains(file))
         };
 
-        for edge in graph.traversal_edges().edges() {
-            match edge.kind {
+        for (from, to, kind) in graph.traversal_edges().iter_edges() {
+            match kind {
                 EdgeKind::SymbolReexport | EdgeKind::SymbolTypeReexport => {
                     if let (
                         NodeId::Symbol { file: barrel, .. },
                         NodeId::Symbol { file: target, .. },
-                    ) = (&edge.from, &edge.to)
+                    ) = (from, to)
                     {
                         if !is_pure_barrel(barrel) {
                             continue;
                         }
                         let key = (barrel.clone(), target.clone());
-                        reexports.entry(key).or_default().push(edge.from.clone());
+                        reexports.entry(key).or_default().push(from.clone());
                         target_reexporters
                             .entry(target.clone())
                             .or_default()
-                            .push(edge.from.clone());
+                            .push(from.clone());
                         barrel_symbols
                             .entry(barrel.clone())
                             .or_default()
-                            .push(edge.from.clone());
+                            .push(from.clone());
                     }
                 }
                 EdgeKind::SymbolImport | EdgeKind::SymbolTypeImport => {
                     if let (NodeId::File(importer), NodeId::Symbol { file: target, .. }) =
-                        (&edge.from, &edge.to)
+                        (from, to)
                     {
                         non_barrel_edges.insert((importer.clone(), target.clone()));
                     }
@@ -66,16 +66,16 @@ impl BarrelReexportIndex {
                 EdgeKind::HttpCall => {
                     // `Symbol --HttpCall--> route`: a client module narrowed to
                     // the exported function that makes the call.
-                    if let NodeId::Symbol { file, .. } = &edge.from {
+                    if let NodeId::Symbol { file, .. } = from {
                         has_http_owners = true;
                         barrel_symbols
                             .entry(file.clone())
                             .or_default()
-                            .push(edge.from.clone());
+                            .push(from.clone());
                     }
                 }
                 EdgeKind::SymbolImportUnknown => {
-                    if let (NodeId::File(importer), NodeId::File(target)) = (&edge.from, &edge.to) {
+                    if let (NodeId::File(importer), NodeId::File(target)) = (from, to) {
                         non_barrel_edges.insert((importer.clone(), target.clone()));
                         unknown_edges.insert((importer.clone(), target.clone()));
                     }

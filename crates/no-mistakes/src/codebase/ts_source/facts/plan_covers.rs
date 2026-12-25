@@ -14,6 +14,7 @@ impl TsFactPlan {
             && (!required.builtin_receivers || self.builtin_receivers)
             && (!required.imports || self.imports)
             && (!required.function_calls || self.function_calls)
+            && (!required.symbol_references || self.symbol_references)
             && (!required.symbols || self.symbols)
             && (!required.member_reads || self.member_reads)
             && (!required.module_initialization || self.module_initialization)

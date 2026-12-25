@@ -12,8 +12,7 @@ impl DepGraph {
         let mut known_files = crate::fx::PathSet::default();
         let mut tests = self
             .edges
-            .forward()
-            .keys()
+            .forward_keys()
             .filter_map(|node| match node {
                 NodeId::File(path) => {
                     known_files.insert(path.to_path_buf());

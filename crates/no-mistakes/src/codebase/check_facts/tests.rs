@@ -191,7 +191,7 @@ fn collect_check_facts_imports_include_reachability_metadata() {
     assert!(
         file_facts
             .ts
-            .function_calls
+            .function_calls()
             .iter()
             .any(|call| call.callee == "Widget"),
         "shared import facts should include call metadata for graph reachability"

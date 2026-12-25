@@ -4,6 +4,7 @@
 /// (`api.load()`) during reachability traversal.
 fn known_function_scopes(
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    calls: &[FunctionCall],
 ) -> HashSet<String> {
     let mut scopes: HashSet<String> = facts
         .imports
@@ -27,12 +28,7 @@ fn known_function_scopes(
     // import, resource, or nested call fact. Their canonical callable catalog
     // is the complete hoisted/local target set.
     scopes.extend(facts.callable_scopes.iter().cloned());
-    scopes.extend(
-        facts
-            .function_calls
-            .iter()
-            .filter_map(|call| call.caller.clone()),
-    );
+    scopes.extend(calls.iter().filter_map(|call| call.caller.clone()));
     scopes
 }
 

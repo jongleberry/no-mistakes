@@ -287,3 +287,41 @@ fn objects_marks_the_references_that_only_name_a_receiver() {
     assert_eq!(used("ns.price(ns);"), ["ns.price", "ns"]);
     assert_eq!(used("export { ns }; show(ns);"), ["ns"]);
 }
+
+#[test]
+fn omitting_symbol_references_clears_references_and_keeps_imports_and_calls() {
+    let fixture = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/codebase-analysis/import-facts/fixture/function-expression-binding-pattern.mts",
+    );
+    let source = std::fs::read_to_string(&fixture).expect("fixture file should exist");
+    let allocator = Allocator::default();
+    let ret = Parser::new(&allocator, &source, SourceType::ts()).parse();
+    assert!(ret.diagnostics.is_empty());
+
+    let with_refs = extract_import_facts_with_demands_and_forwarders(
+        &ret.program,
+        &source,
+        ExtractDemands {
+            symbol_references: true,
+            ..Default::default()
+        },
+        Default::default(),
+    );
+    let without_refs = extract_import_facts_with_demands_and_forwarders(
+        &ret.program,
+        &source,
+        ExtractDemands {
+            symbol_references: false,
+            ..Default::default()
+        },
+        Default::default(),
+    );
+
+    assert!(without_refs.symbol_references.is_empty());
+    assert!(without_refs.erased_references.is_empty());
+    assert!(without_refs.receiver_dispatch.objects.is_empty());
+    assert_eq!(without_refs.imports, with_refs.imports);
+    assert_eq!(without_refs.imported_bindings, with_refs.imported_bindings);
+    assert_eq!(without_refs.exported_bindings, with_refs.exported_bindings);
+    assert_eq!(without_refs.function_calls, with_refs.function_calls);
+}

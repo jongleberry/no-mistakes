@@ -76,7 +76,7 @@ pub fn finalize_production_graph(fixture: ProductionGraphFixture) -> ProductionG
         fixture.reverse,
     );
     ProductionGraphSummary {
-        canonical_edges: index.edges().len(),
+        canonical_edges: index.edges_len(),
         selector_appended_edges: 0,
     }
 }
@@ -87,11 +87,11 @@ pub fn append_production_selectors(fixture: ProductionGraphFixture) -> Productio
         fixture.forward,
         fixture.reverse,
     );
-    let canonical_edges = index.edges().len();
+    let canonical_edges = index.edges_len();
     index.extend_edges_preserving_ordinals(fixture.selectors);
     ProductionGraphSummary {
         canonical_edges,
-        selector_appended_edges: index.edges().len() - canonical_edges,
+        selector_appended_edges: index.edges_len() - canonical_edges,
     }
 }
 

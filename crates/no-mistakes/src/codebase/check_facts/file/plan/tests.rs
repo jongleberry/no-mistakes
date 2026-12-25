@@ -249,7 +249,7 @@ fn check_file_facts_reuse_the_shared_ts_extract() {
     let shared = &shared[&file];
 
     assert_eq!(check.ts.imports, shared.imports);
-    assert_eq!(check.ts.function_calls, shared.function_calls);
+    assert_eq!(check.ts.function_calls(), shared.function_calls());
     assert_eq!(
         format!("{:?}", check.ts.call_sites),
         format!("{:?}", shared.call_sites)

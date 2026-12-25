@@ -82,6 +82,11 @@ fn node_display_and_normalization_cover_file_and_queue_nodes() {
     assert!(matches!(nodes[2], NodeId::QueueJob { .. }));
 }
 
+fn bfs_from_map(starts: &[NodeId], fwd: EdgeMap, max_depth: Option<usize>, allowed: Option<&HashSet<EdgeKind>>) -> Vec<NodeEntry> {
+    let index = edge_index_from_forward_map(fwd);
+    bfs(starts, crate::edge_index::TraversalEdges::new(&index, None), max_depth, allowed)
+}
+
 #[test]
 fn bfs_linear_chain() {
     let mut fwd: EdgeMap = EdgeMap::default();
@@ -89,7 +94,7 @@ fn bfs_linear_chain() {
     fwd.insert(n("/b"), vec![(n("/c"), EdgeKind::Import)]);
     fwd.insert(n("/c"), vec![]);
 
-    let entries = bfs(&[n("/a")], &fwd, None, None);
+    let entries = bfs_from_map(&[n("/a")], fwd, None, None);
     let paths: Vec<_> = entries.iter().map(|e| e.node.as_file().unwrap()).collect();
     assert_eq!(paths, [p("/b").as_path(), p("/c").as_path()]);
     assert_eq!(entries[0].depth, 1);
@@ -104,7 +109,7 @@ fn bfs_depth_limit() {
     fwd.insert(n("/b"), vec![(n("/c"), EdgeKind::Import)]);
     fwd.insert(n("/c"), vec![]);
 
-    let entries = bfs(&[n("/a")], &fwd, Some(1), None);
+    let entries = bfs_from_map(&[n("/a")], fwd, Some(1), None);
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].node.as_file().unwrap(), p("/b").as_path());
 }
@@ -120,7 +125,7 @@ fn bfs_diamond_no_duplicates() {
     fwd.insert(n("/c"), vec![(n("/d"), EdgeKind::Import)]);
     fwd.insert(n("/d"), vec![]);
 
-    let entries = bfs(&[n("/a")], &fwd, None, None);
+    let entries = bfs_from_map(&[n("/a")], fwd, None, None);
     let paths: Vec<_> = entries.iter().map(|e| e.node.as_file().unwrap()).collect();
     let unique: HashSet<_> = paths.iter().collect();
     assert_eq!(paths.len(), unique.len(), "no duplicates");
@@ -135,7 +140,7 @@ fn bfs_multiple_roots() {
     fwd.insert(n("/c"), vec![]);
     fwd.insert(n("/d"), vec![]);
 
-    let entries = bfs(&[n("/a"), n("/b")], &fwd, None, None);
+    let entries = bfs_from_map(&[n("/a"), n("/b")], fwd, None, None);
     assert_eq!(entries.len(), 2);
 }
 
@@ -145,7 +150,7 @@ fn bfs_cycle_terminates() {
     fwd.insert(n("/a"), vec![(n("/b"), EdgeKind::Import)]);
     fwd.insert(n("/b"), vec![(n("/a"), EdgeKind::Import)]);
 
-    let entries = bfs(&[n("/a")], &fwd, None, None);
+    let entries = bfs_from_map(&[n("/a")], fwd, None, None);
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].node.as_file().unwrap(), p("/b").as_path());
 }
@@ -153,7 +158,7 @@ fn bfs_cycle_terminates() {
 #[test]
 fn bfs_empty_starts() {
     let fwd: EdgeMap = EdgeMap::default();
-    let entries = bfs(&[], &fwd, None, None);
+    let entries = bfs_from_map(&[], fwd, None, None);
     assert!(entries.is_empty());
 }
 
@@ -161,7 +166,7 @@ fn bfs_empty_starts() {
 fn bfs_node_with_no_edges() {
     let mut fwd: EdgeMap = EdgeMap::default();
     fwd.insert(n("/a"), vec![]);
-    let entries = bfs(&[n("/a")], &fwd, None, None);
+    let entries = bfs_from_map(&[n("/a")], fwd, None, None);
     assert!(entries.is_empty());
 }
 
@@ -176,7 +181,7 @@ fn bfs_relationship_filter_excludes_wrong_kind() {
     fwd.insert(n("/c"), vec![]);
 
     let allowed: HashSet<EdgeKind> = [EdgeKind::Import].into();
-    let entries = bfs(&[n("/a")], &fwd, None, Some(&allowed));
+    let entries = bfs_from_map(&[n("/a")], fwd, None, Some(&allowed));
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].node.as_file().unwrap(), p("/b").as_path());
 }
@@ -191,7 +196,7 @@ fn bfs_via_accumulated_from_two_paths() {
     );
     fwd.insert(n("/b"), vec![]);
 
-    let entries = bfs(&[n("/a")], &fwd, None, None);
+    let entries = bfs_from_map(&[n("/a")], fwd, None, None);
     assert_eq!(entries.len(), 1);
     // via should contain both kinds
     assert!(entries[0].via.contains(&EdgeKind::Import));
@@ -481,19 +486,7 @@ fn node_sorting_breaks_display_collisions_by_typed_identity() {
         .map(|target| (target, EdgeKind::Import))
         .collect::<Vec<_>>();
 
-    assert_eq!(
-        first
-            .forward()
-            .get(&source)
-            .map(|adj| adj.neighbors.as_slice()),
-        Some(expected.as_slice())
-    );
-    assert_eq!(
-        second
-            .forward()
-            .get(&source)
-            .map(|adj| adj.neighbors.as_slice()),
-        Some(expected.as_slice())
-    );
-    assert_eq!(first.edges(), second.edges());
+    assert_eq!(first.forward_neighbors(&source).unwrap(), expected);
+    assert_eq!(second.forward_neighbors(&source).unwrap(), expected);
+    assert_eq!(first.edges_vec(), second.edges_vec());
 }

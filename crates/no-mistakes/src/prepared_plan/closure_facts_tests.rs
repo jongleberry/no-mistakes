@@ -75,6 +75,8 @@ fn collect_for(request: &PreparedTestPlanRequest) -> ClosureOutcome {
             lookup: &discovery_lookup,
             explicit_set: &explicit_set,
             excluded_configs: &request.excluded_configs,
+            session: None,
+            sources: None,
         },
         &mut files,
         frontier,

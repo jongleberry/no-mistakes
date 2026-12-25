@@ -27,7 +27,7 @@ pub struct DepGraph {
     /// whole-repo site list.
     call_sites_by_file: FxHashMap<PathBuf, std::ops::Range<usize>>,
     vitest_setup_projects: Vec<VitestSetupProject>,
-    effective_edges: OnceLock<EdgeIndex<NodeId, EdgeKind>>,
+    effective_edges: OnceLock<crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind>>,
     pub(crate) go: go_graph_facts::GoGraphFacts,
     launch_gaps: Vec<crate::codebase::ts_process_spawn::LaunchGap>,
     native_syntax_gaps: FxHashMap<PathBuf, Vec<crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap>>,

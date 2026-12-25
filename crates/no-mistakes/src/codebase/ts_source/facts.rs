@@ -11,6 +11,12 @@ use crate::codebase::ts_symbols::FileSymbols;
 pub use no_mistakes_ts_analysis::ancestry;
 use std::sync::{atomic::AtomicU64, Arc};
 mod cache_types;
+mod call_demand;
+mod call_demand_injected;
+mod demand_vec;
+pub(crate) use call_demand::{ImportReachability, VitestImportReceiver};
+pub(crate) use call_demand_injected::extract_function_calls_for_injected;
+pub use demand_vec::DemandVec;
 pub(crate) mod literal_sets;
 pub(crate) mod sql_relations;
 pub mod static_calls;
@@ -50,22 +56,16 @@ pub use domain::{
 #[derive(Debug, Clone, Default)]
 pub struct TsFileFacts {
     pub(crate) literal_sets: Option<Arc<literal_sets::Sets>>,
-    /// Call start offsets whose receiver is a provable built-in value.
     pub builtin_receiver_calls: crate::fx::FxHashSet<u32>,
-    /// Exact callback positions proved by the receiver's built-in family.
     pub builtin_callback_calls: crate::fx::FxHashMap<(u32, u32), Option<&'static [usize]>>,
     pub known_nonbuiltin_receiver_calls: crate::fx::FxHashSet<(u32, u32)>,
     pub module_bindings: Option<Arc<super::module_facts::TypeScriptModuleFacts>>,
     pub module_reads: Vec<super::module_facts::ModuleRead>,
-    /// A source read or collector failure. Consumers that need a complete answer
-    /// must surface this instead of treating the empty facts as a successful result.
+    /// Source read or collector failure; consumers needing complete answers must surface it.
     pub operational_error: Option<String>,
-    /// Parser diagnostic for this source file. Facts may contain the parser's
-    /// recovered AST, but consumers that require sound syntax can reject it.
+    /// Parser diagnostic for this file (may include a recovered AST).
     pub parse_error: Option<String>,
-    /// Whether [`Self::parse_error`] came from a parser panic rather than a
-    /// recoverable diagnostic. Such partial facts must not answer sound
-    /// symbol queries.
+    /// True when `parse_error` came from a parser panic rather than a recoverable diagnostic.
     pub fatal_parse_error: bool,
     pub source: Option<std::sync::Arc<str>>,
     pub string_literals: Option<Arc<Vec<StringLiteralFact>>>,
@@ -74,9 +74,8 @@ pub struct TsFileFacts {
     pub imports: Vec<ExtractedImport>,
     /// Sorted indices into imports evaluated on instance construction.
     pub instance_field_imports: Vec<usize>,
-    /// Sorted offsets of callbacks passed to calls, distinct from closure ownership.
+    /// Sorted offsets of callbacks / uncalled non-escaping closures.
     pub callback_arguments: Vec<u32>,
-    /// Sorted offsets of anonymous closures proved uncalled and non-escaping.
     pub uncalled_closures: Vec<u32>,
     pub immediate_calls: Vec<(
         Option<crate::codebase::dependencies::extract::CallableId>,
@@ -89,7 +88,8 @@ pub struct TsFileFacts {
     pub callable_aliases: Vec<crate::codebase::dependencies::extract::CallableAlias>,
     pub star_reexport_specifiers: Vec<String>,
     pub per_item_calls: Vec<crate::codebase::dependencies::extract::PerItemCall>,
-    pub function_calls: Vec<FunctionCall>,
+    pub function_calls: DemandVec<FunctionCall>,
+    pub(crate) call_demand: call_demand::CallDemandState,
     /// Sorted, disjoint dead ranges per exact callable; syntactic graph output stays unchanged.
     pub unreachable_call_ranges: Vec<UnreachableCallRange>,
     pub import_inactive_call_ranges: Vec<(u32, u32)>,
@@ -98,7 +98,7 @@ pub struct TsFileFacts {
     pub call_owners: Vec<CallOwnerFact>,
     pub resource_calls: Vec<ResourceCall>,
     pub resource_diagnostics: Vec<ResourceDiagnostic>,
-    pub symbol_references: Vec<FunctionCall>,
+    pub symbol_references: DemandVec<FunctionCall>,
     /// Sorted indices of type-only entries in symbol_references.
     pub erased_references: Vec<usize>,
     pub exported_functions: Vec<String>,
@@ -185,7 +185,6 @@ pub struct TsFactMap {
     plan: TsFactPlan,
     /// Unique generations keep independently mutated clones from sharing stale cache entries.
     playwright_scan_epoch: Arc<AtomicU64>,
-    /// Copied on `Clone` so an unmutated clone keeps the previous universe.
     pub(crate) playwright_scan_generation: u64,
     pub(crate) app_selector_occurrences_cache: AppSelectorOccurrencesCache,
     pub(crate) playwright_routes_cache: PlaywrightRoutesCache,

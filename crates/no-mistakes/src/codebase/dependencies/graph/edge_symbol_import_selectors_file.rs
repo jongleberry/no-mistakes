@@ -50,9 +50,9 @@ fn collect_symbol_import_selectors_file(
     }
     let mut referenced = fx_map();
     for reference in file_facts
-        .function_calls
+        .function_calls()
         .iter()
-        .chain(&file_facts.symbol_references)
+        .chain(file_facts.symbol_references())
     {
         let root = reference
             .callee

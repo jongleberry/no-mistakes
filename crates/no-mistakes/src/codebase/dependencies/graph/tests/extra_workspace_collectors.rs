@@ -118,7 +118,9 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
             &resolver,
             &Default::default(),
             &graph_files,
-            &crate::codebase::analysis_session::PathInterner::new()
+            &crate::codebase::analysis_session::PathInterner::new(),
+            None,
+            None,
         )
         .len(),
         1
@@ -150,7 +152,9 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &resolver,
         &Default::default(),
         &graph_files,
-        &crate::codebase::analysis_session::PathInterner::new()
+        &crate::codebase::analysis_session::PathInterner::new(),
+        None,
+        None,
     )
     .is_empty());
     let require_resolve_path = root.join("packages/api/src/users.mts");
@@ -181,6 +185,8 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &workspace,
         &graph_files,
         &crate::codebase::analysis_session::PathInterner::new(),
+        None,
+        None,
     );
     assert_eq!(require_resolve_edges.len(), 1);
     assert_eq!(require_resolve_edges[0].2, EdgeKind::RequireResolve);

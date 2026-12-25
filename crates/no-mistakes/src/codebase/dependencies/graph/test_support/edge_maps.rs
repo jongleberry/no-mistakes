@@ -70,7 +70,6 @@ pub(in super::super) fn add_queue_edges(
     let graph_files = super::super::GraphFiles::from_files(files.to_vec());
     super::super::merge_edges(
         forward,
-        reverse,
         super::super::collect_queue_edges(
             root,
             resolver,
@@ -80,6 +79,7 @@ pub(in super::super) fn add_queue_edges(
             &crate::codebase::analysis_session::PathInterner::new(),
         ),
     );
+    let _ = reverse;
 }
 
 impl DepGraph {
@@ -91,12 +91,15 @@ impl DepGraph {
 
     pub(crate) fn merge_canonical_edges(&mut self, edges: Vec<Edge>) {
         let current = std::mem::take(&mut self.edges);
-        let nodes = current.forward().keys().cloned().collect::<Vec<_>>();
-        let combined = current.edges().iter().cloned().chain(
-            edges
-                .into_iter()
-                .map(|(from, to, kind)| CanonicalEdge::new(from, to, kind)),
-        );
+        let nodes = current.forward_keys().cloned().collect::<Vec<_>>();
+        let combined = current
+            .iter_edges()
+            .map(|(from, to, kind)| CanonicalEdge::new(from.clone(), to.clone(), *kind))
+            .chain(
+                edges
+                    .into_iter()
+                    .map(|(from, to, kind)| CanonicalEdge::new(from, to, kind)),
+            );
         self.edges = EdgeIndex::from_edges_and_nodes(combined, nodes);
         sort_edge_index_adjacency(&mut self.edges);
         self.effective_edges = OnceLock::new();

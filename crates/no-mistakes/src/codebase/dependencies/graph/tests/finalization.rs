@@ -12,8 +12,8 @@ fn edge_maps_and_edge_index_use_fx_hash() {
     );
     let index = include_str!("../../../../edge_index.rs");
     assert!(
-        index.contains("forward: FxHashMap") && index.contains("reverse: FxHashMap"),
-        "EdgeIndex adjacency must use rustc-hash FxHashMap"
+        index.contains("node_ids: FxHashMap"),
+        "EdgeIndex node lookup must use rustc-hash FxHashMap"
     );
 }
 
@@ -188,12 +188,12 @@ fn empty_selector_append_preserves_materialized_effective_edges() {
         EdgeMap::default(),
         EdgeMap::default(),
     ));
-    let edges_before = graph.edges.edges().to_vec();
+    let edges_before = graph.edges.edges_vec();
 
     graph.append_canonical_edges(Vec::new());
 
     assert!(graph.vitest_setup_edges_materialized());
-    assert_eq!(graph.edges.edges(), edges_before);
+    assert_eq!(graph.edges.edges_vec(), edges_before);
 }
 
 #[test]
@@ -241,8 +241,7 @@ fn normalized_adjacency_flatten_matches_global_sort_oracle() {
     }
 
     let mut oracle_forward = forward.clone();
-    let mut oracle_reverse = reverse.clone();
-    sort_adjacency_lists(&mut oracle_forward, &mut oracle_reverse);
+    sort_forward_adjacency_lists(&mut oracle_forward);
     let mut expected = oracle_forward
         .iter()
         .flat_map(|(from, adjacent)| {
@@ -270,16 +269,13 @@ fn normalized_adjacency_flatten_matches_global_sort_oracle() {
     expected.dedup();
 
     let index = edge_index_from_maps(forward, reverse);
-    assert_eq!(index.edges(), expected);
+    assert_eq!(index.edges_vec(), expected);
     assert_eq!(
-        index
-            .forward()
-            .get(&empty)
-            .map(|adj| adj.neighbors.as_slice()),
-        Some(&[][..])
+        index.forward_neighbors(&empty).map(|adj| adj.len()),
+        Some(0)
     );
-    assert!(index.forward().get(&target_file).is_none());
-    assert!(index.reverse().contains_key(&target_file));
+    assert!(index.forward_neighbors(&target_file).is_none());
+    assert!(index.contains_reverse(&target_file));
 
     let traversal = index.traverse(
         &[source_file, source_symbol, source_queue],
@@ -299,9 +295,9 @@ fn direct_selector_append_matches_historical_rebuild_ordinals() {
     let mut reverse = EdgeMap::default();
     merge_edges(
         &mut forward,
-        &mut reverse,
         vec![(base_source.clone(), base_target, EdgeKind::Import)],
     );
+    let _ = &mut reverse;
     let selector_edges = vec![
         (
             selector_source.clone(),
@@ -325,9 +321,22 @@ fn direct_selector_append_matches_historical_rebuild_ordinals() {
         !appended.vitest_setup_edges_materialized(),
         "a non-empty append must invalidate the cached effective edge index"
     );
-    assert_eq!(appended.edges.edges(), rebuilt.edges.edges());
-    assert_eq!(appended.edges.forward(), rebuilt.edges.forward());
-    assert_eq!(appended.edges.reverse(), rebuilt.edges.reverse());
+    assert_eq!(appended.edges.edges_vec(), rebuilt.edges.edges_vec());
+    for node in [
+        n("/repo/base.ts"),
+        n("/repo/base-target.ts"),
+        n("/repo/test.spec.ts"),
+        n("/repo/component.tsx"),
+    ] {
+        assert_eq!(
+            appended.edges.forward_neighbors(&node),
+            rebuilt.edges.forward_neighbors(&node)
+        );
+        assert_eq!(
+            appended.edges.reverse_neighbors(&node),
+            rebuilt.edges.reverse_neighbors(&node)
+        );
+    }
     assert_eq!(
         appended.edges.traverse(
             &[base_source, selector_source],
@@ -356,7 +365,8 @@ fn high_fanout_selector_append_matches_historical_rebuild() {
             )
         })
         .collect::<Vec<_>>();
-    merge_edges(&mut forward, &mut reverse, base_edges);
+    merge_edges(&mut forward, base_edges);
+    let _ = &mut reverse;
     let mut selector_edges = Vec::with_capacity(3_072);
     for index in 0..1_024 {
         let target = n(&format!("/repo/components/{index}.tsx"));
@@ -372,8 +382,10 @@ fn high_fanout_selector_append_matches_historical_rebuild() {
     rebuilt.merge_canonical_edges(selector_edges.clone());
     appended.append_canonical_edges(selector_edges);
 
-    assert_eq!(appended.edges.edges(), rebuilt.edges.edges());
-    assert_eq!(appended.edges.forward(), rebuilt.edges.forward());
-    assert_eq!(appended.edges.reverse(), rebuilt.edges.reverse());
-    assert_eq!(appended.edges.edges().len(), 2_048);
+    assert_eq!(appended.edges.edges_vec(), rebuilt.edges.edges_vec());
+    assert_eq!(
+        appended.edges.forward_neighbors(&source),
+        rebuilt.edges.forward_neighbors(&source)
+    );
+    assert_eq!(appended.edges.edges_len(), 2_048);
 }

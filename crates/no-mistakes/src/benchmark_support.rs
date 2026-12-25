@@ -132,9 +132,9 @@ pub fn finalize_high_fanout_adjacency(
         Ord::cmp,
     );
     HighFanoutFinalizationSummary {
-        canonical_edges: index.edges().len(),
-        forward_nodes: index.forward().len(),
-        reverse_nodes: index.reverse().len(),
+        canonical_edges: index.edges_len(),
+        forward_nodes: index.forward_keys().count(),
+        reverse_nodes: index.reverse_keys().count(),
     }
 }
 
@@ -155,9 +155,8 @@ pub fn high_fanout_finalization_signature(
         fixture.reverse,
         Ord::cmp,
     )
-    .edges()
-    .iter()
-    .map(|edge| (edge.from, edge.to, edge.kind))
+    .iter_edges()
+    .map(|(from, to, kind)| (*from, *to, *kind))
     .collect()
 }
 

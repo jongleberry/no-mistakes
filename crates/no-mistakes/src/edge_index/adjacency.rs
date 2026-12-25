@@ -1,186 +1,155 @@
-use crate::fx::{fx_map_with_capacity, FxHashMap, FxHashSet};
-use std::hash::Hash;
-use std::ops::Deref;
+use super::IndexedEdge;
+use std::fmt;
 
-/// Forward or reverse adjacency for one node.
-///
-/// Neighbors stay independently sortable for public walks. Ordinals stay in
-/// first-seen order so traversal does not follow a later adjacency sort.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Adjacency<Node, Kind> {
-    pub(crate) neighbors: Vec<(Node, Kind)>,
-    pub(crate) ordinals: Vec<usize>,
+mod iter;
+pub use iter::EdgeNeighborsIter;
+
+enum NeighborsInner<'a, Node, Kind> {
+    Csr {
+        nodes: &'a [Node],
+        edges: &'a [IndexedEdge<Kind>],
+        ordinals: &'a [u32],
+        forward: bool,
+    },
+    Slice(&'a [(Node, Kind)]),
 }
 
-impl<Node, Kind> Default for Adjacency<Node, Kind> {
-    fn default() -> Self {
-        Self {
-            neighbors: Vec::new(),
-            ordinals: Vec::new(),
-        }
+impl<Node, Kind> Copy for NeighborsInner<'_, Node, Kind> {}
+
+impl<Node, Kind> Clone for NeighborsInner<'_, Node, Kind> {
+    fn clone(&self) -> Self {
+        *self
     }
 }
 
-impl<Node, Kind> Adjacency<Node, Kind> {
-    pub(crate) fn from_neighbors(neighbors: Vec<(Node, Kind)>) -> Self {
-        let ordinals = Vec::with_capacity(neighbors.len());
-        Self {
-            neighbors,
+/// Zero-allocation borrowed adjacency view over CSR ordinals or an overlay slice.
+pub struct EdgeNeighbors<'a, Node, Kind>(NeighborsInner<'a, Node, Kind>);
+
+impl<Node, Kind> Copy for EdgeNeighbors<'_, Node, Kind> {}
+
+impl<Node, Kind> Clone for EdgeNeighbors<'_, Node, Kind> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<'a, Node, Kind> EdgeNeighbors<'a, Node, Kind> {
+    pub(crate) fn from_csr(
+        nodes: &'a [Node],
+        edges: &'a [IndexedEdge<Kind>],
+        ordinals: &'a [u32],
+        forward: bool,
+    ) -> Self {
+        Self(NeighborsInner::Csr {
+            nodes,
+            edges,
             ordinals,
+            forward,
+        })
+    }
+
+    pub(crate) fn from_slice(slice: &'a [(Node, Kind)]) -> Self {
+        Self(NeighborsInner::Slice(slice))
+    }
+
+    pub fn len(&self) -> usize {
+        match self.0 {
+            NeighborsInner::Csr { ordinals, .. } => ordinals.len(),
+            NeighborsInner::Slice(slice) => slice.len(),
         }
     }
 
-    pub(crate) fn from_one(neighbor: (Node, Kind), ordinal: usize) -> Self {
-        Self {
-            neighbors: vec![neighbor],
-            ordinals: vec![ordinal],
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    pub fn get(&self, index: usize) -> Option<(&'a Node, &'a Kind)> {
+        match self.0 {
+            NeighborsInner::Csr {
+                nodes,
+                edges,
+                ordinals,
+                forward,
+            } => {
+                let edge = &edges[*ordinals.get(index)? as usize];
+                let node_id = if forward { edge.to } else { edge.from };
+                Some((&nodes[node_id as usize], &edge.kind))
+            }
+            NeighborsInner::Slice(slice) => slice.get(index).map(|(n, k)| (n, k)),
         }
     }
 
-    pub(crate) fn push(&mut self, neighbor: (Node, Kind), ordinal: usize) {
-        self.neighbors.push(neighbor);
-        self.ordinals.push(ordinal);
+    pub fn first(&self) -> Option<(&'a Node, &'a Kind)> {
+        self.get(0)
     }
 
-    pub(crate) fn sort_by(
-        &mut self,
-        compare: impl FnMut(&(Node, Kind), &(Node, Kind)) -> std::cmp::Ordering,
-    ) where
-        Node: PartialEq,
-        Kind: PartialEq,
-    {
-        self.neighbors.sort_by(compare);
-        self.neighbors.dedup();
-    }
-
-    pub(crate) fn sort_by_cached_key<K: Ord>(&mut self, key: impl FnMut(&(Node, Kind)) -> K)
+    pub fn contains(&self, item: &(Node, Kind)) -> bool
     where
         Node: PartialEq,
         Kind: PartialEq,
     {
-        self.neighbors.sort_by_cached_key(key);
-        self.neighbors.dedup();
+        self.iter().any(|(n, k)| n == &item.0 && k == &item.1)
+    }
+
+    pub fn iter(&self) -> EdgeNeighborsIter<'a, Node, Kind> {
+        EdgeNeighborsIter::new(*self)
     }
 }
 
-impl<Node, Kind> AsRef<[(Node, Kind)]> for Adjacency<Node, Kind> {
-    fn as_ref(&self) -> &[(Node, Kind)] {
-        &self.neighbors
+impl<Node: fmt::Debug, Kind: fmt::Debug> fmt::Debug for EdgeNeighbors<'_, Node, Kind> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_list().entries(self.iter()).finish()
     }
 }
 
-impl<Node, Kind> Deref for Adjacency<Node, Kind> {
-    type Target = [(Node, Kind)];
-
-    fn deref(&self) -> &Self::Target {
-        &self.neighbors
+impl<Node: PartialEq, Kind: PartialEq> PartialEq for EdgeNeighbors<'_, Node, Kind> {
+    fn eq(&self, other: &Self) -> bool {
+        self.len() == other.len() && self.iter().eq(other.iter())
     }
 }
 
-impl<Node: PartialEq, Kind: PartialEq> PartialEq<[(Node, Kind)]> for Adjacency<Node, Kind> {
+impl<Node: Eq, Kind: Eq> Eq for EdgeNeighbors<'_, Node, Kind> {}
+
+impl<Node: PartialEq, Kind: PartialEq> PartialEq<[(Node, Kind)]> for EdgeNeighbors<'_, Node, Kind> {
     fn eq(&self, other: &[(Node, Kind)]) -> bool {
-        self.neighbors == other
+        self.len() == other.len()
+            && self
+                .iter()
+                .zip(other)
+                .all(|((a, b), (c, d))| a == c && b == d)
     }
 }
 
-impl<Node: PartialEq, Kind: PartialEq> PartialEq<Vec<(Node, Kind)>> for Adjacency<Node, Kind> {
+impl<Node: PartialEq, Kind: PartialEq> PartialEq<&[(Node, Kind)]>
+    for EdgeNeighbors<'_, Node, Kind>
+{
+    fn eq(&self, other: &&[(Node, Kind)]) -> bool {
+        *self == **other
+    }
+}
+
+impl<Node: PartialEq, Kind: PartialEq> PartialEq<Vec<(Node, Kind)>>
+    for EdgeNeighbors<'_, Node, Kind>
+{
     fn eq(&self, other: &Vec<(Node, Kind)>) -> bool {
-        &self.neighbors == other
+        *self == other.as_slice()
     }
 }
 
-impl<'a, Node, Kind> IntoIterator for &'a Adjacency<Node, Kind> {
-    type Item = &'a (Node, Kind);
-    type IntoIter = std::slice::Iter<'a, (Node, Kind)>;
+impl<'a, Node, Kind> IntoIterator for EdgeNeighbors<'a, Node, Kind> {
+    type Item = (&'a Node, &'a Kind);
+    type IntoIter = EdgeNeighborsIter<'a, Node, Kind>;
 
     fn into_iter(self) -> Self::IntoIter {
-        self.neighbors.iter()
+        self.iter()
     }
 }
 
-pub(crate) fn into_adjacency_map<Node, Kind>(
-    map: FxHashMap<Node, Vec<(Node, Kind)>>,
-) -> FxHashMap<Node, Adjacency<Node, Kind>>
-where
-    Node: Eq + Hash,
-{
-    let mut out = fx_map_with_capacity(map.len());
-    for (node, neighbors) in map {
-        out.insert(node, Adjacency::from_neighbors(neighbors));
-    }
-    out
-}
+impl<'a, Node, Kind> IntoIterator for &EdgeNeighbors<'a, Node, Kind> {
+    type Item = (&'a Node, &'a Kind);
+    type IntoIter = EdgeNeighborsIter<'a, Node, Kind>;
 
-pub(crate) fn push_neighbor<Node, Kind>(
-    map: &mut FxHashMap<Node, Adjacency<Node, Kind>>,
-    key: &Node,
-    neighbor: (Node, Kind),
-    ordinal: usize,
-) where
-    Node: Clone + Eq + Hash,
-{
-    match map.get_mut(key) {
-        Some(adj) => adj.push(neighbor, ordinal),
-        None => {
-            map.insert(key.clone(), Adjacency::from_one(neighbor, ordinal));
-        }
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
     }
 }
-
-pub(crate) fn push_ordinal<Node, Kind>(
-    map: &mut FxHashMap<Node, Adjacency<Node, Kind>>,
-    key: &Node,
-    ordinal: usize,
-) where
-    Node: Clone + Eq + Hash,
-{
-    match map.get_mut(key) {
-        Some(adj) => adj.ordinals.push(ordinal),
-        None => {
-            let mut adj = Adjacency::default();
-            adj.ordinals.push(ordinal);
-            map.insert(key.clone(), adj);
-        }
-    }
-}
-
-pub(crate) fn remember_pair<Node, Kind>(
-    known: &mut FxHashMap<Node, FxHashSet<Kind>>,
-    to: &Node,
-    kind: &Kind,
-) -> bool
-where
-    Node: Clone + Eq + Hash,
-    Kind: Clone + Eq + Hash,
-{
-    if let Some(kinds) = known.get_mut(to) {
-        return kinds.insert(kind.clone());
-    }
-    let mut kinds = FxHashSet::default();
-    kinds.insert(kind.clone());
-    known.insert(to.clone(), kinds);
-    true
-}
-
-pub(crate) fn seed_known_targets<Node, Kind>(
-    existing: Option<&Adjacency<Node, Kind>>,
-) -> FxHashMap<Node, FxHashSet<Kind>>
-where
-    Node: Clone + Eq + Hash,
-    Kind: Clone + Eq + Hash,
-{
-    let Some(adj) = existing else {
-        return FxHashMap::default();
-    };
-    if adj.neighbors.is_empty() {
-        return FxHashMap::default();
-    }
-    let mut known: FxHashMap<Node, FxHashSet<Kind>> = fx_map_with_capacity(adj.neighbors.len());
-    for (to, kind) in &adj.neighbors {
-        remember_pair(&mut known, to, kind);
-    }
-    known
-}
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;

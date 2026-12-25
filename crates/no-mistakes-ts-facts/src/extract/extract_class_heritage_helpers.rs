@@ -76,6 +76,9 @@ fn record_class_base_symbol_reference(
     class_id: CallableId,
     class: &Class<'_>,
 ) {
+    if !collector.collect_symbol_references {
+        return;
+    }
     let Some(base) = class.heritage_expression().and_then(simple_callee_name) else {
         return;
     };

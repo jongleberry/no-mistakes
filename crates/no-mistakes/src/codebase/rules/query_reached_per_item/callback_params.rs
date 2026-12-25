@@ -149,7 +149,7 @@ pub(super) fn direct_param_at(
         };
         param_map.get(&(*scope, name.clone())).copied()
     } else {
-        let fc = ts.function_calls.iter().find(|call| {
+        let fc = ts.function_calls().iter().find(|call| {
             call.offset == position.offset && call.is_callback && call.callee == position.callee
         })?;
         let scope = fc.callee_binding_scope?;

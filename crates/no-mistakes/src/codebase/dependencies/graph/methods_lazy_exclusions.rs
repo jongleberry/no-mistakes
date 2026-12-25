@@ -10,7 +10,7 @@ impl DepGraph {
         let roots = normalize_nodes(roots);
         bfs_excluding_files(
             &roots,
-            self.traversal_edges().reverse(),
+            self.traversal_edges().reverse_view(),
             max_depth,
             allowed,
             excluded,
@@ -28,7 +28,7 @@ impl DepGraph {
         let roots = normalize_nodes(roots);
         bfs_skipping_symbol_owner_files_excluding_files(
             &roots,
-            self.traversal_edges().reverse(),
+            self.traversal_edges().reverse_view(),
             max_depth,
             allowed,
             excluded,
@@ -44,7 +44,7 @@ impl DepGraph {
         let roots = normalize_nodes(roots);
         bfs_excluding_files(
             &roots,
-            self.traversal_edges().forward(),
+            self.traversal_edges(),
             None,
             allowed,
             excluded,
@@ -61,7 +61,7 @@ impl DepGraph {
         let roots = normalize_nodes(roots);
         bfs_in_file_universe_excluding_files(
             &roots,
-            self.traversal_edges().forward(),
+            self.traversal_edges(),
             None,
             allowed,
             file_universe,

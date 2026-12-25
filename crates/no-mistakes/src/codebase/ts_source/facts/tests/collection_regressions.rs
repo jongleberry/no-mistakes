@@ -111,7 +111,8 @@ fn import_graph_facts_only_collect_value_flow_with_consumer_demand() {
         ..Default::default()
     }
     .ts_fact_plan();
-    assert!(imports.function_calls);
+    assert!(!imports.function_calls);
+    assert!(!imports.symbol_references);
     assert!(!imports.value_flow);
     let facts = collect_ts_facts(std::slice::from_ref(&path), imports);
     assert!(facts[&path].value_flow.bindings.is_empty());
@@ -185,4 +186,85 @@ fn fact_context_include_combines_vitest_diff_files_without_widening_other_reques
         &fixture("same-line-effects.ts"),
         &combined
     ));
+}
+
+#[test]
+#[should_panic(expected = "TsFileFacts::function_calls without requesting")]
+fn reading_omitted_function_calls_panics() {
+    let ts = fixture("imports.ts");
+    let facts = collect_file_facts(&ts, TsFactPlan::imports(), &TsFactContext::default()).unwrap();
+    let _ = facts.function_calls();
+}
+
+#[test]
+#[should_panic(expected = "TsFileFacts::symbol_references without requesting")]
+fn reading_omitted_symbol_references_panics() {
+    let ts = fixture("imports.ts");
+    let facts = collect_file_facts(&ts, TsFactPlan::imports(), &TsFactContext::default()).unwrap();
+    let _ = facts.symbol_references();
+}
+
+#[test]
+fn graph_build_plans_omit_function_calls_and_symbol_references() {
+    let all = crate::codebase::dependencies::graph::GraphBuildPlan::all().ts_fact_plan();
+    assert!(!all.function_calls);
+    assert!(!all.symbol_references);
+
+    let test_impact =
+        crate::codebase::dependencies::graph::GraphBuildPlan::test_impact().ts_fact_plan();
+    assert!(!test_impact.function_calls);
+    assert!(!test_impact.symbol_references);
+}
+
+#[test]
+fn graph_edges_match_with_and_without_call_facts_on_saved_fixtures() {
+    use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, GraphFiles};
+    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for rel in [
+        "fixtures/tsconfig/nested-discovery/scan-config-use",
+        "fixtures/tsconfig/nested-discovery/scan-config-use-injected",
+        "fixtures/test-plan/resource-impact",
+    ] {
+        let root = crate::codebase::ts_resolver::normalize_path(&repo.join(rel));
+        let visible = crate::codebase::ts_source::discover_visible_paths(&root);
+        let graph_files = GraphFiles::from_files(visible.clone());
+        let tsconfig = crate::codebase::ts_resolver::load_tsconfig(&root.join("tsconfig.json"))
+            .unwrap_or_else(|_| crate::codebase::ts_resolver::TsConfig::default());
+        let plan = GraphBuildPlan::all();
+        let mut wide_plan = plan.ts_fact_plan();
+        wide_plan.function_calls = true;
+        wide_plan.symbol_references = true;
+        let mut context = TsFactContext::new(&root);
+        context.set_visible_files(visible);
+        let wide_facts =
+            collect_ts_facts_with_context(graph_files.indexable(), wide_plan, &context);
+        let narrow =
+            DepGraph::build_with_plan_files_and_facts(&root, &tsconfig, plan, &graph_files, None)
+                .unwrap();
+        let wide = DepGraph::build_with_plan_files_and_facts(
+            &root,
+            &tsconfig,
+            plan,
+            &graph_files,
+            Some(&wide_facts),
+        )
+        .unwrap();
+        let collect_edges = |graph: &DepGraph| {
+            let mut edges = Vec::new();
+            for from in graph.all_files() {
+                if let Some(deps) = graph.dependencies_of_node(from) {
+                    for (to, kind) in deps {
+                        edges.push((from.clone(), to.clone(), *kind));
+                    }
+                }
+            }
+            edges.sort();
+            edges
+        };
+        assert_eq!(
+            collect_edges(&narrow),
+            collect_edges(&wide),
+            "edge mismatch on {rel}"
+        );
+    }
 }

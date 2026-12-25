@@ -15,6 +15,26 @@ fn projected_view_types_check_json_snapshot() {
 
 include!("cli_postgres_part2.rs");
 
+#[path = "cli_check_postgres_supplement.rs"]
+mod cli_check_postgres_supplement;
+#[path = "cli_check_postgres_supplement_drops.rs"]
+mod cli_check_postgres_supplement_drops;
+#[path = "cli_check_postgres_supplement_exprs.rs"]
+mod cli_check_postgres_supplement_exprs;
+#[path = "cli_check_postgres_supplement_fallbacks.rs"]
+mod cli_check_postgres_supplement_fallbacks;
+#[path = "cli_check_postgres_supplement_indexes.rs"]
+mod cli_check_postgres_supplement_indexes;
+#[path = "cli_check_postgres_supplement_objects.rs"]
+mod cli_check_postgres_supplement_objects;
+#[path = "cli_check_postgres_supplement_scoping.rs"]
+mod cli_check_postgres_supplement_scoping;
+#[path = "cli_check_postgres_supplement_skip_pk.rs"]
+mod cli_check_postgres_supplement_skip_pk;
+#[path = "cli_check_postgres_supplement_static_pk.rs"]
+mod cli_check_postgres_supplement_static_pk;
+#[path = "cli_check_postgres_supplement_trigger_fn.rs"]
+mod cli_check_postgres_supplement_trigger_fn;
 #[path = "cli_check_postgres_supplement_views.rs"]
 mod cli_check_postgres_supplement_views;
 

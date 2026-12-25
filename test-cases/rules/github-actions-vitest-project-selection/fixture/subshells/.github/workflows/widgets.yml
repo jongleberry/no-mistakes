@@ -1,0 +1,24 @@
+name: Widgets
+on: [workflow_dispatch]
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: plain subshell file
+        run: (vitest run a.test.ts)
+      - name: subshell whole project
+        run: (cd web && vitest run --project widgets)
+      - name: subshell project at end with file
+        run: (cd web && vitest run a.test.ts --project widgets)
+      - name: command substitution in shard flag
+        run: vitest run --project widgets --shard $(echo 1/2)
+      - name: vitest inside command substitution
+        run: out=$(vitest run --project widgets b.test.ts)
+      - name: dynamic command substitution positional
+        run: vitest run --project widgets "$(echo a.test.ts)"
+      - name: escaped space in outputFile
+        run: pnpm vitest run --project widgets --outputFile reports/my\ dir/a.json
+      - name: escaped space in exclude
+        run: pnpm vitest run --project widgets --exclude src/legacy\ code/x.test.ts
+      - name: escaped space in root
+        run: pnpm vitest run --project widgets --root ./My\ App/web

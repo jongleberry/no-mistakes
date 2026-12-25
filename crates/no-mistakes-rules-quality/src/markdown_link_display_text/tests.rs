@@ -23,25 +23,28 @@ fn fixture(name: &str) -> PathBuf {
         .join(name)
 }
 
+fn links_outside_code(source: &str) -> Vec<InlineLink> {
+    parser::markdown_links_outside_code(source, &parser::HiddenBlocks::default())
+}
+
 #[test]
 fn crlf_raw_html_tag_still_hides_the_following_link() {
     // A Windows checkout can rewrite the saved fixture's LF as CRLF. The tag
     // still opens the raw block, matching the LF snapshot.
     let style = "<style\r\n>[OLD3.md](new3.md)</style>\r\n";
     let script = "<script\r\n[OLD2.md](docs/news-story-clusters.md)\r\n</script>\r\n";
-    assert!(parser::markdown_links_outside_code(style).is_empty());
-    assert!(parser::markdown_links_outside_code(script).is_empty());
+    assert!(links_outside_code(style).is_empty());
+    assert!(links_outside_code(script).is_empty());
 }
 
 #[test]
 fn reference_style_edge_hrefs_keep_angle_and_unclosed_destinations() {
-    let links = parser::markdown_links_outside_code(
+    let links = links_outside_code(
         "[OLD.md][]\n[OLD2.md][missing]\n[OLD3.md][story]\n\n[]: docs/empty.md\n[story]: <docs/new.md>",
     );
     assert_eq!(links[0].href, "docs/new.md");
 
-    let unclosed_angle =
-        parser::markdown_links_outside_code("[OLD.md][story]\n\n[story]: <docs/new.md");
+    let unclosed_angle = links_outside_code("[OLD.md][story]\n\n[story]: <docs/new.md");
     assert_eq!(unclosed_angle[0].href, "<docs/new.md");
 }
 
@@ -108,7 +111,7 @@ fn allows_parenthesized_local_markdown_filenames() {
 #[test]
 fn preserves_multibyte_raw_html_link_offset() {
     let source = "<pre>日本語</pre>\n[OLD.md](new.md)";
-    let links = parser::markdown_links_outside_code(source);
+    let links = links_outside_code(source);
     assert_eq!(links[0].offset, source.find("[OLD.md]").unwrap());
 }
 
@@ -123,23 +126,19 @@ fn allows_percent_encoded_local_basenames() {
 #[test]
 fn preserves_offsets_after_non_ascii_inline_code() {
     let source = "```\né\n```\n[OLD.md](docs/new.md)";
-    let links = parser::markdown_links_outside_code(source);
+    let links = links_outside_code(source);
     assert_eq!(links[0].offset, source.find("[OLD.md]").unwrap());
 }
 
 #[test]
 fn parses_reference_style_links_outside_code() {
-    let links = parser::markdown_links_outside_code(
-        "[OLD.md][story]\n\n[story]: docs/news-story-clusters.md",
-    );
+    let links = links_outside_code("[OLD.md][story]\n\n[story]: docs/news-story-clusters.md");
     assert_eq!(links[0].href, "docs/news-story-clusters.md");
 }
 
 #[test]
 fn parses_nested_and_escaped_brackets_in_inline_links() {
-    let links = parser::markdown_links_outside_code(
-        "[ADR[1].md](docs/ADR[2].md)\n[ADR\\].md](docs/ADR.md)",
-    );
+    let links = links_outside_code("[ADR[1].md](docs/ADR[2].md)\n[ADR\\].md](docs/ADR.md)");
 
     assert_eq!(links.len(), 2, "{links:#?}");
     assert_eq!(links[0].href, "docs/ADR[2].md");

@@ -23,7 +23,10 @@ const COMPARISON_MODES: &[&str] = &["equal-set", "glob-coverage", "mention"];
 impl Options {
     pub fn validate(&self) -> Result<()> {
         for (index, spec) in self.sets.iter().enumerate() {
-            if spec.literal_key().is_some() {
+            if spec
+                .literal_key()
+                .is_some_and(|key| key.module_level_only())
+            {
                 ensure!(
                     !spec.target.trim().is_empty() && !spec.file.trim().is_empty(),
                     "{RULE_ID}: sets[{index}] requires a file and target for {}",

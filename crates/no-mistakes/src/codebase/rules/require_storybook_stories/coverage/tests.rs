@@ -119,6 +119,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
                                 line: 8,
                             },
                         ],
+                        ..Default::default()
                     }),
                     ..Default::default()
                 },
@@ -269,6 +270,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
                             line: 1,
                         }],
                         side_effect_imports: Vec::new(),
+                        ..Default::default()
                     }),
                     ..Default::default()
                 },

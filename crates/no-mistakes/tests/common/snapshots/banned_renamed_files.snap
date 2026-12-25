@@ -204,6 +204,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "no_extensions_compound": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/legacy/middleware",
+          "line": 1,
+          "message": "rename middleware to proxy",
+          "rule": "banned-renamed-files",
+          "sourceLine": "middleware",
+          "target": "middleware"
+        },
+        {
+          "file": "web/middleware.config.ts",
+          "line": 1,
+          "message": "rename middleware to proxy",
+          "rule": "banned-renamed-files",
+          "sourceLine": "export const config = true;",
+          "target": "middleware"
+        },
+        {
+          "file": "web/middleware.ts",
+          "line": 1,
+          "message": "rename middleware to proxy",
+          "rule": "banned-renamed-files",
+          "sourceLine": "export const middleware = true;",
+          "target": "middleware"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "no_extensions_listed": {
     "exitCode": 1,
     "report": {

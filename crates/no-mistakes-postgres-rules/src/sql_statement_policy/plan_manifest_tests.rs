@@ -27,6 +27,7 @@ pub(crate) fn query(id: Option<&str>, unproven: bool, kind: SqlQueryComplexity) 
             line: 4,
             kinds: BTreeSet::from([kind]),
             plan_scenario: id.map(str::to_string),
+            statement_hash: String::new(),
         },
         column: 1,
         key: PlanStatementKey::scenario("SELECT DISTINCT id FROM items").unwrap(),

@@ -1,5 +1,5 @@
 use super::{
-    config, effort, filter_rule_findings, playwright_tests, selection, unique_policy,
+    config, effort, empty_roots, filter_rule_findings, playwright_tests, selection, unique_policy,
     PlaywrightCheckOutput,
 };
 use crate::codebase::check_facts::CheckFactMap;
@@ -82,8 +82,13 @@ pub(super) fn check_selection_with_facts(
             },
         },
     );
+    let mut advisories = filter_rule_findings(root, config, report.advisories)?;
+    // On the config file, which the path filters of the rule do not select.
+    advisories.extend(empty_roots::advisories(
+        root, config, selection, settings, snapshot,
+    ));
     Ok(PlaywrightCheckOutput {
         findings: filter_rule_findings(root, config, report.findings)?,
-        advisories: filter_rule_findings(root, config, report.advisories)?,
+        advisories,
     })
 }

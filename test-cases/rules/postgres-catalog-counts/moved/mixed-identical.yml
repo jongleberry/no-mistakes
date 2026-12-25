@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: mixed-identical.json
+      sqlInclude: ["queries/mixed-identical.sql"]
+      shapes:
+        - {name: distinct, select: {kind: sql-shape, shape: distinct}}

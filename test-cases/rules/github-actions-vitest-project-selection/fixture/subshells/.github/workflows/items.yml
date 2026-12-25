@@ -1,0 +1,14 @@
+name: Items
+on: [workflow_dispatch]
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: subshell project at end with name filter
+        run: (cd web && vitest run -t smoke --project items)
+      - name: quoted closing parenthesis in name filter
+        run: (vitest run --project items -t "smoke)")
+      - name: quoted parentheses in name filter
+        run: (cd web && vitest run --project items -t '(smoke)')
+      - name: escaped space in name filter
+        run: pnpm vitest run --project items -t renders\ form

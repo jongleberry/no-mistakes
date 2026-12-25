@@ -19,7 +19,7 @@ test(
         .sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1]),
       [
         ["src/python312.py", 5],
-        ...[4, 5].map((line) => ["src/expression_bindings.py", line]),
+        ...[4, 5, 10].map((line) => ["src/expression_bindings.py", line]),
         ...[5, 9, 17].map((line) => ["src/for_block.py", line]),
         ...[5, 9, 15].map((line) => ["src/if_block.py", line]),
         ...[6, 9, 14].map((line) => ["src/literal_bindings.py", line]),
@@ -50,10 +50,7 @@ test(
       report.advisories
         .map(({ rule, file, line }) => [rule, file, line])
         .sort((a, b) => a[1].localeCompare(b[1])),
-      [
-        ["postgres-no-offset", "src/expression_bindings.py", 10],
-        ["postgres-no-offset", "src/queries.py", 12],
-      ],
+      [["postgres-no-offset", "src/queries.py", 12]],
     );
   },
 );
@@ -83,6 +80,9 @@ test(
         ["postgres-no-offset", "src/queries.py", 14],
         ["postgres-no-offset", "src/queries.py", 15],
         ["postgres-no-offset", "src/queries.py", 16],
+        ["postgres-no-offset", "src/queries.py", 18],
+        ["postgres-bounded-statements", "src/queries.py", 19],
+        ["postgres-no-offset", "src/queries.py", 19],
         ["postgres-no-offset", "src/queries.py", 29],
         ["postgres-no-offset", "src/queries.py", 31],
         ["postgres-no-offset", "src/queries.py", 38],
@@ -100,7 +100,7 @@ test(
       report.advisories
         .map(({ rule, file, line }) => [rule, file, line])
         .sort((a, b) => a[2] - b[2]),
-      [17, 18, 19, 20, 21].map((line) => ["postgres-no-offset", "src/queries.py", line]),
+      [17, 20, 21].map((line) => ["postgres-no-offset", "src/queries.py", line]),
     );
 
     const executeOnly = await check({
@@ -109,7 +109,7 @@ test(
     });
     assert.deepEqual(
       executeOnly.rules.map(({ file, line }) => [file, line]).sort((a, b) => a[1] - b[1]),
-      [9, 29, 31, 38, 39].map((line) => ["src/queries.py", line]),
+      [9, 18, 29, 31, 38, 39].map((line) => ["src/queries.py", line]),
     );
 
     const psycopgOnly = await check({

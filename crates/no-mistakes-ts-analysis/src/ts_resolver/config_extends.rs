@@ -1,9 +1,19 @@
-/// A package named by `extends` whose config was not read.
+/// A base named by `extends` whose config was not read.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UnloadedPackage {
+pub struct UnloadedBase {
     pub specifier: String,
-    /// `false` when no `node_modules` holds the package.
-    pub installed: bool,
+    pub reason: UnloadedBaseReason,
+}
+
+/// Why an `extends` base was left out without failing the load.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UnloadedBaseReason {
+    /// No `node_modules` holds the package.
+    PackageNotInstalled,
+    /// The package is installed, but its config could not be resolved or loaded.
+    PackageUnreadable,
+    /// The specifier starts with `${configDir}`, which TypeScript does not expand in `extends`.
+    ConfigDirExtends,
 }
 
 /// `extends` may be a string (pre-TS 5.0) or an array of strings (TS 5.0+).
@@ -39,7 +49,7 @@ struct Extends<'a> {
     raw: &'a str,
 }
 
-/// The base that `entry` names, or `None` for a package that is left out: the
+/// The base that `entry` names, or `None` for a base that is left out: the
 /// config may have its own `paths`, or get them from another entry.
 fn load_base(
     entry: &Extends<'_>,
@@ -47,7 +57,7 @@ fn load_base(
     sources: Option<&dyn crate::source_access::SourceAccess>,
     locate_paths: bool,
     config_dir: &Path,
-    unloaded: &mut Vec<UnloadedPackage>,
+    unloaded: &mut Vec<UnloadedBase>,
 ) -> Result<Option<TsConfigFound>> {
     let Extends { path, dir, raw } = *entry;
     if raw.starts_with('.') || Path::new(raw).is_absolute() {
@@ -62,10 +72,14 @@ fn load_base(
             "warning: {} extends '{raw}', but TypeScript does not expand ${{configDir}} in extends",
             path.display()
         );
+        unloaded.push(UnloadedBase {
+            specifier: raw.to_string(),
+            reason: UnloadedBaseReason::ConfigDirExtends,
+        });
         return Ok(None);
     }
     // A package that cannot be used must not stop the load.
-    let failure = match resolve_package_extends(dir, raw) {
+    let failure = match resolve_package_extends(dir, raw, sources) {
         // A failed load leaves its files in the set, so it gets a copy.
         Ok(base_path) => match load_tsconfig_inner(
             &base_path,
@@ -91,9 +105,13 @@ fn load_base(
             path.display()
         ),
     }
-    unloaded.push(UnloadedPackage {
+    unloaded.push(UnloadedBase {
         specifier: raw.to_string(),
-        installed: failure.is_some(),
+        reason: if failure.is_some() {
+            UnloadedBaseReason::PackageUnreadable
+        } else {
+            UnloadedBaseReason::PackageNotInstalled
+        },
     });
     Ok(None)
 }

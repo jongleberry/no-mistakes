@@ -1,0 +1,33 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: while-herestring
+        run: |
+          while read -r l; do echo "$l"; done <<< "$(cargo insta accept)"
+      - name: until-herestring
+        run: |
+          until false; do break; done <<< "$(cargo insta accept)"
+      - name: if-herestring
+        run: |
+          if true; then cat; fi <<< "$(cargo insta accept)"
+      - name: function-redirect
+        run: |
+          f() { :; } > "$(cargo insta accept)"
+      - name: leading-redirect-file
+        run: ">insta.log cargo insta accept"
+      - name: leading-redirect-fd
+        run: "2>&1 cargo insta test --accept"
+      - name: leading-redirect-env
+        run: "FOO=1 >insta.log cargo insta accept"
+      - name: process-substitution
+        run: "diff <(cargo insta accept) out.txt"
+      - name: parameter-default
+        run: 'echo "${X:-$(cargo insta accept)}"'
+      - name: arithmetic-expansion
+        run: "echo $(( $(cargo insta accept) ))"
+      - name: process-sub-dynamic-advisory
+        run: |
+          while read -r l; do echo "$l"; done < <(bash "$SCRIPT")

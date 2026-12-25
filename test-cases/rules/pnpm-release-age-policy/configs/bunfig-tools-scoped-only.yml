@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options:
+      bunfigPath: tools/bunfig.toml
+      lockfilePath: tools/bun.lock
+      scopedPrefixes:
+        - '@acme/'

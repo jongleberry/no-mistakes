@@ -74,9 +74,8 @@ fn postgres_no_transformed_uuid_predicates_check_json_snapshot() {
     // These low/max pairs match: embedded_literals, custom_message, suppressed,
     // operand_pass, operand_positive, operand_ts, aggregate_pass,
     // aggregate_positive, aggregate_ts, and crlf. Policy fail/ignore pairs
-    // match across effort, as do ambiguous and invalid advise pairs.
-    // `policy_invalid_ts_advise_low` names effort low; max says invalid-sql.
-    // Both have empty rules. `verdict_inputs_advise` rules match; low also
+    // match across effort, as do ambiguous and invalid advise pairs, also in
+    // TypeScript. `verdict_inputs_advise` rules match; low also
     // reports unresolved advisories on lines 5 and 6. SqlVerdictStatus stays
     // in the unit test. Advise keeps `rules` empty. Ignore is empty rules and
     // empty advisories.

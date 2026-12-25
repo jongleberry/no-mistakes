@@ -427,6 +427,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "equals_dropped_entry": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app.yml",
+          "line": 1,
+          "message": "app.yml: config value `ports.[]` on line 10 must equal `ports.[]` from `base.yml`",
+          "rule": "structured-config-policy",
+          "sourceLine": "services:",
+          "target": "ports.[]"
+        },
+        {
+          "file": "app.yml",
+          "line": 1,
+          "message": "app.yml: config value `services.[].image` must equal `services.[].image` from `base.yml`",
+          "rule": "structured-config-policy",
+          "sourceLine": "services:",
+          "target": "services.[].image"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "equals_empty_file": {
     "exitCode": 1,
     "report": {

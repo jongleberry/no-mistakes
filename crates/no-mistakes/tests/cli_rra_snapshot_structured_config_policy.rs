@@ -68,6 +68,12 @@ fn structured_config_policy_json_matches_snapshot() {
                 root("equals-file-missing-value"),
                 cfg("equals-missing-value.yml"),
             ),
+            // An entry before the end is missing: no line. One at the end: its line.
+            (
+                "equals_dropped_entry",
+                root("equals-file-dropped-entry"),
+                cfg("equals-dropped-entry.yml"),
+            ),
             (
                 "equals_missing_file",
                 nested.clone(),

@@ -207,7 +207,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "numeric.ts",
           "line": 14,
-          "message": "numeric.ts:14: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "message": "numeric.ts:14: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "await query(`SELECT ${condition ? 1 : 2} FROM accounts FOR UPDATE !!!`);",
           "target": "unanalyzable"
@@ -939,7 +939,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "string.ts",
           "line": 14,
-          "message": "string.ts:14: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "message": "string.ts:14: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "await query(`SELECT ${condition ? \"1\" : \"2\"} FROM accounts FOR UPDATE !!!`);",
           "target": "unanalyzable"

@@ -4,7 +4,7 @@ use crate::codebase::postgres::embedded::CallSqlFragment;
 use crate::codebase::postgres::{EmbeddedSqlFileFacts, SqlObligationVerdict, SqlVerdictStatus};
 use crate::codebase::rules::PostgresFindings;
 use no_mistakes_postgres_engine::rule_options::{unparsed_sql, unrecoverable_sql};
-use no_mistakes_postgres_engine::sql_shape_policy::union::{executor_lines, union_all_arm};
+use no_mistakes_postgres_engine::sql_shape_policy::union::{executor_lines, partly_read, union_all_arm};
 use std::collections::{BTreeMap, BTreeSet};
 
 const MESSAGE: &str = "A loop adds one UNION ALL arm per item. Use = ANY($1) when duplicates do not matter, or preserve duplicate inputs with unnest($1) and CROSS JOIN LATERAL.";
@@ -63,7 +63,7 @@ pub(super) fn record(
                 }
             }
             None => {
-                let (reason, message) = if unknown.is_some() {
+                let (reason, message) = if unknown.is_some() || partly_read(facts, &fragments) {
                     (UNKNOWN, unrecoverable_sql(UNKNOWN))
                 } else {
                     (UNPARSED, unparsed_sql(UNPARSED))

@@ -161,11 +161,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "key.sql",
-          "line": 4,
-          "message": "key.sql: stale postgres-table-shape allow entry: table:public.unrelated",
+          "file": "shape-allow.yml",
+          "line": 23,
+          "message": "stale postgres-table-shape allow entry: table:public.unrelated; nothing needs it, so remove the entry",
           "rule": "postgres-table-shape",
-          "sourceLine": "CREATE TABLE public.unrelated (id uuid);",
+          "sourceLine": "- {object: 'table:public.unrelated', reason: Retain legacy allowance.}",
           "target": "table:public.unrelated"
         }
       ],

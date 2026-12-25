@@ -1,0 +1,6 @@
+Content-Security-Policy-Report-Only: default-src 'self';
+  frame-ancestors 'none';
+  img-src 'self';
+Content-Security-Policy: default-src 'self';
+  script-src 'self' 'sha256-RFWPLDbv2BY+rCkDzsE+0fr8ylGr2R2faWMhq4lfEQc=';
+  img-src https://cdn.example.com

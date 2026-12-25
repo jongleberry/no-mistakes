@@ -14,10 +14,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/domain/package.json",
           "import": "@acme/app -> @acme/domain -> @acme/secret",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"@acme/secret\": \"1.0.0\"",
           "target": "@acme/secret"
         }
       ],
@@ -36,10 +36,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/domain/package.json",
           "import": "@acme/app -> 3d-domain -> @acme/secret",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> 3d-domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"@acme/secret\": \"1.0.0\"",
           "target": "@acme/secret"
         }
       ],
@@ -58,10 +58,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/app/package.json",
           "import": "@acme/app -> 7zip-bin",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '7zip-bin' through package.json dependency chain: @acme/app -> 7zip-bin. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"zip\": \"npm:7zip-bin@5.2.0\",",
           "target": "7zip-bin"
         }
       ],
@@ -80,10 +80,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/domain/package.json",
           "import": "@acme/app -> @acme/domain -> @acme/secret",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"@acme/secret\": \"1.0.0\"",
           "target": "@acme/secret"
         }
       ],
@@ -198,10 +198,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/app/package.json",
           "import": "@acme/app -> @acme/secret",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"secret-alias\": \"npm:@acme/secret@^1.0.0\"",
           "target": "@acme/secret"
         }
       ],
@@ -220,10 +220,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "frontend/packages/app/package.json",
           "import": "@acme/app -> @acme/secret",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"@acme/secret\": \"1.0.0\"",
           "target": "@acme/secret"
         }
       ],
@@ -264,10 +264,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/domain/package.json",
           "import": "@acme/app -> @acme/domain -> @acme/secret",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"@acme/secret\": \"1.0.0\"",
           "target": "@acme/secret"
         }
       ],
@@ -286,10 +286,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/domain/package.json",
           "import": "@acme/app -> @acme/domain -> @acme/secret",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"@acme/secret\": \"1.0.0\"",
           "target": "@acme/secret"
         }
       ],
@@ -308,10 +308,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/app/package.json",
           "import": "@acme/app -> @acme/secret-peer",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret-peer' through package.json dependency chain: @acme/app -> @acme/secret-peer. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"@acme/secret-peer\": \"1.0.0\"",
           "target": "@acme/secret-peer"
         }
       ],
@@ -362,10 +362,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/app/package.json",
           "import": "@acme/app -> @acme/secret",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"secret-alias\": \"npm:@acme/secret@^1.0.0\"",
           "target": "@acme/secret"
         }
       ],
@@ -384,10 +384,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/domain/package.json",
           "import": "@acme/app -> @acme/domain -> @acme/secret",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"@acme/secret\": \"1.0.0\"",
           "target": "@acme/secret"
         }
       ],
@@ -418,10 +418,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "package.json",
           "import": "@acme/root -> @acme/secret",
-          "line": 1,
+          "line": 8,
           "message": "@acme/root reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/root -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"@acme/secret\": \"1.0.0\"",
           "target": "@acme/secret"
         }
       ],
@@ -440,10 +440,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/app/domain/package.json",
           "import": "@acme/app -> @acme/domain -> @acme/secret",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"@acme/secret\": \"1.0.0\"",
           "target": "@acme/secret"
         }
       ],
@@ -462,10 +462,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "frontend/packages/app/domain/package.json",
           "import": "@acme/app -> @acme/domain -> @acme/secret",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"@acme/secret\": \"1.0.0\"",
           "target": "@acme/secret"
         }
       ],
@@ -484,10 +484,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/app/package.json",
           "import": "@acme/app -> @acme/secret",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"secret-alias\": \"npm:@acme/secret@1.0.0\"",
           "target": "@acme/secret"
         }
       ],
@@ -506,10 +506,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/domain/package.json",
           "import": "@acme/app -> @acme/domain -> @acme/secret",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"@acme/secret\": \"1.0.0\"",
           "target": "@acme/secret"
         }
       ],
@@ -528,10 +528,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/domain/package.json",
           "import": "@acme/app -> @acme/domain -> @acme/secret",
-          "line": 1,
+          "line": 4,
           "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "{",
+          "sourceLine": "\"@acme/secret\": \"1.0.0\"",
           "target": "@acme/secret"
         }
       ],

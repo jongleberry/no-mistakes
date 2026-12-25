@@ -1,6 +1,8 @@
 use super::{selector_file, GITHUB_MAX_MINUTES, RULE_ID};
 use anyhow::{bail, ensure, Result};
-use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
+use no_mistakes_rule_kernel::{
+    config_entries::ConfigEntries, file_diagnostics::Unanalyzable, finding::RuleFinding,
+};
 use serde::Deserialize;
 use serde_yaml::Mapping;
 use std::collections::{BTreeMap, BTreeSet};
@@ -47,9 +49,22 @@ pub struct CompiledOptions {
     pub only_configured_actions: bool,
     pub unanalyzable: Unanalyzable,
     pub defer_suppression: bool,
+    /// Index of the last `allow` item for each key.
+    allow_indexes: BTreeMap<String, usize>,
+    pub config: ConfigEntries,
 }
 
 impl CompiledOptions {
+    /// A finding on the `allow` entry of `key`, at its line in the config.
+    pub fn allow_finding(&self, key: &str, message: String) -> RuleFinding {
+        let entry = ("allow", self.allow_indexes[key]);
+        (self.config).finding(RULE_ID, entry, message, key.to_string())
+    }
+
+    pub fn reasonless_allow(&self, key: &str) -> RuleFinding {
+        self.allow_finding(key, format!("{RULE_ID} allow entry {key} needs a reason"))
+    }
+
     pub fn match_action_cap(&self, step: &Mapping) -> UsesMatch {
         if self.action_caps.is_empty() {
             return UsesMatch::None;
@@ -111,8 +126,10 @@ pub fn compile_options(
     let min_action_cap = action_caps.values().copied().min();
     let mut allow = BTreeMap::new();
     let mut duplicate_allow = BTreeSet::new();
-    for entry in opts.allow {
+    let mut allow_indexes = BTreeMap::new();
+    for (index, entry) in opts.allow.into_iter().enumerate() {
         let key = entry.step.clone();
+        allow_indexes.insert(key.clone(), index);
         if allow.insert(key.clone(), entry).is_some() {
             duplicate_allow.insert(key);
         }
@@ -120,10 +137,8 @@ pub fn compile_options(
     let allow_by_file = group_by_file(allow.keys());
     let duplicate_by_file = group_by_file(duplicate_allow.iter());
     Ok(CompiledOptions {
-        max_minutes: opts
-            .max_minutes
-            .unwrap_or(GITHUB_MAX_MINUTES)
-            .min(GITHUB_MAX_MINUTES),
+        max_minutes: (opts.max_minutes)
+            .map_or(GITHUB_MAX_MINUTES, |cap| cap.min(GITHUB_MAX_MINUTES)),
         allow,
         allow_by_file,
         duplicate_allow,
@@ -133,6 +148,8 @@ pub fn compile_options(
         only_configured_actions: opts.only_configured_actions,
         unanalyzable,
         defer_suppression,
+        allow_indexes,
+        config: ConfigEntries::default(),
     })
 }
 

@@ -1,0 +1,18 @@
+version: 2
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      sqlInclude: ["db/queries/*.sql"]
+      executorNames: []
+      relations:
+        - table: posts
+          require: ["deleted_at IS NULL"]
+        - table: users
+          require: ['"deletedAt" IS NULL']
+        - table: notes
+          require: ["is_deleted = false"]
+        - table: jobs
+          require: ["is_archived IS FALSE"]
+        - table: drafts
+          require: ["NOT is_hidden"]

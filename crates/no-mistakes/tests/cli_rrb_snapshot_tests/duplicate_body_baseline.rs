@@ -77,6 +77,44 @@ fn test_no_duplicate_bodies_ratchets_configured_sibling_advisories() {
 }
 
 #[test]
+fn test_no_duplicate_bodies_ratchets_an_unknown_swift_base_in_a_sibling_project() {
+    let (_, fixture, _) = super::c(
+        "sibling unknown base",
+        "test-no-duplicate-bodies/review/sibling/request",
+        "native.yml",
+    );
+    let saved = super::super::saved_fixture::materialize_path(fixture.parent().unwrap());
+    let root = saved.path().join("request");
+    let config = root.join("native.yml");
+    let kind = "advisory:test-no-duplicate-bodies";
+    let written = check(&root, &config, &["--write-baseline"], 0);
+    assert_eq!(written["baselineRatchet"]["counts"][kind]["baselined"], 1);
+    let baseline = std::fs::read_to_string(root.join("baseline.json")).unwrap();
+    assert!(baseline.contains("@project/"), "{baseline}");
+    assert!(!baseline.contains(root.parent().unwrap().to_str().unwrap()));
+    let checked = check(&root, &config, &[], 0);
+    assert_eq!(
+        checked["baselineRatchet"]["counts"][kind],
+        serde_json::json!({"baselined": 1, "exempted": 0, "new": 0, "stale": 0}),
+        "{checked}"
+    );
+
+    std::fs::copy(
+        saved.path().join("suppressed-vendor.swift"),
+        saved.path().join("external/native/VendorTests.swift"),
+    )
+    .unwrap();
+    check(&root, &config, &["--write-baseline"], 0);
+    let exempted = check(&root, &config, &["--include-suppressed"], 0);
+    let site = &exempted["baselineRatchet"]["exempted"][0];
+    assert!(
+        site["file"].as_str().unwrap().starts_with("@project/"),
+        "{exempted}"
+    );
+    assert_eq!(site["exemption"], "base is in another package");
+}
+
+#[test]
 fn test_no_duplicate_bodies_keeps_file_suppressions_for_fatal_parses_and_hashbangs() {
     let (_, root, config) = super::c(
         "file suppressions",

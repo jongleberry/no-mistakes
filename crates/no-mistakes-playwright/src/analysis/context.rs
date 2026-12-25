@@ -94,6 +94,12 @@ pub fn test_project_context(
     override_attribute: Option<&str>,
     configured_test_ids: &[String],
 ) -> TestProjectContext {
+    let unreadable_browser_settings = project
+        .unreadable_browser_settings
+        .iter()
+        .filter(|reading| !(override_attribute.is_some() && reading.key == "testIdAttribute"))
+        .cloned()
+        .collect();
     TestProjectContext {
         uncertain: false,
         base_url: project.base_url.clone(),
@@ -102,6 +108,7 @@ pub fn test_project_context(
             override_attribute,
             configured_test_ids,
         ),
+        unreadable_browser_settings,
     }
 }
 

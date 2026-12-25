@@ -1,7 +1,9 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::relative_slash_path;
-use crate::config::v2::NoMistakesConfig;
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::{route_application, sorted, AnalysisDiagnostics};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use rayon::prelude::*;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -29,30 +31,65 @@ mod anchor;
 mod base_dir;
 mod mapping;
 mod targets;
+mod unloaded;
 use anchor::Anchor;
 use base_dir::{option_fixes, OptionFix, BASE_URL};
 use mapping::check_alias;
 use targets::{bare_target_matches, build_path, target_exists, target_matches};
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
-    super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
-        let opts: Options = rule.try_rule_options()?;
-        if opts.tsconfig.as_os_str().is_empty() || opts.mappings.is_empty() {
-            return Ok(vec![]);
-        }
-        let findings = check_tsconfig(root, &opts)?;
-        if findings.is_empty() {
-            return Ok(vec![]);
-        }
-        let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-        let mut filtered = Vec::new();
-        for finding in findings {
-            if filter.is_match(&crate::config::resolve(root, &opts.tsconfig)) {
-                filtered.push(finding);
-            }
-        }
-        Ok(filtered)
-    })
+    diagnostics(root, config).map(|output| output.findings)
+}
+
+/// Both channels of the rule: a package that was not read follows `options.unanalyzable`.
+pub fn diagnostics_with_files_and_sources(
+    root: &Path,
+    config: &NoMistakesConfig,
+    _files: &[PathBuf],
+    sources: &SourceStore,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
+    let mut output = diagnostics(root, config)?;
+    if !defer_suppression {
+        super::suppress_rule_findings_with_sources(root, &mut output.findings, sources);
+        super::suppress_rule_findings_with_sources(root, &mut output.advisories, sources);
+    }
+    Ok(output)
+}
+
+fn diagnostics(root: &Path, config: &NoMistakesConfig) -> Result<AnalysisDiagnostics> {
+    let applications: Result<Vec<_>> = config
+        .rule_applications(RULE_ID)
+        .into_par_iter()
+        .map(|rule| check_application(root, config, rule))
+        .collect();
+    let mut output = AnalysisDiagnostics::default();
+    for application in applications? {
+        output.append(application);
+    }
+    Ok(sorted(output))
+}
+
+fn check_application(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+) -> Result<AnalysisDiagnostics> {
+    let opts: Options = rule.try_rule_options()?;
+    if opts.tsconfig.as_os_str().is_empty() || opts.mappings.is_empty() {
+        return Ok(AnalysisDiagnostics::default());
+    }
+    let findings = check_tsconfig(root, &opts)?;
+    if findings.is_empty() {
+        return Ok(AnalysisDiagnostics::default());
+    }
+    let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
+    if !filter.is_match(&crate::config::resolve(root, &opts.tsconfig)) {
+        return Ok(AnalysisDiagnostics::default());
+    }
+    let policy = config.effective_rule_analysis(rule)?.unanalyzable;
+    // Only `unloaded` marks its findings as unanalyzable, so the others stay findings.
+    Ok(route_application(policy, None, findings, |_| true))
 }
 
 /// Check using a pre-discovered file list — tsconfig is read directly regardless.
@@ -71,7 +108,7 @@ fn check_tsconfig(root: &Path, opts: &Options) -> Result<Vec<RuleFinding>> {
     if !tsconfig_path.is_file() {
         return Ok(Vec::new());
     }
-    let (ts_config, locations) =
+    let (ts_config, locations, unloaded) =
         match crate::codebase::ts_resolver::load_tsconfig_with_path_locations(&tsconfig_path) {
             Ok(config) => config,
             Err(err) => {
@@ -82,6 +119,12 @@ fn check_tsconfig(root: &Path, opts: &Options) -> Result<Vec<RuleFinding>> {
                 return Ok(vec![make_finding(&file, 1, &message)]);
             }
         };
+    if !unloaded.is_empty() {
+        return Ok(unloaded::findings(
+            &relative_slash_path(root, &tsconfig_path),
+            &unloaded,
+        ));
+    }
     if ts_config.paths.is_empty() {
         return Ok(Vec::new());
     }

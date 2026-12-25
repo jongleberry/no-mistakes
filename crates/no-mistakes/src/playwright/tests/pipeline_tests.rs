@@ -73,6 +73,7 @@ fn analyze_with_facts_falls_back_when_shared_facts_are_missing() {
         &settings,
         playwright_tests::TestPolicy::default(),
         UniqueSelectorPolicy::default(),
+        false,
         &facts,
         (
             &snapshot,
@@ -123,6 +124,7 @@ fn analyze_with_facts_falls_back_when_file_facts_do_not_include_playwright() {
         &settings,
         playwright_tests::TestPolicy::default(),
         UniqueSelectorPolicy::default(),
+        false,
         &facts,
         (
             &snapshot,

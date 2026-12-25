@@ -1,9 +1,6 @@
 baselineRatchet: .no-mistakes-baseline.json
 reportUnusedDisableDirectives: ignore
 rules:
-  - rule: package-json-registry-only
-    scope: repository
-    severity: advisory
   - rule: doc-consistency
     scope: repository
     severity: advisory

@@ -1,3 +1,4 @@
+use super::super::file_diagnostics::suppress_checked_file;
 use super::super::host::ActionsRuleHost;
 use super::{CompiledOptions, RULE_ID};
 use crate::step_timeouts::{append_duplicate_allows, check_parsed, yaml::finding};
@@ -15,7 +16,8 @@ pub(super) fn check_file(
     let Some(source) = read_language_source(host, path) else {
         return AnalysisDiagnostics::default();
     };
-    if !opts.defer_suppression && host.has_disable_file_comment(&source, RULE_ID) {
+    let disabled = host.has_disable_file_comment(&source, RULE_ID);
+    if !opts.defer_suppression && disabled {
         return AnalysisDiagnostics::default();
     }
     let mut diag = match host.parse_loaded_yaml(path, &source, false) {
@@ -32,9 +34,9 @@ pub(super) fn check_file(
         }
     };
     append_duplicate_allows(&rel, opts, &mut diag);
-    if !opts.defer_suppression {
-        host.suppress_for_path(path, &mut diag.findings);
-        host.suppress_for_path(path, &mut diag.advisories);
+    for findings in [&mut diag.findings, &mut diag.advisories] {
+        let file = (path, rel.as_str());
+        suppress_checked_file(host, file, disabled, opts.defer_suppression, findings);
     }
     diag
 }

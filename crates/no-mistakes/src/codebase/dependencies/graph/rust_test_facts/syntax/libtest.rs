@@ -117,3 +117,10 @@ fn collect(items: &[Item], prefix: &str, names: &mut Vec<String>) -> Option<()> 
     }
     Some(())
 }
+
+pub(super) fn record_function(parsed: &mut super::Parsed, function: &syn::ItemFn) {
+    let mut attributes = function.attrs.iter();
+    let test = attributes.any(|a| a.path().segments.last().is_some_and(|s| s.ident == "test"));
+    let top_level = parsed.test_module_depth == 0 && parsed.block.is_none();
+    parsed.has_test_functions |= top_level && test;
+}

@@ -1,6 +1,7 @@
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::tokenizer::{Token, Tokenizer};
 
+mod position;
 mod render;
 
 pub(super) struct Settings {
@@ -46,10 +47,19 @@ pub(super) fn normalized_tokens(
             index = next;
             continue;
         }
-        let call = call_name(&tokens, index)
+        let target = position::insert_target(&tokens, index);
+        let name = target
+            || matches!(&tokens[index], Token::Word(word) if position::named(&tokens, index, word));
+        let call = !target && call_name(&tokens, index)
             || named_argument(&tokens, index)
             || super::token_class::inside_operator(&tokens, index);
-        out.push(render::render(&tokens[index], call, settings, &mut names));
+        out.push(render::render(
+            &tokens[index],
+            call,
+            name,
+            settings,
+            &mut names,
+        ));
         index += 1;
     }
     Some(out)

@@ -250,14 +250,27 @@ changes. When a sibling's tests are selected, look for one of these:
 
 - A namespace import, `import()` or `require()` of the barrel.
 - Code of its own in the barrel.
-- A sibling that can act while it loads, because the page loads it too. Any
-  top-level call counts, such as `register(...)` or `forwardRef(...)`, and so
-  does an imported stylesheet. To narrow the plan, import the component from its
+- An `export * as Name` in the barrel: a page that imports `Name` is selected for
+  every component behind it.
+- A sibling that can act while it loads, because the page loads it too. Only
+  imports with names, functions, types, and variables set to a function or a
+  plain value do not count. A top-level call such as `register(...)` or
+  `forwardRef(...)`, a class, an `enum`, an assignment such as
+  `Button.displayName = "Button"`, and an import without names, such as
+  `import "./modal.css"`, do. So does a changed stylesheet and, in a Playwright
+  plan, a changed `.json` file. To narrow the plan, import the component from its
   own file.
 
 A Playwright plan applies the last point only to components that the page
 renders. For another export with top-level effects, such as an API client, list
 the file under `testPlan.playwright.fullSuiteTriggers`.
+
+A plan from `--diff` or `--base` also compares a changed component with its old
+version. It keeps the pages of the siblings when the patch adds or removes an
+import or drops top-level code, and also when the component is new. With
+`--changed-file` and no diff, a plan sees only the current file, so it does not
+select those pages, although such a change can affect them. Use `--diff` or
+`--base` for it.
 
 For Vitest, a `dependencies` reason through a pure barrel can name the
 selected re-export as `file#export`. Use `tests why` to inspect a narrowed
@@ -600,6 +613,11 @@ before collecting traces. Whole-suite aggregate coverage is unsupported.
 without changed-code hits are investigation candidates. Missing or incomplete
 traces remain unknown. No observed misses, and passing test outcomes, never prove
 completeness. Async `testsAudit()` and `analyzeProject()` expose the same comparison.
+
+A Cargo plan for a changed file also selects the tests of each package that
+compiles the file from another package's folder, or that cannot be proven not to.
+`fallback_reason` then says `is also compiled by the package in …` or
+`may be compiled by …`.
 
 For Cargo module collisions, compare `tests plan cargo --format commands`
 with the command’s output after appending `--list` to its libtest arguments.

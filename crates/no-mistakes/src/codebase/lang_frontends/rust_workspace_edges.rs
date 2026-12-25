@@ -1,6 +1,6 @@
 use super::super::facts::{owning_package, rust_module_from_path, LangFactMap};
 use crate::codebase::dependencies::graph::rust_test_facts::{
-    borrowed_files, resolve_names, target_files, ExternalPaths, OrdinaryWorkspace,
+    resolve_names, target_files, Borrowed, ExternalPaths, LostNames, OrdinaryWorkspace,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -63,9 +63,9 @@ pub(super) fn resolve_file_location(
 pub(super) fn apply_workspace_facts(
     workspace: &OrdinaryWorkspace,
     external_by_file: &[(PathBuf, ExternalPaths)],
-    unlisted: &[(PathBuf, ExternalPaths)],
+    borrowed: &Borrowed,
     facts: &mut LangFactMap,
-) {
+) -> Vec<LostNames> {
     for pkg in workspace.packages.values() {
         if let Some(lib) = &pkg.library {
             facts.package_roots.insert(pkg.name.clone(), lib.clone());
@@ -87,8 +87,6 @@ pub(super) fn apply_workspace_facts(
             }
         }
     }
-    let borrowed = borrowed_files(workspace, external_by_file, unlisted);
-    facts.unbound_files.extend(borrowed);
     let (builds, ordinary) = target_files(workspace, external_by_file, &mut facts.unread_files);
     for (file_path, external_paths) in external_by_file {
         let owner = workspace
@@ -165,12 +163,13 @@ pub(super) fn apply_workspace_facts(
         }
     }
     let named = crate::perf_trace::trace("rust.resolve_names", || {
-        resolve_names(workspace, external_by_file)
+        resolve_names(workspace, external_by_file, borrowed)
     });
-    for (file_path, mut targets) in named {
+    for (file_path, mut targets) in named.links {
         if let Some(file) = facts.files.get_mut(&file_path) {
             targets.retain(|target| file.resolved_imports.binary_search(target).is_err());
             file.named_imports = targets;
         }
     }
+    named.lost
 }

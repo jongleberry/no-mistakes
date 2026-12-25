@@ -162,7 +162,7 @@ fn format_keys(keys: &[JobRetentionKey]) -> String {
         .join(", ")
 }
 
-fn format_producer_message(
+pub(super) fn format_producer_message(
     explicit_unbounded: &[JobRetentionKey],
     unset: &[JobRetentionKey],
 ) -> String {
@@ -176,5 +176,14 @@ fn format_producer_message(
     if !unset.is_empty() {
         parts.push(format!("{} unset", format_keys(unset)));
     }
-    format!("unbounded job retention: {}", parts.join("; "))
+    // A value on the call wins, so the queue default cannot bound an explicit one.
+    let place = if explicit_unbounded.is_empty() {
+        "on this call or in the queue's defaultJobOptions"
+    } else {
+        "on this call"
+    };
+    format!(
+        "unbounded job retention: {}; set a count or an age {place}",
+        parts.join("; ")
+    )
 }

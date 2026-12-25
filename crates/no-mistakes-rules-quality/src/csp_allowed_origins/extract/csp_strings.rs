@@ -15,15 +15,19 @@ mod detect;
 mod eval;
 mod join;
 mod policy_value;
+mod report_only;
 mod shape;
 
 use binary::eval_csp_binary;
-pub(super) use builders::{is_dynamic_policy_candidate, try_collect_call, try_collect_object};
-pub(super) use detect::is_csp_identifier;
+pub(super) use builders::{
+    is_dynamic_policy_candidate, sets_csp_header, try_collect_call, try_collect_object,
+};
 pub(in crate::csp_allowed_origins) use detect::is_static_csp_policy_string;
+pub(super) use detect::{is_csp_identifier, is_header_identifier};
 pub(super) use eval::eval_static_string;
 use eval::{eval_csp_array_elements, eval_csp_template, CspEval};
 use join::collect_array_policies;
+pub(super) use report_only::{property_is_report_only, report_only_result, target_is_report_only};
 pub(super) use shape::expr_has_csp_policy_shape;
 use shape::{expr_contains_csp_string_fragment, template_contains_csp_fragment};
 
@@ -40,6 +44,9 @@ pub(super) fn try_collect_array(
     arrays: &ConstArrays,
     scopes: &LexicalScopes,
 ) -> CspExprResult {
+    if report_only::array_is_report_only(array) {
+        return report_only_result(true, out);
+    }
     let evals = eval_csp_array_elements(array, arrays, scopes);
     collect_array_policies(array, evals, source, out)
 }
@@ -132,7 +139,7 @@ fn record_csp_eval(
     }
 }
 
-pub(super) fn has_overlapping_directives(items: &[String]) -> bool {
+pub(in crate::csp_allowed_origins) fn has_overlapping_directives(items: &[String]) -> bool {
     let mut seen = BTreeSet::new();
     for item in items {
         let mut item_dirs = BTreeSet::new();

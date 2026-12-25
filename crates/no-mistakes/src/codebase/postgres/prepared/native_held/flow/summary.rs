@@ -75,6 +75,13 @@ impl Engine for Summary<'_> {
         &mut self.mode
     }
 
+    fn without_findings<R>(&mut self, run: impl FnOnce(&mut Self) -> R) -> R {
+        let known = self.out.clone();
+        let result = run(self);
+        *self.out = known;
+        result
+    }
+
     fn step(
         &mut self,
         stmt: &StmtIr,
@@ -84,7 +91,11 @@ impl Engine for Summary<'_> {
     ) -> FlowOut<SummaryState> {
         match stmt {
             StmtIr::Copy { binding, source } => st.copy_binding(binding, source),
-            StmtIr::Hide { binding, outer } => summarize_hide(binding, outer.as_deref(), st),
+            StmtIr::Hide {
+                binding,
+                outer,
+                keeps_pools,
+            } => summarize_hide(binding, outer.as_deref(), *keeps_pools, st),
             StmtIr::Declare {
                 binding,
                 source: Some(source),

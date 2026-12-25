@@ -27,6 +27,30 @@ pub(super) enum ParamKey {
     Pos(usize, String),
     KwOnly(String),
     Global(String),
+    /// The pool of a hidden variable, read through the new one, whose value is unknown.
+    Unproven(Box<ParamKey>),
+}
+
+impl ParamKey {
+    pub(super) fn unproven(&self) -> Self {
+        Self::Unproven(Box::new(self.known().clone()))
+    }
+
+    /// This key when it is the argument for the parameter `key` of another helper.
+    pub(super) fn passed_as(&self, key: &Self) -> Self {
+        match key {
+            Self::Unproven(_) => self.unproven(),
+            _ => self.clone(),
+        }
+    }
+
+    /// The key itself, or the one that an unproven key may stand for.
+    pub(super) fn known(&self) -> &Self {
+        match self {
+            Self::Unproven(key) => key,
+            key => key,
+        }
+    }
 }
 
 #[derive(Clone, Default)]
@@ -101,12 +125,8 @@ impl State {
             return;
         }
         if let Some(pool_name) = pool {
-            let same_single = match (&held.pool, self.pools.get(pool_name)) {
-                (PoolTarget::Pools(h), Some(PoolTarget::Pools(r))) => r.len() == 1 && h == r,
-                (PoolTarget::Opaque(h), Some(PoolTarget::Opaque(r))) => h == r,
-                _ => false,
-            };
-            if !same_single {
+            let pool = self.pools.get(pool_name);
+            if !pool.is_some_and(|pool| held.pool.is_same_single(pool)) {
                 return;
             }
         }

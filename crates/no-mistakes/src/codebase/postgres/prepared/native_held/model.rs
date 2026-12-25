@@ -81,10 +81,12 @@ pub(crate) enum StmtIr {
         binding: String,
     },
     /// `binding` is a new Go variable. Until its value is known, a file with a driver reads it like
-    /// `outer`, the name that it hides.
+    /// `outer`, the name that it hides. Its pools and those in its fields are proven only where
+    /// `keeps_pools` is set: for a `range` variable or a declaration without a value.
     Hide {
         binding: String,
         outer: Option<String>,
+        keeps_pools: bool,
     },
     /// The new variable `binding` is in scope from here, with the known fields of `source`.
     Declare {

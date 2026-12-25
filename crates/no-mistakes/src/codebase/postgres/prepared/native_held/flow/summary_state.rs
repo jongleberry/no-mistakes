@@ -168,20 +168,18 @@ pub(super) fn summarize_call(
         return;
     };
     let held = st.held_keys();
+    let passed = |key: &ParamKey| -> BTreeSet<ParamKey> {
+        let keys = resolve_call_arg(call, key).and_then(|arg| st.aliases.get(arg));
+        let keys = keys.into_iter().flatten();
+        keys.map(|found| found.passed_as(key)).collect()
+    };
     for key in &callee.pool_params {
-        if let Some(pkeys) = resolve_call_arg(call, key).and_then(|a| st.aliases.get(a)) {
-            record_keys(pkeys, &held, out);
-        }
+        record_keys(&passed(key), &held, out);
     }
     for (k1, k2) in &callee.internal_pool_pairs {
-        let p1s = resolve_call_arg(call, k1).and_then(|a| st.aliases.get(a));
-        let p2s = resolve_call_arg(call, k2).and_then(|a| st.aliases.get(a));
-        if let (Some(p1s), Some(p2s)) = (p1s, p2s) {
-            for p1 in p1s {
-                for p2 in p2s {
-                    out.internal_pool_pairs.insert((p1.clone(), p2.clone()));
-                }
-            }
+        for p1 in passed(k1) {
+            let pairs = passed(k2).into_iter().map(|p2| (p1.clone(), p2));
+            out.internal_pool_pairs.extend(pairs);
         }
     }
     extend_unique(&mut out.request_modules, &callee.request_modules);

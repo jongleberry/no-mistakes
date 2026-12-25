@@ -1,9 +1,7 @@
 use super::SourceFile;
-use crate::codebase::ts_resolver::{is_bare_node_builtin, ImportResolverFacade};
+use crate::codebase::ts_resolver::ImportResolverFacade;
 use crate::codebase::ts_source::TS_JS_EXTENSIONS;
-use crate::codebase::workspace_resolution::{
-    package_name_and_subpath, IndexedWorkspaceMap, WorkspaceLoadKind,
-};
+use crate::codebase::workspace_resolution::{IndexedWorkspaceMap, WorkspaceLoadKind};
 use crate::fx::FxHashMap;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -99,20 +97,7 @@ pub(super) fn names_a_missing_file<R: ImportResolverFacade>(
     resolver: &R,
     workspace: &IndexedWorkspaceMap,
 ) -> bool {
-    if specifier.contains(':') || resolver.resolve(specifier, from).is_some() {
-        return false;
-    }
-    if specifier.starts_with('#') {
-        return !workspace.imports_external_package(specifier, from, load);
-    }
-    let Some((package, _)) = package_name_and_subpath(specifier) else {
-        return true;
-    };
-    !is_bare_node_builtin(specifier)
-        && !workspace.recognizes_specifier_from(specifier, from)
-        && !from.ancestors().skip(1).any(|directory| {
-            workspace
-                .manifest_dependency_names(&directory.join("package.json"))
-                .is_some_and(|names| names.contains(&package))
-        })
+    !specifier.contains(':')
+        && resolver.resolve(specifier, from).is_none()
+        && workspace.specifier_is_undeclared(specifier, from, load)
 }

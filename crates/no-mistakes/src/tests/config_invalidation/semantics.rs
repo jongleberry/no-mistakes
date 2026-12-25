@@ -1,13 +1,11 @@
 use super::super::TestFramework;
 use crate::tests::configured_plan::dep_triggers::framework_plan;
 use no_mistakes::config::v2::schema::{
-    EffectKindConfig, FilesystemConfig, InfraConfig, NoMistakesConfig, PlaywrightTestConfig,
-    Project, ProjectType, QueueConfig, QueuesTopLevelConfig, ReactTraitsConfig, RewriteRule,
-    RuleDef, TestPlanFrameworkConfig, VitestConfig,
+    EffectKindConfig, FilesystemConfig, InfraConfig, NoMistakesConfig, Project, ProjectType,
+    QueueConfig, QueuesTopLevelConfig, ReactTraitsConfig, RewriteRule, RuleDef,
+    TestPlanFrameworkConfig,
 };
-use std::collections::{BTreeMap, BTreeSet};
-
-const DYNAMIC_IMPORT_RULE: &str = "test-no-unmocked-dynamic-imports";
+use std::collections::BTreeMap;
 
 pub(super) fn framework_semantics_changed(
     before: &NoMistakesConfig,

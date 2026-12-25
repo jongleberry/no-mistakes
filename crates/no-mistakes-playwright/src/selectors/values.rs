@@ -3,6 +3,7 @@
 
 mod always;
 mod binding;
+mod export_cache;
 mod exports;
 mod expression;
 mod imports;
@@ -19,6 +20,7 @@ mod writes;
 mod tests;
 
 pub use crate::facts::static_exports::{Access, StaticValue};
+pub use export_cache::StaticExportCache;
 pub use exports::collect_static_export_values;
 pub(super) use imports::{resolve, ImportSource};
 pub use imports::{resolve_deferred_import, DeferredValues};
@@ -34,7 +36,7 @@ use std::rc::Rc;
 /// One parsed file. Its symbols are built once, and only when a value needs them.
 pub struct FileValues<'a> {
     path: &'a Path,
-    pub(super) program: &'a Program<'a>,
+    pub(crate) program: &'a Program<'a>,
     /// The request's symbols for this file, when it already built them.
     prepared: Option<&'a Semantic<'a>>,
     built: OnceCell<Semantic<'a>>,
@@ -66,7 +68,7 @@ impl<'a> FileValues<'a> {
         format!("{}:{offset}", self.path.display())
     }
 
-    fn semantic(&self) -> &Semantic<'a> {
+    pub(crate) fn semantic(&self) -> &Semantic<'a> {
         self.prepared.unwrap_or_else(|| {
             self.built.get_or_init(|| {
                 SemanticBuilder::new()

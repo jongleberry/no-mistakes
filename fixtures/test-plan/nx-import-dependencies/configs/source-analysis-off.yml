@@ -1,0 +1,7 @@
+checks:
+  commands:
+    - name: analysis-off
+      command: ["echo", "analysis-off"]
+      fileArgs: none
+      taskInputs:
+        - nx: { config: configs/nx-analysis-off.json, project: apps/web/project.json, target: build }

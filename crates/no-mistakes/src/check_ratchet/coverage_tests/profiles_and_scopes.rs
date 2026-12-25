@@ -41,6 +41,7 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
             allowlist_argument: 1,
         }],
         sql_literal_helpers: vec!["@example/db#lit".to_string()],
+        library_functions: vec![Default::default()],
         track_transaction_helpers: true,
         preserve_sql_receiver_identity: true,
         track_share_lock_writes: true,

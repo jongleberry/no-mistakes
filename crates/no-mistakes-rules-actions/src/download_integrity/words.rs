@@ -98,14 +98,14 @@ pub fn parse_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
     scan::run(script, strict, collect_skips, false, dialect)
 }
 
-/// Reads a Bourne shell script via `tree-sitter-bash`, falling back to
-/// `parse_ordered` on unclosed GitHub expressions, syntax errors, or unknown
-/// statement node kinds. On the tree path, `strict`/`collect_skips` do not apply
-/// (`skip_lines` and `arithmetic_ranges` stay empty), `Command::anchor` is the
-/// command start, substitution offsets point at `$(`, `` ` ``, `<(`, or `>(`
-/// (at `<<` for one in a here-document), and `heredoc_ranges` cover the body only.
+/// Reads a Bourne script via `tree-sitter-bash`, falling back on errors.
 pub(crate) fn parse_bourne_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
     tree::parse_ordered(script, strict, collect_skips)
+}
+
+/// `parse_with_quoted_variadics` for a Bourne script via `tree-sitter-bash`.
+pub(crate) fn parse_bourne_variadics(script: &str) -> Parse {
+    tree::parse_variadics(script)
 }
 
 /// `parse_ordered` for a rule that also reads nested commands.
@@ -115,7 +115,11 @@ pub(super) fn parse_step(
     strict: bool,
     collect_skips: bool,
 ) -> Parse {
-    scan::run(script, strict, collect_skips, false, dialect)
+    if dialect == Dialect::Bourne {
+        tree::parse_step_bourne(script, strict, collect_skips)
+    } else {
+        scan::run(script, strict, collect_skips, false, dialect)
+    }
 }
 
 pub fn parse_with_quoted_variadics(script: &str) -> Parse {

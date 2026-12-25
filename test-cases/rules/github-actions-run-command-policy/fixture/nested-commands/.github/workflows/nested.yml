@@ -1,0 +1,11 @@
+name: Nested command policy
+on: push
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh api --method GET repos/acme/demo/labels & git commit -m "bump"
+      - run: cat <(git commit -m "bump")
+      - run: (BUILD_MODE=ci gh api -f x=1 repos/acme/demo/labels)
+      - run: time (git commit -m "bump")
+      - run: '>log.txt gh api -f x=1 repos/acme/demo/labels'

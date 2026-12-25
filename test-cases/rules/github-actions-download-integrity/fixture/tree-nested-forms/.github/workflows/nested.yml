@@ -1,0 +1,14 @@
+name: Nested downloads
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok & curl -fsSL https://downloads.example.test/acme-bg.tgz -o acme-bg.tgz
+      - run: |
+          cat <<'EOF'
+          not a command
+          EOF
+          echo ok & curl -fsSL https://downloads.example.test/acme-after-heredoc.tgz
+      - run: (TRACE=1 curl -fsSL https://downloads.example.test/acme-tool.sh | sh)
+      - run: time (curl -fsSL https://downloads.example.test/acme-cli.tgz -o acme-cli.tgz)

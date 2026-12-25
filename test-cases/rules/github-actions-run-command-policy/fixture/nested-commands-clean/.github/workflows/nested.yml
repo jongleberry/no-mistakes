@@ -1,0 +1,11 @@
+name: Nested command policy clean
+on: push
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh api --method GET repos/acme/demo/labels & git -c core.hooksPath=/dev/null commit -m "bump"
+      - run: cat <(git -c core.hooksPath=/dev/null commit -m "bump")
+      - run: (BUILD_MODE=ci gh api --method POST -f x=1 repos/acme/demo/labels)
+      - run: time (git -c core.hooksPath=/dev/null commit -m "bump")
+      - run: '>log.txt gh api --method POST -f x=1 repos/acme/demo/labels'

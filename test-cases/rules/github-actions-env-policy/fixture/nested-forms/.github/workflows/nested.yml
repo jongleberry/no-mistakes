@@ -1,0 +1,29 @@
+name: Nested env policy
+on: push
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          ACME_PROC_READ: val
+        run: cat <(acme-reader)
+      - env:
+          ACME_BG_READ: val
+        run: echo ok & acme-reader
+      - env:
+          ACME_TOKEN: token
+          ACME_FLAG: "1"
+        run: |
+          (test -v ACME_TOKEN)
+          ([ -v ACME_FLAG ])
+      - env:
+          ACME_LABEL: ok
+          ACME_UNUSED: unused
+        run: (MODE=ci echo "$ACME_LABEL")
+      - env:
+          ACME_KIND: v1
+          ACME_CASE_PAT: v1
+        run: |
+          case "$ACME_KIND" in
+            "$ACME_CASE_PAT") echo ok ;;
+          esac

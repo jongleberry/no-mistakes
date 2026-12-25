@@ -66,7 +66,11 @@ pub(super) fn parse(
         from = end;
     }
     projected.push_str(&script[from..]);
-    let mut parsed = words::parse_variadics_step(&projected, literal);
+    let mut parsed = if literal {
+        words::parse_variadics_step(&projected, true)
+    } else {
+        words::parse_bourne_variadics(&projected)
+    };
     parsed.substitutions.extend(bodies);
     parsed
 }

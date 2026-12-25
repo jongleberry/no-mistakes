@@ -153,12 +153,8 @@ impl OrdinaryCallSitesPlan {
                 let index = self.projection_by_target[&target.abs_file];
                 let projection = &projections[index];
                 let projection_facts = projection.facts.as_deref().unwrap_or(facts);
-                let diagnostics = for_target(
-                    &gaps[index],
-                    target,
-                    &projection.files,
-                    projection_facts,
-                );
+                let diagnostics =
+                    for_target(&gaps[index], target, &projection.files, projection_facts);
                 (target.abs_file.clone(), diagnostics)
             })
             .collect();

@@ -153,7 +153,7 @@ pub(super) fn split_origins(root: &Path, shared: &CheckFactMap) -> (Vec<PathBuf>
             unreadable.push(SourceFile {
                 path: path.clone(),
                 rel: relative_slash_path(root, path),
-                disabled_lines: Vec::new(),
+                disabled_lines: Default::default(),
                 symbols: Arc::default(),
                 uncounted: Default::default(),
                 disabled: false,

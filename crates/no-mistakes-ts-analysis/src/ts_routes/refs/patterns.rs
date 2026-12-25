@@ -69,7 +69,12 @@ fn check_call_for_route_ref(
     }
     if is_fetch {
         let line = byte_offset_to_line(source, call.span.start as usize);
-        if let Some(pattern) = first_arg_pattern(&call.arguments).or_else(|| local_url(call, router_bindings)) {
+        let empty_env = crate::fetch_method::FetchMethodEnv::empty();
+        let env = router_bindings.fetch_env.unwrap_or(&empty_env);
+        if let Some(pattern) = first_arg_pattern(&call.arguments)
+            .or_else(|| local_url(call, router_bindings))
+            .or_else(|| fetch_request_pattern(call, source, router_bindings, env))
+        {
             // Only capture fetch() calls to local absolute paths (starting with '/').
             // External URLs (http/https) are already filtered by should_skip().
             if pattern.starts_with('/') && !should_skip(&pattern) {
@@ -77,33 +82,18 @@ fn check_call_for_route_ref(
                     pattern,
                     file: file.to_string(),
                     line,
-                    method: fetch_method(&call.arguments),
+                    method: crate::fetch_method::extract_fetch_method(&call.arguments, env),
                 });
             }
         }
     }
 }
 
-fn fetch_method(arguments: &oxc_allocator::Vec<Argument>) -> Option<String> {
-    let Some(Argument::ObjectExpression(options)) = arguments.get(1) else {
-        return Some("GET".to_string());
-    };
-    for property in &options.properties {
-        let ObjectPropertyKind::ObjectProperty(property) = property else {
-            continue;
-        };
-        if no_mistakes_ts_facts::ast::property_key_name(&property.key).is_some_and(|name| name == "method") {
-            if let Expression::StringLiteral(value) = &property.value {
-                return Some(no_mistakes_ts_facts::ast::js_literal(value).to_ascii_uppercase());
-            }
-            return None;
-        }
-    }
-    Some("GET".to_string())
+fn first_arg_pattern(arguments: &oxc_allocator::Vec<Argument>) -> Option<String> {
+    arg_pattern(arguments.first()?)
 }
 
-fn first_arg_pattern(arguments: &oxc_allocator::Vec<Argument>) -> Option<String> {
-    let first = arguments.first()?;
+fn arg_pattern(first: &Argument) -> Option<String> {
     match first {
         Argument::StringLiteral(s) => Some(no_mistakes_ts_facts::ast::js_literal(s).into_owned()),
         Argument::TemplateLiteral(tpl) => Some(normalize_template(tpl)),

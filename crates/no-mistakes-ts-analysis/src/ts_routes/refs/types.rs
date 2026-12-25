@@ -63,7 +63,9 @@ pub fn extract_route_ref_facts_from_program(
     source: &str,
     file: &str,
 ) -> RouteRefFacts {
+    let fetch_env = crate::fetch_method::FetchMethodEnv::from_program(program, source);
     let mut router_bindings = collect_import_bindings(&program.body);
+    router_bindings.fetch_env = Some(&fetch_env);
     collect_router_bindings_for_scope(&program.body, &mut router_bindings);
 
     let mut refs = Vec::new();
@@ -97,4 +99,5 @@ struct RouterBindings<'a> {
     axios: HashSet<&'a str>,
     url_shadowed: bool,
     fetch_shadowed: bool,
+    fetch_env: Option<&'a crate::fetch_method::FetchMethodEnv<'a, 'a>>,
 }

@@ -1,7 +1,10 @@
 use super::{CallOwnerFact, TsFactPlan};
-use crate::codebase::ts_http_calls::{export_default_allows_http, record_http_call, HttpCall};
+use crate::codebase::ts_http_calls::{
+    export_default_allows_http, record_http_call_with_env, HttpCall,
+};
 use crate::codebase::ts_source::facts::call_sites::{record_call_site, CallSiteFact};
 use crate::codebase::ts_trpc::{finish_trpc_calls, scoped_procedure_path_from_call, TrpcCallFact};
+use no_mistakes_ts_analysis::fetch_method::FetchMethodEnv;
 use oxc_ast::ast::{
     ArrowFunctionExpression, CallExpression, ExportDefaultDeclaration, Function, Program,
 };
@@ -16,9 +19,9 @@ pub(super) struct FusedDomainCalls {
     pub call_owners: Vec<CallOwnerFact>,
 }
 
-pub(super) fn collect_fused_domain_calls(
-    program: &Program<'_>,
-    source: &str,
+pub(super) fn collect_fused_domain_calls<'a>(
+    program: &'a Program<'a>,
+    source: &'a str,
     plan: TsFactPlan,
     http_prefixes: &[&str],
     scoping: Option<&oxc_semantic::Scoping>,
@@ -26,9 +29,15 @@ pub(super) fn collect_fused_domain_calls(
     if !plan.http_calls && !plan.trpc_calls && !plan.call_sites {
         return FusedDomainCalls::default();
     }
+    let fetch_env = if plan.http_calls {
+        FetchMethodEnv::from_program(program, source)
+    } else {
+        FetchMethodEnv::empty()
+    };
     let mut visitor = DomainCallVisitor {
         source,
         http_prefixes,
+        fetch_env: &fetch_env,
         http_ok: plan.http_calls,
         collect_http: plan.http_calls,
         scoping,
@@ -47,6 +56,7 @@ struct DomainCallVisitor<'a, 'b> {
     source: &'a str,
     scoping: Option<&'b oxc_semantic::Scoping>,
     http_prefixes: &'b [&'a str],
+    fetch_env: &'b FetchMethodEnv<'a, 'a>,
     http_ok: bool,
     collect_http: bool,
     collect_trpc: bool,
@@ -55,13 +65,14 @@ struct DomainCallVisitor<'a, 'b> {
     hits: FusedDomainCalls,
 }
 
-impl DomainCallVisitor<'_, '_> {
-    fn record_call(&mut self, call: &CallExpression<'_>) {
+impl<'a> DomainCallVisitor<'a, '_> {
+    fn record_call(&mut self, call: &CallExpression<'a>) {
         if self.collect_http && self.http_ok {
-            record_http_call(
+            record_http_call_with_env(
                 call,
                 self.source,
                 self.http_prefixes,
+                self.fetch_env,
                 &mut self.hits.http_calls,
             );
         }

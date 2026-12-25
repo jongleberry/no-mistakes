@@ -42,7 +42,7 @@ pub fn extract_http_calls_from_program(
     walk::extract_http_calls_from_program(program, source, prefixes)
 }
 
-pub use walk::{export_default_allows_http, record_http_call};
+pub use walk::{export_default_allows_http, record_http_call, record_http_call_with_env};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

@@ -7,6 +7,9 @@ use crate::fetch::types::{
 };
 use crate::fetch::url_extract::extract_url_from_argument;
 use crate::fetch::visitor::FetchVisitor;
+use crate::fetch_method::{
+    extract_fetch_method, resolve_fetch_input, ConstRequestUrl, ResolvedFetchInput,
+};
 use crate::text::byte_offset_to_line;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::GetSpan;
@@ -26,10 +29,11 @@ pub fn try_extract_fetch<'a>(
         callee => Some(configured_method(callee, visitor)?),
     };
 
-    let mut method = helper.map_or_else(
-        || "GET".to_string(),
-        |(method, _)| method.to_ascii_uppercase(),
-    );
+    let method = match helper {
+        Some((method, _)) => method.to_ascii_uppercase(),
+        None => extract_fetch_method(&expr.arguments, &visitor.fetch_env)
+            .unwrap_or_else(|| "unknown".to_string()),
+    };
     let mut cached = false;
     let mut cache_kind = CacheKind::None;
     let line = byte_offset_to_line(visitor.source, expr.span().start as usize) as usize;
@@ -52,15 +56,7 @@ pub fn try_extract_fetch<'a>(
             }
         }
     } else {
-        expr.arguments.first().map_or_else(
-            || UrlExtraction {
-                path: "unknown".to_string(),
-                raw_path: "unknown".to_string(),
-                is_dynamic: true,
-                is_unsupported: true,
-            },
-            |arg| extract_url_from_argument(arg, visitor.source),
-        )
+        extract_direct_fetch_url(&expr.arguments, visitor)
     };
 
     if let Some(ck) = &visitor.cached_kind {
@@ -71,17 +67,6 @@ pub fn try_extract_fetch<'a>(
     if let Some(Argument::ObjectExpression(obj)) =
         helper.is_none().then(|| expr.arguments.get(1)).flatten()
     {
-        for prop in &obj.properties {
-            if let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(p) = prop {
-                if let Some(name) = no_mistakes_ts_facts::ast::property_key_name(&p.key) {
-                    if name.as_ref() == "method" {
-                        if let Expression::StringLiteral(s) = &p.value {
-                            method = no_mistakes_ts_facts::ast::js_literal(s).into_owned();
-                        }
-                    }
-                }
-            }
-        }
         let (seen_cached, seen_cache_kind) = extract_fetch_cache_options(obj);
         if !cached {
             cached = seen_cached;
@@ -114,6 +99,52 @@ pub fn try_extract_fetch<'a>(
         error_handled: visitor.try_depth > 0,
         source_type: SourceType::from_file_stem(&visitor.file),
     })
+}
+
+fn extract_direct_fetch_url<'a>(
+    arguments: &'a [Argument<'a>],
+    visitor: &FetchVisitor<'a>,
+) -> UrlExtraction {
+    match resolve_fetch_input(arguments, visitor.source, &visitor.fetch_env) {
+        None => UrlExtraction {
+            path: "unknown".to_string(),
+            raw_path: "unknown".to_string(),
+            is_dynamic: true,
+            is_unsupported: true,
+        },
+        Some(ResolvedFetchInput::Argument(arg)) => extract_url_from_argument(arg, visitor.source),
+        Some(ResolvedFetchInput::EmptyRequest { raw_source }) => UrlExtraction {
+            path: "dynamic".to_string(),
+            raw_path: raw_source,
+            is_dynamic: true,
+            is_unsupported: true,
+        },
+        Some(ResolvedFetchInput::ConstRequest { url, raw_ident }) => match url {
+            Some(ConstRequestUrl::Literal(path)) => UrlExtraction {
+                raw_path: path.clone(),
+                path,
+                is_dynamic: false,
+                is_unsupported: false,
+            },
+            Some(ConstRequestUrl::Template {
+                text,
+                raw_source,
+                has_expressions,
+                ..
+            }) => UrlExtraction {
+                path: text,
+                raw_path: raw_source,
+                is_dynamic: has_expressions,
+                is_unsupported: has_expressions,
+            },
+            Some(ConstRequestUrl::LocalOriginUrl(_)) | None => UrlExtraction {
+                path: "dynamic".to_string(),
+                raw_path: raw_ident.to_string(),
+                is_dynamic: true,
+                is_unsupported: true,
+            },
+        },
+    }
 }
 
 fn configured_method<'v>(

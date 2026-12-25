@@ -8,6 +8,14 @@ use oxc_ast_visit::{walk, Visit};
 pub use crate::fetch::visitor_state::{FetchScope, FetchVisitor};
 
 impl<'a> Visit<'a> for FetchVisitor<'a> {
+    fn visit_program(&mut self, program: &oxc_ast::ast::Program<'a>) {
+        if !self.helpers_only {
+            self.fetch_env =
+                crate::fetch_method::FetchMethodEnv::from_built_program(program, self.source);
+        }
+        walk::walk_program(self, program);
+    }
+
     fn visit_binding_identifier(&mut self, ident: &oxc_ast::ast::BindingIdentifier<'a>) {
         if self.in_var_declaration {
             self.mark_identifier_shadowed_in_var_scope(ident.name.as_ref());

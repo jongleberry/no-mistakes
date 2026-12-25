@@ -1,11 +1,17 @@
 fn local_url(call: &oxc_ast::ast::CallExpression, bindings: &RouterBindings<'_>) -> Option<String> {
     if bindings.fetch_shadowed
-        || bindings.url_shadowed
         || !matches!(&call.callee, Expression::Identifier(id) if id.name == "fetch")
     {
         return None;
     }
-    let Argument::NewExpression(url) = call.arguments.first()? else {
+    local_url_arg(call.arguments.first()?, bindings)
+}
+
+fn local_url_arg(arg: &Argument, bindings: &RouterBindings<'_>) -> Option<String> {
+    if bindings.url_shadowed {
+        return None;
+    }
+    let Argument::NewExpression(url) = arg else {
         return None;
     };
     if !matches!(&url.callee, Expression::Identifier(id) if id.name == "URL") {
@@ -26,6 +32,32 @@ fn local_url(call: &oxc_ast::ast::CallExpression, bindings: &RouterBindings<'_>)
         return None;
     }
     first_arg_pattern(&url.arguments).filter(|path| !path.starts_with("//"))
+}
+
+fn fetch_request_pattern<'a>(
+    call: &'a oxc_ast::ast::CallExpression<'a>,
+    source: &'a str,
+    bindings: &RouterBindings<'_>,
+    env: &crate::fetch_method::FetchMethodEnv<'_, 'a>,
+) -> Option<String> {
+    use crate::fetch_method::{resolve_fetch_input, ConstRequestUrl, ResolvedFetchInput};
+
+    if bindings.fetch_shadowed {
+        return None;
+    }
+    let first = call.arguments.first()?;
+    match resolve_fetch_input(&call.arguments, source, env)? {
+        ResolvedFetchInput::Argument(arg) if !std::ptr::eq(arg, first) => {
+            arg_pattern(arg).or_else(|| local_url_arg(arg, bindings))
+        }
+        ResolvedFetchInput::ConstRequest { url, .. } => match url? {
+            ConstRequestUrl::Literal(path) => Some(path),
+            ConstRequestUrl::Template { normalized, .. } => Some(normalized),
+            ConstRequestUrl::LocalOriginUrl(path) if !bindings.url_shadowed => Some(path),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 fn axios_options(

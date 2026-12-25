@@ -1,0 +1,174 @@
+use super::env::{empty_set, ConstDecl, ConstId};
+use super::scope_decls::{
+    collect_block_lexicals, collect_hoisted_vars, register_pattern_opaque, Binding, Scope,
+};
+use crate::fx::{fx_map, FxHashMap, FxHashSet};
+use no_mistakes_ts_facts::ast::member_property_name;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{
+    Argument, CallExpression, Expression, ForStatementLeft, FormalParameters, FunctionBody,
+    IdentifierReference, NewExpression, ObjectExpression, ObjectPropertyKind, Program,
+    VariableDeclarationKind,
+};
+use oxc_ast_visit::{walk, Visit};
+
+pub(super) struct WalkedScopes<'a> {
+    pub(super) bound_spans: FxHashSet<u32>,
+    pub(super) const_refs: FxHashMap<u32, ConstId>,
+    pub(super) const_decls: Vec<ConstDecl<'a>>,
+}
+
+pub(super) struct ScopeWalker<'a> {
+    pub(super) scopes: Vec<Scope<'a>>,
+    pub(super) bound_spans: FxHashSet<u32>,
+    pub(super) const_refs: FxHashMap<u32, ConstId>,
+    pub(super) const_decls: Vec<ConstDecl<'a>>,
+    pub(super) safe_read_spans: FxHashSet<u32>,
+}
+
+impl<'a> ScopeWalker<'a> {
+    pub(super) fn collect(program: &'a Program<'a>) -> WalkedScopes<'a> {
+        let mut root = Scope::new();
+        let mut const_decls = Vec::new();
+        collect_hoisted_vars(&program.body, &mut root);
+        collect_block_lexicals(&program.body, &mut root, &mut const_decls);
+        let mut walker = Self {
+            scopes: vec![root],
+            bound_spans: empty_set(),
+            const_refs: fx_map(),
+            const_decls,
+            safe_read_spans: empty_set(),
+        };
+        for stmt in &program.body {
+            walker.visit_statement(stmt);
+        }
+        for (&span, &id) in &walker.const_refs {
+            if walker.safe_read_spans.contains(&span) {
+                walker.const_decls[id.0 as usize].safe_ref_count += 1;
+            }
+        }
+        WalkedScopes {
+            bound_spans: walker.bound_spans,
+            const_refs: walker.const_refs,
+            const_decls: walker.const_decls,
+        }
+    }
+
+    pub(super) fn lookup(&self, name: &str) -> Option<Binding> {
+        self.scopes
+            .iter()
+            .rev()
+            .find_map(|s| s.bindings.get(name).copied())
+    }
+
+    pub(super) fn register_params(&mut self, params: &'a FormalParameters<'a>) {
+        if let Some(scope) = self.scopes.last_mut() {
+            for item in &params.items {
+                register_pattern_opaque(&item.pattern, scope);
+            }
+            if let Some(rest) = &params.rest {
+                register_pattern_opaque(&rest.rest.argument, scope);
+            }
+        }
+    }
+
+    pub(super) fn walk_function_body(&mut self, body: &'a FunctionBody<'a>) {
+        let mut scope = Scope::new();
+        collect_hoisted_vars(&body.statements, &mut scope);
+        collect_block_lexicals(&body.statements, &mut scope, &mut self.const_decls);
+        self.scopes.push(scope);
+        for stmt in &body.statements {
+            self.visit_statement(stmt);
+        }
+        self.scopes.pop();
+    }
+
+    pub(super) fn walk_for_left_loop(
+        &mut self,
+        left: &'a ForStatementLeft<'a>,
+        body: impl FnOnce(&mut Self),
+    ) {
+        let mut scope = Scope::new();
+        if let ForStatementLeft::VariableDeclaration(v) = left {
+            if v.kind != VariableDeclarationKind::Var {
+                for d in &v.declarations {
+                    register_pattern_opaque(&d.id, &mut scope);
+                }
+            }
+        }
+        self.scopes.push(scope);
+        body(self);
+        self.scopes.pop();
+    }
+
+    pub(super) fn mark_safe_arg(&mut self, arg: Option<&'a Argument<'a>>) {
+        if let Some(expr) = arg.and_then(Argument::as_expression) {
+            self.mark_safe_expr(expr);
+        }
+    }
+
+    pub(super) fn mark_safe_expr(&mut self, expr: &'a Expression<'a>) {
+        match unwrap_ts_wrappers(expr) {
+            Expression::Identifier(id) => {
+                self.safe_read_spans.insert(id.span.start);
+            }
+            Expression::ConditionalExpression(c) => {
+                self.mark_safe_expr(&c.consequent);
+                self.mark_safe_expr(&c.alternate);
+            }
+            Expression::SequenceExpression(s) => {
+                if let Some(last) = s.expressions.last() {
+                    self.mark_safe_expr(last);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(super) fn record_ident_ref(&mut self, ident: &IdentifierReference<'a>) {
+        if let Some(binding) = self.lookup(ident.name.as_str()) {
+            self.bound_spans.insert(ident.span.start);
+            if let Binding::Const(id) = binding {
+                self.const_refs.insert(ident.span.start, id);
+                self.const_decls[id.0 as usize].ref_count += 1;
+            }
+        }
+    }
+
+    pub(super) fn record_object(&mut self, obj: &'a ObjectExpression<'a>) {
+        for prop in &obj.properties {
+            if let ObjectPropertyKind::SpreadProperty(spread) = prop {
+                self.mark_safe_expr(&spread.argument);
+            }
+        }
+        walk::walk_object_expression(self, obj);
+    }
+
+    pub(super) fn record_call(&mut self, call: &'a CallExpression<'a>) {
+        let is_safe = match unwrap_ts_wrappers(&call.callee) {
+            Expression::Identifier(id) => id.name == "fetch" && self.lookup("fetch").is_none(),
+            other => other
+                .as_member_expression()
+                .is_some_and(|m| member_property_name(m).as_deref() == Some("fetch")),
+        };
+        if is_safe {
+            self.mark_safe_arg(call.arguments.first());
+            self.mark_safe_arg(call.arguments.get(1));
+        }
+        walk::walk_call_expression(self, call);
+    }
+
+    pub(super) fn record_new(&mut self, new_expr: &'a NewExpression<'a>) {
+        let is_safe = match unwrap_ts_wrappers(&new_expr.callee) {
+            Expression::Identifier(id) => id.name == "Request" && self.lookup("Request").is_none(),
+            other => other
+                .as_member_expression()
+                .is_some_and(|m| member_property_name(m).as_deref() == Some("Request")),
+        };
+        if is_safe {
+            self.mark_safe_arg(new_expr.arguments.first());
+            self.mark_safe_arg(new_expr.arguments.get(1));
+        }
+        walk::walk_new_expression(self, new_expr);
+    }
+}

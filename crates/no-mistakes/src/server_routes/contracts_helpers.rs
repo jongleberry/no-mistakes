@@ -12,16 +12,18 @@ impl ClientContractCollector<'_> {
         };
         let route_path = path_without_query(pattern);
         let matched = matching_route(self.patterns, &route_path, method);
-        if let Some(route) = matched {
-            let missing = missing_query_params(&query_params, &route.query_params);
-            if !missing.is_empty() {
-                self.mismatches.push(QueryParamMismatch {
-                    file: relative_string(self.root, path),
-                    line,
-                    route: route_path.clone(),
-                    matched_route: route.route.clone(),
-                    missing_params: missing,
-                });
+        if method.is_some() {
+            if let Some(route) = matched {
+                let missing = missing_query_params(&query_params, &route.query_params);
+                if !missing.is_empty() {
+                    self.mismatches.push(QueryParamMismatch {
+                        file: relative_string(self.root, path),
+                        line,
+                        route: route_path.clone(),
+                        matched_route: route.route.clone(),
+                        missing_params: missing,
+                    });
+                }
             }
         }
         self.client_refs.push(ClientContractRef {

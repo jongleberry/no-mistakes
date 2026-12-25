@@ -61,12 +61,8 @@ pub(super) fn resolve_file_location(
     }
 }
 
-pub(super) fn apply_workspace_facts(
-    workspace: &OrdinaryWorkspace,
-    external_by_file: &[(PathBuf, ExternalPaths)],
-    borrowed: &Borrowed,
-    facts: &mut LangFactMap,
-) -> Vec<LostNames> {
+/// What each package says about itself: its library, and the packages it reaches.
+fn record_packages(workspace: &OrdinaryWorkspace, facts: &mut LangFactMap) {
     for pkg in workspace.packages.values() {
         if let Some(lib) = &pkg.library {
             facts.package_roots.insert(pkg.name.clone(), lib.clone());
@@ -88,6 +84,15 @@ pub(super) fn apply_workspace_facts(
             }
         }
     }
+}
+
+pub(super) fn apply_workspace_facts(
+    workspace: &OrdinaryWorkspace,
+    external_by_file: &[(PathBuf, ExternalPaths)],
+    borrowed: &Borrowed,
+    facts: &mut LangFactMap,
+) -> Vec<LostNames> {
+    record_packages(workspace, facts);
     let (builds, ordinary) = target_files(workspace, external_by_file, &mut facts.unread_files);
     for (file_path, external_paths) in external_by_file {
         let owner = workspace

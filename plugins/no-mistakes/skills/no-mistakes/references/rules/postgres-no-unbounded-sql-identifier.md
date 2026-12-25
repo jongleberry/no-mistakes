@@ -156,8 +156,10 @@ built receiver (`tables.filter(Boolean).map`, `Object.values(input).map`,
 callback parameter, such as a request handler's `req`, is open. None of this
 changes `${table.name}` written directly, which is reported.
 
-A value read through an optional chain (`options.filter?.order`) is not followed,
-directly or through a copy, so it stays silent.
+A value read through an optional chain (`options.filter?.order`) is followed as
+the same member, directly or through a copy; the `undefined` the chain can add
+is one fixed text. A member of an object spread copy is read from every spread
+that can supply it, unless a property after every spread decides that key.
 
 Outside an identifier position, a value is a bind value when every part of it is a
 literal or comes from a plain parameter, through member reads, `??`, `||`, both
@@ -383,9 +385,7 @@ the others.
 A local stays unknown when its value is `a && b`, when `||` sits inside another
 expression (`` `${a || b}` `` or `flag ? a || b : c`), when it is declared with
 `var`, or when it is array-destructured. So does a `let` object with an assigned
-member (`let copy = options; copy.page = 1; copy.sort`), a value read through an
-optional chain (`options.page?.sort`) and a member of a spread copy
-(`const page = { ...options }; page.sort`), and the element of a
+member (`let copy = options; copy.page = 1; copy.sort`), and the element of a
 `for (const column of columns)` loop.
 
 Unresolved imports, invalidated aliases, and cyclic alias chains remain unknown

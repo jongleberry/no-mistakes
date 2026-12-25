@@ -35,6 +35,18 @@ impl Bindings<'_> {
                     .get(*key)
                     .is_some_and(|field| self.read_unbounded(file, field, rest, seen))
             }),
+            // A property written after every spread decides the key; otherwise
+            // each spread that can hold the member counts.
+            ValueExpression::OpenObject(fields, spreads, _) => {
+                path.split_first().is_some_and(|(key, rest)| {
+                    if let Some(field) = fields.get(*key) {
+                        return self.read_unbounded(file, field, rest, seen);
+                    }
+                    spreads
+                        .iter()
+                        .any(|spread| self.member_unbounded(file, spread, path, seen))
+                })
+            }
             ValueExpression::Awaited(next) => self.member_unbounded(file, next, path, seen),
             ValueExpression::Member(base, key) => {
                 let mut deeper = vec![key.as_str()];
@@ -78,7 +90,7 @@ impl Bindings<'_> {
 
     /// The object of a member read that no local binds, judged as `${root.key}`
     /// written into the SQL is: usually an open parameter.
-    fn unbound_root(
+    pub(super) fn unbound_root(
         &self,
         file: &Path,
         name: &str,

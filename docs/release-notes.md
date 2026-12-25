@@ -839,6 +839,11 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
+- [`postgres-no-unbounded-sql-identifier`](rules/postgres-no-unbounded-sql-identifier.md)
+  now follows an identifier through an optional chain (`options.page?.sort`)
+  and through a spread copy (`{ ...options }`). An open value in one of those
+  forms passed before and now exits 1. A member closed by its declared type
+  stays silent, including after the copy.
 - [`assert-no-fetch`](rules/assert-no-fetch.md) now follows a component of the
   same file that is not exported. It also follows `createElement`,
   `const Body = Loader`, `memo(Loader)`, `forwardRef(Loader)`, and `lazy` or

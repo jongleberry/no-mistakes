@@ -30,6 +30,10 @@ const column = options.sort;
 query(`SELECT id FROM users ORDER BY ${column}`);
 ```
 
+An optional chain is read as the same member; the `undefined` it can add is one
+fixed text. A member of an object spread copy is read from each spread that can
+supply it, unless a later property of the literal decides that key.
+
 The same copy stays quiet when the code or the declared type closes what it can
 hold: a membership check, or a member declared as a number or a union of string
 literals, also when `null` or `undefined` is allowed too. A type that closes the member only through another type, such as

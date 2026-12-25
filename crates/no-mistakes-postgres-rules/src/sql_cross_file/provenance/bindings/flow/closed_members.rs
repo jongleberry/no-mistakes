@@ -13,6 +13,15 @@ type Visited = FxHashSet<(PathBuf, String, usize)>;
 const MOST_MEMBERS: usize = 32;
 
 impl Bindings<'_> {
+    /// Whether the member at `members` of a parameter is closed by its type.
+    pub fn closed_member(&self, file: &Path, scope: usize, name: &str, members: &[String]) -> bool {
+        if members.is_empty() {
+            return false;
+        }
+        let path: Vec<_> = members.iter().map(String::as_str).collect();
+        self.closed_parameter_member(file, scope, name, &path)
+    }
+
     /// Whether the member at `members` of a parameter is such a member.
     pub(super) fn closed_parameter_member(
         &self,

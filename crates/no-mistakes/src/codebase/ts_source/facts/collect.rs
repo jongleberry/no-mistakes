@@ -6,7 +6,7 @@ use std::path::PathBuf;
 mod file;
 mod program;
 pub(crate) use file::collect_file_facts_from_program;
-use file::collect_file_facts_with_sources_and_session;
+pub(super) use file::collect_file_facts_with_sources_and_session;
 pub(crate) use program::collect_file_facts_from_program_with_semantic;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

@@ -261,7 +261,7 @@ fn adjacency_display_keys_are_only_built_for_nonportable_or_mixed_lists() {
 
         let built = pool.install(|| {
             DISPLAY_KEYS_BUILT.set(0);
-            sort_adjacency_lists(&mut forward, &mut EdgeMap::default());
+            sort_forward_adjacency_lists(&mut forward);
             DISPLAY_KEYS_BUILT.get()
         });
         assert_eq!(forward[&source], expected, "{node:?}");

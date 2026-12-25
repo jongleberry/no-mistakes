@@ -365,7 +365,8 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
                 callee_binding_scope: None,
                 static_arg: None,
             },
-        ],
+        ]
+        .into(),
         ..Default::default()
     };
 

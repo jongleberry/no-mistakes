@@ -34,6 +34,9 @@ impl ImportCollector {
     }
 
     fn push_value_symbol_reference(&mut self, name: String) {
+        if !self.collect_symbol_references {
+            return;
+        }
         let caller = self.current_function();
         if self.callee_shadows_import(&name) {
             return;

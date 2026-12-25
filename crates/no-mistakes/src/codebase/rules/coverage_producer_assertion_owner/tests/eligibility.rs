@@ -38,8 +38,8 @@ fn execution_eligibility_is_explicit_fact_demand() {
         .windows(2)
         .all(|pair| pair[0].0 != pair[1].0 || pair[0].2 < pair[1].1));
     assert_eq!(
-        off.get(&file).unwrap().function_calls,
-        on.get(&file).unwrap().function_calls
+        off.get(&file).unwrap().function_calls(),
+        on.get(&file).unwrap().function_calls()
     );
 }
 
@@ -54,6 +54,6 @@ fn switch_eligibility_preserves_ordinary_call_facts() {
     let on = on.get(&file).unwrap();
     assert!(off.unreachable_call_ranges.is_empty());
     assert!(!on.unreachable_call_ranges.is_empty());
-    assert_eq!(off.function_calls, on.function_calls);
+    assert_eq!(off.function_calls(), on.function_calls());
     assert_eq!(off.call_sites, on.call_sites);
 }

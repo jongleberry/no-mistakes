@@ -27,7 +27,7 @@ fn roots_with_exported_symbol_roots(roots: &[NodeId], graph: &graph::DepGraph) -
 
 fn roots_with_exported_symbol_roots_by<'a, F>(roots: &[NodeId], dependencies_of: F) -> Vec<NodeId>
 where
-    F: Fn(&NodeId) -> Option<&'a Vec<(NodeId, EdgeKind)>>,
+    F: Fn(&NodeId) -> Option<graph::DepNeighbors<'a>>,
 {
     let mut seen = std::collections::HashSet::new();
     let mut expanded = Vec::new();

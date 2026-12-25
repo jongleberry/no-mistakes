@@ -8,15 +8,16 @@ fn merge_vitest_barrel_runtime(
     inputs: &GraphEdgeBuildInputs<'_>,
     facts: &dyn TsFactLookup,
     import_targets: &ImportTargetMap,
-    (forward, reverse): (&mut EdgeMap, &mut EdgeMap),
+    forward: &mut EdgeMap,
     sites: &mut SelectorImportSites,
 ) {
     let Some(barrels) = &sites.pure_barrel_files else {
         return;
     };
-    sites.vitest_initialization.effectful_files = reverse
-        .keys()
-        .filter_map(|node| {
+    sites.vitest_initialization.effectful_files = forward
+        .values()
+        .flatten()
+        .filter_map(|(node, _)| {
             let NodeId::File(file) = node else {
                 return None;
             };
@@ -54,7 +55,7 @@ fn merge_vitest_barrel_runtime(
                 })
         })
         .collect();
-    merge_edges(forward, reverse, edges);
+    merge_edges(forward, edges);
 }
 
 /// Local and workspace loads share the same evaluation rules. Use the

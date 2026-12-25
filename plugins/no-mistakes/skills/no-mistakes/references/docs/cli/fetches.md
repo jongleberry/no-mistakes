@@ -8,11 +8,17 @@ no-mistakes fetches /users web/app/users/page.tsx --format md
 ```
 
 Use this to understand page-to-API coupling and route ownership without running
-Next.js. Unproven fetch URLs are still reported. A non-literal argument uses
+Next.js. Unproven fetch URLs are still reported. A non-literal argument other
+than a static `new Request(...)` (inline or unescaped local `const`) uses
 `path` `"dynamic"`. A template uses its text and is marked dynamic when it
 contains expressions. Those calls also appear in `unsupported` with `reason`
-`"dynamic-path"` and `rawPath`. A `method` that is not a string literal is
-reported as `GET`.
+`"dynamic-path"` and `rawPath`. Absent options or options that provably omit
+`method` report `GET`; a static literal or local `const` reports that method in
+upper case; unreadable options, spreads that may set `method`, non-closed
+method expressions, or an input visibly typed or created as a `Request` that
+cannot be followed statically (such as a `let`/`var` `Request`, `.clone()`, or
+a `Request`-typed parameter) report `unknown` unless options set `method`.
+URL strings and `URL` objects stay `GET`.
 
 A page's fetches include those of the modules it imports and renders or calls. A
 module is followed whole: importing one helper lists every call the module can

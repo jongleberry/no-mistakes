@@ -51,15 +51,15 @@ impl DepGraph {
             .collect();
         let mut queue: VecDeque<_> = nodes.iter().cloned().map(|node| (node, 0usize)).collect();
         let cap = max_depth.unwrap_or(usize::MAX);
-        let edges = self.traversal_edges().forward();
+        let edges = self.traversal_edges();
         while let Some((node, depth)) = queue.pop_front() {
             if depth >= cap.saturating_sub(1) {
                 continue;
             }
-            let Some(neighbors) = edges.get(&node) else {
+            let Some(neighbors) = edges.forward_neighbors(&node) else {
                 continue;
             };
-            for (neighbor, kind) in &neighbors.neighbors {
+            for (neighbor, kind) in neighbors {
                 if *kind == EdgeKind::Call
                     && !neighbor
                         .as_file()

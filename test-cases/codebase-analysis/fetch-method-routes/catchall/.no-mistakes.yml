@@ -1,0 +1,4 @@
+version: 2
+projects:
+  web: { type: nextjs, root: web }
+  backend: { type: server, root: backend, routes: ["*.ts"] }

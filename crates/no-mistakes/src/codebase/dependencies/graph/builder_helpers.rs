@@ -143,7 +143,6 @@ fn merge_language_frontend_edges(
     session: &crate::codebase::analysis_session::AnalysisSession,
     sources: &Arc<SourceStore>,
     forward: &mut EdgeMap,
-    reverse: &mut EdgeMap,
 ) {
     let files = inputs.graph_files.all_shared();
     let edges = collect_language_frontend_edges(
@@ -155,7 +154,7 @@ fn merge_language_frontend_edges(
         session,
         FrontendEdgeFlags::new(inputs.plan.correspondence_frontends, inputs.plan.rust_test_plan),
     );
-    merge_seeded_edges(forward, reverse, edges);
+    merge_seeded_edges(forward, edges);
 }
 
 fn collect_terraform_edges_for_plan(inputs: &GraphEdgeBuildInputs<'_>) -> Vec<Edge> {

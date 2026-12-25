@@ -29,7 +29,7 @@ fn merge_barrel_reexport_selectors(
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     import_targets: &ImportTargetMap,
-    (forward, reverse): (&mut EdgeMap, &mut EdgeMap),
+    forward: &mut EdgeMap,
     selector_import_sites: &mut SelectorImportSites,
 ) {
     if !edge_inputs.plan.barrel_reexport_selectors || edge_inputs.plan.symbol_import_selectors {
@@ -37,15 +37,15 @@ fn merge_barrel_reexport_selectors(
     }
     let facts = facts.expect("barrel selector plan requires TS facts");
     let (edges, sites) =
-        collect_barrel_reexport_selectors(edge_inputs, facts, resolver, workspace, reverse);
+        collect_barrel_reexport_selectors(edge_inputs, facts, resolver, workspace, forward);
     selector_import_sites.extend(sites);
-    merge_edges(forward, reverse, edges);
+    merge_edges(forward, edges);
     if edge_inputs.plan.vitest_barrel_runtime {
         merge_vitest_barrel_runtime(
             edge_inputs,
             facts,
             import_targets,
-            (forward, reverse),
+            forward,
             selector_import_sites,
         );
     } else {
@@ -79,7 +79,7 @@ fn collect_barrel_reexport_selectors(
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    reverse: &EdgeMap,
+    forward: &EdgeMap,
 ) -> (Vec<Edge>, SelectorImportSites) {
     let pure_barrels: Vec<&PathBuf> = input
         .graph_files
@@ -137,14 +137,18 @@ fn collect_barrel_reexport_selectors(
         sites.extend(barrel_sites);
     }
     let mut importer_paths: FxHashSet<&Path> = fx_set();
-    for barrel in &pure_barrels {
-        let node = NodeId::file_in(&input.interner, barrel);
-        for (neighbor, _) in reverse.get(&node).into_iter().flatten() {
-            if let NodeId::File(importer) = neighbor {
-                if !pure_barrel_set.contains(importer.as_ref()) {
-                    importer_paths.insert(importer.as_ref());
-                }
-            }
+    for (from, targets) in forward {
+        let NodeId::File(importer) = from else {
+            continue;
+        };
+        if pure_barrel_set.contains(importer.as_ref()) {
+            continue;
+        }
+        if targets
+            .iter()
+            .any(|(to, _)| matches!(to, NodeId::File(target) if pure_barrel_set.contains(target.as_ref())))
+        {
+            importer_paths.insert(importer.as_ref());
         }
     }
     let importers: Vec<&Path> = importer_paths.into_iter().collect();

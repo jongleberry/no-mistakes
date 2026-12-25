@@ -34,6 +34,7 @@ pub(super) fn prepare(target: &Target) -> anyhow::Result<CallSitesAnalysis> {
 fn fact_plan() -> TsFactPlan {
     TsFactPlan {
         function_calls: true,
+        symbol_references: true,
         value_flow: true,
         call_sites: true,
         ..Default::default()

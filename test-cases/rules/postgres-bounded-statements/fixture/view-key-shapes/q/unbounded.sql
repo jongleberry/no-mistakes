@@ -13,3 +13,8 @@ SELECT v.id FROM v_cross v JOIN items root ON root.id = v.root_id WHERE v.id = A
 SELECT v.id FROM v_or v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);
 SELECT v.id FROM v_inherited v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);
 SELECT v.id FROM v_self_join_unaliased v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);
+SELECT v.id FROM v_self_join_aliased_base v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);
+SELECT * FROM public.v_self_join_aliased_base;
+SELECT v.id FROM public.v_self_join_aliased_base v;
+SELECT id FROM public.v_self_join_aliased_base WHERE root_id = $1;
+SELECT v.id FROM public.v_self_join_aliased_base v WHERE v.id = $1;

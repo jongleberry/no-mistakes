@@ -58,6 +58,7 @@ pub(super) struct BodyWalker<'a, 'out> {
     pub scopes: Vec<FxHashMap<String, ScopeBinding>>,
     pub own_scope_index: usize,
     pub rest_name: Option<String>,
+    pub nested_fn_depth: usize,
 }
 
 pub(super) fn summarize_function<'a>(
@@ -97,6 +98,7 @@ pub(super) fn summarize_function<'a>(
         scopes,
         own_scope_index,
         rest_name,
+        nested_fn_depth: 0,
     };
     for param in &params.items {
         walker.visit_binding_pattern(&param.pattern);

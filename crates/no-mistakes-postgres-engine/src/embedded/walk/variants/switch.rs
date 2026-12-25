@@ -112,12 +112,14 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
             fallthrough_paths.clear();
         } else {
             let mut current = current;
-            if case
+            let last_exits = case
                 .consequent
                 .last()
-                .is_some_and(|last| abrupt::leaves_given(last, false))
-            {
-                visitor.join_given(&current.given, &direct_given, (true, false));
+                .and_then(|last| abrupt::given_exits(last, false));
+            if let Some(exits) = visitor.arm_exits(&direct_given, &current.given, last_exits, |e| {
+                abrupt::statements_throws_after(&case.consequent[..length], e)
+            }) {
+                visitor.join_given(&current.given, &direct_given, (Some(exits), None));
                 current.given = visitor.given_texts();
             }
             fallthrough = Some(current);

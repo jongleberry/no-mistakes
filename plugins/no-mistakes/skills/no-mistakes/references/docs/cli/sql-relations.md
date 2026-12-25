@@ -86,6 +86,21 @@ relations. When every part is read, or the unread ones are imported names or
 calls of them, and the joined text parses, the pieces have no
 `unparsed-template` row.
 
+What a callback, a loop or a branch appends to a `const` builder may not run, so
+the text after it has an unread part there. The appends of the block are also
+joined with each other and with the text before the block, as if it ran once:
+
+```ts
+ids.forEach((id) => {
+  query.append(sql`SELECT item.id, `).append(flag ? sql`TRUE` : sql`FALSE`)
+    .append(sql` AS ok FROM items item WHERE item.id = ${id}`);
+});
+```
+
+This returns `items`, beside the `unparsed-template` rows of the pieces. The same
+chain on a builder that is not joined, such as a `let` binding or a parameter,
+is read from its own parts.
+
 A template that stops before its statement ends, such as
 ``sql`SELECT id FROM items WHERE ` ``, gives its relations in the same way,
 beside its `unparsed-template` row.
@@ -140,11 +155,13 @@ never filtered. Names are read as SQL reads them, so `Items` matches `items` and
   not joined with its later `.append()` calls.
   Each piece is read on its own, and one that does not parse alone reports
   `unparsed-template`.
-- A `let` builder and a class property are not joined either. A piece still gives
-  the relations it names itself when it parses alone or only its end is missing,
-  but not when it starts with what an earlier piece leaves open, such as `)`.
+- A `let` builder and a class property are not joined either, except for the
+  `.append()` calls of one expression. A piece still gives the relations it names
+  itself when it parses alone or only its end is missing, but not when it starts
+  with what an earlier piece leaves open, such as `)`.
 - An append in a branch, a loop or a function that its `const` builder is
-  declared outside of may not run, so it is an unread part of the joined text.
+  declared outside of is an unread part of the text after that block. Two such
+  blocks are not joined with each other.
 - A part that parses alone is also read alone. After
   ``sql`WITH page AS (SELECT id FROM items)` ``, the part
   ``sql` SELECT id FROM page` `` reports the table expression `page` as a relation.

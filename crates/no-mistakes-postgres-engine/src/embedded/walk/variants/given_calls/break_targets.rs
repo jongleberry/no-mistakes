@@ -64,6 +64,10 @@ impl<'a> ScopeVisitor<'a> {
         if label.is_none() && self.break_ends_loop {
             return;
         }
+        // An arm that never runs, such as `if (false)`, reaches no code after its target.
+        if self.variant_paths.is_empty() {
+            return;
+        }
         let texts = self.given_texts();
         let mut targets = self.break_targets.iter_mut().rev();
         if let Some(target) = targets.find(|target| target.label.as_deref() == label) {

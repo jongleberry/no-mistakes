@@ -235,3 +235,40 @@ export async function queryAfterReturnComputedMethod(id: string, x: boolean, ope
   } catch {}
   await query(s); // LOCK
 }
+
+export async function breakInDeadBranch(id: string) {
+  const s = orderById(id);
+  const strict = false;
+  work: {
+    if (strict) {
+      lockRows(s);
+      break work;
+    }
+  }
+  await query(s); // CLEAN
+}
+
+export async function breakInDeadCase(id: string, kind: string) {
+  const s = orderById(id);
+  switch (kind) {
+    case "a":
+      if (false) {
+        lockRows(s);
+        break;
+      }
+  }
+  await query(s); // CLEAN
+}
+
+export async function breakInLiveBranch(id: string, kind: string) {
+  const s = orderById(id);
+  const strict = true;
+  work: {
+    if (strict) {
+      lockRows(s);
+      break work;
+    }
+    throw new Error(kind);
+  }
+  await query(s); // LOCK
+}

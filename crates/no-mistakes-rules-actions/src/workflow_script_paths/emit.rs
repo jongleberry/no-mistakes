@@ -2,6 +2,7 @@ use super::scripts::{ScriptHit, ScriptHitKind};
 use super::triggers::{EventFilter, FilterKind};
 use super::RULE_ID;
 use crate::script_expressions::StepRun;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
@@ -63,21 +64,14 @@ pub fn emit_hits(
                     .map(|filter| filter.label())
                     .collect::<Vec<_>>()
                     .join(", ");
-                let tail = ctx
-                    .rule_message
-                    .map(str::trim)
-                    .filter(|msg| !msg.is_empty())
-                    .map_or_else(
-                        || remediation_hint(path, &missed, &events_text),
-                        str::to_string,
-                    );
+                let tail = remediation_hint(path, &missed, &events_text);
                 diag.findings.push(finding(
                     ctx.rel,
                     line,
-                    format!(
+                    with_message(ctx.rule_message, format!(
                         "{}:{line}: {label} runs repository script `{path}`, which is not covered by {events_text}. {tail}",
                         ctx.rel
-                    ),
+                    )),
                     path,
                 ));
             }
@@ -87,7 +81,10 @@ pub fn emit_hits(
                     finding(
                         ctx.rel,
                         line,
-                        format!("{}:{line}: {label} {detail}", ctx.rel),
+                        with_message(
+                            ctx.rule_message,
+                            format!("{}:{line}: {label} {detail}", ctx.rel),
+                        ),
                         "unanalyzable",
                     ),
                 );

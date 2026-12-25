@@ -125,7 +125,7 @@ suffix, pattern, or allow object, an unknown `targetMatch`, an unknown option
 key, and a `$n` past the pattern's groups fail configuration. An allow or
 exempt entry needs a non-empty reason. An `include` or `exclude` list that
 does not select `schemaCatalogPath` skips that catalog. A rule `message`
-replaces the built-in finding text.
+is shown before the built-in finding text.
 
 ```yaml
 # Partial: under the rule's `options`

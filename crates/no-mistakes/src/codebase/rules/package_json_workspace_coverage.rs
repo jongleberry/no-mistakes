@@ -75,14 +75,11 @@ pub fn diagnostics_with_files_and_sources(
             },
             |index| opts.allowlist[index].clone(),
         ));
-        // Keep this rule's per-finding text; shared file_diagnostics routing would replace it with `rule.message`.
-        let mut without_message = rule.clone();
-        without_message.message = None;
         super::file_diagnostics::application(
             root,
             sources,
             config,
-            &without_message,
+            rule,
             findings,
             defer_suppression,
             super::file_diagnostics::InputUncertainty::ReadOrParse,

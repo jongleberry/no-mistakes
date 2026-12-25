@@ -121,7 +121,8 @@ pub(crate) fn check_with_graph_and_session(
             roots.dedup();
             roots.retain(|node| excluded.binary_search(node).is_err());
             let reachable = traces::reachable(graph, &roots, &sinks, &excluded);
-            let message = application.message.as_deref().unwrap_or("per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression");
+            let message = application.with_message("per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression".to_owned());
+            let message = message.as_str();
             let mut reported_offsets = BTreeSet::new();
             for (site, position) in candidates {
                 if effect_params.suppresses_callee_body(

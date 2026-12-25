@@ -828,7 +828,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/launchers.sh",
           "line": 10,
-          "message": "scripts/launchers.sh:10: runs `curl` outside `timeout`. Bound every command with timeout.",
+          "message": "Bound every command with timeout. scripts/launchers.sh:10: runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "bash -eo pipefail -c 'curl x'",
           "target": "curl"
@@ -836,7 +836,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/launchers.sh",
           "line": 11,
-          "message": "scripts/launchers.sh:11: runs `curl` outside `timeout`. Bound every command with timeout.",
+          "message": "Bound every command with timeout. scripts/launchers.sh:11: runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "bash --noprofile --norc -c 'curl x'",
           "target": "curl"
@@ -844,7 +844,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/launchers.sh",
           "line": 12,
-          "message": "scripts/launchers.sh:12: runs `bash` outside `timeout`: its script comes from standard input, which is not read. Bound every command with timeout.",
+          "message": "Bound every command with timeout. scripts/launchers.sh:12: runs `bash` outside `timeout`: its script comes from standard input, which is not read. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "bash -s <<'EOF'",
           "target": "bash"
@@ -852,7 +852,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/launchers.sh",
           "line": 15,
-          "message": "scripts/launchers.sh:15: runs `bash` outside `timeout`: its script comes from standard input, which is not read. Bound every command with timeout.",
+          "message": "Bound every command with timeout. scripts/launchers.sh:15: runs `bash` outside `timeout`: its script comes from standard input, which is not read. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "curl x | bash",
           "target": "bash"
@@ -860,7 +860,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/launchers.sh",
           "line": 15,
-          "message": "scripts/launchers.sh:15: runs `curl` outside `timeout`. Bound every command with timeout.",
+          "message": "Bound every command with timeout. scripts/launchers.sh:15: runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "curl x | bash",
           "target": "curl"
@@ -868,7 +868,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/launchers.sh",
           "line": 2,
-          "message": "scripts/launchers.sh:2: runs `apt-get` outside `timeout`. Bound every command with timeout.",
+          "message": "Bound every command with timeout. scripts/launchers.sh:2: runs `apt-get` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "sudo apt-get update",
           "target": "apt-get"
@@ -876,7 +876,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/launchers.sh",
           "line": 5,
-          "message": "scripts/launchers.sh:5: runs `rm` outside `timeout`. Bound every command with timeout.",
+          "message": "Bound every command with timeout. scripts/launchers.sh:5: runs `rm` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "xargs rm < list.txt",
           "target": "rm"
@@ -884,7 +884,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/launchers.sh",
           "line": 7,
-          "message": "scripts/launchers.sh:7: runs `tar` outside `timeout`. Bound every command with timeout.",
+          "message": "Bound every command with timeout. scripts/launchers.sh:7: runs `tar` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "bash -c 'tar -xf a.tar'",
           "target": "tar"
@@ -892,7 +892,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/launchers.sh",
           "line": 9,
-          "message": "scripts/launchers.sh:9: runs `git` outside `timeout`. Bound every command with timeout.",
+          "message": "Bound every command with timeout. scripts/launchers.sh:9: runs `git` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "git -C app status",
           "target": "git"

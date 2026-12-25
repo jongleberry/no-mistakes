@@ -148,7 +148,8 @@ fn file_input_missing_candidates_and_custom_messages_use_application_policy() {
             );
             for finding in output.findings.iter().chain(&output.advisories) {
                 assert_eq!(finding.line, 1);
-                assert_eq!(finding.message, config.rules[0].message.as_deref().unwrap());
+                let custom = config.rules[0].message.as_deref().unwrap();
+                assert!(finding.message.starts_with(&format!("{custom}: ")));
                 assert_eq!(finding.target.as_deref(), Some("unanalyzable"));
             }
             assert_eq!(sources.physical_read_count(), 1, "{rule}");
@@ -211,7 +212,7 @@ fn file_input_exclusions_and_overlapping_policies_remain_application_local() {
         assert!(output
             .advisories
             .iter()
-            .all(|finding| finding.message == "advisory policy"));
+            .all(|finding| finding.message.starts_with("advisory policy: ")));
         assert_eq!(sources.physical_read_count(), files.len(), "{rule}");
         config.rules.truncate(1);
         config.rules[0].exclude = config.rules[0].include.clone();

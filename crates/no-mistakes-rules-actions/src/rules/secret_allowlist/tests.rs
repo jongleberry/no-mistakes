@@ -47,7 +47,10 @@ fn suppressions_and_custom_message_apply() {
     let custom_host = TestActionsHost::new(&root, &config);
     let custom = diagnostics_with_files_and_sources(&custom_host, &files, false).unwrap();
     assert_eq!(custom.findings.len(), 1);
-    assert_eq!(custom.findings[0].message, "Custom secret policy message.");
+    assert_eq!(
+        custom.findings[0].message,
+        format!("Custom secret policy message. {}", visible[0].message)
+    );
 }
 
 #[test]

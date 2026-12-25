@@ -1,5 +1,6 @@
 use super::{Compiled, RULE_ID};
 use no_mistakes_postgres_engine::{CatalogObjectRef, SchemaCatalog};
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
 
@@ -67,16 +68,15 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled) -> Vec<RuleFinding
         let count = members.len() - 1;
         for (index, name) in members.iter().enumerate() {
             let names = other_names(&members, index);
-            let text = compiled
-                .message
-                .clone()
-                .unwrap_or_else(|| finding_text(count, &names, key.kind));
-            findings.push(catalog.schema_finding(
+            let text = finding_text(count, &names, key.kind);
+            let mut finding = catalog.schema_finding(
                 RULE_ID,
                 &compiled.schema_catalog_path,
                 &CatalogObjectRef::Function(name.clone()),
                 &text,
-            ));
+            );
+            finding.message = with_message(compiled.message.as_deref(), finding.message);
+            findings.push(finding);
         }
     }
     compiled.allow.clone().apply(findings)

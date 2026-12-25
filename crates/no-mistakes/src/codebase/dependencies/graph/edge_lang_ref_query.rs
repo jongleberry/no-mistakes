@@ -6,7 +6,11 @@ pub(crate) enum ReferenceFacts<'a> {
 }
 
 impl ReferenceFacts<'_> {
-    pub(crate) fn linked_sources(&self, declaration: &Path) -> BTreeSet<PathBuf> {
+    pub(crate) fn linked_sources(
+        &self,
+        declaration: &Path,
+        undecided: &UndecidedSources,
+    ) -> BTreeSet<PathBuf> {
         let mut edges = Vec::new();
         let interner = PathInterner::new();
         let kind = match self {
@@ -27,7 +31,8 @@ impl ReferenceFacts<'_> {
             .iter()
             .filter(|edge| edge.2 == kind && edge.1.as_file() == Some(declaration))
             .filter_map(|edge| edge.0.as_file().map(Path::to_path_buf));
-        linked.chain(self.undecided(declaration)).collect()
+        let open = undecided.get(declaration).into_iter().flatten();
+        linked.chain(open.cloned()).collect()
     }
 
     pub(crate) fn reference_files(

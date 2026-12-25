@@ -20,31 +20,61 @@ fn reached_before_filters(direction: Direction, entries: &[graph::NodeEntry]) ->
     }
 }
 
-/// The unreadable launches and undecided Rust names that can change this answer.
-/// A launch counts for dependencies when a file in the answer starts it, and for
-/// dependents when it could start one, also one the report's filters leave out.
-fn launch_folder_diagnostics(
-    graph: &graph::DepGraph,
-    direction: Direction,
-    nodes: [&[NodeId]; 2],
-    entries: &[graph::NodeEntry],
-) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
-    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
-
-    let answered: Vec<&Path> = nodes
+/// The files of the answer, with the ones asked about.
+fn answered_files<'a>(
+    nodes: [&'a [NodeId]; 2],
+    entries: &'a [graph::NodeEntry],
+) -> Vec<&'a Path> {
+    nodes
         .into_iter()
         .flatten()
         .chain(entries.iter().map(|entry| &entry.node))
         .filter_map(NodeId::as_file)
-        .collect();
-    let matters = |gap: &crate::codebase::ts_process_spawn::LaunchGap| match direction {
+        .collect()
+}
+
+/// The unreadable launches and undecided Rust names that can change this answer.
+/// Each follows the relationship whose edge it stands in for: a launch
+/// `process`, a name `rust-use`.
+fn graph_gap_diagnostics(
+    args: &TraverseArgs,
+    shared: &SharedTraversalContext,
+    allowed: Option<&std::collections::HashSet<EdgeKind>>,
+    direction: Direction,
+    answered: Vec<&Path>,
+) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
+    let wants = |kind| allowed.is_none_or(|kinds| kinds.contains(&kind));
+    let (launches, names) = (wants(EdgeKind::ProcessSpawn), wants(EdgeKind::RustUse));
+    let mut diagnostics = Vec::new();
+    if launches || names {
+        let graph = report_graph(args, shared, allowed)?;
+        if launches {
+            diagnostics.extend(launch_diagnostics(&graph, direction, &answered));
+        }
+        if names {
+            diagnostics.extend(name_diagnostics(&graph, direction, &answered));
+        }
+    }
+    Ok(diagnostics)
+}
+
+/// A launch counts for dependencies when a file in the answer starts it, and for
+/// dependents when it could start one, also one the report's filters leave out.
+fn launch_diagnostics<'a>(
+    graph: &'a graph::DepGraph,
+    direction: Direction,
+    answered: &'a [&Path],
+) -> impl Iterator<Item = crate::codebase::ts_resolver::TsConfigDiagnostic> + 'a {
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+
+    let matters = move |gap: &crate::codebase::ts_process_spawn::LaunchGap| match direction {
         Direction::Deps => answered.iter().any(|file| *file == gap.spawner),
         Direction::Dependents => answered.iter().any(|file| gap.could_name(file)),
     };
-    let launches = graph
+    graph
         .launch_gaps()
         .iter()
-        .filter(|gap| matters(gap))
+        .filter(move |gap| matters(gap))
         .map(|gap| TsConfigDiagnostic {
             kind: TsConfigDiagnosticKind::UnreadableLaunchFolder,
             config: None,
@@ -52,22 +82,30 @@ fn launch_folder_diagnostics(
             line: None,
             detail: gap.detail(),
             candidates: Vec::new(),
-        });
-    // A Rust name that may join a file of this answer to another one.
-    let names = graph.name_gaps().iter().filter(|gap| {
+        })
+}
+
+/// A Rust name that may join a file of this answer to another one.
+fn name_diagnostics<'a>(
+    graph: &'a graph::DepGraph,
+    direction: Direction,
+    answered: &'a [&Path],
+) -> impl Iterator<Item = crate::codebase::ts_resolver::TsConfigDiagnostic> + 'a {
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+
+    let names = graph.name_gaps().iter().filter(move |gap| {
         let asked = match direction {
             Direction::Deps => &gap.source,
             Direction::Dependents => &gap.target,
         };
         answered.contains(&asked.as_path())
     });
-    let names = names.map(|gap| TsConfigDiagnostic {
+    names.map(|gap| TsConfigDiagnostic {
         kind: TsConfigDiagnosticKind::UnplacedRustName,
         config: None,
         file: Some(gap.source.clone()),
         line: None,
         detail: gap.detail(),
         candidates: vec![gap.target.clone()],
-    });
-    launches.chain(names).collect()
+    })
 }

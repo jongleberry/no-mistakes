@@ -6,13 +6,15 @@ struct Declarer<'a> {
     packages: Option<Vec<&'a str>>,
 }
 
+/// Every file in the order of the facts, and the ones that declare each name.
+/// The emitter and the passes for undecided names all read this index.
 struct Declarers<'a> {
     files: Vec<Declarer<'a>>,
     names: crate::fx::FxHashMap<&'a str, Vec<usize>>,
 }
 
 impl<'a> Declarers<'a> {
-    fn new(facts: &'a LangFactMap) -> Self {
+    fn new(facts: &'a LangFactMap, kind: EdgeKind) -> Self {
         let mut ids = crate::fx::fx_map();
         let mut files = Vec::new();
         for (path, file) in &facts.files {
@@ -20,7 +22,7 @@ impl<'a> Declarers<'a> {
             files.push(Declarer {
                 file,
                 members: facts.rust_members.get(path),
-                packages: compiling_packages(EdgeKind::RustUse, facts, file, &[]),
+                packages: compiling_packages(kind, facts, file, &[]),
             });
         }
         let mut names = crate::fx::fx_map();

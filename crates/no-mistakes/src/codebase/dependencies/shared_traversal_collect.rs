@@ -167,10 +167,13 @@ pub fn collect_and_filter_entries_prepared(
     }
     runtime_diagnostics.extend(native_gaps);
     runtime_diagnostics.extend(swift_gaps(args, shared, allowed.as_ref())?);
-    if allowed.as_ref().is_none_or(|kinds| kinds.contains(&EdgeKind::ProcessSpawn)) {
-        let graph = report_graph(args, shared, allowed.as_ref())?;
-        runtime_diagnostics.extend(launch_folder_diagnostics(&graph, direction, [&roots, &reached], &entries));
-    }
+    runtime_diagnostics.extend(graph_gap_diagnostics(
+        args,
+        shared,
+        allowed.as_ref(),
+        direction,
+        answered_files([&roots, &reached], &entries),
+    )?);
     if graph::GraphBuildPlan::from_allowed(allowed.as_ref()).needs_dotnet_facts() {
         runtime_diagnostics.extend(dotnet_traversal_diagnostics(shared));
     }

@@ -11,6 +11,7 @@ use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::HashSet;
 use std::path::Path;
+use std::rc::Rc;
 
 pub(super) type Gaps<'a> = FxHashMap<&'a Path, Vec<&'a NameGap>>;
 
@@ -72,7 +73,7 @@ pub(super) struct Walk<'a, F> {
 /// One finding for each forbidden node that the root reaches only if an
 /// undecided name is real. The flag says that such a link leads to a forbidden
 /// file, so an allow entry for it cannot be judged as unused.
-pub(super) fn findings<F: Fn(&Path) -> Vec<NodeEntry>>(
+pub(super) fn findings<F: Fn(&Path) -> Rc<[NodeEntry]>>(
     walk: &Walk<'_, F>,
     forbidden: &Forbidden<'_>,
     entries: &[NodeEntry],
@@ -109,7 +110,7 @@ pub(super) fn findings<F: Fn(&Path) -> Vec<NodeEntry>>(
             via: vec![EdgeKind::RustUse],
         };
         let behind = (walk.deps)(&gap.target);
-        for entry in std::iter::once(&target).chain(&behind) {
+        for entry in std::iter::once(&target).chain(behind.iter()) {
             if let Some(path) = entry.node.as_file() {
                 leads_to_forbidden |= forbidden.matches_file(path);
                 if path != gap.target && seen.insert(path.to_path_buf()) {

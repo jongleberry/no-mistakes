@@ -70,6 +70,30 @@ fn a_method_on_a_type_that_is_not_written_is_reported_as_unknown() {
 }
 
 #[test]
+fn an_unknown_name_is_reported_under_the_rust_relationship_filter() {
+    let root = fixture("rust-name-proof");
+    let source = "crates/kiosk/src/factory.rs";
+    let target = "crates/tally/src/config.rs";
+    for (command, asked, other) in [
+        ("dependencies", source, target),
+        ("dependents", target, source),
+    ] {
+        let found = report(&root, &[command, asked, "--relationship", "rust"]);
+        assert!(!strings(&found["files"], "path").contains(&other.to_string()));
+        let noted = found["diagnostics"].as_array().unwrap().iter().any(|item| {
+            item["kind"] == "unplaced-rust-name"
+                && item["file"] == source
+                && item["candidates"][0] == target
+        });
+        assert!(noted, "{command}: {found}");
+        // A filter without `rust-use` has no edge that a name stands in for.
+        let filtered = report(&root, &[command, asked, "--relationship", "import"]);
+        let filtered = filtered["diagnostics"].to_string();
+        assert!(!filtered.contains("unplaced-rust-name"), "{filtered}");
+    }
+}
+
+#[test]
 fn a_child_module_is_reached_for_its_own_types_only() {
     let (files, unsure) = kiosk("wire.rs");
     assert_eq!(
@@ -191,6 +215,14 @@ fn a_rule_reports_an_unknown_link_as_unanalyzable() {
     assert!(advised["advisories"]
         .to_string()
         .contains("cannot verify whether"));
+
+    // The rule's own `message` does not hide the file and the name.
+    let worded = forbidden("forbidden-message.yml");
+    let message = worded["rules"][0]["message"].as_str().unwrap();
+    assert!(
+        message.contains("`limit` in crates/kiosk/src/factory.rs"),
+        "{worded}"
+    );
 
     let excepted = forbidden("forbidden-allowed.yml");
     assert!(

@@ -2,11 +2,8 @@
 // occur in thousands of files, so even one path lookup per match is expensive.
 struct ReferenceTargets<'a> {
     facts: &'a LangFactMap,
-    files: Vec<&'a LangFileFacts>,
-    packages: Vec<Option<Vec<&'a str>>>,
-    members: Vec<Option<&'a RustMembers>>,
+    declarers: Declarers<'a>,
     nodes: Vec<NodeId>,
-    declarations: crate::fx::FxHashMap<&'a str, Vec<usize>>,
     modules: crate::fx::FxHashMap<&'a str, Vec<usize>>,
     stems: crate::fx::FxHashMap<Option<&'a str>, Vec<usize>>,
 }
@@ -15,21 +12,13 @@ impl<'a> ReferenceTargets<'a> {
     fn new(facts: &'a LangFactMap, interner: &PathInterner, kind: EdgeKind) -> Self {
         let mut index = Self {
             facts,
-            files: Vec::new(),
-            packages: Vec::new(),
-            members: Vec::new(),
+            declarers: Declarers::new(facts, kind),
             nodes: Vec::new(),
-            declarations: crate::fx::fx_map(),
             modules: crate::fx::fx_map(),
             stems: crate::fx::fx_map(),
         };
-        let mut ids = crate::fx::fx_map();
+        // The declarers are in this order too, so one number names a file in both.
         for (id, (path, file)) in facts.files.iter().enumerate() {
-            ids.insert(path, id);
-            index.files.push(file);
-            let packages = compiling_packages(kind, facts, file, &[]);
-            index.packages.push(packages);
-            index.members.push(facts.rust_members.get(path));
             index.nodes.push(NodeId::file_in(interner, path));
             if let Some(module) = file.module.as_deref() {
                 index.modules.entry(module).or_default().push(id);
@@ -39,13 +28,6 @@ impl<'a> ReferenceTargets<'a> {
                     .or_default()
                     .push(id);
             }
-        }
-        for (name, paths) in &facts.declarations {
-            let targets = paths
-                .iter()
-                .filter_map(|path| ids.get(path).copied())
-                .collect();
-            index.declarations.insert(name, targets);
         }
         index
     }
@@ -82,24 +64,22 @@ struct ReferenceEmitter<'a> {
 
 impl ReferenceEmitter<'_> {
     fn emit(&mut self, source: usize, edges: &mut Vec<Edge>) {
-        let file = self.targets.files[source];
+        let declarers = &self.targets.declarers;
+        let file = declarers.files[source].file;
         let imports = ReferenceImports::for_kind(self.kind, file, self.targets.facts);
         self.targets
             .mark_modules(file, &imports, &mut self.visible, source);
         let written = Written::new(self.targets.facts, file);
         for reference in &file.references {
-            let Some(targets) = self.targets.declarations.get(reference.as_str()) else {
-                continue;
-            };
             let exact = imports.exact.contains(reference.as_str());
             let package = file.module.is_none() || reference.contains("::");
-            for &target in targets {
+            for (target, declarer) in declarers.of(reference) {
                 if target == source || self.emitted[target] == source {
                     continue;
                 }
-                let other = self.targets.files[target];
-                let packages = &self.targets.packages;
-                let (from, to) = (packages[source].as_deref(), packages[target].as_deref());
+                let other = declarer.file;
+                let from = declarers.files[source].packages.as_deref();
+                let to = declarer.packages.as_deref();
                 let matched = name_match(self.targets.facts, from, to);
                 let by_name = match matched {
                     NameMatch::Open => exact,
@@ -108,8 +88,7 @@ impl ReferenceEmitter<'_> {
                 };
                 let reachable = match matched {
                     NameMatch::Reached => {
-                        let members = self.targets.members[target];
-                        written.links(other, members, &imports, reference)
+                        written.links(other, declarer.members, &imports, reference)
                     }
                     _ => {
                         self.visible[target] == source

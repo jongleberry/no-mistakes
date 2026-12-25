@@ -14,7 +14,8 @@ pub(crate) struct RustMembers {
     pub paths: BTreeSet<String>,
     /// `Type.member` where the type is written as another word, such as `Self`.
     pub type_paths: BTreeSet<String>,
-    /// Names after the first segment of a path that starts in a dependency.
+    /// Names after the first segment of a path that starts in a dependency. A
+    /// `use` path gives only its imported name.
     pub dependency_names: BTreeSet<String>,
     /// For each name, what it is written after, with `use` names read: the
     /// `Ledger` of `Ledger::new`, also under an alias.

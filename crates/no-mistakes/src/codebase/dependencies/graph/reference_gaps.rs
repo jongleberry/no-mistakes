@@ -20,22 +20,26 @@ impl NameGap {
     }
 }
 
+/// By declaring file, the Rust files whose use of a name in it cannot be ruled
+/// out. The symbol queries keep them, so an export in use is not reported dead.
+pub(crate) type UndecidedSources = BTreeMap<PathBuf, Vec<PathBuf>>;
+
 impl ReferenceFacts<'_> {
-    /// Rust files whose use of a name in `declaration` cannot be ruled out. The
-    /// symbol queries keep them, so an export in use is not reported dead.
-    fn undecided(&self, declaration: &Path) -> Vec<PathBuf> {
-        let Self::Lang(facts, _, EdgeKind::RustUse) = self else {
-            return Vec::new();
-        };
-        let gaps = rust_name_gaps(facts).into_iter();
-        let gaps = gaps.filter(|gap| gap.target == declaration);
-        gaps.map(|gap| gap.source).collect()
+    /// A pass over the whole repository, so a query runs it once.
+    pub(crate) fn undecided_sources(&self) -> UndecidedSources {
+        let mut sources = UndecidedSources::new();
+        if let Self::Lang(facts, _, EdgeKind::RustUse) = self {
+            for gap in rust_name_gaps(facts) {
+                sources.entry(gap.target).or_default().push(gap.source);
+            }
+        }
+        sources
     }
 }
 
 /// Every undecided pair of files, with the first name that leaves it open.
 pub(crate) fn rust_name_gaps(facts: &LangFactMap) -> Vec<NameGap> {
-    let declarers = Declarers::new(facts);
+    let declarers = Declarers::new(facts, EdgeKind::RustUse);
     facts
         .files
         .values()

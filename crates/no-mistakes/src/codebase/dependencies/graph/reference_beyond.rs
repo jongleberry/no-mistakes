@@ -3,7 +3,7 @@
 /// imported type, or a module that only name resolution reached. Saved baselines
 /// keep the first foreign target, so a rule that keys on it passes over these.
 pub(crate) fn links_beyond_modules(facts: &LangFactMap) -> BTreeMap<&Path, BTreeSet<PathBuf>> {
-    let declarers = Declarers::new(facts);
+    let declarers = Declarers::new(facts, EdgeKind::RustUse);
     facts
         .files
         .values()
@@ -28,11 +28,9 @@ fn beyond_of(
     let mut beyond = crate::fx::fx_set();
     for reference in &file.references {
         for (id, other) in declarers.of(reference) {
-            let named_module = other.file.module.as_deref().is_some_and(|module| {
-                imports.stems.contains(&reference_stem(module))
-                    || imports.open_modules.contains(module)
-                    || imports.matches_reference(module, reference, false)
-            });
+            let module = other.file.module.as_deref();
+            let named_module =
+                module.is_some_and(|module| imports.reaches(module, reference, false));
             if named_module {
                 by_module.insert(id);
             } else if reaches_package(facts, &packages, other.packages.as_deref())

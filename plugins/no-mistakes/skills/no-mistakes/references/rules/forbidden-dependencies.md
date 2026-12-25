@@ -181,7 +181,8 @@ An undecided Rust name follows `options.unanalyzable` (`report` by default,
 one another crate declares, such as `limit` in `make().limit()`. When a root
 would reach a forbidden file only if that link is real, the rule says
 `cannot verify whether <root> reaches forbidden '<file>'` and names the file and
-the name. This applies when `relationships` is empty or holds `rust` or `all`.
+the name. The rule's `message` does not replace that text. This applies when
+`relationships` is empty or holds `rust` or `all`.
 To settle it, import the type that declares the method, or write the full path.
 While such a link leads to a forbidden file, unused `allowedFiles` entries are
 not reported for that application.

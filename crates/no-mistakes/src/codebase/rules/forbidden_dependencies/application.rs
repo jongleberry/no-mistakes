@@ -57,6 +57,13 @@ pub(super) fn application_diagnostics(
             None => graph.deps_of(&node, None, allowed.as_ref()),
         }
     };
+    // Roots share undecided targets, so what lies behind one is walked once.
+    let walked = std::cell::RefCell::new(crate::fx::fx_map());
+    let behind = |path: &Path| -> std::rc::Rc<[_]> {
+        let mut walked = walked.borrow_mut();
+        let entry = walked.entry(path.to_path_buf());
+        std::rc::Rc::clone(entry.or_insert_with(|| deps(path).into()))
+    };
     let mut checked = Vec::new();
     let mut reached_files = crate::fx::fx_set();
     let mut first_import = first_import::FirstImport::new(graph, scope.facts, allowed.as_ref());
@@ -127,7 +134,7 @@ pub(super) fn application_diagnostics(
         );
         let walk = undecided::Walk {
             gaps: &gaps,
-            deps: &deps,
+            deps: &behind,
             root_str,
             file: &file,
         };
@@ -152,12 +159,14 @@ pub(super) fn application_diagnostics(
                 || shared::may_read_unknown_resource(graph, &reached_files),
         ),
     ));
-    let mut diagnostics = crate::codebase::rules::file_diagnostics::route_application(
-        config,
-        rule,
+    // Without the rule's `message`: these say which file and name are undecided.
+    let policy = config.effective_rule_analysis(rule)?.unanalyzable;
+    let mut diagnostics = no_mistakes_rule_kernel::file_diagnostics::route_application(
+        policy,
+        None,
         uncertain,
         |_| true,
-    )?;
+    );
     diagnostics.findings.extend(findings);
     Ok((diagnostics, app_dotnet_diags))
 }

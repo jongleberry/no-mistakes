@@ -35,6 +35,11 @@ pub(crate) fn check_with_files_and_catalog(
             .into_iter()
             .map(to_vitest_project)
             .collect();
+        // The run already names a config that it could not read, and that config can
+        // hold the project of every test.
+        if projects.is_empty() && catalog.is_some_and(|catalog| !catalog.unresolved().is_empty()) {
+            return Ok(Vec::new());
+        }
         let findings = scan_projects(root, &opts, &files, &target_roots, &projects)?;
         if projects.is_empty() && config.tests.vitest.configs.is_none() {
             if let Some(unread) = unread_config(root, all_files, &findings) {

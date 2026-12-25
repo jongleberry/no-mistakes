@@ -431,3 +431,52 @@ fn optional_extraction_preserves_every_existing_statement_field() {
     without_bounds.bounds.clear();
     assert_eq!(without_bounds, baseline);
 }
+
+#[test]
+fn imported_constant_fragment_text_publishes_placeholders() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-lock-inventory/fixture/imported-constant-holes/src/uses.mts",
+    );
+    let source = std::fs::read_to_string(&path).unwrap();
+    let embedded = crate::extract_embedded_sql_from_source(
+        &path,
+        &source,
+        &trusted(EmbeddedSqlOptions::configured(
+            "@example/db",
+            &["query".to_string()],
+        )),
+    );
+    assert!(embedded.fragments.iter().any(|fragment| {
+        fragment.sql_text.as_deref()
+            == Some("SELECT id FROM members WHERE age_ms > sql_placeholder_1 FOR UPDATE")
+    }));
+    assert!(embedded.fragments.iter().any(|fragment| {
+        fragment.sql_text.as_deref()
+            == Some("SELECT id FROM members WHERE age_ms > sql_placeholder_1")
+    }));
+    let no_marker = |sql: &str| !crate::embedded::helpers::sentinel::contains(sql);
+    assert!(embedded
+        .fragments
+        .iter()
+        .all(|fragment| { fragment.sql_text.as_deref().is_none_or(no_marker) }));
+    assert!(embedded
+        .fragment_variants
+        .iter()
+        .flatten()
+        .all(|variant| no_marker(&variant.sql_text)));
+    let mut call_pieces = embedded
+        .call_fragments
+        .values()
+        .flatten()
+        .chain(&embedded.param_append_fragments)
+        .chain(&embedded.runtime_loop_appends);
+    assert!(call_pieces.all(|fragment| {
+        no_marker(&fragment.sql) && fragment.context_sql.as_deref().is_none_or(no_marker)
+    }));
+    assert!(embedded
+        .object_queries
+        .values()
+        .flat_map(|query| &query.arms)
+        .flat_map(|arm| &arm.fragments)
+        .all(|fragment| no_marker(&fragment.sql)));
+}

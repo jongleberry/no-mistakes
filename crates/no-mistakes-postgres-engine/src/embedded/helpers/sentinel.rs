@@ -41,6 +41,32 @@ pub fn contains(text: &str) -> bool {
     !find_all(text).is_empty()
 }
 
+/// Standalone fragment text cannot keep an import-projection marker: nothing
+/// later fills that copy. Give each marker a fresh ordinary placeholder number,
+/// leaving the call template's own markers untouched for projection.
+pub fn replace_with_placeholders(text: &str) -> String {
+    let mut next = crate::embedded::placeholders::markers(text)
+        .filter(|(_, internal, _)| *internal == crate::embedded::placeholders::INTERNAL_PLACEHOLDER)
+        .filter_map(|(at, internal, _)| {
+            let after = &text[at + internal.len()..];
+            let digits = after.bytes().take_while(u8::is_ascii_digit).count();
+            after[..digits].parse::<usize>().ok()
+        })
+        .max()
+        .unwrap_or(0)
+        + 1;
+    let mut out = String::with_capacity(text.len());
+    let mut cursor = 0;
+    for (range, _) in find_all(text) {
+        out.push_str(&text[cursor..range.start]);
+        out.push_str(&crate::embedded::placeholders::internal_placeholder(next));
+        next += 1;
+        cursor = range.end;
+    }
+    out.push_str(&text[cursor..]);
+    out
+}
+
 pub fn is_bare(text: &str) -> bool {
     let holes = find_all(text);
     let hole_bytes: usize = holes.iter().map(|(range, _)| range.len()).sum();

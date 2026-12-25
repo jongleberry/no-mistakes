@@ -5,12 +5,9 @@
 //! fragment) ends the verified prefix until the fragment is resolved.
 
 use super::super::sentinel;
-use super::super::split::coordinate;
 use super::super::summary::{ImportedSite, SiteArg};
 use crate::embedded::placeholders::{internal_placeholder, publish_placeholders_with_positions};
-use crate::embedded::walk::{
-    resolve::has_known_leading_statement, scope::has_diagnostic_leading_statement,
-};
+use crate::embedded::walk::scope::has_diagnostic_leading_statement;
 use std::ops::Range;
 
 /// Replace identifier holes, stopping at an unresolved fragment splice.
@@ -62,17 +59,4 @@ fn fragment_gap(text: &str, range: &Range<usize>, site: Option<&ImportedSite>) -
 
 fn value_operand(text: &str, hole_start: usize) -> bool {
     text[..hole_start].trim_end().ends_with('=')
-}
-
-/// Prefix before the first hole, plus the SQL coordinate where that prefix ends.
-pub(super) fn trimmed_prefix(text: &str) -> Option<(String, (u32, u32))> {
-    let prefix = sentinel::prefix(text);
-    let kept = keep_prefix(text)?;
-    Some((kept, coordinate(text, prefix.len())))
-}
-
-/// The prefix before the first hole, when it is a known statement.
-fn keep_prefix(text: &str) -> Option<String> {
-    let prefix = sentinel::prefix(text);
-    has_known_leading_statement(prefix).then(|| prefix.to_string())
 }

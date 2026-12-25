@@ -43,7 +43,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/jobs.sql",
           "line": 1,
-          "message": "materialized: count increased from 0 to 2; added objects: queries/jobs.sql:1#1, src/embedded.ts:8#1",
+          "message": "materialized: count increased from 0 to 2; added objects: queries/jobs.sql:1#1@7f9edd31f85f, src/embedded.ts:8#1@53638d62824a",
           "rule": "postgres-catalog-counts",
           "sourceLine": "WITH candidates AS MATERIALIZED (SELECT id FROM jobs LIMIT 100)",
           "target": "materialized"
@@ -51,7 +51,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/jobs.sql",
           "line": 11,
-          "message": "lateral: count increased from 0 to 3; added objects: queries/jobs.sql:11#4, queries/jobs.sql:4#2, src/embedded.ts:17#2",
+          "message": "lateral: count increased from 0 to 3; added objects: queries/jobs.sql:11#4@77b347f4447a, queries/jobs.sql:4#2@7d48aa009f86, src/embedded.ts:17#2@0d066c6b075f",
           "rule": "postgres-catalog-counts",
           "sourceLine": "CREATE VIEW lateral_jobs AS",
           "target": "lateral"
@@ -59,7 +59,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/jobs.sql",
           "line": 14,
-          "message": "distinct: count increased from 0 to 5; added objects: queries/jobs.sql:14#5, queries/recovered-explain.sql:2#1, src/embedded.ts:35#4, src/embedded.ts:43#5, src/embedded.ts:8#1",
+          "message": "distinct: count increased from 0 to 5; added objects: queries/jobs.sql:14#5@0fb5ae23be59, queries/recovered-explain.sql:2#1@dcd67b3dd69a, src/embedded.ts:35#4@4d5f5a0c9754, src/embedded.ts:43#5@2d084afbb14a, src/embedded.ts:8#1@53638d62824a",
           "rule": "postgres-catalog-counts",
           "sourceLine": "CREATE TABLE distinct_jobs AS SELECT DISTINCT id FROM jobs;",
           "target": "distinct"
@@ -67,7 +67,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/jobs.sql",
           "line": 6,
-          "message": "recursion: count increased from 0 to 2; added objects: queries/jobs.sql:6#3, src/embedded.ts:25#3",
+          "message": "recursion: count increased from 0 to 2; added objects: queries/jobs.sql:6#3@1ae59f01077b, src/embedded.ts:25#3@8c5fd682f8c2",
           "rule": "postgres-catalog-counts",
           "sourceLine": "WITH RECURSIVE jobs_path(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM jobs_path WHERE n < 3)",
           "target": "recursion"
@@ -75,7 +75,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/jobs.sql",
           "line": 6,
-          "message": "union: count increased from 0 to 3; added objects: queries/jobs.sql:6#3, src/embedded.ts:25#3, src/embedded.ts:8#1",
+          "message": "union: count increased from 0 to 3; added objects: queries/jobs.sql:6#3@1ae59f01077b, src/embedded.ts:25#3@8c5fd682f8c2, src/embedded.ts:8#1@53638d62824a",
           "rule": "postgres-catalog-counts",
           "sourceLine": "WITH RECURSIVE jobs_path(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM jobs_path WHERE n < 3)",
           "target": "union"
@@ -83,7 +83,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/named-functions.sql",
           "line": 3,
-          "message": "unknown: count increased from 0 to 35; added objects: queries/named-functions.sql:3#1, queries/named-functions.sql:8#2, queries/named-procedure.sql:4#1, queries/recovered-explain.sql:1#1, queries/routine-literals.sql:1#1, queries/routine-literals.sql:12#6, queries/routine-literals.sql:13#7, queries/routine-literals.sql:2#2, queries/routine-literals.sql:4#3, queries/routine-literals.sql:5#4, queries/routine-literals.sql:9#5, queries/routine-options.sql:10#3, queries/routine-options.sql:12#4, queries/routine-options.sql:13#5, queries/routine-options.sql:14#6, queries/routine-options.sql:18#7, queries/routine-options.sql:19#8, queries/routine-options.sql:2#1, queries/routine-options.sql:20#9, queries/routine-options.sql:21#10, queries/routine-options.sql:23#11, queries/routine-options.sql:24#12, queries/routine-options.sql:25#13, queries/routine-options.sql:27#14, queries/routine-options.sql:30#15, queries/routine-options.sql:32#16, queries/routine-options.sql:34#17, queries/routine-options.sql:37#18, queries/routine-options.sql:38#19, queries/routine-options.sql:39#20, queries/routine-options.sql:40#21, queries/routine-options.sql:41#22, queries/routine-options.sql:6#2, queries/routine.sql:4#1, queries/uncertain.sql:1#1",
+          "message": "unknown: count increased from 0 to 35; added objects: queries/named-functions.sql:3#1@878c2576a587, queries/named-functions.sql:8#2@b6e4ce71d027, queries/named-procedure.sql:4#1@b6e4ce71d027, queries/recovered-explain.sql:1#1@b6e4ce71d027, queries/routine-literals.sql:1#1@b6e4ce71d027, queries/routine-literals.sql:12#6@b6e4ce71d027, queries/routine-literals.sql:13#7@b6e4ce71d027, queries/routine-literals.sql:2#2@b6e4ce71d027, queries/routine-literals.sql:4#3@b6e4ce71d027, queries/routine-literals.sql:5#4@3ed453d8736c, queries/routine-literals.sql:9#5@b6e4ce71d027, queries/routine-options.sql:10#3@b6e4ce71d027, queries/routine-options.sql:12#4@f1205d717c88, queries/routine-options.sql:13#5@607315a03ce9, queries/routine-options.sql:14#6@4a711517327a, queries/routine-options.sql:18#7@806fcc80b7e8, queries/routine-options.sql:19#8@066314fb378e, queries/routine-options.sql:2#1@b6e4ce71d027, queries/routine-options.sql:20#9@64c3e5b4249a, queries/routine-options.sql:21#10@34e20e45ec54, queries/routine-options.sql:23#11@b6e4ce71d027, queries/routine-options.sql:24#12@849b1f520a52, queries/routine-options.sql:25#13@578711a17d8b, queries/routine-options.sql:27#14@6e3d546e295d, queries/routine-options.sql:30#15@4d92cd6a6ce6, queries/routine-options.sql:32#16@d1330fb073fd, queries/routine-options.sql:34#17@0bb14b224259, queries/routine-options.sql:37#18@bfd6dec5dfce, queries/routine-options.sql:38#19@8a86e92b3740, queries/routine-options.sql:39#20@1b42ae1a3791, queries/routine-options.sql:40#21@07544bbbfcd0, queries/routine-options.sql:41#22@87957ab8ab9e, queries/routine-options.sql:6#2@878c2576a587, queries/routine.sql:4#1@d2a2e9868636, queries/uncertain.sql:1#1@c478cc993dff",
           "rule": "postgres-catalog-counts",
           "sourceLine": "RETURN QUERY FROBULATE jobs;",
           "target": "unknown"
@@ -156,7 +156,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/embedded.ts",
           "line": 8,
-          "message": "embeddedMaterialized: count increased from 0 to 1; added objects: src/embedded.ts:8#1",
+          "message": "embeddedMaterialized: count increased from 0 to 1; added objects: src/embedded.ts:8#1@53638d62824a",
           "rule": "postgres-catalog-counts",
           "sourceLine": "WITH recent_orders AS MATERIALIZED (",
           "target": "embeddedMaterialized"
@@ -185,7 +185,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/jobs.sql",
           "line": 1,
-          "message": "embeddedMaterialized: count increased from 0 to 2; added objects: queries/jobs.sql:1#1, src/embedded.ts:8#1",
+          "message": "embeddedMaterialized: count increased from 0 to 2; added objects: queries/jobs.sql:1#1@7f9edd31f85f, src/embedded.ts:8#1@53638d62824a",
           "rule": "postgres-catalog-counts",
           "sourceLine": "WITH candidates AS MATERIALIZED (SELECT id FROM jobs LIMIT 100)",
           "target": "embeddedMaterialized"
@@ -232,7 +232,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/embedded.ts",
           "line": 8,
-          "message": "embeddedMaterialized: count increased from 0 to 1; added objects: src/embedded.ts:8#1",
+          "message": "embeddedMaterialized: count increased from 0 to 1; added objects: src/embedded.ts:8#1@53638d62824a",
           "rule": "postgres-catalog-counts",
           "sourceLine": "WITH recent_orders AS MATERIALIZED (",
           "target": "embeddedMaterialized"

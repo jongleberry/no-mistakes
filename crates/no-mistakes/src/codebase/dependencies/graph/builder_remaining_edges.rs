@@ -34,7 +34,6 @@ fn collect_remaining_edges(
 ) -> Result<Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>> {
     let EdgeMaps {
         forward,
-        reverse,
         resource_edge_details,
         selector_import_sites,
         resource_diagnostics,
@@ -80,7 +79,7 @@ fn collect_remaining_edges(
         ..*edge_inputs
     };
     let independent = collect_independent_remaining_edges(edge_inputs, facts, session, sources);
-    let dotnet_diagnostics = merge_independent_remaining_edges(forward, reverse, independent);
+    let dotnet_diagnostics = merge_independent_remaining_edges(forward, independent);
 
     crate::invocation::check_timeout()?;
     crate::perf_trace::trace("graph.ci", || {
@@ -92,7 +91,6 @@ fn collect_remaining_edges(
                     .as_ref()
                     .expect("CI graph plan prepares parsed workflows"),
                 forward,
-                reverse,
                 session.interner(),
                 Some(sources),
             );
@@ -108,7 +106,6 @@ fn collect_remaining_edges(
                 workflow_topology_for_graph(root, ci, parsed, edge_inputs.workflow_documents);
             merge_edges(
                 forward,
-                reverse,
                 collect_workflow_topology_edges(
                     root,
                     graph_files.all(),
@@ -126,7 +123,6 @@ fn collect_remaining_edges(
     let fact_domain = collect_fact_domain_remaining_edges(edge_inputs, facts, resolver, session)?;
     merge_fact_domain_remaining_edges(
         forward,
-        reverse,
         resource_edge_details,
         resource_diagnostics,
         selector_import_sites,
@@ -146,7 +142,7 @@ fn collect_remaining_edges(
                 edge_inputs.playwright_settings,
                 &edge_inputs.interner,
             );
-            merge_edges(forward, reverse, routes.edges);
+            merge_edges(forward, routes.edges);
             playwright_navigations.extend(routes.navigations);
         }
         Ok(())
@@ -154,7 +150,7 @@ fn collect_remaining_edges(
     crate::invocation::check_timeout()?;
     crate::perf_trace::trace("graph.language_frontends", || {
         if edge_inputs.plan.collects_language_frontends() {
-            merge_language_frontend_edges(edge_inputs, session, sources, forward, reverse);
+            merge_language_frontend_edges(edge_inputs, session, sources, forward);
         }
     });
     crate::invocation::check_timeout()?;

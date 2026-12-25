@@ -102,12 +102,9 @@ where
         Output: Clone + Eq + Hash,
     {
         if roots.is_empty() {
-            project_first_seen(self.index.edges().iter(), |edge| {
-                project(
-                    edge,
-                    self.public_name(&edge.from),
-                    self.public_name(&edge.to),
-                )
+            project_first_seen(self.index.iter_edges(), |(from, to, kind)| {
+                let edge = CanonicalEdge::new(from.clone(), to.clone(), kind.clone());
+                project(&edge, self.public_name(from), self.public_name(to))
             })
         } else {
             let relationships = self.traverse(roots, EdgeDirection::Dependencies, depth);

@@ -1,0 +1,10 @@
+version: 2
+projects:
+  widgets:
+    root: .
+    queues:
+      enqueues: ["b/**"]
+      workers: ["a/**"]
+queues:
+  singleFlight:
+    "../shared/maintenance": [sweep]

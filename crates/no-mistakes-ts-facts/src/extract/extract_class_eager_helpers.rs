@@ -135,6 +135,9 @@ fn record_class_computed_key_symbol_reference(
     class_id: CallableId,
     key: &oxc_ast::ast::PropertyKey<'_>,
 ) {
+    if !collector.collect_symbol_references {
+        return;
+    }
     let Some(name) = key.as_expression().and_then(simple_callee_name) else {
         return;
     };

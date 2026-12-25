@@ -92,7 +92,7 @@ pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
     if let [expr] = rhs_nodes[..] {
         let target = targets.take(1).flatten().next();
         if let Some(name) = target.as_ref().filter(|name| new.contains(name)) {
-            let binding = hide(name, node, out);
+            let binding = hide(name, node, false, out);
             extract_declaration(Some(binding), expr, None, ctx, out);
         } else {
             extract_assign(target.clone(), expr, None, ctx, out);
@@ -104,7 +104,7 @@ pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
             }
         }
         let others = new.into_iter().filter(|name| target.as_ref() != Some(name));
-        hide_all(others, node, out);
+        hide_all(others, node, false, out);
     } else {
         // Go evaluates every value before it assigns the first one.
         let mut copies = Vec::new();
@@ -116,10 +116,11 @@ pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
                 out.push(StmtIr::Hide {
                     binding: source.clone(),
                     outer: None,
+                    keeps_pools: false,
                 });
                 let declares = new.contains(&name);
                 let binding = if declares {
-                    hide(&name, node, &mut copies)
+                    hide(&name, node, false, &mut copies)
                 } else {
                     name
                 };

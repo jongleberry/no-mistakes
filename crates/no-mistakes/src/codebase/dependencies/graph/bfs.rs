@@ -1,66 +1,51 @@
-fn bfs<'a, A>(
+fn bfs<'a>(
     starts: &'a [NodeId],
-    edges: &'a FxHashMap<NodeId, A>,
+    edges: crate::edge_index::TraversalEdges<'a, NodeId, EdgeKind>,
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
-) -> Vec<NodeEntry>
-where
-    A: AsRef<[(NodeId, EdgeKind)]>,
-{
+) -> Vec<NodeEntry> {
     bfs_with_file_universe(starts, edges, max_depth, allowed, None, None)
 }
 
-fn bfs_in_file_universe<'a, A>(
+fn bfs_in_file_universe<'a>(
     starts: &'a [NodeId],
-    edges: &'a FxHashMap<NodeId, A>,
+    edges: crate::edge_index::TraversalEdges<'a, NodeId, EdgeKind>,
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
     file_universe: &crate::fx::PathSet,
-) -> Vec<NodeEntry>
-where
-    A: AsRef<[(NodeId, EdgeKind)]>,
-{
+) -> Vec<NodeEntry> {
     bfs_with_file_universe(starts, edges, max_depth, allowed, Some(file_universe), None)
 }
 
-fn bfs_excluding_files<'a, A>(
+fn bfs_excluding_files<'a>(
     starts: &'a [NodeId],
-    edges: &'a FxHashMap<NodeId, A>,
+    edges: crate::edge_index::TraversalEdges<'a, NodeId, EdgeKind>,
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
     excluded: &HashSet<PathBuf>,
-) -> Vec<NodeEntry>
-where
-    A: AsRef<[(NodeId, EdgeKind)]>,
-{
+) -> Vec<NodeEntry> {
     bfs_with_file_universe(starts, edges, max_depth, allowed, None, Some(excluded))
 }
 
-fn bfs_in_file_universe_excluding_files<'a, A>(
+fn bfs_in_file_universe_excluding_files<'a>(
     starts: &'a [NodeId],
-    edges: &'a FxHashMap<NodeId, A>,
+    edges: crate::edge_index::TraversalEdges<'a, NodeId, EdgeKind>,
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
     file_universe: &crate::fx::PathSet,
     excluded: &HashSet<PathBuf>,
-) -> Vec<NodeEntry>
-where
-    A: AsRef<[(NodeId, EdgeKind)]>,
-{
+) -> Vec<NodeEntry> {
     bfs_with_file_universe(starts, edges, max_depth, allowed, Some(file_universe), Some(excluded))
 }
 
-fn bfs_with_file_universe<'a, A>(
+fn bfs_with_file_universe<'a>(
     starts: &'a [NodeId],
-    edges: &'a FxHashMap<NodeId, A>,
+    edges: crate::edge_index::TraversalEdges<'a, NodeId, EdgeKind>,
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
     file_universe: Option<&crate::fx::PathSet>,
     excluded: Option<&HashSet<PathBuf>>,
-) -> Vec<NodeEntry>
-where
-    A: AsRef<[(NodeId, EdgeKind)]>,
-{
+) -> Vec<NodeEntry> {
     // Working sets borrow NodeIds from `starts` / `edges`. Clone only when
     // emitting an owned NodeEntry — each extra HashSet/Vec insert would
     // otherwise bump every interned Arc.
@@ -92,8 +77,7 @@ where
             continue;
         }
 
-        if let Some(neighbors) = edges.get(node) {
-            let neighbors: &'a [(NodeId, EdgeKind)] = neighbors.as_ref();
+        if let Some(neighbors) = edges.neighbors(node) {
             for (neighbor, kind) in neighbors {
                 if file_universe.is_some_and(|universe| !neighbor.is_in_file_universe(universe)) {
                     continue;

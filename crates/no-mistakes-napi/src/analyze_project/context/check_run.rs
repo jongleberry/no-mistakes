@@ -176,7 +176,11 @@ impl SharedCheckContext {
             include_sql_verdicts,
             session: session.as_ref(),
         })?;
-        results.incomplete.extend(session.check_failures());
+        let mut failures = session.check_failures();
+        for failure in &mut failures {
+            no_mistakes::codebase::syntax_errors::shorten(&self.root, failure);
+        }
+        results.incomplete.extend(failures);
         results.incomplete.sort();
         results.incomplete.dedup();
         if let Some(baseline) = baseline {

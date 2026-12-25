@@ -97,6 +97,7 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
     }
 
     fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
+        self.note_arguments_read(id.name.as_str());
         if let Some(super::body::ScopeBinding::Options(built)) =
             self.lookup_binding(id.name.as_str()).cloned()
         {

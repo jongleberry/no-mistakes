@@ -89,6 +89,14 @@ be resolved. Passing it to an opaque method such as `adapter.lock(query)`
 also produces one gap. Missing or excluded helpers with unknown effects
 report at the nearest in-scope call.
 
+A transaction keeps its `.query` after a call to a configured executor or to a
+helper that was read completely and does not write to or return the
+transaction, so later static `tx.query(...)` calls are still read and any
+`FOR UPDATE` there is listed as a lock. A helper that assigns `tx.query`,
+returns the transaction, or cannot be read (including a helper taking the
+transaction in a rest parameter or reading `arguments`) still leaves later
+`tx.query(...)` calls unresolved.
+
 An unrecognized use of a tracked transaction produces a gap at that use.
 Examples include `let run = tx.query`, `new Repo(tx)` and `tx.execute(sql)`,
 both in a helper and in the function that opens the transaction. So does passing
@@ -258,7 +266,7 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
 A call may be given the statement that a helper returned, inside a helper or beside
 the query (`const s = orderById(id); log(s); await query(s);`). The call is
 followed when its body can be read: a lock that it appends is listed, also when
-only one branch makes the call. `console.*` and global `JSON.stringify(s)` (without a replacer function)
+only one branch makes the call. Global `console.*` and global `JSON.stringify(s)` (without a replacer function)
 change nothing, and neither does a sync or `async` function in the repository
 that only reads the statement — including calling string/array methods or chains
 on `statement.text`, `statement.sql`, or `statement.values`, keeping them in
@@ -286,7 +294,7 @@ mutating or builder-returning callback, and a call that appends in a callback or
 in a loop that starts after the statement was made. Note that
 `postgres-explain-write-rollback`, `postgres-json-relation-ids`, and any rule
 with `unanalyzableSql: ignore` drop findings for queries that become unresolved.
-Helpers that return a string, direct aliases, `.append(...)`, `.text`/`.sql`/`.values` reads,
+Helpers that return a string, direct aliases, `.append(...)` on a known builder, `.text`/`.sql`/`.values` reads,
 SQL template holes, and executors remain read.
 Make the call beside the query and pass it `statement.text`, or make it after the
 query. A helper itself is only read past such a call when the call gets plain
@@ -344,7 +352,9 @@ contents produce an `invalid-baseline` finding at the baseline path during
 Set `requireReasonComment` to a comment prefix such as `"lock-reason:"` to
 require a reason at every inventoried lock site. `reasonCommentWindow` sets the
 number of preceding physical lines to search, including comments on the lock
-line. It defaults to `1`. A site already in the baseline still needs a marker.
+line. It defaults to `1`. In a query that holds inserted text, such as an
+interpolated constant, the lines of a marker written in the SQL are counted in
+the SQL, not in the file. A site already in the baseline still needs a marker.
 The `NOWAIT` and `SKIP LOCKED` modifier counts use the marker belonging to their
 row lock. For example, set `requireReasonComment: "deadlock-safe:"` and use the
 same prefix in `postgres-lock-ordering.options.safeDirective` to share a comment.

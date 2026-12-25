@@ -33,14 +33,6 @@ assertion_line: 152
         },
         {
           "file": "src/object-texts.mts",
-          "line": 1,
-          "message": "src/object-texts.mts:1: key \"account_id\" written into jobs.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
-          "rule": "postgres-json-relation-ids",
-          "sourceLine": "import { getClient, query } from \"@example/db\";",
-          "target": "column:jobs.payload"
-        },
-        {
-          "file": "src/object-texts.mts",
           "line": 40,
           "message": "src/object-texts.mts:40: key \"account_id\" written into jobs.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
           "rule": "postgres-json-relation-ids",
@@ -61,6 +53,30 @@ assertion_line: 152
           "message": "src/object-texts.mts:89: key \"account_id\" written into jobs.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "const HOISTED = { text: \"INSERT INTO jobs (payload) VALUES (jsonb_build_object('account_id', $1))\", values: [\"1\"] };",
+          "target": "column:jobs.payload"
+        },
+        {
+          "file": "src/object-texts.mts",
+          "line": 93,
+          "message": "src/object-texts.mts:93: key \"account_id\" written into jobs.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: `${WRITE} RETURNING id`, values: [id] });",
+          "target": "column:jobs.payload"
+        },
+        {
+          "file": "src/object-texts.mts",
+          "line": 94,
+          "message": "src/object-texts.mts:94: key \"account_id\" written into jobs.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(archive ? { text: `${READ} LIMIT 1` } : { text: `${WRITE} RETURNING id` });",
+          "target": "column:jobs.payload"
+        },
+        {
+          "file": "src/object-texts.mts",
+          "line": 95,
+          "message": "src/object-texts.mts:95: key \"account_id\" written into jobs.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "const request = { text: `${WRITE} RETURNING id`, values: [id] };",
           "target": "column:jobs.payload"
         }
       ],
@@ -238,14 +254,6 @@ assertion_line: 152
         },
         {
           "file": "src/object-texts.mts",
-          "line": 1,
-          "message": "src/object-texts.mts:1: key \"account_id\" written into jobs.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
-          "rule": "postgres-json-relation-ids",
-          "sourceLine": "import { getClient, query } from \"@example/db\";",
-          "target": "column:jobs.payload"
-        },
-        {
-          "file": "src/object-texts.mts",
           "line": 35,
           "message": "src/object-texts.mts:35: key \"account_id\" written into jobs.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
           "rule": "postgres-json-relation-ids",
@@ -322,6 +330,30 @@ assertion_line: 152
           "message": "src/object-texts.mts:89: key \"account_id\" written into jobs.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "const HOISTED = { text: \"INSERT INTO jobs (payload) VALUES (jsonb_build_object('account_id', $1))\", values: [\"1\"] };",
+          "target": "column:jobs.payload"
+        },
+        {
+          "file": "src/object-texts.mts",
+          "line": 93,
+          "message": "src/object-texts.mts:93: key \"account_id\" written into jobs.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: `${WRITE} RETURNING id`, values: [id] });",
+          "target": "column:jobs.payload"
+        },
+        {
+          "file": "src/object-texts.mts",
+          "line": 94,
+          "message": "src/object-texts.mts:94: key \"account_id\" written into jobs.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(archive ? { text: `${READ} LIMIT 1` } : { text: `${WRITE} RETURNING id` });",
+          "target": "column:jobs.payload"
+        },
+        {
+          "file": "src/object-texts.mts",
+          "line": 95,
+          "message": "src/object-texts.mts:95: key \"account_id\" written into jobs.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "const request = { text: `${WRITE} RETURNING id`, values: [id] };",
           "target": "column:jobs.payload"
         },
         {

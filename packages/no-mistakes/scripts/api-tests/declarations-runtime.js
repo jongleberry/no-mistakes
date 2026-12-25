@@ -61,7 +61,7 @@ test("active progress exposes named public snapshot contracts and a live-only po
 test("Cargo warning declarations retain exported structured warning contracts", () => {
   const declarations = readFileSync(join(packageRoot, "test-types.d.ts"), "utf8");
   assert.match(declarations, /export interface TestPlanWarning \{[^}]*dotnet-msbuild-fallback/);
-  assert.match(declarations, /export interface TestPlanWarning \{/);
+  assert.match(declarations, /export interface TestPlanWarning \{[^}]*unreadable-markdown/);
   assert.match(declarations, /export interface TestTargetWarning \{/);
   assert.match(declarations, /cargo-target-unresolved/);
 });

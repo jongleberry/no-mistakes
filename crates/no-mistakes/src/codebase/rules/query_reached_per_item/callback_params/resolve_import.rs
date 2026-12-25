@@ -42,21 +42,30 @@ pub(super) fn find_import_binding<'a>(
         .find(|binding| !binding.is_type_only && binding.local == name)
 }
 
-pub(super) fn named_import<'a>(
+pub(super) fn static_import<'a>(
     ts: &'a TsFileFacts,
     name: &str,
     scope: Option<usize>,
-) -> Option<(&'a str, &'a str)> {
+) -> Option<(&'a str, Option<&'a str>)> {
     if !matches!(scope, None | Some(0)) {
         return None;
     }
     let binding = find_import_binding(ts, name)?;
     let export = match binding.kind {
-        ImportedBindingKind::Named => binding.imported.as_str(),
-        ImportedBindingKind::Default => "default",
-        ImportedBindingKind::Namespace => return None,
+        ImportedBindingKind::Named => Some(binding.imported.as_str()),
+        ImportedBindingKind::Default => Some("default"),
+        ImportedBindingKind::Namespace => None,
     };
     Some((&binding.specifier, export))
+}
+
+pub(super) fn named_import<'a>(
+    ts: &'a TsFileFacts,
+    name: &str,
+    scope: Option<usize>,
+) -> Option<(&'a str, &'a str)> {
+    let (specifier, export) = static_import(ts, name, scope)?;
+    Some((specifier, export?))
 }
 
 pub(super) enum ImportOutcome {

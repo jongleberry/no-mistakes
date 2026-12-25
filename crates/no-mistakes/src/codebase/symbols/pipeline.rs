@@ -46,7 +46,10 @@ pub fn collect_entries_with_prepared_facts(
                 .as_ref()
                 .or(file.parse_error.as_ref())
             {
-                Some(error) => format!("extracting symbols from {}: {error}", path.display()),
+                Some(error) => no_mistakes_ts_facts::syntax_error::located(
+                    crate::codebase::ts_source::relative_slash_path(root, path),
+                    error,
+                ),
                 None => "shared analyzeProject facts are missing symbols".to_string(),
             })?;
             build_entry_from_symbols(
@@ -118,7 +121,7 @@ fn collect_entries_with_timings(
                         crate::codebase::ts_symbols::extract_symbols_from_program(program, source)
                     },
                 )
-                .with_context(|| format!("extracting symbols from {}", normalized.display()))?;
+                .map_err(|error| syntax_error_from_root(&root, error))?;
             Ok((normalized, symbols))
         })
         .collect::<Result<std::collections::HashMap<_, _>>>()?;

@@ -631,6 +631,13 @@ So are the fields of a variable that shows its struct type, such as
 `db.Pool.Acquire(ctx)` from another package, `pool := getPool()` and
 `s := NewStore()` are not. Pass the pool as a parameter instead:
 `func Load(ctx context.Context, pool *pgxpool.Pool)`.
+After `s := pick()`, where the new Go variable hides an outer `s`, `s.pool` may be
+the pool of the outer one. For "Could not prove pool identity" on `s.pool`, or on
+a call to a function that uses it, run the query on the held connection, or
+release that one first. A range variable and a declaration without a value count
+as having the outer pool.
+The same holds for `c.pool` in `go func(c *Store) { ... }(build())`, also with
+`defer` or without either.
 
 Release with `defer`, `using`, `with` or `finally` instead of on the last line
 of a `try` or `do` block: an error before that line, also from `yield conn` or

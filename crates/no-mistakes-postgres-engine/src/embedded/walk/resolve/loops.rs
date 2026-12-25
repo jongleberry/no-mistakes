@@ -29,6 +29,7 @@ pub(crate) fn bind_for_statement_left(left: &ForStatementLeft<'_>, visitor: &mut
 /// recorded in the enclosing scope — a loop scope would drop them on exit
 /// and fail-closed `query(q)` after `for (var q = "SELECT 1"; false;) {}`.
 pub(crate) fn enter_classic_for(statement: &ForStatement<'_>, visitor: &mut ScopeVisitor<'_>) {
+    visitor.blocks.enter_for(statement);
     if classic_for_init_is_var(statement) {
         return;
     }
@@ -41,6 +42,7 @@ pub(crate) fn enter_classic_for(statement: &ForStatement<'_>, visitor: &mut Scop
 }
 
 pub(crate) fn leave_classic_for(statement: &ForStatement<'_>, visitor: &mut ScopeVisitor<'_>) {
+    visitor.blocks.leave_for();
     if !classic_for_init_is_var(statement) {
         visitor.pop_scope();
     }

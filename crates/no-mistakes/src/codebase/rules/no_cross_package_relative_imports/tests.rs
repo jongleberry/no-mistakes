@@ -194,10 +194,12 @@ fn vitest_import_calls_distinguish_vitest_bindings_and_computed_args() {
             call("vitest.other.importActual", 9, Some("./ignored.ts"), None),
             call("vi.spyOn", 6, Some("./ignored.ts"), None),
             call("plainCall", 7, Some("./ignored.ts"), None),
-        ],
+        ]
+        .into(),
         ..Default::default()
     };
     let found: Vec<_> = vitest_import_calls(&facts)
+        .into_iter()
         .map(|item| (item.line, item.specifier, item.computed, item.receiver))
         .collect();
     assert_eq!(

@@ -41,16 +41,18 @@ pub(super) fn handle(
             target: Some("unanalyzable".to_string()),
         });
     } else if opts.advise_unanalyzable {
-        let source =
-            no_mistakes_rule_kernel::source_access::read_language_source(sources, path)
-                .unwrap_or_default();
+        let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, path)
+            .unwrap_or_default();
         NativeSqlAdvice::new(&source).record_subcheck(
             facts,
             RULE_ID,
             &opts.embedded,
             rel,
             1,
-            ("rust-source", "rust-source-not-analyzed"),
+            (
+                "rust-source",
+                no_mistakes_postgres_engine::SqlResidualReason::RustSourceNotAnalyzed.code(),
+            ),
         );
     }
     true

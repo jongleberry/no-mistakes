@@ -44,6 +44,7 @@ import type {
   ProjectOptions,
   ServerRoute,
   ServerRoutesReport,
+  ServerContractUnjudged,
   ServerContractsReport,
   SignatureImpactResult,
   SymbolsListOptions,

@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/cases.ts",
           "line": 162,
-          "message": "src/cases.ts:162: postgres-explicit-columns has unresolved SQL for returning-star: unresolved interpolated relation for RETURNING * in SQL fragment, unresolved relation `set` for RETURNING * in SQL fragment",
+          "message": "src/cases.ts:162: unresolved interpolated relation for RETURNING * in SQL fragment; unresolved relation `set` for RETURNING * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query('UPDATE \"entries\"' + suffix + \" SET status = 'archived' RETURNING *\");",
           "target": "returning-star"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/cases.ts",
           "line": 182,
-          "message": "src/cases.ts:182: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation `narrow_tagsentries` for RETURNING * in SQL fragment",
+          "message": "src/cases.ts:182: unresolved relation `narrow_tagsentries` for RETURNING * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "q.append(\" RETURNING * /* mixed prefixes */\");",
           "target": "returning-star"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/cases.ts",
           "line": 209,
-          "message": "src/cases.ts:209: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation for RETURNING * in SQL fragment",
+          "message": "src/cases.ts:209: unresolved relation for RETURNING * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "q.append(\" RETURNING * /* initializer overflow */\");",
           "target": "returning-star"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/cases.ts",
           "line": 246,
-          "message": "src/cases.ts:246: postgres-explicit-columns has unresolved SQL for select-star: unresolved relation `e` for SELECT * in SQL fragment",
+          "message": "src/cases.ts:246: unresolved relation `e` for SELECT * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "q.append(\" WHERE (SELECT ROW(e.*) IS NOT NULL) /* unknown prefix */\");",
           "target": "select-star"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/cases.ts",
           "line": 32,
-          "message": "src/cases.ts:32: postgres-explicit-columns has unresolved SQL for returning-star: unresolved interpolated relation for RETURNING * in SQL fragment, unresolved relation `set` for RETURNING * in SQL fragment",
+          "message": "src/cases.ts:32: unresolved interpolated relation for RETURNING * in SQL fragment; unresolved relation `set` for RETURNING * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(\"UPDATE entries\" + suffix + \" SET status = 'archived' RETURNING *\");",
           "target": "returning-star"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/cases.ts",
           "line": 59,
-          "message": "src/cases.ts:59: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation for RETURNING * in SQL fragment",
+          "message": "src/cases.ts:59: unresolved relation for RETURNING * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q.append(\" RETURNING * /* fluent */\").append(extra));",
           "target": "returning-star"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/cases.ts",
           "line": 61,
-          "message": "src/cases.ts:61: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation for RETURNING * in SQL fragment",
+          "message": "src/cases.ts:61: unresolved relation for RETURNING * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "q.append(\" RETURNING *\");",
           "target": "returning-star"
@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/cases.ts",
           "line": 80,
-          "message": "src/cases.ts:80: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation `returning` for RETURNING * in SQL fragment",
+          "message": "src/cases.ts:80: unresolved relation `returning` for RETURNING * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "q.append(\" RETURNING * /* sibling table */\");",
           "target": "returning-star"

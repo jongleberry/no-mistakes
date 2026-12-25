@@ -43,7 +43,7 @@ fn field<'a>(rows: &'a serde_json::Value, name: &str) -> Vec<&'a str> {
 fn names_broken(report: &serde_json::Value, stderr: &str) {
     assert_eq!(field(&report["incompleteFiles"], "file"), ["ui/Broken.js"]);
     assert_eq!(report["incompleteFiles"][0]["reason"], "parse-error");
-    assert!(stderr.contains("warning: ui/Broken.js: "), "{stderr}");
+    assert!(stderr.contains("warning: ui/Broken.js:"), "{stderr}");
 }
 
 #[test]
@@ -97,7 +97,7 @@ fn playwright_reports_read_js_with_jsx_and_name_the_broken_file() {
 fn react_analyze_reads_js_with_jsx_and_names_the_broken_child() {
     let (code, components, stderr) = run("react", &["analyze", "app/**/page.tsx"]);
     assert_eq!(code, Some(0));
-    assert!(stderr.contains("warning: ui/Broken.js: "), "{stderr}");
+    assert!(stderr.contains("warning: ui/Broken.js:"), "{stderr}");
     let inherited = |file: &str| {
         let components = components.as_array().unwrap();
         let component = components.iter().find(|item| item["file"] == file);
@@ -118,17 +118,17 @@ fn react_check_prints_findings_and_exits_2_when_a_target_is_not_judged() {
         field(&findings, "file"),
         ["app/menu/page.tsx", "app/other/page.tsx"]
     );
-    assert!(stderr.contains("warning: ui/Broken.js: "), "{stderr}");
+    assert!(stderr.contains("warning: ui/Broken.js:"), "{stderr}");
 
     let (code, findings, stderr) = check("app/broken/page.tsx");
     assert_eq!(code, Some(2));
     assert!(findings.is_null());
-    assert!(stderr.contains("warning: ui/Broken.js: "), "{stderr}");
+    assert!(stderr.contains("warning: ui/Broken.js:"), "{stderr}");
 
     let (code, findings, stderr) = check("ui/*.js");
     assert_eq!(code, Some(2));
     assert_eq!(field(&findings, "file"), ["ui/Menu.js"]);
-    assert!(stderr.contains("warning: ui/Broken.js: "), "{stderr}");
+    assert!(stderr.contains("warning: ui/Broken.js:"), "{stderr}");
 
     let (code, findings, _) = check("ui/Broken.js");
     assert_eq!(code, Some(2));
@@ -150,7 +150,7 @@ fn react_check_exits_2_for_an_unread_child_unless_the_target_already_fails() {
         assert_eq!(code, Some(exit), "{target}: {stderr}");
         let found = found.as_array().map_or(0, Vec::len);
         assert_eq!(found, findings, "{target}");
-        let named = stderr.contains("warning: ui/Broken.tsx: ");
+        let named = stderr.contains("warning: ui/Broken.tsx:");
         assert_eq!(named, target != "app/plain/page.tsx", "{target}: {stderr}");
     }
     let (code, _, stderr) = run_in(

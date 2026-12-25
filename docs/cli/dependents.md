@@ -19,6 +19,10 @@ select a test that takes another name from the same barrel, or from a file in
 which something else reads the symbol. It can miss what a file with exports of
 its own uses only inside a callback, as in `handlers.push(() => price(1))`.
 
+A Markdown page that is locked, gone or broken cannot show its links, and any of
+them could lead to the queried file. The report names such a page, so that a
+short list is not taken for a complete one.
+
 Workspace imports use the importing project's TypeScript `customConditions`.
 An export with a Bun branch can therefore have different dependents from
 its default branch. Package key order determines the first matching branch.

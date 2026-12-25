@@ -22,7 +22,7 @@ fn run_plan(fixture_name: &str, changed: &str, extra: &[&str]) -> Output {
     run(&args)
 }
 
-fn plan(fixture_name: &str, changed: &str) -> Value {
+fn plan(fixture_name: &str, changed: &str, reported: bool) -> Value {
     let output = run_plan(fixture_name, changed, &[]);
     assert!(
         output.status.success(),
@@ -30,13 +30,14 @@ fn plan(fixture_name: &str, changed: &str) -> Value {
         String::from_utf8_lossy(&output.stderr)
     );
     let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(plan["fallback_triggered"], false);
+    assert_eq!(plan["fallback_triggered"], reported);
     plan
 }
 
-fn assert_project_cases(fixture_name: &str, cases: &[(&str, &str, &str)]) {
+/// `reported` says whether the config changes a list after its value was read.
+fn assert_project_cases(fixture_name: &str, reported: bool, cases: &[(&str, &str, &str)]) {
     for &(changed, expected_test, expected_project) in cases {
-        let report = plan(fixture_name, changed);
+        let report = plan(fixture_name, changed, reported);
         assert_eq!(
             report["groups"][0]["selected"],
             json!([expected_test]),
@@ -68,6 +69,7 @@ fn target_projects(plan: &Value, test_file: &str) -> Vec<String> {
 fn vitest_resolves_local_and_imported_spreads_in_include_and_exclude() {
     assert_project_cases(
         "vitest-pattern-spreads",
+        true,
         &[
             ("src/imported.ts", "tests/imported-spread.test.mts", "unit-no-data"),
             ("src/local.ts", "tests/local-spread.test.mts", "unit-no-data"),
@@ -85,6 +87,7 @@ fn vitest_resolves_local_and_imported_spreads_in_include_and_exclude() {
 fn vitest_resolves_commonjs_require_spreads_in_include_and_exclude() {
     assert_project_cases(
         "vitest-pattern-spreads-cjs",
+        false,
         &[
             ("src/cjs.ts", "tests/cjs-spread.test.mts", "unit-cjs"),
             ("src/cjs-member.ts", "tests/cjs-member.test.mts", "unit-cjs"),

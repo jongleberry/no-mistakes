@@ -33,8 +33,8 @@ pub(super) struct ModuleContext<'a> {
 pub(super) struct TrackedBinding {
     pub origin: ExecutorOrigin,
     pub callable_only: bool,
-    /// The place in a copy, `{ ...options }`, that hands the executor on. A gap
-    /// is reported there, so that it has one place however the copy is used.
+    /// The place that hands the executor on: a copy, `{ ...options }`, or a property
+    /// that holds an options object. A gap is reported there, so it has one place.
     pub gap: Option<(u32, u32)>,
 }
 
@@ -58,6 +58,7 @@ pub(super) struct BodyWalker<'a, 'out> {
     pub scopes: Vec<FxHashMap<String, ScopeBinding>>,
     pub own_scope_index: usize,
     pub rest_name: Option<String>,
+    pub nested_fn_depth: usize,
 }
 
 pub(super) fn summarize_function<'a>(
@@ -97,6 +98,7 @@ pub(super) fn summarize_function<'a>(
         scopes,
         own_scope_index,
         rest_name,
+        nested_fn_depth: 0,
     };
     for param in &params.items {
         walker.visit_binding_pattern(&param.pattern);

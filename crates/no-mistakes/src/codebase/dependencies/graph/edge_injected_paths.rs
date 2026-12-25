@@ -17,14 +17,17 @@ pub(crate) fn injected_dependencies<'a>(
     for (path, facts) in inputs {
         let mut paths = std::collections::BTreeSet::new();
         let mut calls = HashMap::new();
-        for call in facts.function_calls.iter().filter(|call| !call.is_callback) {
+        let mut visit_call = |callee: &'a str,
+                              callee_binding_scope: Option<usize>,
+                              offset: u32,
+                              is_module_export: bool| {
             let providers = calls
-                .entry((&call.callee, call.callee_binding_scope))
+                .entry((callee, callee_binding_scope))
                 .or_insert_with(|| {
-                    if call.target_identity == CallTargetIdentity::ModuleExport {
-                        loader_providers(&files, &module, path, &call.callee, LoaderRole::Helper)
+                    if is_module_export {
+                        loader_providers(&files, &module, path, callee, LoaderRole::Helper)
                     } else if !facts.namespaces.injected_paths.is_empty() {
-                        vec![(path, call.callee.as_str())]
+                        vec![(path, callee)]
                     } else {
                         Vec::new()
                     }
@@ -38,7 +41,7 @@ pub(crate) fn injected_dependencies<'a>(
                         .namespaces
                         .imported_arguments
                         .iter()
-                        .find(|(at, index, _)| *at == call.offset && index == position);
+                        .find(|(at, index, _)| *at == offset && index == position);
                     if let Some((_, _, binding)) = arg {
                         let origins =
                             loader_providers(&files, &module, path, binding, LoaderRole::Callback);
@@ -49,6 +52,29 @@ pub(crate) fn injected_dependencies<'a>(
                     }
                     paths.insert((path, source));
                 }
+            }
+        };
+        if facts.has_function_calls() {
+            for call in facts.function_calls().iter().filter(|call| !call.is_callback) {
+                visit_call(
+                    &call.callee,
+                    call.callee_binding_scope,
+                    call.offset,
+                    call.target_identity == CallTargetIdentity::ModuleExport,
+                );
+            }
+        } else {
+            debug_assert!(
+                facts.call_demand.injected_calls_collected,
+                "injected_dependencies read omitted calls without TsFactContext::injected_require"
+            );
+            for call in &facts.call_demand.injected_calls {
+                visit_call(
+                    &call.callee,
+                    call.callee_binding_scope,
+                    call.offset,
+                    call.is_module_export,
+                );
             }
         }
         for (origin, source) in paths {
@@ -152,41 +178,5 @@ fn loader_providers<'a>(
         opaque
     } else {
         providers
-    }
-}
-
-fn project_injected_paths(
-    pass: &mut ImportPass,
-    parsed: &ParsedImports<'_>,
-    resolver: &dyn ImportResolution,
-    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    files: &GraphFiles,
-    interner: &PathInterner,
-) {
-    let edges = injected_dependencies(
-        parsed
-            .iter()
-            .map(|(path, facts, _)| (path.as_path(), *facts)),
-        |path, source, kind| match pass.targets.get(path)?.get_for_kind(source, kind)? {
-            ImportTarget::File(file) => Some(file.clone()),
-            _ => None,
-        },
-        |path, source| {
-            let classification =
-                resolver.classify_import(source, path, workspace, files, ImportKind::Require);
-            classification
-                .resolver_path()
-                .or_else(|| classification.workspace_path())
-                .and_then(|target| files.visible_path(target))
-                .map(Path::to_owned)
-        },
-    );
-    for (path, target) in edges {
-        pass.edges.push((
-            NodeId::file_in(interner, &path),
-            NodeId::file_in(interner, &target),
-            EdgeKind::Require,
-        ));
-        pass.targets.entry(path).or_default().injected.push(target);
     }
 }

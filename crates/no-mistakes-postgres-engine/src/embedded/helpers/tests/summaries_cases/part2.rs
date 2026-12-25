@@ -22,6 +22,7 @@ fn a_statement_builder_helper_fills_only_a_matching_builder_call() {
         value_used: false,
         line: 1,
         constant: None,
+        given: Vec::new(),
     };
     let filled = builder
         .fill(

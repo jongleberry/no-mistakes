@@ -59,8 +59,7 @@ pub(super) fn build_repository_graph(
                     request,
                     &graph_files,
                     &graph_visible_paths,
-                    fact_plan,
-                    &fact_context,
+                    (fact_plan, &fact_context),
                     &playwright,
                     request.prepared_test_projects.graph_facts(),
                 );
@@ -74,12 +73,14 @@ pub(super) fn build_repository_graph(
                         ..Default::default()
                     },
                     playwright,
-                    request.prepared_test_projects.graph_facts().clone(),
-                    request
-                        .prepared_test_projects
-                        .graph_route_occurrences()
-                        .clone(),
-                    precollected_files,
+                    (
+                        request.prepared_test_projects.graph_facts().clone(),
+                        request
+                            .prepared_test_projects
+                            .graph_route_occurrences()
+                            .clone(),
+                        precollected_files,
+                    ),
                     Arc::clone(&request.sources),
                 ),
             )

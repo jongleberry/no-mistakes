@@ -44,13 +44,11 @@ pub(super) fn initial_playwright_navigation_roots(
     roots
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(super) fn precollect_playwright_navigation_files(
     request: &PreparedTestPlanRequest,
     graph_files: &GraphFiles,
     visible: &VisiblePathSnapshot,
-    fact_plan: TsFactPlan,
-    fact_context: &TsFactContext,
+    (fact_plan, fact_context): (TsFactPlan, &TsFactContext),
     playwright: &PlaywrightFactPlan,
     precollected_ts: &TsFactMap,
 ) -> FileIdMap<CheckFileFacts> {

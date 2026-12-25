@@ -26,21 +26,21 @@ pub(crate) fn collect_precollected_route_facts(
         file_scope,
         plan,
         playwright,
-        precollected,
-        files,
+        (precollected, files),
         sources,
     )
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn collect_precollected_route_and_file_facts(
     session: &crate::codebase::analysis_session::AnalysisSession,
     root: &Path,
     file_scope: (Vec<PathBuf>, Vec<PathBuf>, bool),
     plan: CheckFactPlan,
     playwright: PlaywrightFactPlan,
-    precollected: PrecollectedRouteFacts,
-    precollected_files: FileIdMap<super::super::CheckFileFacts>,
+    (precollected, precollected_files): (
+        PrecollectedRouteFacts,
+        FileIdMap<super::super::CheckFileFacts>,
+    ),
     sources: std::sync::Arc<crate::codebase::ts_source::SourceStore>,
 ) -> CheckFactMap {
     super::collect_with_precollected_ts_sources_and_session(

@@ -223,6 +223,20 @@ the call and the pattern may match a JS/TS file:
   that starts with `**`, which Vite scans from the filesystem root. Use a literal
   pattern that starts with `./`, `../` or `/`.
 
+The same calls in tests, tools and other files that production does not load are
+not reported.
+
+An export that only tests import is unanalyzable too, instead of reported as
+test-only, when such a production glob may load its file. The message names the
+glob. Do not remove the export: fix the glob first. The finding stays when the
+glob cannot use the export:
+
+- its patterns end in another file extension;
+- its `**` pattern does not match the file;
+- it is a template that starts with another relative folder;
+- its `import` option names another export;
+- the export is a type alias or an interface.
+
 A glob whose patterns end in another extension, such as `@assets/*.svg`, adds
 nothing. To narrow a whole-module glob, name the export with `import`.
 

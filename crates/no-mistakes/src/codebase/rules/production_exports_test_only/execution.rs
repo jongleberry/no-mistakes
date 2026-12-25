@@ -1,4 +1,6 @@
 use super::{Path, NoMistakesConfig, DepGraph, CheckFactMap, Result, AnalysisDiagnostics, prerequisites, traversal, RULE_ID, config, RulePathFilter, script_entries, ParallelIterator, nextjs, extends, runtime_reachability, uncertain, IntoParallelRefIterator, TsFactLookup, selector_advisories, used_in_file, forwarded, ExportKind, finding};
+use crate::codebase::dependencies::graph::UnreadGlob;
+use crate::codebase::ts_source::relative_slash_path;
 
 pub(crate) fn check_with_graph_and_session(
     root: &Path,
@@ -35,7 +37,7 @@ pub(crate) fn check_with_graph_and_session(
             );
             for (file, line, reason) in &incomplete {
                 if runtime_reachability::is_runtime_resolved_unknown(reason)
-                    && !reachability.reports(file)
+                    && !reachability.reports(file, reason)
                 {
                     continue;
                 }
@@ -92,7 +94,9 @@ pub(crate) fn check_with_graph_and_session(
                         let mut consumers = traversal::consumers(graph, file, name);
                         let undetermined =
                             consumers.settle(&export.kind, |file| options.test(file));
-                        let mut loaded = consumers.files.iter().chain(&consumers.globs);
+                        let exposed = consumers.exposed.iter();
+                        let globs = exposed.flat_map(|export| graph.glob_readers(export));
+                        let mut loaded = consumers.files.iter().chain(globs);
                         if loaded.any(|file| !options.test(file)) {
                             continue;
                         }
@@ -115,9 +119,17 @@ pub(crate) fn check_with_graph_and_session(
                         } else if !consumers.files.is_empty()
                             && consumers.files.iter().all(|file| options.test(file))
                         {
-                            chunk
-                                .findings
-                                .push(finding(&root, application, file, export));
+                            let found = finding(&root, application, file, export);
+                            let exposed = &consumers.exposed;
+                            match reachability.unread_glob(graph, exposed, &export.kind) {
+                                Some(unread) => {
+                                    let reason = unread_glob_reason(&root, unread, name);
+                                    let row =
+                                        uncertain(&root, application, file, found.line, &reason);
+                                    chunk.unanalyzable(policy, row);
+                                }
+                                None => chunk.findings.push(found),
+                            }
                         }
                     }
                     (chunk, selectors)
@@ -166,4 +178,12 @@ pub(crate) fn check_with_graph_and_session(
     no_mistakes_rule_kernel::finding::sort_findings(&mut diagnostics.findings);
     no_mistakes_rule_kernel::finding::sort_findings(&mut diagnostics.advisories);
     Ok(diagnostics)
+}
+
+fn unread_glob_reason(root: &Path, unread: &UnreadGlob, export: &str) -> String {
+    format!(
+        "Runtime-resolved import.meta.glob at {}:{} may load `{export}`, which only tests import otherwise",
+        relative_slash_path(root, &unread.importer),
+        unread.glob.line,
+    )
 }

@@ -1224,11 +1224,12 @@ findings are held back. See the
 
 - [`production-exports-only-used-by-tests`](rules/production-exports-only-used-by-tests.md)
   now reads `import.meta.glob`. Fewer findings: an export that production loads
-  only through a glob is no longer reported. New findings, so `check` can exit 1
-  where it exited 0:
+  only through a glob is no longer reported. A `?raw` glob counts as a use too.
+  New findings, so `check` can exit 1 where it exited 0:
   - a glob in production code that may load a JS/TS file but cannot be read, or
     whose alias no tsconfig `paths` entry names, is unanalyzable. Add the alias to
-    `paths`, use a literal pattern, or set `unanalyzable`;
+    `paths`, use a literal pattern, or set `unanalyzable`. A test-only export that
+    such a glob may load is unanalyzable as well, no longer an ordinary finding;
   - an export whose only user is a glob in a test with `{ import: "name" }`.
 
   Saved [examples](../test-cases/rules/production-exports-only-used-by-tests/fixture/import-meta-glob)

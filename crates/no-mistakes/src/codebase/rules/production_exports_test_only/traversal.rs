@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 pub(super) struct Consumers {
     pub(super) files: BTreeSet<PathBuf>,
     pub(super) unknown: BTreeSet<(PathBuf, NodeId)>,
-    /// Files that load the whole module through `import.meta.glob`.
-    pub(super) globs: BTreeSet<PathBuf>,
+    /// The export and its re-exports, which a load of their module exposes.
+    pub(super) exposed: BTreeSet<NodeId>,
     /// Importers reaching the export only through type-only references.
     pub(super) typed: BTreeSet<(PathBuf, NodeId)>,
 }
@@ -75,7 +75,7 @@ pub(super) fn consumers(graph: &DepGraph, file: &Path, name: &str) -> Consumers 
             }
         }
         if !typed {
-            result.globs.extend(graph.glob_readers(&node).cloned());
+            result.exposed.insert(node.clone());
         }
         let Some(edges) = graph.dependents_of_node(&node) else {
             continue;

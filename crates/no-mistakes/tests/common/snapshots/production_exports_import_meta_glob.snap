@@ -14,6 +14,91 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "held": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/badges/sale.tsx",
+          "line": 2,
+          "message": "cannot analyze production export importers: Runtime-resolved import.meta.glob at src/main.ts:2 may load `badge`, which only tests import otherwise; suppress this line with // no-mistakes-disable-line production-exports-only-used-by-tests -- runtime-resolved import boundary",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const badge = \"Sale\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/badges/sale.tsx",
+          "line": 5,
+          "message": "production export `badgeTone` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const badgeTone = \"warm\";",
+          "target": "badgeTone"
+        },
+        {
+          "file": "src/main.ts",
+          "line": 1,
+          "message": "cannot analyze production export importers: Runtime-resolved import.meta.glob alias that no tsconfig `paths` entry names (add it there); exports reached through it are unknown; suppress this line with // no-mistakes-disable-line production-exports-only-used-by-tests -- runtime-resolved import boundary",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const pages = import.meta.glob(\"@pages/*.ts\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/main.ts",
+          "line": 2,
+          "message": "cannot analyze production export importers: Runtime-resolved import.meta.glob alias that no tsconfig `paths` entry names (add it there); exports reached through it are unknown; suppress this line with // no-mistakes-disable-line production-exports-only-used-by-tests -- runtime-resolved import boundary",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const badges = import.meta.glob(\"@badges/*.tsx\", { import: \"badge\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/main.ts",
+          "line": 4,
+          "message": "cannot analyze production export importers: Runtime-resolved import.meta.glob alias that no tsconfig `paths` entry names (add it there); exports reached through it are unknown; suppress this line with // no-mistakes-disable-line production-exports-only-used-by-tests -- runtime-resolved import boundary",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const styles = import.meta.glob([\"./styles/*.mts\", \"!@styles/draft.mts\"]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/pages/orders.ts",
+          "line": 2,
+          "message": "cannot analyze production export importers: Runtime-resolved import.meta.glob at src/main.ts:1 may load `title`, which only tests import otherwise; suppress this line with // no-mistakes-disable-line production-exports-only-used-by-tests -- runtime-resolved import boundary",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const title = \"Orders\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/pages/orders.ts",
+          "line": 5,
+          "message": "production export `OrderRow` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export type OrderRow = { id: string };",
+          "target": "OrderRow"
+        },
+        {
+          "file": "src/reports/totals.mts",
+          "line": 2,
+          "message": "production export `total` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const total = 3;",
+          "target": "total"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "loads": {
     "exitCode": 1,
     "report": {

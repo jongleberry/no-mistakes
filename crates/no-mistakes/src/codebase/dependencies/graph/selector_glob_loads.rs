@@ -5,6 +5,15 @@ struct GlobLoads {
     readers: FxHashMap<NodeId, FxHashSet<PathBuf>>,
     /// Calls that may load a code file that cannot be named, and why.
     unknown: Vec<(PathBuf, usize, &'static str)>,
+    unread: Vec<UnreadGlob>,
+}
+
+/// The part of a glob in `importer` whose matches cannot be named.
+pub(crate) struct UnreadGlob {
+    pub(crate) importer: PathBuf,
+    pub(crate) glob: crate::codebase::dependencies::extract::ComputedGlob,
+    /// The one export that the glob uses of each match.
+    pub(crate) import_name: Option<String>,
 }
 
 impl GlobLoads {
@@ -13,6 +22,7 @@ impl GlobLoads {
             self.readers.entry(export).or_default().extend(files);
         }
         self.unknown.extend(other.unknown);
+        self.unread.extend(other.unread);
     }
 }
 
@@ -27,6 +37,10 @@ impl DepGraph {
 
     pub(crate) fn unknown_glob_loads(&self) -> &[(PathBuf, usize, &'static str)] {
         &self.selector_import_sites.glob_loads.unknown
+    }
+
+    pub(crate) fn unread_globs(&self) -> &[UnreadGlob] {
+        &self.selector_import_sites.glob_loads.unread
     }
 }
 
@@ -52,6 +66,11 @@ fn collect_glob_selectors(
     for glob in &facts.namespaces.computed_globs {
         if glob.patterns.is_empty() || glob.patterns.iter().any(|raw| may_match_code(raw)) {
             unknown.insert(glob.line, UNREAD_GLOB);
+            loads.unread.push(UnreadGlob {
+                importer: importer.to_path_buf(),
+                glob: glob.clone(),
+                import_name: None,
+            });
         }
     }
     for glob in &facts.namespaces.import_meta_globs {
@@ -60,10 +79,30 @@ fn collect_glob_selectors(
             unknown.insert(glob.line, UNNAMED_ALIAS);
         }
         let patterns = known_patterns(inputs, importer, glob);
+        let name = glob.import_name.as_deref().filter(|name| *name != "*");
+        // An unknown exclusion adds no match to those that count as loaded.
+        let unread = inputs.unresolved_patterns(
+            importer,
+            &no_mistakes_ts_facts::extract::ImportMetaGlob {
+                patterns: patterns.clone(),
+                ..glob.clone()
+            },
+        );
+        if unread.iter().any(|raw| may_match_code(raw)) {
+            loads.unread.push(UnreadGlob {
+                importer: importer.to_path_buf(),
+                glob: crate::codebase::dependencies::extract::ComputedGlob {
+                    line: glob.line,
+                    specifier: String::new(),
+                    patterns: unread,
+                    rooted: false,
+                },
+                import_name: name.map(str::to_owned),
+            });
+        }
         let Some(rules) = glob_rules(inputs, importer, &patterns, glob.base.as_deref()) else {
             continue;
         };
-        let name = glob.import_name.as_deref().filter(|name| *name != "*");
         for target in input.graph_files.iter_visible() {
             if target == importer || !glob_includes(&rules, target, glob.exhaustive) {
                 continue;

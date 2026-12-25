@@ -65,6 +65,7 @@ pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap)
         vitest_setup_projects: Vec::new(),
         effective_edges: std::sync::OnceLock::new(),
         go: Default::default(),
+        swift_warnings: Vec::new(),
         launch_gaps: Vec::new(),
         name_gaps: Vec::new(),
         native_syntax_gaps: fx_map(),

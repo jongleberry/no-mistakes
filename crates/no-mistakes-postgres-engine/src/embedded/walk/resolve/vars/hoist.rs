@@ -25,6 +25,7 @@ pub(in crate::embedded::walk) fn hoist_vars(
                 builder_effect_revision: 0,
                 condition_key: None,
                 variants: None,
+                variants_limit: false,
                 sql: None,
                 kind: EmbeddedSqlKind::Dynamic,
                 line: no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(

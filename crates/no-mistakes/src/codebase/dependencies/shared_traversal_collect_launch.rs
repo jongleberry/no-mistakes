@@ -49,6 +49,7 @@ fn launch_folder_diagnostics(
             kind: TsConfigDiagnosticKind::UnreadableLaunchFolder,
             config: None,
             file: Some(gap.spawner.clone()),
+            line: None,
             detail: gap.detail(),
             candidates: Vec::new(),
         });
@@ -64,6 +65,7 @@ fn launch_folder_diagnostics(
         kind: TsConfigDiagnosticKind::UnplacedRustName,
         config: None,
         file: Some(gap.source.clone()),
+        line: None,
         detail: gap.detail(),
         candidates: vec![gap.target.clone()],
     });

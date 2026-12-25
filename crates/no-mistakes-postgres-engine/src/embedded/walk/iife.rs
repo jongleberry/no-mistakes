@@ -184,6 +184,7 @@ impl ScopeVisitor<'_> {
                 binding.sql_builder = captured.sql_builder;
                 binding.sql_source_positions = captured.sql_source_positions;
                 binding.variants = captured.variants;
+                binding.variants_limit = captured.variants_limit;
                 binding.builder_identity = captured.builder_identity;
                 binding.condition_key = None;
                 binding.initialized = true;

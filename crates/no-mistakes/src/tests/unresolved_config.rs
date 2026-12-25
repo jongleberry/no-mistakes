@@ -18,9 +18,13 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
         TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
         TsConfigDiagnosticKind::UnplacedRustName => "unplaced-rust-name",
+        TsConfigDiagnosticKind::SwiftManifestIncomplete => "swift-manifest-incomplete",
+        TsConfigDiagnosticKind::SwiftXcodeIncomplete => "swift-xcode-incomplete",
     }
 }
 pub(super) mod jest;
+pub(super) mod runner_warnings;
+pub(in crate::tests) use runner_warnings::{apply_project_warnings, apply_vitest_project_warnings};
 const WARNING_TYPE: &str = "test-config-fallback";
 
 pub(super) fn warning(file: String, line: u32, message: String) -> Warning {
@@ -95,63 +99,6 @@ pub(super) fn apply(
         }
     }
     Ok(())
-}
-
-pub(super) fn apply_project_warnings(
-    root: &std::path::Path,
-    configs: &[no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightProject],
-    plan: &mut TestPlan,
-) {
-    let entries = configs
-        .iter()
-        .map(|issue| (issue.path.as_path(), issue.line, issue.plan_message()));
-    push_runner_warnings(
-        root,
-        entries,
-        "Playwright projects could not be resolved statically",
-        plan,
-    );
-}
-
-pub(super) fn apply_vitest_project_warnings(
-    root: &std::path::Path,
-    configs: &[(std::path::PathBuf, u32)],
-    plan: &mut TestPlan,
-) {
-    let message = no_mistakes::codebase::rules::UNRESOLVED_VITEST_PROJECTS;
-    let entries = configs
-        .iter()
-        .map(|(path, line)| (path.as_path(), *line, message.to_string()));
-    push_runner_warnings(
-        root,
-        entries,
-        "Vitest projects could not be resolved statically",
-        plan,
-    );
-}
-
-fn push_runner_warnings<'a>(
-    root: &std::path::Path,
-    entries: impl Iterator<Item = (&'a std::path::Path, u32, String)>,
-    reason: &str,
-    plan: &mut TestPlan,
-) {
-    let mut iter = entries.peekable();
-    if iter.peek().is_none() {
-        return;
-    }
-    plan.fallback_triggered = true;
-    plan.fallback_reason = Some(plan.fallback_reason.take().map_or_else(
-        || reason.to_string(),
-        |previous| format!("{previous}; {reason}"),
-    ));
-    plan.warnings
-        .extend(iter.map(|(path, line, message)| Warning {
-            r#type: WARNING_TYPE.into(),
-            file: super::plan::relative_path(root, path),
-            line: Some(line),
-            message,
-        }));
 }
 
 impl PreparedTestPlanRequest {

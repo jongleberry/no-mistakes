@@ -11,7 +11,7 @@ use anyhow::Result;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-fn is_negated(pattern: &String) -> bool {
+fn is_negated(pattern: &str) -> bool {
     pattern.starts_with('!') && !pattern.starts_with("!(")
 }
 
@@ -26,7 +26,7 @@ pub(super) fn drop_negation_only_groups(
             .iter()
             .any(|patterns| patterns.iter().any(|pattern| !is_negated(pattern)));
     if has_positive {
-        groups.retain(|patterns| !patterns.is_empty() && !patterns.iter().all(is_negated));
+        groups.retain(|patterns| !patterns.is_empty() && !patterns.iter().all(|p| is_negated(p)));
     }
 }
 
@@ -63,7 +63,7 @@ pub(super) fn filter_supported_patterns(
         }
     }
     // Without a readable pattern, negated ones alone would name every file.
-    if !unread.is_empty() && patterns.iter().all(is_negated) {
+    if !unread.is_empty() && patterns.iter().all(|p| is_negated(p)) {
         patterns.clear();
     }
 }

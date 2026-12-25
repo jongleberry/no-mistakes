@@ -14,18 +14,24 @@ mod parser;
 mod products;
 mod read;
 mod references;
+mod requirements;
 mod written;
-use super::scanner::{
-    find_label_colon, find_matching_delimiter, read_quoted_string, string_arg, Scanner,
-};
-use bindings::validate_binding_list;
+use super::scanner::{find_label_colon, find_matching_delimiter, read_quoted_string, Scanner};
+use super::source::parse_tree;
+use bindings::has_static_bindings;
 pub(super) use expand::expand_manifest;
 pub(crate) use gaps::ManifestGap;
 pub(super) use merge::targets_by_name;
 pub(super) use packages::{parse_local_package_bindings, parse_local_package_paths};
 use parser::target_calls;
 pub(super) use products::{has_unread_products, parse_manifest_products};
+use read::argument_list;
 pub(super) use read::parse_manifest_targets;
+use requirements::is_static_package;
+use tree_sitter::Tree;
+
+/// A `.package(...)` with one of these is not a plain declaration.
+const UNREAD_LABELS: [&str; 3] = ["requirement:", "condition:", "platforms:"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SwiftManifestDiagnostic {
@@ -88,13 +94,17 @@ fn tools_version_directive(source: &str) -> Option<String> {
 }
 
 fn manifest_projection(source: &str) -> Result<String, SwiftManifestDiagnostic> {
-    let mut ignored = package_declaration_ranges(source)?;
+    let tree = parse_tree(source);
+    let mut ignored = package_declaration_ranges(&tree, source)?;
     for call in target_calls(source) {
         for label in ["dependencies", "plugins"] {
-            if let Some((start, end, body)) = labeled_array_range(call.body, label) {
-                validate_binding_list(body)?;
+            if let Some((start, end, _)) = labeled_array_range(call.body, label) {
                 let body_offset = call.body.as_ptr() as usize - source.as_ptr() as usize;
-                ignored.push((body_offset + start, body_offset + end));
+                let (start, end) = (body_offset + start, body_offset + end);
+                if !has_static_bindings(&tree, source, start..end) {
+                    return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
+                }
+                ignored.push((start, end));
             }
         }
     }
@@ -113,6 +123,7 @@ fn manifest_projection(source: &str) -> Result<String, SwiftManifestDiagnostic> 
 }
 
 fn package_declaration_ranges(
+    tree: &Tree,
     source: &str,
 ) -> Result<Vec<(usize, usize)>, SwiftManifestDiagnostic> {
     let mut ranges = Vec::new();
@@ -124,28 +135,16 @@ fn package_declaration_ranges(
         let open = index + ".package".len();
         let close = find_matching_delimiter(source, open, '(', ')')
             .ok_or(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration)?;
-        validate_package_declaration(&source[open + 1..close])?;
+        let body = &source[open + 1..close];
+        let is_static =
+            argument_list(tree, open).is_some_and(|list| is_static_package(list, source));
+        if !is_static || UNREAD_LABELS.iter().any(|label| body.contains(label)) {
+            return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
+        }
         ranges.push((index, close + 1));
         scanner.skip_to(close + 1);
     }
     Ok(ranges)
-}
-
-fn validate_package_declaration(body: &str) -> Result<(), SwiftManifestDiagnostic> {
-    let path = string_arg(body, "path");
-    let url = string_arg(body, "url");
-    if path.is_none() && url.is_none() {
-        return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
-    }
-    for label in ["path", "url", "from", "exact", "branch", "revision"] {
-        if find_label_colon(body, label).is_some() && string_arg(body, label).is_none() {
-            return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
-        }
-    }
-    if body.contains("requirement:") || body.contains("condition:") || body.contains("platforms:") {
-        return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
-    }
-    Ok(())
 }
 
 fn labeled_array_range<'a>(body: &'a str, label: &str) -> Option<(usize, usize, &'a str)> {

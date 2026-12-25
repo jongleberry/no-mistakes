@@ -3,6 +3,7 @@ use crate::embedded::EmbeddedSqlCall;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, IdentifierReference, ObjectPropertyKind};
 mod candidates;
+mod spread;
 mod state;
 pub(super) use state::end_alias;
 pub(in crate::embedded::walk) use state::{callable, transaction_alias, State};
@@ -37,6 +38,13 @@ pub(super) fn annotate(
                 return Some(false);
             };
             found = Some(captured);
+        } else if let Some(copied) = spread::copied(visitor, expression) {
+            if found.is_some() {
+                return Some(false);
+            }
+            let mut selected = EmbeddedSqlCall::default();
+            copied.apply(&mut selected);
+            found = Some(selected);
         } else {
             match receiver(visitor, expression, properties) {
                 Some(Some(receiver)) => {
@@ -86,6 +94,15 @@ pub(super) fn annotate_alias(
 }
 
 fn option(visitor: &ScopeVisitor<'_>, id: &IdentifierReference<'_>) -> Option<EmbeddedSqlCall> {
+    let mut fact = EmbeddedSqlCall::default();
+    captured_option(visitor, id)?.apply(&mut fact);
+    Some(fact)
+}
+
+fn captured_option(
+    visitor: &ScopeVisitor<'_>,
+    id: &IdentifierReference<'_>,
+) -> Option<state::Captured> {
     if !visitor.executor_options.track_transaction_helpers {
         return None;
     }
@@ -96,11 +113,7 @@ fn option(visitor: &ScopeVisitor<'_>, id: &IdentifierReference<'_>) -> Option<Em
         .reads
         .borrow_mut()
         .insert(id.span.start);
-    captured.valid(visitor).then(|| {
-        let mut fact = EmbeddedSqlCall::default();
-        captured.apply(&mut fact);
-        fact
-    })
+    captured.valid(visitor).then(|| captured.clone())
 }
 
 pub(in crate::embedded::walk) fn option_var(

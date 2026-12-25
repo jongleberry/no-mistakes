@@ -242,12 +242,13 @@ What is still not seen:
 - A declared function imported from a local file that re-exports it.
 - Inside a helper, declared SQL given by the name of a constant.
 - An object built by a `const` is followed into the library only in its plain
-  form: the transaction by name and, besides it, strings, numbers and booleans.
-  A spread, another built object, a property value, `null` and a template literal
-  are judged where the object is built.
+  form, the transaction by name and, besides it, strings, numbers and booleans,
+  or as a copy of an options parameter, as in `{ ...options, label: 'a' }`.
+  A transaction beside a spread, another built object, a property value, `null`
+  and a template literal are judged where the object is built.
 - A plain object built by a `const` that is returned by one of its members
-  (`return next.query`), put inside another object, or given to the transaction
-  function through a namespace (`db.transaction(next, runClaim)`).
+  (`return next.query`) or given to the transaction function through a namespace
+  (`db.transaction(next, runClaim)`).
 - A callback given to a library function is judged by what it runs, not by text
   it returns.
 - A rest parameter, `arguments` or `this` used other than by spread.

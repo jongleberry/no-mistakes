@@ -28,6 +28,7 @@ export type QueryIncompleteReason =
   | "computed-created-require"
   | "incomplete-cjs-exports"
   | "computed-import"
+  | "unread-include"
   | "unresolved-glob";
 
 export interface QueryIncompleteFile {
@@ -82,6 +83,8 @@ export interface DeadExportResult {
   name: string;
   referenced: boolean;
   importerCount: number;
+  /** Set when no use is known, but unread code could be one. Not counted in anyDead. */
+  uncertain?: boolean;
 }
 
 export interface DeadExportsResult extends QueryDiagnostics {

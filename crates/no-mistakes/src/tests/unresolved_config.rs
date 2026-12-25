@@ -14,6 +14,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::UnresolvedPlaywrightProjects => WARNING_TYPE,
         TsConfigDiagnosticKind::DotnetMsbuildFallback => "dotnet-msbuild-fallback",
         TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
+        TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
         TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
         TsConfigDiagnosticKind::DeletedEntrypoint => "deleted-entrypoint",
     }

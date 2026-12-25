@@ -13,6 +13,7 @@ impl ScopeVisitor<'_> {
         scope_index: usize,
         scope_id: Option<u32>,
     ) {
+        self.query_starts.pop(scope_index, scope_id);
         self.call_fragment_state
             .builders
             .retain(|(scope, _), _| *scope != scope_index);
@@ -54,6 +55,7 @@ impl ScopeVisitor<'_> {
             }
             _ => None,
         };
+        self.note_return_start(&owner, expr, returned.as_ref());
         if let Some(trace) = returned {
             self.call_fragment_state
                 .function_returns

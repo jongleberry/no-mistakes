@@ -8,11 +8,17 @@ pub fn collect_and_filter_entries_shared(
     shared.add_explicit_roots(&explicit_roots);
     validate_candidate_bounds(args, direction)?;
     let import_only = !args.include_symbols && relationships_are_import_only(&args.relationships);
-    if !(import_only && matches!(direction, Direction::Deps)) || shared.has_missing_paths(args, cwd_early) {
+    if !(import_only && matches!(direction, Direction::Deps))
+        || shared.has_missing_paths(args, cwd_early)
+    {
         shared.ensure_facts();
     }
     let result = collect_and_filter_entries_prepared(args, direction, cwd_early, shared)?;
-    let collected = shared.pending_lazy_facts.lock().expect("lazy fact sink is poisoned").take();
+    let collected = shared
+        .pending_lazy_facts
+        .lock()
+        .expect("lazy fact sink is poisoned")
+        .take();
     if let Some(collected) = collected {
         shared.extend_lazy_facts(collected);
     }

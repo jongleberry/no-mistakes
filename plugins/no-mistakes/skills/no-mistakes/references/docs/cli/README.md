@@ -101,7 +101,8 @@ an error or a warning instead:
   full: it has `export *`, builds its CommonJS exports at run time, assigns
   `module.exports = name`, does not parse, or another file still imports `NAME`.
   With `--relationship call`, `NAME` can be a function that is not exported, so
-  it is not checked.
+  it is not checked. A default export is addressed as `FILE#default`, not by its
+  local function or class name (such as `src/b.ts#Button`).
 - The Node API functions reject or warn in the same cases. Their root error
   starts with `invalid root: `.
 - `tests impact` and the queue, server, React, Swift and Playwright commands

@@ -336,8 +336,10 @@ These functions share option names, but each reads only its own. Every function
 also takes the [invocation options](node-api/invocation.md).
 
 `root`, `tsconfig` and `config` name the project, so one object with all three
-fits several functions. An option marked "no effect" is accepted for that reason
-only: a call gives the same result with and without it.
+fits most functions. Exceptions: `postgresLockInventory` rejects `tsconfig`, and
+`writePlanningImpactArtifacts` rejects `tsconfig` and `config`. An option
+marked "no effect" is accepted for that reason only: a call gives the same
+result with and without it.
 
 | Function | Type | Options |
 | --- | --- | --- |

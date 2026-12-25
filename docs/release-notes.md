@@ -269,8 +269,11 @@ $ no-mistakes check --root no-such-dir
 error: invalid --root: root directory does not exist: no-such-dir
 ```
 
-Correct the path or the name. A file that you deleted stays valid while the
-index or `HEAD` has it, and package names stay valid for `dependents`,
+Correct the path or the name. For a function that is not exported (such as
+`src/b.ts#helper`), pass `--relationship call` (Node: `relationships: ["call"]`).
+A default export (such as `export default function Button()`) is addressed as
+`src/b.ts#default`, not by its local name. A file that you deleted stays valid
+while the index or `HEAD` has it, and package names stay valid for `dependents`,
 `dependencies` and `related`. On a branch that is behind `origin/main`, a
 two-dot `git diff --name-only origin/main` list can include files added on
 `main` (which `HEAD`'s history does not have, causing exit 2 on a full clone);
@@ -309,8 +312,10 @@ a different result:
   `serverContracts`: both lists are read. Before, `files` was ignored.
 
 These options are still accepted without an effect, so that one project object
-with `root`, `tsconfig` and `config` fits every function that took it before:
-`tsconfig` on `resolveConfig`, and `config` on `symbols` in list mode. The React
+with `root`, `tsconfig` and `config` fits most functions that took it before:
+`tsconfig` on `resolveConfig`, and `config` on `symbols` in list mode.
+Exceptions: `postgresLockInventory` rejects `tsconfig`, and
+`writePlanningImpactArtifacts` rejects `tsconfig` and `config`. The React
 functions now read `tsconfig`; see
 [Node React calls](#node-react-calls-use-tsconfig-and-reject-a-missing-or-invalid-file).
 
@@ -330,8 +335,9 @@ These options are rejected. Remove them; the result stays the same:
   mode.
 - The inputs of another infra function, such as `address` on `infraOutputs`.
 - `plan` next to `planJson`. `planJson` was used, so remove `plan`.
-- Unknown keys in `postgresLockInventory`, `writePlanningImpactArtifacts`, and
-  the sources and resolved imports of `parsePostgresSql` and
+- Unknown keys in `postgresLockInventory` (including `tsconfig`),
+  `writePlanningImpactArtifacts` (including `tsconfig` and `config`), and the
+  sources and resolved imports of `parsePostgresSql` and
   `extractExecutedPostgresSql`.
 
 The `.d.ts` types changed in the same way. `ProjectOptions` keeps `root`,
@@ -344,7 +350,7 @@ union types, so an interface cannot extend them any more; use a type alias with
 choose the mode first, because each mode has its own options.
 
 `no-mistakes queues edges`, `queues related` and every `server` subcommand accept
-`--config <path>`. The CLI rejects nothing new.
+`--config <path>`. No CLI option is newly rejected.
 
 ### `tsconfig-alias-folder-mapping` reads `baseDir` from the repository root
 

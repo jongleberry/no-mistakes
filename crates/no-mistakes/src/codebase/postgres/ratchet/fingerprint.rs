@@ -68,11 +68,13 @@ pub(crate) fn fingerprints(
     if spans.is_empty() {
         return CallFingerprints::default();
     }
-    let mut unresolved = spans.clone();
+    let mut values = values::collect(program, &spans);
     if let Some(facts) = low {
-        unresolved.retain(|span| !facts.ratchet_call_inits.contains_key(span));
+        values.retain(|span, values| {
+            let inits = facts.ratchet_call_inits.get(span);
+            inits.is_none_or(|inits| values.extend_past(inits))
+        });
     }
-    let values = values::collect(program, &unresolved);
     let init_spans: BTreeSet<Span> = low
         .iter()
         .flat_map(|facts| {
@@ -152,7 +154,7 @@ pub(crate) fn fingerprints(
             .map(|(&span, values)| {
                 // Without a mark, the row of a parameter equals what earlier versions stored
                 // for a local variable, and could cover new SQL.
-                let unbound = values.spans.is_empty();
+                let unbound = values.spans.is_empty() || (values.past_low && values.unbound);
                 let print = with_values(span, &mut values.spans.iter().copied(), unbound);
                 (span, (print, values.dynamic))
             })

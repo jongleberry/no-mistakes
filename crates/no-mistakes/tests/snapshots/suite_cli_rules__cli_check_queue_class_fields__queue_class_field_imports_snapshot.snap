@@ -1,0 +1,97 @@
+---
+source: crates/no-mistakes/tests/cli_check_queue_class_fields.rs
+expression: "queues_check(\"class-field-imports\")"
+---
+{
+  "findings": [
+    {
+      "kind": "unmatched-producer",
+      "file": "src/aliases.ts",
+      "line": 8,
+      "queueFile": "src/aliases.ts",
+      "queueName": "aliases",
+      "job": "const-alias",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/producers.ts",
+      "line": 9,
+      "queueFile": "src/queues.ts",
+      "queueName": "email",
+      "job": "const-default",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/producers.ts",
+      "line": 10,
+      "queueFile": "src/queues.ts",
+      "queueName": "orders",
+      "job": "const-named",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/producers.ts",
+      "line": 11,
+      "queueFile": "src/queues.ts",
+      "queueName": "invoices",
+      "job": "const-member",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/producers.ts",
+      "line": 20,
+      "queueFile": "src/queues.ts",
+      "queueName": "email",
+      "job": "field-default",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/producers.ts",
+      "line": 21,
+      "queueFile": "src/queues.ts",
+      "queueName": "orders",
+      "job": "field-named",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/producers.ts",
+      "line": 22,
+      "queueFile": "src/queues.ts",
+      "queueName": "invoices",
+      "job": "field-member",
+      "message": "static queue producer has no matching worker"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "file": "src/aliases.ts",
+      "line": 13,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/aliases.ts",
+      "line": 19,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/aliases.ts",
+      "line": 25,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/inline-use.ts",
+      "line": 7,
+      "message": "dynamic or unresolved queue producer"
+    }
+  ]
+}

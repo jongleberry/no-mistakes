@@ -445,6 +445,11 @@ fn a_project_scope_follows_import_equals_and_module_urls_out_of_the_project() {
         ("shared/rates.ts", "app/src/total.test.ts"),
         ("workers/pixels.ts", "app/src/resize.test.ts"),
         ("workers/edges.ts", "app/src/crop.test.ts"),
+        ("workers/levels.ts", "app/src/mask.test.ts"),
+        // The first is imported by the built worker, the second by its source.
+        ("workers/baked.js", "app/src/blend.test.ts"),
+        ("workers/curve.ts", "app/src/blend.test.ts"),
+        ("packages/tint/src/hue.ts", "app/src/tint.test.ts"),
     ] {
         for (config, scope) in [
             (".no-mistakes.yml", "projects"),

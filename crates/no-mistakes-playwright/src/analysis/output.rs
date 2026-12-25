@@ -4,7 +4,11 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub fn print_coverage_text(report: &CoverageReport) {
-    for warning in &report.warnings {
+    for warning in report
+        .warnings
+        .iter()
+        .chain(&report.browser_setting_warnings)
+    {
         println!("Warning: {warning}");
     }
     println!("Routes: {}", report.summary.total_routes);

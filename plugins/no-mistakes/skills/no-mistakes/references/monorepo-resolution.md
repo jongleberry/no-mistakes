@@ -77,8 +77,28 @@ The problems of a rooted config are in every report, and a rooted config that
 cannot be loaded blocks its folder. Any other broken config blocks nothing. The
 report names it only when the query reads a file that the config decides or would
 decide, or, when another config refers to it, a file in that config's folder. `dependencies` reads the files it reaches.
-`dependents`, `related` and `tests plan` read every importer. In `analyzeProject`
-each of these reports names the same problems as its separate call.
+`dependents`, `related` and `tests plan` read every importer, because one that
+lost its aliases is missing from the result. In `analyzeProject` each of these
+reports names the same problems as its separate call.
+
+`dependents`, `related` and a JavaScript `tests plan` leave out a file that no
+config can change: it parses, and every module path in it is relative or
+absolute. So a broken config that is not rooted is silent when only such files
+are below it, and an undecided folder that is not rooted does not name them. In
+`dependents` and `related` the queried file is the exception, because those
+reports show its config. A `tests plan` shows no config, so it treats a changed
+file like any other. Any other import keeps the problem in the report. That
+includes a built-in such as `node:path` and an installed package, because `paths`
+or `baseUrl` can send both to a local file, and a config that cannot be read does
+not say whether it does.
+These two cases also keep every such problem:
+
+- `--relationship` selects no import edges, as in `--relationship test`.
+- In `tests plan`, a helper loads a path that is not relative through the
+  `require` that its caller passes in.
+
+When a warning names a config, fix that config first. Until then, treat a missing
+importer or test as possible.
 
 A `tests plan` for a framework that does not run JavaScript, such as `go` or
 `swift`, names a tsconfig problem only when its tests reach a TypeScript or

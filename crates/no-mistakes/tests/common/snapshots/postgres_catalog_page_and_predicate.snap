@@ -113,7 +113,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "fallback.yml",
           "import": "public.complete.created_at",
           "line": 12,
-          "message": "stale postgres-generated-column-predicates extraGeneratedColumns entry: public.complete.created_at",
+          "message": "stale postgres-generated-column-predicates extraGeneratedColumns entry: public.complete.created_at; the catalog already lists the column as generated, so remove the entry",
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "- { table: public.complete, column: created_at, sourceColumn: id }",
           "target": "created_at"

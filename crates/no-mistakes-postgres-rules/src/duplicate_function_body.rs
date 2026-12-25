@@ -35,6 +35,15 @@ pub struct Compiled {
 }
 
 impl Compiled {
+    /// Report stale entries at their lines in the config.
+    pub fn with_config_entries(
+        mut self,
+        config: no_mistakes_rule_kernel::config_entries::ConfigEntries,
+    ) -> Self {
+        self.allow = self.allow.with_config_entries(config);
+        self
+    }
+
     pub fn set_report_path(&mut self, path: &str) {
         self.schema_catalog_path = path.to_owned();
     }

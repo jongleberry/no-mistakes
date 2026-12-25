@@ -198,8 +198,8 @@ The allow matcher compares table selectors by normalized PostgreSQL table
 identity. Rules that match typed column identities use the same table
 normalization and match the full column name exactly, including case and dots.
 `postgres-table-shape` checks ambiguity before matching rendered column targets.
-Each unused entry gets a finding:
-`{catalog_path}: stale <rule-id> allow entry: <object>`, again at line 1.
+Each unused entry gets a finding at its own line in the config file:
+`stale <rule-id> allow entry: <object>; nothing needs it, so remove the entry`.
 `require_catalog_path(rule_id, path)` returns `MissingCatalogPath`
 (`<rule-id> option schemaCatalogPath: required`) when the path is empty.
 `schemaCatalogPath` or a live connection (`check --connection-env` or the Node

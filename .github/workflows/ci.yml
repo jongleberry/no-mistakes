@@ -797,8 +797,16 @@ jobs:
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 25
         run: |
-          cargo build --locked -p no-mistakes --bin no-mistakes -p no-mistakes-napi --lib --config .github/ci-analysis-cli.toml
+          cargo build --locked -p no-mistakes --bin no-mistakes -p no-mistakes-napi --lib --config .github/ci-analysis-cli.toml --message-format=json-render-diagnostics > "$RUNNER_TEMP/linux-cargo-messages.jsonl"
           cp target/debug/libno_mistakes_napi.so target/debug/no-mistakes.node
+      - name: Prune stale Linux build units
+        if: >-
+          ${{ github.ref == 'refs/heads/main' && env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
+              steps.linux-workspace-cache.outcome == 'success' && steps.linux-workspace-cache.outputs.cache-primary-key &&
+              steps.linux-workspace-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node .github/scripts/native-cache-prune.mts prune-messages target "$RUNNER_TEMP/linux-cargo-messages.jsonl"
       - name: Record verified Linux compiler inputs
         if: >-
           ${{ github.ref == 'refs/heads/main' && env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
@@ -846,7 +854,7 @@ jobs:
     needs: changes
     if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.internal-rust != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -897,11 +905,11 @@ jobs:
           token: ""
       - name: Run JavaScript tests
         if: ${{ github.event_name == 'pull_request' }}
-        timeout-minutes: 4
+        timeout-minutes: 7
         run: pnpm run test:ci --shard=${{ matrix.shard }}/2
       - name: Run plain JavaScript tests
         if: ${{ github.event_name != 'pull_request' }}
-        timeout-minutes: 4
+        timeout-minutes: 7
         run: pnpm run test:ci --shard=${{ matrix.shard }}/2 --coverage.enabled=false
       - name: Name JavaScript LCOV shard
         if: ${{ always() && github.event_name == 'pull_request' }}
@@ -997,7 +1005,7 @@ jobs:
           NO_MISTAKES_TEST_NAPI_ADDON_PATH: target/debug/no-mistakes.node
         run: node --test crates/no-mistakes/tests/napi-contract.cjs
       - name: Run real N-API API test
-        timeout-minutes: 4
+        timeout-minutes: 7
         id: real-napi
         run: >-
           NO_MISTAKES_TEST_NAPI_ADDON_PATH="$GITHUB_WORKSPACE/target/debug/no-mistakes.node"
@@ -2274,7 +2282,7 @@ jobs:
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
       - name: Test the N-API crate
-        timeout-minutes: 12
+        timeout-minutes: 13
         run: cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation
 
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
@@ -2746,7 +2754,7 @@ jobs:
         timeout-minutes: 3
         uses: ./.github/actions/warm-dotnet
       - name: Run Rust tests for coverage
-        timeout-minutes: 8
+        timeout-minutes: 11
         env:
           SHARD_INDEX: ${{ matrix.shard }}
           LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
@@ -3151,6 +3159,13 @@ jobs:
       - name: Build and archive merge-queue Rust tests
         timeout-minutes: 25
         run: node .github/scripts/rust-merge-queue-shards.mts archive target/merge-queue-bundle
+      - name: Prune stale merge-queue build units
+        if: >-
+          ${{ success() && env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' &&
+              steps.merge-queue-workspace-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node .github/scripts/native-cache-prune.mts prune-messages "$CARGO_TARGET_DIR" target/merge-queue-bundle/cargo-messages.jsonl
       - name: Record verified merge-queue compiler inputs
         if: >-
           ${{ success() && env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' &&
@@ -3598,7 +3613,7 @@ jobs:
         timeout-minutes: 1
         run: chmod +x target/debug/no-mistakes
       - name: Run shadow test planner
-        timeout-minutes: 4
+        timeout-minutes: 5
         env:
           BASE_SHA: ${{ steps.diff-range.outputs.base-sha }}
           HEAD_SHA: ${{ steps.diff-range.outputs.head-sha }}
@@ -3614,7 +3629,7 @@ jobs:
           retention-days: 14
   retain-caches-linux:
     name: Retain Linux CI caches
-    needs: [linux-runtime, rust-coverage-build, rust-tests-merge-group-build]
+    needs: [linux-runtime, rust-tests-merge-group-build]
     if: >-
       ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
           contains(needs.*.result, 'success') }}

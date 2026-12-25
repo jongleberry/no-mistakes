@@ -379,7 +379,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/aliased-on.yml",
           "line": 5,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/aliased-on.yml (unrecognised `on.pull_request_target` trigger shape). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/aliased-on.yml (unrecognised `on.pull_request_target` trigger shape). Write `on.pull_request_target` as a mapping or leave it empty.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "on: *shared_on",
           "target": "unanalyzable"
@@ -387,7 +387,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad-seq-on.yml",
           "line": 1,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/bad-seq-on.yml (unrecognised `on` sequence entry). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/bad-seq-on.yml (unrecognised `on` sequence entry). List only event names under `on`.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "on: [pull_request, 42]",
           "target": "unanalyzable"
@@ -395,7 +395,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/merge-keys.yml",
           "line": 3,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/merge-keys.yml (unrecognised or merged key in `on` mapping). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/merge-keys.yml (unrecognised or merged key in `on` mapping). Write the events out under `on` instead of merging them with `<<`.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "on:",
           "target": "unanalyzable"
@@ -403,7 +403,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/merge-keys.yml",
           "line": 5,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/merge-keys.yml (unrecognised or merged key in `on.pull_request`). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/merge-keys.yml (unrecognised or merged key in `on.pull_request`). Write the keys out under `on.pull_request` instead of merging them with `<<`.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "pull_request:",
           "target": "unanalyzable"
@@ -411,7 +411,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/non-mapping-root.yml",
           "line": 1,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/non-mapping-root.yml (workflow root is not a YAML mapping). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/non-mapping-root.yml (workflow root is not a YAML mapping). Write the workflow as a mapping with an `on` key.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "- pull_request",
           "target": "unanalyzable"
@@ -419,7 +419,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/root-merge.yml",
           "line": 1,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/root-merge.yml (unrecognised or merged key in workflow root). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/root-merge.yml (unrecognised or merged key in workflow root). Write the keys out in the workflow root instead of merging them with `<<`.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "x-base: &base",
           "target": "unanalyzable"
@@ -427,7 +427,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/root-tagged-key.yml",
           "line": 1,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/root-tagged-key.yml (unrecognised or merged key in workflow root). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/root-tagged-key.yml (unrecognised or merged key in workflow root). Write the keys out in the workflow root instead of merging them with `<<`.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "!custom on:",
           "target": "unanalyzable"
@@ -435,7 +435,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/tagged-trigger.yml",
           "line": 1,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/tagged-trigger.yml (unrecognised `on` trigger shape). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/tagged-trigger.yml (unrecognised `on` trigger shape). Write `on` as an event name, a list of event names or a mapping.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "on: !custom",
           "target": "unanalyzable"
@@ -443,7 +443,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/unrecognised-shape.yml",
           "line": 2,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/unrecognised-shape.yml (unrecognised `on.pull_request` trigger shape). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/unrecognised-shape.yml (unrecognised `on.pull_request` trigger shape). Write `on.pull_request` as a mapping or leave it empty.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "pull_request: 42",
           "target": "unanalyzable"
@@ -475,7 +475,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad-seq-on.yml",
           "line": 1,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/bad-seq-on.yml (unrecognised `on` sequence entry). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/bad-seq-on.yml (unrecognised `on` sequence entry). List only event names under `on`.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "on: [pull_request, 42]",
           "target": "unanalyzable"
@@ -483,7 +483,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/merge-keys.yml",
           "line": 3,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/merge-keys.yml (unrecognised or merged key in `on` mapping). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/merge-keys.yml (unrecognised or merged key in `on` mapping). Write the events out under `on` instead of merging them with `<<`.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "on:",
           "target": "unanalyzable"
@@ -491,7 +491,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/merge-keys.yml",
           "line": 5,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/merge-keys.yml (unrecognised or merged key in `on.pull_request`). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/merge-keys.yml (unrecognised or merged key in `on.pull_request`). Write the keys out under `on.pull_request` instead of merging them with `<<`.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "pull_request:",
           "target": "unanalyzable"
@@ -499,7 +499,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/non-mapping-root.yml",
           "line": 1,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/non-mapping-root.yml (workflow root is not a YAML mapping). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/non-mapping-root.yml (workflow root is not a YAML mapping). Write the workflow as a mapping with an `on` key.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "- pull_request",
           "target": "unanalyzable"
@@ -507,7 +507,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/root-merge.yml",
           "line": 1,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/root-merge.yml (unrecognised or merged key in workflow root). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/root-merge.yml (unrecognised or merged key in workflow root). Write the keys out in the workflow root instead of merging them with `<<`.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "x-base: &base",
           "target": "unanalyzable"
@@ -515,7 +515,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/root-tagged-key.yml",
           "line": 1,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/root-tagged-key.yml (unrecognised or merged key in workflow root). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/root-tagged-key.yml (unrecognised or merged key in workflow root). Write the keys out in the workflow root instead of merging them with `<<`.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "!custom on:",
           "target": "unanalyzable"
@@ -547,7 +547,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/tagged-trigger.yml",
           "line": 1,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/tagged-trigger.yml (unrecognised `on` trigger shape). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/tagged-trigger.yml (unrecognised `on` trigger shape). Write `on` as an event name, a list of event names or a mapping.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "on: !custom",
           "target": "unanalyzable"
@@ -555,7 +555,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/unrecognised-shape.yml",
           "line": 2,
-          "message": "Cannot inspect PR trigger filters for .github/workflows/unrecognised-shape.yml (unrecognised `on.pull_request` trigger shape). Repair the workflow YAML and run the check again.",
+          "message": "Cannot inspect PR trigger filters for .github/workflows/unrecognised-shape.yml (unrecognised `on.pull_request` trigger shape). Write `on.pull_request` as a mapping or leave it empty.",
           "rule": "github-actions-no-required-pr-path-filters",
           "sourceLine": "pull_request: 42",
           "target": "unanalyzable"

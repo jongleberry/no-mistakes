@@ -91,7 +91,7 @@ pub fn validate(rule: &RuleDef) -> Result<()> {
         return Ok(());
     }
     anyhow::bail!(
-        "{} option importSpecifier: set importSpecifier (or executorNames) to select executor calls; set executorNames: [] to scan only SQL files and native SQL (see docs/migrations/explicit-postgres-executors.md)",
+        "{} option importSpecifier: set importSpecifier (or executorNames) to select executor calls; set executorNames: [] to scan only SQL files and native SQL",
         rule.rule
     );
 }

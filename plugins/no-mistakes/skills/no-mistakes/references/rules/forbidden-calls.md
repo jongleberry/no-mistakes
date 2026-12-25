@@ -46,6 +46,9 @@ root. Catalog roots select runner-config projects and explicit
 projects' include paths (`testDir` and `testMatch` for Playwright).
 `vitest: true` or `playwright: true` includes that merged set, and a named
 list still errors for names present in neither source.
+A Vitest config that is not fully read makes the check `incomplete`
+([Vitest config forms](../tests.md#vitest-config-forms)), unless the root names
+only projects from `tests.vitest.projects`.
 
 Use a callback root to select the function passed at a zero-based argument
 position. The required `files` glob or list selects scheduling sites. An
@@ -385,7 +388,7 @@ Before open-receiver tracking, only the computed bracket call and ECMAScript
       "line": 3,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.#helper() }"
     },
     {
@@ -394,7 +397,7 @@ Before open-receiver tracking, only the computed bracket call and ECMAScript
       "line": 25,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this['helper']() }"
     },
     {
@@ -403,7 +406,7 @@ Before open-receiver tracking, only the computed bracket call and ECMAScript
       "line": 30,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.#helper() }"
     }
   ]
@@ -424,7 +427,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 3,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.#helper() }"
     },
     {
@@ -433,7 +436,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 25,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this['helper']() }"
     },
     {
@@ -442,7 +445,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 30,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.#helper() }"
     },
     {
@@ -451,7 +454,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 35,
       "import": "this.helper",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.helper() }"
     },
     {
@@ -460,7 +463,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 8,
       "import": "this.helper",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "private invoke() { return this.helper() }"
     }
   ]

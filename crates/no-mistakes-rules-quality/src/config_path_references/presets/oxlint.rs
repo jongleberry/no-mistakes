@@ -1,5 +1,6 @@
 use super::super::BaseDir;
 use super::types::{is_optional_glob, Extracted, PathMatch};
+use no_mistakes_rule_kernel::validate_options::ConfigPath;
 use serde_yaml::Value;
 
 pub(super) fn extract(value: &Value) -> Vec<Extracted> {
@@ -22,7 +23,11 @@ fn plugins(value: &Value, extracted: &mut Vec<Extracted>) {
             continue;
         }
         extracted.push(Extracted {
-            field: format!("jsPlugins[{index}].specifier"),
+            at: ConfigPath::default()
+                .key("jsPlugins")
+                .index(index)
+                .key("specifier"),
+            label: None,
             value: specifier.to_string(),
             matching: PathMatch::Path,
             base_dir: BaseDir::ConfigFile,
@@ -46,7 +51,12 @@ fn overrides(value: &Value, extracted: &mut Vec<Extracted>) {
                 continue;
             }
             extracted.push(Extracted {
-                field: format!("overrides[{override_index}].files[{file_index}]"),
+                at: ConfigPath::default()
+                    .key("overrides")
+                    .index(override_index)
+                    .key("files")
+                    .index(file_index),
+                label: None,
                 value: path.to_string(),
                 matching: PathMatch::Path,
                 base_dir: BaseDir::ConfigFile,
@@ -81,7 +91,14 @@ fn baselines(value: &Value, extracted: &mut Vec<Extracted>) {
                 continue;
             }
             extracted.push(Extracted {
-                field: format!("rules.{name}.baseline[{index}][0]"),
+                at: ConfigPath::default()
+                    .key("rules")
+                    .key(name)
+                    .index(1)
+                    .key("baseline")
+                    .index(index)
+                    .index(0),
+                label: Some(format!("rules.{name}.baseline[{index}][0]")),
                 value: path.to_string(),
                 matching: PathMatch::Path,
                 base_dir: BaseDir::Root,

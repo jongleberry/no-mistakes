@@ -177,11 +177,7 @@ fn go_traversal_diagnostics(
     {
         return Ok(Vec::new());
     }
-    let graph = if shared.build_plan.symbols && !args.include_symbols && !has_callable_relationship(allowed) {
-        shared.request_graph_without_symbols_shared(allowed)?
-    } else {
-        shared.graph_shared()?
-    };
+    let graph = report_graph(args, shared, allowed)?;
     let mut gaps = graph.parse_errors()
         .filter(|(path, _)| path.extension().is_some_and(|ext| ext == "go"))
         .collect::<Vec<_>>();

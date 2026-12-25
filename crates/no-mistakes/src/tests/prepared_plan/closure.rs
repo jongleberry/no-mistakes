@@ -1,28 +1,26 @@
 use super::closure_edges::{initial_frontier, ClosureFiles, ClosureScope};
 use super::closure_playwright::collect_playwright_closure;
-use super::closure_repo::{build_dep_graph, build_final_graph_files, build_repository_graph};
+use super::closure_repo::{
+    build_dep_graph, build_final_graph_files, build_repository_graph, config_independent_files,
+    ScopedFacts,
+};
 use super::closure_server::collect_server_route_closures;
 use super::{JsonAssetSelection, PreparedTestPlanRequest};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::graph::{
-    ts_fact_plan_and_context_for_plan_with_prepared, DepGraph, GraphFiles, TsFactLookup,
+    ts_fact_plan_and_context_for_plan_with_prepared, DepGraph, GraphFiles,
 };
 use crate::codebase::ts_resolver::{ImportResolutionCache, ScopedImportResolver};
 use crate::codebase::ts_source::facts::{TsFactContext, TsFactPlan};
-use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::fx::{FxHashMap, PathSet};
 use crate::tests::PlanInventory;
-
-struct ScopedFacts {
-    graph_files: GraphFiles,
-    visible_paths: Option<VisiblePathSnapshot>,
-    facts: Box<dyn TsFactLookup>,
-}
 
 pub(crate) struct PreparedGraph {
     pub(super) graph: DepGraph,
     pub(super) json_assets: JsonAssetSelection,
     pub(super) graph_files: GraphFiles,
+    /// Files that no tsconfig problem can change.
+    pub(super) config_independent: PathSet,
     pub(super) inventory: PlanInventory,
     pub(super) server_route_closures: FxHashMap<String, PathSet>,
 }
@@ -35,12 +33,11 @@ pub(super) fn build_prepared_graph(
         request.graph_plan,
         &request.prepared_graph_config,
     );
-    if request.graph_plan.vitest_barrel_runtime {
+    if request.graph_plan.barrel_reexport_selectors {
         fact_context.vitest_diff_files = request
             .collected
             .diff_files
             .iter()
-            .filter(|patch| !patch.removed_lines.is_empty())
             .map(|patch| patch.path.clone())
             .collect::<PathSet>()
             .into();
@@ -192,6 +189,7 @@ fn build_scoped_graph(
             .json_assets
             .select(&request.root, &graph, &final_graph_files),
         graph,
+        config_independent: config_independent_files(&final_graph_files, facts.as_ref(), fact_plan),
         graph_files: final_graph_files,
         inventory,
         server_route_closures,

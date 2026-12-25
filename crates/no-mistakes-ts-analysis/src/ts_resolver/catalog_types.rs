@@ -21,6 +21,7 @@ pub enum TsConfigDiagnosticKind {
     InvalidReference,
     UnresolvedPlaywrightProjects,
     UnanalyzableGoSource,
+    UnreadableLaunchFolder,
     DotnetMsbuildFallback,
     SwiftManifestIncomplete,
     SwiftXcodeIncomplete,

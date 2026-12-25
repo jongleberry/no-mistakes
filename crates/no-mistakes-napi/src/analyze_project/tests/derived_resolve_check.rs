@@ -448,6 +448,27 @@ fn derived_resolve_check_fails_for_a_missing_worker_script() {
 }
 
 #[test]
+fn derived_resolve_check_resolves_worker_urls_behind_an_alias_or_a_package() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/module-url-specifiers/fixture"),
+    );
+    let root = root.display().to_string();
+    for (file, status, target) in [
+        ("src/alias.ts", "resolved", json!("src/workers/resize.worker.ts")),
+        ("src/package-export.ts", "resolved", json!("packages/codec/src/codec.worker.ts")),
+        ("src/package-installed.ts", "unknown", Value::Null),
+    ] {
+        let derived: Value =
+            serde_json::from_str(&derived_resolve_check(&root, file).unwrap()).unwrap();
+        let report = &derived["reports"][1]["result"];
+        assert_eq!(report["allResolve"], true, "{report}");
+        let row = &report["results"][0]["imports"][0];
+        assert_eq!((&row["status"], &row["resolved"]), (&json!(status), &target), "{file}");
+    }
+}
+
+#[test]
 fn derived_workspace_resolve_check_borrows_one_catalog_and_matches_standalone() {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/codebase-analysis/workspace-resolve-check/fixture")).display().to_string();
     let standalone = crate::queries::resolve_check_json_impl(crate::options::test_json_arg(

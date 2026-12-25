@@ -52,8 +52,16 @@ pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
     })
 }
 
-/// A completed call and where it goes: file, profile index, original span.
-type Completed = (PathBuf, usize, (u32, u32), EmbeddedSqlCall, Vec<u32>);
+/// A completed call and where it goes: file, profile index, original span, and the
+/// arm when it is a text of an object query.
+type Completed = (
+    PathBuf,
+    usize,
+    (u32, u32),
+    Option<usize>,
+    EmbeddedSqlCall,
+    Vec<u32>,
+);
 type LockCompleted = (PathBuf, usize, (u32, u32), Vec<EmbeddedSqlCall>);
 type CompletedBatch = (
     Vec<Completed>,
@@ -89,11 +97,13 @@ pub(super) fn project(
             file.sql_source_prerequisites.merge(prerequisite);
         }
     }
-    for (path, profile, span, call, lines) in completed {
+    for (path, profile, span, arm, call, lines) in completed {
         if let Some(file) = files.get_mut(&path) {
-            file.postgres_mut().embedded_sql[profile]
-                .1
-                .apply_imported_sql(span, call, lines);
+            let embedded = &mut file.postgres_mut().embedded_sql[profile].1;
+            match arm {
+                Some(arm) => embedded.complete_object_query(span, arm, call, lines),
+                None => embedded.apply_imported_sql(span, call, lines),
+            }
         }
     }
     for ((path, profile), invalidated) in invalidations {
@@ -150,13 +160,15 @@ fn complete(
             for pending in &embedded.pending_imported {
                 shared.failures.clear();
                 let call = complete_call(&mut shared, path, profile, options, pending);
-                provenance.record(
-                    &SqlSourceKey::profile(SqlProjection::Embedded, options),
-                    pending.span,
-                    std::mem::take(&mut shared.failures),
-                );
+                let failures = std::mem::take(&mut shared.failures);
+                // The shared call of an object query was not read with or without this.
+                if pending.arm.is_none() {
+                    let key = SqlSourceKey::profile(SqlProjection::Embedded, options);
+                    provenance.record(&key, pending.span, failures);
+                }
                 if let Some((call, lines)) = call {
-                    completed.push((path.clone(), profile, pending.span, call, lines));
+                    let (span, arm) = (pending.span, pending.arm);
+                    completed.push((path.clone(), profile, span, arm, call, lines));
                 }
             }
         }

@@ -1,3 +1,4 @@
+pub mod config_use;
 pub mod extract;
 pub mod graph;
 mod module_matcher;
@@ -43,6 +44,7 @@ include!("shared_traversal_graph.rs");
 include!("shared_traversal_graph_shared.rs");
 include!("shared_traversal_collect.rs");
 include!("shared_traversal_collect_diagnostics.rs");
+include!("shared_traversal_collect_launch.rs");
 include!("shared_traversal_collect_swift.rs");
 include!("shared_traversal_collect_cache.rs");
 include!("shared_traversal_collect_roots.rs");

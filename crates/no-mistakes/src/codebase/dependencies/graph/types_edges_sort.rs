@@ -31,6 +31,7 @@ pub(super) const fn key(kind: EdgeKind) -> (u8, u8) {
         | EdgeKind::CiInvocation => core(kind),
         EdgeKind::HttpCall
         | EdgeKind::ProcessSpawn
+        | EdgeKind::UnreadableLaunch
         | EdgeKind::AssetImport
         | EdgeKind::Resource
         | EdgeKind::ReactRender
@@ -110,6 +111,8 @@ const fn runtime(kind: EdgeKind) -> (u8, u8) {
     match kind {
         EdgeKind::HttpCall => (15, 0),
         EdgeKind::ProcessSpawn => (16, 0),
+        // After the links that were read, so a path through one is preferred.
+        EdgeKind::UnreadableLaunch => (16, 1),
         EdgeKind::AssetImport => (17, 0),
         EdgeKind::Resource => (18, 0),
         EdgeKind::ReactRender => (19, 0),

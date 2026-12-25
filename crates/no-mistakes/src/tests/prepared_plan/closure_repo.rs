@@ -3,6 +3,7 @@ use super::PreparedTestPlanRequest;
 use crate::codebase::check_facts::{
     collect_check_facts_with_precollected_graph_facts_and_sources, CheckFactPlan,
 };
+use crate::codebase::dependencies::config_use::split_by_config_use;
 use crate::codebase::dependencies::graph::{
     DepGraph, GraphFiles, PreparedGraphBuild, TsFactLookup,
 };
@@ -12,9 +13,26 @@ use crate::codebase::ts_source::facts::{
     collect_ts_facts_with_context_and_sources, TsFactContext, TsFactPlan,
 };
 use crate::codebase::ts_source::VisiblePathSnapshot;
+use crate::fx::PathSet;
 use no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds;
 use std::path::PathBuf;
 use std::sync::Arc;
+
+pub(super) struct ScopedFacts {
+    pub(super) graph_files: GraphFiles,
+    pub(super) visible_paths: Option<VisiblePathSnapshot>,
+    pub(super) facts: Box<dyn TsFactLookup>,
+}
+
+pub(super) fn config_independent_files(
+    graph_files: &GraphFiles,
+    facts: &dyn TsFactLookup,
+    plan: TsFactPlan,
+) -> PathSet {
+    let files = graph_files.indexable().iter().map(PathBuf::as_path);
+    let split = split_by_config_use(files, Some(facts), plan);
+    split.independent.into_iter().map(PathBuf::from).collect()
+}
 
 pub(super) fn build_repository_graph(
     request: &PreparedTestPlanRequest,
@@ -83,6 +101,7 @@ pub(super) fn build_repository_graph(
             .json_assets
             .select(&request.root, &graph, &graph_files),
         graph,
+        config_independent: config_independent_files(&graph_files, facts.as_ref(), fact_plan),
         graph_files,
         inventory: request.seed_inventory.inventory.clone(),
         server_route_closures: Default::default(),
@@ -145,10 +164,16 @@ pub(super) fn build_dep_graph(
             .map_err(|error| format!("{error:#}"))
         };
         let mut graph = build(swift_seeds.as_ref())?;
-        if request.graph_plan.vitest_barrel_runtime {
-            if request.prepared_test_projects.plain_vitest_json {
-                graph.classify_json_data(&request.changed_files, &request.sources, facts);
-            }
+        let changed = request.changed_files.iter();
+        let inputs = changed.chain(&request.collected.deleted);
+        let files = graph_files.iter_visible().chain(inputs);
+        graph.link_unreadable_launches(files.map(PathBuf::as_path));
+        if request.graph_plan.vitest_barrel_runtime
+            && request.prepared_test_projects.plain_vitest_json
+        {
+            graph.classify_json_data(&request.changed_files, &request.sources, facts);
+        }
+        if request.graph_plan.barrel_reexport_selectors {
             request.retain_removed_initializers(&mut graph, graph_files, facts);
         }
         Ok(

@@ -75,6 +75,15 @@ fn postgres_bounded_statements_issue_3389_snapshot() {
 }
 
 #[test]
+fn postgres_bounded_statements_issue_9081_snapshot() {
+    let root = repo_rel("test-cases/rules/postgres-bounded-statements/issue-9081/fixture");
+    assert_saved_fixture(
+        "postgres_bounded_statements_issue_9081",
+        &[("issue_9081", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
 fn issue_3116_recursive_check_json_snapshot() {
     let root = repo_rel("test-cases/rules/postgres-bounded-statements/issue-3116/fixture");
     assert_saved_fixture(

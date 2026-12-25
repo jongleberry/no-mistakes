@@ -1,7 +1,7 @@
 use super::super::extract_model::{
     FileFacts, JobOptionFinding, JobOptionSite, RetentionValue, UnboundedRetentionPolicy,
 };
-use super::defaults::{resolved_default_queue_name, DefaultsIndex};
+use super::defaults_index::{resolved_default_queue_name, DefaultsIndex};
 use crate::boundary::Allowance;
 use no_mistakes_rule_kernel::config::queues::JobRetentionKey;
 use std::path::{Path, PathBuf};
@@ -30,7 +30,8 @@ pub(super) fn judge_file_defaults(
     mut on_unknown: impl FnMut(usize),
 ) -> Vec<RetentionNote> {
     let mut out = Vec::new();
-    for defaults in &file.queue_defaults {
+    let unbound = &file.class_fields.unbound_defaults;
+    for defaults in file.queue_defaults.iter().chain(unbound) {
         if policy
             .require
             .iter()
@@ -175,5 +176,14 @@ fn format_producer_message(
     if !unset.is_empty() {
         parts.push(format!("{} unset", format_keys(unset)));
     }
-    format!("unbounded job retention: {}", parts.join("; "))
+    // A value on the call wins, so the queue default cannot bound an explicit one.
+    let place = if explicit_unbounded.is_empty() {
+        "on this call or in the queue's defaultJobOptions"
+    } else {
+        "on this call"
+    };
+    format!(
+        "unbounded job retention: {}; set a count or an age {place}",
+        parts.join("; ")
+    )
 }

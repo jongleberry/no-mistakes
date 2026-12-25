@@ -51,6 +51,8 @@ pub struct FlowNode {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub queue_file: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub queue_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub job: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub workflow_file: Option<String>,

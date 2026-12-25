@@ -2,19 +2,24 @@ use super::options::{applications, is_rust_source, is_ts_js_source, Application}
 use super::RULE_ID;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::rules::config_diagnostic::{baseline_rows, config_entries};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
 mod deleted;
+mod native_input;
 mod rust_input;
 use deleted::deleted_rows;
+use native_input::native_input;
 use no_mistakes_rule_kernel::baseline::{read_baseline_with, BaselineIndex, InvalidBaseline};
 use no_mistakes_rule_kernel::file_diagnostics::{sorted, AnalysisDiagnostics};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::{read_failure, unanalyzable_source};
+use no_mistakes_rule_kernel::suppression::file_disabled;
 use no_mistakes_rules_quality::complexity::{
-    evaluate, parse_complexity_baseline as parse_doc, EvaluateRequest, FileComplexityInput,
+    evaluate_with_disabled_files, parse_complexity_baseline as parse_doc, EvaluateRequest,
+    FileComplexityInput,
 };
 use rayon::prelude::*;
 use rust_input::rust_input;
@@ -48,7 +53,12 @@ pub fn diagnostics_prepared(
         sources,
         session,
         defer_suppression,
-        |app| check_application(&normalized_root, config, app, facts, sources, session),
+        |mut app| {
+            app.options.config = config_entries(&normalized_root, config, sources, app.rule);
+            let baseline_file = app.options.baseline_file.as_deref();
+            app.options.baseline_rows = baseline_rows(&normalized_root, baseline_file, sources);
+            check_application(&normalized_root, config, app, facts, sources, session)
+        },
     )
 }
 
@@ -95,11 +105,9 @@ fn check_application(
         facts,
         sources,
     )?;
-    let in_scope = |rel: &str| {
-        app.filter
-            .is_match(&crate::config::resolve(root, Path::new(rel)))
-    };
-    let mut output = evaluate(EvaluateRequest {
+    let path = |rel: &str| crate::config::resolve(root, Path::new(rel));
+    let in_scope = |rel: &str| app.filter.is_match(&path(rel));
+    let request = EvaluateRequest {
         files: &inputs,
         options: &app.options,
         baseline: &baseline,
@@ -108,7 +116,9 @@ fn check_application(
         unanalyzable_policy: app.unanalyzable,
         custom_message: app.rule.message.as_deref(),
         in_scope: &in_scope,
-    });
+    };
+    let mut output =
+        evaluate_with_disabled_files(request, &|file| file_disabled(root, file, RULE_ID, sources));
     let deleted = deleted_rows(root, config, &app, sources, session, baseline_doc.as_ref());
     output.findings.extend(deleted);
     Ok(sorted(output))
@@ -177,23 +187,8 @@ fn collect_single_file(
         }
     };
     if !is_rust_source(path) {
-        let mut unanalyzable = Vec::new();
-        let functions = sources
-            .native_complexity(path, &source, &file, count_optional_chaining)
-            .unwrap_or_else(|error| {
-                unanalyzable.push(unanalyzable_source(
-                    root,
-                    path,
-                    RULE_ID,
-                    format!("failed to parse source: {error}"),
-                ));
-                Vec::new()
-            });
-        return Ok(FileComplexityInput {
-            file,
-            functions,
-            unanalyzable,
-        });
+        let result = sources.native_complexity(path, &source, &file, count_optional_chaining);
+        return Ok(native_input(root, path, file, result));
     }
     let result = sources.rust_complexity(path, &source, &file);
     Ok(rust_input(root, path, file, result))

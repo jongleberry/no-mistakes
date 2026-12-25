@@ -1,0 +1,7 @@
+filesystem:
+  skipDirectories: [web/gen]
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["**/c.ts"]
+    options: {max: 1}

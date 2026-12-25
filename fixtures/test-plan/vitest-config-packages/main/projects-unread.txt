@@ -1,0 +1,9 @@
+check: exit 0
+packages/web/src/cart.ts: fallback=false
+  --config vitest.unread.config.ts packages/web/src/cart.test.ts
+packages/api/src/order.ts: fallback=false
+  --config vitest.unread.config.ts packages/api/src/order.test.ts
+packages/jobs/src/mail.ts: fallback=false
+  --config vitest.unread.config.ts packages/jobs/src/mail.test.ts
+tools/lint/src/rule.ts: fallback=false
+  --config vitest.unread.config.ts tools/lint/src/rule.test.ts

@@ -69,6 +69,7 @@ impl FlowIndex {
     }
 
     fn record_write(&mut self, request: Request, cursor_copy: bool) {
+        self.capture_write(&request);
         // Only a proven copy of the same key preserves a continuation token.
         let preserves =
             |value: Option<&Binding>| cursor_copy && matches!(value, Some(Binding::Token(_)));
@@ -109,6 +110,10 @@ impl FlowIndex {
                 scope.overwritten.insert((call, request));
             }
         }
+    }
+
+    pub fn write(&mut self, name: &str) {
+        self.record_assignment(name, None, None);
     }
 
     pub fn record_member_write(&mut self, target: &str, cursor_copy: bool) {

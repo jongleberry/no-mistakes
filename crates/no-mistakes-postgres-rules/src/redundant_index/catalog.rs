@@ -155,7 +155,7 @@ fn findings_with_audit(
         let target = index.allow_target.as_ref().unwrap_or(&index.target);
         let mut allowed = false;
         for target in std::iter::once(target).chain(index.raw_target.iter()) {
-            if opts.allowed_indexes.contains(target) {
+            if opts.allowed_indexes.contains_key(target) {
                 used.insert(target.clone());
                 allowed = true;
             }
@@ -172,7 +172,7 @@ fn findings_with_audit(
     }
     used.extend(
         opts.allowed_indexes
-            .iter()
+            .keys()
             .filter(|entry| !audit(entry))
             .cloned(),
     );
@@ -182,7 +182,11 @@ fn findings_with_audit(
     {
         findings.extend(stale_allowlist(opts, &used));
     } else {
-        findings.extend(opts.allowed_indexes.difference(&used).map(|entry| {
+        let unverified = opts
+            .allowed_indexes
+            .keys()
+            .filter(|entry| !used.contains(*entry));
+        findings.extend(unverified.map(|entry| {
             finding(
                 path,
                 1,

@@ -724,22 +724,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/run.yml",
-          "line": 17,
-          "message": "job \"unit\" step 10 uses an ambiguous grouped cargo-insta subcommand, so cargo-insta snapshot acceptance cannot be checked statically. Use a literal command in a supported shell, or suppress this line.",
-          "rule": "github-actions-no-insta-snapshot-updates",
-          "sourceLine": "- run: (cargo insta accept)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": ".github/workflows/run.yml",
-          "line": 18,
-          "message": "job \"unit\" step 11 uses an ambiguous grouped cargo-insta argument, so cargo-insta snapshot acceptance cannot be checked statically. Use a literal command in a supported shell, or suppress this line.",
-          "rule": "github-actions-no-insta-snapshot-updates",
-          "sourceLine": "- run: (cargo insta test --accept)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": ".github/workflows/run.yml",
           "line": 19,
           "message": "job \"unit\" step 12 contains incomplete shell syntax, so cargo-insta snapshot acceptance cannot be checked statically. Use a literal command in a supported shell, or suppress this line.",
           "rule": "github-actions-no-insta-snapshot-updates",
@@ -880,6 +864,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": ".github/workflows/run.yml",
+          "line": 17,
+          "message": "job \"unit\" step 10 enables cargo-insta snapshot acceptance with `accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "- run: (cargo insta accept)",
+          "target": "accept"
+        },
+        {
+          "file": ".github/workflows/run.yml",
+          "line": 18,
+          "message": "job \"unit\" step 11 enables cargo-insta snapshot acceptance with `--accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "- run: (cargo insta test --accept)",
+          "target": "--accept"
+        },
         {
           "file": ".github/workflows/run.yml",
           "line": 32,
@@ -1050,22 +1050,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/run.yml",
-          "line": 17,
-          "message": "job \"unit\" step 10 uses an ambiguous grouped cargo-insta subcommand, so cargo-insta snapshot acceptance cannot be checked statically. Use a literal command in a supported shell, or suppress this line.",
-          "rule": "github-actions-no-insta-snapshot-updates",
-          "sourceLine": "- run: (cargo insta accept)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": ".github/workflows/run.yml",
-          "line": 18,
-          "message": "job \"unit\" step 11 uses an ambiguous grouped cargo-insta argument, so cargo-insta snapshot acceptance cannot be checked statically. Use a literal command in a supported shell, or suppress this line.",
-          "rule": "github-actions-no-insta-snapshot-updates",
-          "sourceLine": "- run: (cargo insta test --accept)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": ".github/workflows/run.yml",
           "line": 19,
           "message": "job \"unit\" step 12 contains incomplete shell syntax, so cargo-insta snapshot acceptance cannot be checked statically. Use a literal command in a supported shell, or suppress this line.",
           "rule": "github-actions-no-insta-snapshot-updates",
@@ -1208,6 +1192,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/workflows/run.yml",
+          "line": 17,
+          "message": "job \"unit\" step 10 enables cargo-insta snapshot acceptance with `accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "- run: (cargo insta accept)",
+          "target": "accept"
+        },
+        {
+          "file": ".github/workflows/run.yml",
+          "line": 18,
+          "message": "job \"unit\" step 11 enables cargo-insta snapshot acceptance with `--accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "- run: (cargo insta test --accept)",
+          "target": "--accept"
+        },
+        {
+          "file": ".github/workflows/run.yml",
           "line": 32,
           "message": "job \"unit\" step 23 enables cargo-insta snapshot acceptance with `accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
           "rule": "github-actions-no-insta-snapshot-updates",
@@ -1243,6 +1243,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": ".github/workflows/run.yml",
+          "line": 17,
+          "message": "job \"unit\" step 10 enables cargo-insta snapshot acceptance with `accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "- run: (cargo insta accept)",
+          "target": "accept"
+        },
+        {
+          "file": ".github/workflows/run.yml",
+          "line": 18,
+          "message": "job \"unit\" step 11 enables cargo-insta snapshot acceptance with `--accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "- run: (cargo insta test --accept)",
+          "target": "--accept"
+        },
         {
           "file": ".github/workflows/run.yml",
           "line": 32,
@@ -1419,18 +1435,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/run.yml",
           "line": 17,
-          "message": "job \"unit\" step 10 uses an ambiguous grouped cargo-insta subcommand, so cargo-insta snapshot acceptance cannot be checked statically. Use a literal command in a supported shell, or suppress this line.",
+          "message": "job \"unit\" step 10 enables cargo-insta snapshot acceptance with `accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
           "rule": "github-actions-no-insta-snapshot-updates",
           "sourceLine": "- run: (cargo insta accept)",
-          "target": "unanalyzable"
+          "target": "accept"
         },
         {
           "file": ".github/workflows/run.yml",
           "line": 18,
-          "message": "job \"unit\" step 11 uses an ambiguous grouped cargo-insta argument, so cargo-insta snapshot acceptance cannot be checked statically. Use a literal command in a supported shell, or suppress this line.",
+          "message": "job \"unit\" step 11 enables cargo-insta snapshot acceptance with `--accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
           "rule": "github-actions-no-insta-snapshot-updates",
           "sourceLine": "- run: (cargo insta test --accept)",
-          "target": "unanalyzable"
+          "target": "--accept"
         },
         {
           "file": ".github/workflows/run.yml",

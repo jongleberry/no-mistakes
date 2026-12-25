@@ -1,4 +1,4 @@
-use super::{Sinks, Options, NodeId, ResolvedCallSite, exempt, source_node};
+use super::{exempt, source_node, traces::SinkMap, NodeId, Options, ResolvedCallSite, Sinks};
 use crate::codebase::dependencies::extract::PerItemCall;
 use crate::config::v2::schema::EffectKindConfig;
 
@@ -22,4 +22,34 @@ impl CandidatePolicy<'_> {
                         .is_some_and(|node| self.excluded.binary_search(node).is_ok())
                 })))
     }
+}
+
+/// Callers of a configured sink, and the sorted nodes that `batchFunctions` exempts.
+pub(super) fn sink_sites<'a>(
+    sites: &'a [ResolvedCallSite],
+    configured: &Sinks<'_>,
+    effect: &EffectKindConfig,
+) -> (SinkMap<'a>, Vec<NodeId>) {
+    let mut sinks = SinkMap::new();
+    let mut excluded = Vec::new();
+    for site in sites {
+        if site
+            .caller
+            .as_deref()
+            .is_some_and(|caller| exempt(effect, caller))
+        {
+            excluded.push(source_node(site));
+        }
+        if exempt(effect, &site.source_callee) {
+            excluded.extend(site.target_nodes().cloned());
+        } else if let Some(transaction) = configured.match_site(site) {
+            sinks
+                .entry(source_node(site))
+                .or_default()
+                .push((site, transaction));
+        }
+    }
+    excluded.sort();
+    excluded.dedup();
+    (sinks, excluded)
 }

@@ -6,7 +6,7 @@ struct GroupFrame {
     end: usize,
     dir: WorkingDir,
     history: DirectoryHistory,
-    depth: i32,
+    depth: Option<i32>,
     conditional_cd: bool,
     pipeline: PipelineSettings,
     may_run_in_parent: bool,
@@ -51,22 +51,24 @@ impl ScanContext {
                 self.history = frame.history;
                 self.pipeline = frame.pipeline;
             }
-            self.depth = frame.depth;
+            if let Some(depth) = frame.depth {
+                self.depth = depth;
+            }
             self.conditional_cd = frame.conditional_cd;
             self.timeline
                 .push((anchor, self.dir.clone(), self.pipeline));
         }
     }
 
-    pub(super) fn open_groups(&mut self, index: usize, opening: &[(usize, bool)]) {
-        for &(end, final_stage) in opening {
+    pub(super) fn open_groups(&mut self, index: usize, opening: &[(usize, bool, bool)]) {
+        for &(end, final_stage, restore_depth) in opening {
             let parent = self.pipeline.parent();
             if end > index && (!final_stage || parent != Some(true)) {
                 self.groups.push(GroupFrame {
                     end,
                     dir: self.dir.clone(),
                     history: self.history.clone(),
-                    depth: self.depth,
+                    depth: restore_depth.then_some(self.depth),
                     conditional_cd: self.conditional_cd,
                     pipeline: self.pipeline,
                     may_run_in_parent: final_stage && parent.is_none(),

@@ -212,6 +212,8 @@ words:
   - subdirs
   - subpackages
   - subpaths
+  - subshell
+  - subshells
   - tableoid
   - tablesample
   - tokei

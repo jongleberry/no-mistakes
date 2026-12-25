@@ -1,11 +1,11 @@
-//! The `( ... )` of a `name() (...)` body: its parentheses are syntax, not part
-//! of its first command or last argument.
+//! The `( ... )` of a `name() (...)` body or plain subshell: its parentheses
+//! are syntax, not part of its first command or last argument.
 
 use super::header::opening;
 use super::Scan;
 use crate::download_integrity::words::Word;
 
-/// What is open inside a function body, outermost first.
+/// What is open inside a function body or subshell, outermost first.
 pub(super) enum Open {
     Body,
     Paren,
@@ -14,13 +14,18 @@ pub(super) enum Open {
 }
 
 impl Scan<'_> {
-    /// Returns whether `ch` was read here, as part of a header or a body.
+    /// Returns whether `ch` was read here, as part of a header, body, or subshell.
     pub(super) fn body_paren(&mut self, ch: char) -> bool {
         if !matches!(ch, '(' | ')') || self.escaped() {
             return false;
         }
         if ch == '(' {
-            if !(self.header_open && self.word.is_empty() && !self.word_quoted) {
+            let starts_group = self.word.is_empty()
+                && !self.word_quoted
+                && !self.redirect_operand
+                && self.chars.get(self.index + 1) != Some(&'(')
+                && (self.header_open || opening(&self.current.words) == self.current.words.len());
+            if !starts_group {
                 if !self.open.is_empty() {
                     self.open.push(Open::Paren);
                 }
@@ -28,11 +33,13 @@ impl Scan<'_> {
             }
             // `function f ()`: an empty pair belongs to the header, and the
             // body comes later.
-            if let Some(close) = self.empty_pair() {
-                self.index = close + 1;
-                return true;
+            if self.header_open {
+                if let Some(close) = self.empty_pair() {
+                    self.index = close + 1;
+                    return true;
+                }
+                self.header_open = false;
             }
-            self.header_open = false;
             self.open.push(Open::Body);
             self.index += 1;
             return true;

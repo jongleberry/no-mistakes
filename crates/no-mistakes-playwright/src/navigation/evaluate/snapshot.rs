@@ -66,7 +66,7 @@ impl OwnedEvaluator {
         }
     }
 
-    fn into_evaluator<'m>(&self, modules: &'m dyn NavigationModules) -> Evaluator<'m> {
+    fn to_evaluator<'m>(&self, modules: &'m dyn NavigationModules) -> Evaluator<'m> {
         Evaluator {
             modules,
             files: self.files.clone(),
@@ -145,7 +145,7 @@ fn build_base_entry(path: &Path, modules: &dyn NavigationModules) -> Option<Base
         return None;
     }
     let plain = Arc::new(OwnedEvaluator::from_evaluator(evaluator));
-    let mut auto_eval = plain.into_evaluator(modules);
+    let mut auto_eval = plain.to_evaluator(modules);
     let test_text = auto_eval.intern("test");
     let test_vals = auto_eval.export(root_id, test_text);
     let mut ran_auto = false;
@@ -181,7 +181,7 @@ pub fn evaluate_with_bases(
         (!snapshot.file_ids.contains_key(spec)).then_some(snapshot)
     });
     let mut evaluator = match base {
-        Some(snapshot) => snapshot.into_evaluator(modules),
+        Some(snapshot) => snapshot.to_evaluator(modules),
         None => Evaluator::new(modules),
     };
     finish_spec(&mut evaluator, spec)

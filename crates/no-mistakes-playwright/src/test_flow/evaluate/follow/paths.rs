@@ -1,7 +1,9 @@
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::evaluate::calls::{check_thrown, container_fixture};
 use crate::test_flow::evaluate::helpers;
-use crate::test_flow::{evaluate::policy, ContainerReferences, Statement};
+use crate::test_flow::{
+    evaluate::policy, BindingTarget, ContainerReferences, Statement, SwitchCase, Value,
+};
 
 impl<'a> Frame<'a> {
     /// Runs a helper body. Statements from the first branch, loop or `try` on
@@ -63,15 +65,7 @@ impl<'a> Frame<'a> {
                     check_thrown(&val)?;
                 }
                 Statement::Return(_, value) => {
-                    let value = self.value(value, self.call_line, modules, effects)?;
-                    if container_fixture(&value) {
-                        return Err("could not establish which value the helper returns");
-                    }
-                    // The branches' values are dropped, so an unresolved event
-                    // would no longer be reported where the caller uses it.
-                    if matches!(value, Runtime::UnknownEvent) {
-                        return Err("could not resolve the Playwright event name");
-                    }
+                    self.run_path_return(value, modules, effects)?;
                 }
                 Statement::ReturnVoid => {}
                 Statement::If {
@@ -91,27 +85,14 @@ impl<'a> Frame<'a> {
                     body,
                     ..
                 } => {
-                    if self.references_fixture_op(source) {
-                        return Err("could not analyze Playwright operations inside a loop header");
-                    }
-                    self.check_condition(header)?;
-                    // Non-literal `for...of` bindings are treated as untracked fixtures so calls on them stay incomplete.
-                    let mut child = self.clone();
-                    if let Some(binding) = binding {
-                        helpers::bind_target(&mut child.bindings, binding, Runtime::OpaqueFixture)?;
-                    }
-                    child.run_paths(body, modules, effects)?;
+                    self.run_path_loop((header, source, binding.as_ref()), body, modules, effects)?;
                 }
                 Statement::Switch {
                     discriminant,
                     cases,
                     ..
                 } => {
-                    self.check_condition(discriminant)?;
-                    for case in cases {
-                        self.check_condition(&case.test)?;
-                        self.run_paths(&case.body, modules, effects)?;
-                    }
+                    self.run_path_switch(discriminant, cases, modules, effects)?;
                 }
                 Statement::Try {
                     block,
@@ -125,6 +106,62 @@ impl<'a> Frame<'a> {
                     }
                 }
             }
+        }
+        Ok(())
+    }
+
+    fn run_path_return(
+        &self,
+        value: &Value,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<(), &'static str> {
+        let value = self.value(value, self.call_line, modules, effects)?;
+        if container_fixture(&value) {
+            return Err("could not establish which value the helper returns");
+        }
+        // The branches' values are dropped, so an unresolved event
+        // would no longer be reported where the caller uses it.
+        if matches!(value, Runtime::UnknownEvent) {
+            return Err("could not resolve the Playwright event name");
+        }
+        Ok(())
+    }
+
+    fn run_path_loop(
+        &self,
+        (header, source, binding): (
+            &ContainerReferences,
+            &ContainerReferences,
+            Option<&BindingTarget>,
+        ),
+        body: &[Statement],
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<(), &'static str> {
+        if self.references_fixture_op(source) {
+            return Err("could not analyze Playwright operations inside a loop header");
+        }
+        self.check_condition(header)?;
+        // Non-literal `for...of` bindings are treated as untracked fixtures so calls on them stay incomplete.
+        let mut child = self.clone();
+        if let Some(binding) = binding {
+            helpers::bind_target(&mut child.bindings, binding, Runtime::OpaqueFixture)?;
+        }
+        child.run_paths(body, modules, effects)
+    }
+
+    fn run_path_switch(
+        &mut self,
+        discriminant: &ContainerReferences,
+        cases: &[SwitchCase],
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<(), &'static str> {
+        self.check_condition(discriminant)?;
+        for case in cases {
+            self.check_condition(&case.test)?;
+            self.run_paths(&case.body, modules, effects)?;
         }
         Ok(())
     }

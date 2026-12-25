@@ -1,4 +1,5 @@
 use super::builder::{apply_opt_str, eval_rust_str, set_str_opt};
+use super::filter_setter::apply_filter_setter;
 use crate::facts::{DynamoOperationFact, StaticValue};
 use syn::{Expr, Lit, Path};
 
@@ -148,17 +149,7 @@ pub(super) fn apply_scalar_setter(
             &mut fact.key_condition_expression,
             &mut fact.unresolved_builder,
         ),
-        "filter_expression" => {
-            fact.filter_expression = first
-                .and_then(eval_rust_str)
-                .map_or(StaticValue::Unknown, StaticValue::Known);
-        }
-        "set_filter_expression" => {
-            fact.filter_expression = match eval_rust_opt(first, eval_rust_str) {
-                OptEval::Some(fe) => StaticValue::Known(fe),
-                OptEval::None | OptEval::Dynamic => StaticValue::Unknown,
-            };
-        }
+        "filter_expression" | "set_filter_expression" => apply_filter_setter(name, first, fact),
         "expression_attribute_names" => {
             let second_arg = args.get(1).and_then(|e| eval_rust_str(e));
             match (first.and_then(eval_rust_str), second_arg) {

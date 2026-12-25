@@ -8,6 +8,7 @@ mod exprs;
 mod module_scope;
 mod operations;
 mod paginator;
+mod rebound;
 mod response;
 mod retry;
 pub mod scope_flow;
@@ -51,6 +52,7 @@ pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFi
         try_states: Default::default(),
         retry: None,
         tails: Default::default(),
+        rebound: rebound::in_module(&module.body),
     };
     walker.collect_module_scope(&module.body);
     walker.collect_only = false;
@@ -74,6 +76,7 @@ pub(super) struct Walker<'a> {
     pub(super) try_states: scope_flow::Exceptions<bindings::Binding>,
     retry: Option<retry::Proof>,
     tails: std::collections::HashMap<u32, crate::native_retry::Path>,
+    rebound: HashSet<String>,
 }
 
 impl Walker<'_> {

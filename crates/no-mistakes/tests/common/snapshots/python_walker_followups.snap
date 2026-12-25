@@ -448,6 +448,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "paginator_max_items.py",
           "line": 140,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 140,
           "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "qpager.paginate(",

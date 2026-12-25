@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      "encoder": ["./src/workers/encode.worker.ts"],
+      "shared/*": ["./shared/*"]
+    }
+  }
+}

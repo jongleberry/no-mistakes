@@ -1,0 +1,13 @@
+# Two applications of one rule: each stale entry belongs to its own list.
+- rule: postgres-fk-index
+  scope: repository
+  options:
+    sqlInclude: ["db/migrations/*.sql"]
+    allowedColumns: [comments.first_removed]
+- rule: postgres-fk-index
+  scope: repository
+  options:
+    sqlInclude: ["db/migrations/*.sql"]
+    allowedColumns:
+      - comments.post_id
+      - comments.second_removed

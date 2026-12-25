@@ -4,7 +4,23 @@ use oxc_ast::ast::{
     Argument, ExportDefaultDeclarationKind, Expression, ImportDeclarationSpecifier,
     ObjectExpression, ObjectPropertyKind, Program, Statement,
 };
-use std::path::Path;
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+thread_local! {
+    static UNRESOLVED: RefCell<Vec<BTreeMap<PathBuf, u32>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Run a config load and return the configs whose projects are not proven.
+pub(crate) fn with_unresolved_vitest_projects<T>(
+    load: impl FnOnce() -> T,
+) -> (T, BTreeMap<PathBuf, u32>) {
+    UNRESOLVED.with(|scopes| scopes.borrow_mut().push(BTreeMap::new()));
+    let result = load();
+    let unresolved = UNRESOLVED.with(|scopes| scopes.borrow_mut().pop());
+    (result, unresolved.unwrap_or_default())
+}
 
 // Only a direct configuration with ordinary test globs proves the built-in
 // JSON loader. Plugins, workspace inheritance and opaque helpers stay unknown.
@@ -19,6 +35,11 @@ pub(in crate::integration_tests) fn record_plain_config(path: &Path, program: &P
 }
 
 pub(in crate::integration_tests) fn record_unresolved_vitest_projects(path: &Path, line: u32) {
+    UNRESOLVED.with(|scopes| {
+        for scope in scopes.borrow_mut().iter_mut() {
+            scope.insert(path.to_owned(), line);
+        }
+    });
     REQUEST_CACHES.with(|caches| {
         if let Some(cache) = caches.borrow_mut().last_mut() {
             cache

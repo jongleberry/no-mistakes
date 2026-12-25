@@ -49,6 +49,9 @@ registry still does. A range in `peerDependencies` downloads nothing by
 itself, so it does not count as taking the name from a registry when another
 entry names it locally.
 
+One limit: Bun also takes a workspace package from a plain range such as `*` or
+`^1.0.0`. The rule reads that as a registry range and still asks for the entry.
+
 ### Package-name patterns
 
 The registry, pnpm `minimumReleaseAgeExclude`, and Dependabot npm

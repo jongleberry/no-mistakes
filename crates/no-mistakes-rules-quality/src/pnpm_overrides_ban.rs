@@ -2,7 +2,7 @@ pub const RULE_ID: &str = "pnpm-overrides-ban";
 
 const FIX: &str = "Fix dependency metadata upstream or upgrade the parent dependency instead.";
 
-mod keys;
+pub(crate) mod keys;
 use keys::{json_key_line, json_nested_key_line, yaml_has_key, yaml_top_level_key_line};
 use no_mistakes_rule_kernel::{finding::RuleFinding, paths::relative_slash_path};
 use std::path::Path;

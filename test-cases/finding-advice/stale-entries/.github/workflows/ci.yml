@@ -1,0 +1,11 @@
+name: CI
+on: push
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: hello
+        run: echo hi
+        timeout-minutes: 2

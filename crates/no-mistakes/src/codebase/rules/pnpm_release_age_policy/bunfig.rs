@@ -3,6 +3,7 @@ use super::policy::ExcludeEntry;
 use super::scan::{finding, finish_scan, ScanInputs};
 use super::{rel, ClassifiedFinding, Options, RULE_ID};
 use crate::codebase::ts_source::SourceStore;
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -11,9 +12,9 @@ pub(super) fn scan_bunfig(
     opts: &Options,
     bunfig_rel: &str,
     files: &[PathBuf],
-    by_rel: &HashMap<String, &PathBuf>,
-    sources: &SourceStore,
+    inputs: (&HashMap<String, &PathBuf>, &SourceStore, &ConfigEntries),
 ) -> Vec<ClassifiedFinding> {
+    let (by_rel, sources, _) = inputs;
     let Some(bunfig_path) = by_rel.get(bunfig_rel) else {
         return Vec::new();
     };
@@ -82,8 +83,7 @@ pub(super) fn scan_bunfig(
     finish_scan(
         root,
         opts,
-        by_rel,
-        sources,
+        inputs,
         ScanInputs {
             exclude,
             manifest_names,

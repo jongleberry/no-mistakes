@@ -18,5 +18,6 @@ pub use report::text::{
     print_violations_md,
 };
 pub use report::types::{
-    AggregatedFacts, Callsite, ComponentFacts, ReactSuppressionTarget, UsagesReport, Violation,
+    AggregatedFacts, Callsite, ComponentFacts, ReactSuppressionTarget, Reported, UsagesReport,
+    Violation,
 };

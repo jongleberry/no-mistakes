@@ -4,7 +4,7 @@ use super::types::{
 };
 use super::RULE_ID;
 use anyhow::Result;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn unique_export_findings(
     occurrences: Vec<ExportOccurrence>,
@@ -24,22 +24,8 @@ pub(super) fn unique_export_findings(
     }
 
     let mut findings = Vec::new();
-    for ((name, bucket), mut occurrences) in buckets {
-        occurrences.sort_by(|a, b| (&a.file, a.line, &a.kind).cmp(&(&b.file, b.line, &b.kind)));
-        let mut unique_occurrences: Vec<ExportOccurrence> = Vec::new();
-        let mut origin_indices: BTreeMap<ExportOrigin, usize> = BTreeMap::new();
-        for occurrence in occurrences {
-            let origin = occurrence.origin.clone();
-            if let Some(index) = origin_indices.get(&origin).copied() {
-                if suppressed(&unique_occurrences[index]) && !suppressed(&occurrence) {
-                    unique_occurrences[index] = occurrence;
-                }
-            } else {
-                let index = unique_occurrences.len();
-                origin_indices.insert(origin, index);
-                unique_occurrences.push(occurrence);
-            }
-        }
+    for ((name, bucket), occurrences) in buckets {
+        let (unique_occurrences, folded) = fold_by_origin(occurrences);
         if unique_occurrences.len() < 2 {
             continue;
         }
@@ -58,15 +44,16 @@ pub(super) fn unique_export_findings(
         }
 
         // Retain every suppressed duplicate as an accounting sidecar without
-        // permitting it to become the public comparison anchor. When every
-        // occurrence is suppressed, preserve the normal n - 1 cardinality.
+        // permitting it to become the public comparison anchor. The anchor's
+        // definition needs no comment, so all of its comments stay unused.
         let sidecar_anchor = first_active.or_else(|| unique_occurrences.first());
         if let Some(sidecar_anchor) = sidecar_anchor {
             for suppressed in unique_occurrences
                 .iter()
+                .chain(&folded)
                 .filter(|occurrence| suppressed(occurrence))
             {
-                if !std::ptr::eq(suppressed, sidecar_anchor) {
+                if suppressed.origin != sidecar_anchor.origin {
                     findings.push(finding(
                         suppressed,
                         sidecar_anchor,
@@ -81,6 +68,44 @@ pub(super) fn unique_export_findings(
     findings.sort();
     findings.dedup();
     Ok(findings)
+}
+
+/// One occurrence for each definition, and the suppressed ones that it stands for. Each
+/// of those needs its own comment: without it, that occurrence would be the reported one.
+fn fold_by_origin(
+    mut occurrences: Vec<ExportOccurrence>,
+) -> (Vec<ExportOccurrence>, Vec<ExportOccurrence>) {
+    occurrences.sort_by(|a, b| (&a.file, a.line, &a.kind).cmp(&(&b.file, b.line, &b.kind)));
+    let declared: BTreeSet<ExportOrigin> = occurrences
+        .iter()
+        .filter(|occurrence| is_declaration(occurrence))
+        .map(|occurrence| occurrence.origin.clone())
+        .collect();
+    let mut kept: Vec<ExportOccurrence> = Vec::new();
+    let mut folded: Vec<ExportOccurrence> = Vec::new();
+    let mut origin_indices: BTreeMap<ExportOrigin, usize> = BTreeMap::new();
+    for occurrence in occurrences {
+        let Some(&index) = origin_indices.get(&occurrence.origin) else {
+            origin_indices.insert(occurrence.origin.clone(), kept.len());
+            kept.push(occurrence);
+            continue;
+        };
+        let dropped = if suppressed(&kept[index]) && !suppressed(&occurrence) {
+            std::mem::replace(&mut kept[index], occurrence)
+        } else {
+            occurrence
+        };
+        // A comment at the declaration also covers its re-exports.
+        let covered = !is_declaration(&dropped) && declared.contains(&dropped.origin);
+        if suppressed(&dropped) && !covered {
+            folded.push(dropped);
+        }
+    }
+    (kept, folded)
+}
+
+fn is_declaration(occurrence: &ExportOccurrence) -> bool {
+    occurrence.file == occurrence.origin.file
 }
 
 fn finding(

@@ -93,7 +93,7 @@ pub(super) fn owner_tests(
     let scope_filter = project
         .runner_project_arg
         .is_none()
-        .then(|| no_mistakes::codebase::test_discovery::compile_project_filter(project).ok())
+        .then(|| no_mistakes::codebase::test_discovery::compile_candidate_filter(project).ok())
         .flatten();
     discovered
         .tests

@@ -150,6 +150,7 @@ fn language_worker(root: &Path, path: &Path, job: &str, cluster: Option<&str>) -
             processor_file: None,
             sweep_calls: Vec::new(),
             wildcard: false,
+            class_worker: false,
         },
         queue: Some(queue_key(root, cluster)),
         reachable_files: Default::default(),

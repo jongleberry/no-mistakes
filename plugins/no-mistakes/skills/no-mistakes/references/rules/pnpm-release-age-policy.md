@@ -17,6 +17,10 @@ it. One registry spec or lockfile version puts the name back; a
 `peerDependencies` range alone does not. Such a name may still be registered: it
 counts as present.
 
+Limit: Bun also takes a workspace package from a plain range such as `*` or
+`^1.0.0`, which the rule reads as a registry range. Write `workspace:*`, or list
+the name in `permanentPackages`.
+
 ```yaml
 rules:
   - rule: pnpm-release-age-policy
@@ -213,8 +217,10 @@ Selected package manifests, workspace YAML, and present or explicitly configured
 ## Suppression
 
 Use `no-mistakes-disable-file pnpm-release-age-policy` for a repository
-whose release tooling is intentionally external. Keep the external policy link
-in the suppression comment.
+whose release tooling is intentionally external, in the file the finding names:
+`pnpm-workspace.yaml` for a missing or loose setting, the no-mistakes config for
+an invalid entry of this rule. Keep the external policy link in the suppression
+comment.
 
 ## Related rules
 

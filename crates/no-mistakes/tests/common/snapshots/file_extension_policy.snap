@@ -38,7 +38,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "backend/index.js",
           "line": 1,
-          "message": "backend/index.js: file uses .js extension — align with scope policy",
+          "message": "backend/index.js: file uses the .js extension, which scope `backend` bans; use an extension other than .js, .ts, or add the file to `allowlist`",
           "rule": "file-extension-policy",
           "sourceLine": "module.exports = {};",
           "target": ".js"
@@ -59,7 +59,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "backend/index.ts",
           "line": 1,
-          "message": "backend/index.ts: file uses .ts extension — align with scope policy",
+          "message": "backend/index.ts: file uses the .ts extension, which scope `backend` bans; use an extension other than .ts, or add the file to `allowlist`",
           "rule": "file-extension-policy",
           "sourceLine": "export {};",
           "target": ".ts"
@@ -125,7 +125,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "backend/control.js",
           "line": 1,
-          "message": "backend/control.js: file uses .js extension — align with scope policy",
+          "message": "backend/control.js: file uses the .js extension, which scope `backend` bans; use an extension other than .js, .ts, or add the file to `allowlist`",
           "rule": "file-extension-policy",
           "sourceLine": "module.exports = {};",
           "target": ".js"
@@ -146,7 +146,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/helper.js",
           "line": 1,
-          "message": "src/helper.js: file uses .js extension — align with scope policy",
+          "message": "src/helper.js: file uses the .js extension, which scope `./src` bans; use an extension other than .js, or add the file to `allowlist`",
           "rule": "file-extension-policy",
           "sourceLine": "module.exports = function helper() {",
           "target": ".js"
@@ -251,7 +251,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "backend/services/auth/index.js",
           "line": 1,
-          "message": "backend/services/auth/index.js: file uses .js extension — align with scope policy",
+          "message": "backend/services/auth/index.js: file uses the .js extension, which scope `backend` bans; use an extension other than .js, .ts, or add the file to `allowlist`",
           "rule": "file-extension-policy",
           "sourceLine": "exports.authenticate = function () {",
           "target": ".js"
@@ -296,7 +296,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "backend/services/auth/index.js",
           "line": 1,
-          "message": "backend/services/auth/index.js: file uses .js extension — align with scope policy",
+          "message": "backend/services/auth/index.js: file uses the .js extension, which scope `backend` bans; use an extension other than .js, or add the file to `allowlist`",
           "rule": "file-extension-policy",
           "sourceLine": "module.exports = {};",
           "target": ".js"
@@ -341,7 +341,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/helper.js",
           "line": 1,
-          "message": "src/helper.js: file uses .js extension — align with scope policy",
+          "message": "src/helper.js: file uses the .js extension, which scope `./src` bans; use an extension other than .js, or add the file to `allowlist`",
           "rule": "file-extension-policy",
           "sourceLine": "module.exports = function helper() {",
           "target": ".js"
@@ -383,7 +383,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/helper.js",
           "line": 1,
-          "message": "src/helper.js: file uses .js extension — align with scope policy",
+          "message": "src/helper.js: file uses the .js extension, which scope `src` bans; use an extension other than .js, or add the file to `allowlist`",
           "rule": "file-extension-policy",
           "sourceLine": "module.exports = function helper() {",
           "target": ".js"
@@ -404,7 +404,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/helper.js",
           "line": 1,
-          "message": "src/helper.js: file uses .js extension — align with scope policy",
+          "message": "src/helper.js: file uses the .js extension, which scope `src/../src` bans; use an extension other than .js, or add the file to `allowlist`",
           "rule": "file-extension-policy",
           "sourceLine": "module.exports = function helper() {",
           "target": ".js"
@@ -425,7 +425,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/helper.js",
           "line": 1,
-          "message": "src/helper.js: file uses .js extension — align with scope policy",
+          "message": "src/helper.js: file uses the .js extension, which scope `src/` bans; use an extension other than .js, or add the file to `allowlist`",
           "rule": "file-extension-policy",
           "sourceLine": "module.exports = function helper() {",
           "target": ".js"

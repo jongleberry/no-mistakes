@@ -75,7 +75,7 @@ fn collect_fact_domain_remaining_edges(
                                     with_observer_and_timing(observer.clone(), timing_kind, || {
                                         collect_unless_timed_out_or(Ok(None), || {
                                             crate::perf_trace::trace("graph.resources", || {
-                                                collect_resource_edges_for_plan(edge_inputs, facts)
+                                                collect_resource_edges_for_plan(edge_inputs, facts, resolver)
                                             })
                                         })
                                     })

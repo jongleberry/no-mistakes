@@ -105,6 +105,7 @@ pub(crate) fn check_inner(
             }
             let reachable = reachable::test_api::collect(
                 reachable::ReachableContext {
+                    named_roots: &[],
                     root,
                     config,
                     resolver: &resolver,

@@ -74,8 +74,11 @@ impl super::PreparedSqlFragment {
         position: Option<usize>,
         line: usize,
     ) -> usize {
-        source.zip(position).map_or(
-            self.line.saturating_sub(1) as usize + line,
+        source.zip(position).map_or_else(
+            || {
+                let counted = line.min(self.lines_below(source).saturating_add(1));
+                self.line.saturating_sub(1) as usize + counted
+            },
             |(source, position)| {
                 no_mistakes_ts_analysis::text::byte_offset_to_line(source, position) as usize
             },
@@ -93,5 +96,14 @@ impl super::PreparedSqlFragment {
                 .as_ref()?
                 .position(source?, position.sql_line, position.sql_column)
         })
+    }
+
+    /// How far below its first line the fragment's argument reaches. Text that
+    /// is not written there, such as a named constant's, stays inside it.
+    fn lines_below(&self, source: Option<&str>) -> usize {
+        source
+            .zip(self.origin.as_ref())
+            .and_then(|(source, origin)| source.get(origin.span.0 as usize..origin.span.1 as usize))
+            .map_or(usize::MAX, |written| written.matches('\n').count())
     }
 }

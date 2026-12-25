@@ -85,10 +85,7 @@ pub(super) fn ts_extract_context(root: &Path, plan: &CheckFactPlan) -> TsFactCon
 pub(super) fn ts_source(source: Option<std::sync::Arc<str>>) -> TsFileFacts {
     TsFileFacts {
         source,
-        route_helpers: Vec::new(),
-        route_helper_imports: Vec::new(),
-        route_helper_refs: Vec::new(),
-        ..Default::default()
+        ..TsFileFacts::default()
     }
 }
 

@@ -7,6 +7,8 @@ pub(super) fn signature_test_facts(root: &Path) -> crate::codebase::ts_source::f
         crate::codebase::ts_source::facts::TsFactPlan {
             source: true,
             module_reads: true,
+            function_calls: true,
+            symbol_references: true,
             ..crate::codebase::ts_source::facts::TsFactPlan::imports_and_symbols()
         },
     )

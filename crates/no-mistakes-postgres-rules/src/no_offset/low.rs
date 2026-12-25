@@ -1,5 +1,5 @@
 use super::{CompiledOptions, RULE_ID};
-use no_mistakes_postgres_engine::{SqlObligationVerdict, SqlVerdictStatus};
+use no_mistakes_postgres_engine::{SqlObligationVerdict, SqlResidualReason, SqlVerdictStatus};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 const REWRITE: &str = "pass valid SQL as a literal string or interpolation-free template directly to the imported executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL";
@@ -42,7 +42,7 @@ impl Outcome {
             known_prefix: None,
             helper_lines: Vec::new(),
             residual_reasons: if invalid {
-                vec!["invalid-sql".into()]
+                vec![SqlResidualReason::InvalidSql.code().into()]
             } else if is_unknown {
                 vec![format!("SQL is unanalyzable at effort low; {REWRITE}")]
             } else {

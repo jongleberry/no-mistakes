@@ -76,6 +76,7 @@ pub(super) fn sites(
                 line: Some(line),
                 source,
                 message: "uncovered changed line",
+                legacy_message: None,
                 target,
                 import,
                 exemption: None,

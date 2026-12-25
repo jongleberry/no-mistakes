@@ -126,7 +126,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.mts",
           "line": 28,
-          "message": "query.mts:28: postgres-require-query-annotation application #0 has unresolved SQL for sql-composition: 1 invalid composed SQL variant(s) skipped; validate generated SQL in consumer tests",
+          "message": "query.mts:28: 1 invalid composed SQL variant(s) skipped; validate generated SQL in consumer tests",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "read(query)",
           "target": "sql-composition"

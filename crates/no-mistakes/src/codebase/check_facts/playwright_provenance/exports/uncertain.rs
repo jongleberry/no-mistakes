@@ -84,7 +84,7 @@ impl ExportLookup<'_> {
             if let Some((_, deps)) = self.uncertain_deps.get(key) {
                 stack.extend(deps);
             }
-            if let Some(neighbors) = relationships.forward().get(key) {
+            if let Some(neighbors) = relationships.forward_neighbors(key) {
                 stack.extend(neighbors.iter().map(|(target, _)| target));
             }
         }
@@ -115,7 +115,7 @@ impl ExportLookup<'_> {
                 }
                 stack.extend(deps.iter().cloned());
             }
-            if let Some(neighbors) = relationships.forward().get(&key) {
+            if let Some(neighbors) = relationships.forward_neighbors(&key) {
                 stack.extend(neighbors.iter().map(|(target, _)| target.clone()));
             }
         }

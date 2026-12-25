@@ -84,7 +84,7 @@ fn symbols_distinguishes_recovered_and_incomplete_prepared_facts() {
     facts.parse_error = Some("fixture parser diagnostic".to_string());
     facts.fatal_parse_error = true;
     let error = fatal_parse_error.symbols(&target).unwrap_err().to_string();
-    assert!(error.contains("extracting symbols from"), "{error}");
+    assert!(error.contains("failed to parse "), "{error}");
     assert!(error.contains("fixture parser diagnostic"), "{error}");
 
     let mut fatal_without_diagnostic = build_reverse_analysis(&target).unwrap();
@@ -111,7 +111,7 @@ fn symbols_distinguishes_recovered_and_incomplete_prepared_facts() {
         .symbols(&target)
         .unwrap_err()
         .to_string();
-    assert!(error.contains("extracting symbols from"), "{error}");
+    assert!(error.contains("failed to parse "), "{error}");
     assert!(error.contains("fixture parser diagnostic"), "{error}");
 
     let mut missing_symbols = build_reverse_analysis(&target).unwrap();

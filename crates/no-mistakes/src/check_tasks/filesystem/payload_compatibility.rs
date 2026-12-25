@@ -54,8 +54,7 @@ pub(super) fn run(
     output.findings.extend(rest.findings);
     output.advisories.extend(rest.advisories);
     output.suppressed.extend(rest.suppressed);
-    output.findings.sort();
-    output.findings.dedup();
+    no_mistakes::codebase::rules::analysis_policy::dedup_findings(&mut output.findings);
     output.advisories.sort();
     output.advisories.dedup();
     Ok(output)

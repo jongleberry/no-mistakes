@@ -140,7 +140,8 @@ fn callable_alias_resolution_reaches_module_scope_from_outermost_function() {
                 callee_binding_scope: Some(0),
                 static_arg: None,
             },
-        ],
+        ]
+        .into(),
         callable_scopes: vec!["run".to_string(), "target".to_string()],
         callable_scope_ids: vec![
             (
@@ -160,12 +161,12 @@ fn callable_alias_resolution_reaches_module_scope_from_outermost_function() {
     assert_eq!(
         index
             .resolve_alias(
-                facts.function_calls[1].caller.as_deref(),
-                facts.function_calls[1].callee_binding_scope,
-                &facts.function_calls[1].callee,
-                facts.function_calls[1].offset,
-                facts.function_calls[1].caller_id,
-                facts.function_calls[1].invocation,
+                facts.function_calls()[1].caller.as_deref(),
+                facts.function_calls()[1].callee_binding_scope,
+                &facts.function_calls()[1].callee,
+                facts.function_calls()[1].offset,
+                facts.function_calls()[1].caller_id,
+                facts.function_calls()[1].invocation,
             )
             .map(|resolved| resolved.callee),
         Some("target".to_string()),
@@ -206,7 +207,8 @@ fn callable_alias_lookup_does_not_cross_a_shadowed_parameter() {
                 callee_binding_scope: Some(1),
                 static_arg: None,
             },
-        ],
+        ]
+        .into(),
         callable_scopes: vec!["run".to_string(), "target".to_string()],
         callable_scope_ids: vec![
             (
@@ -261,7 +263,8 @@ fn constructor_membership_is_reachable_but_other_member_membership_is_not() {
             },
             membership("constructor"),
             membership("unused"),
-        ],
+        ]
+        .into(),
         callable_scopes: vec![
             "Service".to_string(),
             "Service/constructor".to_string(),

@@ -28,6 +28,8 @@ pub(crate) struct MessageWithoutLocation<'a> {
     pub column: Option<usize>,
 }
 
+/// Splits off the location a message repeats: `file:line:`, `file:line:column:`,
+/// or a plain `file: `. A message that names another line is kept whole.
 pub(crate) fn without_location_prefix<'a>(
     file: &str,
     line: usize,
@@ -35,8 +37,12 @@ pub(crate) fn without_location_prefix<'a>(
 ) -> MessageWithoutLocation<'a> {
     let prefix = format!("{file}:{line}:");
     let Some(rest) = message.strip_prefix(&prefix) else {
+        let plain = message
+            .strip_prefix(file)
+            .and_then(|rest| rest.strip_prefix(": "))
+            .filter(|_| !file.is_empty());
         return MessageWithoutLocation {
-            text: message,
+            text: plain.unwrap_or(message),
             column: None,
         };
     };

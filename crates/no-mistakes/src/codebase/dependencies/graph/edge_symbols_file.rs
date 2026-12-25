@@ -62,8 +62,8 @@ fn collect_symbol_edges_for_file(
     note_namespace_uses(&reader, namespace_uses.iter(), &mut members, interner);
     for imported in fallback_imported_symbols(
         symbols.exports.is_empty(),
-        &file_facts.function_calls,
-        &file_facts.symbol_references,
+        file_facts.function_calls(),
+        file_facts.symbol_references(),
         &imported_symbols,
         interner,
     ) {
@@ -71,8 +71,8 @@ fn collect_symbol_edges_for_file(
         edges.push((NodeId::file_in(interner, path), node, kind));
     }
     for (node, kind) in fallback_namespace_symbols(
-        &file_facts.function_calls,
-        &file_facts.symbol_references,
+        file_facts.function_calls(),
+        file_facts.symbol_references(),
         &namespace_imports,
         interner,
     ) {
@@ -84,7 +84,7 @@ fn collect_symbol_edges_for_file(
     // policy reporting. Legacy symbol reachability remains a resolved-local
     // projection, so those occurrences cannot attribute imports by spelling.
     let resolved_calls = file_facts
-        .function_calls
+        .function_calls()
         .iter()
         .filter(|call| {
             call.target_identity
@@ -93,9 +93,9 @@ fn collect_symbol_edges_for_file(
         .cloned()
         .collect::<Vec<_>>();
     let calls_by_caller = local_call_graph(&resolved_calls);
-    let call_records_by_caller = local_call_records(&file_facts.function_calls);
-    let refs_by_caller = local_call_graph(&file_facts.symbol_references);
-    let ordered_refs_by_caller = local_ordered_call_graph(&file_facts.symbol_references);
+    let call_records_by_caller = local_call_records(file_facts.function_calls());
+    let refs_by_caller = local_call_graph(file_facts.symbol_references());
+    let ordered_refs_by_caller = local_ordered_call_graph(file_facts.symbol_references());
     let scoped_imports = scoped_import_map_with_graph_files(
         &file_facts.imports,
         path,
@@ -111,7 +111,7 @@ fn collect_symbol_edges_for_file(
     collect_top_level_imported_edges(
         path,
         &caller_to_export,
-        &file_facts.function_calls,
+        file_facts.function_calls(),
         &imported_symbols,
         &value_exports,
         &mut edges,

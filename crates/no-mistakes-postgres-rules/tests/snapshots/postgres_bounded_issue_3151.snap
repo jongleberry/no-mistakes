@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "nested-pool.sql",
           "line": 1,
-          "message": "nested-pool.sql:1: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: MATERIALIZED CTE pool can build an unbounded candidate pool from members; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "message": "nested-pool.sql:1: MATERIALIZED CTE pool can build an unbounded candidate pool from members; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT (WITH pool AS MATERIALIZED (SELECT role FROM members) SELECT role FROM pool LIMIT 1);",
           "target": "materialized-body"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "unbounded-pool.sql",
           "line": 1,
-          "message": "unbounded-pool.sql:1: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from members; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "message": "unbounded-pool.sql:1: subquery can build an unbounded candidate pool from members; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 WHERE 1 IN (SELECT role FROM members);",
           "target": "materialized-body"

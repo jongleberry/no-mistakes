@@ -251,7 +251,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "low.ts",
           "line": 5,
-          "message": "low.ts:5: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "low.ts:5: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT a.code FROM entries a JOIN labels b ON lower(a.missing) = lower(b.code)\");",
           "target": "uuid-predicates"
@@ -259,7 +259,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "low.ts",
           "line": 6,
-          "message": "low.ts:6: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "low.ts:6: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT a.code FROM entries a JOIN labels b ON lower(a.code) = lower(b.missing)\");",
           "target": "uuid-predicates"
@@ -267,7 +267,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "low.ts",
           "line": 7,
-          "message": "low.ts:7: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "low.ts:7: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT a.code FROM entries a JOIN labels b ON lower(coalesce(a.code, a.missing)) = lower(b.code)\");",
           "target": "uuid-predicates"

@@ -11,7 +11,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "queues",
           "file": "src/refunds.ts",
-          "message": "failed to parse src/refunds.ts: parsing src/refunds.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `)` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `)` expected\"), span: Span { start: 156, end: 157 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 139, end: 140 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "7:42: syntax error: Expected `,` or `)` but found `;` (Opened here: 7:25)"
         }
       ],
       "integration": [],
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "queues",
           "file": "src/refunds.ts",
-          "message": "failed to parse src/refunds.ts: parsing src/refunds.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `)` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `)` expected\"), span: Span { start: 111, end: 112 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 94, end: 95 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "3:71: syntax error: Expected `,` or `)` but found `;` (Opened here: 3:54)"
         }
       ],
       "integration": [],
@@ -71,7 +71,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "queues",
           "file": "src/refunds.ts",
-          "message": "failed to parse src/refunds.ts: parsing src/refunds.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 111, end: 111 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "5:1: syntax error: Expected `}` but found `EOF`"
         }
       ],
       "integration": [],
@@ -101,7 +101,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "queues",
           "file": "src/invoices.ts",
-          "message": "failed to parse src/invoices.ts: parsing src/invoices.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `}` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `}` expected\"), span: Span { start: 110, end: 111 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 96, end: 97 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "3:68: syntax error: Expected `,` or `}` but found `;` (Opened here: 3:54)"
         }
       ],
       "integration": [],
@@ -134,7 +134,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "queues",
           "file": "src/legacy.ts",
-          "message": "failed to parse src/legacy.ts: parsing src/legacy.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 73, end: 74 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 68, end: 69 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:29: syntax error: Expected `,` or `]` but found `;` (Opened here: 2:24)"
         }
       ],
       "integration": [],
@@ -164,7 +164,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "queues",
           "file": "src/queue-names.ts",
-          "message": "failed to parse src/queue-names.ts: parsing src/queue-names.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 60, end: 61 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 55, end: 56 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:29: syntax error: Expected `,` or `]` but found `;` (Opened here: 2:24)"
         }
       ],
       "integration": [],

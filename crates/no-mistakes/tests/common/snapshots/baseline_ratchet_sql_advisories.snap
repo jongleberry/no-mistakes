@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "db/native-catalog.sql",
           "line": 1,
-          "message": "db/native-catalog.sql:1: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+          "message": "db/native-catalog.sql:1: Could not verify whether orders has descendants in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1 LIMIT 5;",
           "target": "vacuous-not-null-or"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/origin.ts",
           "line": 4,
-          "message": "src/origin.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+          "message": "src/origin.ts:4: Could not verify whether orders has descendants in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return sql`SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1 LIMIT 10`;",
           "target": "vacuous-not-null-or"
@@ -97,7 +97,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 5,
-          "message": "src/queries.ts:5: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+          "message": "src/queries.ts:5: Could not verify whether orders has descendants in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "WHERE ordered_at IS NULL OR ordered_at = $1",
           "target": "vacuous-not-null-or"
@@ -105,7 +105,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 9,
-          "message": "src/queries.ts:9: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+          "message": "src/queries.ts:9: Could not verify whether orders has descendants in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "execute(`SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1",
           "target": "vacuous-not-null-or"
@@ -113,7 +113,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/same-line.ts",
           "line": 3,
-          "message": "src/same-line.ts:3: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+          "message": "src/same-line.ts:3: Could not verify whether orders has descendants in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "execute('SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1 LIMIT 5');",
           "target": "vacuous-not-null-or"
@@ -121,7 +121,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/same-line.ts",
           "line": 4,
-          "message": "src/same-line.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+          "message": "src/same-line.ts:4: Could not verify whether orders has descendants in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "execute('SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1 LIMIT 20');",
           "target": "vacuous-not-null-or"
@@ -136,7 +136,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "fingerprint": "6e5766e759e889c5d17cd40ca9e6232f",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 1,
-            "message": "db/native-catalog.sql:1: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+            "message": "db/native-catalog.sql:1: Could not verify whether orders has descendants in the schema catalog.",
             "sourceLine": "SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1 LIMIT 5;"
           },
           {
@@ -212,7 +212,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "fingerprint": "ca50475698196e1db3d81ea5aedbba01",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 5,
-            "message": "src/queries.ts:5: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+            "message": "src/queries.ts:5: Could not verify whether orders has descendants in the schema catalog.",
             "sourceLine": "WHERE ordered_at IS NULL OR ordered_at = $1"
           },
           {
@@ -220,7 +220,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "fingerprint": "ca50475698196e1db3d81ea5aedbba01",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 3,
-            "message": "src/same-line.ts:3: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+            "message": "src/same-line.ts:3: Could not verify whether orders has descendants in the schema catalog.",
             "sourceLine": "execute('SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1 LIMIT 5');"
           }
         ],
@@ -286,7 +286,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "fingerprint": "156a84bd66955e9a6e1b992d5cd0aabc",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 3,
-            "message": "src/cross.ts:3: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+            "message": "src/cross.ts:3: Could not verify whether orders has descendants in the schema catalog.",
             "sourceLine": "execute(statement()); execute('SELECT 1'); // no-mistakes-disable-line postgres-sql-shape-policy"
           },
           {
@@ -369,7 +369,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "fingerprint": "2a41fc85e34e9607e5f71a704ebb15cb",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 4,
-            "message": "src/origin.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+            "message": "src/origin.ts:4: Could not verify whether orders has descendants in the schema catalog.",
             "sourceLine": "return sql`SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1 LIMIT 10`;"
           },
           {
@@ -377,7 +377,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "fingerprint": "b1cbb3220c489c0623712acd9830945e",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 9,
-            "message": "src/queries.ts:9: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+            "message": "src/queries.ts:9: Could not verify whether orders has descendants in the schema catalog.",
             "sourceLine": "execute(`SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1"
           },
           {
@@ -385,7 +385,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "fingerprint": "b1cbb3220c489c0623712acd9830945e",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 4,
-            "message": "src/same-line.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+            "message": "src/same-line.ts:4: Could not verify whether orders has descendants in the schema catalog.",
             "sourceLine": "execute('SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1 LIMIT 20');"
           }
         ],

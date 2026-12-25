@@ -228,3 +228,33 @@ export async function otherNamesFromPattern(cursor, max) {
   } while (cursor && n < max);
   return { cursor, last, state };
 }
+
+export async function resetInFinalizerAfterContinue(cursor, names) {
+  let n = 0;
+  do {
+    n++;
+    try {
+      const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+      cursor = page.LastEvaluatedKey;
+      if (cursor) continue;
+    } finally {
+      names.forEach(() => { n = 0; });
+    }
+    break;
+  } while (cursor && n < 5);
+  return cursor;
+}
+
+export async function resetInLeavingBlock(cursor, names) {
+  let n = 0;
+  do {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    n++;
+    if (cancelled()) {
+      names.forEach(() => { n = 0; });
+      break;
+    }
+  } while (cursor && n < 5);
+  return cursor;
+}

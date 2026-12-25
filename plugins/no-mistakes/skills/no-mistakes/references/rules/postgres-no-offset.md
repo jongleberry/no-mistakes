@@ -264,7 +264,7 @@ never treated as clean; they follow `options.unanalyzable`.
   - `report` (default): at max, fails with `executed SQL is not statically
     recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out` (target
     `unanalyzable`). At low, fails with `SQL is unanalyzable at effort low, so an OFFSET cannot be ruled out`.
-  - `advise`: a non-failing advisory `{file}:{line}: postgres-no-offset has unresolved SQL for offset: {reasons}`. At max the reason is a SQL-verdict residual such as `unresolved-sql-fragment` or `opaque-sql-tail`. At low the residual starts with `SQL is unanalyzable at effort low`.
+  - `advise`: a non-failing advisory with target `offset` explaining what could not be read and how to fix it. At max it uses the rule's unrecoverable SQL sentence for unreadable or fragmented SQL, or a plain sentence for parse or truncation errors. At low it includes the `SQL is unanalyzable at effort low` guidance. Raw residual reason codes remain in `sqlVerdicts[].residualReasons` when `--include-sql-verdicts` is passed.
   - `ignore`: omitted.
 
   Definite `OFFSET` clauses remain findings under every policy.
@@ -370,6 +370,18 @@ Use `no-mistakes-disable-next-line postgres-no-offset` or
 `no-mistakes-disable-line` (including for `unanalyzable` findings, which point
 at the executor call); use the file directive only for an intentionally
 offset-based reporting query.
+
+An `OFFSET` in the text of a local constant or a named import is reported on the
+line of the `${…}` hole that inserts it, so put the directive there. Text written
+after the hole keeps its own line.
+
+A constant appended conditionally (`if (on) statement.append(FRAGMENT)`) depends
+on how it is written. A `sql`-tagged fragment is reported on the append line. A
+plain template literal or quoted string is reported where its declaration writes
+the text. Put the directive on the line that the finding names.
+
+A member of a namespace import (`constants.TAIL`) is reported in the module that
+declares it, so put the directive there.
 
 SQL recovered from an imported helper is reported in the helper's module at the
 helper's line. A directive in the helper's file suppresses it, and so does a

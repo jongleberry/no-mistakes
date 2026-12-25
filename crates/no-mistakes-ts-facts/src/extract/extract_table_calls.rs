@@ -16,31 +16,46 @@ pub struct PerItemTableCalls {
     pub calls: Vec<PerItemTableCall>,
     /// Getters of `const` object literals: reading the key runs them.
     pub getters: Vec<CallableId>,
-    /// `const` values that the value flow reads as unknown. A literal member of
-    /// a table is a `Scalar` here, so it is no possible function, and `new X()`
-    /// is a `Call`.
-    pub known_values: FxHashMap<(usize, String), ValueExpression>,
+    /// `const` values that the value flow reads as unknown, plus `let` and
+    /// `var` bindings that start as plain data and may be reassigned later. A
+    /// literal member of a table is a `Scalar` here, so it is no possible
+    /// function, and `new X()` is a `Call`.
+    pub known_values: FxHashMap<usize, FxHashMap<String, ValueExpression>>,
     /// The module that each `require(..)` loads, by the place of the call.
     pub required: FxHashMap<(u32, u32), String>,
     /// The module of each `import name = require(..)`, by name.
     pub import_equals: FxHashMap<String, String>,
+    /// Keys of `Object.{assign,defineProperty,defineProperties}` and
+    /// `Reflect.{set,defineProperty}` calls that may store a non-data value
+    /// (`None` means any key). An empty list means only plain data was written.
+    pub mutator_writes: FxHashMap<(u32, u32), Vec<Option<String>>>,
+    /// `.split()` / `.match()` calls whose receiver is proven to be a string.
+    pub string_list_calls: FxHashSet<(u32, u32)>,
     /// Where an assignment writes data that holds no function.
     pub data_writes: FxHashSet<u32>,
     /// Parameters that the value flow leaves out, by scope and name. A rest
     /// parameter has its function and the place of its first argument.
-    pub other_parameters: FxHashMap<(usize, String), Option<(CallableId, usize)>>,
+    pub other_parameters: FxHashMap<usize, FxHashMap<String, Option<(CallableId, usize)>>>,
+    /// Property paths bound by `for (const { a: { b } } of items)`. `None`
+    /// marks a destructured binding that cannot be followed (rest, computed
+    /// key, or default).
+    pub loop_paths: FxHashMap<usize, FxHashMap<String, Option<Vec<String>>>>,
+    /// Inline array literals with known element values on iterator calls.
+    pub array_receivers: FxHashMap<(u32, u32), ValueExpression>,
 }
 
 #[derive(Default)]
 struct TableCallState {
     facts: PerItemTableCalls,
     /// `const load = table[key]`.
-    aliases: FxHashMap<(usize, String), ValueExpression>,
+    aliases: FxHashMap<usize, FxHashMap<String, ValueExpression>>,
     /// `const method = on ? "add" : "remove"`.
-    keys: FxHashMap<(usize, String), Vec<String>>,
+    keys: FxHashMap<usize, FxHashMap<String, Vec<String>>>,
     /// Bindings with an array type or literal. The bounded facts forget an
     /// array that a callback may change, but it stays an array.
-    arrays: FxHashSet<(usize, String)>,
+    arrays: FxHashMap<usize, FxHashSet<String>>,
+    /// Bindings proven to hold a string (type annotation or `const` init).
+    strings: FxHashMap<usize, FxHashSet<String>>,
 }
 
 impl ImportCollector {
@@ -57,36 +72,53 @@ impl ImportCollector {
             let literal = constant && declarator.init.as_ref().is_some_and(bounded_array_literal);
             let annotation = declarator.type_annotation.as_deref();
             self.record_array_binding(&declarator.id, annotation, literal);
-            if !constant {
+            self.record_string_binding(
+                &declarator.id,
+                annotation,
+                constant,
+                declarator.init.as_ref(),
+            );
+            let Some(init) = declarator.init.as_ref() else {
+                continue;
+            };
+            if let BindingPattern::ObjectPattern(object) = &declarator.id {
+                self.record_table_destructured(object, init);
                 continue;
             }
-            let (Some(name), Some(init)) = (
-                binding_identifier_name(&declarator.id),
-                declarator.init.as_ref(),
-            ) else {
+            let Some(name) = binding_identifier_name(&declarator.id) else {
                 continue;
             };
             let Some(scope) = self.callee_binding_scope(name) else {
                 continue;
             };
-            let binding = (scope, name.to_string());
-            if let Expression::NewExpression(new) = crate::syntax_helpers::unwrap_ts_wrappers(init)
-            {
-                let made = ValueExpression::Call(new.span.start, new.span.end);
-                self.table_calls.facts.known_values.insert(binding, made);
-            } else if let Some((expression, object)) = self.table_object(init) {
-                self.table_calls
-                    .facts
-                    .getters
-                    .extend(object_getters(object));
-                let mut value = self.callback_escape_value(expression);
-                if mark_literals(object, &mut value) {
-                    self.table_calls.facts.known_values.insert(binding, value);
+            if !constant {
+                if let Some(callee) = self.table_callee(init) {
+                    self.table_calls
+                        .aliases
+                        .entry(scope)
+                        .or_default()
+                        .insert(name.to_string(), callee);
+                } else {
+                    self.record_table_plain_value(scope, name, init);
                 }
+                continue;
+            }
+            if self.record_table_const_value(scope, name, init) {
+                continue;
             } else if let Some(keys) = self.literal_keys(init) {
-                self.table_calls.keys.insert(binding, keys);
+                self.table_calls
+                    .keys
+                    .entry(scope)
+                    .or_default()
+                    .insert(name.to_string(), keys);
             } else if let Some(callee) = self.table_callee(init) {
-                self.table_calls.aliases.insert(binding, callee);
+                self.table_calls
+                    .aliases
+                    .entry(scope)
+                    .or_default()
+                    .insert(name.to_string(), callee);
+            } else {
+                self.record_table_plain_value(scope, name, init);
             }
         }
     }
@@ -96,6 +128,7 @@ impl ImportCollector {
             return;
         }
         self.record_table_require(call);
+        self.record_table_string_call(call);
         let caller_id = self.current_function_id();
         let offset = call.span.start;
         let Some(construct) = self
@@ -135,7 +168,10 @@ impl ImportCollector {
             Expression::Identifier(id) => {
                 let name = id.name.as_str();
                 self.callee_binding_scope(name).is_some_and(|scope| {
-                    self.table_calls.arrays.contains(&(scope, name.to_string()))
+                    self.table_calls
+                        .arrays
+                        .get(&scope)
+                        .is_some_and(|names| names.contains(name))
                 })
             }
             _ => false,
@@ -148,42 +184,4 @@ impl ImportCollector {
         );
         self.push_table_call(position, callee, !array && !only_functions);
     }
-
-    fn push_table_call(
-        &mut self,
-        (offset, label, construct, is_callback): (u32, String, String, bool),
-        callee: ValueExpression,
-        possible_data: bool,
-    ) {
-        let call = PerItemCall {
-            offset,
-            line: import_line_at(&self.line_starts, offset as usize),
-            callee: label,
-            caller_id: self.current_function_id(),
-            construct,
-            is_callback,
-            capped_cursor_page_read: self.capped_cursor_calls.contains(&offset),
-            keyset_page_read: false,
-            bounded_batch: false,
-        };
-        let function = self.current_function();
-        self.table_calls.facts.calls.push(PerItemTableCall {
-            call,
-            caller: function,
-            callee,
-            possible_data,
-        });
-    }
-}
-
-fn object_getters<'a>(object: &'a ObjectExpression<'a>) -> impl Iterator<Item = CallableId> + 'a {
-    object
-        .properties
-        .iter()
-        .filter_map(|property| match property {
-            ObjectPropertyKind::MethodProperty(method) if method.kind == ObjectMethodKind::Get => {
-                Some(CallableId(method.value.span.start))
-            }
-            _ => None,
-        })
 }

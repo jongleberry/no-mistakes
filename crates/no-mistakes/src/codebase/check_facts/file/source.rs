@@ -87,7 +87,7 @@ fn collect_file_facts_from_source(
                                 (crate::codebase::testing_analysis::hooks().runner_parse_error)(
                                     runner,
                                     path,
-                                    format!("failed to parse {}: {parse_error}", path.display()),
+                                    no_mistakes_ts_facts::syntax_error::located(path.display(), &parse_error),
                                 )
                             });
                         return CheckFileFacts {

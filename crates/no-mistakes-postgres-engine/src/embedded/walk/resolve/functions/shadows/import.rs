@@ -80,7 +80,7 @@ fn record_specifier(
 }
 
 fn shadow_sql_local(local: &str, shadows: &mut TagShadows) {
-    if super::is_trusted_tag_name(local) {
+    if super::is_trusted_tag_name(local) || matches!(local, "console" | "JSON") {
         shadows.names.insert(local.to_string());
     }
 }

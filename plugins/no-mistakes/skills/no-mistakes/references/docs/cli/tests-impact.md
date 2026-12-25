@@ -12,6 +12,15 @@ Pass `--symbols` to enable symbol traversal, then use `file#symbol` to start
 from that export and narrow the result. A `file#symbol` entrypoint without
 `--symbols` is an error.
 
+For `unreadable-markdown` in `warnings`, the Markdown page in `file` could not be
+read, so its links are unknown and could lead to a changed file. Every test that
+depends on the page is selected, with the page as `changed_file` in the reason. Fix
+the page (restore it, make it readable, or save it as UTF-8) to narrow the
+selection again. `--format paths` prints the warning on `stderr`, and so does
+`--format commands` before it fails for a selected test without a run target. A
+page that is itself an entrypoint has no such warning, because its tests are
+selected anyway.
+
 For `dotnet-msbuild-fallback` in `warnings`, fix the read, XML or first MSBuild
 error shown for the project or imported MSBuild file in `file`, or restore the
 configured project path. Without the SDK, a malformed imported MSBuild file such

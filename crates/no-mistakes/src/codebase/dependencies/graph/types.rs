@@ -131,6 +131,7 @@ pub struct NodeEntry {
     pub via: Vec<EdgeKind>,
 }
 
+pub type DepNeighbors<'a> = crate::edge_index::EdgeNeighbors<'a, NodeId, EdgeKind>;
 type EdgeMap = FxHashMap<NodeId, Vec<(NodeId, EdgeKind)>>;
 pub(crate) type Edge = (NodeId, NodeId, EdgeKind);
 

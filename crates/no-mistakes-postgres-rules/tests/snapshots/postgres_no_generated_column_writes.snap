@@ -4040,7 +4040,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "writes.sql",
           "line": 1,
-          "message": "writes.sql:1: postgres-no-generated-column-writes application #0 has unresolved SQL for positional-column-order: an explicit column list is required for `votes` because its column order is unknown",
+          "message": "writes.sql:1: an explicit column list is required for `votes` because its column order is unknown",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO votes VALUES (1, now());",
           "target": "positional-column-order"
@@ -4196,7 +4196,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migration.sql",
           "line": 12,
-          "message": "migration.sql:12: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write: search_path leaves the schema of write target `orders` unresolved",
+          "message": "migration.sql:12: search_path leaves the schema of write target `orders` unresolved",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO orders VALUES (1, 2);",
           "target": "generated-write"
@@ -4204,7 +4204,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migration.sql",
           "line": 9,
-          "message": "migration.sql:9: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write: search_path leaves the schema of write target `orders` unresolved",
+          "message": "migration.sql:9: search_path leaves the schema of write target `orders` unresolved",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE orders SET derived = 2 WHERE id = 1;",
           "target": "generated-write"

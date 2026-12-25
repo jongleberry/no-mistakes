@@ -1,7 +1,8 @@
 //! A picked member of a table, `table[key]`, and of the tables it is made of.
-use super::bound::{bound_value, grown_by, same_members};
+use super::bound::{declared_value, grown_by, same_members};
 use super::changed::is_changed;
 use super::judge::{judge_field, judge_value, Origin};
+use super::member::MemberMode;
 use super::read::{listed, members, ANY_KEY};
 use super::{foreign, passed, Choices, TableScope};
 use crate::codebase::dependencies::extract::ValueExpression;
@@ -14,7 +15,7 @@ pub(super) fn judge_picked(
     (picked, table): (&ValueExpression, &ValueExpression),
     out: &mut Choices,
 ) {
-    if passed::record(scope, origin, picked, out) {
+    if passed::record(scope, origin, picked, MemberMode::PickedObject, out) {
         return;
     }
     let Some(found) = members(scope, origin, table) else {
@@ -48,13 +49,13 @@ fn judge_unnamed(
         return;
     }
     if members(scope, origin, value).is_some_and(|all| !all.is_empty()) {
-        judge_value(scope, origin, &any_of(value), out);
+        judge_value(scope, origin, &any_of(value), MemberMode::PickedObject, out);
         return;
     }
     judge_field(scope, origin, ANY_KEY, value, out);
     // What cannot be listed was just judged as a function.
     let unread = out.unread;
-    judge_value(scope, origin, &any_of(value), out);
+    judge_value(scope, origin, &any_of(value), MemberMode::PickedObject, out);
     out.unread = unread;
 }
 
@@ -90,7 +91,7 @@ fn judge_parts(
             }
             spreads.iter().collect()
         }
-        ValueExpression::Call(start, end) => match same_members(origin, *start, *end) {
+        ValueExpression::Call(start, end) => match same_members(scope, origin, *start, *end) {
             Some(table) => vec![table],
             None => return false,
         },
@@ -99,12 +100,12 @@ fn judge_parts(
             scope: Some(binding),
             ..
         } => {
-            let Some(added) = grown_by(origin, name, *binding)
+            let Some(added) = grown_by(scope, origin, name, *binding)
                 .filter(|_| !is_changed(scope, origin, name, *binding))
             else {
                 return false;
             };
-            let Some(value) = bound_value(origin, name, *binding) else {
+            let Some(value) = declared_value(scope, origin, name, *binding) else {
                 return false;
             };
             for value in &added {
@@ -117,7 +118,7 @@ fn judge_parts(
     for table in tables {
         // `given ?? {}` picks nothing from the empty side.
         if members(scope, origin, table).is_none_or(|all| !all.is_empty()) {
-            judge_value(scope, origin, &any_of(table), out);
+            judge_value(scope, origin, &any_of(table), MemberMode::PickedObject, out);
         }
     }
     true

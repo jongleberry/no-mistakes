@@ -212,7 +212,8 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
                     callee_binding_scope: None,
                     static_arg: None,
                 },
-            ],
+            ]
+            .into(),
             symbol_references: vec![FunctionCall {
                 caller: Some("run".to_string()),
                 caller_id: None,
@@ -225,7 +226,8 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
                 target_identity: CallTargetIdentity::Unknown,
                 callee_binding_scope: None,
                 static_arg: None,
-            }],
+            }]
+            .into(),
             ..TsFileFacts::default()
         },
     );
@@ -418,25 +420,22 @@ fn symbol_bfs_skips_initial_owner_and_honors_limits() {
     );
 
     let import_only: HashSet<_> = [EdgeKind::Import].into();
-    let filtered = bfs_skipping_symbol_owner_files(
-        std::slice::from_ref(&symbol),
-        &edges,
-        None,
-        Some(&import_only),
-    );
+    let filtered = test_support::from_typed_maps(p("/repo"), EdgeMap::default(), edges.clone())
+        .dependents_of_symbol_nodes(std::slice::from_ref(&symbol), None, Some(&import_only));
     assert!(filtered.is_empty());
 
-    let unfiltered =
-        bfs_skipping_symbol_owner_files(std::slice::from_ref(&symbol), &edges, None, None);
+    let unfiltered = test_support::from_typed_maps(p("/repo"), EdgeMap::default(), edges.clone())
+        .dependents_of_symbol_nodes(std::slice::from_ref(&symbol), None, None);
     assert_eq!(unfiltered.len(), 1);
     assert_eq!(unfiltered[0].node, NodeId::file(dep));
 
-    let limited =
-        bfs_skipping_symbol_owner_files(std::slice::from_ref(&symbol), &edges, Some(0), None);
+    let limited = test_support::from_typed_maps(p("/repo"), EdgeMap::default(), edges.clone())
+        .dependents_of_symbol_nodes(std::slice::from_ref(&symbol), Some(0), None);
     assert!(limited.is_empty());
 
     let file_start = NodeId::file(owner);
-    let empty = bfs_skipping_symbol_owner_files(&[file_start], &edges, Some(0), None);
+    let empty = test_support::from_typed_maps(p("/repo"), EdgeMap::default(), edges)
+        .dependents_of_symbol_nodes(&[file_start], Some(0), None);
     assert!(empty.is_empty());
 }
 
@@ -459,7 +458,8 @@ fn symbol_bfs_skips_only_the_current_symbol_owner_file() {
         vec![(NodeId::file(owner_b.clone()), EdgeKind::Import)],
     );
 
-    let result = bfs_skipping_symbol_owner_files(&[symbol_a, symbol_b], &edges, None, None);
+    let result = test_support::from_typed_maps(p("/repo"), EdgeMap::default(), edges)
+        .dependents_of_symbol_nodes(&[symbol_a, symbol_b], None, None);
     let nodes: Vec<_> = result.into_iter().map(|entry| entry.node).collect();
     assert!(!nodes.contains(&NodeId::file(owner_a)));
     assert!(nodes.contains(&NodeId::file(owner_b)));
@@ -486,7 +486,8 @@ fn symbol_bfs_widens_reached_symbols_to_owner_files() {
         vec![(NodeId::file(unrelated_consumer.clone()), EdgeKind::Import)],
     );
 
-    let result = bfs_skipping_symbol_owner_files(&[source_symbol], &edges, None, None);
+    let result = test_support::from_typed_maps(p("/repo"), EdgeMap::default(), edges)
+        .dependents_of_symbol_nodes(&[source_symbol], None, None);
     let nodes: Vec<_> = result.into_iter().map(|entry| entry.node).collect();
 
     assert!(nodes.contains(&owner_symbol));

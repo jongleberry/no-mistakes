@@ -49,7 +49,7 @@ pub(super) fn collect(
                         session.record_check_failure(gap);
                     }
                 } else if let Some(gap) = report.gaps.first() {
-                    anyhow::bail!("{}: {}", gap.consumer, gap.message);
+                    anyhow::bail!("{}: {}", gap.consumer, gap.located_message());
                 }
                 findings.extend(report.findings);
                 advisories.extend(report.advisories);

@@ -61,19 +61,28 @@ fn callback(
     if params.rest.is_some() {
         return Expr::Opaque;
     }
-    let mut names = Vec::with_capacity(params.items.len());
+    let mut bound = Vec::with_capacity(params.items.len());
     for param in &params.items {
         let BindingPattern::BindingIdentifier(ident) = &param.pattern else {
             return Expr::Opaque;
         };
         let name = ident.name.to_string();
-        if scope.is_declared(&name) || names.contains(&name) {
+        if scope.is_declared(&name) || bound.contains(&name) {
             return Expr::Opaque;
         }
-        names.push(name);
+        bound.push(name);
     }
     let mark = scope.declared.len();
-    scope.declared.extend(names.iter().cloned());
+    let mut names = Vec::with_capacity(params.items.len());
+    let mut defaults = Vec::new();
+    for (param, name) in params.items.iter().zip(bound) {
+        if let Some(init) = &param.initializer {
+            defaults.push(Stmt::Let(name.clone(), expr::lower(scope, init)));
+        } else {
+            names.push(name.clone());
+        }
+        scope.declared.push(name);
+    }
     let lowered = match body {
         CallbackBody::Block(block) => stmt::block(scope, &block.statements),
         CallbackBody::Expr(value) => {
@@ -82,5 +91,8 @@ fn callback(
         }
     };
     scope.declared.truncate(mark);
-    lowered.map_or(Expr::Opaque, |stmts| Expr::Callback(names, stmts))
+    lowered.map_or(Expr::Opaque, |mut stmts| {
+        defaults.append(&mut stmts);
+        Expr::Callback(names, defaults)
+    })
 }

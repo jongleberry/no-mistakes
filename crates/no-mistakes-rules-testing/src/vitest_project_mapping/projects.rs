@@ -1,4 +1,5 @@
 use super::{normalize_scope, rel_in_scope};
+use crate::vitest_project_merge::AnyFolder;
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use no_mistakes_impacted_checks::normalize_glob;
@@ -11,6 +12,8 @@ pub struct VitestProject {
     pub include: Vec<String>,
     /// Tests that can belong to this project, although its config was not fully read.
     pub unproven_include: Vec<String>,
+    /// Patterns below every folder, when the `root` of the config was not read.
+    pub any_folder: AnyFolder,
     pub exclude: Vec<String>,
 }
 
@@ -22,6 +25,7 @@ pub(super) struct ProjectGlob {
     pub(super) include: GlobSet,
     unproven: GlobSet,
     pub(super) exclude: GlobSet,
+    any_folder: (GlobSet, GlobSet),
 }
 
 fn build_globset(patterns: &[String]) -> Result<GlobSet> {
@@ -43,6 +47,10 @@ pub(super) fn build_project_globs(projects: &[VitestProject]) -> Result<Vec<Proj
                 include: build_globset(&project.include)?,
                 unproven: build_globset(&project.unproven_include)?,
                 exclude: build_globset(&project.exclude)?,
+                any_folder: (
+                    build_globset(&project.any_folder.include)?,
+                    build_globset(&project.any_folder.exclude)?,
+                ),
             })
         })
         .collect()
@@ -70,6 +78,14 @@ pub(super) fn matching_projects(rel: &str, projects: &[ProjectGlob]) -> Vec<(Str
         })
         .map(|project| (project.name.clone(), project.include.is_match(rel)))
         .collect()
+}
+
+/// Whether a config can own the test because its `root` can be any folder.
+pub(super) fn may_be_owned(rel: &str, projects: &[ProjectGlob]) -> bool {
+    projects.iter().any(|project| {
+        let (include, exclude) = &project.any_folder;
+        include.is_match(rel) && !exclude.is_match(rel)
+    })
 }
 
 impl ProjectGlob {

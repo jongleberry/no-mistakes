@@ -4,6 +4,7 @@ use crate::fx::FxHashMap;
 use oxc_ast::ast::{ConditionalExpression, LogicalExpression};
 use oxc_ast_visit::Visit;
 pub(super) mod abrupt;
+pub(in crate::embedded::walk) use abrupt::{block_given_exits, GivenExits};
 mod if_statement;
 pub(in crate::embedded::walk) use if_statement::if_statement;
 mod join;
@@ -85,7 +86,7 @@ impl ScopeVisitor<'_> {
                 state.variants = joined(a, b, id, arms, off);
             }
         }
-        self.join_given(&left.given, &right.given, (false, false));
+        self.join_given(&left.given, &right.given, (None, None));
     }
 }
 pub(in crate::embedded::walk) fn conditional<'a>(

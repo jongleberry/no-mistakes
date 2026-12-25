@@ -4,10 +4,34 @@
 
 use super::super::program::Shared;
 use crate::codebase::dependencies::extract::ImportedBindingKind;
-use crate::codebase::postgres::embedded::walk::inventory_helpers::{NameRef, SqlNames, SqlSummary};
+use crate::codebase::postgres::embedded::walk::inventory_helpers::{
+    InventoryEffect, NameRef, SqlNames, SqlSummary,
+};
 use crate::codebase::postgres::EmbeddedSqlOptions;
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
+
+/// A library call inside a helper may pass only imported names.
+pub(super) fn passes_sql(
+    shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+    from: &Path,
+    options: &EmbeddedSqlOptions,
+    effect: &InventoryEffect,
+) -> bool {
+    let InventoryEffect::UnreadUse { imports, .. } = effect else {
+        return true;
+    };
+    imports.is_empty()
+        || can_be_sql(
+            shared,
+            from,
+            options,
+            &SqlSummary {
+                possible: false,
+                names: imports.iter().cloned().collect(),
+            },
+        )
+}
 
 pub(super) fn can_be_sql(
     shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,

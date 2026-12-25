@@ -57,12 +57,21 @@ SQL-specific `unanalyzableSql: advise` alias) to place its
 residual uncertainty in the non-failing `advisories` list. Each executor call,
 rule, configured application, and executor profile produces at most one residual
 advisory. Its `target` lists unresolved checks in sorted, comma-separated
-order and may name more than one check. The message combines sorted,
-deduplicated checks, residual reasons, known prefixes, and helper lines. A
-single subcheck keeps its existing target. When any grouped obligation is a
-violation, the message says the call proved a violation and that remaining SQL
-is unresolved. An abstain-only group says the call has unresolved SQL.
-The optional ledger remains one row per obligation.
+order and may name more than one check. The advisory message writes each
+residual reason as a plain sentence explaining what could not be read and what
+to write instead, using the rule's own wording for unreadable or unparseable
+SQL. It omits the repeated rule name, renders generated interpolation markers
+(`sql_placeholder_N`) as `${…}` inside `known SQL prefix`, and includes helper
+lines when present. Application numbers in advisory messages count from 1 and
+appear only when a rule has more than one enabled entry in configuration
+(a single named entry shows its name without a number). In contrast, the
+optional `sqlVerdicts` JSON ledger keeps `application.index` zero-based,
+`residualReasons` as raw codes, and `knownPrefix` with its original markers.
+When any grouped obligation is a violation alongside unresolved SQL, the
+message says it proved a violation, but remaining SQL is unresolved. Complete
+policy advice and abstain-only groups state their sentence directly. A single
+subcheck keeps its existing target. The optional ledger remains one row per
+obligation.
 
 Advice is attributed to the executor call's starting line, including multiline
 finite alternatives and imported SQL. The original half-open call span remains

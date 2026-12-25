@@ -11,8 +11,10 @@ pub(super) fn record(
     facts: &CheckFactMap,
     rows: &[&SqlObligationVerdict],
     finding: &RuleFinding,
+    legacy_message: &str,
     baselines: &mut SqlFingerprints,
 ) {
+    baselines.remember_legacy_message(finding, legacy_message);
     let digest = no_mistakes::codebase::postgres_analysis::hooks().ratchet_sql_digest;
     let statements: BTreeSet<_> = rows
         .iter()

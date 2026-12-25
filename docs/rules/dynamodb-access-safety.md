@@ -110,10 +110,30 @@ that writes its own limit, for page loops too: with `total = n + 1` in the body,
 `n < total` never stops it. A write in a callback or by a pattern counts, such as
 `rows.forEach(() => total++)` or `[total] = next`. The callback's own parameters
 and variables do not, even when they have the name of the counter or the limit.
+In Rust, a write inside an inner `loop { .. }` counts too, and so does lending the
+name with `&mut total`, because whoever gets it may write it.
 
 A callback may also rebuild the request, as in
 `left.forEach(([table, rows]) => { items[table] = rows; })`. The rule cannot tell
-what the next try sends, so it does not report a full batch retry there.
+what the next try sends, so it does not report a full batch retry there. The same
+holds for a Rust request that an inner `loop` writes or that is lent with
+`&mut items`.
+
+A write in a block that leaves the loop does not count, because no further try
+sees it. This loop still sends the full batch each time, and is reported:
+
+```rust
+for _ in 0..5 {
+    let r = client.batch_write_item().set_request_items(items.clone()).send().await?;
+    if r.unprocessed_items().is_none() {
+        written.append(&mut items);
+        break;
+    }
+    tokio::time::sleep(pause).await;
+}
+```
+
+So is a loop with `for item in &mut items { .. }`, which takes nothing off the list.
 
 ### Batch outcomes and receiver origins
 
@@ -163,6 +183,19 @@ opt-in rule on services and workers that use `@aws-sdk/client-dynamodb`,
 - Discarded `UnprocessedKeys`/`UnprocessedItems`, full-batch retries, and unbounded retry loops.
 - Missing configured `tenantKey` or `ttl` attributes on statically resolved items/keys.
 - Optional advisories (or errors under `warnings: report`) for per-row reads in loops, post-read `.filter()` / `FilterExpression` without a sort-key narrowing condition, immediate retries without backoff, and constant hot partition keys.
+
+A filter runs after DynamoDB reads the items, so it does not reduce what a
+read costs. The post-read advisory therefore covers a `FilterExpression` built
+elsewhere, such as a variable, a parameter or a function result. Only a value
+that is provably absent is ignored, so a parameter counts even when a caller may
+leave it out. In TypeScript and Python, a variable that starts empty also counts
+in a nested function when it is assigned after that function: the function may
+run later.
+
+Not every way of adding a filter on a condition is followed. These are not
+reported: a TypeScript `...(f && { FilterExpression: f })` or
+`if (f) input.FilterExpression = f`, a conditional spread of another field next
+to the filter, and a Rust `match` or `if let ... else` used as a value.
 
 On TypeScript reads, inspecting or logging a continuation key still leaves
 the items unpaginated. A returned continuation key or a cursor carried into

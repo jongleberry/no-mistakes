@@ -82,6 +82,45 @@ def other_type_released_in_inner_body(pool: ConnectionPool):
         courier.send()  # reported: external-call
 
 
+def undecided_in_branch(pool: ConnectionPool, items, flag):
+    conn = pool.getconn()
+    try:
+        if flag:
+            for item in items:
+                pass
+            pool.putconn(conn)
+        else:
+            pool.putconn(conn)
+    except psycopg.Error:
+        courier.send()  # reported: external-call
+
+
+def undecided_in_loop(pool: ConnectionPool, batches, items, flag):
+    conn = pool.getconn()
+    try:
+        while batches:
+            if flag:
+                for item in items:
+                    pass
+            break
+        pool.putconn(conn)
+    except psycopg.Error:
+        courier.send()  # reported: external-call
+
+
+def undecided_in_nested_try(pool: ConnectionPool, items):
+    conn = pool.getconn()
+    try:
+        try:
+            for item in items:
+                pass
+            pool.putconn(conn)
+        finally:
+            items.clear()
+    except psycopg.Error:
+        courier.send()  # reported: external-call
+
+
 def statement_before_inner_try(pool: ConnectionPool):
     conn = pool.getconn()
     try:

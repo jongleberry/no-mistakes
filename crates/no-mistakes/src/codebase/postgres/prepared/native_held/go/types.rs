@@ -17,6 +17,7 @@ pub(super) fn collect_imports(root: Node<'_>, ctx: &mut GoCtx<'_>) {
                 if is_pg_pool_import(raw) {
                     ctx.pool_pkgs.push(alias.clone());
                 }
+                ctx.uses_driver |= is_driver(raw);
                 ctx.imports.insert(alias, raw.to_owned());
             }
             continue;

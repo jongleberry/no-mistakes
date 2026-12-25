@@ -433,7 +433,7 @@ Inputs this rule cannot prove are never treated as clean; they follow `options.u
 
 - Inputs this rule cannot prove: executed `INSERT` calls with no complete recovered alternative or over the cap, and unparseable SQL. They follow `options.unanalyzable`:
   - `report` (default): fails as a finding, e.g. `executed INSERT SQL is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore`.
-  - `advise`: a non-failing advisory `{file}:{line}: postgres-idempotent-insert has unresolved SQL for {checks}: {reasons}` (for example `unresolved-sql-fragment`, `opaque-sql-tail`, or `sql-variants-truncated`), not a copy of the report sentence.
+  - `advise`: a non-failing advisory explaining what could not be read and how to fix it (using the rule's unrecoverable SQL sentence for unreadable or fragmented SQL, and plain sentences for truncation or parse errors). Raw residual reason codes remain in `sqlVerdicts[].residualReasons` when `--include-sql-verdicts` is passed.
   - `ignore`: omitted.
 
   Definite violations remain findings under every policy. The legacy `unanalyzableSql: fail` spelling means `report`; `advise` and `ignore` keep their names.

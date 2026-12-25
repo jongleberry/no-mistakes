@@ -10,14 +10,14 @@ use super::super::variants::template::append::receiver;
 use super::super::{BindingState, ScopeVisitor};
 use super::ComposedBuilder;
 use crate::embedded::tags::is_sql_tag;
-use crate::embedded::{first_call_argument, placeholders, EmbeddedSqlKind};
+use crate::embedded::{placeholders, EmbeddedSqlKind};
 use no_mistakes_postgres_sql::template_relations::UNREAD_PART;
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression, VariableDeclarator};
 use oxc_span::GetSpan;
 
 /// Appended chains nested deeper than this are one gap.
-const MAX_DEPTH: u8 = 16;
+pub(super) const MAX_DEPTH: u8 = 16;
 
 impl ScopeVisitor<'_> {
     /// Join `name.append(..)` with a gap when its text is not read, or may not
@@ -38,10 +38,12 @@ impl ScopeVisitor<'_> {
         let Some(mut text) = builder_binding_recovered(name, self) else {
             return false;
         };
-        text.append(match first_call_argument(call).filter(|_| !maybe) {
-            Some(argument) => self.part(argument, MAX_DEPTH),
-            None => self.unread(call.span.start),
-        });
+        if maybe {
+            self.join_in_block(name, call);
+            text.append(self.unread(call.span.start));
+        } else {
+            text.append(self.appended(call, MAX_DEPTH));
+        }
         self.hold(name, text);
         self.note_composed_builder(name);
         true
@@ -68,7 +70,8 @@ impl ScopeVisitor<'_> {
         }
     }
 
-    /// Keep the text of a chain that starts from a template, bound or not.
+    /// Keep the text of a chain, bound or not. One that starts from no template
+    /// is only what its links add.
     pub(in crate::embedded::walk) fn note_unread_chain(&mut self, call: &CallExpression<'_>) {
         let start = call.span.start;
         // The links of one chain start where it does, and the last is met first.
@@ -77,13 +80,20 @@ impl ScopeVisitor<'_> {
         {
             return;
         }
-        let steps = self.steps_of(call, MAX_DEPTH);
+        let Some((base, links)) = links_of(call) else {
+            return;
+        };
+        let steps = self.steps_from(base, &links, MAX_DEPTH);
+        if steps.is_empty() {
+            self.note_loose_links(base, &links);
+        }
         self.composed_builders
             .extend(steps.into_iter().map(|text| ComposedBuilder {
                 sql_text: placeholders::publish_placeholders(text.sql),
                 line: text.line,
                 positions: text.positions,
                 chain: Some(start),
+                partial: false,
             }));
     }
 
@@ -105,27 +115,21 @@ impl ScopeVisitor<'_> {
 
     fn chain_steps(&self, expression: &Expression<'_>, depth: u8) -> Vec<RecoveredSql> {
         match unwrap_ts_wrappers(expression) {
-            Expression::CallExpression(call) => self.steps_of(call, depth),
+            Expression::CallExpression(call) => links_of(call)
+                .map(|(base, links)| self.steps_from(base, &links, depth))
+                .unwrap_or_default(),
             _ => Vec::new(),
         }
     }
 
-    /// The text of a chain after each of its links. Empty when `call` is no
-    /// chain, or starts from anything but a trusted template or a helper that
-    /// returns one.
-    fn steps_of(&self, call: &CallExpression<'_>, depth: u8) -> Vec<RecoveredSql> {
-        let mut links = Vec::new();
-        let mut current = call;
-        let base = loop {
-            let Some(object) = receiver(current) else {
-                return Vec::new();
-            };
-            links.push(current);
-            match unwrap_ts_wrappers(object) {
-                Expression::CallExpression(inner) if receiver(inner).is_some() => current = inner,
-                base => break base,
-            }
-        };
+    /// The text of a chain after each of its links. Empty when `base` is
+    /// anything but a trusted template or a helper that returns one.
+    fn steps_from(
+        &self,
+        base: &Expression<'_>,
+        links: &[&CallExpression<'_>],
+        depth: u8,
+    ) -> Vec<RecoveredSql> {
         let trusted = match base {
             Expression::TaggedTemplateExpression(tagged) => is_sql_tag(
                 &tagged.tag,
@@ -143,29 +147,45 @@ impl ScopeVisitor<'_> {
             return Vec::new();
         };
         let mut steps = Vec::with_capacity(links.len());
-        for link in links.into_iter().rev() {
-            text.append(match first_call_argument(link) {
-                Some(argument) => self.part(argument, depth),
-                None => self.unread(link.span.start),
-            });
+        for link in links {
+            text.append(self.appended(link, depth));
             steps.push(text.clone());
         }
         steps
     }
 
-    fn part(&self, argument: &Expression<'_>, depth: u8) -> RecoveredSql {
+    pub(super) fn part(&self, argument: &Expression<'_>, depth: u8) -> RecoveredSql {
         resolve_chain_recovered(argument, self)
             .or_else(|| self.chain_steps(argument, depth.checked_sub(1)?).pop())
             .unwrap_or_else(|| self.unread(argument.span().start))
     }
 
-    fn unread(&self, start: u32) -> RecoveredSql {
+    pub(super) fn unread(&self, start: u32) -> RecoveredSql {
         RecoveredSql {
             sql: UNREAD_PART.to_string(),
             line: byte_offset_to_line(self.source, start as usize),
             positions: Vec::new(),
             origins: vec![0; UNREAD_PART.len()],
             invocations: Default::default(),
+        }
+    }
+}
+
+/// What a chain starts from, and its `.append` calls, the first one first.
+fn links_of<'a>(
+    call: &'a CallExpression<'a>,
+) -> Option<(&'a Expression<'a>, Vec<&'a CallExpression<'a>>)> {
+    let mut links = Vec::new();
+    let mut current = call;
+    loop {
+        let object = receiver(current)?;
+        links.push(current);
+        match unwrap_ts_wrappers(object) {
+            Expression::CallExpression(inner) if receiver(inner).is_some() => current = inner,
+            base => {
+                links.reverse();
+                return Some((base, links));
+            }
         }
     }
 }

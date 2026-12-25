@@ -1,4 +1,3 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use serde::Deserialize;
@@ -28,18 +27,7 @@ pub(crate) struct Anchor {
     pub(crate) label: String,
 }
 
-super::borrowed_source_rule_entrypoints!();
-
-pub(crate) fn check_with_files_sources_and_deferred_suppression(
-    root: &Path,
-    config: &NoMistakesConfig,
-    all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
-    defer_suppression: bool,
-) -> Result<Vec<RuleFinding>> {
-    diagnostics_with_files_and_sources(root, config, all_files, sources, defer_suppression)
-        .map(|diagnostics| diagnostics.findings)
-}
+super::diagnostic_source_rule_entrypoints!();
 
 #[doc(hidden)]
 pub fn diagnostics_with_files_and_sources(

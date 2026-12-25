@@ -44,17 +44,16 @@ mod cli_postgres_snapshot_identifier_issues;
 #[path = "cli_postgres_snapshot_issue_3505.rs"]
 mod cli_postgres_snapshot_issue_3505;
 
-#[path = "cli_postgres_snapshot_redundant_index_same_file.rs"]
-mod cli_postgres_snapshot_redundant_index_same_file;
-
+#[path = "cli_postgres_snapshot_expanded_line_positions.rs"]
+mod cli_postgres_snapshot_expanded_line_positions;
 #[path = "cli_postgres_snapshot_redundant_index_names.rs"]
 mod cli_postgres_snapshot_redundant_index_names;
-
-#[path = "cli_postgres_snapshot_shared_columns.rs"]
-mod cli_postgres_snapshot_shared_columns;
-
+#[path = "cli_postgres_snapshot_redundant_index_same_file.rs"]
+mod cli_postgres_snapshot_redundant_index_same_file;
 #[path = "cli_postgres_snapshot_redundant_index_session.rs"]
 mod cli_postgres_snapshot_redundant_index_session;
+#[path = "cli_postgres_snapshot_shared_columns.rs"]
+mod cli_postgres_snapshot_shared_columns;
 
 #[path = "cli_postgres_snapshot_grouping_unanalyzable.rs"]
 mod cli_postgres_snapshot_grouping_unanalyzable;
@@ -96,6 +95,9 @@ mod cli_postgres_snapshot_closed_sql_expansion;
 
 #[path = "cli_postgres_snapshot_skipped_forms.rs"]
 mod cli_postgres_snapshot_skipped_forms;
+
+#[path = "cli_postgres_snapshot_spread_options.rs"]
+mod cli_postgres_snapshot_spread_options;
 
 #[path = "cli_postgres_snapshot_lock_opened.rs"]
 mod cli_postgres_snapshot_lock_opened;
@@ -167,6 +169,8 @@ mod cli_postgres_snapshot_sql_statement_policy_manifest_objects;
 #[path = "cli_postgres_snapshot_inheritance_siblings.rs"]
 mod cli_postgres_snapshot_inheritance_siblings;
 
+#[path = "cli_postgres_snapshot_caller_alias.rs"]
+mod cli_postgres_snapshot_caller_alias;
 #[path = "cli_postgres_snapshot_domain_cast_cascade.rs"]
 mod cli_postgres_snapshot_domain_cast_cascade;
 #[path = "cli_postgres_snapshot_domain_identity.rs"]
@@ -359,39 +363,6 @@ fn postgres_lock_reason_category_trim_check_json_snapshot() {
     assert!(counter_sites
         .iter()
         .all(|site| site.reason_category.is_none() && site.other.is_none()));
-}
-
-#[test]
-fn caller_alias_check_json_snapshot() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres/caller-alias");
-    check_json_snapshot::assert_saved_fixture(
-        "caller_alias",
-        &[("members", root.clone(), root.join(".no-mistakes.yml"))],
-    );
-}
-
-#[test]
-fn caller_alias_offset_check_json_snapshot() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres/caller-alias-offset");
-    check_json_snapshot::assert_saved_fixture(
-        "caller_alias_offset",
-        &[
-            ("ignore", root.clone(), root.join("ignore.yml")),
-            ("advise", root.clone(), root.join("advise.yml")),
-        ],
-    );
-}
-
-#[test]
-fn caller_alias_offset_latin1_check_json_snapshot() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres/caller-alias-offset-latin1");
-    check_json_snapshot::assert_saved_fixture(
-        "caller_alias_offset_latin1",
-        &[("advise", root.clone(), root.join("advise.yml"))],
-    );
 }
 
 #[test]

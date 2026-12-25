@@ -34,7 +34,12 @@ pub(in crate::integration_tests::runner_config) fn with_request_program<T>(
                 }
                 None => run(),
             }
-            .map_err(|detail| anyhow::anyhow!("failed to parse {}: {detail}", path.display()))
+            .map_err(|detail| {
+                anyhow::anyhow!(no_mistakes_ts_facts::syntax_error::located(
+                    path.display(),
+                    &detail
+                ))
+            })
         }
         None => crate::ast::with_program(path, source, analyze),
     }

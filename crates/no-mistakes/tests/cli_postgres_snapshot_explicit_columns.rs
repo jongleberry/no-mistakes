@@ -382,7 +382,7 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
                     && row["message"]
                         .as_str()
                         .unwrap()
-                        .contains("unknown-relation-owner")
+                        .contains("owning table of a referenced column could not be determined")
             }),
             "{summary}"
         );
@@ -396,7 +396,7 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
                     && row["message"]
                         .as_str()
                         .unwrap()
-                        .contains("unresolved-column-owner")
+                        .contains("owning table or type of a column could not be determined")
             }),
             "{summary}"
         );
@@ -460,12 +460,7 @@ fn postgres_catalog_system_width_uncertainty_snapshot() {
         .as_array()
         .unwrap()
         .iter()
-        .filter(|advisory| {
-            advisory["message"]
-                .as_str()
-                .unwrap()
-                .contains("unknown-relation-width")
-        })
+        .filter(|a| a["message"].as_str().unwrap().contains("PostgreSQL version"))
         .map(|advisory| advisory["line"].as_u64().unwrap())
         .collect();
     widths.sort_unstable();
@@ -477,7 +472,7 @@ fn postgres_catalog_system_width_uncertainty_snapshot() {
     assert!(advisories[0]["message"]
         .as_str()
         .unwrap()
-        .contains("unknown-relation-width"));
+        .contains("column count depends on the PostgreSQL version"));
 }
 
 #[test]

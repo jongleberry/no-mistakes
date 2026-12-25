@@ -1,6 +1,6 @@
 /// What the Swift facts behind this report's edges could not read. An unread
-/// manifest or Xcode project can hide links from every answer, so the graph
-/// carries these warnings, whichever relationships the report asks for.
+/// manifest or Xcode project can hide links, so the graph carries these
+/// warnings. A report whose relationships use no Swift facts gets none.
 fn swift_gaps(
     args: &TraverseArgs,
     shared: &SharedTraversalContext,

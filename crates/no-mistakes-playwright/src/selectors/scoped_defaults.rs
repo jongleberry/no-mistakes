@@ -11,7 +11,9 @@ pub struct ScopedDefault {
 }
 
 /// Static string defaults on function parameters, matched to references by
-/// `oxc_semantic` symbol identity so shadowing and reassignment are never missed.
+/// `oxc_semantic` symbol identity so shadowing and earlier reassignments in
+/// source order are caught (a write placed after the read is ignored, even
+/// when a loop or closure can run it first).
 pub struct ScopedDefaults<'s, 'a> {
     defaults: Vec<ScopedDefault>,
     values: &'s FileValues<'a>,

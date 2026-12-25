@@ -47,10 +47,10 @@ impl Machine<'_> {
         }
     }
 
-    /// A value that is not known, and may be any of `values`. A run that is not
-    /// strict still has to know whether one may be SQL, which is never bound as a
-    /// plain value, and which builders that includes, because a call it skips may
-    /// change them.
+    /// A value that is not known, and may be any of `values`. Builds
+    /// [`Val::Hidden`] in every run when any input may hold SQL, so tags never
+    /// bind it as a plain value and skipped calls know which builders it may
+    /// reach.
     pub(super) fn unknown(&self, values: &[&Val]) -> Val {
         if !values.iter().any(|value| may_hold_sql(value)) {
             return Val::Unknown;

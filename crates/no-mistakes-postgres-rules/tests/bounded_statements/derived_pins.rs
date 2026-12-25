@@ -79,3 +79,36 @@ fn an_unbounded_subquery_compared_with_a_computed_derived_column_is_judged() {
         assert_eq!(offenders[0].table, "orders", "statement {index}");
     }
 }
+
+#[test]
+fn a_scalar_cast_follows_an_unnamed_derived_column() {
+    let sql = sql("derived-scalar-cast.sql");
+    let facts = extract_sql_statement_facts(&sql);
+    assert!(!facts.parse_failed);
+    assert_eq!(facts.bounds.len(), 4);
+    let catalog = super::catalog();
+    for (index, fact) in facts.bounds.iter().enumerate() {
+        let offenders = super::offenders(fact, &catalog);
+        assert_eq!(offenders.len(), 0, "statement {index}: {offenders:?}");
+    }
+}
+
+#[test]
+fn a_scalar_cast_does_not_trust_ambiguous_or_unbounded_derived_columns() {
+    let sql = sql("derived-scalar-cast-negative.sql");
+    let facts = extract_sql_statement_facts(&sql);
+    assert!(!facts.parse_failed);
+    assert_eq!(facts.bounds.len(), 2);
+    let catalog = super::catalog();
+    let first = super::offenders(&facts.bounds[0], &catalog);
+    let second = super::offenders(&facts.bounds[1], &catalog);
+    assert_eq!(
+        first.iter().map(|o| o.table.as_str()).collect::<Vec<_>>(),
+        ["accounts"],
+        "statement 0: {first:?}"
+    );
+    assert!(
+        !second.is_empty(),
+        "statement 1 should report unbounded tables: {second:?}"
+    );
+}

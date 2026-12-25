@@ -122,7 +122,7 @@ Some declared SQL is left out with no gap, so a missing lock site is not proof
 that there is no lock. See "What is still not seen" in
 [`postgres-lock-reason`](postgres-lock-reason.md#helpers-that-take-an-executor):
 it lists a namespace call, another value or a spread beside the SQL, SQL that
-cannot be read at all, and SQL given by the name of a constant in a helper.
+cannot be read in full, and SQL given by the name of a constant in a helper.
 
 ## What it catches
 

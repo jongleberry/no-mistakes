@@ -130,7 +130,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) builder_reference_exemptions: Vec<u32>,
     /// Inner links of a fluent append chain already applied by its outer call.
     pub(super) consumed_links: FxHashSet<u32>,
-    /// Calls that are a whole expression statement: their value is discarded.
+    /// Calls whose result is discarded: whole statements, `await`/`void`,
+    /// logical right-hand sides, ternary arms, and sequence parts (`walk/calls.rs`).
     pub(super) statement_calls: FxHashSet<u32>,
     pub(super) preproof_references: FxHashSet<(u32, String)>,
     pub(super) escaped_forwarded: FxHashSet<(u32, String)>,

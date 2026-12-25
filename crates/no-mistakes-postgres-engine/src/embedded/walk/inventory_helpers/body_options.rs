@@ -60,7 +60,8 @@ pub(super) fn walk_options_object<'a>(
 }
 
 /// What a `const` object passes on. It is plain when the object holds nothing
-/// but the transaction and literals: only then is it followed into the library.
+/// but the transaction and string, numeric, or boolean literals (`null` and
+/// templates are rejected): only then is it followed into the library.
 pub(super) fn properties(
     walker: &BodyWalker<'_, '_>,
     object: &ObjectExpression<'_>,

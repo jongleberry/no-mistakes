@@ -43,11 +43,7 @@ impl BashScope {
             if node.kind() == "command_substitution" {
                 continue;
             }
-            if bash
-                && node.kind() == "subshell"
-                && !node.has_error()
-                && node.parent().is_some_and(|p| p.kind() == "pipeline")
-            {
+            if bash && node.kind() == "subshell" && !node.has_error() {
                 scope
                     .subshells
                     .push((char_offset(node.start_byte()), char_offset(node.end_byte())));

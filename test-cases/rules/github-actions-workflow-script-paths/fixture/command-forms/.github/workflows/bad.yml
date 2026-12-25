@@ -21,6 +21,12 @@ jobs:
       - name: subshell-body
         run: |
           run_it() (./scripts/missing.sh)
+      - name: plain-subshell
+        run: (./scripts/missing.sh)
+      - name: plain-subshell-cd
+        run: |
+          (cd scripts && echo hi)
+          ./scripts/missing.sh
       - name: here-document
         run: |
           cat <<EOF

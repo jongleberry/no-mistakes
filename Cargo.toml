@@ -118,69 +118,114 @@ debug = 0
 
 # Local release profile; release builds override LTO and codegen units (see docs/development/release.md).
 [profile.release]
-opt-level = "z"
 lto = true
 codegen-units = 1
 strip = "symbols"
 
-# Keep hot parser, regex, and core extraction crates at opt-level = 3 so
-# size-optimizing the ~1M LOC of rules and C grammars does not regress wall time.
-[profile.release.package.aho-corasick]
-opt-level = 3
+# Optimize cold third-party parsers, diagram/markup crates, and non-Rust
+# tree-sitter C grammars for size while keeping all workspace crates and hot
+# TS/JS/Rust/SQL/regex parsers at opt-level = 3.
+[profile.release.package.apple-plist]
+opt-level = "z"
 
-[profile.release.package.cpd-core]
-opt-level = 3
+[profile.release.package.clap_builder]
+opt-level = "z"
 
-[profile.release.package.globset]
-opt-level = 3
+[profile.release.package.cssparser]
+opt-level = "z"
 
-[profile.release.package.ignore]
-opt-level = 3
+[profile.release.package.granit-parser]
+opt-level = "z"
 
-[profile.release.package.memchr]
-opt-level = 3
+[profile.release.package.hcl-edit]
+opt-level = "z"
 
-[profile.release.package.no-mistakes-metrics]
-opt-level = 3
+[profile.release.package.hcl-primitives]
+opt-level = "z"
 
-[profile.release.package.no-mistakes-ts-analysis]
-opt-level = 3
+[profile.release.package.hcl-rs]
+opt-level = "z"
 
-[profile.release.package.no-mistakes-ts-facts]
-opt-level = 3
+[profile.release.package.html5ever]
+opt-level = "z"
 
-[profile.release.package.oxc_allocator]
-opt-level = 3
+[profile.release.package.jiff]
+opt-level = "z"
 
-[profile.release.package.oxc_ast]
-opt-level = 3
+[profile.release.package.konomanoasa-tree-sitter-gowork]
+opt-level = "z"
 
-[profile.release.package.oxc_parser]
-opt-level = 3
+[profile.release.package.merman-analysis]
+opt-level = "z"
 
-[profile.release.package.oxc_semantic]
-opt-level = 3
+[profile.release.package.merman-core]
+opt-level = "z"
 
-[profile.release.package.oxc_span]
-opt-level = 3
+[profile.release.package.merman-core-flow]
+opt-level = "z"
 
-[profile.release.package.oxc_syntax]
-opt-level = 3
+[profile.release.package.merman-core-graph]
+opt-level = "z"
 
-[profile.release.package.regex]
-opt-level = 3
+[profile.release.package.merman-core-preprocess]
+opt-level = "z"
 
-[profile.release.package.regex-automata]
-opt-level = 3
+[profile.release.package.merman-core-sequence]
+opt-level = "z"
 
-[profile.release.package.ruff_python_parser]
-opt-level = 3
+[profile.release.package.merman-core-structured]
+opt-level = "z"
 
-[profile.release.package.sqlparser]
-opt-level = 3
+[profile.release.package.merman-markup]
+opt-level = "z"
 
-[profile.release.package.syn]
-opt-level = 3
+[profile.release.package.merman-model]
+opt-level = "z"
 
-[profile.release.package.tree-sitter]
-opt-level = 3
+[profile.release.package.serde_yaml]
+opt-level = "z"
+
+[profile.release.package.spdx]
+opt-level = "z"
+
+[profile.release.package.toml]
+opt-level = "z"
+
+[profile.release.package.toml_parser]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-bash]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-c-sharp]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-containerfile]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-dart]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-elixir]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-go]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-java]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-kotlin-ng]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-php]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-powershell]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-ruby]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-swift]
+opt-level = "z"

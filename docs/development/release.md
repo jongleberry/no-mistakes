@@ -1,4 +1,4 @@
-<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington Zpublish codegen cdylib rlib LINKEDIT monomorphizations -->
+<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington Zpublish codegen cdylib rlib LINKEDIT monomorphizations granit cssparser -->
 
 # Release stages
 
@@ -213,16 +213,19 @@ Linux x64 without preparing a version or publishing.
 
 Paired measurements at `5bbbfa1ef8e` on macOS arm64 (`lto = thin`,
 `codegen-units = 16`, 3 interleaved rounds across this repository) compared
-`opt-level = 3` (`171.0 MB` CLI, 6m34s build, 9.46 GiB peak RSS) against
-`opt-level = "z"` with `opt-level = 3` retained on hot parser, regex, and core
-extraction crates plus `-Wl,-exported_symbol,_main` on macOS to prevent
-non-inlined monomorphizations from bloating the Mach-O export trie (~30 MB
-otherwise). The hybrid profile cut the CLI binary by 38.0% to `106.1 MB`
-(`__TEXT,__text` `114.5 MB` -> `57.2 MB`, `__eh_frame` `14.4 MB` -> `7.6 MB`,
-`__LINKEDIT` `3.3 MB` -> `1.5 MB`), cut build wall time to 3m34s, and lowered
-peak RSS to 8.85 GiB, with median wall-time deltas of +6.0% (`importers`),
-+6.7% (`dependents`), +7.4% (`tests plan vitest`), +11.5% (`check`), and
-+22.1% (`tests plan cargo`).
+`opt-level = 3` (`171.0 MB` CLI, 6m34s build) against keeping `opt-level = 3`
+globally while setting `opt-level = "z"` on cold third-party crates (`merman-*`,
+`hcl-*`, `granit-parser`, `clap_builder`, `apple-plist`, `spdx`, `jiff`,
+`html5ever`, `cssparser`, `serde_yaml`, `toml*`, and the 13 non-Rust
+`tree-sitter-*` C grammars) plus `-Wl,-exported_symbol,_main` on macOS to
+prevent non-inlined monomorphizations from bloating the Mach-O export trie.
+The cold-crate profile cut the CLI binary by 4.02 MB to `167.0 MB`
+(`__TEXT,__text` `114.5 MB` -> `112.2 MB`, `__LINKEDIT` `3.31 MB` -> `1.70 MB`)
+with zero meaningful runtime regression (`check` -1.0%, `tests plan vitest`
++0.2%, `dependents` +0.8%, `tests plan cargo` +1.0%, `importers` +1.9%). Global
+`opt-level = "z"` with hot-crate `3` overrides cut the binary further (`106.1 MB`,
+-38.0%) but slowed `check` (+11.5%) and `tests plan cargo` (+22.1%), so global
+`opt-level = 3` stays.
 
 ## npm retry and backfill safety
 

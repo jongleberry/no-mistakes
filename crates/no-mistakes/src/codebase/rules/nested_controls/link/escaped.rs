@@ -116,9 +116,16 @@ impl<'a> Link<'a> {
                 unresolved_names.insert(name);
             }
         }
+        for component in file.components.values() {
+            for forward in &component.forwards {
+                if let Some(name) = self.unresolved_name(path, forward) {
+                    unresolved_names.insert(name);
+                }
+            }
+        }
     }
 
-    fn value(&self, path: &Path, target: &Target, found: &mut Found) {
+    pub(super) fn value(&self, path: &Path, target: &Target, found: &mut Found) {
         let Target::Import(specifier, name) = target else {
             found.add(self.target(path, target));
             return;

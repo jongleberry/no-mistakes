@@ -107,10 +107,11 @@ use that passes a button, link, component, spread, or unknown expression is
 The component keeps an advisory on its own `{children}` when it is handed on in
 a form whose renders are not followed, such as `observer(Button)`,
 `dynamic(() => import("./button"))` or `<Slot as={Button} />`, when a use with
-content imports through an unresolved or ambiguous target (such as a compiled
-workspace package subpath export), or when a use with content sits in a file not
-selected by the rule (such as a `.js` page or a file outside `include`), so
-those uses do not pass unnoticed.
+content (or a wrapper forwarding `children`) imports through an unresolved or
+ambiguous target (such as a compiled workspace package subpath export or a
+bundler-only alias like `@/...` or `~/...`), or when a use with content sits in
+a file not selected by the rule (such as a `.js` page or a file outside
+`include`), so those uses do not pass unnoticed.
 
 Conditional values are read one branch at a time: `a ? b : c`, `a && b` (only
 `b` can render a control), `a || b` and `a ?? b` pass when every branch does.
@@ -177,7 +178,10 @@ has no suitable JavaScript comment position, restructure the markup or use
 This check proves ancestry of native `<button>` and `<a>` elements, directly or
 through components that render their `children` in one. It does not follow class
 components, other props, an element chosen through a variable, wrapper factories other than `memo` and `forwardRef`,
-or a component passed as a value. A finding is reported at the use, so put
+or a component passed as a value. A bare bundler alias shaped like a package
+name (such as `components/button` without a tsconfig or jsconfig path) cannot be
+distinguished from an external package and does not keep an advisory on the
+component. A finding is reported at the use, so put
 suppression comments there. Only files selected by the rule report uses, but the
 component may live in any script file of the repository. The library entry points
 that take only a file list follow components of the same file and keep the

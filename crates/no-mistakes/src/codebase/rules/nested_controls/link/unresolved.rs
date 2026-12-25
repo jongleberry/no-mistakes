@@ -17,6 +17,12 @@ pub(super) enum Resolve {
     External,
 }
 
+fn is_non_package_alias(specifier: &str) -> bool {
+    ["@/", "@@/", "~/", "~~/"]
+        .iter()
+        .any(|prefix| specifier.starts_with(prefix))
+}
+
 impl Resolve {
     pub(super) fn file(self) -> Option<PathBuf> {
         match self {
@@ -54,7 +60,7 @@ impl Link<'_> {
                 None => {}
             }
         }
-        if unresolved || (!seen && self.file(file).is_none()) {
+        if unresolved || (!seen && self.file(file).is_none()) || is_non_package_alias(specifier) {
             Resolve::Unresolved
         } else {
             Resolve::External
@@ -104,30 +110,15 @@ impl Link<'_> {
         unresolved_names: &mut FxHashSet<String>,
     ) {
         for binding in ts.imported_bindings.iter().filter(|b| !b.is_type_only) {
-            match self.resolve_status(path, &binding.specifier) {
-                Resolve::File(module) => match binding.kind {
-                    ImportedBindingKind::Namespace => self.module(&module, found),
-                    ImportedBindingKind::Default => {
-                        found.add(self.export(&module, "default", &mut FxHashSet::default()));
-                    }
-                    ImportedBindingKind::Named => {
-                        found.add(self.export(
-                            &module,
-                            &binding.imported,
-                            &mut FxHashSet::default(),
-                        ));
-                    }
-                },
-                Resolve::Unresolved => match binding.kind {
-                    ImportedBindingKind::Default => {
-                        unresolved_names.insert("default".into());
-                    }
-                    ImportedBindingKind::Named => {
-                        unresolved_names.insert(binding.imported.clone());
-                    }
-                    ImportedBindingKind::Namespace => {}
-                },
-                Resolve::External => {}
+            let name = match binding.kind {
+                ImportedBindingKind::Default => "default",
+                ImportedBindingKind::Named => &binding.imported,
+                ImportedBindingKind::Namespace => "*",
+            };
+            let target = Target::Import(binding.specifier.clone(), name.to_owned());
+            self.value(path, &target, found);
+            if let Some(name) = self.unresolved_name(path, &target) {
+                unresolved_names.insert(name);
             }
         }
     }
@@ -151,6 +142,20 @@ impl Link<'_> {
         }
     }
 
+    fn follow_unresolved(
+        &self,
+        file: &Path,
+        specifier: &str,
+        imported: &str,
+        seen: &mut FxHashSet<Key>,
+    ) -> Option<String> {
+        match self.resolve_status(file, specifier) {
+            Resolve::Unresolved => (imported != "*").then(|| imported.to_owned()),
+            Resolve::File(module) => self.barrel_unresolved(&module, imported, seen),
+            Resolve::External => None,
+        }
+    }
+
     fn barrel_unresolved(
         &self,
         file: &Path,
@@ -162,20 +167,18 @@ impl Link<'_> {
         }
         let facts = self.file(file)?;
         match facts.exports.get(name) {
-            Some(Export::From(specifier, imported)) => match self.resolve_status(file, specifier) {
-                Resolve::Unresolved => Some(imported.clone()),
-                Resolve::File(module) => self.barrel_unresolved(&module, imported, seen),
-                Resolve::External => None,
-            },
+            Some(Export::From(specifier, imported)) => {
+                self.follow_unresolved(file, specifier, imported, seen)
+            }
+            Some(Export::Local(local)) => {
+                let (specifier, imported) = facts.imports.get(local)?;
+                self.follow_unresolved(file, specifier, imported, seen)
+            }
             Some(_) => None,
             None => facts
                 .stars
                 .iter()
-                .find_map(|specifier| match self.resolve_status(file, specifier) {
-                    Resolve::Unresolved => (name != "*").then(|| name.to_owned()),
-                    Resolve::File(module) => self.barrel_unresolved(&module, name, seen),
-                    Resolve::External => None,
-                }),
+                .find_map(|specifier| self.follow_unresolved(file, specifier, name, seen)),
         }
     }
 }

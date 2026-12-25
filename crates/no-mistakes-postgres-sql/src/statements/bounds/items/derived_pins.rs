@@ -45,8 +45,9 @@ fn portable(pin: &SqlBoundPin) -> bool {
     // on the derived item where `pin_query` sees those items. `Value` pins are still copied
     // inward, although a scalar `= (SELECT ...)` can give them such reads too.
     !pin.unqualified_candidate
-        && match pin.source {
+        && match &pin.source {
             SqlPinSource::Value => true,
+            SqlPinSource::BareOuter { items, .. } => items.is_empty(),
             SqlPinSource::Query(_) | SqlPinSource::ReadQuery(_) | SqlPinSource::ArrayQuery(_) => {
                 pin.qualified_reads.is_empty()
             }

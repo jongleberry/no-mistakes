@@ -335,9 +335,11 @@ Every key element must have a finite pin. Supported index shapes include:
   of the outer row: `h.id = m.id`, `h.name = LOWER(m.city)`, `lower(h.name) = m.city`
   with a matching index or `CHECK`, or a list such as `h.id IN (m.id, m.parent)`.
   Qualify the outer column. After an expression, or after a column of a derived table
-  or CTE, a subquery that compares a unique key of its table (or the projected key of
-  a view) with an unqualified outer column via `=`, `IN`, or `IS NOT DISTINCT FROM`
-  (`h.id = parent`) is not judged; other unqualified outer reads are still judged.
+  or CTE, an unqualified outer column compared via `=`, `IN`, or `IS NOT DISTINCT FROM`
+  (`h.id = parent`) is credited as one outer value per row and left unjudged only when
+  it completes a whole unique key (or projected view key) of one relation in every `OR`
+  branch, including through derived tables and CTEs; partial composite keys, unbalanced
+  `OR` branches, and other unqualified outer reads are still judged.
   After a plain column of a base table, an unqualified outer read reports.
   A row comparison fixes each of its columns: `(id, note) = ($1, $2)`, and `IN` with a
   list of rows.

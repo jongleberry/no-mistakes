@@ -78,8 +78,6 @@ pub struct SqlBoundItem {
     pub line: usize,
     pub column: usize,
     pub pins: Vec<SqlBoundPin>,
-    /// Bare-identifier equality/`IN`/`IS NOT DISTINCT FROM` candidates for outer-read checks.
-    pub bare_pin_candidates: Vec<SqlBarePinCandidate>,
     /// Catalog-independent, table-local conjuncts from WHERE and restricting JOIN ON arms.
     pub predicate_conjuncts: Vec<Expr>,
     /// Explicit session evidence for resolving built-in text equality.
@@ -189,5 +187,5 @@ mod row_inputs;
 
 mod pin;
 mod scalar;
-pub use pin::{SqlBarePinCandidate, SqlBoundPin, SqlPinSource};
+pub use pin::{SqlBoundPin, SqlPinSource};
 pub use scalar::SqlScalarReads;

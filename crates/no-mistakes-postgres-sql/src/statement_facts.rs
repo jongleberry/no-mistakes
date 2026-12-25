@@ -15,9 +15,9 @@ mod transformed;
 mod triggers;
 mod writes;
 pub use bounds::{
-    SqlBarePinCandidate, SqlBareRead, SqlBareTable, SqlBoundFact, SqlBoundInputMode, SqlBoundItem,
-    SqlBoundItemKind, SqlBoundKind, SqlBoundOutput, SqlBoundPin, SqlBoundQuery, SqlGroupKey,
-    SqlPinSource, SqlPossibleTemporary, SqlQualifiedRead, SqlQualifiedScope, SqlScalarReads,
+    SqlBareRead, SqlBareTable, SqlBoundFact, SqlBoundInputMode, SqlBoundItem, SqlBoundItemKind,
+    SqlBoundKind, SqlBoundOutput, SqlBoundPin, SqlBoundQuery, SqlGroupKey, SqlPinSource,
+    SqlPossibleTemporary, SqlQualifiedRead, SqlQualifiedScope, SqlScalarReads,
 };
 #[doc(hidden)]
 pub use grouping::SqlGroupingQuery;

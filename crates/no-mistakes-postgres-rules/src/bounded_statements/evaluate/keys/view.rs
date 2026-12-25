@@ -2,7 +2,7 @@
 use super::super::view_key::{view_key, ViewKey};
 use super::folded::stored_folded;
 use super::Keys;
-use no_mistakes_postgres_engine::statements::{SqlBarePinCandidate, SqlBoundItem, SqlPinSource};
+use no_mistakes_postgres_engine::statements::{SqlBoundItem, SqlPinSource};
 use no_mistakes_postgres_engine::{CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions_mut;
 use no_mistakes_postgres_sql::idents::ident_key;
@@ -52,7 +52,9 @@ pub(super) fn keys_for(
                         evaluation.bounded && super::super::scalar_output::single(query, catalog)
                     })
                     .map(|_| Vec::new()),
-                SqlPinSource::StoredArray(_) | SqlPinSource::ReadQuery(_) => None,
+                SqlPinSource::StoredArray(_)
+                | SqlPinSource::ReadQuery(_)
+                | SqlPinSource::BareOuter { .. } => None,
             }
         })
         .collect();
@@ -90,24 +92,6 @@ pub(super) fn key_pins(item: &SqlBoundItem, name: &str, catalog: &SchemaCatalog)
         .iter()
         .map(|pinned| key.visible.iter().any(|column| names(pinned, column)))
         .collect()
-}
-
-pub(super) fn candidate_fixes_key(
-    item: &SqlBoundItem,
-    name: &str,
-    candidate: &SqlBarePinCandidate,
-    catalog: &SchemaCatalog,
-) -> bool {
-    let Some(key) = view_key(catalog, name).filter(|_| item.column_aliases.is_empty()) else {
-        return false;
-    };
-    let pinned = match &candidate.expression {
-        None => Some(candidate.column.clone()),
-        Some(expression) => catalog
-            .bounded_relation(&key.base)
-            .and_then(|base| folded_key_column(expression, &key, base)),
-    };
-    key.visible.iter().any(|column| names(&pinned, column))
 }
 
 fn names(pinned: &Option<String>, column: &str) -> bool {

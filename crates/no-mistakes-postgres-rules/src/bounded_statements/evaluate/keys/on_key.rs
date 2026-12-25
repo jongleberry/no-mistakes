@@ -1,13 +1,11 @@
 //! Which pins of a relation fix a column or an expression of one of its keys.
-use super::folded::{pinned_columns, stored_folded};
+use super::folded::pinned_columns;
 use super::implied::source_column;
 use super::view;
 use crate::bounded_statements::arrays::key_visible;
 use crate::bounded_statements::view_bounds::ViewBounds;
-use no_mistakes_postgres_engine::statements::{
-    SqlBarePinCandidate, SqlBoundItem, SqlBoundItemKind,
-};
-use no_mistakes_postgres_engine::{CatalogTable, RelationKind, SchemaCatalog};
+use no_mistakes_postgres_engine::statements::{SqlBoundItem, SqlBoundItemKind};
+use no_mistakes_postgres_engine::SchemaCatalog;
 use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::Expr;
 
@@ -39,66 +37,6 @@ pub(in super::super) fn key_pins(
     let Some(table) = catalog.bounded_relation(name) else {
         return view::key_pins(item, name, catalog);
     };
-    let (columns, expressions) = table_key_parts(item, name, table, catalog, views);
-    item.pins
-        .iter()
-        .zip(pinned_columns(item, table))
-        .map(|(pin, pinned)| {
-            matches_key(
-                item,
-                table,
-                &columns,
-                &expressions,
-                pin.expression.as_ref(),
-                pinned.as_deref(),
-            )
-        })
-        .collect()
-}
-
-pub(in super::super) fn candidate_fixes_key(
-    item: &SqlBoundItem,
-    name: &str,
-    candidate: &SqlBarePinCandidate,
-    catalog: &SchemaCatalog,
-    views: &ViewBounds,
-) -> bool {
-    let Some(table) = catalog.bounded_relation(name) else {
-        if views.get(name, catalog).is_some() {
-            return false;
-        }
-        return view::candidate_fixes_key(item, name, candidate, catalog);
-    };
-    let (mut columns, expressions) = table_key_parts(item, name, table, catalog, views);
-    let multiple = table.relation_kind == RelationKind::PartitionedTable
-        || (!item.only && catalog.has_inheritance_descendants(name));
-    if !multiple && item.column_aliases.is_empty() {
-        columns.push("ctid".to_owned());
-    }
-    let pinned = match &candidate.expression {
-        None => Some(candidate.column.as_str()),
-        Some(_) if !item.column_aliases.is_empty() => None,
-        Some(expression) => {
-            return matches_key(
-                item,
-                table,
-                &columns,
-                &expressions,
-                Some(expression),
-                stored_folded(expression, table).as_deref(),
-            )
-        }
-    };
-    matches_key(item, table, &columns, &expressions, None, pinned)
-}
-
-fn table_key_parts<'a>(
-    item: &SqlBoundItem,
-    name: &str,
-    table: &'a CatalogTable,
-    catalog: &'a SchemaCatalog,
-    views: &ViewBounds,
-) -> (Vec<String>, Vec<&'a Expr>) {
     let mut columns = catalog
         .unique_keys_including_migrations(name, item.only)
         .concat();
@@ -119,22 +57,18 @@ fn table_key_parts<'a>(
             }
         }
     }
-    (columns, expressions)
-}
-
-fn matches_key(
-    item: &SqlBoundItem,
-    table: &CatalogTable,
-    columns: &[String],
-    expressions: &[&Expr],
-    expression: Option<&Expr>,
-    pinned: Option<&str>,
-) -> bool {
-    expression.is_some_and(|expr| expressions.contains(&expr))
-        || pinned.is_some_and(|pinned| {
-            columns.iter().any(|column| {
-                key_visible(table, &item.column_aliases, column) == Some(pinned)
-                    || (column == "ctid" && item.column_aliases.is_empty() && pinned == "ctid")
-            })
+    item.pins
+        .iter()
+        .zip(pinned_columns(item, table))
+        .map(|(pin, pinned)| {
+            pin.expression
+                .as_ref()
+                .is_some_and(|expression| expressions.contains(&expression))
+                || pinned.is_some_and(|pinned| {
+                    columns.iter().any(|column| {
+                        key_visible(table, &item.column_aliases, column) == Some(pinned.as_str())
+                    })
+                })
         })
+        .collect()
 }

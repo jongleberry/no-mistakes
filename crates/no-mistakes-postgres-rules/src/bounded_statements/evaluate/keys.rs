@@ -14,7 +14,7 @@ mod implied;
 mod indexes;
 mod not_null;
 mod on_key;
-pub(super) use on_key::{candidate_fixes_key, key_pins, table_pinned_columns};
+pub(super) use on_key::{key_pins, table_pinned_columns};
 mod predicate;
 pub(in crate::bounded_statements) use domain_apply::Credit;
 pub(super) use domains::{output_domains, prepare as finite_domains, Domains};
@@ -100,7 +100,9 @@ pub(super) fn prepare(
                         evaluation.bounded && super::scalar_output::single(query, catalog)
                     })
                     .map(|_| Vec::new()),
-                SqlPinSource::StoredArray(_) | SqlPinSource::ReadQuery(_) => None,
+                SqlPinSource::StoredArray(_)
+                | SqlPinSource::ReadQuery(_)
+                | SqlPinSource::BareOuter { .. } => None,
             }
         })
         .collect();

@@ -1,13 +1,11 @@
 mod any_source;
 mod array;
-mod bare_candidates;
 mod candidate;
 mod closed_ranges;
 mod correlated;
 pub(super) use closed_ranges::{extract, extract_all};
 mod equality;
 mod evidence;
-mod evidence_state;
 mod expression;
 mod query_array;
 mod subquery;
@@ -26,8 +24,7 @@ use sqlparser::ast::{BinaryOperator, Expr, InTarget, Query};
 use std::cell::Cell;
 
 pub(super) use correlated::{projection_columns, Reads};
-pub(super) use evidence::item_predicates;
-pub(super) use evidence_state::Evidence;
+pub(super) use evidence::{collect as collect_evidence, item_predicates};
 pub(super) use resolver::Resolver;
 
 /// Collect the pins that the conjuncts of `expr` impose on the `restricted` items.
@@ -108,7 +105,15 @@ fn extract_conjunct(
         }
         // NULL selects one value only under NULLS NOT DISTINCT (or on an impossible NOT NULL
         // column). Reuse null-safe key evaluation so an ordinary nullable UNIQUE stays unproved.
-        Expr::IsNull(column) => pin(column, Some(Sourced::value()), true),
+        Expr::IsNull(column) => pin(
+            column,
+            Some(Sourced {
+                source: SqlPinSource::Value,
+                reads: Vec::new(),
+                qualified_reads: Vec::new(),
+            }),
+            true,
+        ),
         Expr::In {
             expr,
             target: InTarget::List(list),
@@ -168,7 +173,11 @@ fn extract_conjunct(
         // A bare boolean predicate is true only for one value. The catalog later decides
         // whether this column completes a primary or unique key; non-key columns get no credit.
         Expr::Identifier(_) | Expr::CompoundIdentifier(_) => {
-            let source = Sourced::value();
+            let source = Sourced {
+                source: SqlPinSource::Value,
+                reads: Vec::new(),
+                qualified_reads: Vec::new(),
+            };
             pin(expr, Some(source.clone()), false);
             candidate::pin(expr, false, resolver, restricted, out, |_| {
                 Some(source.clone())

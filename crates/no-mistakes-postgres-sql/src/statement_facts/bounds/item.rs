@@ -15,7 +15,6 @@ impl SqlBoundItem {
             line,
             column,
             pins: Vec::new(),
-            bare_pin_candidates: Vec::new(),
             predicate_conjuncts: Vec::new(),
             pg_catalog_first: false,
             qualified_values: Vec::new(),

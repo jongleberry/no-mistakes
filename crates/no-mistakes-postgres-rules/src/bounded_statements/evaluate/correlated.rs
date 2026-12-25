@@ -6,8 +6,8 @@ use no_mistakes_postgres_engine::statements::{
 use no_mistakes_postgres_engine::SchemaCatalog;
 use std::borrow::Cow;
 
-mod bare_key;
 mod project;
+mod project_bare;
 pub(super) use project::project;
 
 pub(super) fn nested(
@@ -50,16 +50,17 @@ pub(super) fn pin_queries(
                     SqlPinSource::Query(inner)
                     | SqlPinSource::ReadQuery(inner)
                     | SqlPinSource::ArrayQuery(inner) => {
-                        // A bare outer column has no known relation, so skip judging only when
-                        // one can fix a unique key (or projected view key) via `=`, `IN`, or
-                        // `IS NOT DISTINCT FROM`.
-                        let skip = (pin.expression.is_some()
-                            || matches!(item.kind, SqlBoundItemKind::Query(_)))
-                            && may_read_outer(&pin.reads, catalog)
-                            && bare_key::hides_key(inner, &pin.reads, catalog, views);
-                        (!skip).then(|| {
-                            pin_query(inner, pin, &query.items, catalog, views, precise_columns)
-                        })
+                        let allow_bare_outer = pin.expression.is_some()
+                            || matches!(item.kind, SqlBoundItemKind::Query(_));
+                        Some(pin_query(
+                            inner,
+                            pin,
+                            &query.items,
+                            allow_bare_outer,
+                            catalog,
+                            views,
+                            precise_columns,
+                        ))
                     }
                     _ => None,
                 })
@@ -72,16 +73,25 @@ pub(super) fn pin_query(
     inner: &SqlBoundQuery,
     pin: &SqlBoundPin,
     outer: &[SqlBoundItem],
+    allow_bare_outer: bool,
     catalog: &SchemaCatalog,
     views: &ViewBounds,
     precise_columns: bool,
 ) -> Evaluation {
+    let projected = if allow_bare_outer && may_read_outer(&pin.reads, catalog) {
+        project_bare::project(inner, &pin.reads, catalog)
+    } else {
+        Cow::Borrowed(inner)
+    };
     let projected = if !pin.qualified_reads.is_empty()
         && lateral::qualified_dependencies(&pin.qualified_reads, outer, catalog).is_some()
     {
-        project(inner, &pin.qualified_reads, catalog, views)
+        match project(&projected, &pin.qualified_reads, catalog, views) {
+            Cow::Owned(query) => Cow::Owned(query),
+            Cow::Borrowed(_) => projected,
+        }
     } else {
-        Cow::Borrowed(inner)
+        projected
     };
     super::evaluate(&projected, catalog, views, precise_columns, None)
 }

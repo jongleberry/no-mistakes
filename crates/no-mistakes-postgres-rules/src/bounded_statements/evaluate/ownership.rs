@@ -26,13 +26,6 @@ pub(super) fn owners(items: &[SqlBoundItem], catalog: &SchemaCatalog) -> BTreeMa
         .flat_map(|item| item.pins.iter())
         .filter(|pin| pin.unqualified_candidate)
         .map(|pin| pin.column.clone())
-        .chain(
-            items
-                .iter()
-                .flat_map(|item| item.bare_pin_candidates.iter())
-                .filter(|candidate| candidate.unqualified_candidate)
-                .map(|candidate| candidate.column.clone()),
-        )
         .chain(items.iter().flat_map(|item| {
             item.qualified_values
                 .iter()

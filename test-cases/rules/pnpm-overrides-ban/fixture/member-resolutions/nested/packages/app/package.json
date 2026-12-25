@@ -1,0 +1,6 @@
+{
+  "name": "acme-nested-app",
+  "resolutions": {
+    "acme-lib": "1.0.0"
+  }
+}

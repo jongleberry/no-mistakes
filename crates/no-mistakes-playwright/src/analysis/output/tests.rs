@@ -49,6 +49,13 @@ fn text_printers_cover_routes_and_selectors() {
             }],
             line: 1,
             literal_exact: true,
+            uncertain: true,
+        }],
+        possible_duplicate_selectors: vec![DuplicateSelector {
+            attribute: "data-testid".to_string(),
+            value: "row-empty".to_string(),
+            file: "web/app/row.tsx".to_string(),
+            line: 3,
         }],
         duplicate_selectors: vec![DuplicateSelector {
             attribute: "data-testid".to_string(),

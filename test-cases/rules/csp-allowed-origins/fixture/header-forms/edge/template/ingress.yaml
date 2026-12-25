@@ -1,0 +1,17 @@
+{{- if .Values.csp }}
+headers:
+  - name: Content-Security-Policy-Report-Only
+    value: {{ .Values.contentSecurityPolicyNext }}
+  - policy: "default-src 'self'; img-src https://cdn.example.com"
+  - name: Content-Security-Policy-Report-Only
+    value: |
+      default-src 'self';
+      object-src 'none';
+      img-src 'self';
+  - name: Content-Security-Policy-Report-Only
+    value: "default-src 'self';
+      img-src 'self'"
+  - name: Content-Security-Policy
+    value: "default-src 'self'; img-src https://cdn.example.com"
+  - contentSecurityPolicyReportOnly: "default-src 'self'; img-src 'self'"
+{{- end }}

@@ -1601,8 +1601,6 @@
     {"file":"crates/no-mistakes-playwright/src/rule_findings/tests/html_effort.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-playwright/src/rule_findings/tests/unique_effort.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/playwright/rules/tests/multi_frontend_apps.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes-playwright/src/selectors/dynamic_values/tests/coverage.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes-playwright/src/selectors/dynamic_values/tests/extra_coverage.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/playwright/selectors/tests/app.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-playwright/src/selectors/tests/app_identifier.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-playwright/src/selectors/tests/extract_playwright_selectors.rs","check":"test-location","target":null},

@@ -1,0 +1,7 @@
+updates:
+  - package-ecosystem: npm
+    directory: /
+    cooldown:
+      include: []
+      exclude:
+        - acme-lib

@@ -2,8 +2,8 @@
 
 use super::super::resolve::looks_like_file_path;
 use super::super::runtime::{basename, runtime, Runtime};
-use super::flag::{is_env_file_value, is_force, Flag};
-use super::folder::{folder_flag, Folder};
+use super::flag::{is_force, loose_flag, Flag};
+use super::folder::Folder;
 use super::head::{after_runner, is_runner, program, runner_prefix};
 use super::words::update_quote;
 use super::{Element, Launch};
@@ -156,49 +156,4 @@ fn is_substitution(word: &str) -> bool {
     let word = word.trim_matches('"');
     (word.starts_with("$(") && word.ends_with(')'))
         || (word.starts_with('`') && word.ends_with('`'))
-}
-
-/// Reads one flag of a command string. Bun's folder flag is applied; a shell's
-/// flags are not read.
-fn loose_flag(
-    runtime: Option<Runtime>,
-    word: &str,
-    next: Option<&Element>,
-    launch: &mut Launch,
-) -> Flag {
-    let folder = (runtime == Some(Runtime::Bun))
-        .then(|| folder_flag("bun", word, next))
-        .flatten();
-    let attached = word.split_once('=');
-    if let Some(folder) = folder {
-        launch.folder = folder;
-        return if attached.is_some() {
-            Flag::Read
-        } else {
-            Flag::SkipValue
-        };
-    }
-    if is_env_file_value(runtime, word, next) {
-        return Flag::SkipValue;
-    }
-    let name = attached.map_or(word, |(flag, _)| flag);
-    if runtime.is_some_and(|runtime| runtime.is_inline(name)) {
-        return Flag::Stop;
-    }
-    let loads = runtime.is_some_and(|runtime| runtime.loads(name));
-    if let Some((_, value)) = attached {
-        if loads {
-            launch.loaded.push(value.to_string());
-        }
-        Flag::Read
-    } else if runtime.is_some_and(|runtime| runtime.takes_value(word)) {
-        if let Some(Element::Word(value)) = next {
-            if loads {
-                launch.loaded.push(value.clone());
-            }
-        }
-        Flag::SkipValue
-    } else {
-        Flag::Unknown
-    }
 }

@@ -162,32 +162,7 @@ pub(super) fn direct_param_at(
 }
 
 pub(super) fn is_reassigned_local(ts: &TsFileFacts, name: &str, scope: usize) -> bool {
-    if ts
-        .value_flow
-        .bindings
-        .iter()
-        .any(|b| b.scope == scope && b.name == name && b.invalidated_at.is_some())
-    {
-        return true;
-    }
-    let declared_at = ts
-        .callable_binding_declared_at
-        .iter()
-        .find(|(s, n, _)| *s == scope && n == name)
-        .map(|(_, _, at)| *at)
-        .or_else(|| {
-            ts.value_flow
-                .bindings
-                .iter()
-                .find(|b| b.scope == scope && b.name == name)
-                .map(|b| b.declared_at)
-        });
-    ts.value_flow.identifier_writes.iter().any(|w| {
-        w.scope == scope
-            && w.name == name
-            && w.members.is_empty()
-            && declared_at.is_none_or(|d| w.at > d)
-    })
+    tables::is_reassigned_binding(ts, name, scope, true)
 }
 
 #[cfg(test)]

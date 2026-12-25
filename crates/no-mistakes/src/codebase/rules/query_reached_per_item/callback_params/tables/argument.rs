@@ -4,7 +4,8 @@ use super::super::spreads::{expanded_argument_at, ordinary_argument_at, Expanded
 use super::super::{usable_ts, ArgOutcome};
 use super::callers::Receivers;
 use super::judge::{judge_value, Origin};
-use super::passed::Passed;
+use super::member::MemberMode;
+use super::passed::{Passed, Step};
 use super::read::{members, ANY_KEY};
 use super::Choices;
 use crate::codebase::dependencies::extract::{ValueCall, ValueExpression};
@@ -21,6 +22,9 @@ impl<'a> Receivers<'_, 'a> {
         let mut origin = Origin { file, ts, depth: 0 };
         let mut out = Choices::default();
         let argument = if passed.rest {
+            if call.spread_at.is_some_and(|spread| spread < passed.index) {
+                return Some((out, true));
+            }
             rest_of(origin, call, passed.index)
         } else {
             match expanded_argument_at(ts, call, passed.index) {
@@ -43,25 +47,49 @@ impl<'a> Receivers<'_, 'a> {
                 ExpandedArg::UnknownSpread => return Some((out, true)),
             }
         };
-        judge_value(self.scope, origin, &passed.of(&argument), &mut out);
+        judge_value(self.scope, origin, &passed.of(&argument), MemberMode::PickedObject, &mut out);
         out.nodes.sort();
         out.nodes.dedup();
-        let unread = out.unread && self.unresolved(origin, &argument);
+        let unread = out.unread && self.unresolved(origin, &argument, &passed.steps);
         Some((out, unread))
     }
 
     /// The same answer as for a callback: a call made it, or its import is gone.
-    fn unresolved(&self, origin: Origin<'a>, argument: &ValueExpression) -> bool {
-        let unresolved = |origin: Origin<'_>, value: &ValueExpression| {
-            let mut outcome = ArgOutcome::default();
-            resolve_arg(&self.context(origin), value, &mut outcome);
-            outcome.unresolved
+    fn unresolved(&self, origin: Origin<'a>, value: &ValueExpression, steps: &[Step]) -> bool {
+        let mut outcome = ArgOutcome::default();
+        resolve_arg(&self.context(origin), value, &mut outcome);
+        if outcome.unresolved {
+            return true;
+        }
+        let Some((step, rest)) = steps.split_first() else {
+            return false;
         };
-        unresolved(origin, argument)
-            || members(self.scope, origin, argument)
+        let Some(origin) = origin.deeper() else {
+            return false;
+        };
+        let matches = |key: &str| match step {
+            Step::Any => true,
+            Step::Key(want) => key == want || key == ANY_KEY,
+        };
+        if let Some(all) = members(self.scope, origin, value) {
+            return all
                 .into_iter()
-                .flatten()
-                .any(|member| unresolved(member.origin, &member.value))
+                .filter(|member| matches(&member.key))
+                .any(|member| self.unresolved(member.origin, &member.value, rest));
+        }
+        if let ValueExpression::OpenObject(fields, spreads, computed) = value {
+            return fields
+                .iter()
+                .filter(|(key, _)| matches(key))
+                .any(|(_, field)| self.unresolved(origin, field, rest))
+                || computed
+                    .iter()
+                    .any(|item| self.unresolved(origin, item, rest))
+                || spreads
+                    .iter()
+                    .any(|spread| self.unresolved(origin, spread, steps));
+        }
+        false
     }
 
     fn context<'c>(&'c self, origin: Origin<'c>) -> ResolveContext<'c> {

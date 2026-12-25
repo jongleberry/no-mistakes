@@ -446,3 +446,31 @@ fn postgres_explain_write_rollback_package_factory_json_matches_snapshot() {
         "{reports}"
     );
 }
+
+/// Configured rollback helpers match across aliases, barrels, package sources,
+/// non-function exports, extensionless/folder entries, and absent relative files.
+#[test]
+fn postgres_explain_write_rollback_helper_imports_json_matches_snapshot() {
+    let rule = "postgres-explain-write-rollback";
+    let root = rules_path(rule, "fixture", "rollback-helper-imports");
+    let forms = rules_path(rule, "fixture", "rollback-helper-forms");
+    let reports = assert_saved_fixture_report(
+        "postgres_explain_write_rollback_helper_imports",
+        &[
+            ("rollback-helper-imports", root.clone(), root.join(".no-mistakes.yml")),
+            ("rollback-helper-forms", forms.clone(), forms.join(".no-mistakes.yml")),
+        ],
+        &[],
+        &[],
+    );
+    for (case, expected) in [("rollback-helper-imports", 6), ("rollback-helper-forms", 28)] {
+        let findings = reports[case]["report"]["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), expected, "{case}: {reports}");
+        assert!(
+            findings.iter().all(|f| f["sourceLine"].as_str().unwrap().ends_with("// reported")),
+            "{case}: {reports}"
+        );
+    }
+    let imports = reports["rollback-helper-imports"]["report"]["rules"].as_array().unwrap();
+    assert!(imports.iter().all(|f| f["file"] != "src/by-name.ts"), "{reports}");
+}

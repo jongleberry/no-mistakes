@@ -1,8 +1,8 @@
 use super::factory_holds::{is_factory_client_call, resolve_call_pools, resolve_factory_checkout};
 use super::helpers::HelperResolver;
 use super::model::{
-    ArgExpr, BindingConstruct, CallSite, CallTarget, CallableKey, ConstructSite, ExportBinding,
-    FileId, FileProjection, HeldCheckout, ParamDecl, PoolId, ProjectProjection,
+    ArgExpr, BindingConstruct, CallSite, CallTarget, CallableKey, ConstructSite, FileId,
+    FileProjection, HeldCheckout, ParamDecl, PoolId, ProjectProjection,
 };
 use super::options::{compile_options, Options, TransactionFactoryOption};
 use super::pools::PoolResolver;
@@ -51,12 +51,7 @@ fn fixture_project() -> ProjectProjection {
     let q = |i: u32, r| call(10, 11 + i, ArgExpr::Member(Box::new(r), "query".to_owned()));
     let db = FileProjection {
         path: "src/db.ts".to_owned(),
-        exports: vec![ExportBinding {
-            exported: "beginTx".to_owned(),
-            local: "beginTx".to_owned(),
-            reexport_file: None,
-            reexport_specifier: None,
-        }],
+        exports: vec![super::tests::test_exp("beginTx", "beginTx", None, None)],
         module_callables: FxHashMap::from_iter([("beginTx".to_owned(), 10)]),
         binding_constructs: vec![pool_binding("pool", 5)],
         parameters: ["p0", "p1"]

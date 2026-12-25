@@ -30,10 +30,12 @@ keys are all foreign, such as `...(process.env.CI ? { launchOptions: { slowMo:
 condition of such a spread must be a plain read: `||`, `??` and a computed
 read such as `process.env["CI"]` leave the setting unknown. So do a spread
 that calls a helper, a condition that is a call, a computed key, or a branch
-that holds the key itself. What such a spread
-writes is not lost: an absolute URL in a spread that can supply the setting
-stays an origin of the app, so a spec that opens it no longer loses its
-match without a warning.
+that holds the key itself. When such a spread can supply `baseURL`, an
+absolute URL that the config file writes for it stays an origin of the app, so
+a spec that opens it gets a warning when it loses its match. The URL can be in
+the spread itself, in the arguments of its call, or behind a top-level `const`.
+An imported object and the body of a `function` declaration are not read: a
+spec can lose its match to a URL there without a warning.
 [`playwright check`](../cli/playwright-check.md#settings-that-cannot-be-read)
 and test plans warn about an unknown setting only when it costs a match.
 

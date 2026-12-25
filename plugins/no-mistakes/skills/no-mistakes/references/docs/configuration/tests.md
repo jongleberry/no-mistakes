@@ -229,9 +229,12 @@ of such a spread must be a plain read: `||`, `??` and a computed read such as
 `process.env["CI"]` leave the setting unknown. So do a conditional branch that
 holds the key itself, a condition that is a call such as `isCI()`, a computed
 key, a call such as `...getOptions()`, and an imported object spread inside
-`use`. What such a spread writes is not lost: an absolute URL in a spread
-that can supply the setting stays an origin of the app, so a spec that opens
-it no longer loses its match without a warning. Test plans and `playwright check` warn
+`use`. When such a spread can supply `baseURL`, an absolute URL that the config
+file writes for it stays an origin of the app, so a spec that opens it gets a
+warning when it loses its match. The URL can be in the spread itself, in the
+arguments of its call, or behind a top-level `const`. An imported object and
+the body of a `function` declaration are not read: a spec can lose its match to
+a URL there without a warning. Test plans and `playwright check` warn
 about an unknown setting only when it costs a match; see
 [`playwright check`](../cli/playwright-check.md).
 

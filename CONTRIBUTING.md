@@ -602,6 +602,41 @@ commands, rules, exports, or existing configurations.
 
 See [the initial surface migration](docs/migrations/deprecated-surfaces.md).
 
+## Release notes
+
+A release note lives in its pull request's description until the release is
+written. The repository holds no release-note files. Put a `## Release note`
+section last in the description, before any footer:
+
+```markdown
+## Release note
+
+Section: checks
+
+### Widgets without retries are reported
+
+[`widget-retries`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/widget.md)
+now reports a widget that sets no retries. Set `retries`, or disable the rule
+for that line.
+```
+
+- The `Section:` line is one of `breaking`, `checks` (checks that can start
+  reporting), `options` (new options), `comments` (comments that are now read),
+  `test-plans` or `migration`.
+- A `###` title follows it, then the text.
+- For more than one entry, repeat the `Section:` line and the title, with a blank
+  line before each `Section:` line.
+- Link with full URLs. A relative link does not work in a description. A link to
+  `blob/main` becomes a link to the release's tag.
+- When users do not notice the change (CI, tests, the repository's own docs),
+  the section says `None.`
+
+The section ends at the next `#` or `##` heading, at a `---` line, or at a
+`🤖` footer. [The release step](docs/development/change-classes.md#release)
+builds the notes from these sections and names each pull request whose section
+is missing or wrong. Edit that description, also after the merge, and run the
+step again.
+
 ## Pull request descriptions
 
 A reader must be able to tell from the pull request description what the change

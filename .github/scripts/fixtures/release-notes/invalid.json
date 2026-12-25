@@ -1,0 +1,14 @@
+[
+  ["Only a summary.", "no \"## Release note\" section"],
+  ["## Release note\n\n<!-- fill in -->\n", "the \"## Release note\" section is empty"],
+  ["## Release note\nNone.\n\n## Release note\nNone.", "two \"## Release note\" sections"],
+  ["## Release note\n<!-- never closed", "close the HTML comment"],
+  ["## Release note\nSection: fixes\n### A title", "unknown \"Section: fixes\"; use one of: breaking"],
+  ["## Release note\n### A title\nText.", "start with a \"Section:\" line"],
+  ["## Release note\nSection: checks\nText.", "follow \"Section: checks\" with a ### title"],
+  ["## Release note\nSection: checks\n\nText.", "follow \"Section: checks\" with a ### title"],
+  ["## Release note\nSection: checks\n### A\nText.\nSection: options\n### B", "put a blank line before"],
+  ["## Release note\nSection: checks\n### A\n```sh\nnpm test", "close the code fence"],
+  ["## Release note\nSection: checks\n### A\n[page](docs/rules/a.md)", "use a full URL for the link to docs/rules/a.md"],
+  ["## Release note\nSection: checks\n### A\n[page](#other)", "use a full URL for the link to #other"]
+]

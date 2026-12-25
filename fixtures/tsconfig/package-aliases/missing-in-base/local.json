@@ -1,0 +1,1 @@
+{ "extends": ["@acme/absent", "@acme/absent"] }

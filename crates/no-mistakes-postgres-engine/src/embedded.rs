@@ -34,7 +34,7 @@ pub use call::{
 };
 mod dml_kind;
 mod object_queries;
-pub use object_queries::{ObjectQuery, QueryArm};
+pub use object_queries::{ObjectQuery, QueryArm, QueryStart};
 pub mod helpers;
 #[cfg(test)]
 mod nullable_executor_tests;

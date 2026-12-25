@@ -255,6 +255,16 @@ fn unavailable_inventory_target_keeps_read_failure() {
     );
 }
 
+/// `unreadable/harness.rs` is not UTF-8. It is saved under another name, so that
+/// no committed module is unreadable: CodeQL can panic on one.
+fn child_failures_fixture() -> (tempfile::TempDir, PathBuf) {
+    let copy = crate::test_support::materialize_saved_fixture(&fixture_root("child-failures"));
+    let root = copy.path().canonicalize().unwrap();
+    let harness = root.join("unreadable/harness.rs");
+    std::fs::rename(harness.with_extension("rs.fixture"), harness).unwrap();
+    (copy, root)
+}
+
 fn child_failure_files(root: &Path) -> Vec<PathBuf> {
     load_fixture_files(
         root,
@@ -273,7 +283,7 @@ fn child_failure_files(root: &Path) -> Vec<PathBuf> {
 
 #[test]
 fn broken_child_keeps_proven_skip_in_partial_check() {
-    let root = fixture_root("child-failures");
+    let (_copy, root) = child_failures_fixture();
     let config = load_v2_config(&root, None).expect("fixture config");
     let files = child_failure_files(&root);
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
@@ -313,11 +323,11 @@ fn broken_child_keeps_proven_skip_in_partial_check() {
 
 #[test]
 fn broken_child_keeps_strict_errors() {
+    let (_copy, root) = child_failures_fixture();
     for (selected, expected) in [
         ("unreadable.rs", "failed to read Rust module `harness`"),
         ("syntax.rs", "failed to parse Rust module `harness`"),
     ] {
-        let root = fixture_root("child-failures");
         let config = load_v2_config(&root, None).expect("fixture config");
         let files = load_fixture_files(&root, &[selected]);
         let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));

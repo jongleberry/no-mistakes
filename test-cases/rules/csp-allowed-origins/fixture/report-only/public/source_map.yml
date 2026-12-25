@@ -1,0 +1,4 @@
+headers:
+  Content-Security-Policy: default-src 'self'; img-src https://cdn.example.com
+sources:
+  img-src: [self, https://cdn.example.com]

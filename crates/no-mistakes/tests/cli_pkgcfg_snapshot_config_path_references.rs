@@ -96,6 +96,12 @@ fn config_path_references_json_matches_snapshot() {
                 root(".", "pnpm-selector-expression"),
                 root("pnpm-selector-expression", ".no-mistakes.yml"),
             ),
+            // A folder-only glob still fails outside pnpm selectors.
+            (
+                "folder_only_glob_outside_pnpm",
+                root(".", "folder-only-glob"),
+                root("folder-only-glob", ".no-mistakes.yml"),
+            ),
         ],
     );
 }

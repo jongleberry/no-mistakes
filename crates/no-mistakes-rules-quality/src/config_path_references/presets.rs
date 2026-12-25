@@ -1,4 +1,4 @@
-use super::references::reference_exists;
+use super::references::{folder_glob_exists, reference_exists};
 use super::{missing_finding, KeyLine, Options, RULE_ID};
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -47,20 +47,22 @@ fn exists(root: &Path, path: &Path, rel_files: &[String], extracted: &Extracted)
     let opts = Options {
         allow_globs: matches!(
             extracted.matching,
-            PathMatch::PathOrGlob | PathMatch::Glob(_)
+            PathMatch::PathOrGlob | PathMatch::FolderGlob | PathMatch::Glob(_)
         ),
         base_dir: extracted.base_dir,
         ..Default::default()
     };
-    if matches!(extracted.matching, PathMatch::RepositoryFileGlob) {
-        let matcher = no_mistakes_rule_kernel::validate_options::repository_glob(&extracted.value)?
-            .compile_matcher();
-        Ok(rel_files.iter().any(|rel| matcher.is_match(rel)))
-    } else {
-        let value = match &extracted.matching {
-            PathMatch::Glob(glob) => glob,
-            _ => &extracted.value,
-        };
-        reference_exists(root, path, &opts, value, rel_files)
+    match &extracted.matching {
+        PathMatch::RepositoryFileGlob => {
+            let matcher =
+                no_mistakes_rule_kernel::validate_options::repository_glob(&extracted.value)?
+                    .compile_matcher();
+            Ok(rel_files.iter().any(|rel| matcher.is_match(rel)))
+        }
+        PathMatch::FolderGlob => folder_glob_exists(root, path, &opts, &extracted.value, rel_files),
+        PathMatch::Glob(glob) => reference_exists(root, path, &opts, glob, rel_files),
+        PathMatch::Path | PathMatch::PathOrGlob => {
+            reference_exists(root, path, &opts, &extracted.value, rel_files)
+        }
     }
 }

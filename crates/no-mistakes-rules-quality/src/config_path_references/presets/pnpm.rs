@@ -103,7 +103,7 @@ fn workspace_filters_in_script(
             let reference = Extracted {
                 at: at.clone(),
                 label: None,
-                matching: PathMatch::from(path.contains(['*', '?', '{'])),
+                matching: PathMatch::folder(path.contains(['*', '?', '{'])),
                 base_dir: BaseDir::Root,
                 value: path.to_string(),
             };

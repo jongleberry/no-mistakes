@@ -1,5 +1,5 @@
 use super::{BaseDir, Options, Path, Result};
-use globset::Glob;
+use globset::{Glob, GlobBuilder};
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use no_mistakes_ts_analysis::ts_resolver::{is_within, normalize_path};
 
@@ -9,6 +9,27 @@ pub(super) fn reference_exists(
     opts: &Options,
     reference: &str,
     rel_files: &[String],
+) -> Result<bool> {
+    check_reference(root, config_file, opts, reference, rel_files, false)
+}
+
+pub(super) fn folder_glob_exists(
+    root: &Path,
+    config_file: &Path,
+    opts: &Options,
+    reference: &str,
+    rel_files: &[String],
+) -> Result<bool> {
+    check_reference(root, config_file, opts, reference, rel_files, true)
+}
+
+fn check_reference(
+    root: &Path,
+    config_file: &Path,
+    opts: &Options,
+    reference: &str,
+    rel_files: &[String],
+    match_folders: bool,
 ) -> Result<bool> {
     let base = if opts.base_dir == BaseDir::Root {
         root.to_path_buf()
@@ -24,10 +45,15 @@ pub(super) fn reference_exists(
     }
     if opts.allow_globs && has_glob_metachar(reference) {
         let pattern = reference_pattern(&root, &config_file, opts, reference);
-        let glob = Glob::new(&pattern)?;
+        let glob = if match_folders {
+            GlobBuilder::new(&pattern).literal_separator(true).build()?
+        } else {
+            Glob::new(&pattern)?
+        };
         let matcher = glob.compile_matcher();
         return Ok(rel_files.iter().any(|rel| {
-            matcher.is_match(rel) || parent_folders(rel).any(|folder| matcher.is_match(folder))
+            matcher.is_match(rel)
+                || (match_folders && parent_folders(rel).any(|folder| matcher.is_match(folder)))
         }));
     }
     Ok(false)

@@ -342,9 +342,11 @@ fn glob_references_match_tracked_folders_and_reject_missing_ones() {
         "./apps/{web,api-service}",
         "apps/*-service",
         "apps/w*b",
+        "./**/web",
+        "./apps/*-service/",
     ] {
         assert!(
-            reference_exists(&root, &config, &opts, present, &rel_files).unwrap(),
+            folder_glob_exists(&root, &config, &opts, present, &rel_files).unwrap(),
             "expected {present} to match tracked folders"
         );
     }
@@ -353,10 +355,30 @@ fn glob_references_match_tracked_folders_and_reject_missing_ones() {
         "./apps/{gone,lost}",
         "apps/*-gone",
         "apps/z*b",
+        "./*-service",
     ] {
         assert!(
-            !reference_exists(&root, &config, &opts, missing, &rel_files).unwrap(),
+            !folder_glob_exists(&root, &config, &opts, missing, &rel_files).unwrap(),
             "expected {missing} not to match tracked folders"
         );
     }
+}
+
+#[test]
+fn file_glob_references_do_not_match_folders_only() {
+    let root = fixture_root("fixture");
+    let opts = Options {
+        allow_globs: true,
+        base_dir: BaseDir::Root,
+        ..Default::default()
+    };
+    let rel_files = vec![
+        "packages/web/docs/guide.md".to_string(),
+        "apps/api-service/package.json".to_string(),
+    ];
+    let config = root.join(".no-mistakes.yml");
+
+    assert!(!reference_exists(&root, &config, &opts, "packages/*/docs", &rel_files).unwrap());
+    assert!(!reference_exists(&root, &config, &opts, "./apps/*-service", &rel_files).unwrap());
+    assert!(reference_exists(&root, &config, &opts, "packages/*/docs/**", &rel_files).unwrap());
 }

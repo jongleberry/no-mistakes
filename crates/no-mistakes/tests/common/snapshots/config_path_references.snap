@@ -65,6 +65,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "folder_only_glob_outside_pnpm": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 12,
+          "message": ".no-mistakes.yml: config path `packages/*/docs` from `rules[1].options.bannedPatterns[0].files[0]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "files: [\"packages/*/docs\"]",
+          "target": "packages/*/docs"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "glob_outside_include": {
     "exitCode": 0,
     "report": {
@@ -531,6 +552,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/missing.yml",
+          "line": 61,
+          "message": ".github/workflows/missing.yml: config path `./*-service` from `pnpm filter 30` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./*-service\" build",
+          "target": "./*-service"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
           "line": 7,
           "message": ".github/workflows/missing.yml: config path `./apps/gone-equals` from `pnpm filter 1` does not exist; correct the path, or remove the entry if the file is gone for good",
           "rule": "config-path-references",
@@ -800,6 +829,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/missing.yml",
+          "line": 61,
+          "message": ".github/workflows/missing.yml: config path `./*-service` from `pnpm filter 30` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./*-service\" build",
+          "target": "./*-service"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
           "line": 7,
           "message": ".github/workflows/missing.yml: config path `./apps/gone-equals` from `pnpm filter 1` does not exist; correct the path, or remove the entry if the file is gone for good",
           "rule": "config-path-references",
@@ -1066,6 +1103,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "config-path-references",
           "sourceLine": "- run: pnpm --filter \"{apps/*-gone}\" build",
           "target": "apps/*-gone"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 61,
+          "message": ".github/workflows/missing.yml: config path `./*-service` from `pnpm filter 30` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./*-service\" build",
+          "target": "./*-service"
         },
         {
           "file": ".github/workflows/missing.yml",

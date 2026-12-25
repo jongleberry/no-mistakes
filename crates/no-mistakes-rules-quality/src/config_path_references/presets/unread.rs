@@ -36,7 +36,7 @@ pub fn push_filter(
                 at: reference.at.clone(),
                 label: reference.label.clone(),
                 value: format!("{folder}/{}", reference.value),
-                matching: super::PathMatch::from(reference.value.contains(['*', '?', '{'])),
+                matching: super::PathMatch::folder(reference.value.contains(['*', '?', '{'])),
                 base_dir: reference.base_dir,
             };
             if exists(root, path, rel_files, &from_folder)? {

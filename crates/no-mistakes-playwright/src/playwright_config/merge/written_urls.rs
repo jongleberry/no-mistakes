@@ -166,10 +166,8 @@ pub fn project_use_urls<'a>(
                 }
                 pending.push(&logical.right);
             }
-            Expression::Identifier(id) => {
-                if aliases.insert(id.name.as_str()) {
-                    pending.extend(bindings.get(id.name.as_str()));
-                }
+            Expression::Identifier(id) if aliases.insert(id.name.as_str()) => {
+                pending.extend(bindings.get(id.name.as_str()));
             }
             _ => {}
         }

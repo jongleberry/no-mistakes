@@ -8,7 +8,8 @@ no-mistakes fetches /users web/app/users/page.tsx --format md
 ```
 
 Use this to understand page-to-API coupling and route ownership without running
-Next.js. Unproven fetch URLs are still reported. A non-literal argument uses
+Next.js. Unproven fetch URLs are still reported. A non-literal argument other
+than a static `new Request(...)` (inline or unescaped local `const`) uses
 `path` `"dynamic"`. A template uses its text and is marked dynamic when it
 contains expressions. Those calls also appear in `unsupported` with `reason`
 `"dynamic-path"` and `rawPath`. Absent options or options that provably omit

@@ -19,9 +19,10 @@ route refs and statically visible query param reads such as `req.query.foo`,
 destructuring from `req.query`, Hono `c.req.query("foo")`, and direct
 `URLSearchParams(...).get("foo")` reads. When a `fetch()` call's HTTP method
 cannot be determined statically, a query parameter missing from every route
-matching that path is still reported in `mismatches`, while any parameter that
-only some methods on that path accept is reported in `unjudged` with reason
-`"unknown-fetch-method"`.
+matching that path is still reported in `mismatches` unless a matching `all`
+route is present, in which case missing parameters go to `unjudged`; any
+parameter that only some methods on that path accept is also reported in
+`unjudged` with reason `"unknown-fetch-method"`.
 
 Key options: `--root`, `--tsconfig`, repeatable `--filter`, `--format`,
 `--json`, and `--timings`.

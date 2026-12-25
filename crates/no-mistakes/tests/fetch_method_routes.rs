@@ -120,3 +120,27 @@ fn server_contracts_skips_definite_mismatch_on_unknown_fetch_method() {
     assert_eq!(unjudged[0]["queryParams"], serde_json::json!(["filter"]));
     assert_eq!(unjudged[0]["reason"], "unknown-fetch-method");
 }
+
+#[test]
+fn server_contracts_puts_catchall_unknown_method_params_in_unjudged() {
+    let root = fixture_root().parent().unwrap().join("catchall");
+    let json = run_json(&[
+        "server",
+        "contracts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert_eq!(
+        json["mismatches"],
+        serde_json::json!([]),
+        "catch-all all route must not emit false mismatches: {json}"
+    );
+    let unjudged = json["unjudged"].as_array().unwrap();
+    assert_eq!(unjudged.len(), 1, "expected one unjudged ref: {json}");
+    assert_eq!(unjudged[0]["file"], "web/options.ts");
+    assert_eq!(unjudged[0]["route"], "/api/orders");
+    assert_eq!(unjudged[0]["queryParams"], serde_json::json!(["page"]));
+    assert_eq!(unjudged[0]["reason"], "unknown-fetch-method");
+}

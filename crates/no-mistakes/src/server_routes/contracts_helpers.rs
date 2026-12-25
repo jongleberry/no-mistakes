@@ -31,15 +31,22 @@ impl ClientContractCollector<'_> {
         } else {
             let candidates = matching_routes(self.patterns, &route_path);
             if let Some(first) = candidates.first() {
-                let definitely_missing: Vec<String> = query_params
+                let has_all_route = candidates
                     .iter()
-                    .filter(|param| {
-                        candidates
-                            .iter()
-                            .all(|route| !route.query_params.iter().any(|p| p == *param))
-                    })
-                    .cloned()
-                    .collect();
+                    .any(|route| route.method.eq_ignore_ascii_case("all"));
+                let definitely_missing: Vec<String> = if has_all_route {
+                    Vec::new()
+                } else {
+                    query_params
+                        .iter()
+                        .filter(|param| {
+                            candidates
+                                .iter()
+                                .all(|route| !route.query_params.iter().any(|p| p == *param))
+                        })
+                        .cloned()
+                        .collect()
+                };
                 if !definitely_missing.is_empty() {
                     self.mismatches.push(QueryParamMismatch {
                         file: file.clone(),
@@ -58,7 +65,11 @@ impl ClientContractCollector<'_> {
                         let any_missing = candidates
                             .iter()
                             .any(|route| !route.query_params.iter().any(|p| p == *param));
-                        any_reads && any_missing
+                        if has_all_route {
+                            any_missing
+                        } else {
+                            any_reads && any_missing
+                        }
                     })
                     .cloned()
                     .collect();

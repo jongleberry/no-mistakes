@@ -109,6 +109,7 @@ fn reject_unseen_source(
         1 => " (and 1 other file)".to_string(),
         count => format!(" (and {count} other files)"),
     };
+    let error = no_mistakes_ts_facts::syntax_error::unlocated(error).unwrap_or(error);
     bail!(
         "{RULE_ID}: cannot prove error classes unconstructed: `{file}`{others} failed to parse: \
          {error}"

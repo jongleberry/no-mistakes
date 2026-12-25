@@ -45,13 +45,14 @@ impl GraphBuildPlan {
                 || self.barrel_reexport_selectors,
             function_calls: self.calls
                 || self.extends
-                || self.imports
-                || self.workspace
-                || self.assets
+                || self.mock_boundaries
                 || self.symbol_import_selectors
                 || self.symbols
-                || self.resources
                 || self.builtin_receivers,
+            symbol_references: self.calls
+                || self.extends
+                || self.symbol_import_selectors
+                || self.symbols,
             call_eligibility: self.assertion_owners,
             builtin_receivers: self.builtin_receivers,
             value_flow: self.calls,

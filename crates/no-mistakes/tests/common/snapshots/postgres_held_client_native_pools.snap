@@ -850,6 +850,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "held-pool-query"
         },
         {
+          "file": "rows/blank.go",
+          "import": "from.Acquire",
+          "line": 16,
+          "message": "Could not prove which pgxpool pool `from.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return from.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "rows/rows.go",
           "import": "from.Acquire",
           "line": 14,
@@ -1129,6 +1138,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, err = r.source.Acquire(ctx)",
           "target": "held-pool-query"
+        },
+        {
+          "file": "rows/blank.go",
+          "import": "from.Acquire",
+          "line": 16,
+          "message": "Could not prove which pgxpool pool `from.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return from.Acquire(ctx)",
+          "target": "unanalyzable"
         },
         {
           "file": "rows/rows.go",
@@ -2551,9 +2569,324 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "held-pool-query"
         },
         {
+          "file": "driver/pools.go",
+          "import": "pool.Acquire",
+          "line": 19,
+          "message": "Could not prove pool identity for `pool.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/pools.go",
+          "import": "pool.Acquire",
+          "line": 28,
+          "message": "Could not prove pool identity for `pool.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/pools.go",
+          "import": "pool.Acquire",
+          "line": 36,
+          "message": "Could not prove pool identity for `pool.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/pools.go",
+          "import": "pool.Acquire",
+          "line": 47,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "acquireNew",
+          "line": 161,
+          "message": "Could not prove pool identity for `acquireNew` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "acquireNew(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "c.pool.Exec",
+          "line": 280,
+          "message": "Could not prove pool identity for `c.pool.Exec` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = c.pool.Exec(ctx, \"SELECT 1\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "cache.pool.Acquire",
+          "line": 242,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := cache.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "copyNew",
+          "line": 162,
+          "message": "Could not prove pool identity for `copyNew` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "copyNew(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "deferNew",
+          "line": 163,
+          "message": "Could not prove pool identity for `deferNew` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "deferNew(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "flush",
+          "line": 118,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "flush(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "log",
+          "line": 168,
+          "message": "Could not resolve imported helper `log` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "log(app.pool)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "passNew",
+          "line": 160,
+          "message": "Could not prove pool identity for `passNew` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "passNew(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "passTwice",
+          "line": 164,
+          "message": "Could not prove pool identity for `passTwice` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "passTwice(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "pool.Acquire",
+          "line": 248,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "pool.Exec",
+          "line": 261,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = pool.Exec(ctx, \"SELECT 1\")",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "query",
+          "line": 167,
+          "message": "Could not prove pool identity for `query` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "query(ctx, app.pool)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "queryNew",
+          "line": 159,
+          "message": "Could not prove pool identity for `queryNew` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "queryNew(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 220,
+          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 221,
+          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 226,
+          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 227,
+          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 236,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 27,
+          "message": "Could not prove pool identity for `s.pool.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 36,
+          "message": "Could not prove pool identity for `s.pool.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 44,
+          "message": "Could not prove pool identity for `s.pool.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 53,
+          "message": "Could not prove pool identity for `s.pool.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 61,
+          "message": "Could not prove pool identity for `s.pool.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 78,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 83,
+          "message": "Could not prove pool identity for `s.pool.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "one, _ := s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 85,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 89,
+          "message": "Could not prove pool identity for `s.pool.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "one, _ := s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Acquire",
+          "line": 91,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Exec",
+          "line": 102,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Exec(ctx, \"SELECT 1\")",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "second.pool.Exec",
+          "line": 289,
+          "message": "Could not prove pool identity for `second.pool.Exec` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = second.pool.Exec(ctx, \"SELECT 1\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "second.pool.Exec",
+          "line": 292,
+          "message": "Could not prove pool identity for `second.pool.Exec` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = second.pool.Exec(ctx, \"SELECT 1\")",
+          "target": "unanalyzable"
+        },
+        {
           "file": "hidden/gates.go",
           "import": "pool.Acquire",
-          "line": 39,
+          "line": 40,
           "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "two, _ := pool.Acquire(ctx)",
@@ -5056,6 +5389,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "CheckoutBeforeOuterTry.cs",
           "import": "Courier.SendAsync",
+          "line": 116,
+          "message": "Release the Npgsql connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Courier.SendAsync(); // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "CheckoutBeforeOuterTry.cs",
+          "import": "Courier.SendAsync",
           "line": 70,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
@@ -5069,6 +5411,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await Courier.SendAsync(); // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "InnerCleanupReleases.cs",
+          "import": "Courier.SendAsync",
+          "line": 132,
+          "message": "Release the Npgsql connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Courier.SendAsync(); // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "InnerCleanupReleases.cs",
+          "import": "Courier.SendAsync",
+          "line": 67,
+          "message": "Release the Npgsql connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Courier.SendAsync(); // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "checkout_before_outer_try.py",
+          "import": "courier.send",
+          "line": 108,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "checkout_before_outer_try.py",
+          "import": "courier.send",
+          "line": 121,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "checkout_before_outer_try.py",
+          "import": "courier.send",
+          "line": 135,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
           "target": "external-call"
         },
         {
@@ -5101,7 +5488,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "checkout_before_outer_try.py",
           "import": "courier.send",
-          "line": 96,
+          "line": 95,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "checkout_in_outer_try.py",
+          "import": "courier.send",
+          "line": 18,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "checkout_in_outer_try.py",
+          "import": "courier.send",
+          "line": 31,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "inner_cleanup_releases.py",
+          "import": "courier.send",
+          "line": 143,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "inner_cleanup_releases.py",
+          "import": "courier.send",
+          "line": 85,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "inner_cleanup_releases.py",
+          "import": "courier.send",
+          "line": 98,
           "message": "Release the psycopg/asyncpg connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "courier.send()  # reported: external-call",

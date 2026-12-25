@@ -9,11 +9,14 @@ pub enum SqlVerdictStatus {
     Abstain,
 }
 
+pub mod reason;
+pub use reason::SqlResidualReason;
+
 /// A branch judgment made by the owning rule's actual policy evaluator.
 pub struct SqlBranchJudgment {
     pub status: SqlVerdictStatus,
     pub survives_unknown: bool,
-    pub reason: Option<&'static str>,
+    pub reason: Option<SqlResidualReason>,
 }
 
 impl SqlBranchJudgment {
@@ -33,7 +36,7 @@ impl SqlBranchJudgment {
         }
     }
 
-    pub fn abstain(reason: &'static str) -> Self {
+    pub fn abstain(reason: SqlResidualReason) -> Self {
         Self {
             status: SqlVerdictStatus::Abstain,
             survives_unknown: false,

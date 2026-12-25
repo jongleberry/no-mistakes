@@ -48,6 +48,7 @@ fn extract_import_facts_with_plan_and_rhs_probe(
                 collect_value_flow: plan.value_flow,
                 collect_identifier_provenance: plan.identifier_provenance,
                 collect_call_eligibility: plan.call_eligibility,
+                collect_symbol_references: plan.symbol_references || plan.value_flow,
                 line_starts: import_line_starts(source),
                 collect_resource_roots: plan.resources,
                 sloppy_script: program.source_type.is_javascript()

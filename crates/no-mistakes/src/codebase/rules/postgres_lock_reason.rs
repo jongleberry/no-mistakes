@@ -71,6 +71,7 @@ pub fn diagnostics_with_files_sources_and_facts(
     };
     let context = PreparedRuleContext::new(root, config, files, sources, facts);
     let mut diagnostics = AnalysisDiagnostics::default();
+    let mut placed = Vec::new();
     for (index, rule) in config.rule_applications(RULE_ID).into_iter().enumerate() {
         let options = CompiledOptions::from_rule(rule)?;
         let policy = resolve_unanalyzable(config, rule)?;
@@ -97,11 +98,13 @@ pub fn diagnostics_with_files_sources_and_facts(
             &mut out,
             &mut diagnostics,
         );
+        out.settle();
         if let Some(prefix) = &rule.message {
             for finding in out
                 .findings
                 .iter_mut()
                 .chain(out.unanalyzable.iter_mut())
+                .chain(out.placed.iter_mut().map(|(_, finding)| finding))
                 .chain(ratchet.iter_mut())
             {
                 finding.message = with_message(Some(prefix), std::mem::take(&mut finding.message));
@@ -110,7 +113,13 @@ pub fn diagnostics_with_files_sources_and_facts(
         if !defer_suppression {
             super::suppress_rule_findings_with_sources(root, &mut out.findings, sources);
             super::suppress_rule_findings_with_sources(root, &mut out.unanalyzable, sources);
+            out.placed.retain(|(_, finding)| {
+                let mut kept = vec![finding.clone()];
+                super::suppress_rule_findings_with_sources(root, &mut kept, sources);
+                !kept.is_empty()
+            });
         }
+        placed.append(&mut out.placed);
         diagnostics.findings.extend(out.findings);
         diagnostics.advisories.extend(ratchet);
         for finding in out.unanalyzable {
@@ -128,7 +137,20 @@ pub fn diagnostics_with_files_sources_and_facts(
     diagnostics.findings.extend(unmatched);
     super::sort_findings(&mut diagnostics.findings);
     diagnostics.findings.dedup();
+    place(&mut diagnostics.findings, placed);
     super::sort_findings(&mut diagnostics.advisories);
     diagnostics.advisories.dedup();
     Ok(diagnostics)
+}
+
+/// Add the findings of locks in inserted text. Two of them read alike, so only
+/// two readings of one place are one finding.
+fn place(findings: &mut Vec<RuleFinding>, mut placed: Vec<((usize, usize), RuleFinding)>) {
+    let mut seen = std::collections::HashSet::new();
+    placed.retain(|(place, finding)| {
+        seen.insert((*place, finding.file.clone(), finding.line, finding.message.clone()))
+    });
+    findings.extend(placed.into_iter().map(|(_, finding)| finding));
+    // `sort_findings` would merge the places again.
+    findings.sort();
 }

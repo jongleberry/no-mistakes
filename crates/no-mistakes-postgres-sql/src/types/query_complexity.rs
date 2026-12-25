@@ -28,4 +28,5 @@ pub struct SqlComplexQuery {
     pub line: usize,
     pub kinds: BTreeSet<SqlQueryComplexity>,
     pub plan_scenario: Option<String>,
+    pub statement_hash: String,
 }

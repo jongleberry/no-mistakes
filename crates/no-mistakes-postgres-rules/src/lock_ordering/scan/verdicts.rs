@@ -6,7 +6,7 @@ use super::CompiledOptions;
 use crate::lock_reason::SourceWaiver;
 use no_mistakes_postgres_engine::{
     EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlKind, SchemaCatalog, SqlBranchJudgment,
-    SqlStatementFileFacts, SqlVerdictStatus,
+    SqlResidualReason, SqlStatementFileFacts, SqlVerdictStatus,
 };
 use no_mistakes_postgres_sql::LockingSelectMetadata;
 use std::borrow::Cow;
@@ -33,20 +33,20 @@ pub fn evaluate_versions<'a>(
             let safe = safe(waiver.version(index), sql);
             let metadata =
                 if version.kind == EmbeddedSqlKind::Dynamic || safe || !contains_for_update(sql) {
-                    Err("metadata-not-required")
+                    None
                 } else {
-                    metadata(&version, prepared(index))
+                    Some(metadata(&version, prepared(index)))
                 };
-            let unresolved_lock = metadata.is_ok()
+            let unresolved_lock = metadata.as_ref().is_some_and(Result::is_ok)
                 && prepared(index)
                     .and_then(|statement| statement.variant_locations.as_ref())
                     .is_some_and(|locations| locations.unresolved_lock);
             checks
                 .iter()
-                .map(|check| judge(check, safe, &version, catalog, &metadata))
+                .map(|check| judge(check, safe, &version, catalog, metadata.as_ref()))
                 .map(|judgment| {
                     if unresolved_lock && judgment.status == SqlVerdictStatus::ProvenClear {
-                        SqlBranchJudgment::abstain("unresolved-locking-select")
+                        SqlBranchJudgment::abstain(SqlResidualReason::UnresolvedLockingSelect)
                     } else {
                         judgment
                     }
@@ -62,19 +62,19 @@ mod tests;
 fn metadata<'a>(
     call: &'a EmbeddedSqlCall,
     prepared: Option<&'a SqlStatementFileFacts>,
-) -> Result<Cow<'a, [LockingSelectMetadata]>, &'static str> {
+) -> Result<Cow<'a, [LockingSelectMetadata]>, SqlResidualReason> {
     if call.sql_text.is_none() {
-        return Err("unresolved-sql-fragment");
+        return Err(SqlResidualReason::UnresolvedSqlFragment);
     }
     if let Some(statement) = prepared {
         if statement.parse_failed {
-            return Err("invalid-sql");
+            return Err(SqlResidualReason::InvalidSql);
         }
         if let Some(locations) = &statement.variant_locations {
             return Ok(Cow::Borrowed(&locations.locking));
         }
     }
-    Err("missing-prepared-sql-facts")
+    Err(SqlResidualReason::MissingPreparedSqlFacts)
 }
 
 fn judge(
@@ -82,28 +82,29 @@ fn judge(
     safe: bool,
     call: &EmbeddedSqlCall,
     catalog: Option<&SchemaCatalog>,
-    metadata: &Result<Cow<'_, [LockingSelectMetadata]>, &'static str>,
+    metadata: Option<&Result<Cow<'_, [LockingSelectMetadata]>, SqlResidualReason>>,
 ) -> SqlBranchJudgment {
     let sql = call.sql_text.as_deref().unwrap_or_default();
     if safe {
         return SqlBranchJudgment::clear();
     }
     if call.kind == EmbeddedSqlKind::Dynamic {
-        return SqlBranchJudgment::abstain("opaque-sql-tail");
+        return SqlBranchJudgment::abstain(SqlResidualReason::OpaqueSqlTail);
     }
     if !contains_for_update(sql) {
         return if call.sql_text.is_some() {
             SqlBranchJudgment::clear()
         } else {
-            SqlBranchJudgment::abstain("unresolved-sql-fragment")
+            SqlBranchJudgment::abstain(SqlResidualReason::UnresolvedSqlFragment)
         };
     }
     let locks = match metadata {
-        Ok(locks) => locks,
-        Err(reason) => return SqlBranchJudgment::abstain(reason),
+        Some(Ok(locks)) => locks,
+        Some(Err(reason)) => return SqlBranchJudgment::abstain(*reason),
+        None => return SqlBranchJudgment::abstain(SqlResidualReason::MissingPreparedSqlFacts),
     };
     if locks.is_empty() {
-        return SqlBranchJudgment::abstain("unresolved-locking-select");
+        return SqlBranchJudgment::abstain(SqlResidualReason::UnresolvedLockingSelect);
     }
     let mut unknown = false;
     for lock in locks.iter().filter(|lock| {
@@ -127,7 +128,7 @@ fn judge(
             continue;
         }
         let Some(catalog) = catalog else {
-            return SqlBranchJudgment::abstain("missing-relation-catalog");
+            return SqlBranchJudgment::abstain(SqlResidualReason::MissingRelationCatalog);
         };
         if locks_interpolated_relation(lock) {
             unknown = true;
@@ -136,12 +137,12 @@ fn judge(
         }
     }
     if unknown {
-        SqlBranchJudgment::abstain("unknown-locked-relation")
+        SqlBranchJudgment::abstain(SqlResidualReason::UnknownLockedRelation)
     } else if locks
         .iter()
         .any(|lock| unproven_in_write(check, lock, catalog))
     {
-        SqlBranchJudgment::abstain("unresolved-locking-select")
+        SqlBranchJudgment::abstain(SqlResidualReason::UnresolvedLockingSelect)
     } else {
         SqlBranchJudgment::clear()
     }

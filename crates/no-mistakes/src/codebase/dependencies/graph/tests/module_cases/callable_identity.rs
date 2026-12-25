@@ -22,7 +22,7 @@ fn block_local_immutable_alias_keeps_target_dynamic_import_reachable() {
         .get(&source)
         .expect("fixture source must produce TS facts");
     let call = file_facts
-        .function_calls
+        .function_calls()
         .iter()
         .find(|call| call.callee == "invoke")
         .expect("block alias call must be collected");

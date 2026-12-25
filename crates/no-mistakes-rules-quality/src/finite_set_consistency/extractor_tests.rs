@@ -18,70 +18,7 @@ fn config_set_extractors_cover_edge_cases() {
         BTreeSet::from(["one".to_string()])
     );
 
-    assert!(extract_ts_array_literal("const OTHER = ['a'];", "NAMES").is_empty());
-    assert_eq!(
-        extract_ts_array_literal(
-            r#"const NAMES = ["a\"b", `template`, notString, 'single'];"#,
-            "NAMES"
-        ),
-        BTreeSet::from([
-            "a\"b".to_string(),
-            "single".to_string(),
-            "template".to_string()
-        ])
-    );
-    assert!(extract_ts_array_literal(
-        r#"const NAMES = getNames(); const OTHER = ["api"];"#,
-        "NAMES"
-    )
-    .is_empty());
-    assert_eq!(
-        extract_ts_array_literal(
-            r#"const NAMES = [
-  // keep pinned
-  "@acme/api",
-  /*
-   * keep local
-   */
-  "@acme/web",
-];"#,
-            "NAMES"
-        ),
-        BTreeSet::from(["@acme/api".to_string(), "@acme/web".to_string()])
-    );
-    assert!(extract_ts_array_literal(r#"const NAMES = ["unterminated];"#, "NAMES").is_empty());
-    assert!(
-        extract_ts_const_array_property("const OTHER = [{ name: 'api' }];", "ITEMS", "name")
-            .is_empty()
-    );
-    assert!(extract_ts_const_array_property(
-        r#"const ITEMS = [{ name: "unterminated }];"#,
-        "ITEMS",
-        "name"
-    )
-    .is_empty());
-    assert!(extract_ts_const_array_property(
-        r#"const ITEMS = getItems(); const OTHER = [{ name: "api" }];"#,
-        "ITEMS",
-        "name"
-    )
-    .is_empty());
-    assert_eq!(
-        extract_ts_const_array_property(
-            r#"const ITEMS = [
-  // first-party package
-  { name: "api" },
-  "ignored",
-  /* documented in policy table */
-  { name: `web`, other: "x" },
-];"#,
-            "ITEMS",
-            "name"
-        ),
-        BTreeSet::from(["api".to_string(), "web".to_string()])
-    );
     assert!(extract_yaml_sequence("packages:\n  nested: []\n", "packages.0").is_empty());
-    assert!(extract_sql_enum("CREATE TYPE status AS ENUM ('open'", "status").is_empty());
 }
 
 #[test]

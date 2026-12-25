@@ -77,3 +77,46 @@ pub(super) fn statement_fingerprint(
     let detail = without_helper_lines(detail(file, line, message));
     fingerprint([statement, detail.as_ref()])
 }
+
+impl super::SqlFingerprints {
+    pub fn remember_legacy_message(
+        &mut self,
+        finding: &crate::codebase::rules::RuleFinding,
+        legacy_message: &str,
+    ) {
+        self.4
+            .entry((
+                finding.rule.clone(),
+                finding.file.clone(),
+                finding.line,
+                finding.message.clone(),
+            ))
+            .or_default()
+            .push_back(legacy_message.to_owned());
+    }
+
+    pub(super) fn take_legacy_message(
+        &mut self,
+        rule: &str,
+        file: &str,
+        line: usize,
+        message: &str,
+    ) -> Option<String> {
+        self.4
+            .get_mut(&(rule.into(), file.into(), line, message.into()))
+            .and_then(std::collections::VecDeque::pop_front)
+    }
+
+    pub(super) fn take_with_legacy(
+        &mut self,
+        root: &std::path::Path,
+        facts: &crate::codebase::check_facts::CheckFactMap,
+        key: (&str, &str, usize, &str),
+        meta: (Option<&str>, Option<&str>),
+        span: Option<(u32, u32)>,
+    ) -> (Option<String>, Option<super::SqlDigest>) {
+        let legacy = self.take_legacy_message(key.0, key.1, key.2, key.3);
+        let digest = self.take(root, facts, key, meta, span, legacy.as_deref());
+        (legacy, digest)
+    }
+}

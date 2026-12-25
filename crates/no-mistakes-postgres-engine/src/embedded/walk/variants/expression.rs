@@ -156,9 +156,9 @@ fn literal(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, line: u32) -> Opti
         || {
             (
                 line,
-                source_positions::for_rendered_expression(
+                compose::non_helper_source_positions(
                     expr,
-                    visitor.source,
+                    visitor,
                     expr.span().start as usize,
                     line,
                     Some(&sql),

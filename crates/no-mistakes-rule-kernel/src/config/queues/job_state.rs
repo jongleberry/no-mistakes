@@ -13,12 +13,12 @@ impl JobStateAsRecordConfig {
     }
 }
 
-#[derive(Deserialize)]
-#[serde(untagged)]
 enum JobStateInput {
     Enabled(bool),
     Options(JobStateOptionsInput),
 }
+
+crate::option_shapes!(JobStateInput, "true, false or a mapping with `allowPaths`", boolean => Enabled, mapping => Options);
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

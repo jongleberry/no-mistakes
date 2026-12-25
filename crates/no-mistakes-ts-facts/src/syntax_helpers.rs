@@ -1,6 +1,4 @@
 use oxc_ast::ast::{Argument, Expression, ObjectPropertyKind, PropertyKey, TemplateLiteral};
-use oxc_diagnostics::OxcDiagnostic;
-use std::path::Path;
 
 pub fn unwrap_ts_wrappers<'a, 'b>(expr: &'b Expression<'a>) -> &'b Expression<'a> {
     match expr {
@@ -65,18 +63,6 @@ pub fn is_test_file(relative: &str) -> bool {
         ".spec.cjs",
     ];
     SUFFIXES.iter().any(|s| relative.ends_with(s))
-}
-
-/// Format the first parser diagnostic, retaining the panic fallback used by
-/// callers when the parser aborts without providing diagnostic details.
-pub fn format_parse_diagnostic(path: &Path, diagnostics: &[OxcDiagnostic]) -> String {
-    match diagnostics.first() {
-        Some(error) => format!("parsing {}: {error:?}", path.display()),
-        None => format!(
-            "parsing {}: parser panicked without diagnostic details",
-            path.display()
-        ),
-    }
 }
 
 pub fn normalize_next_pathname_pattern(path: &str) -> String {

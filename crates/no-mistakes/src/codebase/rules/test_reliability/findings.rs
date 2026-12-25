@@ -1,4 +1,5 @@
-use super::{Allowlist, Inputs, Shape, SourceDemand, TEST_NO_RETRIES};
+use super::unread::Unread;
+use super::{Allowlist, Inputs, Location, Shape, SourceDemand, TEST_NO_RETRIES};
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
 use crate::codebase::ts_source::has_disable_file_comment;
 use crate::fx::FxHashSet;
@@ -14,6 +15,7 @@ pub(super) struct RuleContext<'a> {
     pub(super) allowlist: &'a Allowlist,
     pub(super) audit: &'a super::super::allow_audit::ExceptionAudit,
     pub(super) fixtures: &'a FxHashSet<(String, String)>,
+    pub(super) unread: Unread<'a>,
 }
 
 impl RuleContext<'_> {
@@ -25,6 +27,53 @@ impl RuleContext<'_> {
                 .map(|entry| entry.matches(relative, project)),
         )
     }
+
+    fn unread_finding(&self, relative: &str, location: &Location) -> Option<RuleFinding> {
+        let excused = self.suppress(relative, location.project.as_deref());
+        if excused || !self.unread.fails() {
+            return None;
+        }
+        self.unread.finding(relative, location, self.max_retries)
+    }
+
+    /// Whether the allowlist names the file or the project of `location`.
+    fn allows(&self, relative: &str, location: &Location) -> bool {
+        let mut project = location.project.iter();
+        self.allowlist.paths.is_match(relative)
+            || project.any(|name| self.allowlist.projects.contains(name))
+    }
+
+    fn finding(
+        &self,
+        relative: &str,
+        location: &Location,
+        target: &str,
+        message: String,
+    ) -> RuleFinding {
+        RuleFinding {
+            rule: self.id.into(),
+            file: relative.into(),
+            line: location.line,
+            message,
+            import: None,
+            target: Some(target.into()),
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+        }
+    }
+
+    /// Whether `options.fixtures` names the export that `location` calls.
+    fn configures(&self, location: &Location) -> bool {
+        let mut exports = location.resolved_playwright_exports.iter();
+        exports.any(|(m, e)| self.fixtures.contains(&(m.clone(), e.to_string())))
+    }
+}
+
+/// Whether nothing connects a call that could not be resolved to Playwright.
+fn unrelated(location: &Location) -> bool {
+    location.unresolved_reason.is_some()
+        && location.playwright_candidates.is_empty()
+        && location.playwright_import.is_none()
 }
 
 pub(super) fn source_findings(
@@ -50,6 +99,14 @@ pub(super) fn source_findings(
         .iter()
         .filter(|location| demand.includes(location.origin))
     {
+        if let Shape::UnreadRetry(..) = location.shape {
+            if id == TEST_NO_RETRIES && !ctx.unread.judged_elsewhere(location) {
+                // The part may hold a project that an allowlist entry names.
+                complete = false;
+                findings.extend(ctx.unread_finding(relative, location));
+            }
+            continue;
+        }
         let detail = finding_details(location, id, ctx.max_retries);
         let malformed = location.malformed_playwright_fixture.is_some();
         let uncertain_retry = (malformed || location.unresolved_reason.is_some())
@@ -58,16 +115,8 @@ pub(super) fn source_findings(
         if detail.is_none() && !uncertain_retry {
             continue;
         }
-        let configured = location
-            .resolved_playwright_exports
-            .iter()
-            .any(|(m, e)| ctx.fixtures.contains(&(m.clone(), e.to_string())));
-        if !malformed
-            && location.unresolved_reason.is_some()
-            && location.playwright_candidates.is_empty()
-            && !configured
-            && location.playwright_import.is_none()
-        {
+        let configured = ctx.configures(location);
+        if !malformed && !configured && unrelated(location) {
             continue;
         }
         if !malformed
@@ -78,26 +127,12 @@ pub(super) fn source_findings(
                 if ctx.suppress(relative, location.project.as_deref()) {
                     continue;
                 }
-                findings.push(RuleFinding {
-                    rule: id.into(),
-                    file: relative.into(),
-                    line: location.line,
-                    message,
-                    import: None,
-                    target: Some(target.into()),
-                    causes: Vec::new(),
-                    uncovered_lines: Vec::new(),
-                });
+                findings.push(ctx.finding(relative, location, target, message));
             }
             continue;
         }
         complete = false;
-        if ctx.allowlist.paths.is_match(relative)
-            || location
-                .project
-                .as_ref()
-                .is_some_and(|name| ctx.allowlist.projects.contains(name))
-        {
+        if ctx.allows(relative, location) {
             continue;
         }
         let unresolved = unresolved_binding_message(relative, id, location);
@@ -107,16 +142,7 @@ pub(super) fn source_findings(
             .and_then(|idx| idx.matching(id, location.line.try_into().ok(), true))
             .is_some()
         {
-            findings.push(RuleFinding {
-                rule: id.into(),
-                file: relative.into(),
-                line: location.line,
-                message: unresolved,
-                import: None,
-                target: Some("unresolved".into()),
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
-            });
+            findings.push(ctx.finding(relative, location, "unresolved", unresolved));
             continue;
         }
         if let Some(session) = inputs

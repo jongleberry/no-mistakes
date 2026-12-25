@@ -52,7 +52,10 @@ impl Emitter<'_> {
             {
                 let body = format!("Release the {driver} connection before external I/O");
                 let item = self.make(file, site.line, &body, callee, "external-call");
-                self.diagnostics.findings.push(item);
+                // A helper with two kinds of external call has a site for each.
+                if self.diagnostics.findings.last() != Some(&item) {
+                    self.diagnostics.findings.push(item);
+                }
             }
             SiteKind::External {
                 modules,
@@ -83,6 +86,34 @@ impl Emitter<'_> {
                 passes_held_pool: false,
                 ..
             } => {}
+            SiteKind::Concurrent { modules } | SiteKind::MaybeReleased { modules, .. } => {
+                if modules.iter().any(|m| self.compiled.is_external_module(m)) {
+                    let body = match &site.kind {
+                        SiteKind::Concurrent { .. } => format!(
+                            "Could not prove whether the {driver} connection is held until the goroutine with `{}` ends",
+                            site.callee
+                        ),
+                        SiteKind::MaybeReleased { by_call: true, .. } => format!(
+                            "Could not prove whether the {driver} connection is still held at `{}`, because an earlier call received it",
+                            site.callee
+                        ),
+                        _ => format!(
+                            "Could not prove whether the {driver} connection is still held at `{}`",
+                            site.callee
+                        ),
+                    };
+                    let item = self.make(file, site.line, &body, callee, "unanalyzable");
+                    self.diagnostics.unanalyzable(self.policy, item);
+                } else {
+                    for (index, _) in modules
+                        .iter()
+                        .flat_map(|m| self.compiled.allow_entries(m))
+                        .filter(|(_, external)| *external)
+                    {
+                        self.usage.inspect(|usage| usage.mark(index));
+                    }
+                }
+            }
             SiteKind::UncertainPool => {
                 let body = format!(
                     "Could not prove pool identity for `{}` while holding a {driver} connection",

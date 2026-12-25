@@ -1,0 +1,8 @@
+{
+  "name": "@acme/root",
+  "private": true,
+  "workspaces": {
+    "packages": ["apps/*", "packages/*"],
+    "catalog": { "@acme/ui": "workspace:*" }
+  }
+}

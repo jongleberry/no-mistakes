@@ -44,7 +44,7 @@ pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>>
     Ok(sorted(output).findings)
 }
 
-/// Both channels of the rule: a package that was not read follows `options.unanalyzable`.
+/// Both channels of the rule: a base that was not read follows `options.unanalyzable`.
 pub fn diagnostics_with_files_and_sources(
     root: &Path,
     config: &NoMistakesConfig,

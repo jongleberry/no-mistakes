@@ -72,8 +72,8 @@ fn project_scoped_tsconfig_resolves_setup_alias_after_catalog_finalization() {
         crate::codebase::dependencies::graph::VitestSetupField::SetupFiles,
     );
     assert_eq!(
-        graph.dependencies_of_node(&owner),
-        Some(&vec![
+        graph.dependencies_of_node(&owner).unwrap(),
+        vec![
             (
                 crate::codebase::dependencies::graph::NodeId::file(
                     root.join("packages/unit/setup/aliased-default.ts"),
@@ -94,7 +94,7 @@ fn project_scoped_tsconfig_resolves_setup_alias_after_catalog_finalization() {
                     crate::codebase::dependencies::graph::VitestSetupField::SetupFiles,
                 ),
             ),
-        ])
+        ]
     );
     for setup in ["aliased-default.ts", "aliased-namespace.ts", "aliased.ts"] {
         let mut args = vitest_setup_args(

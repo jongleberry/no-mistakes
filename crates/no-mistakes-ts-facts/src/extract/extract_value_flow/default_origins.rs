@@ -70,6 +70,8 @@ impl ImportCollector {
                 completed_at: *completed_at,
             })
         });
+        let non_data =
+            self.collects_table_calls() && !self.table_calls.facts.data_writes.contains(&offset);
         let (history, proof) = self.prior_member_mutations.history_mut(key);
         // Projected default reads retain guards for writes without an exact leaf.
         history.has_unassigned |= assigned.is_none();
@@ -88,6 +90,7 @@ impl ImportCollector {
                             .then_some(completed_at)
                             .and_then(std::num::NonZeroU32::new),
                     },
+                    non_data,
                 },
                 propagated,
                 (proof || rhs).then_some(metadata.fresh),

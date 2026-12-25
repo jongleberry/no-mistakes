@@ -44,7 +44,10 @@ fn load_setup(group: &Group<'_>, file: &Path) -> Result<classify::Classified> {
         anyhow::bail!("missing shared facts for {}", file.display());
     };
     if let Some(error) = &facts.parse_error {
-        anyhow::bail!("failed to parse {}: {error}", file.display());
+        anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
+            file.display(),
+            error
+        ));
     }
     let Some(dynamic) = facts.dynamic_imports.as_ref() else {
         anyhow::bail!("missing dynamic import facts for {}", file.display());
@@ -60,10 +63,10 @@ fn load_helper(group: &Group<'_>, file: &Path) -> Result<classify::Classified> {
         );
     };
     if let Some(error) = &facts.parse_error {
-        anyhow::bail!(
-            "failed to parse imported setup helper {}: {error}",
-            file.display()
-        );
+        anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
+            file.display(),
+            error
+        ));
     }
     let Some(dynamic) = facts.dynamic_imports.as_ref() else {
         anyhow::bail!(

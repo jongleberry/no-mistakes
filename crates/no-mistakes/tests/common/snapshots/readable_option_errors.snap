@@ -1,0 +1,17 @@
+---
+source: crates/no-mistakes/tests/cli_readable_output.rs
+---
+error: argument-without-condition.yml:10: invalid options for rule `forbidden-calls` at options.targets[0].whenArguments.all[0]: one key is missing; an argument condition sets one of `equals`, `arrayIncludes` or `arrayExcludes`
+error: depth-as-text.yml:7: invalid options for rule `forbidden-calls` at options.maxDepth: invalid type: string "deep", expected a whole number, 0 or more
+error: env-unused-blank-allow.yml:6: invalid options for rule `github-actions-env-policy` at options.unused.allow: invalid type: null, expected a list
+error: <root>/project-as-text.yml:2: projects.web: invalid type: string "apps/web", expected a mapping
+error: <root>/queue-factory-typo.yml:3: queues.factories.names: unknown field `names`, expected one of `queue`, `enqueue`, `worker`, `jobScheduler`, `enqueueAndWait`, `enqueueAndWaitPatterns`, `forbidEnqueueAndWaitDeclarations`
+error: <root>/queue-include-tests-shape.yml:3: queues.includeTests: invalid type: string "tests/**", expected true, false or a list of path globs
+error: <root>/queue-retention-blank-require.yml:4: queues.unboundedJobRetention.require: invalid type: null, expected a sequence
+error: root-empty-selector.yml:7: invalid options for rule `forbidden-calls` at options.roots[0].file: invalid type: null, expected a string
+error: root-unknown-field.yml:5: invalid options for rule `forbidden-calls` at options.roots[0]: `files` needs `callbackOf`; a root sets one of `glob`, `file`, `module`, `function`, `vitest` or `playwright`, or `callbackOf` with `files`
+error: <root>/rule-as-text.yml:2: rules[0]: invalid type: string "no-empty-suites", expected a mapping
+error: target-argument-typo.yml:11: invalid options for rule `forbidden-calls` at options.targets[0].whenArguments.all[0].equal: unknown field `equal`, expected one of `position`, `property`, `equals`, `arrayIncludes`, `arrayExcludes`
+error: target-empty-selector.yml:8: invalid options for rule `forbidden-calls` at options.targets[0].exact: invalid type: null, expected a string
+error: target-without-selector.yml:7: invalid options for rule `forbidden-calls` at options.targets[0]: one key is missing; a target sets one of `global`, `exact`, `terminal`, `moduleExport` or `function`
+error: <root>/test-config-shape.yml:3: tests.vitest.configs: invalid type: map, expected a string or a list of strings

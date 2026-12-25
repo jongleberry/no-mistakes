@@ -11,7 +11,9 @@ mod route_paths;
 mod source;
 mod types;
 
-pub use contracts::{analyze_contracts, analyze_contracts_with_prepared, ServerContractsReport};
+pub use contracts::{
+    analyze_contracts, analyze_contracts_with_prepared, ServerContractsReport, UnjudgedContractRef,
+};
 pub use extract::{has_server_route_shape_from_program, is_client_http_module};
 pub use graph::configure_fact_context;
 pub(crate) use graph::routes_from_prepared_facts_with_catalog;

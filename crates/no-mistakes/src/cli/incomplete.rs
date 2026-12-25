@@ -4,9 +4,9 @@ use no_mistakes_ts_facts::unread::IncompleteFile;
 /// report misses because of one of them.
 pub fn warn_incomplete_files(files: &[IncompleteFile], consequence: &str) {
     for unread in files {
+        let (place, reason) = unread.place();
         crate::diagnostics::print_stderr(format_args!(
-            "warning: {}: this file could not be read, so {consequence}: {}",
-            unread.file, unread.message
+            "warning: {place}: this file could not be read, so {consequence}: {reason}"
         ));
     }
 }

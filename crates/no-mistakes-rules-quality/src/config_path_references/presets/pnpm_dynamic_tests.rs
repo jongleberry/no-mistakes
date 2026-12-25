@@ -36,16 +36,23 @@ fn dynamic_word_table_before_filter_reports_missing_and_allows_existing() {
         (
             "command substitution",
             "$(cat .pnpm-flags)",
-            "$(...)",
+            "$(cat .pnpm-flags)",
             "$(git rev-parse --show-toplevel)",
             "$(git merge-base origin/main HEAD)",
         ),
         (
             "backticks",
             "`cat .pnpm-flags`",
-            "`...`",
+            "`cat .pnpm-flags`",
             "`git rev-parse --show-toplevel`",
             "`git merge-base origin/main HEAD`",
+        ),
+        (
+            "arithmetic expansion",
+            "$(( N + 1 ))",
+            "$(( N + 1 ))",
+            "$(( 1 + 1 ))",
+            "$(( 1 + 1 ))",
         ),
     ];
     let files = vec!["apps/web/package.json".to_string()];
@@ -112,6 +119,7 @@ fn substitutions_in_option_values_and_single_quotes() {
     for script in [
         "pnpm --reporter $(echo append-only) --filter ./apps/gone build",
         "pnpm --lockfile-dir $(git rev-parse --show-toplevel) --filter ./apps/gone build",
+        "pnpm --workspace-concurrency $(( N + 1 )) --filter ./apps/gone build",
     ] {
         let (findings, unread) = run_push(&files, script);
         assert_eq!(findings.len(), 1, "{script}");
@@ -123,5 +131,44 @@ fn substitutions_in_option_values_and_single_quotes() {
         );
     }
     let quoted = "pnpm --filter 'foo $(a b)'";
-    assert!(matches!(collapse_substitutions(quoted), Cow::Borrowed(s) if s == quoted));
+    assert!(matches!(collapse_substitutions(quoted).text, Cow::Borrowed(s) if s == quoted));
+}
+
+#[test]
+fn unquoted_braces_are_ignored_quoted_stay_folders_and_guards_keep_written_text() {
+    let files = vec!["apps/web/package.json".to_string()];
+    for quiet in [
+        "pnpm --filter=@acme/{web,api} build",
+        "pnpm --filter @acme/{web,api} build",
+        "pnpm --filter=@acme/{1..3} build",
+        r#"test -d "./apps/$(pick)" && pnpm --filter "./apps/$(pick)" build"#,
+        r#"pnpm --filter "$(git diff --name-only | awk -F/ '{print $2}')" build"#,
+        r#"pnpm --filter "$(jq -r '.[] | {name}' x.json)" build"#,
+        r#"pnpm --filter "@acme/$(git diff --name-only | awk '{print $2}')" build"#,
+        r#"pnpm --filter "...[$(git merge-base HEAD '@{u}')]" build"#,
+        r#"pnpm --filter "[$(git rev-parse 'HEAD^{commit}')]" build"#,
+    ] {
+        let (findings, unread) = run_push(&files, quiet);
+        assert!(
+            findings.is_empty() && unread.is_empty(),
+            "{quiet}: {findings:?} {unread:?}"
+        );
+    }
+    for quoted in [
+        r#"pnpm --filter "{a,b}" build"#,
+        "pnpm --filter='{a,b}' build",
+    ] {
+        let (findings, unread) = run_push(&files, quoted);
+        assert_eq!(findings.len(), 1, "{quoted}");
+        assert!(unread.is_empty(), "{quoted}");
+        assert_eq!(findings[0].target.as_deref(), Some("a,b"), "{quoted}");
+    }
+    let (findings, unread) = run_push(&files, r#"pnpm --filter "./apps/$(pick)" build"#);
+    assert!(findings.is_empty(), "{findings:?}");
+    assert_eq!(unread.len(), 1, "{unread:?}");
+    assert!(
+        unread[0].message.contains("./apps/$(pick)"),
+        "{}",
+        unread[0].message
+    );
 }

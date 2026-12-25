@@ -566,7 +566,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "test-no-live-repository-scan",
           "file": "settings.ts",
-          "message": "test-no-live-repository-scan: required source settings.ts could not be analyzed: parsing settings.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 15, end: 16 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "test-no-live-repository-scan: required source settings.ts could not be analyzed: 1:16: syntax error: Unexpected token"
         }
       ],
       "integration": [],
@@ -585,7 +585,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "test-no-live-repository-scan",
           "file": "setup.ts",
-          "message": "test-no-live-repository-scan: required source setup.ts could not be analyzed: parsing setup.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 15, end: 16 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "test-no-live-repository-scan: required source setup.ts could not be analyzed: 1:16: syntax error: Unexpected token"
         }
       ],
       "integration": [],

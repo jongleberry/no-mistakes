@@ -5,6 +5,22 @@ export function orderById(id: string) {
   return sql`SELECT id FROM orders WHERE id = ${id}`;
 }
 
+export function tenantFilter(tenant: string) {
+  return sql` WHERE tenant = ${tenant}`;
+}
+
+export function listAll() {
+  return sql`SELECT id FROM orders`;
+}
+
+export function countAll() {
+  return sql`SELECT count(*) FROM orders`;
+}
+
+export function lockFilter() {
+  return sql` FOR UPDATE`;
+}
+
 export function orderColumns() {
   return "id, status";
 }

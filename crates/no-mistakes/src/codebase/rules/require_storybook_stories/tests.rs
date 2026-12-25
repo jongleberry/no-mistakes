@@ -409,7 +409,7 @@ fn invalid_encoded_story_reports_repo_relative_parse_error_through_public_checks
     assert!(diagnostics[0]["message"]
         .as_str()
         .unwrap()
-        .contains("parsing Card.stories.tsx:"));
+        .contains("syntax error: File appears to be binary"));
     assert!(!diagnostics[0]["message"]
         .as_str()
         .unwrap()

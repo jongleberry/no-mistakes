@@ -49,7 +49,8 @@ fn inherited_static_members_walk_parent_lexical_scopes_and_cycles() {
             construct_base("Child", 2, "Base", 0),
             construct_base("A", 3, "B", 0),
             construct_base("B", 4, "A", 0),
-        ],
+        ]
+        .into(),
         ..Default::default()
     };
     let index = CallableFileIndex::from_facts(&facts);
@@ -262,7 +263,7 @@ fn this_member_resolution_stops_on_duplicate_class_ids_and_instance_ids() {
         ],
         class_member_callable_ids: vec![(CallableId(1), "method".to_string(), CallableId(11))],
         lexical_scope_parents: vec![(0, None), (1, Some(0))],
-        function_calls: vec![construct_base("Cycle", 2, "Cycle", 0)],
+        function_calls: vec![construct_base("Cycle", 2, "Cycle", 0)].into(),
         ..Default::default()
     };
     let index = CallableFileIndex::from_facts(&facts);

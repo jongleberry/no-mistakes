@@ -9,28 +9,22 @@ fn push_unvisited_symbol_pair(
     }
 }
 
-fn bfs_skipping_symbol_owner_files<A>(
+fn bfs_skipping_symbol_owner_files(
     starts: &[NodeId],
-    edges: &FxHashMap<NodeId, A>,
+    edges: crate::edge_index::TraversalEdges<'_, NodeId, EdgeKind>,
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
-) -> Vec<NodeEntry>
-where
-    A: AsRef<[(NodeId, EdgeKind)]>,
-{
+) -> Vec<NodeEntry> {
     bfs_skipping_symbol_owner_files_excluding_files(starts, edges, max_depth, allowed, &HashSet::new())
 }
 
-fn bfs_skipping_symbol_owner_files_excluding_files<A>(
+fn bfs_skipping_symbol_owner_files_excluding_files(
     starts: &[NodeId],
-    edges: &FxHashMap<NodeId, A>,
+    edges: crate::edge_index::TraversalEdges<'_, NodeId, EdgeKind>,
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
     excluded: &HashSet<PathBuf>,
-) -> Vec<NodeEntry>
-where
-    A: AsRef<[(NodeId, EdgeKind)]>,
-{
+) -> Vec<NodeEntry> {
     let mut visited: FxHashSet<(NodeId, Option<Arc<Path>>)> = fx_set();
     let mut queue: VecDeque<(NodeId, usize, Option<Arc<Path>>)> = VecDeque::new();
     let mut result: Vec<NodeEntry> = Vec::new();
@@ -67,8 +61,8 @@ where
             continue;
         }
 
-        if let Some(neighbors) = edges.get(&node) {
-            for (neighbor, kind) in neighbors.as_ref() {
+        if let Some(neighbors) = edges.reverse_neighbors(&node) {
+            for (neighbor, kind) in neighbors {
                 if let (
                     NodeId::Symbol {
                         file: owner,
@@ -135,19 +129,16 @@ fn excluded_node(node: &NodeId, excluded: &HashSet<PathBuf>) -> bool {
     node.as_file().is_some_and(|path| excluded.contains(path))
 }
 
-fn symbol_importer_files_by_owner<A>(
-    edges: &FxHashMap<NodeId, A>,
-) -> FxHashMap<Arc<Path>, FxHashSet<Arc<Path>>>
-where
-    A: AsRef<[(NodeId, EdgeKind)]>,
-{
+fn symbol_importer_files_by_owner(
+    edges: crate::edge_index::TraversalEdges<'_, NodeId, EdgeKind>,
+) -> FxHashMap<Arc<Path>, FxHashSet<Arc<Path>>> {
     let mut map: FxHashMap<Arc<Path>, FxHashSet<Arc<Path>>> = fx_map();
-    for (target, importers) in edges {
+    for target in edges.reverse_keys() {
         let NodeId::Symbol { file: owner, .. } = target else {
             continue;
         };
         let files = map.entry(owner.clone_arc()).or_insert_with(fx_set);
-        for (importer, _) in importers.as_ref() {
+        for (importer, _) in edges.reverse_neighbors(target).into_iter().flatten() {
             match importer {
                 NodeId::File(file) | NodeId::Symbol { file, .. } => {
                     files.insert(file.clone_arc());

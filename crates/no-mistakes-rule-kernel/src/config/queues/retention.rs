@@ -44,12 +44,12 @@ impl UnboundedJobRetentionConfig {
     }
 }
 
-#[derive(Deserialize)]
-#[serde(untagged)]
 enum RetentionInput {
     Enabled(bool),
     Options(RetentionOptionsInput),
 }
+
+crate::option_shapes!(RetentionInput, "true, false or a mapping with `require` and `allowPaths`", boolean => Enabled, mapping => Options);
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

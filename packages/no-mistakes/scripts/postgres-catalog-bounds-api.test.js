@@ -368,12 +368,17 @@ test("catalog SQL sites and verdicts survive rule selection", { skip: !compiled 
     const findings = report.rules.filter(selected);
     const verdicts = report.sqlVerdicts.filter(selected);
     assert.deepEqual(
-      findings.map(({ target, message }) => [target, message]),
-      ["lateral", "materialized"].map((name) => [
-        name,
-        name + ": count increased from 0 to 1; added objects: src/run.ts:7#1",
-      ]),
+      findings.map(({ target }) => target),
+      ["lateral", "materialized"],
     );
+    for (const { target, message } of findings) {
+      assert.match(
+        message,
+        new RegExp(
+          `^${target}: count increased from 0 to 1; added objects: src/run\\.ts:7#1@[0-9a-f]{12}$`,
+        ),
+      );
+    }
     assert.deepEqual(
       verdicts.map((v) => v.status),
       ["abstain"],

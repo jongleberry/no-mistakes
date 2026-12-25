@@ -102,12 +102,15 @@ fn text_neutralizes_workflow_markers_without_changing_json() {
             assert!(message.starts_with("first ::notice inert\nsecond ##[notice] inert: "));
         } else {
             let expected = if format == "md" {
-                r"first \\u{3a}\:notice inert\\nsecond \\u{23}\#\[notice\] inert"
+                r"first \:\:notice inert\\nsecond \\u{23}\#\[notice\] inert"
             } else {
-                r"first \u{3a}:notice inert\nsecond \u{23}#[notice] inert"
+                r"first ::notice inert\nsecond \u{23}#[notice] inert"
             };
             assert!(stdout.contains(expected), "{stdout}");
-            assert!(!stdout.contains("::notice"));
+            // A runner reads `::` as a command only at the start of a line.
+            assert!(!stdout
+                .lines()
+                .any(|line| line.trim_start().starts_with("::")));
             assert!(!stdout.contains("##[notice]"));
         }
     }

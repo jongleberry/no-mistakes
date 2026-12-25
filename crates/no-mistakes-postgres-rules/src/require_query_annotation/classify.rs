@@ -1,4 +1,4 @@
-use no_mistakes_postgres_engine::{SqlEvidenceKind, SqlVerdictStatus};
+use no_mistakes_postgres_engine::{SqlEvidenceKind, SqlResidualReason, SqlVerdictStatus};
 use no_mistakes_postgres_sql::{leading_query_annotation, sql_requires_query_annotation};
 
 pub(super) enum TextProof {
@@ -25,7 +25,7 @@ pub(super) fn judge_sql(
                 SqlEvidenceKind::Exact
             });
             let residual = (status != SqlVerdictStatus::ProvenClear && verified_prefix)
-                .then(|| "opaque-sql-tail".to_string())
+                .then(|| SqlResidualReason::OpaqueSqlTail.code().to_string())
                 .into_iter()
                 .collect();
             (status, evidence, residual)
@@ -33,7 +33,7 @@ pub(super) fn judge_sql(
         None => (
             SqlVerdictStatus::Abstain,
             None,
-            vec!["unresolved-leading-sql".to_string()],
+            vec![SqlResidualReason::UnresolvedLeadingSql.code().to_string()],
         ),
     }
 }

@@ -9,7 +9,7 @@ use oxc_ast::ast::{
     Expression, MethodDefinition, ObjectMethodProperty, ObjectProperty, Program, PropertyDefinition,
 };
 use oxc_ast_visit::{walk, Visit};
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ExtractedDestinations {
@@ -35,7 +35,7 @@ pub fn extract_named_destinations_from_program(
         name,
         source,
         body_found: false,
-        destinations: BTreeMap::new(),
+        destinations: BTreeSet::new(),
         saw_destination_property: false,
         incomplete: false,
         literals_only,
@@ -62,7 +62,7 @@ struct BodyFinder<'a, 'n> {
     name: &'n str,
     source: &'a str,
     body_found: bool,
-    destinations: BTreeMap<String, usize>,
+    destinations: BTreeSet<(String, usize)>,
     saw_destination_property: bool,
     incomplete: bool,
     literals_only: bool,

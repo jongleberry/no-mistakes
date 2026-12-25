@@ -142,16 +142,6 @@
       "max": 24
     },
     {
-      "file": "crates/no-mistakes/src/codebase/queries/call_sites.rs",
-      "symbol": "crates/no-mistakes/src/codebase/queries/exports_of.rs#9fd9854b7e548b7a:d2c597410e479d8c",
-      "max": 23
-    },
-    {
-      "file": "crates/no-mistakes/src/codebase/queries/call_sites.rs",
-      "symbol": "crates/no-mistakes/src/codebase/queries/importers.rs#bfff23c99e96091e:7c8841f32f10a958",
-      "max": 20
-    },
-    {
       "file": "crates/no-mistakes/src/codebase/rules/complexity/options.rs",
       "symbol": "crates/no-mistakes/src/codebase/rules/csp_allowed_origins/options.rs#291159f92980b136:7f69be7f10700975",
       "max": 24

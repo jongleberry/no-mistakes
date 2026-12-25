@@ -89,7 +89,10 @@ pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
             extract_declaration(Some(binding), expr, None, ctx, out);
         } else {
             extract_assign(target.clone(), expr, None, ctx, out);
-            if lhs_nodes.first().is_some_and(|lhs| lhs.kind() != "identifier") {
+            if lhs_nodes
+                .first()
+                .is_some_and(|lhs| lhs.kind() != "identifier")
+            {
                 mark_stored_expr(expr, ctx, out);
             }
         }

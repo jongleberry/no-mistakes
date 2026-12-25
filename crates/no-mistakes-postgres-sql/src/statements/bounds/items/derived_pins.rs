@@ -41,8 +41,9 @@ pub(super) fn push(items: &mut [SqlBoundItem]) {
 }
 
 fn portable(pin: &SqlBoundPin) -> bool {
-    // Item indexes belong to the outer statement. Only self-contained sources can move inward.
+    // Item indexes and qualified outer reads belong to the outer statement.
     !pin.unqualified_candidate
+        && pin.qualified_reads.is_empty()
         && matches!(
             pin.source,
             SqlPinSource::Value

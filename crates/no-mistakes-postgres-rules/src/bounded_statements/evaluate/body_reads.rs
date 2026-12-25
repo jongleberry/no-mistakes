@@ -14,10 +14,10 @@ pub(super) fn project<'a>(
             super::qualified::reads_outer(std::slice::from_ref(read), catalog)
                 && read.scopes.iter().all(|scope| {
                     !scope.unknown
-                        && scope
-                            .tables
-                            .iter()
-                            .all(|table| catalog.relation(table).is_some())
+                        && scope.tables.iter().all(|table| {
+                            catalog.relation(table).is_some()
+                                || catalog.view_relation(table).is_some()
+                        })
                 })
         })
         .cloned()

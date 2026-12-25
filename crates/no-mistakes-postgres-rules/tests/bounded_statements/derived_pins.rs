@@ -82,16 +82,30 @@ fn an_unbounded_subquery_compared_with_a_computed_derived_column_is_judged() {
 
 #[test]
 fn correlated_any_subqueries_project_outer_key_reads() {
-    let sql = sql("derived-correlated-any.sql");
+    let dir = super::fixture_root().join("derived-correlated-any");
+    let sql = std::fs::read_to_string(dir.join("queries.sql")).unwrap();
     let facts = extract_sql_statement_facts(&sql);
     assert!(!facts.parse_failed);
-    assert_eq!(facts.bounds.len(), 7);
-    let catalog = super::catalog();
-    let expected: [&[&str]; 7] = [
+    assert_eq!(facts.bounds.len(), 20);
+    let catalog = super::load_catalog(&dir.join("schema.json"));
+    let expected: [&[&str]; 20] = [
         &[],
         &[],
         &["orders"],
         &["orders"],
+        &[],
+        &[],
+        &[],
+        &[],
+        &["order_view"],
+        &[],
+        &[],
+        &["orders"],
+        &[],
+        &[],
+        &[],
+        &[],
+        &[],
         &[],
         &["orders"],
         &["accounts"],

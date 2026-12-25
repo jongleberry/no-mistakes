@@ -4,4 +4,4 @@ rules:
     options:
       schemaCatalogPath: schema.json
       executorNames: []
-      sqlInclude: ['sql/derived-correlated-any.sql']
+      sqlInclude: ['queries.sql']

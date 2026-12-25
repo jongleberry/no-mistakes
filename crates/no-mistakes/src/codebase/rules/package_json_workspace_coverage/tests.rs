@@ -137,3 +137,46 @@ fn unreadable_manifest_follows_policy_and_skips_stale_allowlist() {
     assert!(deleted.findings.is_empty(), "{:?}", deleted.findings);
     assert!(deleted.advisories.is_empty(), "{:?}", deleted.advisories);
 }
+
+#[test]
+fn configured_message_preserves_rule_finding_text() {
+    let root = fixture_root("invalid-package-json-uncovered");
+    let files = files_named(
+        &root,
+        &[
+            "package.json",
+            "packages/bad/package.json",
+            "packages/healthy/package.json",
+        ],
+    );
+    let sources = super::super::source_store_for_files(&files);
+    let mut cfg = config("packageRoots: [packages]\nrequireNamedPackage: true\n");
+    let custom = "Custom workspace coverage guidance.";
+    cfg.rules[0].message = Some(custom.to_string());
+
+    let diagnostics =
+        super::diagnostics_with_files_and_sources(&root, &cfg, &files, &sources, false).unwrap();
+    let deferred = super::check_with_files_sources_and_deferred_suppression(
+        &root, &cfg, &files, &sources, false,
+    )
+    .unwrap();
+    for findings in [&diagnostics.findings, &deferred] {
+        assert_eq!(findings.len(), 2, "{findings:?}");
+        assert!(findings.iter().all(|f| f.message != custom), "{findings:?}");
+        assert!(
+            findings
+                .iter()
+                .any(|f| f.target.as_deref() == Some("packages/bad")
+                    && f.message.contains("package directory is not covered")),
+            "{findings:?}"
+        );
+        assert!(
+            findings
+                .iter()
+                .any(|f| f.target.as_deref() == Some("unanalyzable")
+                    && f.message.contains("cannot be parsed as JSON")),
+            "{findings:?}"
+        );
+    }
+    assert!(diagnostics.advisories.is_empty());
+}

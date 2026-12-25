@@ -21,6 +21,12 @@ fn package_json_workspace_coverage_async_check_matches_cli() {
             1,
             0,
         ),
+        (
+            "invalid-package-json-uncovered",
+            "require-named-with-message.yml",
+            2,
+            0,
+        ),
     ] {
         let root = base.join(fixture).canonicalize().unwrap();
         let config = base.join("configs").join(config_name);
@@ -50,6 +56,17 @@ fn package_json_workspace_coverage_async_check_matches_cli() {
             "{fixture}/{config_name}: {:?}",
             cli.advisories
         );
+        if config_name == "require-named-with-message.yml" {
+            for finding in &cli.rules {
+                assert_ne!(finding.message, "Custom workspace coverage guidance.");
+                assert!(
+                    finding.message.contains("package directory is not covered")
+                        || finding.message.contains("cannot be parsed as JSON"),
+                    "{}",
+                    finding.message
+                );
+            }
+        }
         assert_eq!(native, no_mistakes::check_runner::json_value(&cli));
 
         options["reports"] = json!([{"type": "check"}]);

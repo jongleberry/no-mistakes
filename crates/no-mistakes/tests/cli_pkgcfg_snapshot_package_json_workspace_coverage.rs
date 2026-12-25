@@ -83,6 +83,11 @@ fn package_json_workspace_coverage_json_matches_snapshot() {
                 config("require-named-ignore.yml"),
             ),
             (
+                "malformed_named_uncovered_with_message",
+                root("invalid-package-json-uncovered"),
+                config("require-named-with-message.yml"),
+            ),
+            (
                 "malformed_unnamed_uncovered",
                 root("invalid-package-json-uncovered"),
                 config("package-roots.yml"),

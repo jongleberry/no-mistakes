@@ -21,15 +21,15 @@ pub(super) struct Index {
     pub scope: usize,
     pub immutable: bool,
     pub writes: Vec<(usize, String)>,
-    pub workers: Vec<(usize, String, bool, Vec<Option<String>>)>,
+    /// Scope, callee, `new`, identifier arguments, and where the declaration starts.
+    pub workers: Vec<(usize, String, bool, Vec<Option<String>>, u32)>,
 }
 
 impl Index {
-    pub(super) fn processor_spans(mut self) -> Vec<(u32, u32, usize)> {
+    pub(super) fn processor_spans(mut self) -> Vec<(u32, u32, u32)> {
         self.invalidate_writes();
-        let mut spans: FxHashMap<(u32, u32), Vec<usize>> = FxHashMap::default();
-        let mut worker_index = 0;
-        for (scope, callee, constructed, args) in &self.workers {
+        let mut spans: FxHashMap<(u32, u32), Vec<u32>> = FxHashMap::default();
+        for (scope, callee, constructed, args, start) in &self.workers {
             let processor = match (
                 self.factories
                     .get(callee)
@@ -47,10 +47,9 @@ impl Index {
                     spans
                         .entry((span.start, span.end))
                         .or_default()
-                        .push(worker_index);
+                        .push(*start);
                 }
             }
-            worker_index += 1;
         }
         // A shared callable cannot be assigned one enclosing worker soundly.
         let mut spans: Vec<_> = spans
@@ -92,6 +91,7 @@ impl Index {
         args: &[Argument<'_>],
         constructed: bool,
         imports: &ClassImports,
+        start: u32,
     ) {
         let name = match callee {
             Expression::Identifier(id) if self.factories.contains_key(id.name.as_str()) => {
@@ -107,7 +107,8 @@ impl Index {
                 _ => None,
             })
             .collect();
-        self.workers.push((self.scope, name, constructed, args));
+        self.workers
+            .push((self.scope, name, constructed, args, start));
     }
 
     pub fn hoist_variables(&mut self, declaration: &VariableDeclaration<'_>) {
@@ -161,8 +162,12 @@ impl Index {
             },
             |callee| imports.is_processor(callee),
         );
+        // Only a `super(...)` call names a processor, and it is where the walk records
+        // the worker.
+        let mut start = class.span.start;
         let processor = match shape {
             Some(ClassWorker::Extends { super_call, .. }) => super_call
+                .inspect(|call| start = call.span.start)
                 .and_then(|call| call.arguments.get(1)?.as_expression())
                 .and_then(|arg| match arg.get_inner_expression() {
                     Expression::Identifier(id) => Some(id.name.to_string()),
@@ -172,6 +177,7 @@ impl Index {
             None => return,
         };
         let args = vec![None, processor];
-        self.workers.push((self.scope, String::new(), true, args));
+        self.workers
+            .push((self.scope, String::new(), true, args, start));
     }
 }

@@ -90,17 +90,13 @@ pub(super) fn visit_identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierRe
 fn note_job(visitor: &mut QueueVisitor<'_>, job: String) {
     record_dispatch_scope(&mut visitor.dispatch_scopes, &visitor.function_stack);
     visitor.facts.referenced_jobs.push(job.clone());
-    if let Some(&worker) = visitor.worker_stack.last() {
-        visitor.dispatch_jobs.entry(worker).or_default().push(job);
-    }
+    visitor.workers.note_job(job);
 }
 
 fn note_dynamic(visitor: &mut QueueVisitor<'_>) {
     record_dispatch_scope(&mut visitor.dispatch_scopes, &visitor.function_stack);
     visitor.facts.referenced_jobs_dynamic = true;
-    if let Some(&worker) = visitor.worker_stack.last() {
-        visitor.dispatch_dynamic_workers.insert(worker);
-    }
+    visitor.workers.note_dynamic();
 }
 
 /// Record the innermost function that noted a job. A note outside every
@@ -121,13 +117,6 @@ pub(super) fn finish(visitor: &mut QueueVisitor<'_>) {
     }
     visitor.facts.referenced_jobs.sort();
     visitor.facts.referenced_jobs.dedup();
-    for (index, worker) in visitor.facts.workers.iter_mut().enumerate() {
-        worker.jobs = visitor.dispatch_jobs.remove(&index).unwrap_or_default();
-        worker.jobs.sort();
-        worker.jobs.dedup();
-        worker.wildcard =
-            worker.jobs.is_empty() || visitor.dispatch_dynamic_workers.contains(&index);
-    }
 }
 
 #[cfg(test)]

@@ -6,11 +6,12 @@ use std::cell::RefCell;
 use std::hash::Hash;
 use std::path::Path;
 
-/// A name can have rivals of both kinds. Following one must not skip the other.
+/// A name can have rivals of each kind. Following one must not skip another.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(in super::super) enum Kind {
     Import,
     Module,
+    Glob,
 }
 
 /// A rival name as a path met it. The rest of the path is a part of it: the
@@ -89,8 +90,8 @@ impl<'a> Resolver<'a, '_> {
     }
 
     /// Another build can have an import for the module that `segments` starts
-    /// with. The module still decides the path, and what the imports lead to is
-    /// used too. An import that goes through that module means the module, so it
+    /// with, or take the name from a glob import. The module still decides the
+    /// path, and what the imports lead to is used too. An import that goes through that module means the module, so it
     /// does not start over. One that leads nowhere on this path, such as a
     /// function, uses no file.
     pub(super) fn pass_beside(
@@ -102,10 +103,12 @@ impl<'a> Resolver<'a, '_> {
         let Some((name, suffix)) = segments.split_first().filter(|_| self.plan_mode) else {
             return;
         };
+        let supplied = self.supplied(module, name);
+        if self.modules.binding(module, name).is_none() && supplied.is_none() {
+            return;
+        }
         let entry = (module.clone(), name.to_string());
-        if self.modules.binding(module, name).is_none()
-            || self.rivals.following.borrow().contains(&entry)
-        {
+        if self.rivals.following.borrow().contains(&entry) {
             return;
         }
         let outermost = self.rivals.following.borrow().is_empty();
@@ -115,6 +118,9 @@ impl<'a> Resolver<'a, '_> {
         self.rivals.following.borrow_mut().push(entry);
         let (targets, through) = (self.targets.borrow().len(), self.through.borrow().len());
         self.pass_rivals(module, name, suffix, aliases_left);
+        if let Some(supplied) = supplied {
+            self.pass_supplied(&supplied, module, (name, segments), aliases_left);
+        }
         if self.targets.borrow().len() > targets {
             self.pass_through(module.file);
         } else {

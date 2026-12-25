@@ -68,10 +68,7 @@ impl<'a> Resolver<'a, '_> {
         path: &ScopedPath,
         file: &'a Path,
     ) -> (Option<&'a Path>, Vec<(&'a Path, EdgeKind)>) {
-        self.through.borrow_mut().clear();
-        self.targets.borrow_mut().clear();
-        self.searched.borrow_mut().clear();
-        self.rivals.clear();
+        self.clear();
         let target = self.resolve(path, file).map(|target| target.file);
         let rivals = self.targets.take().into_iter();
         let mut targets: Vec<_> = rivals.map(|rival| rival.file).collect();
@@ -95,6 +92,14 @@ impl<'a> Resolver<'a, '_> {
             .filter(|(used, _)| *used != file)
             .collect();
         (target, uses)
+    }
+
+    /// Forgets the path before. What the globs bring in stays.
+    pub(super) fn clear(&self) {
+        self.through.borrow_mut().clear();
+        self.targets.borrow_mut().clear();
+        self.searched.borrow_mut().clear();
+        self.rivals.clear();
     }
 
     pub(super) fn pass_through(&self, file: &'a Path) {

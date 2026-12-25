@@ -35,10 +35,18 @@ fn a_function_beside_a_module_of_the_same_name_adds_nothing() {
 }
 
 /// The tests of `app` that a change to `source` of the engine selects.
-fn users(source: &str) -> Vec<String> {
-    let (mut tests, _) = plan("rivals-beside-module", &format!("engine/src/{source}.rs"));
+fn users_in(fixture: &str, source: &str) -> Vec<String> {
+    let (mut tests, _) = plan(fixture, &format!("engine/src/{source}.rs"));
     tests.retain(|test| test != OTHER);
     tests
+}
+
+fn users(source: &str) -> Vec<String> {
+    users_in("rivals-beside-module", source)
+}
+
+fn glob_users(source: &str) -> Vec<String> {
+    users_in("globs-beside-module", source)
 }
 
 #[test]
@@ -64,4 +72,39 @@ fn imports_through_the_module_of_their_own_name_are_followed_once() {
 fn an_import_that_leads_nowhere_on_the_path_links_no_file() {
     assert_eq!(users("timer"), ["app/tests/timer.rs"]);
     assert_eq!(users("api"), [""; 0]);
+}
+
+#[test]
+fn a_glob_import_keeps_its_users_beside_a_module_that_a_build_can_lack() {
+    // `unix.rs` declares the module, and `lib.rs` holds the glob.
+    for source in ["unix/paths", "paths_windows"] {
+        assert_eq!(users(source), [PATHS], "{source}");
+    }
+    assert!(users("lib").contains(&PATHS.to_string()));
+    // The `cfg` can also stand in the module's own file.
+    for source in ["posix/sounds", "sounds"] {
+        assert_eq!(glob_users(source), ["app/tests/sounds.rs"], "{source}");
+    }
+}
+
+#[test]
+fn a_glob_import_can_go_through_a_module_that_another_one_brings_in() {
+    for source in ["posix/hub/timers", "timers_windows"] {
+        assert_eq!(glob_users(source), ["app/tests/timers.rs"], "{source}");
+    }
+}
+
+#[test]
+fn a_module_that_every_build_has_hides_a_glob_import() {
+    assert_eq!(glob_users("colors"), ["app/tests/colors.rs"]);
+    assert_eq!(glob_users("defaults/colors"), [""; 0]);
+}
+
+#[test]
+fn many_glob_imports_of_each_other_are_searched_once() {
+    // Twelve modules each bring in every name of the crate. Asking the globs
+    // again for each module on the way would multiply at every step.
+    for source in ["touchpad/limits", "limits_windows"] {
+        assert_eq!(glob_users(source), ["app/tests/limits.rs"], "{source}");
+    }
 }

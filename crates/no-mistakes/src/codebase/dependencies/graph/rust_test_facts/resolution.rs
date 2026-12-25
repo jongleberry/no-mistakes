@@ -7,6 +7,7 @@ use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
 mod beside;
+mod globs;
 mod lexical;
 mod reexports;
 mod rivals;
@@ -24,6 +25,7 @@ pub(super) struct Resolver<'a, 'facts> {
     pub(super) targets: RefCell<Vec<Module<'a>>>,
     pub(super) searched: RefCell<FxHashSet<(Module<'a>, String)>>,
     pub(super) rivals: beside::Rivals<'a>,
+    pub(super) globs: globs::Globs<'a>,
 }
 
 impl<'a> Resolver<'a, '_> {

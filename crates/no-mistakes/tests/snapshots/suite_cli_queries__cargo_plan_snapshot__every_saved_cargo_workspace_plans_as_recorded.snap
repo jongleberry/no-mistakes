@@ -1031,6 +1031,83 @@ glob-standard tests/exact.rs
   --manifest-path Cargo.toml -p subject --test consumer
   --manifest-path Cargo.toml -p subject --test exact
   reason: `tests/consumer.rs` contains a macro invocation Cargo cannot judge statically at line 4
+globs-beside-module Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test colors
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path app/Cargo.toml -p app --test sounds
+  --manifest-path app/Cargo.toml -p app --test timers
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+globs-beside-module app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test colors
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path app/Cargo.toml -p app --test sounds
+  --manifest-path app/Cargo.toml -p app --test timers
+  reason: `app/Cargo.toml` manifest changed
+globs-beside-module app/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test colors
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path app/Cargo.toml -p app --test sounds
+  --manifest-path app/Cargo.toml -p app --test timers
+  reason: `app/src/lib.rs` did not trace to any specific Cargo test
+globs-beside-module app/tests/colors.rs
+  --manifest-path app/Cargo.toml -p app --test colors
+globs-beside-module app/tests/limits.rs
+  --manifest-path app/Cargo.toml -p app --test limits
+globs-beside-module app/tests/sounds.rs
+  --manifest-path app/Cargo.toml -p app --test sounds
+globs-beside-module app/tests/timers.rs
+  --manifest-path app/Cargo.toml -p app --test timers
+globs-beside-module engine/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test colors
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path app/Cargo.toml -p app --test sounds
+  --manifest-path app/Cargo.toml -p app --test timers
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/Cargo.toml` manifest changed
+globs-beside-module engine/src/colors.rs
+  --manifest-path app/Cargo.toml -p app --test colors
+globs-beside-module engine/src/defaults.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/defaults.rs` did not trace to any specific Cargo test
+globs-beside-module engine/src/defaults/colors.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/defaults/colors.rs` did not trace to any specific Cargo test
+globs-beside-module engine/src/hub_windows.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/hub_windows.rs` did not trace to any specific Cargo test
+globs-beside-module engine/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path app/Cargo.toml -p app --test sounds
+  --manifest-path app/Cargo.toml -p app --test timers
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/lib.rs` did not trace to any specific Cargo test
+globs-beside-module engine/src/limits_windows.rs
+  --manifest-path app/Cargo.toml -p app --test limits
+globs-beside-module engine/src/posix.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/posix.rs` did not trace to any specific Cargo test
+globs-beside-module engine/src/posix/hub.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/posix/hub.rs` did not trace to any specific Cargo test
+globs-beside-module engine/src/posix/hub/timers.rs
+  --manifest-path app/Cargo.toml -p app --test timers
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/posix/hub/timers.rs` did not trace to any specific Cargo test
+globs-beside-module engine/src/posix/sounds.rs
+  --manifest-path app/Cargo.toml -p app --test sounds
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/posix/sounds.rs` did not trace to any specific Cargo test
+globs-beside-module engine/src/sounds.rs
+  --manifest-path app/Cargo.toml -p app --test sounds
+globs-beside-module engine/src/timers_windows.rs
+  --manifest-path app/Cargo.toml -p app --test timers
+globs-beside-module engine/src/touchpad/limits.rs
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/touchpad/limits.rs` did not trace to any specific Cargo test
+globs-beside-module engine/tests/other.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
 import-beside-module Cargo.toml
   --manifest-path app/Cargo.toml -p app --test clock
   --manifest-path app/Cargo.toml -p app --test files
@@ -2427,6 +2504,7 @@ rivals-beside-module engine/src/common/limit.rs
   reason: `engine/src/common/limit.rs` did not trace to any specific Cargo test
 rivals-beside-module engine/src/lib.rs
   --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path app/Cargo.toml -p app --test paths
   --manifest-path engine/Cargo.toml -p engine --test other
   reason: `engine/src/lib.rs` did not trace to any specific Cargo test
 rivals-beside-module engine/src/limits_posix.rs
@@ -2461,6 +2539,7 @@ rivals-beside-module engine/src/unix.rs
   --manifest-path engine/Cargo.toml -p engine --test other
   reason: `engine/src/unix.rs` did not trace to any specific Cargo test
 rivals-beside-module engine/src/unix/paths.rs
+  --manifest-path app/Cargo.toml -p app --test paths
   --manifest-path engine/Cargo.toml -p engine --test other
   reason: `engine/src/unix/paths.rs` did not trace to any specific Cargo test
 rivals-beside-module engine/tests/other.rs

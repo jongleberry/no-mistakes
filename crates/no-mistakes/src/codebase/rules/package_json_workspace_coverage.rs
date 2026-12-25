@@ -134,9 +134,11 @@ fn scan(
             path,
             || manifest.clone(),
             unparsed,
-            &allowlist,
-            &workspace_dirs,
-            &covered_workspace_dirs,
+            &no_mistakes_rules_quality::package_json_workspace_coverage::CoverageSets {
+                allowlist: &allowlist,
+                workspace_dirs: &workspace_dirs,
+                covered_workspace_dirs: &covered_workspace_dirs,
+            },
         ));
     }
     Ok(Scan {

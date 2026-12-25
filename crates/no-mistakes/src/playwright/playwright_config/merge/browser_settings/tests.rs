@@ -355,7 +355,10 @@ fn both_readers_keep_the_urls_that_an_unread_base_url_spells_out() {
             .map(|project| {
                 let mut unread = project.unreadable_browser_settings.iter();
                 let base_url = unread.find(|reading| reading.key == "baseURL").unwrap();
-                (project.name.as_deref().unwrap(), base_url.written_urls.clone())
+                (
+                    project.name.as_deref().unwrap(),
+                    base_url.written_urls.clone(),
+                )
             })
             .collect();
         assert_eq!(
@@ -364,7 +367,10 @@ fn both_readers_keep_the_urls_that_an_unread_base_url_spells_out() {
                 ("fallback", urls(&[shop])),
                 ("template", urls(&[shop])),
                 ("local-names", urls(&["http://web:4000"])),
-                ("whole-use", urls(&["http://localhost:3000", "https://staging.example.com"])),
+                (
+                    "whole-use",
+                    urls(&["http://localhost:3000", "https://staging.example.com"])
+                ),
                 ("helper", urls(&[shop])),
                 ("direct", urls(&[shop])),
                 ("other-setting", urls(&[shop])),
@@ -375,7 +381,10 @@ fn both_readers_keep_the_urls_that_an_unread_base_url_spells_out() {
                 ("host-in-template", urls(&[])),
                 ("nothing-written", urls(&[])),
                 ("spread-whole-use", urls(&["https://ci-spread.example.com"])),
-                ("spread-direct", urls(&["https://direct-spread.example.com"])),
+                (
+                    "spread-direct",
+                    urls(&["https://direct-spread.example.com"])
+                ),
                 ("spread-use-aliased", urls(&[shop])),
             ]
         );

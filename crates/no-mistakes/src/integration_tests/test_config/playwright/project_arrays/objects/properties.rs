@@ -2,7 +2,9 @@ use super::{shared, Ctx, Options};
 use crate::codebase::playwright_facts::test_patterns::Patterns;
 use crate::integration_tests::test_config::deadlines;
 use anyhow::Result;
-use no_mistakes_playwright::playwright_config::{project_use_urls, spread_omits_key, supplied_urls};
+use no_mistakes_playwright::playwright_config::{
+    project_use_urls, spread_omits_key, supplied_urls,
+};
 use oxc_ast::ast::{Expression, SpreadElement};
 use std::collections::BTreeSet;
 

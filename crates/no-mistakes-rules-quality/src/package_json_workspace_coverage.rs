@@ -15,21 +15,25 @@ pub struct Options {
     pub require_named_package: bool,
 }
 
+pub struct CoverageSets<'a> {
+    pub allowlist: &'a HashSet<String>,
+    pub workspace_dirs: &'a HashSet<String>,
+    pub covered_workspace_dirs: &'a HashSet<String>,
+}
+
 pub fn package_findings(
     root: &Path,
     opts: &Options,
     path: &Path,
     manifest: impl Fn() -> Option<std::sync::Arc<serde_json::Value>>,
     unparsed: Option<(usize, String)>,
-    allowlist: &HashSet<String>,
-    workspace_dirs: &HashSet<String>,
-    covered_workspace_dirs: &HashSet<String>,
+    sets: &CoverageSets<'_>,
 ) -> Vec<RuleFinding> {
     if path.file_name().and_then(|name| name.to_str()) != Some("package.json") {
         return Vec::new();
     }
     let rel = relative_slash_path(root, path);
-    if allowlist.contains(rel.as_str()) {
+    if sets.allowlist.contains(rel.as_str()) {
         return Vec::new();
     }
     let dir = path
@@ -77,8 +81,8 @@ pub fn package_findings(
             target: Some(dir_rel.clone()),
         });
     }
-    let canonical = workspace_dirs.contains(&dir_rel);
-    let loosely_covered = covered_workspace_dirs.contains(&dir_rel);
+    let canonical = sets.workspace_dirs.contains(&dir_rel);
+    let loosely_covered = sets.covered_workspace_dirs.contains(&dir_rel);
     if canonical || (loosely_covered && (unnamed || !opts.require_named_package)) {
         return findings;
     }

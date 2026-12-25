@@ -22,6 +22,15 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
                 diagnostic.detail
             ));
         }
+        if diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableMarkdown {
+            if let Some(file) = &diagnostic.file {
+                crate::diagnostics::print_stderr(format_args!(
+                    "warning: {}: {}",
+                    file.display(),
+                    diagnostic.detail
+                ));
+            }
+        }
         if diagnostic.kind
             == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder
         {

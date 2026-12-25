@@ -77,6 +77,7 @@ mod entrypoints;
 mod execute;
 pub use super::github_actions_run_command_policy;
 pub use super::github_actions_workflow_script_paths;
+pub use candidate_index::rule_candidates;
 mod inventory;
 mod markdown_dispatch;
 mod metadata;

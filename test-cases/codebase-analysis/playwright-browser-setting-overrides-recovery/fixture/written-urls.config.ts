@@ -53,5 +53,31 @@ export default {
       use: { baseURL: `https://shop.example.com${process.env.SUFFIX}/` },
     },
     { name: "nothing-written", use: { baseURL: process.env.BASE_URL } },
+    {
+      ...(process.env.CI && { use: { baseURL: "https://ci-spread.example.com" } }),
+      name: "spread-whole-use",
+      testDir: "e2e",
+    },
+    {
+      ...(process.env.CI && { baseURL: "https://direct-spread.example.com" }),
+      name: "spread-direct",
+      testDir: "e2e",
+    },
+    {
+      ...(process.env.CI && { use: localUse }),
+      name: "spread-use-aliased",
+      testDir: "e2e",
+    },
+    {
+      ...(hasCI() && { baseURL: "https://direct-ci.example.com" }),
+      name: "spread-direct-nonpure",
+      testDir: "e2e",
+    },
+    {
+      ...(process.env.CI && { use: { baseURL: "https://ci-one.example.com" } }),
+      ...(process.env.PREVIEW && { use: { baseURL: "https://ci-two.example.com" } }),
+      name: "spread-two-uses",
+      testDir: "e2e",
+    },
   ],
 };

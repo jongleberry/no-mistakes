@@ -14,6 +14,7 @@
 //! note. Mixed-shape files report the dominant shape and mention the rest in
 //! `notes`; nothing is silently dropped.
 
+use crate::codebase::syntax_errors::from_root as syntax_error_from_root;
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -86,7 +87,7 @@ pub(crate) fn run_with_session(
             .with_program(&path, &source, |program, source| {
                 analyze(program, source, rel)
             })
-            .map_err(|error| anyhow::anyhow!("{error}"))?
+            .map_err(|error| syntax_error_from_root(root, error))?
     })
 }
 

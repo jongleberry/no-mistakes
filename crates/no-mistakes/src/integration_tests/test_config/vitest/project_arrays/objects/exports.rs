@@ -1,5 +1,6 @@
 use super::super::{function_returns, root_spreads, Ctx, ImportBinding, Options};
 use super::object_expressions::imported_binding;
+use super::pattern_arrays::sources::add_reexport_holders;
 use anyhow::Result;
 use oxc_ast::ast::{Declaration, Program, Statement};
 use std::path::{Path, PathBuf};
@@ -8,6 +9,19 @@ pub(super) struct ProjectBinding {
     // Re-export routes can converge on the same local binding through different export names.
     pub(super) origin: Option<(PathBuf, String)>,
     pub(super) options: Options,
+}
+
+impl ProjectBinding {
+    /// The module that exports the object again can change it first.
+    pub(super) fn passed_on(
+        mut self,
+        program: &Program<'_>,
+        object: &ImportBinding,
+        path: &Path,
+    ) -> Self {
+        add_reexport_holders(&mut self.options, program, object, path);
+        self
+    }
 }
 
 fn unresolved() -> ProjectBinding {
@@ -71,7 +85,7 @@ pub(super) fn exported_star_options(
         {
             return Ok(Some(unresolved()));
         }
-        resolved = Some(binding);
+        resolved = Some(binding.passed_on(program, &import, path));
     }
     Ok(resolved)
 }

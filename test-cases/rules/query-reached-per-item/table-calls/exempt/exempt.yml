@@ -1,0 +1,17 @@
+effects:
+  store:
+    targets:
+      - { module: "@example/db", export: read, category: query }
+    batchFunctions: [readMany, batchCaller]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [store]
+      unanalyzable: report
+      exemptCappedCursorPageReads: true
+      allow:
+        - file: src/allowed.ts
+        - file: src/run.ts
+          function: allowedByCallee
+          callee: listed[kind]

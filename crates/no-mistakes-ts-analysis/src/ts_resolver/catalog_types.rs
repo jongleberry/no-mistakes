@@ -28,6 +28,7 @@ pub enum TsConfigDiagnosticKind {
     SwiftManifestIncomplete,
     SwiftXcodeIncomplete,
     EmptyQueueGlob,
+    UnreadableMarkdown,
 }
 
 impl TsConfigDiagnostic {

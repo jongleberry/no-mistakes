@@ -1,0 +1,19 @@
+rules:
+  - name: statements
+    rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ['src/statements.mts', 'src/marked.mts']
+    options:
+      importSpecifier: '@db/client'
+      executorTypeNames: [TxQuery]
+      maxUnmarked: 1
+  - name: ctes
+    rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ['src/ctes.mts', 'src/marked.mts']
+    options:
+      importSpecifier: '@db/client'
+      executorTypeNames: [TxQuery]
+      maxUnmarked: 1

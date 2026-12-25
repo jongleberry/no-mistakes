@@ -297,7 +297,7 @@ fn queue_policies_keep_findings_beside_unread_files() {
         ("imported-values", 3, 4, 3),
         ("test-files", 1, 0, 1),
         ("namespaces-shared-member", 1, 1, 0),
-        ("namespaces-shared-member-unrelated", 1, 0, 1),
+        ("namespaces-shared-member-unrelated", 2, 0, 1),
     ] {
         let root = fixtures.join(directory);
         let standalone = standalone_check_result(&root);

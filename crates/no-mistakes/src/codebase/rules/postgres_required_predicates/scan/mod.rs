@@ -167,7 +167,10 @@ fn apply_uncertainty(
                 &opts.embedded,
                 file,
                 finding.line,
-                (subcheck, "unknown-relation-owner"),
+                (
+                    subcheck,
+                    no_mistakes_postgres_engine::SqlResidualReason::UnknownRelationOwner.code(),
+                ),
             );
     }
     if !opts.fail_unanalyzable {

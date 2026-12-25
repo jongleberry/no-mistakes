@@ -14,6 +14,13 @@ warns on stderr, and JSON and YAML include `empty-queue-glob` in `diagnostics`.
 Correct the glob. The exit code is unchanged.
 Import-only traversals omit it.
 
+A Markdown page that is locked, gone or invalid UTF-16 is in `diagnostics` with
+kind `unreadable-markdown`, its `file` and the reason in `detail`, and on stderr.
+Every unread page is named, because it could link to the queried file. Its links
+are missing from the result. Fix the page (restore it, make it readable, or save
+it as UTF-8) and run the query again. The exit code is unchanged, and a query
+whose `--relationship` leaves out `md` does not report it.
+
 When Playwright project discovery is incomplete, JSON reports include an
 `unresolved-playwright-projects` diagnostic for the affected config. Known
 edges remain visible. Route and selector relationships may be missing.

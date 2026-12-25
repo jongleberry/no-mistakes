@@ -108,10 +108,10 @@ fn export_location(
         .get(file)
         .with_context(|| format!("reading {}", file.display()))?;
     if let Some(parse_error) = &file_facts.parse_error {
-        anyhow::bail!(
-            "extracting symbols from {}: {parse_error}",
-            file.display()
-        );
+        anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
+            relative_slash_path(root, file),
+            parse_error
+        ));
     }
     let symbols = file_facts
         .symbols

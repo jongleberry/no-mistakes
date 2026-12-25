@@ -59,6 +59,22 @@ forms:
   - { script: "one() ( case $x in (a) y;; esac; gzip --keep )", found: [] }
   - { script: "one() ( echo \\); gzip --keep )", found: [] }
   - { script: "one() (\n  case $x in\n    a)\n      gzip -d;;\n  esac\n)", found: ["gzip: missing"] }
+  # Plain subshells keep their last argument separate from `)`.
+  - { script: "(cd dist && gzip --keep)", found: [] }
+  - { script: "(cd dist && gzip --keep) > log", found: [] }
+  - { script: "(cd dist && gzip --keep )", found: [] }
+  - { script: "(cd dist && gzip --keep;)", found: [] }
+  - { script: "( (cd dist); gzip --keep )", found: [] }
+  - { script: "true && (gzip --keep)", found: [] }
+  - { script: "if (gzip --keep); then :; fi", found: [] }
+  - { script: "! (gzip --keep)", found: [] }
+  - { script: "(gzip --keep > log)", found: [] }
+  - { script: "(case $x in a) gzip --keep;; esac)", found: [] }
+  - { script: "bash -c '(cd dist && gzip --keep)'", found: [] }
+  - { script: "(cd dist && tar boom)", found: ["tar: boom"] }
+  - { script: "(cd dist && gzip -d)", found: ["gzip: missing"] }
+  - { script: "gzip \"--keep)\"", found: ["gzip: missing"] }
+  - { script: "gzip --keep\\)", found: ["gzip: missing"] }
   # A header declares a name and runs nothing.
   - { script: "tar() { :; }", found: [] }
   - { script: "tar () { echo boom; }", found: [] }

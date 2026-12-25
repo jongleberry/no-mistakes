@@ -1,8 +1,7 @@
-use super::super::extract::{
-    extract_sql_enum, extract_ts_const_object_keys, extract_ts_const_object_property,
-    extract_ts_string_union,
+use super::super::test_support::{
+    extract_ts_const_object_keys, extract_ts_const_object_property, extract_ts_string_union,
+    extract_yaml_string_selector,
 };
-use super::super::test_support::extract_yaml_string_selector;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -94,9 +93,8 @@ fn extraction_helpers_return_empty_sets_when_targets_are_missing() {
         "slug"
     )
     .is_empty());
-    assert!(extract_sql_enum("CREATE TYPE other AS ENUM ('a')", "missing").is_empty());
     assert!(extract_ts_const_object_keys(
-        "const ROUTE_META: Record<string, string>;",
+        "declare const ROUTE_META: Record<string, string>;",
         "ROUTE_META"
     )
     .is_empty());

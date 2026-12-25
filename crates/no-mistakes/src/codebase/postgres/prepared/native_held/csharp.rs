@@ -99,6 +99,7 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
         imports_driver,
         init: Vec::new(),
         funcs,
+        handoffs: Default::default(),
     })
 }
 

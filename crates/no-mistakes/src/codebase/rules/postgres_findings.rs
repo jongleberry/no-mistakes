@@ -5,6 +5,8 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 pub(crate) struct LocatedRuleFinding {
     pub(crate) finding: RuleFinding,
     pub(crate) source_offset: Option<usize>,
+    /// Keeps two places in one inserted text apart once they share a line.
+    pub(crate) inserted_row: usize,
 }
 
 impl From<RuleFinding> for LocatedRuleFinding {
@@ -12,6 +14,7 @@ impl From<RuleFinding> for LocatedRuleFinding {
         Self {
             finding,
             source_offset: None,
+            inserted_row: 0,
         }
     }
 }
@@ -25,9 +28,19 @@ impl PostgresFindings {
     }
 
     pub(crate) fn push_at(&mut self, finding: RuleFinding, source_offset: Option<usize>) {
+        self.push_inserted(finding, source_offset, 0);
+    }
+
+    pub(crate) fn push_inserted(
+        &mut self,
+        finding: RuleFinding,
+        source_offset: Option<usize>,
+        inserted_row: usize,
+    ) {
         self.0.push(LocatedRuleFinding {
             finding,
             source_offset,
+            inserted_row,
         });
     }
 

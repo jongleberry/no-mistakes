@@ -60,7 +60,7 @@ fn covers_option_filters_error_paths_missing_sql_and_unprepared_dispatch() {
             &root,
             &config,
             &existing_files,
-            crate::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+            crate::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs { dependency_graph: None,
                 session: None,
                 snapshot: &snapshot,
                 next_config_resolver: None,
@@ -80,7 +80,7 @@ fn covers_option_filters_error_paths_missing_sql_and_unprepared_dispatch() {
             &root,
             &config,
             &files,
-            crate::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+            crate::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs { dependency_graph: None,
                 session: None,
                 snapshot: &snapshot,
                 next_config_resolver: None,

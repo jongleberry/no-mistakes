@@ -69,7 +69,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-A selected Swift file with invalid UTF-8 is decoded lossily and scanned, so a `print` next to a stray byte is still reported. A file that cannot be read for any other reason is skipped and produces no finding. `options.unanalyzable` does not change either result. `print` calls in parsed Swift source are ordinary findings.
+A selected Swift file with invalid UTF-8 is decoded lossily and scanned, so a `print` next to a stray byte is still reported and the file is not reported as unreadable. A selected file that cannot be read for any other reason follows `options.unanalyzable`: `report` (default) fails with `cannot read source`, `advise` lists it as an advisory, and `ignore` omits it. Under `advise` and `ignore`, the file is still recorded as not fully judged, so a disable comment in it is not reported as unused. Files not selected by the rule or matched by `allow` stay quiet. `print` calls in readable Swift source are ordinary findings.
 
 ## Suppression
 

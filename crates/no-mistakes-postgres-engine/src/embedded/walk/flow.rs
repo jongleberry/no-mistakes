@@ -30,6 +30,7 @@ pub(super) fn try_statement<'a>(visitor: &mut ScopeVisitor<'a>, statement: &TryS
         visitor.transaction_options.suspended += 1;
     }
     let mut before = visitor.scopes.clone();
+    visitor.try_leaving_given.push(Vec::new());
     if statement.handler.is_some() {
         let outer_try = visitor
             .caught_try
@@ -39,16 +40,60 @@ pub(super) fn try_statement<'a>(visitor: &mut ScopeVisitor<'a>, statement: &TryS
     } else {
         visitor.visit_block_statement(&statement.block);
     }
+    let try_leaving = visitor.take_try_leaving_given();
+    visitor.propagate_try_leaving(&try_leaving, statement.handler.is_some());
     invalidate_exception_state(visitor, &before);
+    let after_try_normal = visitor.given_texts();
+    let mut after_given = after_try_normal.clone();
+    let mut catch_leaving = Vec::new();
     if let Some(handler) = &statement.handler {
+        visitor.join_try_leaving_where(&try_leaving, |exits| exits.throw);
+        let after_try_throwing = visitor.given_texts();
+        visitor.join_try_leaving_where(&try_leaving, |exits| !exits.throw);
+        let catch_in = visitor.given_texts();
         before = visitor.scopes.clone();
+        visitor.try_leaving_given.push(Vec::new());
         visitor.visit_catch_clause(handler);
+        catch_leaving = visitor.take_try_leaving_given();
+        visitor.propagate_try_leaving(&catch_leaving, false);
         invalidate_exception_state(visitor, &before);
+        let catch_out = visitor.given_texts();
+        if let Some(exits) =
+            super::variants::control::block_given_exits(&handler.body, visitor.break_ends_loop)
+        {
+            let for_outer = visitor.apply_phase_delta(&after_try_throwing, &catch_in, &catch_out);
+            visitor.push_outer_try_leaving(&for_outer, exits);
+            after_given = visitor.after_exiting_catch(
+                &after_try_normal,
+                &after_try_throwing,
+                &catch_in,
+                &catch_out,
+                exits,
+            );
+        } else {
+            after_given = visitor.apply_phase_delta(&after_try_throwing, &catch_in, &catch_out);
+        }
+    } else {
+        visitor.join_try_leaving_where(&try_leaving, |_| true);
     }
     if let Some(finalizer) = &statement.finalizer {
+        visitor.join_try_leaving_where(&catch_leaving, |_| true);
+        let finally_in = visitor.given_texts();
         before = visitor.scopes.clone();
+        visitor.try_leaving_given.push(Vec::new());
         visitor.visit_block_statement(finalizer);
+        let finally_leaving = visitor.take_try_leaving_given();
+        visitor.propagate_try_leaving(&finally_leaving, false);
         invalidate_exception_state(visitor, &before);
+        let finally_out = visitor.given_texts();
+        if let Some(exits) =
+            super::variants::control::block_given_exits(finalizer, visitor.break_ends_loop)
+        {
+            visitor.push_outer_try_leaving(&finally_out, exits);
+        }
+        visitor.restore_after_finally(&after_given, &finally_in, &finally_out);
+    } else {
+        visitor.restore_given(&after_given);
     }
     if visitor.executor_options.track_transaction_helpers {
         visitor.transaction_options.suspended -= 1;

@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "writes.sql",
           "line": 2,
-          "message": "writes.sql:2: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write: the schema of the unqualified table definition matching `public.items` is unresolved",
+          "message": "writes.sql:2: the schema of the unqualified table definition matching `public.items` is unresolved",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE public.items SET created_at = now();",
           "target": "generated-write"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "writes.sql",
           "line": 3,
-          "message": "writes.sql:3: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write: the schema of the unqualified table definition matching `missing.items` is unresolved",
+          "message": "writes.sql:3: the schema of the unqualified table definition matching `missing.items` is unresolved",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE missing.items SET created_at = now();",
           "target": "generated-write"

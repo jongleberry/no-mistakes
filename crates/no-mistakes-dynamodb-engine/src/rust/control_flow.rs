@@ -128,8 +128,8 @@ pub(super) fn statements(flow: &mut FlowIndex, block: &syn::Block) {
     let exits = super::bounds::exits(flow, block);
     flow.with_exit(exits, |flow| {
         syn::visit::visit_block(flow, block);
-        if exits && matches!(block.stmts.last(), Some(syn::Stmt::Expr(Expr::Break(_), _))) {
-            flow.record_break(flow.current);
+        if let Some(syn::Stmt::Expr(Expr::Break(node), _)) = block.stmts.last() {
+            flow.record_break(super::bounds::left_loop(flow, node));
         }
     });
 }

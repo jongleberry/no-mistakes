@@ -443,15 +443,15 @@ No allow list or `options.fail` option is supported. Public Node options are exp
 
 ## Output compatibility
 
-The default `undeclared-executor-type` advisory includes the application index
-in its message. Named applications include their configured name before the
-index, such as `application "worker" (#0)`; unnamed applications use
-`application #0`. This full example for a named application is wrapped for
-readability:
+The default `undeclared-executor-type` advisory omits the application number
+when only one entry of the rule is enabled. A single named application uses
+`application "worker":`; when multiple entries are enabled, applications count
+from 1 (`application #1:`, or `application "worker" (#1):`). In `sqlVerdicts`
+JSON, `application.index` stays zero-based. This full example for a single
+named application is wrapped for readability:
 
 ```text
-src/query.ts:5: postgres-grouping-not-aggregation application "worker" (#0)
-has unresolved SQL for undeclared-executor-type:
+src/query.ts:5: application "worker":
 undeclared executor type `OtherClient` from `db`; add `OtherClient` to
 executorTypeNames and use an explicitly typed parameter/helper so its SQL
 is checked

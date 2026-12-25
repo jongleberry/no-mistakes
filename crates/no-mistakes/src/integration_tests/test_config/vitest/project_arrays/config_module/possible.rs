@@ -25,7 +25,8 @@ pub(super) fn from_preset(
     Ok(config)
 }
 
-/// A config that was not read, with the default patterns below its own folder.
+/// A config that was not read. Its `root` is unknown, so tests in any folder that no
+/// project matches can be its own.
 pub(in crate::integration_tests::test_config::vitest) fn unread_config() -> Options {
     let mut options = Options::default();
     mark(&mut options);
@@ -34,8 +35,8 @@ pub(in crate::integration_tests::test_config::vitest) fn unread_config() -> Opti
 }
 
 /// Next to an entry that was read, an unread entry of `projects` would lose its tests:
-/// only without any read entry do the default patterns of the root find them. A config
-/// file keeps the tests below its own folder, any other entry those of the root.
+/// only without any read entry do the default patterns of the root find them. The entry
+/// can set a `root`, so tests in any folder that no project matches can be its own.
 pub(in crate::integration_tests::test_config::vitest::project_arrays) fn keep_unread_entries(
     entries: &mut Vec<Options>,
 ) {

@@ -131,7 +131,7 @@ fn selector_wrapper_config_rejects_missing_unknown_negative_and_conflicting_fiel
     let cases = [
         ("missing", "testIdArgument"),
         ("unknown", "unknown field"),
-        ("negative", "expected usize"),
+        ("negative", "expected a whole number, 0 or more"),
         ("conflict", "conflicting testIdArgument values"),
     ];
     for (name, expected) in cases {

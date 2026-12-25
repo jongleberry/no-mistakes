@@ -165,6 +165,7 @@ fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
                 directory_fallback: None,
                 declared_deadlines: Default::default(),
                 unproven_include: Vec::new(),
+                any_folder: Default::default(),
                 matcher_warnings: Vec::new(),
                 vitest_concurrent: false,
                 vitest_setup: Vec::new(),
@@ -173,6 +174,7 @@ fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
         )
         .unwrap(),
         tests: Vec::new(),
+        any_folder_tests: Default::default(),
         setups: Vec::new(),
         module_name_mapper: Vec::new(),
     }]);

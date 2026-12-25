@@ -41,15 +41,17 @@ pub(super) fn push(items: &mut [SqlBoundItem]) {
 }
 
 fn portable(pin: &SqlBoundPin) -> bool {
-    // Item indexes belong to the outer statement. Only self-contained sources can move inward.
+    // Subquery pins with qualified reads reference this level's FROM items, so they must stay
+    // on the derived item where `pin_query` sees those items. `Value` pins only carry reads
+    // from enclosing queries, which `correlated::project` resolves after copying.
     !pin.unqualified_candidate
-        && matches!(
-            pin.source,
-            SqlPinSource::Value
-                | SqlPinSource::Query(_)
-                | SqlPinSource::ReadQuery(_)
-                | SqlPinSource::ArrayQuery(_)
-        )
+        && match pin.source {
+            SqlPinSource::Value => true,
+            SqlPinSource::Query(_) | SqlPinSource::ReadQuery(_) | SqlPinSource::ArrayQuery(_) => {
+                pin.qualified_reads.is_empty()
+            }
+            _ => false,
+        }
 }
 
 fn ordinal(query: &SqlBoundQuery, aliases: &[String], column: &str) -> Option<usize> {

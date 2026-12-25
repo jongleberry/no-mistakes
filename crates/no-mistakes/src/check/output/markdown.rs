@@ -1,6 +1,7 @@
-use super::text::diagnostic_line;
+use super::text::{diagnostic_line, site_column, site_message};
 use super::SafeText;
 use super::{has_literal_baseline_fields, has_literal_finding_fields};
+use crate::human_findings::without_location_prefix;
 use no_mistakes::codebase::rules::RuleFinding;
 use std::fmt::{self, Write};
 
@@ -55,22 +56,19 @@ impl fmt::Display for MarkdownCode<'_> {
 }
 
 fn format_rule(f: &RuleFinding) -> String {
+    let message = without_location_prefix(&f.file, f.line, &f.message);
+    let column = message.column.map(|column| format!(":{column}"));
+    let location = format!(
+        "{}:{}{}",
+        MarkdownCode(&f.file),
+        f.line,
+        column.unwrap_or_default()
+    );
+    let text = MarkdownText(message.text);
     if has_literal_finding_fields(f) {
-        format!(
-            "- {}:{} {} {}",
-            MarkdownCode(&f.file),
-            f.line,
-            MarkdownText(&f.rule),
-            MarkdownText(&f.message)
-        )
+        format!("- {location} {} {text}", MarkdownText(&f.rule))
     } else {
-        format!(
-            "- {}:{} {} {}",
-            MarkdownCode(&f.file),
-            f.line,
-            SafeText(&f.rule),
-            MarkdownText(&f.message)
-        )
+        format!("- {location} {} {text}", SafeText(&f.rule))
     }
 }
 
@@ -88,11 +86,12 @@ fn format_baseline_location(site: &no_mistakes::check_ratchet::BaselineSite) -> 
 
 fn format_new_baseline_line(site: &no_mistakes::check_ratchet::BaselineSite) -> String {
     if has_literal_baseline_fields(&site.kind) {
-        let detail = MarkdownText(site.message.as_deref().unwrap_or_default());
+        let detail = MarkdownText(site_message(site));
         return format!(
-            "New {} at {} — {detail}",
+            "New {} at {}{} — {detail}",
             MarkdownText(&site.kind),
-            format_baseline_location(site)
+            format_baseline_location(site),
+            site_column(site)
         );
     }
     let detail = match site.kind.as_str() {
@@ -100,12 +99,13 @@ fn format_new_baseline_line(site: &no_mistakes::check_ratchet::BaselineSite) -> 
             "Make the SQL statically recoverable or add a no-mistakes-unanalyzable reason"
         }
         "unproven-query" => "Declare the executor or add a no-mistakes-unanalyzable reason",
-        _ => site.message.as_deref().unwrap_or_default(),
+        _ => site_message(site),
     };
     format!(
-        "New {} at {} — {}",
+        "New {} at {}{} — {}",
         SafeText(&site.kind),
         SafeText(&super::text::site_location(site)),
+        site_column(site),
         MarkdownText(detail)
     )
 }

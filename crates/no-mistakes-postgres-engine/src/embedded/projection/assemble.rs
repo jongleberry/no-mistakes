@@ -1,9 +1,11 @@
 //! Publish one collected walk as this file's facts.
 use super::super::{
-    bindings, placeholders, scoped_bindings, walk, EmbeddedSqlFileFacts, EmbeddedSqlOptions, Path,
-    PendingRelativeScope, Program,
+    bindings, placeholders, scoped_bindings, walk, EmbeddedSqlFileFacts, EmbeddedSqlOptions,
+    PendingRelativeScope,
 };
+use oxc_ast::ast::Program;
 use std::collections::HashSet;
+use std::path::Path;
 
 pub(super) fn assemble(
     path: &Path,

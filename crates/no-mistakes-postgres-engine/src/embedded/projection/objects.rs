@@ -1,6 +1,7 @@
 //! Keep the object queries that still hold what the walk read.
 use super::super::object_queries::{collect_uses, Held};
-use super::super::{walk, EmbeddedSqlOptions, Program};
+use super::super::{walk, EmbeddedSqlOptions};
+use oxc_ast::ast::Program;
 
 pub(super) fn settle(
     program: &Program<'_>,

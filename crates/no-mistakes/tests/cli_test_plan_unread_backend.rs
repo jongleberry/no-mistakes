@@ -61,7 +61,11 @@ fn vitest_and_playwright_warn_on_unread_go_route_reached_from_go_change() {
         "{vitest}"
     );
 
-    let playwright = plan("playwright", &root, &["--changed-file", "go/money/money.go"]);
+    let playwright = plan(
+        "playwright",
+        &root,
+        &["--changed-file", "go/money/money.go"],
+    );
     assert_eq!(
         selected_files(&playwright),
         ["web/e2e/clean.spec.ts"],
@@ -144,7 +148,10 @@ fn unrelated_local_edits_emit_no_unreadable_source_warnings() {
     let swift = plan(
         "swift",
         &root,
-        &["--changed-file", "swift/Sources/ShopClient/LocalHelper.swift"],
+        &[
+            "--changed-file",
+            "swift/Sources/ShopClient/LocalHelper.swift",
+        ],
     );
     assert!(unreadable_warnings(&swift).is_empty(), "{swift}");
 
@@ -198,7 +205,11 @@ fn direct_test_owner_warns_only_for_direct_unreadable_changed_file() {
     let direct = plan(
         "vitest",
         &root,
-        &["--direct-test-owner", "--changed-file", "go/routes/latin1.go"],
+        &[
+            "--direct-test-owner",
+            "--changed-file",
+            "go/routes/latin1.go",
+        ],
     );
     assert_eq!(
         unreadable_warnings(&direct),

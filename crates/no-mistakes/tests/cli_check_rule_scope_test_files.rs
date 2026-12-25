@@ -126,3 +126,21 @@ fn check_json_snapshot_jest_root_dir_names_the_folder_of_the_matchers() {
         .collect::<Vec<_>>();
     assert_configs("jest_root_dir", &cases);
 }
+
+/// The spelling of a literal matcher does not matter: each of these names `login.check.ts`.
+#[test]
+fn check_json_snapshot_jest_matcher_spellings_name_their_tests() {
+    assert_configs(
+        "jest_matcher_spellings",
+        &[
+            ("quoted-key", "matcher-spellings", "quoted-key.yml"),
+            ("comment", "matcher-spellings", "comment.yml"),
+            ("parentheses", "matcher-spellings", "parentheses.yml"),
+            (
+                "quoted-regex-key",
+                "matcher-spellings",
+                "quoted-regex-key.yml",
+            ),
+        ],
+    );
+}

@@ -44,7 +44,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because a file matches only when three whole-file regexes all match (a quoted string containing `.md`, a spawn or exec of `bash`, `sh`, or `zsh` whose name is immediately followed by `(`, and `eval`), so `options.unanalyzable` has no effect on it. Findings are on line 1.
+Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because a file matches only when three whole-file regexes all match (a quoted string containing `.md`, a spawn or exec of `bash`, `sh`, or `zsh` whose name is immediately followed by `(`, and `eval`), so `options.unanalyzable` has no effect on it. Findings about a matching file are on line 1; a stale `allow` entry is reported at its line in the config file.
 
 ## Suppression
 

@@ -208,7 +208,8 @@ An increased count points to an added object's defining migration line when
 available. For SQL statements it points to a key under `added objects`, or else to
 the first key, in line order, that the baseline lacks in a file whose count rose,
 which can be a statement that moved. A count change with no added object points to
-line 1 of the first migration. Use the reported line for a line directive. Prefer a targeted `exclude` for a
+line 1 of the first migration. A baseline shape that is no longer configured is
+reported at its line in the baseline file. Use the reported line for a line directive. Prefer a targeted `exclude` for a
 generated object family that should stay outside the count.
 
 ## Analysis

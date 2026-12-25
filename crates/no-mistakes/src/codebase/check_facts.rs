@@ -125,6 +125,7 @@ pub use family_scope::{
     configure_family_path_scopes, configure_nextjs_api_route_source_scope,
     configure_nextjs_caching_scope, FamilyPathScope,
 };
+pub(crate) use family_scope::{quoted_specifiers, QUEUE_PACKAGES};
 pub(crate) use file::is_mdx_file;
 pub(crate) use map::PlaywrightTestFilesByProject;
 pub use map::{CheckFactMap, CheckFileFacts};

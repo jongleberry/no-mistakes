@@ -35,13 +35,14 @@ impl ScopeVisitor<'_> {
                 continue;
             }
             if let Expression::Identifier(id) = unwrap_ts_wrappers(expression) {
-                if let Some((mut fact, prop)) =
-                    super::super::transaction::options::option_var(self, id)
-                {
-                    self.finish_inventory_fact(call, callee_name, &mut fact);
-                    let slot = (!saw_spread && !call.optional)
-                        .then_some(ExecutorSlot::OptionProperty(index, prop));
-                    self.push_inventory_invocation(call, callee.clone(), slot, fact);
+                let vars = super::super::transaction::options::option_vars(self, id);
+                if !vars.is_empty() {
+                    for (mut fact, prop) in vars {
+                        self.finish_inventory_fact(call, callee_name, &mut fact);
+                        let slot = (!saw_spread && !call.optional)
+                            .then_some(ExecutorSlot::OptionProperty(index, prop));
+                        self.push_inventory_invocation(call, callee.clone(), slot, fact);
+                    }
                     continue;
                 }
             }
@@ -147,7 +148,10 @@ impl ScopeVisitor<'_> {
             });
     }
 
-    fn resolve_inventory_callee(&self, callee: &Expression<'_>) -> Option<HelperCallee> {
+    pub(in crate::embedded::walk) fn resolve_inventory_callee(
+        &self,
+        callee: &Expression<'_>,
+    ) -> Option<HelperCallee> {
         match unwrap_ts_wrappers(callee) {
             Expression::Identifier(id) => {
                 let name = id.name.as_str();

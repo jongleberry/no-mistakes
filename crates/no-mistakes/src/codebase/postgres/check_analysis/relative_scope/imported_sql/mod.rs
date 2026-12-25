@@ -48,6 +48,7 @@ pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
                 !e.pending_imported.is_empty()
                     || !e.imported_lock_helpers.is_empty()
                     || !e.inventory_helper_invocations.is_empty()
+                    || !e.inventory_helpers.deferred_member_calls.is_empty()
             })
     })
 }

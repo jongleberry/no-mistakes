@@ -25,6 +25,36 @@ pub(in crate::embedded::walk::transaction) fn end_alias(
     Some(identity)
 }
 
+pub(super) fn note_inventory_object(
+    visitor: &mut ScopeVisitor<'_>,
+    identity: std::num::NonZeroU32,
+    object: &oxc_ast::ast::ObjectExpression<'_>,
+) {
+    let entries: Vec<_> = object
+        .properties
+        .iter()
+        .filter_map(|prop| {
+            let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(prop) = prop else {
+                return None;
+            };
+            let key = prop
+                .key
+                .static_name()
+                .filter(|_| !prop.key.is_computed())?
+                .as_str()?
+                .to_owned();
+            let value = super::value_receiver(visitor, &prop.value)?;
+            Some((super::captured(visitor, value)?.0, key))
+        })
+        .collect();
+    if !entries.is_empty() {
+        visitor
+            .transaction_options
+            .inventory_objects
+            .insert(identity, entries);
+    }
+}
+
 pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>) {
     escape::mutate(visitor, expression);
 }

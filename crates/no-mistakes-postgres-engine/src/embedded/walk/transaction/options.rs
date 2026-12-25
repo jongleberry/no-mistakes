@@ -103,23 +103,31 @@ fn option(visitor: &ScopeVisitor<'_>, id: &IdentifierReference<'_>) -> Option<Em
     })
 }
 
-pub(in crate::embedded::walk) fn option_var(
+pub(in crate::embedded::walk) fn option_vars(
     visitor: &ScopeVisitor<'_>,
     id: &IdentifierReference<'_>,
-) -> Option<(EmbeddedSqlCall, String)> {
+) -> Vec<(EmbeddedSqlCall, String)> {
     if !visitor.executor_options.track_transaction_helpers {
-        return None;
+        return Vec::new();
     }
-    let identity = visitor.lookup(id.name.as_str())?.value_identity?;
-    let (captured, property) = visitor
-        .transaction_options
-        .inventory_objects
-        .get(&identity)?;
-    captured.in_scope(visitor).then(|| {
-        let mut fact = EmbeddedSqlCall::default();
-        captured.apply(&mut fact);
-        (fact, property.clone())
-    })
+    let Some(identity) = visitor
+        .lookup(id.name.as_str())
+        .and_then(|binding| binding.value_identity)
+    else {
+        return Vec::new();
+    };
+    let Some(entries) = visitor.transaction_options.inventory_objects.get(&identity) else {
+        return Vec::new();
+    };
+    entries
+        .iter()
+        .filter(|(captured, _)| captured.in_scope(visitor))
+        .map(|(captured, property)| {
+            let mut fact = EmbeddedSqlCall::default();
+            captured.apply(&mut fact);
+            (fact, property.clone())
+        })
+        .collect()
 }
 
 pub(in crate::embedded::walk) fn receiver<'a>(

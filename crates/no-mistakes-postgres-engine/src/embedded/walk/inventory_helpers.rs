@@ -39,9 +39,23 @@ pub(in crate::embedded::walk) use collect::collect;
 pub use model::{EffectResolution, ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 pub use sql_summary::{NameRef, SqlNames, SqlSummary};
 
-use crate::embedded::EmbeddedSqlCall;
+use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
 use crate::fx::{FxHashMap, FxHashSet};
 use std::path::PathBuf;
+
+pub fn downgrade_call_to_dynamic(call: &mut EmbeddedSqlCall) {
+    call.kind = EmbeddedSqlKind::Dynamic;
+    call.sql_text = None;
+    call.variants.clear();
+    call.sql_source_positions.clear();
+    call.recovered_placeholder_positions.clear();
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeferredMemberDowngrade {
+    pub call_span: (u32, u32),
+    pub escape_calls: Vec<(u32, u32)>,
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct InventoryHelper {
@@ -69,6 +83,7 @@ pub struct InventoryHelpers {
     pub unread_paths: Vec<GapPath>,
     pub result_types: FxHashMap<(u32, u32), (u32, u32)>,
     pub covered_spans: FxHashSet<(u32, u32)>,
+    pub deferred_member_calls: Vec<DeferredMemberDowngrade>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

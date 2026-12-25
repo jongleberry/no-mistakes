@@ -1,6 +1,6 @@
 use super::{super::ScopeVisitor, EscapeKind};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Argument, Expression};
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 
 const MEMBER_MUTATORS: &[(&str, &str)] = &[
     ("Object", "assign"),
@@ -31,11 +31,58 @@ impl ScopeVisitor<'_> {
         }
     }
 
+    pub(in crate::embedded::walk) fn is_trusted_inventory_call(
+        &self,
+        call: &CallExpression<'_>,
+    ) -> bool {
+        if known_member_mutator(&call.callee) {
+            return false;
+        }
+        self.proven_executor(&call.callee)
+            || self.proven_lock_helper(call).is_some()
+            || crate::embedded::bindings::member_query_receiver(call)
+                .is_some_and(|r| self.proven_executor(r) || self.namespace_expression(r))
+            || self
+                .resolve_inventory_callee(&call.callee)
+                .is_some_and(|c| c.library(&self.inventory_helpers.library))
+    }
+
     pub(in crate::embedded::walk) fn revoke_namespace_arguments(
         &mut self,
         callee: &Expression<'_>,
         arguments: &[Argument<'_>],
         deferred_transactions: &[usize],
+    ) {
+        self.revoke_args(callee, arguments, deferred_transactions, false, None);
+    }
+
+    pub(in crate::embedded::walk) fn revoke_namespace_arguments_for_call(
+        &mut self,
+        call: &CallExpression<'_>,
+        deferred_transactions: &[usize],
+        has_inventory_invocation: bool,
+    ) {
+        let skip_escape = self.executor_options.preserve_sql_receiver_identity
+            && self.is_trusted_inventory_call(call);
+        let call_span = (self.executor_options.preserve_sql_receiver_identity
+            && has_inventory_invocation)
+            .then_some((call.span.start, call.span.end));
+        self.revoke_args(
+            &call.callee,
+            &call.arguments,
+            deferred_transactions,
+            skip_escape,
+            call_span,
+        );
+    }
+
+    fn revoke_args(
+        &mut self,
+        callee: &Expression<'_>,
+        arguments: &[Argument<'_>],
+        deferred_transactions: &[usize],
+        skip_escape: bool,
+        call_span: Option<(u32, u32)>,
     ) {
         // An exact Function.bind receiver is copied, not handed to an opaque helper.
         if self.valid_query_bind(callee, arguments) {
@@ -47,12 +94,18 @@ impl ScopeVisitor<'_> {
                 _ => argument.as_expression(),
             };
             if let Some(expression) = expression {
-                self.revoke_namespace_expression(
-                    callee,
-                    index,
-                    expression,
-                    deferred_transactions.contains(&index),
-                );
+                if self.executor_options.track_transaction_helpers
+                    && !deferred_transactions.contains(&index)
+                {
+                    self.mutate_transaction_receiver(expression);
+                }
+                if !skip_escape {
+                    let kind = self.namespace_argument_escape(callee, index);
+                    let span = (kind != EscapeKind::MemberWrite)
+                        .then_some(call_span)
+                        .flatten();
+                    self.revoke_receiver_at(expression, kind, span);
+                }
             }
         }
     }
@@ -67,7 +120,11 @@ impl ScopeVisitor<'_> {
         if self.executor_options.track_transaction_helpers && !defer_transaction {
             self.mutate_transaction_receiver(expression);
         }
-        self.revoke_receiver(expression, self.namespace_argument_escape(callee, index));
+        self.revoke_receiver_at(
+            expression,
+            self.namespace_argument_escape(callee, index),
+            None,
+        );
     }
 }
 
@@ -78,7 +135,7 @@ fn callee_name<'a>(callee: &'a Expression<'a>) -> Option<&'a str> {
     }
 }
 
-fn known_member_mutator(callee: &Expression<'_>) -> bool {
+pub(super) fn known_member_mutator(callee: &Expression<'_>) -> bool {
     let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(callee) else {
         return false;
     };

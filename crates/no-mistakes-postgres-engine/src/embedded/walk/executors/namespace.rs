@@ -10,7 +10,8 @@ mod captures;
 mod identity;
 mod parameter;
 mod proof;
-pub(super) use identity::Origin;
+mod revoke;
+pub(in crate::embedded::walk) use identity::Origin;
 
 #[derive(Clone)]
 pub(in crate::embedded::walk) struct MemberCall {
@@ -27,11 +28,12 @@ pub(super) struct Escape {
     pub(super) owner: u32,
     pub(super) event: u32,
     pub(super) in_loop: bool,
-    kind: EscapeKind,
+    pub(super) kind: EscapeKind,
+    pub(super) call_span: Option<(u32, u32)>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum EscapeKind {
+pub(super) enum EscapeKind {
     Passed,
     Exposed,
     MemberWrite,
@@ -52,6 +54,8 @@ pub(crate) struct MemberQueryProof {
     pub(super) next_event: u32,
     pub(super) aliases: HashMap<(u32, String), Vec<Origin>>,
     pub(super) escapes: HashMap<Origin, Vec<Escape>>,
+    pub(super) exempt_object_spans: crate::fx::FxHashSet<u32>,
+    pub(super) call_object_spans: FxHashMap<u32, (u32, u32)>,
     pub(in crate::embedded::walk) fresh_parameters: crate::fx::FxHashSet<u32>,
     pub(in crate::embedded::walk) immediate: Option<u32>,
     pub(in crate::embedded::walk) immediate_owners: FxHashMap<u32, (Option<u32>, Option<u32>)>,
@@ -135,8 +139,7 @@ impl ScopeVisitor<'_> {
     }
 
     pub(in crate::embedded::walk) fn revoke_query_receiver(&mut self, receiver: &Expression<'_>) {
-        // Holders, returns, and aliases can replace `.query` after the copy.
-        self.revoke_receiver(receiver, EscapeKind::Exposed);
+        self.revoke_receiver_at(receiver, EscapeKind::Exposed, None);
     }
 
     pub(in crate::embedded::walk) fn revoke_mutated_query_member(
@@ -146,55 +149,6 @@ impl ScopeVisitor<'_> {
         if self.executor_options.track_transaction_helpers {
             self.mutate_transaction_receiver(receiver);
         }
-        self.revoke_receiver(receiver, EscapeKind::MemberWrite);
-    }
-
-    fn revoke_receiver(&mut self, receiver: &Expression<'_>, kind: EscapeKind) {
-        if let Expression::Identifier(name) = unwrap_ts_wrappers(receiver) {
-            self.escape_query_capture(name.name.as_str());
-        }
-        match unwrap_ts_wrappers(receiver) {
-            Expression::ConditionalExpression(value) => {
-                self.revoke_receiver(&value.consequent, kind);
-                self.revoke_receiver(&value.alternate, kind);
-                return;
-            }
-            Expression::LogicalExpression(value) => {
-                self.revoke_receiver(&value.left, kind);
-                self.revoke_receiver(&value.right, kind);
-                return;
-            }
-            Expression::SequenceExpression(value) => {
-                if let Some(last) = value.expressions.last() {
-                    self.revoke_receiver(last, kind);
-                }
-                return;
-            }
-            _ => {}
-        }
-        let mut origins = self.member_origins(receiver);
-        if kind == EscapeKind::MemberWrite && origins.is_empty() {
-            origins = self.aggregate_member_origins(receiver).to_vec();
-        }
-        let owner = self
-            .member_query_proof
-            .function_ids
-            .last()
-            .copied()
-            .unwrap_or(0);
-        let event = self.member_query_proof.next_event;
-        self.member_query_proof.next_event += 1;
-        for origin in origins {
-            self.member_query_proof
-                .escapes
-                .entry(origin)
-                .or_default()
-                .push(Escape {
-                    owner,
-                    event,
-                    in_loop: self.loop_depth > 0,
-                    kind,
-                });
-        }
+        self.revoke_receiver_at(receiver, EscapeKind::MemberWrite, None);
     }
 }

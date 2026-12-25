@@ -161,7 +161,9 @@ impl<'a> ScopeVisitor<'a> {
         let outer = self.enter_iife(declaration);
         let saved_plain = self.arm_plain_binding(declaration);
         self.record_forwarded_body(declaration, forwarded);
+        let obj_guard = self.begin_const_object_exemption(declaration);
         walk::walk_variable_declarator(self, declaration);
+        self.end_const_object_exemption(obj_guard);
         self.restore_plain_binding(saved_plain);
         self.literal_objects.read_spans.truncate(literal_reads);
         self.literal_objects.member_uses.truncate(member_reads);
@@ -175,21 +177,17 @@ impl<'a> ScopeVisitor<'a> {
             self.note_transaction_candidates(declaration);
         }
         if let ast::BindingPattern::BindingIdentifier(name) = &declaration.id {
-            self.bind_undeclared_declaration(
-                name.name.as_str(),
-                oxc_span::GetSpan::span(&declaration.id).start,
-            );
-        }
-        if let (ast::BindingPattern::BindingIdentifier(name), Some(init)) =
-            (&declaration.id, &declaration.init)
-        {
-            self.refresh_builder_alias(name.name.as_str(), init);
-            if declaration.type_annotation.is_none() {
-                self.bind_undeclared_alias(name.name.as_str(), init);
-            }
-            self.bind_receiver_alias(name.name.as_str(), init);
-            if self.declaring_plain_const {
-                self.bind_aggregate_receivers(name.name.as_str(), init);
+            let start = oxc_span::GetSpan::span(&declaration.id).start;
+            self.bind_undeclared_declaration(name.name.as_str(), start);
+            if let Some(init) = &declaration.init {
+                self.refresh_builder_alias(name.name.as_str(), init);
+                if declaration.type_annotation.is_none() {
+                    self.bind_undeclared_alias(name.name.as_str(), init);
+                }
+                self.bind_receiver_alias(name.name.as_str(), init);
+                if self.declaring_plain_const {
+                    self.bind_aggregate_receivers(name.name.as_str(), init);
+                }
             }
         }
         self.leave_iife(&declaration.id, outer);

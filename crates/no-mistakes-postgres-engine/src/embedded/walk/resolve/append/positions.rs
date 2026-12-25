@@ -7,6 +7,7 @@ pub(in crate::embedded::walk) fn fragment(
     call: &CallExpression<'_>,
     visitor: &ScopeVisitor<'_>,
     offset: placeholders::Counts,
+    sql: &str,
 ) -> (u32, Vec<EmbeddedSqlSourcePosition>) {
     // apply_append has already verified that its first argument is static.
     let expression = call.arguments[0].as_expression().unwrap();
@@ -26,13 +27,31 @@ pub(in crate::embedded::walk) fn fragment(
         return (provenance.line, provenance.positions);
     }
     let line = byte_offset_to_line(visitor.source, call.span.start as usize);
-    let positions = source_positions::for_expression_with_offset(
-        expression,
-        visitor.source,
-        call.span.start as usize,
-        line,
-        offset.all as usize,
-    );
+    let mapped = {
+        let expansions = visitor.literal_objects.expansions.borrow();
+        source_positions::try_for_expression_with_offset(
+            expression,
+            visitor.source,
+            call.span.start as usize,
+            line,
+            offset.all as usize,
+            Some((&*expansions, sql)),
+        )
+    };
+    if let Some(positions) = mapped {
+        return (line, positions);
+    }
+    if let Some(mut positions) =
+        super::super::compose::binding_source_positions(expression, visitor, sql).or_else(|| {
+            super::super::compose::append_chain_source_positions(expression, visitor, sql)
+        })
+    {
+        renumber(&mut positions, sql, offset);
+        let origin = positions.first().map_or(line, |p| p.source_line);
+        return (origin, positions);
+    }
+    let mut positions = Vec::new();
+    source_positions::pin_unmapped(&mut positions, sql, line);
     (line, positions)
 }
 
@@ -90,6 +109,7 @@ pub(in crate::embedded) fn append(
             sql_column: column,
             source_line: fragment_origin,
             source_path: fragment_path,
+            inserted: fragment_positions.first().is_some_and(|p| p.inserted),
         });
     }
     positions.extend(
@@ -105,6 +125,7 @@ pub(in crate::embedded) fn append(
                     },
                 source_line: position.source_line,
                 source_path: position.source_path.clone(),
+                inserted: position.inserted,
             }),
     );
 }

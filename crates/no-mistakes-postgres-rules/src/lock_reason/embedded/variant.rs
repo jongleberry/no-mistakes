@@ -1,5 +1,6 @@
 use super::EmbeddedCtx;
 mod helper;
+mod locks;
 pub(super) mod origins;
 #[cfg(test)]
 mod tests;
@@ -7,8 +8,7 @@ use crate::lock_reason::{
     comment::ReasonStatus,
     comments_index::CommentIndex,
     findings::{
-        is_lock_category, unanalyzable_finding, FileOutcome, SiteIdentity, ADVISORY_GAP, PARSE_GAP,
-        ROUTINE_GAP,
+        unanalyzable_finding, FileOutcome, SiteIdentity, ADVISORY_GAP, PARSE_GAP, ROUTINE_GAP,
     },
     gaps::unmatched_advisories,
     Policy,
@@ -90,8 +90,10 @@ pub(super) fn check_variant<'c>(
         call_status,
         isolation: inherited,
     };
-    check_embedded_locks(&check, statement, positions, ctx.out);
+    let reading = ctx.out.unmarked.len();
+    locks::check_embedded_locks(&check, statement, positions, ctx.out);
     helper::check_embedded_helpers(ctx.options, &check, statement, positions, ctx.out);
+    SiteIdentity::mark_neighbours(&mut ctx.out.unmarked[reading..]);
 }
 
 fn record_variant_gaps<'c>(
@@ -125,65 +127,6 @@ fn record_variant_gaps<'c>(
             .source(pos.0, pos.1);
         out.rule_local_gaps
             .push(unanalyzable_finding(rel, report_line, message));
-    }
-}
-
-fn check_embedded_locks(
-    check: &VariantContext<'_>,
-    statement: &SqlStatementFileFacts,
-    positions: &Positions<'_>,
-    out: &mut FileOutcome,
-) {
-    for lock in statement
-        .lock_inventory
-        .iter()
-        .filter(|lock| is_lock_category(&lock.category))
-    {
-        let (source_file, origin_line, offset, fragment_column) =
-            positions.origin(lock.line, lock.column);
-        let report_line = if source_file.is_some() || check.helper_application {
-            check.call_line
-        } else {
-            origin_line
-        };
-        let base = check
-            .sql_comments
-            .status_for_sql_statement(
-                lock.statement_start_line,
-                lock.statement_start_column,
-                lock.statement_end_line,
-            )
-            .merge(check.call_status);
-        // Where the SQL starts and where the lock is: an appended lock can be
-        // in another statement, or follow SQL from another file.
-        let sites = [
-            (lock.statement_start_line, lock.statement_start_column),
-            (lock.line, lock.column),
-        ];
-        let status = origins::merge_site_reasons(base, positions, sites, check);
-        let identity_column = if source_file.is_some() {
-            fragment_column
-        } else {
-            lock.column
-        };
-        let isolation = lock.isolation_at(&statement.lock_isolation, check.isolation);
-        out.push_reason(
-            check.rel,
-            (
-                report_line,
-                SiteIdentity::mapped(
-                    source_file,
-                    origin_line,
-                    identity_column,
-                    offset.or_else(|| check.variant_offset(positions, lock.line, lock.column)),
-                    check.call_start,
-                ),
-            ),
-            &lock.category,
-            status,
-            check.marker,
-            isolation,
-        );
     }
 }
 

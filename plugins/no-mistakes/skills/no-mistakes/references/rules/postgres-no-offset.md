@@ -372,6 +372,18 @@ Use `no-mistakes-disable-next-line postgres-no-offset` or
 at the executor call); use the file directive only for an intentionally
 offset-based reporting query.
 
+An `OFFSET` in the text of a local constant or a named import is reported on the
+line of the `${…}` hole that inserts it, so put the directive there. Text written
+after the hole keeps its own line.
+
+A constant appended conditionally (`if (on) statement.append(FRAGMENT)`) depends
+on how it is written. A `sql`-tagged fragment is reported on the append line. A
+plain template literal or quoted string is reported where its declaration writes
+the text. Put the directive on the line that the finding names.
+
+A member of a namespace import (`constants.TAIL`) is reported in the module that
+declares it, so put the directive there.
+
 SQL recovered from an imported helper is reported in the helper's module at the
 helper's line. A directive in the helper's file suppresses it, and so does a
 directive in the calling file (file-level, on the executor call, or on the

@@ -2,10 +2,16 @@ use no_mistakes_postgres_engine::lock_inventory::LockInventoryReport;
 pub const RULE_ID: &str = "postgres-lock-inventory";
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
-pub fn report_findings(report: LockInventoryReport) -> Vec<RuleFinding> {
+/// The findings of a report, each with its site's byte offset and place in
+/// inserted text, or zeros. Two equal findings are one only when these are
+/// equal too.
+pub fn report_findings(report: LockInventoryReport) -> Vec<((usize, usize), RuleFinding)> {
     let mut findings = Vec::new();
+    let mut rows = Vec::new();
     for site in report.unmarked {
-        findings.push(finding(
+        let id = (site.file.clone(), site.key);
+        let row = report.inserted_rows.get(&id).copied().unwrap_or_default();
+        rows.push((row, finding(
             site.file,
             site.line,
             format!(
@@ -13,7 +19,7 @@ pub fn report_findings(report: LockInventoryReport) -> Vec<RuleFinding> {
                 site.category
             ),
             "missing-reason-comment".into(),
-        ));
+        )));
     }
     for site in report.added {
         findings.push(finding(
@@ -86,7 +92,12 @@ pub fn report_findings(report: LockInventoryReport) -> Vec<RuleFinding> {
             "stale-baseline".into(),
         ));
     }
-    findings
+    rows.extend(
+        findings
+            .into_iter()
+            .map(|finding| (Default::default(), finding)),
+    );
+    rows
 }
 
 fn stale_baseline_summary(removed_sites: usize, removed_unanalyzed: usize) -> Option<String> {

@@ -1,4 +1,4 @@
-<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington Zpublish codegen cdylib rlib -->
+<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington Zpublish codegen cdylib rlib LINKEDIT monomorphizations -->
 
 # Release stages
 
@@ -210,6 +210,19 @@ The native jobs require the HTML report written by `cargo build --timings` and
 upload it as `release-timings-<target>` when the artifact service is available.
 The manual `Native build timings` workflow collects reports for macOS arm64 and
 Linux x64 without preparing a version or publishing.
+
+Paired measurements at `5bbbfa1ef8e` on macOS arm64 (`lto = thin`,
+`codegen-units = 16`, 3 interleaved rounds across this repository) compared
+`opt-level = 3` (`171.0 MB` CLI, 6m34s build, 9.46 GiB peak RSS) against
+`opt-level = "z"` with `opt-level = 3` retained on hot parser, regex, and core
+extraction crates plus `-Wl,-exported_symbol,_main` on macOS to prevent
+non-inlined monomorphizations from bloating the Mach-O export trie (~30 MB
+otherwise). The hybrid profile cut the CLI binary by 38.0% to `106.1 MB`
+(`__TEXT,__text` `114.5 MB` -> `57.2 MB`, `__eh_frame` `14.4 MB` -> `7.6 MB`,
+`__LINKEDIT` `3.3 MB` -> `1.5 MB`), cut build wall time to 3m34s, and lowered
+peak RSS to 8.85 GiB, with median wall-time deltas of +6.0% (`importers`),
++6.7% (`dependents`), +7.4% (`tests plan vitest`), +11.5% (`check`), and
++22.1% (`tests plan cargo`).
 
 ## npm retry and backfill safety
 

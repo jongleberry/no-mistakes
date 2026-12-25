@@ -119,7 +119,13 @@ pub(crate) fn collect_app_selectors(
         .cloned()
         .collect();
     app_selectors.sort();
-    app_selectors.dedup();
+    app_selectors.dedup_by(|next, kept| {
+        let same = next == kept;
+        if same {
+            kept.certainty = kept.certainty.min(next.certainty);
+        }
+        same
+    });
     Ok(AppSelectorSetup {
         app_selectors,
         app_selector_occurrences,

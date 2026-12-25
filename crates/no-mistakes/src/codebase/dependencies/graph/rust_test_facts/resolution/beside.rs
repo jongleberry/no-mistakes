@@ -89,10 +89,10 @@ impl<'a> Resolver<'a, '_> {
         self.rivals.expanded.borrow_mut().insert(key, found);
     }
 
-    /// Another build can have an import for the module that `segments` starts
-    /// with, or take the name from a glob import. The module still decides the
-    /// path, and what the imports lead to is used too. An import that goes
-    /// through that module means the module, so it does not start over. One that
+    /// Another build can have an import for the name that `segments` starts
+    /// with, or take the name from a glob import. The name still decides the
+    /// path (as a local module or a crate), and what the imports lead to is used
+    /// too. An import that goes through that name does not start over. One that
     /// leads nowhere on this path, such as a function, uses no file.
     pub(super) fn pass_beside(
         &self,

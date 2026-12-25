@@ -208,9 +208,9 @@ async redirects() {
 
 ### Unanalyzable inputs
 
-Following recall over precision, inputs this rule can't prove are never treated as clean; they follow `options.unanalyzable`.
+Inputs this rule can't prove are never treated as clean; they follow `options.unanalyzable`.
 
-- Inputs this rule cannot prove (at low effort, identifiers, helpers, `.map()` callbacks, spreads, destructuring, and interpolated templates; at either effort, an unreadable or unparsable `next.config.*`) follow `options.unanalyzable`:
+- Inputs this rule cannot prove (at low effort, identifiers, helpers, `.map()` callbacks, spreads, destructuring, and interpolated templates; at either effort, incomplete extraction, a delegated module that cannot be resolved, and an unreadable or unparsable `next.config.*`) follow `options.unanalyzable`:
   - `report` (default): fails as a finding. At low effort the message says extraction is unanalyzable in `redirects()` or `rewrites()` and names the literal-array rewrite. A destination that is not a string literal says `found destination properties` that are not string literals at effort low.
   - `advise`: a non-failing advisory.
   - `ignore`: omitted.
@@ -285,8 +285,8 @@ would be a package import at runtime. This favors recall; remove the catch-all
 mapping or narrow its pattern if the report is unwanted.
 
 This prevents unavailable delegated configs from silently hiding stale
-destinations. At `effort: low`, an unresolved target uses `unanalyzable: report`,
-`advise`, or `ignore`; at `effort: max`, it remains a finding under every policy.
+destinations. At both efforts, an unresolved target uses `unanalyzable: report`,
+`advise`, or `ignore`.
 Entry-config `no-mistakes-disable-file`, `no-mistakes-disable-line`, and
 `no-mistakes-disable-next-line` directives suppress it in either diagnostic
 channel. Resolved helpers retain their own finding locations and suppressions.

@@ -54,6 +54,7 @@ impl ParsedPlaywrightConfig {
                     scope,
                     include,
                     exclude,
+                    jest: None,
                     directory_fallback: project.directory_unknown.then(|| {
                         Box::new(DirectoryFallback {
                             names_complete: self.names_complete,

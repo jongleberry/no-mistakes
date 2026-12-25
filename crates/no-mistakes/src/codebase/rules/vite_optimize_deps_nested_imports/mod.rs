@@ -1,5 +1,6 @@
 //! Opt-in check for Vite `optimizeDeps.include` entries shaped `parent > child`.
 
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
@@ -70,7 +71,7 @@ pub(crate) fn check_with_files_sources_and_deferred_suppression(
         };
         if let Some(prefix) = &rule.message {
             for finding in &mut batch {
-                finding.message = format!("{prefix} {}", finding.message);
+                finding.message = with_message(Some(prefix), std::mem::take(&mut finding.message));
             }
         }
         findings.extend(batch);

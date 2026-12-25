@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { readWorkflow } from "./workflow-contract.mts";
+import audit8843 from "../../test-cases/cache-retention/audit-8843.json" with { type: "json" };
 import benchmark from "../../test-cases/cache-retention/benchmark-completed.json" with { type: "json" };
 import {
   plan,
@@ -627,7 +628,7 @@ test("budget pressure evicts by queue minutes saved per GiB, never one platform 
   assert.deepEqual(ids(3.6), []);
   assert.deepEqual(ids(3), [13]);
   assert.deepEqual(ids(2.5), [13, 14]);
-  assert.deepEqual(ids(1.5), [12, 13, 14]);
+  assert.deepEqual(ids(1.5), [13, 14, 15]);
   assert.deepEqual(ids(0.5), [12, 13, 14, 15]);
   assert.deepEqual(ids(0), [12, 13, 14, 15]);
 });
@@ -816,7 +817,7 @@ test("main validates CLI flags, required env vars, and trusted event provenance"
   }
 });
 
-test("merge-queue-workspace-v2 supersedes v1, deduplicates versions, and evicts at rank 2", () => {
+test("merge-queue-workspace-v2 supersedes v1, deduplicates versions, and ranks above macOS", () => {
   const gib = 1024 ** 3;
   const mqBase = {
     id: 500,
@@ -848,7 +849,7 @@ test("merge-queue-workspace-v2 supersedes v1, deduplicates versions, and evicts 
     ...mqBase,
     id: 503,
     key: "native-runtime-workspace-v2-aarch64-apple-darwin-current",
-    last_accessed_at: "2026-01-01T00:00:00Z",
+    last_accessed_at: "2026-01-03T00:00:00Z",
   };
   const dedup = plan([mqV1, mqOlder, mqCurrent], {});
   assert.deepEqual(
@@ -858,9 +859,9 @@ test("merge-queue-workspace-v2 supersedes v1, deduplicates versions, and evicts 
       [501, "superseded merge-queue-workspace-Linux-X64"],
     ],
   );
-  // Under budget, rank-2 merge-queue-workspace-v2 evicts before rank-3 macOS caches even with newer access.
+  // Under budget, rank-3 macOS evicts before rank-4 merge-queue-workspace-v2 even with newer access.
   const evicted = plan([mqCurrent, macosWs], {}, gib).remove.map(({ id }) => id);
-  assert.deepEqual(evicted, [502]);
+  assert.deepEqual(evicted, [503]);
 });
 
 test("rust-quality-validation-v1 stays active without aliasing linux-runtime-v1", () => {
@@ -908,4 +909,140 @@ test("main follows PR seeds while unrelated PR and branch caches stay protected"
   );
   assert.equal(result.after, 200);
   assert.equal(result.withinBudget, false);
+});
+
+test("CodeQL overlay base databases keep the newest per language on main and evict before Rust workspaces", () => {
+  const jsEntries = audit8843.actions_caches.filter((cache) =>
+    cache.key.startsWith("codeql-overlay-base-database-"),
+  );
+  assert.equal(jsEntries.length, 5);
+  const pythonEntry = {
+    id: 9001,
+    ref: "refs/heads/main",
+    key: "codeql-overlay-base-database-2-c801913f1ee29663-python-2.27.7-15eb98ce90f5bc550f5dfaf685cb207721334843-51834415190-1",
+    size_in_bytes: 200 * 1024 ** 2,
+    created_at: "2026-12-25T19:30:00Z",
+    last_accessed_at: "2026-12-25T20:05:00Z",
+  };
+  const linuxWs = {
+    id: 9002,
+    ref: "refs/heads/main",
+    key: "linux-runtime-workspace-v2-cli-202612224fe8--D warnings-current",
+    size_in_bytes: 500 * 1024 ** 2,
+    created_at: "2026-12-25T19:00:00Z",
+    last_accessed_at: "2026-12-25T19:00:00Z",
+  };
+  const dedup = plan([...jsEntries, pythonEntry, linuxWs], {});
+  assert.deepEqual(
+    dedup.remove.map(({ id, reason }) => [id, reason]),
+    [
+      [12754897006, "superseded codeql-overlay-base-database:javascript"],
+      [12754918464, "superseded codeql-overlay-base-database:javascript"],
+      [12754934623, "superseded codeql-overlay-base-database:javascript"],
+      [12755011871, "superseded codeql-overlay-base-database:javascript"],
+    ],
+  );
+  assert.deepEqual(
+    dedup.kept.map(({ id }) => id).sort((a, b) => a - b),
+    [9001, 9002, 12755097381],
+  );
+  // Even with newer access timestamps, both CodeQL databases evict before linux-runtime-workspace-v2.
+  const pressured = plan([...jsEntries, pythonEntry, linuxWs], {}, 600 * 1024 ** 2);
+  assert.equal(
+    pressured.remove.some(({ id }) => id === linuxWs.id),
+    false,
+  );
+  assert.deepEqual(
+    pressured.remove
+      .filter(({ reason }) => reason === "budget-workspace")
+      .map(({ id }) => id)
+      .sort((a, b) => a - b),
+    [9001, 12755097381],
+  );
+});
+
+test("merge-queue caches for closed pull requests are removed while open ones stay", async () => {
+  const queueEntries = audit8843.actions_caches.filter((cache) =>
+    cache.ref.startsWith("refs/heads/gh-readonly-queue/main/pr-"),
+  );
+  const prMergeCopy = {
+    id: 9100,
+    ref: "refs/pull/9061/merge",
+    key: "bun-++M5JkKKwtfJyYMQ59pcS3IPcM8=",
+    size_in_bytes: 78133116,
+    created_at: "2026-12-25T19:55:00Z",
+    last_accessed_at: "2026-12-25T19:55:00Z",
+  };
+  const caches = [...queueEntries, prMergeCopy];
+  const calls = [];
+  const result = await retain(async (method, route) => {
+    calls.push([method, route]);
+    if (route.startsWith("/actions/caches?")) return { total_count: caches.length, actions_caches: caches };
+    if (route.startsWith("/pulls/")) return { state: audit8843.states[route.split("/").pop()] };
+    return {};
+  }, true);
+  assert.deepEqual(
+    calls.filter(([method, route]) => method === "GET" && route.startsWith("/pulls/")),
+    [
+      ["GET", "/pulls/9061"],
+      ["GET", "/pulls/9251"],
+    ],
+  );
+  assert.deepEqual(
+    result.remove.map(({ id, reason }) => [id, reason]),
+    [
+      [9100, "closed pull request 9061"],
+      [12755998736, "closed pull request 9061"],
+      [12755999349, "closed pull request 9061"],
+      [12756031340, "closed pull request 9061"],
+    ],
+  );
+  assert.equal(
+    result.remove.some(({ id }) => id === 12756029076),
+    false,
+  );
+  const firstDelete = calls.findIndex(([method]) => method === "DELETE");
+  const lastGet = calls.map(([method]) => method).lastIndexOf("GET");
+  assert.ok(lastGet < firstDelete);
+});
+
+test("shortened 2026-12-25 audit reaches 8 GiB with zero workspace evictions and ranks coverage above macOS", () => {
+  const result = plan(audit8843.actions_caches, audit8843.states);
+  assert.equal(result.withinBudget, true, summary(result));
+  assert.equal(result.remove.filter(({ reason }) => reason === "budget-workspace").length, 0);
+  assert.deepEqual(
+    result.remove.map(({ id, reason }) => [id, reason]),
+    [
+      [12754897006, "superseded codeql-overlay-base-database:javascript"],
+      [12754918464, "superseded codeql-overlay-base-database:javascript"],
+      [12754934623, "superseded codeql-overlay-base-database:javascript"],
+      [12755011871, "superseded codeql-overlay-base-database:javascript"],
+      [12755998736, "closed pull request 9061"],
+      [12755999349, "closed pull request 9061"],
+      [12756031340, "closed pull request 9061"],
+    ],
+  );
+  for (const keptId of [
+    12755097381, // newest CodeQL JS overlay base
+    12755127267, // macOS native workspace
+    12755292511, // coverage workspace
+    12755294339, // coverage executable
+    12756029076, // open PR 9251 merge-queue entry
+  ]) {
+    assert.equal(
+      result.remove.some(({ id }) => id === keptId),
+      false,
+      `expected cache ${keptId} to be retained`,
+    );
+  }
+  const budgetIds = (budget) =>
+    plan(audit8843.actions_caches, audit8843.states, budget)
+      .remove.filter(({ reason }) => reason === "budget-workspace")
+      .map(({ id }) => id);
+  // 4.93 GiB after dedup: CodeQL (0.76 GiB) goes first, leaving macOS and coverage.
+  assert.deepEqual(budgetIds(4.5 * 1024 ** 3), [12755097381]);
+  // Tighter budget (3.1 GiB) evicts macOS (12755127267 + 12754896070) before coverage (12755292511 + 12755294339).
+  assert.deepEqual(budgetIds(3.1 * 1024 ** 3), [12754896070, 12755097381, 12755127267]);
+  const zero = budgetIds(0);
+  assert.ok(zero.includes(12755292511) && zero.includes(12755294339));
 });

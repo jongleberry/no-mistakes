@@ -126,8 +126,9 @@ impl Machine<'_> {
     }
 
     /// A statement's expression, evaluated for its effects. A call that cannot be
-    /// run is ignored when its helper is silent, and otherwise only in a run that
-    /// is not strict, which then no longer knows the builders it can reach.
+    /// run is ignored when its helper is silent, in a strict run when
+    /// `keeps_builders` accepts it, and otherwise only in a run that is not strict,
+    /// which then no longer knows the builders it can reach.
     pub(super) fn eval_statement(&mut self, expr: &Expr, path: Path) -> Option<Forks> {
         match expr {
             Expr::Call(name, args, mark) => self.call(name, args, path, true, *mark),

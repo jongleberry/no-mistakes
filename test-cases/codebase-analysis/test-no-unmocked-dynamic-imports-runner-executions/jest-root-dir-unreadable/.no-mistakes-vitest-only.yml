@@ -1,0 +1,14 @@
+version: 2
+tests:
+  jest:
+    configs: ["config/jest.config.cjs"]
+  vitest:
+    configs: [vitest.unit.config.mts]
+    projects:
+      unit:
+        include: [tests/sample.test.mts]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository
+    tests:
+      vitest: [unit]

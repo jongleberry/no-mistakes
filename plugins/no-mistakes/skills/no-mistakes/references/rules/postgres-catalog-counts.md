@@ -200,10 +200,12 @@ Selectors are compared per file:
   usually just above)`. Compare the file with its last reviewed version to find
   the new statement.
 
-A falling count lists `removed objects` when no baseline entry in the file is
-unhashed or unmatched (or the file has no statement left), and otherwise the
-keys that are `only in the baseline`, with their old positions. A statement
-moved to another file is listed as added there.
+A falling count lists `removed objects` when every current statement in the file
+matches a hashed baseline entry, or the file has no statement left, and
+otherwise lists the keys that are `only in the baseline`, with their old
+positions (the condition "lacks a hash or no longer matches a current statement"
+applies to rising counts only). A statement moved to another file is listed as
+added there.
 
 `no-mistakes` `0.118.0` reads baselines containing `@<short-hash>` keys with the
 same pass or fail result, and lists every position of a rising file for such

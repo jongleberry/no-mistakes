@@ -66,6 +66,7 @@ pub fn handles(rule: &str) -> bool {
             | super::SWIFT_MAX_LINES_PER_FILE
             | super::SWIFT_NO_UNGUARDED_DARWIN_IMPORT
             | super::CSHARP_MAX_LINES_PER_FILE
+            | super::CSHARP_NO_ASYNC_VOID_DELEGATE
             | super::NO_EMPTY_OR_COMMENTS_ONLY_FILES
             | super::NO_RAW_EPHEMERAL_PORT
             | super::PACKAGE_JSON_EXPORT_TARGET_PREFIX
@@ -108,6 +109,10 @@ pub fn diagnostics_with_files_and_sources(
         (
             &[super::CSHARP_MAX_LINES_PER_FILE],
             super::csharp_max_lines_per_file::diagnostics_with_files_and_sources,
+        ),
+        (
+            &[super::CSHARP_NO_ASYNC_VOID_DELEGATE],
+            super::csharp_no_async_void_delegate::diagnostics_with_files_and_sources,
         ),
         (
             &[super::NO_EMPTY_OR_COMMENTS_ONLY_FILES],

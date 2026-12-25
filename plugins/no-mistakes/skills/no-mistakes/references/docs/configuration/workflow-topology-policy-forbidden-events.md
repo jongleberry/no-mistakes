@@ -67,7 +67,7 @@ A YAML tag or a second document leaves the file without a source map. A
 tagged workflow still reports the forbidden event on line 1. A
 multi-document file is not one workflow, so its events are not reported.
 
-The standard rule-level `message` overrides the diagnostic text. Use a line or
+The standard rule-level `message` is shown before the diagnostic text. Use a line or
 next-line directive at the reported key for a deliberate exception:
 
 ```yaml

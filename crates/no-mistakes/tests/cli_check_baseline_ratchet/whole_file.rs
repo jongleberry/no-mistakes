@@ -98,16 +98,16 @@ fn rows_without_a_subject_from_an_older_version_stay_valid() {
     assert_eq!(status, 0, "{report}");
 }
 
-/// Two findings that read the same were one finding, and one row, before they had a subject.
-/// This holds within one rule entry and across two entries with the same message.
+/// Findings that read the same stay one finding and one baseline row (option-level `message`).
+/// Distinct rule-level findings keep their generated text after the shared prefix, so distinct
+/// missing edges stay separate instead of hiding behind one baseline row.
 #[test]
 fn findings_with_the_same_message_stay_one_finding() {
     let root = fixture("named-subjects-message");
     let (status, report) = check(&root, &[]);
-    assert_eq!(status, 0, "{report}");
-    let targets: Vec<_> = report["advisories"]
-        .as_array()
-        .unwrap()
+    assert_eq!(status, 1, "{report}");
+    let advisories = report["advisories"].as_array().unwrap();
+    let targets: Vec<_> = advisories
         .iter()
         .map(|finding| finding["target"].as_str().unwrap())
         .collect();
@@ -119,8 +119,24 @@ fn findings_with_the_same_message_stay_one_finding() {
         targets,
         [
             "^middleware[.]; middleware".to_string(),
-            [edge("build"), edge("lint"), edge("test")].join("; "),
+            edge("build"),
+            edge("lint"),
+            edge("test"),
         ]
+    );
+    let prefix = "Ask the build team before you change the deploy job. ";
+    for finding in &advisories[1..] {
+        let message = finding["message"].as_str().unwrap();
+        let target = finding["target"].as_str().unwrap();
+        assert_eq!(message, format!("{prefix}{target}"));
+    }
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["advisory:banned-renamed-files"]["baselined"],
+        1
+    );
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["advisory:workflow-topology-policy"]["new"],
+        2
     );
 }
 

@@ -7,7 +7,6 @@ mod declarations;
 mod http;
 #[path = "go_module_paths.rs"]
 mod module_paths;
-use crate::codebase::ts_source::SourceStore;
 use module_paths::{folder_import_path, folder_only_modules, go_import_path};
 use module_paths::{vendored_module, vendored_modules};
 use regex::Regex;
@@ -24,10 +23,9 @@ fn parse_go_file(
     modules: &[String],
     manifests: &HashMap<PathBuf, Option<String>>,
     repository: &Path,
-    sources: &SourceStore,
-) -> Option<LangFileFacts> {
-    let source = sources.read_path(path).ok()?;
-    let text = strip_comments_keep_strings_go(&source);
+    source: &str,
+) -> LangFileFacts {
+    let text = strip_comments_keep_strings_go(source);
     let in_code = http_clients::go_in_code(&text);
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, modules);
@@ -37,25 +35,25 @@ fn parse_go_file(
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     #[cfg(any(test, feature = "test-support"))]
     crate::ast::record_parse_path(path);
-    let parsed_go = http::parse_go(&source);
+    let parsed_go = http::parse_go(source);
     let routes = parsed_go
         .as_ref()
-        .map(|tree| http::extract_from_tree(tree, &source))
+        .map(|tree| http::extract_from_tree(tree, source))
         .unwrap_or_default();
     let route_handlers = super::http_evidence::route_pairs_from_facts(&routes);
     let http_call_facts = parsed_go
         .as_ref()
-        .map(|tree| http_clients::extract_go_facts_from_tree(tree, &source))
+        .map(|tree| http_clients::extract_go_facts_from_tree(tree, source))
         .unwrap_or_default();
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
-    Some(LangFileFacts {
+    LangFileFacts {
         go_types: parsed_go
             .as_ref()
-            .and_then(|tree| super::go_interfaces::extract(tree, &source))
+            .and_then(|tree| super::go_interfaces::extract(tree, source))
             .map(Box::new),
         go_names: parsed_go
             .as_ref()
-            .and_then(|tree| super::correspondence_symbols::go_names(tree, &source))
+            .and_then(|tree| super::correspondence_symbols::go_names(tree, source))
             .map(Box::new),
         path: path.to_path_buf(),
         package,
@@ -72,7 +70,7 @@ fn parse_go_file(
         queue_workers: extract_named(&text, asynq_handle_re(), &in_code),
         mods: Vec::new(),
         ..Default::default()
-    })
+    }
 }
 
 fn exclude_nested_go_modules(

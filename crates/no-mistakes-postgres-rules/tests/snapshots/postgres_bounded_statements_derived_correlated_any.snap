@@ -1,0 +1,226 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "derived_correlated_any": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 102,
+          "message": "queries.sql:102: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "FROM accounts a",
+          "target": "table:accounts"
+        },
+        {
+          "file": "queries.sql",
+          "line": 108,
+          "message": "queries.sql:108: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id AND o.status <> label)::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 114,
+          "message": "queries.sql:114: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id AND o.status <> label)::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 14,
+          "message": "queries.sql:14: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE lower(q.label) = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id)::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 140,
+          "message": "queries.sql:140: Select can read unbounded rows from view order_view; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "CROSS JOIN LATERAL (SELECT status FROM order_view WHERE id <> a.id) x",
+          "target": "view:order_view"
+        },
+        {
+          "file": "queries.sql",
+          "line": 146,
+          "message": "queries.sql:146: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason; SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "JOIN orders o ON true",
+          "target": "table:accounts, table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 154,
+          "message": "queries.sql:154: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id AND o.status = label)::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 159,
+          "message": "queries.sql:159: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id AND o.status > label)::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 164,
+          "message": "queries.sql:164: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id AND o.status <> lower(label))::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 169,
+          "message": "queries.sql:169: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason; SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT o.status FROM orders o JOIN accounts b ON b.id = o.account_id WHERE o.id <> q.id AND o.status <> label)::text[]);",
+          "target": "table:accounts, table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 174,
+          "message": "queries.sql:174: Select can read unbounded rows from view order_view; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT status FROM order_view WHERE id <> q.id AND status = label)::text[]);",
+          "target": "view:order_view"
+        },
+        {
+          "file": "queries.sql",
+          "line": 19,
+          "message": "queries.sql:19: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id)::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 199,
+          "message": "queries.sql:199: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT o.status FROM orders o JOIN accounts b ON b.id = o.account_id WHERE email = outer_email AND o.status <> q.label)::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 204,
+          "message": "queries.sql:204: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id AND lower(o.status) = label)::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 209,
+          "message": "queries.sql:209: Select can read unbounded rows from view order_view; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT status FROM order_view WHERE id <> q.id AND lower(status) = label)::text[]);",
+          "target": "view:order_view"
+        },
+        {
+          "file": "queries.sql",
+          "line": 214,
+          "message": "queries.sql:214: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.account_id IN (SELECT a2.id FROM accounts a2 WHERE a2.email = outer_email) AND o.status <> q.label)::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 234,
+          "message": "queries.sql:234: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT t.status FROM (SELECT id, status FROM orders) t WHERE t.status = label AND t.id <> q.id)::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 244,
+          "message": "queries.sql:244: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((WITH t AS (SELECT id, status FROM orders) SELECT t.status FROM t WHERE t.status = label AND t.id <> q.id)::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 249,
+          "message": "queries.sql:249: SELECT can return every row of memberships; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT m.role FROM memberships m WHERE m.org_id = outer_key AND m.role <> q.label)::text[]);",
+          "target": "table:memberships"
+        },
+        {
+          "file": "queries.sql",
+          "line": 259,
+          "message": "queries.sql:259: Select can read unbounded rows from view membership_view; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT role FROM membership_view WHERE org_id = outer_key AND role <> q.label)::text[]);",
+          "target": "view:membership_view"
+        },
+        {
+          "file": "queries.sql",
+          "line": 269,
+          "message": "queries.sql:269: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id = outer_key OR o.status <> q.label)::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 279,
+          "message": "queries.sql:279: Select can read unbounded rows from view order_view; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT status FROM order_view WHERE id = outer_key OR status <> q.label)::text[]);",
+          "target": "view:order_view"
+        },
+        {
+          "file": "queries.sql",
+          "line": 44,
+          "message": "queries.sql:44: Select can read unbounded rows from view order_view; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT status FROM order_view WHERE id <> q.id)::text[]);",
+          "target": "view:order_view"
+        },
+        {
+          "file": "queries.sql",
+          "line": 59,
+          "message": "queries.sql:59: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id)::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 98,
+          "message": "queries.sql:98: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "AND a.name = ANY((SELECT o.status FROM orders o WHERE o.account_id = a.id)::text[]);",
+          "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

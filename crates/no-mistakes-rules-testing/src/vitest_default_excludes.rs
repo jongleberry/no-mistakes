@@ -4,6 +4,7 @@ mod spreads;
 mod validate;
 
 pub use extract::collect_prepared;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
@@ -104,12 +105,10 @@ pub fn finding_for(
     let message = if unknown {
         "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.".into()
     } else {
-        custom_message.map(str::to_owned).unwrap_or_else(|| {
-            format!(
-                "Add {} to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
-                missing.join(", ")
-            )
-        })
+        format!(
+            "Add {} to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+            missing.join(", ")
+        )
     };
     Some(RuleFinding {
         causes: Vec::new(),
@@ -117,7 +116,7 @@ pub fn finding_for(
         rule: RULE_ID.into(),
         file: file.to_owned(),
         line: array.line,
-        message,
+        message: with_message(custom_message, message),
         import: None,
         target: unknown.then(|| "unanalyzable".into()),
     })

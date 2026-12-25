@@ -2,7 +2,7 @@ use super::locate::Locator;
 use super::program::Shared;
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::postgres::embedded::walk::inventory_helpers::{
-    GapPath, InventoryHelperCall, InventoryHelperInvocation,
+    GapPath, HelperCallee, InventoryHelperCall, InventoryHelperInvocation,
 };
 use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlOptions};
 use crate::codebase::ts_source::FileIdMap;
@@ -111,7 +111,7 @@ fn collect_batches(
                     profile,
                     span,
                     line: chunk[0].call.line,
-                    calls: if proven || library {
+                    calls: if proven || (library && !chunk.iter().any(is_statement)) {
                         Vec::new()
                     } else {
                         resolve_chunk(
@@ -134,6 +134,20 @@ fn collect_batches(
     batches
 }
 
+fn is_statement(item: &InventoryHelperInvocation) -> bool {
+    matches!(item.callee, Some(HelperCallee::Statement(_)))
+}
+
+fn embedded_sql<'a>(
+    shared: &Shared<'a, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+    path: &Path,
+    options: &EmbeddedSqlOptions,
+) -> Option<&'a EmbeddedSqlFileFacts> {
+    let mut profiles = shared.files.get(path)?.postgres().embedded_sql.iter();
+    let (_, embedded) = profiles.find(|(profile, _)| profile == options)?;
+    Some(embedded)
+}
+
 // Receiver spelling does not establish an executor. Use the prepared call
 // at the exact source span, both at transaction sites and inside helpers.
 fn recorded_call(embedded: &EmbeddedSqlFileFacts, span: (u32, u32)) -> Option<&EmbeddedSqlCall> {
@@ -151,10 +165,12 @@ fn resolve_chunk(
     if chunk.iter().any(|item| item.call.callback_transport) {
         return Vec::new();
     }
+    let statement = chunk.iter().any(is_statement);
     let template = &chunk[0].call;
     let mut out = Vec::new();
     let mut seen_sql: FxHashSet<(PathBuf, (u32, u32))> = FxHashSet::default();
-    for item in chunk {
+    // Beside its declared SQL, a library call hands the transaction to nobody else.
+    for item in chunk.iter().filter(|item| !statement || is_statement(item)) {
         let mut route = vec![(path.to_owned(), item.gap.unwrap_or(item.span))];
         let (Some(callee), Some(slot)) = (&item.callee, &item.slot) else {
             *receiver_escaped = true;

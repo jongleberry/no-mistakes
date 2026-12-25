@@ -1,45 +1,10 @@
 use super::lex::{assignment, command_words, Lexer, Shell};
-use crate::command_lex::words::{split_quoted_words, Whitespace};
 
 pub const RULE_ID: &str = "zsh-readonly-parameter";
 
 #[must_use]
 pub fn has_shebang(source: &str) -> bool {
-    let Some(header) = source
-        .lines()
-        .next()
-        .and_then(|line| line.strip_prefix("#!"))
-    else {
-        return false;
-    };
-    let Some(words) = split_quoted_words(header, Whitespace::Ascii) else {
-        return false;
-    };
-    let mut words = words.iter().map(String::as_str);
-    match words.next().and_then(basename) {
-        Some("zsh") => true,
-        Some("env") => env_interpreter(words).and_then(basename) == Some("zsh"),
-        _ => false,
-    }
-}
-
-fn env_interpreter<'a>(mut words: impl Iterator<Item = &'a str>) -> Option<&'a str> {
-    while let Some(word) = words.next() {
-        let word = word
-            .strip_prefix("--split-string=")
-            .or_else(|| word.strip_prefix("-S"))
-            .unwrap_or(word);
-        match word {
-            "" | "--split-string" | "-i" | "--ignore-environment" => {}
-            "--" => return words.next(),
-            _ => return Some(word),
-        }
-    }
-    None
-}
-
-fn basename(interpreter: &str) -> Option<&str> {
-    interpreter.rsplit('/').next()
+    crate::shebang::interpreter(source).as_deref() == Some("zsh")
 }
 
 #[must_use]

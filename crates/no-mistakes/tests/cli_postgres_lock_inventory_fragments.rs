@@ -73,7 +73,9 @@ fn a_fragment_given_to_an_imported_helper_is_read() {
         "src/forwarded.mts",
         "src/given.mts",
         "src/given-branches.mts",
+        "src/given-breaks.mts",
         "src/given-callbacks.mts",
+        "src/given-constants.mts",
         "src/given-globals.mts",
         "src/given-leaving-try.mts",
         "src/given-table.mts",
@@ -104,6 +106,11 @@ fn narrowing_keeps_the_locks_of_the_files_that_stay() {
             "src/given-callbacks.mts",
             "src/given-globals.mts",
         ],
+    );
+    assert_marked(
+        &root,
+        "issue-9284.yml",
+        &["src/given-breaks.mts", "src/given-constants.mts"],
     );
     let issue_sites = report(&root, "issue-9236.yml").sites;
     let unique: BTreeSet<_> = issue_sites

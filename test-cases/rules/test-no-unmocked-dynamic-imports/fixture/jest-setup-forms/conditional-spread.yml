@@ -1,0 +1,7 @@
+version: 2
+tests:
+  jest:
+    configs: [conditional-spread.config.js]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

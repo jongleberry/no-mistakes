@@ -63,11 +63,13 @@ fn reports_literal_overrides_and_unresolved_spreads() {
 }
 
 #[test]
-fn configured_globs_replace_defaults_and_allow_message_override() {
+fn configured_globs_replace_defaults_and_show_the_message_first() {
     let findings = run("custom.yml");
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].line, 5);
-    assert_eq!(findings[0].message, "Keep the generated tests excluded.");
+    assert!(findings[0]
+        .message
+        .starts_with("Keep the generated tests excluded. Add **/dist/** to test.exclude."));
 }
 
 #[test]

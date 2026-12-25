@@ -113,6 +113,14 @@ fn prepare_inner(
                 .values()
                 .any(|app| !app.route_coverage_sources.is_empty()),
     );
+    if dynamic {
+        let paths = (hooks.jest_config_paths)(root, config, visible_paths);
+        specs.extend(paths.into_iter().map(|path| super::RunnerConfigSpec {
+            framework: Framework::Jest,
+            raw: crate::codebase::ts_source::relative_slash_path(root, &path),
+            path,
+        }));
+    }
     // Explicit runner configs are authoritative even when Git ignores them.
     // Add their normalized paths to the frozen request view up front; reads are
     // still memoized by the request source store and failures become prepared

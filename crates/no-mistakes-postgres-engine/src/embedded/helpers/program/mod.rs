@@ -47,6 +47,8 @@ pub struct Program {
     pub join_only: bool,
     /// Not a SQL helper; kept only for call-site `keeps_builders_with` checks.
     pub read_only: bool,
+    /// Lowered from a top-level function: a name that it does not bind is no local of its caller.
+    pub top_level: bool,
 }
 
 pub type Lists = crate::fx::FxHashMap<String, Vec<String>>;
@@ -64,6 +66,7 @@ impl Program {
             lists: Default::default(),
             join_only: false,
             read_only: false,
+            top_level: false,
         }
     }
 
@@ -180,7 +183,7 @@ pub enum Expr {
     Call(String, Vec<Expr>, u32),
     /// `receiver.method(args)` or `new callee(args)`; only read by `silent`.
     Method(Box<Expr>, Vec<Expr>),
-    /// Pure global read (`JSON.stringify` without replacer).
+    /// Pure global read (`JSON.stringify` with no replacer, `null`/`undefined`, or literal keys).
     Pure(Vec<Expr>),
     /// Read-only syntax (`RegExp`, `typeof`, arithmetic/comparisons); `exec` fails.
     ReadOnly(Vec<Expr>),

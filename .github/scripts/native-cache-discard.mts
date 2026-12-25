@@ -7,7 +7,9 @@ const TAR_BASENAMES = new Set(["tar", "gtar", "tar.exe"]);
 const UUID_RE = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const UUID_DIR_RE = new RegExp(`^${UUID_RE}$`, "i");
 const CACHE_ARCHIVE_RE = /^cache\.t[a-z0-9.]+$/i;
-const STOP_TIMEOUT_MS = 10_000;
+const LIST_TIMEOUT_MS = 15_000;
+// Leaves room for multiple LIST_TIMEOUT_MS attempts while staying well under the 2-minute step cap.
+const STOP_TIMEOUT_MS = 45_000;
 const POLL_INTERVAL_MS = 50;
 
 function normalizePath(value) {
@@ -70,7 +72,7 @@ function parseWindowsProcesses(stdout) {
 function listProcesses(options = {}) {
   const platform = options.platform ?? process.platform;
   const run = options.spawnSync ?? spawnSync;
-  const spawnOptions = { encoding: "utf8", timeout: 10_000, maxBuffer: 16 * 1024 * 1024 };
+  const spawnOptions = { encoding: "utf8", timeout: LIST_TIMEOUT_MS, maxBuffer: 16 * 1024 * 1024 };
   if (platform === "win32") {
     const result = run(
       "powershell",
@@ -160,31 +162,45 @@ async function stopExtractors(workspace, runnerTemp, options = {}) {
   return signalled;
 }
 
-function removeAbandonedArchives(runnerTemp, options = {}) {
+function findAbandonedArchives(runnerTemp, options = {}) {
   const exists = options.existsSync ?? fs.existsSync;
   const readdir = options.readdirSync ?? fs.readdirSync;
-  const remove = options.rmSync ?? fs.rmSync;
-  if (!exists(runnerTemp)) return;
+  if (!exists(runnerTemp)) return [];
+  const found = [];
   for (const entry of readdir(runnerTemp, { withFileTypes: true })) {
     if (!entry.isDirectory() || !UUID_DIR_RE.test(entry.name)) continue;
     const dir = path.join(runnerTemp, entry.name);
     const files = readdir(dir, { withFileTypes: true });
     const archives = files.filter((file) => file.isFile() && CACHE_ARCHIVE_RE.test(file.name));
     if (archives.length === 0) continue;
+    found.push({ dir, archives, removeDir: files.length === archives.length });
+  }
+  return found;
+}
+
+function removeAbandonedArchives(runnerTemp, options = {}) {
+  const remove = options.rmSync ?? fs.rmSync;
+  for (const { dir, archives, removeDir } of findAbandonedArchives(runnerTemp, options)) {
     for (const archive of archives) {
       remove(path.join(dir, archive.name), { force: true, maxRetries: 5, retryDelay: 200 });
     }
-    if (files.length === archives.length) {
+    if (removeDir) {
       remove(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
   }
 }
 
 async function discard(env = process.env, options = {}) {
-  const { GITHUB_WORKSPACE: workspace, RUNNER_TEMP: runnerTemp } = env;
+  const {
+    GITHUB_WORKSPACE: workspace,
+    RUNNER_TEMP: runnerTemp,
+    CACHE_RESTORE_OUTCOME: restoreOutcome,
+  } = env;
   if (!workspace || !runnerTemp)
     throw new Error("Expected GITHUB_WORKSPACE and RUNNER_TEMP for native cache cleanup");
-  await stopExtractors(workspace, runnerTemp, options);
+  if (restoreOutcome !== "success" || findAbandonedArchives(runnerTemp, options).length > 0) {
+    await stopExtractors(workspace, runnerTemp, options);
+  }
   const remove = options.rmSync ?? fs.rmSync;
   for (const targetPath of [
     path.join(workspace, "target", "debug"),

@@ -102,7 +102,7 @@ pub(super) fn unresolved_require(
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, file),
         line: line as usize,
-        message: application.message.clone().unwrap_or_else(|| format!(
+        message: application.with_message(format!(
             "unresolved root: `{expression}` {why}, so its roots cannot be shown to be bounded. Fix: use a statically named import and enumerate a path under a fixtures or owned temporary directory, or add `no-mistakes-disable-next-line {RULE_ID}` with a reason."
         )),
         import: Some(expression),
@@ -132,7 +132,7 @@ pub(super) fn unresolved_dispatch(
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, &site.file),
         line: site.line as usize,
-        message: application.message.clone().unwrap_or_else(|| {
+        message: application.with_message({
             format!(
                 "unresolved root: `{expression}` dispatches a registry that holds a scanning function, but the key is not a static string, so the scanner cannot be named. Fix: call the helper directly and pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line {RULE_ID}` with a reason."
             )
@@ -155,7 +155,7 @@ pub(super) fn build(
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, &site.file),
         line: site.line as usize,
-        message: application.message.clone().unwrap_or(default),
+        message: application.with_message(default),
         import: Some(site.source_callee.clone()),
         target: Some(target.to_string()),
     }

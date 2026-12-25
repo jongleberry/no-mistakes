@@ -280,10 +280,18 @@ Only TypeScript and JavaScript files are read. A set in another file, such as
 `.jsx` or `.tsx` file: in `.js` it does not parse, and the check is incomplete.
 
 Anything the declaration does not spell out is unanalyzable, at its own line,
-and follows `options.unanalyzable`: an identifier, including an imported one, a
-spread, a computed key, a getter for `property`, any other call, a conditional,
-`${}` in a template, a type reference inside a union, or an open part such as
-`(string & {})`. The
+and follows `options.unanalyzable`: an imported name, a mutable (`let`/`var`)
+or ambient (`declare const`) binding, a duplicate declaration, a cyclic
+reference, a generic type alias, a spread, a computed key, a getter for
+`property`, any other call, a conditional, `${}` in a template, or an open part
+such as `(string & {})`. Same-file module-level `const` bindings that resolve
+to a string literal (including chains and helper-returned literals) are followed
+by `ts-array-literal`, `ts-const-array-property`, and
+`ts-const-object-property`; `ts-const-object-values` still requires quoted
+string literals. Same-file module-level non-generic type aliases are followed by
+`ts-literal-union` and `ts-string-union` when every member of the referenced
+alias is valid for that kind. A declaration inside a function or namespace does
+not resolve module-level constants or aliases. The
 comparisons and `minSize` of that set are then skipped, so half of an inventory
 never looks like a mismatch. To fix it, write the values out in the
 declaration, or point `target` at the declaration that lists them. A spread
@@ -296,8 +304,10 @@ unanalyzable instead.
 `sql-enum` reads `CREATE TYPE <target> AS ENUM (...)`. The name may be quoted
 and may have a schema on either side: `status`, `"Status"` and
 `billing.status` are valid targets. Letter case is ignored unless two enums
-differ only in case. When two schemas have an enum with the target's name, the
-set is unanalyzable until `target` names one, such as `billing.status`.
+differ only in case. When multiple schema-qualified enums share the target's name and no unqualified
+declaration has that name, the set is unanalyzable until `target` names a
+schema, such as `billing.status`. If an unqualified declaration of that name is
+also present, an unqualified `target` selects it.
 A declaration that is only quoted in a string or a comment is not read.
 
 `yaml-string-selector` collects terminal YAML strings at a dot-separated
@@ -348,8 +358,10 @@ first set to `backend`'s own subpackages with their shared prefix removed,
 and `excludePrefix: "../"` narrows the second to the members it declares
 directly, so an `equal-set` comparison checks only the overlap the two files
 are actually meant to agree on. `backend/package.json` is plain JSON rather
-than YAML, but `yaml-string-selector` reads it unmodified because JSON is
-valid YAML 1.2; no separate JSON selector kind is needed.
+than YAML; `yaml-string-selector` and `yaml-sequence` parse `.json` files
+directly as JSON (supporting keys longer than YAML's 1,024-character simple-key
+limit; malformed `.json` fails with a JSON parse error), so no separate JSON
+selector kind is needed.
 
 `ts-call-first-string-argument` extracts the first argument from every matching
 call in the configured file. The argument must be a quoted string or an

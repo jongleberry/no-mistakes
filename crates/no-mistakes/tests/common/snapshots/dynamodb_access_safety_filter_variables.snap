@@ -128,6 +128,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "filters.py",
+          "line": 295,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 303,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages = (table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late) for pk in keys)",
+          "target": "per-row-read"
+        },
+        {
+          "file": "filters.py",
+          "line": 303,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages = (table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late) for pk in keys)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
           "line": 31,
           "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
           "rule": "dynamodb-access-safety",
@@ -136,11 +160,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "filters.py",
+          "line": 313,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "if table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late)[\"Items\"]",
+          "target": "per-row-read"
+        },
+        {
+          "file": "filters.py",
+          "line": 313,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "if table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late)[\"Items\"]",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 331,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages = [table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late) for pk in keys]",
+          "target": "per-row-read"
+        },
+        {
+          "file": "filters.py",
+          "line": 348,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages = list(table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late) for pk in keys)",
+          "target": "per-row-read"
+        },
+        {
+          "file": "filters.py",
           "line": 35,
           "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=build_filter())",
           "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 355,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for page in (table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late) for pk in keys):",
+          "target": "per-row-read"
+        },
+        {
+          "file": "filters.py",
+          "line": 363,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return (table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late) for pk in keys)",
+          "target": "per-row-read"
         },
         {
           "file": "filters.py",
@@ -280,10 +352,74 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "filters.ts",
+          "line": 230,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand(input));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 240,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand(input));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 246,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const run = () => client.send(new QueryCommand(input));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 255,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand(input));",
+          "target": "per-row-read"
+        },
+        {
+          "file": "filters.ts",
+          "line": 255,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand(input));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
           "line": 26,
           "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: build() }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 264,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand(input));",
+          "target": "per-row-read"
+        },
+        {
+          "file": "filters.ts",
+          "line": 264,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand(input));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 272,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const run = () => client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter }));",
           "target": "post-read-filtering"
         },
         {
@@ -293,6 +429,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: openOnly ? \"amount > :min\" : undefined }));",
           "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 301,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand(input));",
+          "target": "per-row-read"
         },
         {
           "file": "filters.ts",
@@ -523,6 +667,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "filters.py",
+          "line": 295,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 303,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages = (table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late) for pk in keys)",
+          "target": "per-row-read"
+        },
+        {
+          "file": "filters.py",
+          "line": 303,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages = (table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late) for pk in keys)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
           "line": 31,
           "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
           "rule": "dynamodb-access-safety",
@@ -531,11 +699,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "filters.py",
+          "line": 313,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "if table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late)[\"Items\"]",
+          "target": "per-row-read"
+        },
+        {
+          "file": "filters.py",
+          "line": 313,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "if table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late)[\"Items\"]",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 331,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages = [table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late) for pk in keys]",
+          "target": "per-row-read"
+        },
+        {
+          "file": "filters.py",
+          "line": 348,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages = list(table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late) for pk in keys)",
+          "target": "per-row-read"
+        },
+        {
+          "file": "filters.py",
           "line": 35,
           "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=build_filter())",
           "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 355,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for page in (table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late) for pk in keys):",
+          "target": "per-row-read"
+        },
+        {
+          "file": "filters.py",
+          "line": 363,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return (table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=late) for pk in keys)",
+          "target": "per-row-read"
         },
         {
           "file": "filters.py",
@@ -699,10 +915,74 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "filters.ts",
+          "line": 230,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand(input));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 240,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand(input));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 246,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const run = () => client.send(new QueryCommand(input));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 255,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand(input));",
+          "target": "per-row-read"
+        },
+        {
+          "file": "filters.ts",
+          "line": 255,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand(input));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
           "line": 26,
           "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: build() }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 264,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand(input));",
+          "target": "per-row-read"
+        },
+        {
+          "file": "filters.ts",
+          "line": 264,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand(input));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 272,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const run = () => client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter }));",
           "target": "post-read-filtering"
         },
         {
@@ -712,6 +992,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: openOnly ? \"amount > :min\" : undefined }));",
           "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 301,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand(input));",
+          "target": "per-row-read"
         },
         {
           "file": "filters.ts",

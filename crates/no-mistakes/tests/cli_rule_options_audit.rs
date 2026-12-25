@@ -176,7 +176,7 @@ fn options_change_only_the_declared_policy() {
         assert!(messages[0]["message"]
             .as_str()
             .unwrap()
-            .starts_with("AUDIT CUSTOM "));
+            .starts_with("AUDIT CUSTOM: package.json: "));
     }
     let email = report("email-html-forms");
     let findings = email["rules"].as_array().unwrap();

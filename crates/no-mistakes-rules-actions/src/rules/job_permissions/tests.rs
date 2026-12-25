@@ -53,10 +53,9 @@ fn custom_message_applies_to_definite_findings_and_unknown_advisories() {
         assert!(finding.file.ends_with("mixed.yml"));
         assert!(finding.line > 0);
         assert_eq!(finding.target.as_deref(), Some(target));
-        assert_eq!(
-            finding.message,
-            "Move the write scope to the job that needs it."
-        );
+        assert!(finding.message.starts_with(
+            "Move the write scope to the job that needs it. .github/workflows/mixed.yml:"
+        ));
     }
 }
 

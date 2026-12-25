@@ -117,18 +117,6 @@ impl ImportCollector {
                 self.value_flow.parameters.len(),
                 Vec::new(),
             );
-            if param.optional
-                || param.initializer.is_some()
-                || matches!(param.pattern, BindingPattern::AssignmentPattern(_))
-            {
-                for parameter in &self.value_flow.parameters[first..] {
-                    self.value_flow
-                        .non_required_parameters
-                        .entry(parameter.scope)
-                        .or_default()
-                        .insert(parameter.name.clone());
-                }
-            }
             self.note_text_parameter_default(first, param, &default);
             self.note_pattern_type(first, param);
             if matches!(pattern, BindingPattern::BindingIdentifier(_)) {

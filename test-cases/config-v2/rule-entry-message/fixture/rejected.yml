@@ -1,0 +1,6 @@
+rules:
+  - {rule: assert-no-fetch, scope: repository, message: Entry text}
+  - {rule: http-call-static-paths, scope: repository, message: Entry text}
+  - {rule: http-route-static-paths, scope: repository, message: Entry text}
+  - {rule: queue-dashboard-reachability, scope: repository, message: Entry text}
+  - {rule: route-consistency, scope: repository, message: Entry text}

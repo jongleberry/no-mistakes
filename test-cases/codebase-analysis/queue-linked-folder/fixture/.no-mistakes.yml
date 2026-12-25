@@ -1,0 +1,6 @@
+projects:
+  app:
+    type: server
+    root: .
+    queues:
+      workers: ["workers/**"]

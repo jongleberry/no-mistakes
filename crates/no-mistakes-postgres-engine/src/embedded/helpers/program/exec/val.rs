@@ -35,7 +35,8 @@ pub(super) enum Val {
     /// [`Self::Unknown`], except that it may be SQL, or hold it: one of these
     /// builders, or a [`Self::Free`] when there is none, that a later spread may
     /// have replaced. Its text is never read, and only a tag that binds every
-    /// value may bind it. Only a run that is not strict has one.
+    /// value may bind it. `Machine::unknown` builds one in every run whenever
+    /// an input may hold SQL.
     Hidden(Vec<usize>),
     /// A name the helper does not bind, or a destructured builder field whose
     /// value is not known: it can be tested but never spliced or appended.

@@ -1,0 +1,155 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "entries": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "section_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 },
+        "tenant_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "entries_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX entries_pkey",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "channels": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "category_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 },
+        "title": { "dataType": "text", "nullable": false, "ordinalPosition": 3 },
+        "is_enabled": { "dataType": "boolean", "nullable": false, "ordinalPosition": 4 },
+        "slug": { "dataType": "text", "nullable": true, "ordinalPosition": 5 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "channels_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX channels_pkey",
+          "keys": [{ "column": "id", "expression": "id" }]
+        },
+        "channels_slug_key": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX channels_slug_key",
+          "keys": [{ "column": "slug", "expression": "slug" }]
+        }
+      }
+    },
+    "categories": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "name": { "dataType": "text", "nullable": false, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "categories_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX categories_pkey",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "entry_channels": {
+      "relationKind": "table",
+      "columns": {
+        "entry_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "channel_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 },
+        "created_at": { "dataType": "timestamptz", "nullable": false, "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["entry_id", "channel_id"] },
+      "indexes": {
+        "entry_channels_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX entry_channels_pkey",
+          "keys": [
+            { "column": "entry_id", "expression": "entry_id" },
+            { "column": "channel_id", "expression": "channel_id" }
+          ]
+        }
+      }
+    },
+    "channel_slots": {
+      "relationKind": "table",
+      "columns": {
+        "tenant_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "channel_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 },
+        "label": { "dataType": "text", "nullable": false, "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["tenant_id", "channel_id"] },
+      "indexes": {
+        "channel_slots_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX channel_slots_pkey",
+          "keys": [
+            { "column": "tenant_id", "expression": "tenant_id" },
+            { "column": "channel_id", "expression": "channel_id" }
+          ]
+        }
+      }
+    }
+  },
+  "functions": {},
+  "enums": {},
+  "views": {
+    "channel_view": {
+      "materialized": false,
+      "definition": "SELECT id, category_id, title FROM channels"
+    }
+  }
+}

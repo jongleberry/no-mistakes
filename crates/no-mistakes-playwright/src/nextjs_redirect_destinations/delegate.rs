@@ -91,11 +91,7 @@ pub fn append_delegated<
                 "{rel}: nextjs-redirect-destinations extraction is incomplete: delegated config specifier '{specifier}' could not be resolved; restore the local module or correct its relative path or TypeScript paths mapping so redirect and rewrite destinations can be checked."
             ),
         );
-        if request.analysis.effort == Effort::Low {
-            diagnostics.unanalyzable(request.analysis.unanalyzable, finding);
-        } else {
-            diagnostics.findings.push(finding);
-        }
+        diagnostics.unanalyzable(request.analysis.unanalyzable, finding);
         return diagnostics;
     };
     let delegated_source = match request.sources.read_source_path(&delegated) {

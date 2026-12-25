@@ -124,6 +124,7 @@ fn why_steps_with_context(args: &WhyArgs, context: &WhyContext) -> Result<WhySte
         }
     };
     let steps = steps_from_plan(&plan, &context.test_rel, changed.as_deref());
+    let steps = with_unread_sources(args, &plan, steps)?;
     with_dotnet_failures(args, context, &plan, prepared.as_ref(), steps)
 }
 

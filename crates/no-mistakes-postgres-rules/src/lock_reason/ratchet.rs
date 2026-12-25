@@ -16,7 +16,7 @@ pub fn evaluate(
         ),
         Ordering::Greater => {
             for (site, finding) in sites {
-                out.report(&site, finding);
+                out.report(site, finding);
             }
             let message = format!(
                 "{application} found {count} unmarked PostgreSQL lock sites exceeding options.maxUnmarked ({ceiling}). Add reasons to the unmarked locks."

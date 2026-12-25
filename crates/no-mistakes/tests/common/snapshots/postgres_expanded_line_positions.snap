@@ -284,6 +284,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         },
         {
+          "file": "src/pushed-separator.mts",
+          "line": 10,
+          "message": "src/pushed-separator.mts:10: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`SELECT id FROM rooms WHERE ${filters.join('\\nOR id IN (SELECT id FROM rooms OFFSET 5)\\nOR ')}`,",
+          "target": "offset"
+        },
+        {
+          "file": "src/pushed-separator.mts",
+          "line": 20,
+          "message": "src/pushed-separator.mts:20: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`SELECT id FROM rooms WHERE ${filters.join('\\nOR id IN (SELECT id FROM rooms OFFSET 5)\\nOR ')}`,",
+          "target": "offset#2"
+        },
+        {
           "file": "src/record-constants.mts",
           "line": 2,
           "message": "src/record-constants.mts:2: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",

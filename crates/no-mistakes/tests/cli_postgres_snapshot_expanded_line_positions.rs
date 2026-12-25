@@ -63,6 +63,8 @@ fn postgres_expanded_line_positions_check_json_snapshot() {
             ("src/nested-constant.mts", 12),
             ("src/object-member.mts", 9),
             ("src/object-member.mts", 14),
+            ("src/pushed-separator.mts", 10),
+            ("src/pushed-separator.mts", 20),
             // `imported-record.mts` reads this member from `record-constants.mts`.
             ("src/record-constants.mts", 2),
             ("src/two-holes.mts", 14),
@@ -84,10 +86,37 @@ fn postgres_inserted_two_sites_check_json_snapshot() {
             ("max-one", root.clone(), root.join("max-one.yml")),
             ("exact", root.clone(), root.join("exact.yml")),
             ("inventory", root.clone(), root.join("inventory.yml")),
+            ("ceiling", root.clone(), root.join("ceiling.yml")),
+            ("no-ceiling", root.clone(), root.join("no-ceiling.yml")),
         ],
         &[],
         &[],
     );
+    // Without `maxUnmarked`, each file has the findings it has with it.
+    let by_file = |case: &str| {
+        let mut files = std::collections::BTreeMap::new();
+        for finding in reports[case]["report"]["rules"].as_array().unwrap() {
+            let file = finding["file"].as_str().unwrap();
+            if file.starts_with("src/") {
+                *files.entry(file).or_insert(0) += 1;
+            }
+        }
+        files
+    };
+    let without = by_file("no-ceiling");
+    assert_eq!(without, by_file("ceiling"));
+    for (file, expected) in [
+        ("src/shared-reading.mts", 1),
+        ("src/shared-invalid.mts", 1),
+        ("src/shared-ux.mts", 1),
+        ("src/shared-helper.mts", 1),
+        ("src/shared.mts", 1),
+        // Two locks on one line stay two findings.
+        ("src/statements.mts", 2),
+        ("src/ctes.mts", 2),
+    ] {
+        assert_eq!(without.get(file), Some(&expected), "{file}");
+    }
     // Both ceilings are exceeded: two locks on one line are two locks.
     let count = |case: &str, rule: &str, file: &str| {
         reports[case]["report"]["rules"]
@@ -135,8 +164,8 @@ fn postgres_inserted_two_sites_check_json_snapshot() {
             assert_eq!(unmarked(rule, file), expected, "{rule} {file}");
         }
     }
-    // Against a baseline saved by the build before this change, no site is new
-    // or gone. Only the locks with no reason are left to report.
+    // The keys in the saved baseline still match, so no site is new or gone.
+    // Only the locks with no reason are left to report.
     let mut left: Vec<_> = reports["inventory"]["report"]["rules"]
         .as_array()
         .unwrap()

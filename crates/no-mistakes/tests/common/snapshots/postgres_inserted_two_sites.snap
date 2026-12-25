@@ -2,6 +2,275 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "ceiling": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "ceiling.yml",
+          "line": 1,
+          "message": "postgres-lock-reason found 28 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (0). Add reasons to the unmarked locks.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "max-unmarked"
+        },
+        {
+          "file": "src/ctes.mts",
+          "line": 13,
+          "message": "src/ctes.mts:13: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKED} SELECT 1`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/ctes.mts",
+          "line": 13,
+          "message": "src/ctes.mts:13: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKED} SELECT 1`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/helpertwo.mts",
+          "line": 9,
+          "message": "src/helpertwo.mts:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${KEYS}`)",
+          "target": "helper"
+        },
+        {
+          "file": "src/helpertwo.mts",
+          "line": 9,
+          "message": "src/helpertwo.mts:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${KEYS}`)",
+          "target": "helper"
+        },
+        {
+          "file": "src/optconst.mts",
+          "line": 10,
+          "message": "src/optconst.mts:10: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${extra ? EXTRA : ''} ${HELD}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optconst.mts",
+          "line": 10,
+          "message": "src/optconst.mts:10: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${extra ? EXTRA : ''} ${HELD}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optional.mts",
+          "line": 9,
+          "message": "src/optional.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`WITH ${PAIR} SELECT * FROM a, b ${first ? 'LIMIT 1' : ''}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optional.mts",
+          "line": 9,
+          "message": "src/optional.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`WITH ${PAIR} SELECT * FROM a, b ${first ? 'LIMIT 1' : ''}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optlock.mts",
+          "line": 9,
+          "message": "src/optlock.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${first ? 'SELECT id FROM q FOR UPDATE;' : ''} ${BOTH}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optlock.mts",
+          "line": 9,
+          "message": "src/optlock.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${first ? 'SELECT id FROM q FOR UPDATE;' : ''} ${BOTH}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optlock.mts",
+          "line": 9,
+          "message": "src/optlock.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${first ? 'SELECT id FROM q FOR UPDATE;' : ''} ${BOTH}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optnewline.mts",
+          "line": 10,
+          "message": "src/optnewline.mts:10: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${on ? FIRST : ''} ${ONE}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/partly-marked.mts",
+          "line": 10,
+          "message": "src/partly-marked.mts:10: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${PARTLY}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/sameline.mts",
+          "line": 7,
+          "message": "src/sameline.mts:7: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT 1; ${ONE}; ${ONE}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/sameline.mts",
+          "line": 7,
+          "message": "src/sameline.mts:7: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT 1; ${ONE}; ${ONE}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared-helper.mts",
+          "line": 9,
+          "message": "src/shared-helper.mts:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const statement = sql`SELECT lock_key(1) FROM shared`",
+          "target": "helper"
+        },
+        {
+          "file": "src/shared-invalid.mts",
+          "line": 9,
+          "message": "src/shared-invalid.mts:9: PostgreSQL for-update lock has a `lock-reason:` comment missing `writer:`. Name the competing writer alongside `prevents:`, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared-reading.mts",
+          "line": 9,
+          "message": "src/shared-reading.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared-ux.mts",
+          "line": 10,
+          "message": "src/shared-ux.mts:10: PostgreSQL for-update lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared.mts",
+          "line": 11,
+          "message": "src/shared.mts:11: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "statement.append(sql` FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shifted.mts",
+          "line": 9,
+          "message": "src/shifted.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${warm ? 'SELECT 0;\\n\\n' : ''}SELECT 1; ${ROWS}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shifted.mts",
+          "line": 9,
+          "message": "src/shifted.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${warm ? 'SELECT 0;\\n\\n' : ''}SELECT 1; ${ROWS}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/statements.mts",
+          "line": 9,
+          "message": "src/statements.mts:9: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKS}`)",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/statements.mts",
+          "line": 9,
+          "message": "src/statements.mts:9: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKS}`)",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/ternary.mts",
+          "line": 11,
+          "message": "src/ternary.mts:11: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT 1; ${left ? LEFT : RIGHT}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/ternary.mts",
+          "line": 11,
+          "message": "src/ternary.mts:11: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT 1; ${left ? LEFT : RIGHT}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/ternary.mts",
+          "line": 11,
+          "message": "src/ternary.mts:11: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT 1; ${left ? LEFT : RIGHT}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/ternary.mts",
+          "line": 11,
+          "message": "src/ternary.mts:11: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT 1; ${left ? LEFT : RIGHT}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/window-outside.mts",
+          "line": 19,
+          "message": "src/window-outside.mts:19: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_lock(2)`)",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/window-outside.mts",
+          "line": 25,
+          "message": "src/window-outside.mts:25: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT 0; ${AFTER}`)",
+          "target": "advisory-lock"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "exact": {
     "exitCode": 0,
     "report": {
@@ -11,6 +280,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/shared-ux.mts",
+          "line": 10,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @db/client",
+          "receiver": "tx",
+          "sourceLine": "await tx.query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
       "warnings": []
     }
   },
@@ -56,6 +335,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ]
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/shared-ux.mts",
+          "line": 10,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @db/client",
+          "receiver": "tx",
+          "sourceLine": "await tx.query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
       "warnings": []
     }
   },
@@ -125,6 +414,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ]
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/shared-ux.mts",
+          "line": 10,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @db/client",
+          "receiver": "tx",
+          "sourceLine": "await tx.query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
       "warnings": []
     }
   },
@@ -140,7 +439,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "max-zero.yml",
           "line": 1,
-          "message": "postgres-lock-reason found 24 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (0). Add reasons to the unmarked locks.",
+          "message": "postgres-lock-reason found 25 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (0). Add reasons to the unmarked locks.",
           "rule": "postgres-lock-reason",
           "sourceLine": "rules:",
           "target": "max-unmarked"
@@ -506,6 +805,70 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "for-update"
         },
         {
+          "file": "src/shared-invalid.mts",
+          "line": 9,
+          "message": "new PostgreSQL lock site (for-update, 59434910b851784bc21d4c187442c9e7#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared-invalid.mts",
+          "line": 9,
+          "message": "new PostgreSQL lock site (for-update, 9489afb95439e9344f0b26b09d0a5b01#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared-invalid.mts",
+          "line": 9,
+          "message": "src/shared-invalid.mts:9: PostgreSQL for-update lock has a `lock-reason:` comment missing `writer:`. Name the competing writer alongside `prevents:`, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared-reading.mts",
+          "line": 9,
+          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/shared-reading.mts",
+          "line": 9,
+          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/shared-reading.mts",
+          "line": 9,
+          "message": "new PostgreSQL lock site (for-update, 1bbb77a8a36cde7b181f8f99349c70ae#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared-reading.mts",
+          "line": 9,
+          "message": "new PostgreSQL lock site (for-update, 1f4eb52589e9b0f697c2c652521077b2#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared-reading.mts",
+          "line": 9,
+          "message": "src/shared-reading.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
           "file": "src/shared.mts",
           "line": 11,
           "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
@@ -833,6 +1196,277 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "postgres-lock-inventory",
             "postgres-lock-reason",
             "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/shared-ux.mts",
+          "line": 10,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @db/client",
+          "receiver": "tx",
+          "sourceLine": "await tx.query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
+      "warnings": []
+    }
+  },
+  "no-ceiling": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/ctes.mts",
+          "line": 13,
+          "message": "src/ctes.mts:13: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKED} SELECT 1`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/ctes.mts",
+          "line": 13,
+          "message": "src/ctes.mts:13: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKED} SELECT 1`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/helpertwo.mts",
+          "line": 9,
+          "message": "src/helpertwo.mts:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${KEYS}`)",
+          "target": "helper"
+        },
+        {
+          "file": "src/helpertwo.mts",
+          "line": 9,
+          "message": "src/helpertwo.mts:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${KEYS}`)",
+          "target": "helper"
+        },
+        {
+          "file": "src/optconst.mts",
+          "line": 10,
+          "message": "src/optconst.mts:10: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${extra ? EXTRA : ''} ${HELD}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optconst.mts",
+          "line": 10,
+          "message": "src/optconst.mts:10: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${extra ? EXTRA : ''} ${HELD}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optional.mts",
+          "line": 9,
+          "message": "src/optional.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`WITH ${PAIR} SELECT * FROM a, b ${first ? 'LIMIT 1' : ''}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optional.mts",
+          "line": 9,
+          "message": "src/optional.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`WITH ${PAIR} SELECT * FROM a, b ${first ? 'LIMIT 1' : ''}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optlock.mts",
+          "line": 9,
+          "message": "src/optlock.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${first ? 'SELECT id FROM q FOR UPDATE;' : ''} ${BOTH}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optlock.mts",
+          "line": 9,
+          "message": "src/optlock.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${first ? 'SELECT id FROM q FOR UPDATE;' : ''} ${BOTH}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optlock.mts",
+          "line": 9,
+          "message": "src/optlock.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${first ? 'SELECT id FROM q FOR UPDATE;' : ''} ${BOTH}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optnewline.mts",
+          "line": 10,
+          "message": "src/optnewline.mts:10: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${on ? FIRST : ''} ${ONE}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/partly-marked.mts",
+          "line": 10,
+          "message": "src/partly-marked.mts:10: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${PARTLY}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/sameline.mts",
+          "line": 7,
+          "message": "src/sameline.mts:7: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT 1; ${ONE}; ${ONE}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/sameline.mts",
+          "line": 7,
+          "message": "src/sameline.mts:7: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT 1; ${ONE}; ${ONE}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared-helper.mts",
+          "line": 9,
+          "message": "src/shared-helper.mts:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const statement = sql`SELECT lock_key(1) FROM shared`",
+          "target": "helper"
+        },
+        {
+          "file": "src/shared-invalid.mts",
+          "line": 9,
+          "message": "src/shared-invalid.mts:9: PostgreSQL for-update lock has a `lock-reason:` comment missing `writer:`. Name the competing writer alongside `prevents:`, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared-reading.mts",
+          "line": 9,
+          "message": "src/shared-reading.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared-ux.mts",
+          "line": 10,
+          "message": "src/shared-ux.mts:10: PostgreSQL for-update lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.query(`SELECT id FROM jobs ${on ? WHERE_ACTIVE : ''} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared.mts",
+          "line": 11,
+          "message": "src/shared.mts:11: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "statement.append(sql` FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shifted.mts",
+          "line": 9,
+          "message": "src/shifted.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${warm ? 'SELECT 0;\\n\\n' : ''}SELECT 1; ${ROWS}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shifted.mts",
+          "line": 9,
+          "message": "src/shifted.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${warm ? 'SELECT 0;\\n\\n' : ''}SELECT 1; ${ROWS}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/statements.mts",
+          "line": 9,
+          "message": "src/statements.mts:9: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKS}`)",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/statements.mts",
+          "line": 9,
+          "message": "src/statements.mts:9: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKS}`)",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/ternary.mts",
+          "line": 11,
+          "message": "src/ternary.mts:11: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT 1; ${left ? LEFT : RIGHT}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/ternary.mts",
+          "line": 11,
+          "message": "src/ternary.mts:11: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT 1; ${left ? LEFT : RIGHT}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/ternary.mts",
+          "line": 11,
+          "message": "src/ternary.mts:11: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT 1; ${left ? LEFT : RIGHT}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/ternary.mts",
+          "line": 11,
+          "message": "src/ternary.mts:11: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`SELECT 1; ${left ? LEFT : RIGHT}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/window-outside.mts",
+          "line": 19,
+          "message": "src/window-outside.mts:19: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_lock(2)`)",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/window-outside.mts",
+          "line": 25,
+          "message": "src/window-outside.mts:25: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT 0; ${AFTER}`)",
+          "target": "advisory-lock"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
           ]
         }
       ],

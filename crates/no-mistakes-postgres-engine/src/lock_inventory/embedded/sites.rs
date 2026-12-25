@@ -118,9 +118,11 @@ fn add_locks(
     }
 }
 
-/// Helper calls are given places and reasons as locks are. They keep their SQL
-/// column, not the offset of their text, so a call behind an optional part
-/// counts once per column. Saved baselines hold that number.
+/// Helper calls are given places and reasons as locks are. A call written in
+/// this file keeps its SQL column, not the offset of its text, so behind an
+/// optional part it counts once per column. Saved baselines hold that number.
+/// A call from an imported constant has the source offset of its text there,
+/// or 0 and its source line when the offset is not known.
 fn add_helpers(
     sites: &mut Sites,
     helpers: &LockHelperNames,

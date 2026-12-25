@@ -60,7 +60,7 @@ impl SiteIdentity {
         self.place
     }
 
-    pub(super) fn is_placed(&self) -> bool {
+    pub fn is_placed(&self) -> bool {
         self.in_inserted || self.place > 0
     }
 

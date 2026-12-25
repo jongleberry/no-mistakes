@@ -97,6 +97,7 @@ pub fn diagnostics_with_files_sources_and_facts(
             &mut out,
             &mut diagnostics,
         );
+        out.settle();
         if let Some(prefix) = &rule.message {
             for finding in out
                 .findings

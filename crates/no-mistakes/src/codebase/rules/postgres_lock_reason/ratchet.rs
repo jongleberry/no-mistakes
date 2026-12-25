@@ -17,7 +17,7 @@ pub(super) fn apply(
     let mut sites = std::mem::take(&mut out.unmarked);
     let Some(ceiling) = ceiling else {
         for (site, finding) in sites {
-            out.report(&site, finding);
+            out.report(site, finding);
         }
         return None;
     };
@@ -31,7 +31,11 @@ pub(super) fn apply(
             )
         });
     }
-    sites.sort_unstable();
+    // Of two readings of one lock, keep the one `FileOutcome::settle` keeps.
+    sites.sort_by(|left, right| {
+        let placed = (left.0.is_placed(), right.0.is_placed());
+        left.cmp(right).then(placed.0.cmp(&placed.1))
+    });
     sites.dedup_by(|(site, finding), (previous, earlier)| {
         site == previous && finding.file == earlier.file && finding.line == earlier.line
     });

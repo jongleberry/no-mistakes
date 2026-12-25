@@ -1,5 +1,5 @@
 // An object built once that holds the transaction. A plain one is followed into
-// the library; one with a spread is judged as before. The first forms are each
+// the library; passing on one with a spread is an advisory. The first forms are each
 // with one whose lock has no reason, and with one whose lock no check reads.
 import { beginTransaction, transaction, type TransactionQuery } from '@app/db'
 import { bareLeaf, unreadLeaf, writeLeaf } from './built-leaves.mts'

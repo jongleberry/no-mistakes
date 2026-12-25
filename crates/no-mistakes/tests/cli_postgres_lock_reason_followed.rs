@@ -80,7 +80,7 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
 
             // A bare lock is reported where it is written (10); a call keeps its
             // advisory where no check reads the lock (the calls from 77 on), and an
-            // object with a spread keeps it as before (53, 65, 121, 210).
+            // object with a spread keeps its advisory (53, 65, 121, 210).
             assert_eq!(lines("src/built-leaves.mts"), [10]);
             assert_eq!(
                 lines("src/built-once.mts"),
@@ -111,9 +111,9 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
             inventory.sort_unstable();
             assert_eq!(inventory, [14, 18, 21, 54, 59, 84, 163, 171, 180, 184]);
 
-            // Every form here is judged as before plain objects were followed: a
-            // spread keeps its advisory; the namespace call, the returned member
-            // and the nested object (66, 76, 81) and the rest cases stay quiet.
+            // No form here is followed into the library. Passing on an object with
+            // a spread is an advisory (51, 56, 61, 71); the namespace call, the
+            // returned member, the nested object and the rest cases are quiet.
             assert_eq!(lines("src/built-as-before.mts"), [51, 56, 61, 71]);
             assert_eq!(lines("src/spread-options.mts"), [26, 31, 36]);
 

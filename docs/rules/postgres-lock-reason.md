@@ -182,6 +182,10 @@ advisory when some of that SQL is judged nowhere else:
 - the call, or a call in the helper, passes a library function an argument that
   can be SQL.
 
+The function that opens a transaction is held to the same standard: a use of the
+transaction that `postgres-lock-inventory` counts as a gap there is an advisory
+here too.
+
 An argument can be SQL unless its shape shows that it is not. These cannot be: a
 number, a boolean, `null`, `undefined`, a regular expression, a comparison or
 other arithmetic, a single word such as `'sp1'`, a template or sum that starts

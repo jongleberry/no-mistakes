@@ -1,7 +1,7 @@
 use super::LiteralObjects;
 use crate::embedded::helpers::unpublish::unpublish;
 use crate::embedded::placeholders::{internal_placeholder, publish_placeholders_with_positions};
-use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlVariant};
+use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlVariant, QueryArm, QueryStart};
 
 struct Outcome {
     sql: String,
@@ -61,6 +61,19 @@ pub(super) fn apply_variant(objects: &LiteralObjects, variant: &mut EmbeddedSqlV
     variant.recovered_placeholder_positions = outcome.placeholders;
     variant.variants_truncated |= outcome.poisoned;
     outcome.poisoned
+}
+
+pub(super) fn apply_arm(objects: &LiteralObjects, arm: &mut QueryArm) {
+    apply_call(objects, &mut arm.call);
+    apply_starts(objects, &mut arm.starts);
+}
+
+pub(super) fn apply_starts(objects: &LiteralObjects, starts: &mut [QueryStart]) {
+    for start in starts {
+        if let Some(outcome) = rewrite(objects, &start.sql, &[]) {
+            start.sql = outcome.sql;
+        }
+    }
 }
 
 pub(super) fn apply_optional(

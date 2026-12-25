@@ -119,6 +119,13 @@ impl Permits {
         self.receivers.remove(name);
     }
 
+    pub(super) fn remove(&mut self, name: &str) {
+        self.imports.remove(name);
+        self.fields.remove(name);
+        self.methods.remove(name);
+        self.receivers.remove(name);
+    }
+
     pub(super) fn declare(&mut self, name: &str, ty: &Type) {
         let Type::Path(p) = deref(ty) else { return };
         if p.qself.is_some() || p.path.segments.len() != 1 {

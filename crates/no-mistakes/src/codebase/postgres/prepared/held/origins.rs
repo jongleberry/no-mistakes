@@ -1,4 +1,5 @@
 use super::{BTreeMap, BTreeSet, Expr, Pat, Stmt};
+use shadowing::shadowed_names;
 use syn::{Item, ReturnType, Type, UseTree};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -65,8 +66,20 @@ impl Origins {
     pub fn inherited(items: &[Item], parent: &Self) -> Self {
         let mut index = parent.clone();
         index.factories.clear();
+        for name in shadowed_names(items) {
+            index.remove_inherited(&name);
+        }
         index.add_items(items);
         index
+    }
+
+    fn remove_inherited(&mut self, name: &str) {
+        self.pools.remove(name);
+        self.unknown_values.remove(name);
+        self.opaque.remove(name);
+        self.declared.remove(name);
+        self.permits.remove(name);
+        self.factories.remove(name);
     }
 
     fn add_items(&mut self, items: &[Item]) {
@@ -146,3 +159,4 @@ impl Origins {
 mod factories;
 mod permits;
 mod receivers;
+mod shadowing;

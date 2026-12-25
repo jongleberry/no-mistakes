@@ -315,3 +315,105 @@ mod inherited_renamed_import {
         Ok(())
     }
 }
+
+mod shadowed_alias {
+    use super::*;
+
+    type Db = Database;
+
+    pub async fn uncertain(pool: &Db) {
+        let _first = pool.acquire().await;
+        pool.acquire().await;
+    }
+}
+
+mod shadowed_alias_clean {
+    use super::*;
+
+    type Db = tokio::sync::Semaphore;
+
+    pub async fn clean(permits: &Db) {
+        let _permit = permits.acquire().await;
+        permits.acquire().await;
+    }
+}
+
+mod shadowed_import {
+    use super::*;
+    use crate::mongo::Db;
+
+    pub async fn uncertain(pool: &Db) {
+        let _first = pool.acquire().await;
+        pool.acquire().await;
+    }
+}
+
+mod shadowed_import_clean {
+    use super::*;
+    use tokio::sync::Semaphore as Db;
+
+    pub async fn clean(permits: &Db) {
+        let _permit = permits.acquire().await;
+        permits.acquire().await;
+    }
+}
+
+mod shadowed_struct {
+    use super::*;
+
+    struct Gates {
+        permits: PgPool,
+    }
+
+    impl Gates {
+        async fn uncertain(&self) {
+            self.permits.acquire().await;
+            self.permits.acquire().await;
+        }
+    }
+}
+
+mod shadowed_struct_clean {
+    use super::*;
+
+    struct Gates {
+        permits: tokio::sync::Semaphore,
+    }
+
+    impl Gates {
+        async fn clean(&self) {
+            let _permit = self.permits.acquire().await;
+            self.permits.acquire().await;
+        }
+    }
+}
+
+mod explicit_parent_alias {
+    use super::*;
+    use super::Db;
+
+    pub async fn twice(pool: &Db) {
+        let _first = pool.acquire().await;
+        let _second = pool.acquire().await;
+    }
+}
+
+mod explicit_parent_semaphore {
+    use super::*;
+    use super::Semaphore;
+
+    pub async fn clean() {
+        Semaphore::new(1).acquire().await;
+        Semaphore::new(1).acquire().await;
+    }
+}
+
+mod explicit_parent_struct {
+    use super::*;
+    use super::Gates;
+
+    pub async fn clean(gates: &Gates) {
+        let _permit = gates.permits.acquire().await;
+        gates.permits.acquire().await;
+    }
+}

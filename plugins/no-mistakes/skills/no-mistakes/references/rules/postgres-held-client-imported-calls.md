@@ -571,7 +571,9 @@ For an unresolved field, method result or constructor, annotate the local
 binding or same-file factory return. Use the full external type for a non-pool,
 for example `let permits: &tokio::sync::Semaphore = &gates.permits;`.
 Explicit Tokio semaphore imports, `std::sync::Arc<Semaphore>`, and same-file
-fields or methods with a visible semaphore type also work.
+fields or methods with a visible semaphore type also work when the owner type
+is named directly. For an `Arc<Owner>` receiver or a tuple field such as
+`self.0`, use an annotated local binding before `acquire()`.
 A pool annotation survives reassignment until shadowed. Use `self::open()`
 to call a same-file factory when a local shadows its name.
 After `client = configure(client).await?`, drop the returned owner before

@@ -219,6 +219,41 @@ fn held_client_rust_impl_nested_and_receiver_shapes() {
                 callee: "acquire".into(),
                 kind: SiteKind::HeldPoolQuery,
             },
+            Site {
+                line: 325,
+                callee: "pool".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 326,
+                callee: "pool".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 346,
+                callee: "pool".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 347,
+                callee: "pool".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 370,
+                callee: "self.permits".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 371,
+                callee: "self.permits".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 397,
+                callee: "acquire".into(),
+                kind: SiteKind::HeldPoolQuery,
+            },
         ]
     );
 }

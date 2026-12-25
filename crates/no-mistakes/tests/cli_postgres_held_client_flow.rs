@@ -306,6 +306,13 @@ fn postgres_held_client_rust_scopes_json_matches_snapshot() {
             (261, "held-pool-query", "Self::acquires"),
             (262, "held-pool-query", "LifetimeWorker::acquires"),
             (308, "held-pool-query", "acquire"),
+            (325, "unanalyzable", "pool"),
+            (326, "unanalyzable", "pool"),
+            (346, "unanalyzable", "pool"),
+            (347, "unanalyzable", "pool"),
+            (370, "unanalyzable", "self.permits"),
+            (371, "unanalyzable", "self.permits"),
+            (397, "held-pool-query", "acquire"),
         ]
     );
 }

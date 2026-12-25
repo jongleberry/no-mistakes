@@ -381,6 +381,7 @@ A declared pool type survives reassignment. The replacement gets its own identit
 
 An awaited acquisition on an unresolved import, field, method result or constructor can hide a SQLx checkout. The rule reports that uncertainty as `unanalyzable` because another crate can re-export a pool under any name.
 A Tokio `Semaphore` or `Arc<Semaphore>` acquires a permit. The rule recognizes explicit imports, `Semaphore::new`, `Arc::new(Semaphore::new(1))`, fields and same-file methods whose semaphore type is visible in the same file, and clones of those values.
+Field and method evidence is read only when the owner type is named directly. For an `Arc<Owner>` receiver or a tuple field such as `self.0`, first bind the semaphore with an explicit type annotation.
 Two factory results can refer to the same pool. A second checkout with uncertain pool identity is `unanalyzable`, as is assigning a helper result back to a connection owner passed by value.
 For example, `client = service.configure(client).await?` may return the same connection. External I/O still risks holding it until an explicit release, even if the assignment warning is advisory or ignored.
 Awaited calls to imported, re-exported, or path-qualified helpers that pass a

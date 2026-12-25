@@ -10,8 +10,8 @@ pub(crate) use test_scope::job_state_baseline_paths;
 mod traversal;
 
 pub use graph::{
-    analyze_project, analyze_project_indexed, analyze_project_with_config,
-    analyze_project_with_facts, analyze_project_with_prepared_facts,
+    analyze_project, analyze_project_indexed, analyze_project_indexed_with_config,
+    analyze_project_with_config, analyze_project_with_facts, analyze_project_with_prepared_facts,
     analyze_project_with_prepared_facts_and_catalog_and_session,
     analyze_project_with_prepared_facts_and_catalog_and_session_for_check,
     analyze_project_with_prepared_facts_indexed,

@@ -5,6 +5,7 @@ pub(super) struct AnalyzeProjectContext {
 
 impl AnalyzeProjectContext {
     pub(super) fn prepare(options: &AnalyzeProjectOptions) -> Result<Self> {
+        super::options::reject_unread_fields(&options.reports)?;
         no_mistakes::ast::with_request_parse_cache(|| Self::prepare_with_cache(options))
     }
 

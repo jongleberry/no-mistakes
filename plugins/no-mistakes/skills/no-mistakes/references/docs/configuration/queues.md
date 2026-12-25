@@ -201,10 +201,10 @@ functions without a configured role do not become producers.
 
 JavaScript callers can name these config shapes with exported
 `QueueFactoryArgument`, `QueueEnqueueFactoryOptions`, and `QueueFactories`.
-These describe the `queues.factories` config-file value. The existing async
-queue APIs read the root configuration; no direct factory argument is added
-to `queueCheck()`. `queueCheck()`, `check()`, and `analyzeProject()` accept
-a `config` path to select a file.
+These describe the `queues.factories` config-file value. `queues()`,
+`queueEdges()`, `queueRelated()`, `queueCheck()`, `check()`, and
+`analyzeProject()` accept a `config` path to select a file, and read the root
+configuration without it. None of them has a direct factory argument.
 
 ## Policies that need no globs
 

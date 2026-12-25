@@ -32,6 +32,7 @@ mod lockfile_diff;
 pub(crate) use changes_diff::changes_diff_json_impl;
 #[cfg(feature = "mermaid-validation")]
 mod mermaid;
+mod option_fields;
 pub(crate) mod options;
 mod postgres_source;
 mod typescript_modules;

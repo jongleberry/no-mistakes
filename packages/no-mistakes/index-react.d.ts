@@ -1,9 +1,10 @@
 import type {
-  ProjectOptions,
+  ReactAnalyzeOptions,
   ReactAnalyzeReport,
+  ReactCheckOptions,
   ReactCheckReport,
   ReactComponentFacts,
-  ReactReportOptions,
+  ReactUsagesOptions,
   ReactUsagesReport,
   ReactViolation,
   WithInvocationOptions,
@@ -15,27 +16,27 @@ import type {
  * `includeDiagnostics: true` to get them in the result.
  */
 export function reactAnalyze(
-  options: WithInvocationOptions<ReactReportOptions & { includeDiagnostics: true }>,
+  options: WithInvocationOptions<ReactAnalyzeOptions & { includeDiagnostics: true }>,
 ): Promise<WithInvocationResult<ReactAnalyzeReport>>;
 export function reactAnalyze(
-  options?: WithInvocationOptions<ReactReportOptions & { includeDiagnostics?: false }>,
+  options?: WithInvocationOptions<ReactAnalyzeOptions & { includeDiagnostics?: false }>,
 ): Promise<ReactComponentFacts[]>;
 export function reactAnalyze(
-  options?: WithInvocationOptions<ReactReportOptions>,
+  options?: WithInvocationOptions<ReactAnalyzeOptions>,
 ): Promise<ReactComponentFacts[] | WithInvocationResult<ReactAnalyzeReport>>;
 /**
  * Violated component policies. Rejects when a target itself cannot be read,
  * unless `includeDiagnostics: true` lets the result name it.
  */
 export function reactCheck(
-  options: WithInvocationOptions<ReactReportOptions & { includeDiagnostics: true }>,
+  options: WithInvocationOptions<ReactCheckOptions & { includeDiagnostics: true }>,
 ): Promise<WithInvocationResult<ReactCheckReport>>;
 export function reactCheck(
-  options?: WithInvocationOptions<ReactReportOptions & { includeDiagnostics?: false }>,
+  options?: WithInvocationOptions<ReactCheckOptions & { includeDiagnostics?: false }>,
 ): Promise<ReactViolation[]>;
 export function reactCheck(
-  options?: WithInvocationOptions<ReactReportOptions>,
+  options?: WithInvocationOptions<ReactCheckOptions>,
 ): Promise<ReactViolation[] | WithInvocationResult<ReactCheckReport>>;
 export function reactUsages(
-  options: WithInvocationOptions<ProjectOptions & { target: string }>,
+  options: WithInvocationOptions<ReactUsagesOptions>,
 ): Promise<WithInvocationResult<ReactUsagesReport>>;

@@ -8,6 +8,7 @@ require("./api-tests/planning");
 require("./api-tests/exports");
 require("./api-tests/invocation-errors");
 require("./api-tests/declarations-core");
+require("./api-tests/option-effects");
 require("./api-tests/declarations-finite-set");
 require("./api-tests/declarations-lockfile");
 require("./api-tests/declarations-sql-relations");
@@ -1340,7 +1341,7 @@ test("check rule selectors and skippedRules report types are publicly exported",
   );
   assert.match(
     traversal,
-    /export interface CheckOptions extends ProjectOptions \{[\s\S]*?base\?: string;[\s\S]*?only\?: CheckRuleSelector\[\];[\s\S]*?skip\?: CheckRuleSelector\[\];/,
+    /export interface CheckOptions extends ProjectScopeOptions \{[\s\S]*?base\?: string;[\s\S]*?only\?: CheckRuleSelector\[\];[\s\S]*?skip\?: CheckRuleSelector\[\];/,
   );
   const report = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
   assert.match(report, /export type SkippedRuleReason = "matched-skip" \| "excluded-by-only";/);

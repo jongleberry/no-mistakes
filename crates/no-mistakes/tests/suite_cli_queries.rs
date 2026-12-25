@@ -46,6 +46,8 @@ mod cli_format;
 mod cli_format2;
 #[path = "cli_full_suite_projects_without_top_level.rs"]
 mod cli_full_suite_projects_without_top_level;
+#[path = "cli_graph_config.rs"]
+mod cli_graph_config;
 #[path = "cli_import_usages.rs"]
 mod cli_import_usages;
 #[path = "cli_infra_swift.rs"]

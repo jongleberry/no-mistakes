@@ -450,18 +450,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/duplicate-selectors.yml",
-          "line": 13,
+          "line": 10,
           "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/duplicate-selectors.yml: \"demo-temporary-package@9.9.9\" duplicates another temporary selector",
           "rule": "pnpm-release-age-policy",
-          "sourceLine": "- selectors:",
+          "sourceLine": "- demo-temporary-package@9.9.9",
           "target": "demo-temporary-package@9.9.9"
         },
         {
           "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/duplicate-selectors.yml",
-          "line": 9,
+          "line": 14,
           "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/duplicate-selectors.yml: \"demo-temporary-package@9.9.9\" duplicates another temporary selector",
           "rule": "pnpm-release-age-policy",
-          "sourceLine": "- selectors:",
+          "sourceLine": "- demo-temporary-package@9.9.9",
           "target": "demo-temporary-package@9.9.9"
         },
         {
@@ -688,14 +688,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
           "line": 10,
-          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"demo-temporary-package@^9.9.9\" must be an exact package@version selector",
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"temporaryGroups\" eligibleForRemovalAt must be canonical YYYY-MM-DDTHH:mm:ssZ",
           "rule": "pnpm-release-age-policy",
           "sourceLine": "- selectors:",
+          "target": "temporaryGroups"
+        },
+        {
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
+          "line": 11,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"demo-temporary-package@^9.9.9\" must be an exact package@version selector",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "- 'demo-temporary-package@^9.9.9'",
           "target": "demo-temporary-package@^9.9.9"
         },
         {
           "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
-          "line": 10,
+          "line": 14,
           "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"temporaryGroups\" eligibleForRemovalAt must be canonical YYYY-MM-DDTHH:mm:ssZ",
           "rule": "pnpm-release-age-policy",
           "sourceLine": "- selectors:",
@@ -703,19 +711,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
-          "line": 14,
+          "line": 15,
           "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"demo-temporary-package@9.9.9\" duplicates another temporary selector",
           "rule": "pnpm-release-age-policy",
-          "sourceLine": "- selectors:",
+          "sourceLine": "- demo-temporary-package@9.9.9",
           "target": "demo-temporary-package@9.9.9"
-        },
-        {
-          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
-          "line": 14,
-          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"temporaryGroups\" eligibleForRemovalAt must be canonical YYYY-MM-DDTHH:mm:ssZ",
-          "rule": "pnpm-release-age-policy",
-          "sourceLine": "- selectors:",
-          "target": "temporaryGroups"
         },
         {
           "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",

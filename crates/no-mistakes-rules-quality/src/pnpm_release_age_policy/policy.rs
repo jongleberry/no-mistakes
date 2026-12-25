@@ -1,5 +1,6 @@
 use super::lockfile::{lock_key_matches_selector, package_name_from_lock_key};
 use super::Options;
+use no_mistakes_rule_kernel::config_entries::Entry;
 use std::collections::HashSet;
 
 mod checks;
@@ -19,8 +20,8 @@ pub enum FileKind {
     Workspace,
     Dependabot,
     Lockfile,
-    /// One item of an option list in the no-mistakes config.
-    Config(&'static str, usize),
+    /// One entry of an option in the no-mistakes config.
+    Config(&'static str, Entry<'static>),
 }
 
 #[derive(Default)]

@@ -458,14 +458,23 @@ the config file or the baseline file that holds it:
   `postgres-redundant-index`, `postgres-relational-storage`,
   `postgres-required-comments`, `postgres-required-predicates`,
   `postgres-status-with-lifecycle-timestamps` and `postgres-table-shape`
+- `crap`: a `scope.paths` entry that matches no file, which was reported at the
+  missing file. A custom `message` now stands before the problem and no longer
+  replaces it
+- `postgres-catalog-counts`: a baseline shape that is no longer configured, now
+  at its line in the baseline file
+- `pnpm-release-age-policy`: a selector in `temporaryGroups`, at its own line and
+  not at the group
 
 To update, run `no-mistakes check` and move each comment that it reports as
 unused to the new line of the finding. For an entry in the config, put
 `no-mistakes-disable-next-line <rule>` above the entry, or remove the entry.
 JSON takes no comment. For `complexity`, `crap`, `markdown-reachability` and
 `markdown-structure-budget`, a `no-mistakes-disable-file` comment in the file
-that an entry names still hides its stale entry. Then run the same check with
-`--write-baseline`, review the diff and commit it.
+that an entry names still hides its stale entry. It does not hide the
+`scope.paths` finding of `crap`: correct or remove that path, or put
+`no-mistakes-disable-next-line crap` above it in the config. Then run the same
+check with `--write-baseline`, review the diff and commit it.
 
 Code that reads the JSON or N-API report must also handle these changes:
 
@@ -473,6 +482,8 @@ Code that reads the JSON or N-API report must also handle these changes:
   `forbidden-workspace-closure` names the package. It was
   `stale <kind> permission: <dependency>` and is now
   `stale <kind> permission: <package> -> <dependency>`.
+- The `target` of a `postgres-array-columns` finding about an `allow` entry that
+  cannot excuse its column is now the entry as the config spells it.
 - Invalid entries of `pnpm-release-age-policy` that shared one location, and so
   appeared as one finding, now appear one by one.
 - `file` is an absolute path when the finding is in a config that `--config`
@@ -831,6 +842,12 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
+- [`assert-no-fetch`](rules/assert-no-fetch.md) now follows a component of the
+  same file that is not exported. It also follows `createElement`,
+  `const Body = Loader`, `memo(Loader)`, `forwardRef(Loader)`, and `lazy` or
+  `dynamic` around an `import()`. A page with a `fetch` behind one of these
+  passed before and now exits 1. `react analyze` lists these in `children` and in
+  `inheritedFromChildren`. A child that is not exported has no entry of its own.
 - [`test-no-skips`](rules/test-no-skips.md) and
   [`test-no-duplicate-bodies`](rules/test-no-duplicate-bodies.md) now find Swift
   tests in a class that inherits `XCTestCase` through another class or a type
@@ -1006,7 +1023,17 @@ findings are held back. See the
   [the last two](../fixtures/check/queue-standalone-policies). An `allowPaths`
   entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
   is now reported as an advisory too, and fails the check with
-  `reportUnusedAllowEntries: report`.
+  `reportUnusedAllowEntries: report`. A file that does not parse never hides
+  the findings of other files. Without globs it is a warning, or an `incomplete`
+  entry with exit 1 when it can change the answer, such as a file that names
+  `bullmq`. A configured test file is only a warning, unless
+  `queues.includeTests` selects it. The warning also means that nothing in that
+  file is checked. With
+  producer or worker globs, such a file is still an `incomplete` entry with exit
+  1, and the findings of the other files are now reported beside it. A finding
+  that the file could disprove, such as a producer without a worker, is a
+  warning. JSX in `.js`, `.mjs` and `.cjs` files is read. The
+  [saved examples](../fixtures/check/queue-unread-files) hold each case.
 - [Queue checks](cli/queues-check.md) now see a BullMQ queue that a class
   holds in a field, as in `this.queue.add("send", {})`. They also read a worker
   declared as a class: `extends Worker` and a NestJS `@Processor`. A `const` or
@@ -1356,7 +1383,18 @@ findings are held back. See the
   `transactionHelpers` entry now also counts as held when the rule does not know
   the pool argument, as in `withTransaction(getPool(), async () => fetch(url))`.
   Query on the checked-out client, move the external call, or release the client
-  first.
+  first. A write to a property of the parameter, or of a `const` alias of a
+  pool, such as `db.options.max = 1`, does not stop these reports. A `Pool` type
+  that comes through `export * from "pg"` counts too; `new Pool()` imported that
+  way is still not read. A configured helper is still not reported where it runs
+  its own callback, also when the entry names its package or the helper reassigns
+  its pool parameter.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) now
+  treat a class field that holds a `pg` pool, such as `this.pool` or
+  `this.#pool`, as a pool. A method that runs `await this.pool.connect()` and
+  then queries `this.pool`, calls a helper that does, or calls `fetch()` before
+  the release used to pass. Query on the checked-out client, move the external
+  call, or release the client first.
 - `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
   such as `./components/button.tsx`, an absolute path, or the exact path of a
   dynamic page such as `app/[slug]/page.tsx` used to match no file, so its
@@ -1364,6 +1402,40 @@ findings are held back. See the
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- [`csp-allowed-origins`](rules/csp-allowed-origins.md) can now fail a `check`
+  that passed. The
+  [saved examples](../test-cases/rules/csp-allowed-origins/fixture/report-only)
+  hold each case:
+  - A file in `cspFiles` with only `Content-Security-Policy-Report-Only`
+    policies is an incomplete input, because browsers enforce none of them. The
+    rule then judges no file, also when `cspFiles` lists others. If the file
+    sets the enforced policy from a variable, write that policy there as text.
+    Otherwise remove the file from `cspFiles`.
+  - In JS/TS, a policy in a constant, function or variable is followed to the
+    headers that read it. One that only report-only headers read no longer counts
+    as enforced, so origins are judged by the other policies alone. If it is also
+    exported or passed on, or if the name of its header cannot be read, the policy
+    is unanalyzable and the rule judges no origin. Set the header in the file that
+    holds the policy, with a name that is a string or a constant of that file, or
+    set `unanalyzable: advise`.
+  - Outside JS/TS, a policy is now read from its first directive to its last. The
+    first directives used to be skipped, so an origin that they forbid passed, in
+    a quoted policy of several lines, in single quotes, after `<name>=`, and in a
+    string with escaped quotes. The rule page says
+    [where a policy starts and ends](rules/csp-allowed-origins.md) in each
+    format, and the
+    [saved files](../test-cases/rules/csp-allowed-origins/fixture/header-forms/edge)
+    show them.
+  - In a chain such as `res.set(name, policy).set(name, policy)`, every call is
+    now read, not only the last. See the
+    [saved example](../test-cases/rules/csp-allowed-origins/fixture/header-forms/src/chain.ts).
+  - A JSON, TOML or Terraform file whose only policy is a map with directive
+    names as keys, such as `"img-src": ["https://cdn.example.com"]`, is an
+    incomplete input. Each key used to count as a policy without any source.
+    Write the policy as one string.
+  - `rel="apple-touch-icon"` and `rel="mask-icon"` links are judged by
+    `img-src`, as browsers do, and no longer by `default-src`. Add the origin to
+    `img-src`.
 - Allow entries of PostgreSQL rules can now be reported as stale. The rules no
   longer report some correct SQL, so an entry that silenced such a report has
   nothing left to allow, and a check that passed can fail. Delete the entry.

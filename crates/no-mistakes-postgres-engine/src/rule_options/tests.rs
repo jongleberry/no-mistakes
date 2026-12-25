@@ -1,4 +1,16 @@
-use super::{fail_unanalyzable_sql, unanalyzable_sql_mode, UnanalyzableSqlMode};
+use super::{
+    fail_unanalyzable_sql, unanalyzable_sql_mode, unparsed_sql, unrecoverable_sql,
+    UnanalyzableSqlMode,
+};
+
+#[test]
+fn only_unknown_sql_text_is_told_to_become_a_literal() {
+    assert!(unrecoverable_sql("unknown").contains("pass a SQL literal or trusted tagged template"));
+    assert_eq!(
+        unparsed_sql("unparsed"),
+        "unparsed; rewrite it as parseable SQL, or set unanalyzableSql: ignore"
+    );
+}
 
 #[test]
 fn empty_and_fail_are_fail_closed() {

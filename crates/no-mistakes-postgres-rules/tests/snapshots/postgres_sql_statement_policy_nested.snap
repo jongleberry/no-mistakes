@@ -367,7 +367,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/runner.ts",
           "line": 4,
-          "message": "src/runner.ts:4: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "message": "src/runner.ts:4: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await query(sql`",
           "target": "unanalyzable-sql"

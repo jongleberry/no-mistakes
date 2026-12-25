@@ -22,7 +22,7 @@ impl<'a> Registry<'a> {
         let mut permanent = HashMap::new();
         let mut has_patterns = false;
         for (index, entry) in opts.permanent_packages.iter().enumerate() {
-            let at = FileKind::Config("permanentPackages", index);
+            let at = FileKind::Config("permanentPackages", index.into());
             let Some(pattern) = entry.pattern.as_deref() else {
                 if !entry.name.trim().is_empty() {
                     permanent.entry(entry.name.as_str()).or_insert(index);

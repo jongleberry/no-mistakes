@@ -1,0 +1,2 @@
+header Content-Security-Policy-Report-Only {$NEXT_POLICY}
+header Content-Security-Policy "default-src 'self'; img-src https://cdn.example.com"

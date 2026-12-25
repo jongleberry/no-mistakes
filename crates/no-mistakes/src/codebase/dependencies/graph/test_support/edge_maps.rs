@@ -29,10 +29,7 @@ pub(super) fn edge_index_from_test_maps(
     }));
 
     for (from, to, kind) in edges {
-        canonical_forward
-            .entry(from)
-            .or_default()
-            .push((to, kind));
+        canonical_forward.entry(from).or_default().push((to, kind));
     }
     edge_index_from_forward_map(canonical_forward)
 }

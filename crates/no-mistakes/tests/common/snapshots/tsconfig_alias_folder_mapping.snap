@@ -2,6 +2,80 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "config_dir_extends": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tsconfig.json",
+          "line": 1,
+          "message": "tsconfig.json: extends base `${configDir}/base.json`, which was skipped because TypeScript does not expand `${configDir}` in `extends`, so alias mappings were not checked; write the path relative to the config, such as `./base.json`",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"extends\": \"${configDir}/base.json\" }",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "config_dir_extends_advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "tsconfig.json",
+          "line": 1,
+          "message": "tsconfig.json: extends base `${configDir}/base.json`, which was skipped because TypeScript does not expand `${configDir}` in `extends`, so alias mappings were not checked; write the path relative to the config, such as `./base.json`",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"extends\": \"${configDir}/base.json\" }",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "config_dir_extends_ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "config_dir_extends_with_paths": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "local.json",
+          "line": 3,
+          "message": "local.json: @agents/stray/* must target ./backend/agents/stray/*, not ./backend/other/*",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"paths\": { \"@agents/stray/*\": [\"./backend/other/*\"] }"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "directory_mappings_pass": {
     "exitCode": 0,
     "report": {

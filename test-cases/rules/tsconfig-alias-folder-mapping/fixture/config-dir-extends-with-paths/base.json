@@ -1,0 +1,5 @@
+{
+  "compilerOptions": {
+    "paths": { "@agents/ignored/*": ["./backend/ignored/*"] }
+  }
+}

@@ -102,8 +102,27 @@ handle or options, and no-argument controls such as `commit()` are quiet. The in
 follows a transaction through options objects, object spreads and a fallback
 such as `options.query ?? write` or `tx.query || write`. Passing it to a function imported from
 `importSpecifier` does not by itself add a gap. The rule trusts that library
-boundary and does not inspect the library's implementation. Queries in a
-visible transaction callback still count.
+boundary and does not inspect the library's implementation. Declare which
+argument of a library function is SQL, as for
+[`postgres-lock-reason`](postgres-lock-reason.md#helpers-that-take-an-executor):
+
+```yaml
+# Partial: under the rule's `options`
+libraryFunctions:
+  - { name: cursorRows, statementArgument: 0 }
+  - { name: advisoryLock } # no argument is SQL
+```
+
+That SQL, with only the transaction and literal values beside it, is read like
+executor SQL, so its locks are listed. An undeclared function is not read, and
+passing it a value adds no gap. Queries in a visible transaction callback still
+count.
+
+Some declared SQL is left out with no gap, so a missing lock site is not proof
+that there is no lock. See "What is still not seen" in
+[`postgres-lock-reason`](postgres-lock-reason.md#helpers-that-take-an-executor):
+it lists a namespace call, another value or a spread beside the SQL, SQL that
+cannot be read at all, and SQL given by the name of a constant in a helper.
 
 ## What it catches
 

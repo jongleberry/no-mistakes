@@ -16,12 +16,20 @@ pub(in crate::rule_findings) fn uncertain_coverage(
 ) {
     for selector in &report.selectors {
         if selector.uncertain && !selector.covered {
+            let problem = if selector.possible_tests.is_empty() {
+                "is not covered by a Playwright locator, but this is unanalyzable".to_string()
+            } else {
+                format!(
+                    "has unconfirmed test selection for {}, and this is unanalyzable",
+                    selector.possible_tests.join(", ")
+                )
+            };
             let finding = finding(
                 PLAYWRIGHT_COVERAGE,
                 &selector.file,
                 selector.line,
                 (&selector.attribute, &selector.value),
-                "is not covered by a Playwright locator, but this is unanalyzable",
+                &problem,
             );
             diagnostics.unanalyzable(policy, finding);
         }

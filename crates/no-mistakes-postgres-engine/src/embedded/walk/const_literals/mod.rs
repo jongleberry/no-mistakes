@@ -23,6 +23,7 @@ pub(super) struct LiteralObjects {
     pub(super) closed: super::closed_values::ClosedValues,
     stable_members: stable_members::StableMembers,
     text_consts: Vec<HashSet<String>>,
+    pub(in crate::embedded::walk) held: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) fragment_consts: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) holders: Vec<HashMap<String, Holder>>,
     poisoned: HashSet<String>,
@@ -37,7 +38,7 @@ impl LiteralObjects {
         self.frames.push(HashMap::new());
         self.closed.push();
         self.stable_members.push_frame();
-        self.text_consts.push(HashSet::new());
+        self.text_consts.push(HashSet::new()); self.held.push(HashSet::new());
         self.fragment_consts.push(HashSet::new());
         self.holders.push(HashMap::new());
     }
@@ -45,7 +46,7 @@ impl LiteralObjects {
         self.frames.pop();
         self.closed.pop();
         self.stable_members.pop_frame();
-        self.text_consts.pop();
+        self.text_consts.pop(); self.held.pop();
         self.fragment_consts.pop();
         self.holders.pop();
     }
@@ -73,7 +74,7 @@ impl LiteralObjects {
 impl ScopeVisitor<'_> {
     pub(super) fn note_const_object(&mut self, type_annotation: Option<&oxc_ast::ast::TSTypeAnnotation<'_>>, init: &Expression<'_>, scope_index: usize, name: &str) {
         self.note_closed_const(type_annotation, init, scope_index, name);
-        self.note_stable_members(init, scope_index, name);
+        self.note_stable_members(init, scope_index, name); self.note_held_object(init, scope_index, name);
         let Some(members) = object_members::object_members(init) else { return };
         if let Some(frame) = self.literal_objects.frames.get_mut(scope_index) {
             frame.insert(name.to_string(), members);

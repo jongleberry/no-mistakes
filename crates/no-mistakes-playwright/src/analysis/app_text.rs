@@ -1,6 +1,6 @@
 pub use crate::analysis::types::SelectorRef;
 pub use crate::facts::text::{normalize_locator_text, AppTextKind, AppTextTarget};
-use crate::selectors::scoped_defaults::ScopedStaticIdentifierDefault;
+use crate::selectors::scoped_defaults::ScopedDefaults;
 use controls::{is_labelable, ControlTextTarget, PendingLabel};
 use jsx::{aria_bool_attr, bool_attr, selector_refs, string_attr};
 use std::collections::{BTreeMap, HashMap};
@@ -19,7 +19,10 @@ mod visit_attrs;
 mod visit_helpers;
 use crate::facts::paths::relative_string;
 use elements::jsx_element_name;
-pub use extract::{extract_app_text_targets, extract_app_text_targets_from_program};
+pub use extract::{
+    extract_app_text_targets, extract_app_text_targets_from_program,
+    extract_app_text_targets_from_values,
+};
 use jsx_text::{descendant_texts, direct_child_texts};
 use roles::element_role;
 
@@ -30,12 +33,12 @@ pub struct AppTextOptions<'a> {
     pub html_ids: bool,
 }
 
-struct AppTextVisitor<'a> {
-    root: &'a Path,
-    path: &'a Path,
-    source: &'a str,
-    settings: &'a AppTextOptions<'a>,
-    scoped_static_identifier_defaults: &'a [ScopedStaticIdentifierDefault],
+struct AppTextVisitor<'v, 's, 'a> {
+    root: &'v Path,
+    path: &'v Path,
+    source: &'v str,
+    settings: &'v AppTextOptions<'v>,
+    scoped_defaults: &'s ScopedDefaults<'s, 'a>,
     targets: Vec<AppTextTarget>,
     controls_by_id: HashMap<String, ControlTextTarget>,
     pending_labels: Vec<PendingLabel>,
@@ -43,18 +46,13 @@ struct AppTextVisitor<'a> {
     hidden_depth: usize,
 }
 
-impl AppTextVisitor<'_> {
+impl AppTextVisitor<'_, '_, '_> {
     fn string_attr(
         &self,
         opening: &oxc_ast::ast::JSXOpeningElement<'_>,
         name: &str,
     ) -> Option<String> {
-        string_attr(
-            opening,
-            name,
-            self.source,
-            self.scoped_static_identifier_defaults,
-        )
+        string_attr(opening, name, self.source, self.scoped_defaults)
     }
 
     fn element_is_hidden(&self, opening: &oxc_ast::ast::JSXOpeningElement<'_>) -> bool {
@@ -95,14 +93,14 @@ impl AppTextVisitor<'_> {
                         &element.opening_element,
                         tag,
                         self.source,
-                        self.scoped_static_identifier_defaults,
+                        self.scoped_defaults,
                     ) {
                         return Some(ControlTextTarget {
                             role: element_role(
                                 &element.opening_element,
                                 tag,
                                 self.source,
-                                self.scoped_static_identifier_defaults,
+                                self.scoped_defaults,
                             ),
                             hidden,
                             labelable: true,
@@ -110,7 +108,7 @@ impl AppTextVisitor<'_> {
                                 &element.opening_element,
                                 self.source,
                                 self.settings,
-                                self.scoped_static_identifier_defaults,
+                                self.scoped_defaults,
                             ),
                         });
                     }

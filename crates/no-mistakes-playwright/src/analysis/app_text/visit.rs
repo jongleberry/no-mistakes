@@ -3,7 +3,7 @@ use super::{
 };
 use oxc_ast_visit::{walk, Visit};
 
-impl<'a> Visit<'a> for AppTextVisitor<'_> {
+impl<'a> Visit<'a> for AppTextVisitor<'_, '_, '_> {
     fn visit_jsx_element(&mut self, element: &oxc_ast::ast::JSXElement<'a>) {
         let refs = self.element_selector_refs(&element.opening_element);
         let tag = jsx_element_name(&element.opening_element.name);
@@ -60,7 +60,7 @@ impl<'a> Visit<'a> for AppTextVisitor<'_> {
     }
 }
 
-impl AppTextVisitor<'_> {
+impl AppTextVisitor<'_, '_, '_> {
     fn has_aria_label_override(&self, opening: &oxc_ast::ast::JSXOpeningElement<'_>) -> bool {
         if let Some(value) = self.string_attr(opening, "aria-label") {
             return normalize_locator_text(&value).is_some();

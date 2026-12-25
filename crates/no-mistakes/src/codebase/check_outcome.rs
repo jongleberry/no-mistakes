@@ -1,3 +1,4 @@
+use no_mistakes_ts_facts::syntax_error::{located, unlocated};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -29,6 +30,17 @@ impl CheckFailure {
             file: None,
             property: None,
             message: message.into(),
+        }
+    }
+
+    /// The message for output that does not show `file`. A syntax error starts at
+    /// its position, so its file goes in front.
+    pub fn located_message(&self) -> String {
+        match &self.file {
+            Some(file) if unlocated(&self.message) == Some(self.message.as_str()) => {
+                located(file.display(), &self.message)
+            }
+            _ => self.message.clone(),
         }
     }
 }

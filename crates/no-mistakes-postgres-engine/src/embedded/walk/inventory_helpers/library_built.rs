@@ -57,7 +57,8 @@ impl Built {
 }
 
 pub(super) enum Value {
-    /// Text, a number, a boolean or `null`: a key or a label.
+    /// Says nothing about the followed executor: text, a number, a boolean, `null`,
+    /// or, in an object with known properties, a value known to be another executor.
     Literal,
     Executor {
         binding: TrackedBinding,

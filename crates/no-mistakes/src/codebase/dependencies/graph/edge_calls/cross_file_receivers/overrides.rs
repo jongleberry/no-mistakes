@@ -78,12 +78,12 @@ fn cross_file_next_entries(
         next.push((entry.to_owned(), entry_access));
     }
     let prefix = format!("{child_scope}/");
-    let calls = child_facts.function_calls.iter().map(|call| (call, None));
+    let calls = child_facts.function_calls().iter().map(|call| (call, None));
     let super_reads = child_facts
         .receiver_dispatch
         .super_access
         .iter()
-        .map(|(&index, &access)| (&child_facts.symbol_references[index], Some(access)));
+        .map(|(&index, &access)| (&child_facts.symbol_references()[index], Some(access)));
     for (call, super_access) in calls.chain(super_reads) {
         if call.callee.strip_prefix("super.") != Some(entry) {
             continue;

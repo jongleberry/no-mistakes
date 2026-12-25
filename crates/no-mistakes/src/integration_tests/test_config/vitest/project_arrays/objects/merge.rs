@@ -19,9 +19,14 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
     if next.include.is_some() {
         base.include = next.include;
         base.unread_include = next.unread_include;
+        base.include_sources = next.include_sources;
+    } else {
+        base.include_sources.extend(next.include_sources);
     }
     if next.exclude.is_some() {
         base.exclude = next.exclude;
+        base.unread_exclude = next.unread_exclude;
+        base.exclude_sources = next.exclude_sources;
     }
     if next.nested_test_scope {
         // A nested `test` object replaces outer setup fields even when it
@@ -50,5 +55,6 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
     base.incomplete_projects |= next.incomplete_projects;
     base.proven_only |= next.proven_only;
     base.hidden_fields |= next.hidden_fields;
+    base.hidden_root |= next.hidden_root;
     base.replaced_fields |= next.replaced_fields;
 }

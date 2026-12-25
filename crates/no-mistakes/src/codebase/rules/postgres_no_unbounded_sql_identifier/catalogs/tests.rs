@@ -43,6 +43,8 @@ fn imported_record_fields_and_nested_catalog_pipelines_require_closed_uses() {
     let plan = graph_plan(&config).unwrap();
     assert!(plan.calls && plan.imports);
     let fact_plan = TsFactPlan {
+        function_calls: true,
+        symbol_references: true,
         value_flow: true,
         source: true,
         ..TsFactPlan::imports()

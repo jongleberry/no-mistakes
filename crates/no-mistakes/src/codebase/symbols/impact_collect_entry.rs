@@ -74,6 +74,7 @@ pub fn collect_report(args: &SymbolsArgs) -> Result<SignatureImpactReport> {
         );
     fact_plan.imports = true;
     fact_plan.function_calls = true;
+    fact_plan.symbol_references = true;
     fact_plan.symbols = true;
     fact_plan.source = true;
     fact_context.set_visible_file_set(graph_files.visible_path_set());

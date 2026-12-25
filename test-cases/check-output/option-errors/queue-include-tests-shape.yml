@@ -1,0 +1,3 @@
+queues:
+  factories: [createQueue]
+  includeTests: "tests/**"

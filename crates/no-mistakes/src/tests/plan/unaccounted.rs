@@ -143,7 +143,9 @@ fn only_excluded_readers(
         .all(|(reader, _)| {
             reader.as_file().is_some_and(|file| {
                 !scoped.targets_by_path.contains_key(file)
-                    && graph.dependents_of_node(reader).is_none_or(Vec::is_empty)
+                    && graph
+                        .dependents_of_node(reader)
+                        .is_none_or(|n| n.is_empty())
                     && is_excluded_entry(facts, file, runnable)
             })
         })

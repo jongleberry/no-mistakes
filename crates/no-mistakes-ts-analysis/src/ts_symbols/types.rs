@@ -112,12 +112,11 @@ pub fn extract_symbols_at_path(
     };
     let ret = no_mistakes_ts_facts::ast::parse(path, &allocator, source, source_type);
     if ret.fatal_error {
-        let detail = ret
-            .diagnostics
-            .first()
-            .map(|err| format!("{err:?}"))
-            .unwrap_or("unknown error (parser panicked)".to_string());
-        bail!("failed to parse TypeScript source: {detail}");
+        let error = no_mistakes_ts_facts::syntax_error::describe(source, &ret.diagnostics);
+        bail!(no_mistakes_ts_facts::syntax_error::located(
+            path.display(),
+            &error
+        ));
     }
 
     Ok(extract_symbols_from_program(&ret.program, source))

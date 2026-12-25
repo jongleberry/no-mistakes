@@ -1,6 +1,6 @@
 use crate::fetch::visitor::FetchVisitor;
 use oxc_ast::ast::{ImportDeclarationSpecifier, ImportOrExportKind, Program, Statement};
-use oxc_semantic::{Scoping, SemanticBuilder};
+use oxc_semantic::{Scoping, Semantic, SemanticBuilder};
 
 #[derive(Clone, Debug)]
 pub struct HttpClientHelper {
@@ -24,8 +24,25 @@ impl FetchVisitor<'_> {
         if !imports_helper_module(program, helpers) {
             return;
         }
-        let built = SemanticBuilder::new().build(program);
-        self.configure_helpers_with_scoping(program, helpers, built.semantic.scoping());
+        let built = SemanticBuilder::new().with_build_nodes(true).build(program);
+        self.configure_helpers_with_semantic(program, helpers, &built.semantic);
+    }
+
+    pub fn configure_helpers_with_semantic(
+        &mut self,
+        program: &Program<'_>,
+        helpers: &[HttpClientHelper],
+        semantic: &Semantic<'_>,
+    ) {
+        self.configure_helpers_with_scoping(program, helpers, semantic.scoping());
+        if !self.helpers_only {
+            self.fetch_env = crate::fetch_method::FetchMethodEnv::from_built_program_with_semantic(
+                program,
+                self.source,
+                Some(semantic),
+            );
+            self.fetch_env_initialized = true;
+        }
     }
 
     pub fn configure_helpers_with_scoping(

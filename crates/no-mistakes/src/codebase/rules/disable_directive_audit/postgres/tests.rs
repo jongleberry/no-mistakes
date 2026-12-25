@@ -121,7 +121,7 @@ fn unparsed_file_does_not_emit_unused_disable_directive() {
     let prepared = PreparedDisableDirectives::prepare(&root, &config, &files, &sources).unwrap();
     let mut facts = CheckFactMap::default();
     let unparsed = CheckFileFacts {
-        parse_error: Some("parsing a-disabled.tsx: Unexpected token".into()),
+        parse_error: Some("1:1: syntax error: Unexpected token".into()),
         ..Default::default()
     };
     facts.ts.insert(path, Arc::new(unparsed));

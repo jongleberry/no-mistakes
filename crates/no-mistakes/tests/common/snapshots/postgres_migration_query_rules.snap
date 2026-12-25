@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/read.sql",
           "line": 6,
-          "message": "queries/read.sql:6: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: accounts.id is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "message": "queries/read.sql:6: accounts.id is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM accounts WHERE email = $1 OR id IS NULL LIMIT 1;",
           "target": "vacuous-not-null-or"

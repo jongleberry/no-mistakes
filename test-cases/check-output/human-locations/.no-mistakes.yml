@@ -1,0 +1,16 @@
+version: 2
+rules:
+  - rule: rust-no-inline-allows
+    scope: repository
+  - rule: github-actions-docker-host-ports
+    scope: repository
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: [config/app.yml]
+          requiredKeyPaths: [[runtime, mode]]
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      sqlInclude: [benchmarks/*.sql]

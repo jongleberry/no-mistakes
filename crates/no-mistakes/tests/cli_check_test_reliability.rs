@@ -66,6 +66,30 @@ fn test_reliability_layers_and_registrations_check_json_snapshot() {
 }
 
 #[test]
+fn test_no_retries_unread_config_parts_check_json_snapshot() {
+    let cases = ["unread", "unread-advise", "unread-serial"].map(|name| {
+        (
+            name,
+            rules_path("test-no-retries", "fixture", "unread"),
+            rules_path("test-no-retries", "configs", &format!("{name}.yml")),
+        )
+    });
+    assert_saved_fixture("test_reliability_unread", &cases);
+}
+
+#[test]
+fn test_no_retries_written_out_configs_check_json_snapshot() {
+    assert_saved_fixture(
+        "test_reliability_written_out",
+        &[(
+            "written-out",
+            rules_path("test-no-retries", "fixture", "written-out"),
+            rules_path("test-no-retries", "configs", "written-out.yml"),
+        )],
+    );
+}
+
+#[test]
 fn test_no_retries_line_suppression_json_matches_snapshot() {
     assert_saved_fixture(
         "test_no_retries_line_suppression",

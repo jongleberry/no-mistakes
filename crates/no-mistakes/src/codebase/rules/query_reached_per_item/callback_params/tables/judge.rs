@@ -6,7 +6,7 @@ use super::super::super::config::{exempt, sink};
 use super::super::super::NodeId;
 use super::super::{local_callable_node, usable_ts};
 use super::import::required;
-use super::member::judge_member;
+use super::member::{judge_member, MemberMode};
 use super::{named, parts, Choices, TableScope};
 use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
@@ -39,7 +39,13 @@ impl<'a> Origin<'a> {
 pub(super) fn judge(scope: &TableScope<'_>, file: &Path, callee: &ValueExpression) -> Choices {
     let mut out = Choices::default();
     match usable_ts(scope.facts, file) {
-        Some(ts) => judge_value(scope, Origin { file, ts, depth: 0 }, callee, &mut out),
+        Some(ts) => judge_value(
+            scope,
+            Origin { file, ts, depth: 0 },
+            callee,
+            MemberMode::PickedObject,
+            &mut out,
+        ),
         None => out.unread = true,
     }
     out.nodes.sort();
@@ -53,6 +59,7 @@ pub(super) fn judge_value(
     scope: &TableScope<'_>,
     origin: Origin<'_>,
     value: &ValueExpression,
+    mode: MemberMode,
     out: &mut Choices,
 ) {
     match value {
@@ -61,8 +68,8 @@ pub(super) fn judge_value(
             name,
             scope: binding,
             ..
-        } => named::judge_named(scope, origin, name, *binding, out),
-        ValueExpression::Member(table, key) => judge_member(scope, origin, table, key, out),
+        } => named::judge_named(scope, origin, name, *binding, mode, out),
+        ValueExpression::Member(table, key) => judge_member(scope, origin, table, key, mode, out),
         ValueExpression::OpaqueMember(table) => {
             parts::judge_picked(scope, origin, (value, table), out);
         }
@@ -70,10 +77,10 @@ pub(super) fn judge_value(
         | ValueExpression::Either(left, right)
         | ValueExpression::Nullish(left, right)
         | ValueExpression::ShortCircuit(_, left, right) => {
-            judge_value(scope, origin, left, out);
-            judge_value(scope, origin, right, out);
+            judge_value(scope, origin, left, mode, out);
+            judge_value(scope, origin, right, mode, out);
         }
-        ValueExpression::Awaited(inner) => judge_value(scope, origin, inner, out),
+        ValueExpression::Awaited(inner) => judge_value(scope, origin, inner, mode, out),
         // None of these can be called, so no query runs.
         ValueExpression::Null
         | ValueExpression::Undefined
@@ -115,7 +122,7 @@ pub(super) fn judge_field(
         out.sink.get_or_insert_with(|| key.to_string());
         return;
     }
-    judge_value(scope, origin, value, out);
+    judge_value(scope, origin, value, MemberMode::TableValue, out);
 }
 
 fn push_callable(scope: &TableScope<'_>, origin: Origin<'_>, id: CallableId, out: &mut Choices) {

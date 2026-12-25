@@ -295,10 +295,8 @@ fn test_of_edges_do_not_make_source_depend_on_test() {
     let src = p("/root/foo.mts");
     let test = p("/root/foo.test.mts");
     let mut forward: EdgeMap = EdgeMap::default();
-    let mut reverse: EdgeMap = EdgeMap::default();
     merge_edges(
         &mut forward,
-        &mut reverse,
         collect_test_edges(
             Path::new("/root"),
             &[src.clone(), test.clone()],
@@ -322,15 +320,16 @@ fn test_of_edges_do_not_make_source_depend_on_test() {
     );
 
     // reverse: src→test only (source is tested by test file)
+    let index = edge_index_from_forward_map(forward);
     assert!(
-        reverse
-            .get(&NodeId::file(src.clone()))
+        index
+            .reverse_neighbors(&NodeId::file(src.clone()))
             .is_some_and(|edges| edges.iter().any(|(n, _)| *n == NodeId::file(test.clone()))),
         "reverse src→test"
     );
     assert!(
-        !reverse
-            .get(&NodeId::file(test.clone()))
+        !index
+            .reverse_neighbors(&NodeId::file(test.clone()))
             .is_some_and(|edges| edges.iter().any(|(n, _)| *n == NodeId::file(src.clone()))),
         "reverse test→src must NOT exist"
     );

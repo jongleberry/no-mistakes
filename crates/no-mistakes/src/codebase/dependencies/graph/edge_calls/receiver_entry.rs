@@ -132,11 +132,11 @@ impl CallableFileIndex {
         }
         // Reads and assignments can enter a base accessor without a call.
         let dispatch = &file.receiver_dispatch;
-        let calls = file.function_calls.iter().map(|call| (call, None));
+        let calls = file.function_calls().iter().map(|call| (call, None));
         let references = dispatch
             .super_access
             .iter()
-            .map(|(&index, &access)| (&file.symbol_references[index], Some(access)));
+            .map(|(&index, &access)| (&file.symbol_references()[index], Some(access)));
         for (call, access) in calls.chain(references) {
             let Some(method) = call.callee.strip_prefix("super.") else {
                 continue;

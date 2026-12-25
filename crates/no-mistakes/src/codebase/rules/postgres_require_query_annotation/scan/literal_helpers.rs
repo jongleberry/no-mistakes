@@ -39,7 +39,11 @@ pub(super) fn verdict(
             SqlEvidenceKind::Exact
         }),
         if status == SqlVerdictStatus::Abstain {
-            vec!["nonliteral-sql-helper-argument".to_string()]
+            vec![
+                no_mistakes_postgres_engine::SqlResidualReason::NonliteralSqlHelperArgument
+                    .code()
+                    .to_string(),
+            ]
         } else {
             Vec::new()
         },

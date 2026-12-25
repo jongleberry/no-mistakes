@@ -1,7 +1,7 @@
 use crate::check_parallel::DomainResults;
 use anyhow::Result;
-use no_mistakes::codebase::rules::SuppressedFinding;
-use no_mistakes::codebase::rules::{allow_audit::unused_exclusions, RuleFinding};
+use no_mistakes::codebase::rules::allow_audit::unused_exclusions;
+use no_mistakes::codebase::rules::{RuleFinding, SuppressedFinding};
 use no_mistakes::config::v2::DisableDirectivePolicy;
 pub(crate) mod advisories;
 mod partial;
@@ -52,16 +52,14 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         mut codebase,
         mut filesystem_rules,
     } = completed;
-    let react_suppression_targets = react.react_suppression_targets.as_slice();
     if session.check_failures().is_empty() {
         rules
             .findings
             .extend(unused_exclusions(root, config, sources, session)?);
     }
-    let rule_suppression_sources = rules.suppression_sources.as_slice();
-    let audit_directives = config.audits_disable_directives();
-    let retain_suppression =
-        include_suppressed || audit_directives || config.baseline_ratchet.is_some();
+    let retain_suppression = include_suppressed
+        || config.audits_disable_directives()
+        || config.baseline_ratchet.is_some();
     let mut advisories = advisories::collect(
         filesystem_rules_enabled,
         retain_suppression,
@@ -82,6 +80,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         root,
         sources,
         facts,
+        config,
         &sql_verdicts,
         config.baseline_ratchet.as_ref().map(|_| &mut advisory_sql),
     );
@@ -102,10 +101,11 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
             root,
             sources,
             react: &mut react.findings,
-            react_suppression_targets: retain_suppression.then_some(react_suppression_targets),
+            react_suppression_targets: retain_suppression
+                .then_some(react.react_suppression_targets.as_slice()),
             queues: &mut queues.findings,
             rules: &mut rules.findings,
-            rule_suppression_sources,
+            rule_suppression_sources: rules.suppression_sources.as_slice(),
             filesystem: &mut filesystem_rules.findings,
             integration: &mut integration.findings,
             codebase: &mut codebase.findings,

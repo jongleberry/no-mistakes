@@ -2,7 +2,7 @@ use super::{evaluate_versions, CompiledOptions, RULE_ID};
 use crate::lock_reason::SourceWaiver;
 use no_mistakes_postgres_engine::{
     EmbeddedSqlFileFacts, EmbeddedSqlKind, SchemaCatalog, SqlEvidenceKind, SqlObligationVerdict,
-    SqlStatementFileFacts, SqlVerdictStatus,
+    SqlResidualReason, SqlStatementFileFacts, SqlVerdictStatus,
 };
 pub struct VerdictPolicy {
     pub combine: fn(&[SqlVerdictStatus], bool, bool) -> SqlVerdictStatus,
@@ -43,7 +43,7 @@ pub fn record<'a>(
                 .map(|version| {
                     let judgment = &version[check_index];
                     if let Some(reason) = judgment.reason {
-                        reasons.push(reason.to_string());
+                        reasons.push(reason.code().to_string());
                     }
                     judgment.status
                 })
@@ -52,7 +52,7 @@ pub fn record<'a>(
                 || !original.variants_truncated()
                     && (original.kind != EmbeddedSqlKind::Dynamic || !original.variants.is_empty());
             if !exhaustive {
-                reasons.push("opaque-sql-tail".to_string());
+                reasons.push(SqlResidualReason::OpaqueSqlTail.code().to_string());
             }
             reasons.sort();
             reasons.dedup();

@@ -24,23 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "tools/lint/src/rule.test.ts",
-          "line": 1,
-          "message": "tools/lint/src/rule.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, it } from \"vitest\";"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -98,23 +82,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "tools/lint/src/rule.test.ts",
-          "line": 1,
-          "message": "tools/lint/src/rule.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, it } from \"vitest\";"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -146,23 +114,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "tools/lint/src/rule.test.ts",
-          "line": 1,
-          "message": "tools/lint/src/rule.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, it } from \"vitest\";"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -188,30 +140,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "packages/jobs/src/mail.test.ts",
-          "line": 1,
-          "message": "packages/jobs/src/mail.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, it } from \"vitest\";"
-        },
-        {
-          "file": "packages/web/src/cart.test.ts",
-          "line": 1,
-          "message": "packages/web/src/cart.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, it } from \"vitest\";"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -275,23 +204,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "tools/lint/src/rule.test.ts",
-          "line": 1,
-          "message": "tools/lint/src/rule.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, it } from \"vitest\";"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -317,23 +230,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "tools/lint/src/rule.test.ts",
-          "line": 1,
-          "message": "tools/lint/src/rule.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, it } from \"vitest\";"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   }

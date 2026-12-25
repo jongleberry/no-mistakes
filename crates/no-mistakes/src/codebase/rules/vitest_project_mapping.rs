@@ -46,6 +46,7 @@ fn to_vitest_project(project: ConfigProject) -> VitestProject {
         explicit: project.config.is_none(),
         scope: project.scope,
         unproven_include: project.unproven_include,
+        any_folder: project.any_folder,
         exclude: project.exclude,
     }
 }

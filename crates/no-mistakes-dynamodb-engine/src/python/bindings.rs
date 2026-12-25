@@ -4,7 +4,7 @@ use super::uncertain::{
     DynamoUncertain,
 };
 use crate::facts::{DynamoOpKind, StaticValue};
-use ruff_python_ast::{Expr, ExprCall, Number, Operator, StmtImport, StmtImportFrom, UnaryOp};
+use ruff_python_ast::{Expr, ExprCall, Number, StmtImport, StmtImportFrom};
 use std::collections::BTreeMap;
 
 pub use super::scope_flow::{bind_params, hide_target};
@@ -14,6 +14,8 @@ pub(crate) type Scope = BTreeMap<String, Binding>;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Binding {
     Local,
+    /// Bound to `None` and nothing else.
+    NoneValue,
     Boto3Module,
     Boto3SessionModule,
     Boto3DynamoDbModule,
@@ -23,8 +25,6 @@ pub(crate) enum Binding {
     Boto3SessionCls,
     Session,
     KeyCls,
-    AttrCls,
-    Condition,
     Client,
     Resource,
     Table(StaticValue<String>),
@@ -81,7 +81,6 @@ pub(crate) fn apply_import_from(import: &StmtImportFrom, scope: &mut Scope) {
             (Some("boto3" | "boto3.session"), "Session") => Some(Binding::Boto3SessionCls),
             (Some("boto3.dynamodb"), "conditions") => Some(Binding::ConditionsModule),
             (Some("boto3.dynamodb.conditions"), "Key") => Some(Binding::KeyCls),
-            (Some("boto3.dynamodb.conditions"), "Attr") => Some(Binding::AttrCls),
             _ => None,
         };
         if let Some(binding) = binding {
@@ -92,6 +91,7 @@ pub(crate) fn apply_import_from(import: &StmtImportFrom, scope: &mut Scope) {
 
 pub(crate) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
     match expr {
+        Expr::NoneLiteral(_) => Some(Binding::NoneValue),
         Expr::Named(n) => resolve_expr(&n.value, scope),
         Expr::Name(name) => scope.get(name.id.as_str()).cloned(),
         Expr::Attribute(attr) => resolve_attribute(&attr.value, attr.attr.as_str(), scope),
@@ -99,30 +99,8 @@ pub(crate) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
         Expr::NumberLiteral(num) if matches!(num.value, Number::Int(_)) => {
             Some(Binding::IntVar(super::syntax::int_literal(expr)))
         }
-        Expr::UnaryOp(un) if un.op == UnaryOp::Invert => {
-            combine_condition(resolve_expr(&un.operand, scope), None)
-        }
-        Expr::BinOp(bin) if matches!(bin.op, Operator::BitAnd | Operator::BitOr) => {
-            combine_condition(
-                resolve_expr(&bin.left, scope),
-                resolve_expr(&bin.right, scope),
-            )
-        }
         _ => None,
     }
-}
-
-fn combine_condition(lhs: Option<Binding>, rhs: Option<Binding>) -> Option<Binding> {
-    if matches!(lhs, Some(Binding::Condition)) || matches!(rhs, Some(Binding::Condition)) {
-        return Some(Binding::Condition);
-    }
-    let is_unc = |b: &Option<Binding>| matches!(b, Some(Binding::Uncertain(u)) if u.condition);
-    (is_unc(&lhs) || is_unc(&rhs)).then(|| {
-        Binding::Uncertain(DynamoUncertain {
-            condition: true,
-            ..Default::default()
-        })
-    })
 }
 
 fn resolve_attribute(value: &Expr, attr: &str, scope: &Scope) -> Option<Binding> {
@@ -137,7 +115,6 @@ fn resolve_attribute(value: &Expr, attr: &str, scope: &Scope) -> Option<Binding>
             Some(Binding::Boto3SessionCls)
         }
         (Binding::ConditionsModule, "Key") => Some(Binding::KeyCls),
-        (Binding::ConditionsModule, "Attr") => Some(Binding::AttrCls),
         _ => None,
     }
 }
@@ -153,7 +130,6 @@ fn resolve_call(call: &ExprCall, scope: &Scope) -> Option<Binding> {
                 Some(Binding::Resource)
             }
             Binding::Boto3SessionCls => Some(Binding::Session),
-            Binding::AttrCls | Binding::KeyCls => Some(Binding::Condition),
             Binding::Uncertain(u) => resolve_uncertain_callee_call(&u, service().as_deref()),
             _ => None,
         };
@@ -186,7 +162,6 @@ fn resolve_call(call: &ExprCall, scope: &Scope) -> Option<Binding> {
                 _ => None,
             }
         }
-        (Binding::Condition, _) => Some(Binding::Condition),
         _ => None,
     }
 }

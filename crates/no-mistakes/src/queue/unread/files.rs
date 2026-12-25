@@ -1,6 +1,7 @@
 //! The queue source files without facts, and why each one has none.
 use crate::codebase::analysis_session::parsing::unread::failure;
 use crate::codebase::check_facts::CheckFactMap;
+use no_mistakes_ts_facts::syntax_error::located;
 use no_mistakes_ts_facts::unread::Unread;
 use std::path::{Path, PathBuf};
 
@@ -69,7 +70,7 @@ impl UnreadFile {
     pub(super) fn message(&self) -> String {
         let message = self.failure.message();
         if self.failure.is_syntax() {
-            format!("failed to parse {}: {message}", self.path.display())
+            located(self.path.display(), message)
         } else {
             message.to_string()
         }

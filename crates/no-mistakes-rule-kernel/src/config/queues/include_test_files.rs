@@ -21,12 +21,12 @@ impl QueueIncludeTestsConfig {
     }
 }
 
-#[derive(Deserialize)]
-#[serde(untagged)]
 enum IncludeTestsInput {
     Enabled(bool),
     Paths(Vec<String>),
 }
+
+crate::option_shapes!(IncludeTestsInput, "true, false or a list of path globs", boolean => Enabled, list => Paths);
 
 pub fn deserialize_include_tests<'de, D>(
     deserializer: D,

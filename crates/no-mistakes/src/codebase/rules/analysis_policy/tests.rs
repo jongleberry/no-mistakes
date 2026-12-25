@@ -168,7 +168,7 @@ fn run_adopter(config: &mut NoMistakesConfig) -> (AnalysisDiagnostics, usize) {
     assert_eq!(sources.physical_read_count(), 1);
     let mut diagnostics = AnalysisDiagnostics::default();
     for call in ts
-        .function_calls
+        .function_calls()
         .iter()
         .filter(|call| call.callee == "inspect")
     {

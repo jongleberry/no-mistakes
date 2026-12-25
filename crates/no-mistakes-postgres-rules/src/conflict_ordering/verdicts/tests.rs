@@ -1,7 +1,7 @@
 use super::judge;
 use no_mistakes_postgres_engine::{
-    EmbeddedSqlCall, EmbeddedSqlKind, SchemaCatalog, SqlBranchJudgment, SqlStatementFileFacts,
-    SqlVerdictStatus,
+    EmbeddedSqlCall, EmbeddedSqlKind, SchemaCatalog, SqlBranchJudgment, SqlResidualReason,
+    SqlStatementFileFacts, SqlVerdictStatus,
 };
 use no_mistakes_postgres_sql::{SqlConflictInsertFact, SqlConflictTarget, SqlInsertSourceShape};
 
@@ -16,7 +16,7 @@ fn insert_call() -> EmbeddedSqlCall {
 fn reason(
     call: &EmbeddedSqlCall,
     prepared: Option<&SqlStatementFileFacts>,
-) -> Option<&'static str> {
+) -> Option<SqlResidualReason> {
     judge("query.ts", false, call, prepared, &SchemaCatalog::default()).reason
 }
 
@@ -26,14 +26,17 @@ fn missing_sql_text_abstains() {
         kind: EmbeddedSqlKind::Inline,
         ..Default::default()
     };
-    assert_eq!(reason(&call, None), Some("unresolved-sql-fragment"));
+    assert_eq!(
+        reason(&call, None),
+        Some(SqlResidualReason::UnresolvedSqlFragment)
+    );
 }
 
 #[test]
 fn missing_prepared_facts_abstain() {
     assert_eq!(
         reason(&insert_call(), None),
-        Some("missing-prepared-sql-facts")
+        Some(SqlResidualReason::MissingPreparedSqlFacts)
     );
 }
 
@@ -45,7 +48,7 @@ fn empty_conflicts_are_unresolved() {
     };
     assert_eq!(
         reason(&insert_call(), Some(&facts)),
-        Some("unresolved-conflict-statement")
+        Some(SqlResidualReason::UnresolvedConflictStatement)
     );
 }
 
@@ -74,7 +77,7 @@ fn overlapping_parse_failure_abstains_after_reliable_conflicts() {
         &SchemaCatalog::default(),
     );
     assert_eq!(judgment.status, SqlVerdictStatus::Abstain);
-    assert_eq!(judgment.reason, Some("invalid-sql"));
+    assert_eq!(judgment.reason, Some(SqlResidualReason::InvalidSql));
 }
 
 #[test]
@@ -98,7 +101,10 @@ fn missing_prepared_conflict_locations_abstain() {
         &SchemaCatalog::default(),
     );
     assert_eq!(judgment.status, SqlVerdictStatus::Abstain);
-    assert_eq!(judgment.reason, Some("missing-prepared-sql-facts"));
+    assert_eq!(
+        judgment.reason,
+        Some(SqlResidualReason::MissingPreparedSqlFacts)
+    );
 }
 
 fn catalog() -> SchemaCatalog {
@@ -179,7 +185,7 @@ fn opaque_order_prefix_still_abstains() {
     let judgment = dynamic(&sql, Vec::new());
     assert_eq!(judgment.status, SqlVerdictStatus::Abstain);
     assert!(!judgment.survives_unknown);
-    assert_eq!(judgment.reason, Some("opaque-sql-tail"));
+    assert_eq!(judgment.reason, Some(SqlResidualReason::OpaqueSqlTail));
 }
 
 #[test]
@@ -190,15 +196,15 @@ fn opaque_prefix_without_a_proven_targetless_clause_abstains() {
     };
     assert_eq!(
         judge("query.ts", false, &missing, None, &SchemaCatalog::default(),).reason,
-        Some("opaque-sql-tail")
+        Some(SqlResidualReason::OpaqueSqlTail)
     );
     let marker_only = dynamic("sql_placeholder_1", vec![(1, 1)]);
-    assert_eq!(marker_only.reason, Some("opaque-sql-tail"));
+    assert_eq!(marker_only.reason, Some(SqlResidualReason::OpaqueSqlTail));
     let select = dynamic("SELECT id FROM items sql_placeholder_1", Vec::new());
-    assert_eq!(select.reason, Some("opaque-sql-tail"));
+    assert_eq!(select.reason, Some(SqlResidualReason::OpaqueSqlTail));
     let broken = dynamic(
         "INSERT INTO items (id) SELECT id FROM pending ON CONFLICT ( sql_placeholder_1",
         Vec::new(),
     );
-    assert_eq!(broken.reason, Some("opaque-sql-tail"));
+    assert_eq!(broken.reason, Some(SqlResidualReason::OpaqueSqlTail));
 }

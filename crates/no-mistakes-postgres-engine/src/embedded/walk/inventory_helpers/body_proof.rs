@@ -76,6 +76,17 @@ impl<'a> BodyWalker<'a, '_> {
         }
     }
 
+    /// `...undefined` and `...null` set no property. A local `undefined` can.
+    pub(super) fn nothing(&self, value: &Expression<'a>) -> bool {
+        match value {
+            Expression::NullLiteral(_) => true,
+            Expression::Identifier(id) => {
+                id.name == "undefined" && self.lookup_binding("undefined").is_none()
+            }
+            _ => false,
+        }
+    }
+
     /// What `held` does to an executor that the same key held before it.
     pub(super) fn replaces(&self, held: &Held) -> Later {
         let replaces = match held {
@@ -113,6 +124,29 @@ impl<'a> BodyWalker<'a, '_> {
             .flat_map(|s| s.values_mut())
         {
             *binding = ScopeBinding::Parameter;
+        }
+    }
+
+    pub(super) fn is_arguments_read(&self, expr: &Expression<'_>) -> bool {
+        matches!(unwrap_ts_wrappers(expr), Expression::Identifier(id) if id.name == "arguments")
+            && self.nested_fn_depth == 0
+            && !self
+                .scopes
+                .iter()
+                .skip(self.own_scope_index)
+                .any(|scope| scope.contains_key("arguments"))
+    }
+
+    pub(super) fn note_arguments_read(&mut self, name: &str) {
+        if name == "arguments"
+            && self.nested_fn_depth == 0
+            && !self
+                .scopes
+                .iter()
+                .skip(self.own_scope_index)
+                .any(|scope| scope.contains_key("arguments"))
+        {
+            self.helper.reads_arguments = true;
         }
     }
 }

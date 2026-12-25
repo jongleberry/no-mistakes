@@ -253,6 +253,31 @@ fn queue_factory_body_forms_check_json_snapshot() {
     }
 }
 
+/// A factory can take one object with the name and the options. `quiet.ts` sets
+/// the option in each form, and `reported.ts` does not, or not where it can be read.
+#[test]
+fn queue_factory_one_object_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/queue-factory-body-defaults/one-object");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_factory_one_object",
+        &[("one-object", root, PathBuf::new())],
+        &[],
+        &[],
+    );
+    let report = &reports["one-object"]["report"];
+    for (key, expected) in [
+        ("queues", vec![16, 17, 18]),
+        ("advisories", vec![19, 20, 21, 22]),
+    ] {
+        let rows = report[key].as_array().unwrap();
+        assert!(rows.iter().all(|row| row["file"] == "reported.ts"));
+        let lines: Vec<_> = rows.iter().map(|row| row["line"].as_u64()).collect();
+        let expected: Vec<_> = expected.into_iter().map(Some).collect();
+        assert_eq!(lines, expected, "{key}: {report}");
+    }
+}
+
 /// When a factory body is not read completely, what the call sets still counts:
 /// `quiet.ts` stays clean, and `reported.ts` keeps its findings.
 #[test]

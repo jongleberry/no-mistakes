@@ -312,6 +312,9 @@ local object with `Object.assign`, an assignment or a function that it is passed
 to. What the call sets then still counts, and an option that it does not set is
 unanalyzable. An empty fallback (`options ?? {}`) and a conditional spread that
 cannot hold `defaultJobOptions` (`...(isTest && { prefix: "t" })`) are followed.
+A factory can also take one object with the name and the options, as in
+`createQueue({ name: "mail", defaultJobOptions })`. Its options count, and the
+name stays unknown.
 When an unnamed factory call's factory body cannot be read (for
 example, an external package or a helper with multiple `new Queue(...)` calls),
 its defaults are treated as unknown rather than empty, so calls without the

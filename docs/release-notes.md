@@ -890,7 +890,8 @@ findings are held back. See the
 - `queues.requiredJobOptions` and `queues.unboundedJobRetention` now read
   `defaultJobOptions` from a single `new Queue(...)` inside a configured queue
   factory's body, with an options parameter that the body spreads or passes on and
-  with the default value of that parameter. False findings on such factories go
+  with the default value of that parameter. The options also count when the
+  factory takes one object that holds the name too. False findings on such factories go
   away, and [new ones can appear](#queue-checks-can-fail-a-project-that-passed).
   When the body builds the options in another way, what the call sets still counts,
   and a call without the option is not judged. So is a call on an unnamed queue whose factory cannot

@@ -1,7 +1,7 @@
 use super::queue_origin::imported_origin;
 use crate::extract_model::{
     FactoryArgOptions, FactoryBodyDefaults, FactoryCallRef, FileFacts, JobOptionEvidence,
-    PassthroughKind,
+    LocalQueue, PassthroughKind,
 };
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::HashMap;
@@ -24,7 +24,7 @@ pub(crate) fn resolve_factory_defaults<R: ImportResolverFacade>(
             let body = resolve_body(facts, resolver, remapper, path, file, &call.callee);
             let merged = match body {
                 Some(body) => Some(merge_body_and_call(body, call)),
-                None if call.unnamed => {
+                None if call.unnamed || is_unresolved_import(file, call.declaration) => {
                     let mut open = call.call_evidence.clone();
                     open.open = true;
                     Some(open)
@@ -46,6 +46,15 @@ pub(crate) fn resolve_factory_defaults<R: ImportResolverFacade>(
             }
         }
     }
+}
+
+/// Names are resolved before the defaults, so an import that is left is no known
+/// name. It can be an object that holds the name and the options.
+fn is_unresolved_import(file: &FileFacts, declaration: u32) -> bool {
+    matches!(
+        file.queue_declarations.get(&declaration),
+        Some(LocalQueue::ImportedName(_))
+    )
 }
 
 fn resolve_body<'a, R: ImportResolverFacade>(

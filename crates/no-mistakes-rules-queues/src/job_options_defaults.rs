@@ -32,7 +32,6 @@ pub(crate) fn note_factory_defaults<'a>(
         declaration,
         false,
         callee,
-        name_index,
         call,
         recorded.evidence.clone(),
     );
@@ -47,15 +46,7 @@ pub(crate) fn note_unnamed_factory(
     call: &CallExpression<'_>,
 ) {
     let evidence = read::factory_defaults(call, name_index, &visitor.object_bindings);
-    record_factory_call(
-        visitor,
-        declaration,
-        true,
-        callee,
-        name_index,
-        call,
-        evidence.clone(),
-    );
+    record_factory_call(visitor, declaration, true, callee, call, evidence.clone());
     let queues = &mut visitor.facts.unnamed_factory_queues;
     queues.insert(declaration, evidence);
 }
@@ -65,16 +56,14 @@ fn record_factory_call(
     declaration: u32,
     unnamed: bool,
     callee: &str,
-    name_index: usize,
     call: &CallExpression<'_>,
     call_evidence: JobOptionEvidence,
 ) {
     let mut has_spread_arg = false;
     let mut arg_options = Vec::new();
+    // The argument at the name position counts too: it can be one object that
+    // holds the name and the options.
     for (index, arg) in call.arguments.iter().enumerate() {
-        if index == name_index {
-            continue;
-        }
         let option = match arg.as_expression() {
             None => {
                 has_spread_arg = true;

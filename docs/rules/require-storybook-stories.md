@@ -44,7 +44,8 @@ interactive, reviewable Storybook scenario before it is consumed by the app.
 
 Each selected exported component must be reachable from a configured story or
 an allowed covered parent. Generated components and intentionally ineligible
-exports should be excluded explicitly.
+exports should be excluded explicitly. Only components in `.tsx` and `.jsx` files
+are selected: a component in a `.js` file needs no story.
 
 ### Incomplete analysis
 

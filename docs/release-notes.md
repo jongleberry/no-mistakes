@@ -155,7 +155,8 @@ with `--write-baseline`.
 
 **Not changed:** `react-no-nested-buttons-and-links` and
 `playwright-consistent-component-attribute` still read only `.jsx` and `.tsx`
-files.
+files. `require-storybook-stories` reads `.js` stories now, but still asks for a
+story only for components in `.jsx` and `.tsx` files.
 
 ### Node React calls use `tsconfig` and reject a missing or invalid file
 

@@ -235,6 +235,10 @@ fn plain_subshells_restore_working_dir_and_keep_outer_if_depth() {
                 _ => None,
             })
             .collect();
-        assert_eq!(paths, ["scripts/build.sh", "scripts/present.sh"], "{subshell}");
+        assert_eq!(
+            paths,
+            ["scripts/build.sh", "scripts/present.sh"],
+            "{subshell}"
+        );
     }
 }

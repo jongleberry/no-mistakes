@@ -18,7 +18,7 @@ pub(super) struct ChainContext<'a> {
 /// Resolves a fluent `.append()` chain (or `+` composition, or a call into
 /// a same-file statically-composed function) into its SQL text.
 ///
-/// `imported_sql_tags` are local names of a default import from
+/// `context.imported_sql_tags` are the local names of a default import from
 /// `sql-template-strings`, or of a configured named SQL tag.
 /// `depth` bounds recursion so a cyclic or pathological chain fails closed
 /// instead of overflowing the stack.

@@ -35,9 +35,9 @@ pub(super) fn text(expr: &Expression<'_>, visitor: &ScopeVisitor<'_>) -> Option<
     Some(splice(visitor, tagged))
 }
 
-/// The quasi text with every ordinary value hole marked as before, except an
-/// imported constant: that hole gets a projection marker, so the exporting
-/// module decides whether it is a fragment or a value the executor binds.
+/// The quasi text with every ordinary value hole marked, except an imported
+/// constant: that hole gets a projection marker, so the exporting module
+/// decides whether it is a fragment or a value the executor binds.
 fn with_constant_holes(
     visitor: &ScopeVisitor<'_>,
     tagged: &TaggedTemplateExpression<'_>,

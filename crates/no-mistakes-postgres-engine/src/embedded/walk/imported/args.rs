@@ -107,8 +107,9 @@ pub(in crate::embedded::walk) fn is_builder(visitor: &ScopeVisitor<'_>, name: &s
     })
 }
 
-/// A non-builder value. Objects nest only through `nested`; a builder inside
-/// one is held as a fragment to read ([`held`]).
+/// A non-builder value. Object and array literals nest only through `nested`,
+/// but a variable with a recorded holder answers with it at any depth. A
+/// builder inside one is held as a fragment to read ([`held`]).
 ///
 /// A quoted string and a no-substitution template are the same literal. A
 /// template with substitutions is not, same as a same-file template helper.

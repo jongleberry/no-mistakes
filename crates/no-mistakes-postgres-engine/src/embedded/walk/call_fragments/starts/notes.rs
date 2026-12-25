@@ -10,7 +10,8 @@ use oxc_ast::ast::{CallExpression, Expression};
 
 #[derive(Default)]
 pub(in crate::embedded::walk) struct QueryStarts {
-    /// By the scope and the name of a `const` or of the `text` of an object.
+    /// By the scope and the name of a `const`, a `let` or `var` string
+    /// initializer, or the `text` of an object.
     pub(super) texts: FxHashMap<(usize, String), Vec<QueryStart>>,
     /// Every `return` of a local function.
     pub(super) returns: FxHashMap<(u32, String), Vec<QueryStart>>,

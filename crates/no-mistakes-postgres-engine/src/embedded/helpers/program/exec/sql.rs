@@ -85,9 +85,8 @@ impl Machine<'_> {
     /// What a tag that inlines fragments writes for `value`. `None` when the
     /// value may be or hold a fragment whose text is not known. A relation
     /// position keeps identifier text: PostgreSQL cannot bind a relation name.
-    /// A template whose imported holes are plain values had fixed text before
-    /// helper programs ran, so there an unknown value was a bound value then
-    /// and binds now.
+    /// In a template whose imported holes are plain values an unknown value
+    /// binds instead of failing the run.
     fn spliced(
         &self,
         value: &Val,
@@ -133,12 +132,10 @@ impl Machine<'_> {
 
     /// A trusted-tag template: scalars bind, builders inline.
     ///
-    /// A template with a hole naming an imported constant that the export
-    /// decision reads as a plain value had fixed text before helper programs
-    /// ran, and every other hole of it was a bound value there. Such a
-    /// template keeps that reading: an unknown value, a calculation or an
-    /// opaque expression binds instead of failing the run, while a proven
-    /// fragment still inlines.
+    /// A template whose only imported holes are plain values has fixed text
+    /// apart from the binds. In such a template an unknown value, a
+    /// calculation or an opaque expression binds instead of failing the run,
+    /// while a proven fragment still inlines.
     pub(super) fn eval_sql(
         &mut self,
         pieces: &[RecoveredSql],

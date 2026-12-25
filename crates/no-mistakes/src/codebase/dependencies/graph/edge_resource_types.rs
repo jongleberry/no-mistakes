@@ -1,3 +1,4 @@
+use crate::codebase::ts_resolver::{emitted_module_paths, module_url_candidates};
 use crate::codebase::ts_resources::{
     ResourceCall, ResourceCallKind, ResourceDiagnosticKind, ResourcePath, ResourcePathBase,
 };
@@ -5,8 +6,9 @@ use crate::codebase::ts_resources::{
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 enum ResourceResolutionKey {
     Exact(PathBuf),
-    /// A file, or else the TypeScript source that emits it.
-    Emitted(PathBuf),
+    /// The first of these paths that has a file: the file, and the TypeScript sources
+    /// that emit it.
+    Emitted(Vec<PathBuf>),
     Directory(PathBuf),
     Glob { cwd: PathBuf, pattern: String },
 }
@@ -19,6 +21,9 @@ struct ResolvedResourceCall {
     eager: bool,
     module_closure: bool,
 }
+
+/// The paths that a module URL in a consumer can name, best first.
+type ModuleUrlCandidates<'a> = dyn Fn(&Path, &ResourceCall) -> Vec<PathBuf> + Sync + 'a;
 
 /// A URL is a reference to the file wherever it stands: no read has to run.
 fn names_module_url(call: &ResourceCall) -> bool {

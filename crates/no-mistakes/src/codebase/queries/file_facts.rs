@@ -1,6 +1,7 @@
 //! The queries that read a list of named TS/JS files share their path
 //! normalization and their reporting of files that could not be read.
 
+use super::diagnostics::Reason;
 use super::render::{render, resolve_format, Report};
 use crate::cli::Format;
 use crate::codebase::dependencies::extract::is_indexable;
@@ -47,7 +48,7 @@ pub(super) fn for_each_file(
     facts: &dyn TsFactLookup,
     what: &str,
     mut rows: impl FnMut(&str, &TsFileFacts) -> bool,
-) -> Vec<(String, &'static str, String)> {
+) -> Vec<(String, Reason, String)> {
     let mut files: Vec<_> = files
         .iter()
         .map(|path| (relative_slash_path(root, path), path))
@@ -57,23 +58,23 @@ pub(super) fn for_each_file(
     for (file, path) in files {
         if !is_indexable(path) {
             let message = "Only TS and JS source files are read".to_string();
-            incomplete.push((file, "unsupported-file", message));
+            incomplete.push((file, Reason::UnsupportedFile, message));
             continue;
         }
         let Some(facts) = facts.get_ts_facts(path) else {
             let message = "Prepared source facts are unavailable".to_string();
-            incomplete.push((file, "missing-facts", message));
+            incomplete.push((file, Reason::MissingFacts, message));
             continue;
         };
         // A recovered parse still reports what it found, beside the reason.
         if let Some(error) = &facts.operational_error {
-            incomplete.push((file.clone(), "operational-error", error.clone()));
+            incomplete.push((file.clone(), Reason::OperationalError, error.clone()));
         } else if let Some(error) = &facts.parse_error {
-            incomplete.push((file.clone(), "parse-error", error.clone()));
+            incomplete.push((file.clone(), Reason::ParseError, error.clone()));
         }
         if !rows(&file, facts) && facts.operational_error.is_none() {
             let message = format!("{what} were not collected");
-            incomplete.push((file, "missing-facts", message));
+            incomplete.push((file, Reason::MissingFacts, message));
         }
     }
     incomplete

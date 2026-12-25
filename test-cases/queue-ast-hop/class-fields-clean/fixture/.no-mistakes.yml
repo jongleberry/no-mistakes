@@ -1,0 +1,11 @@
+version: 2
+projects:
+  jobs:
+    type: server
+    root: .
+    queues:
+      enqueues: ["src/**/*.ts"]
+      workers: ["src/**/*.ts"]
+queues:
+  unboundedJobRetention: true
+  jobStateAsRecord: true

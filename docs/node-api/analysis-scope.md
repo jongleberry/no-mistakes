@@ -85,7 +85,10 @@ and export identity.
 `resolveCheck` import rows include `computed: true` for non-literal
 `import()` / `require()` specifiers, which are classified `unresolved`.
 A `new URL("./file", import.meta.url)` row has `kind: "url"`. Its status is `unknown`
-when the file is missing and nothing proves that it is loaded.
+when the file is missing, unless the URL is written inside a `Worker` or `SharedWorker`
+constructor call, starts with `./` or `../` and has its extension: then a missing script
+is `unresolved`. A path without `./` or `../` can also name a tsconfig alias or a
+workspace package.
 `resolveCheck` also resolves recognized workspace package imports through the
 same visible `exports`/`main` resolver as dependency `workspace` edges; missing or
 blocked workspace subpaths are `unresolved`. Third-party and unmatched packages

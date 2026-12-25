@@ -129,3 +129,14 @@ fn route_helper_callee_name_from_member(
     let property = no_mistakes_ts_facts::ast::member_property_name(member)?;
     Some(format!("{object}.{property}"))
 }
+
+fn property_key_is_route_href(key: &PropertyKey<'_>) -> bool {
+    match key {
+        PropertyKey::StaticIdentifier(id) => matches!(id.name.as_str(), "href" | "to" | "pathname"),
+        PropertyKey::StaticStringLiteral(s) | PropertyKey::StringLiteral(s) => matches!(
+            no_mistakes_ts_facts::ast::js_literal(s).as_ref(),
+            "href" | "to" | "pathname"
+        ),
+        _ => false,
+    }
+}

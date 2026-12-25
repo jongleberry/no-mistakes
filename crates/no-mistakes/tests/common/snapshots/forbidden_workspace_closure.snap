@@ -594,7 +594,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 10,
           "message": "forbidden-workspace-closure: configured package '@fixture/unsuppressed' is not a named workspace package",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "- '@fixture/unsuppressed'"
+          "sourceLine": "- '@fixture/unsuppressed'",
+          "target": "unknown package: @fixture/unsuppressed"
         },
         {
           "file": "pnpm-workspace.yaml",

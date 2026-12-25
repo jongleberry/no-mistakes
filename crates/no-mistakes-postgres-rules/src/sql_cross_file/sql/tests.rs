@@ -75,11 +75,13 @@ fn embedded(
                     receiver: "db".into(),
                     recovered_sql: Vec::new(),
                     ratchet_only: false,
+                    suppressed: false,
                 },
             )
             .collect(),
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: true,
+        object_queries: Default::default(),
         ratchet_unproven: None,
         explain_write_rollback: Vec::new(),
         composed_builders: Vec::new(),

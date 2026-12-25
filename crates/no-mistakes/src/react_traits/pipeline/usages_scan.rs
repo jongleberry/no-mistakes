@@ -1,3 +1,4 @@
+#[expect(clippy::too_many_arguments, reason = "the request's inputs, passed once")]
 fn run_usages_from_visible(
     root: &Path,
     target: &str,
@@ -6,6 +7,8 @@ fn run_usages_from_visible(
     file_config: &crate::react_traits::report::types::FileConfig,
     visible_paths: &[PathBuf],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
+    session: &AnalysisSession,
+    tsconfig: Option<&Path>,
 ) -> Result<UsagesReport> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let (path_part, symbol) = split_target(target);
@@ -13,38 +16,41 @@ fn run_usages_from_visible(
     // `exists()` above guarantees this resolves; `?` keeps the rare race as an error.
     let target_abs = candidate.canonicalize()?;
 
-    let visible_files = visible_paths
-        .iter()
-        .map(|path| crate::codebase::ts_resolver::normalize_path(path))
-        .collect::<crate::fx::PathSet>();
+    let imports = ImportSources::from_visible(&root, visible_paths, session, tsconfig)?;
     let files = discover_react_files_from_visible(&root, file_config, scan_targets, visible_paths)?;
     let observer = crate::diagnostics::current();
-    let hits: Vec<FileHit> = files
+    // Each file is parsed once, for its usages and its export names.
+    let reads = read::Reads::default();
+    let facts: Vec<(&PathBuf, Arc<UsageFileFacts>)> = files
         .par_iter()
         .filter_map(|file| {
             crate::diagnostics::with_observer(observer.clone(), || {
-                analyze_one(
-                    file,
-                    &root,
-                    &target_abs,
-                    symbol.as_deref(),
-                    &visible_files,
-                    sources,
-                )
-                .ok()
+                let read = read::read_file(file, sources, session);
+                reads.insert(file.clone(), read.clone());
+                Some((file, read.ok()?.0))
             })
         })
         .collect();
-
-    let mut callsites = Vec::new();
-    let mut importer_files = BTreeSet::new();
-    for hit in hits {
-        callsites.extend(hit.callsites);
-        if let Some(file) = hit.importer {
-            importer_files.insert(file);
+    // A barrel outside the scanned files is read when an import reaches it.
+    let symbols = |path: &Path| -> link::Symbols {
+        // A hit takes a shared lock; only a miss takes the exclusive one.
+        if let Some(read) = reads.get(path) {
+            return read::symbols(&read);
         }
-    }
-    callsites.sort_by(|a, b| (a.file.as_str(), a.line).cmp(&(b.file.as_str(), b.line)));
+        let read = reads
+            .entry(path.to_path_buf())
+            .or_insert_with(|| read::read_file(path, sources, session));
+        read::symbols(&read)
+    };
+    let linker = link::Linker {
+        lookup: imports.lookup(session),
+        symbols: &symbols,
+        target: &target_abs,
+        symbol: symbol.as_deref(),
+        answers: Default::default(),
+    };
+    let facts: Vec<_> = facts.iter().map(|(file, facts)| (*file, &**facts)).collect();
+    let (callsites, importer_files) = report::matches(&root, &facts, &linker);
 
     let stories = include
         .stories
@@ -52,9 +58,11 @@ fn run_usages_from_visible(
     let tests = include
         .tests
         .then(|| filter_importers(&importer_files, is_test));
-    let prop_types = include
-        .prop_types
-        .then(|| prop_type_names_with_sources(&candidate, sources));
+    let prop_types = include.prop_types.then(|| {
+        let target = helpers::target_file(&candidate, &target_abs);
+        prop_type_names_with_sources(&target, sources)
+            .unwrap_or_else(|| helpers::prop_type_names_or_unread(symbols(&target)))
+    });
 
     Ok(UsagesReport {
         target: UsagesTarget {
@@ -65,47 +73,6 @@ fn run_usages_from_visible(
         stories,
         tests,
         prop_types,
-    })
-}
-
-fn analyze_one(
-    file: &Path,
-    root: &Path,
-    target_abs: &Path,
-    symbol: Option<&str>,
-    visible_files: &crate::fx::PathSet,
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
-) -> Result<FileHit> {
-    let source = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, file)
-        .map_err(|error| anyhow::anyhow!("failed to read {}: {error}", file.display()))?;
-    ast::with_program(file, &source, |program, _src| {
-        let import_table = build_import_table_from_visible(file, program, visible_files);
-        let importer = import_table
-            .values()
-            .any(|entry| {
-                same_path(&entry.resolved_path, target_abs)
-                    && importer_symbol_matches(&entry.exported_name, symbol)
-            })
-            .then(|| relative_string(root, file));
-
-        let callsites = collect_jsx_callsites(program, &import_table, &file.to_path_buf(), &source)
-            .into_iter()
-            .filter(|c| {
-                same_path(&c.resolved_path, target_abs)
-                    && callsite_symbol_matches(&c.exported_name, symbol)
-            })
-            .map(|c| Callsite {
-                file: relative_string(root, file),
-                line: c.line,
-                component: c.exported_name,
-                props: c.props,
-                has_spread: c.has_spread,
-            })
-            .collect();
-
-        FileHit {
-            callsites,
-            importer,
-        }
+        incomplete_files: read::incomplete_files(&root, &reads),
     })
 }

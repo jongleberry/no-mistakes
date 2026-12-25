@@ -9,8 +9,13 @@ pub(super) fn node_sort_key(n: &NodeId) -> String {
             format!("{}#{symbol}", RepoPath::slash_portable_display(file))
         }
         NodeId::Module(specifier) => format!("module:{specifier}"),
-        NodeId::QueueJob { queue_file, job } => {
-            format!("{}#{job}", RepoPath::slash_portable_display(queue_file))
+        NodeId::QueueJob {
+            queue_file,
+            job,
+            queue,
+        } => {
+            let label = queue_job_label(queue.as_deref(), job);
+            format!("{}#{label}", RepoPath::slash_portable_display(queue_file))
         }
         NodeId::WorkflowJob { workflow_file, job } => {
             format!(

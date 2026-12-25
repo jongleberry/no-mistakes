@@ -19,8 +19,9 @@ type Span = (u32, u32);
 #[derive(Default)]
 pub(crate) struct CallFingerprints {
     pub(super) calls: BTreeMap<Span, String>,
-    /// Calls that take their SQL from a local variable: the call together with the
-    /// variable's values, and whether any value is more than fixed text.
+    /// Calls that take their SQL from a name: the call together with the name's local values,
+    /// and whether any value is more than fixed text. A parameter or an import has no local
+    /// value and counts as more than fixed text.
     pub(super) values: BTreeMap<Span, (String, bool)>,
     pub(super) reasons: BTreeMap<Span, String>,
 }
@@ -67,11 +68,13 @@ pub(crate) fn fingerprints(
     if spans.is_empty() {
         return CallFingerprints::default();
     }
-    let mut unresolved = spans.clone();
+    let mut values = values::collect(program, &spans);
     if let Some(facts) = low {
-        unresolved.retain(|span| !facts.ratchet_call_inits.contains_key(span));
+        values.retain(|span, values| {
+            let inits = facts.ratchet_call_inits.get(span);
+            inits.is_none_or(|inits| values.extend_past(inits))
+        });
     }
-    let values = values::collect(program, &unresolved);
     let init_spans: BTreeSet<Span> = low
         .iter()
         .flat_map(|facts| {
@@ -151,7 +154,7 @@ pub(crate) fn fingerprints(
             .map(|(&span, values)| {
                 // Without a mark, the row of a parameter equals what earlier versions stored
                 // for a local variable, and could cover new SQL.
-                let unbound = values.spans.is_empty();
+                let unbound = values.spans.is_empty() || (values.past_low && values.unbound);
                 let print = with_values(span, &mut values.spans.iter().copied(), unbound);
                 (span, (print, values.dynamic))
             })

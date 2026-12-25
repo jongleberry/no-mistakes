@@ -1,10 +1,8 @@
 use crate::ast;
+use crate::codebase::import_lookup::ImportLookup;
 use crate::fetch::cache::{Cache, CachedFile};
 use crate::fetch::file_facts::ParsedFileCache;
-use crate::fetch::imports::{
-    collect_identifier_references, collect_runtime_imports_from_program,
-    collect_runtime_imports_from_program_from_visible,
-};
+use crate::fetch::imports::{collect_identifier_references, collect_runtime_imports_from_program};
 use crate::fetch::resolve::relative_string;
 use crate::fetch::types::FetchOccurrence;
 use crate::fetch::types::FetchSide;
@@ -30,30 +28,6 @@ pub fn analyze_file(
         fetches,
         cache,
         (inherited_is_client, inherited_is_route_handler),
-        (None, None),
-    )
-}
-
-pub(crate) fn analyze_file_from_visible(
-    path: &Path,
-    root: &Path,
-    visited: &mut HashSet<(PathBuf, bool, bool)>,
-    fetches: &mut Vec<FetchOccurrence>,
-    cache: &mut Cache,
-    inherited: (bool, bool),
-    visible: (
-        &crate::fx::PathSet,
-        &crate::codebase::analysis_session::AnalysisSession,
-    ),
-) -> Result<bool> {
-    analyze_file_inner(
-        path,
-        root,
-        visited,
-        fetches,
-        cache,
-        inherited,
-        (Some(visible.0), Some(visible.1)),
     )
 }
 
@@ -65,6 +39,7 @@ pub(crate) struct VisibleFileAnalysis<'a> {
     pub cache: &'a mut Cache,
     pub parsed_files: &'a mut ParsedFileCache,
     pub visible_files: &'a crate::fx::PathSet,
+    pub lookup: &'a ImportLookup<'a>,
 }
 
 pub(crate) fn analyze_file_from_visible_with_facts(
@@ -80,6 +55,7 @@ pub(crate) fn analyze_file_from_visible_with_facts(
         cache,
         parsed_files,
         visible_files,
+        lookup,
     } = context;
     let (inherited_is_client, inherited_is_route_handler) = inherited;
     let abs_path = crate::codebase::ts_resolver::normalize_path(path);
@@ -99,9 +75,9 @@ pub(crate) fn analyze_file_from_visible_with_facts(
         return Ok(cached_fetches.is_client);
     }
 
-    let facts =
-        parsed_files.load_with_session(session, &abs_path, root, &mut cache.imports, visible_files);
-    let facts = facts?;
+    let Some(facts) = parsed_files.load_with_session(session, &abs_path, root)? else {
+        return Ok(false);
+    };
     let is_client = !inherited_is_route_handler
         && !facts.has_use_server_directive
         && (inherited_is_client || facts.has_use_client_directive);
@@ -114,7 +90,11 @@ pub(crate) fn analyze_file_from_visible_with_facts(
         };
         fetch.rsc = !is_client && !inherited_is_route_handler;
     }
-    for import in facts.used_imports {
+    let used_imports = facts
+        .used_imports
+        .iter()
+        .filter_map(|specifier| lookup.module(specifier, &abs_path));
+    for import in used_imports {
         analyze_file_from_visible_with_facts(
             &import,
             (is_client, inherited_is_route_handler),
@@ -126,6 +106,7 @@ pub(crate) fn analyze_file_from_visible_with_facts(
                 cache,
                 parsed_files,
                 visible_files,
+                lookup,
             },
         )?;
     }

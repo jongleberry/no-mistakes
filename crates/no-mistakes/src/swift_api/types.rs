@@ -30,7 +30,7 @@ pub struct SwiftWarning {
     /// Relative path to the package manifest, project, workspace, test plan, or scheme that could
     /// not be fully analyzed.
     pub file: String,
-    /// Line of a package manifest whose targets or dependencies could not be read.
+    /// Line of a package manifest whose targets, dependencies or local packages could not be read.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<u32>,
     pub message: String,

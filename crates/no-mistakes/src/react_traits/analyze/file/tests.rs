@@ -17,8 +17,19 @@ macro_rules! record_react_detail_pass {
     };
 }
 
-use super::analyze_file;
-use std::path::PathBuf;
+use super::FileAnalysis;
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::ts_source::SourceStore;
+use no_mistakes_ts_facts::unread::Unread;
+use std::path::{Path, PathBuf};
+
+fn analyze_file(
+    file: &Path,
+    root: &Path,
+    sources: Option<&SourceStore>,
+) -> Result<FileAnalysis, Unread> {
+    super::analyze_file(file, root, sources, &AnalysisSession::disabled())
+}
 
 fn fixture(category: &str, name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -32,7 +43,7 @@ fn fixture(category: &str, name: &str) -> PathBuf {
 fn analyze_basic_greeting() {
     let root = fixture("react-traits-components", "basic");
     let file = root.join("app/components/Greeting.tsx");
-    let result = analyze_file(&file, &root).expect("should succeed");
+    let result = analyze_file(&file, &root, None).expect("should succeed");
     assert_eq!(result.components.len(), 1);
     assert_eq!(result.components[0].name, "default");
 }
@@ -41,7 +52,7 @@ fn analyze_basic_greeting() {
 fn analyze_counter_has_state() {
     let root = fixture("react-traits-components", "basic");
     let file = root.join("app/components/Counter.tsx");
-    let result = analyze_file(&file, &root).expect("should succeed");
+    let result = analyze_file(&file, &root, None).expect("should succeed");
     assert!(result.components[0].has_state);
 }
 
@@ -49,14 +60,14 @@ fn analyze_counter_has_state() {
 fn nonexistent_file_returns_error() {
     let root = fixture("react-traits-components", "basic");
     let file = root.join("app/components/DoesNotExist.tsx");
-    assert!(analyze_file(&file, &root).is_err());
+    assert!(analyze_file(&file, &root, None).is_err());
 }
 
 #[test]
 fn invalid_tsx_returns_error() {
     let root = fixture("react-traits-analyze", "file-error");
     let file = root.join("invalid.tsx");
-    assert!(analyze_file(&file, &root).is_err());
+    assert!(analyze_file(&file, &root, None).is_err());
 }
 
 #[test]
@@ -64,7 +75,7 @@ fn analyze_server_component_environment() {
     use crate::react_traits::report::types::Environment;
     let root = fixture("react-traits-analyze", "environments");
     let file = root.join("ServerComp.tsx");
-    let result = analyze_file(&file, &root).expect("should succeed");
+    let result = analyze_file(&file, &root, None).expect("should succeed");
     assert_eq!(result.components[0].environment, Environment::Server);
 }
 
@@ -73,7 +84,7 @@ fn analyze_client_component_environment() {
     use crate::react_traits::report::types::Environment;
     let root = fixture("react-traits-analyze", "environments");
     let file = root.join("ClientComp.tsx");
-    let result = analyze_file(&file, &root).expect("should succeed");
+    let result = analyze_file(&file, &root, None).expect("should succeed");
     assert_eq!(result.components[0].environment, Environment::Client);
 }
 
@@ -83,7 +94,7 @@ fn multi_component_scopes_fetch_to_component_span() {
     // The FetchVisitor's in_scope = false path is exercised for calls outside each span.
     let root = fixture("react-traits-analyze", "multi-component");
     let file = root.join("app/components/Mixed.tsx");
-    let analysis = analyze_file(&file, &root).expect("should analyze");
+    let analysis = analyze_file(&file, &root, None).expect("should analyze");
 
     let fetching = analysis
         .components
@@ -107,7 +118,7 @@ fn multi_component_scopes_fetch_to_component_span() {
 }
 
 #[test]
-fn analyze_file_from_visible_reuses_prepared_source_store() {
+fn analyze_file_reuses_prepared_source_store() {
     use crate::codebase::ts_source::{FileInventory, SourceStore};
     use std::sync::Arc;
 
@@ -115,20 +126,15 @@ fn analyze_file_from_visible_reuses_prepared_source_store() {
     let file = root.join("app/components/Greeting.tsx");
     let inventory = Arc::new(FileInventory::from_paths(std::slice::from_ref(&file)));
     let store = SourceStore::new(inventory);
-    let visible: crate::fx::PathSet = [crate::codebase::ts_resolver::normalize_path(&file)]
-        .into_iter()
-        .collect();
 
-    let first = super::analyze_file_from_visible(&file, &root, &visible, Some(&store))
-        .expect("should succeed");
+    let first = analyze_file(&file, &root, Some(&store)).expect("should succeed");
     let reads = store.physical_read_count();
     assert!(
         reads >= 1,
         "react file analysis must read through the prepared SourceStore"
     );
 
-    let second = super::analyze_file_from_visible(&file, &root, &visible, Some(&store))
-        .expect("should succeed");
+    let second = analyze_file(&file, &root, Some(&store)).expect("should succeed");
     assert_eq!(first.components[0].name, "default");
     assert_eq!(second.components[0].name, "default");
     assert_eq!(
@@ -148,10 +154,10 @@ fn analyze_file_source_does_not_read_the_filesystem_directly() {
 fn analyze_program_inner_source() -> &'static str {
     let source = include_str!("../file.rs");
     let start = source
-        .find("fn analyze_program_inner(")
-        .expect("analyze_program_inner must exist");
+        .find("fn analyze_program(")
+        .expect("analyze_program must exist");
     let after = &source[start..];
-    let header = "fn analyze_program_inner(";
+    let header = "fn analyze_program(";
     match after[header.len()..].find("\nfn ") {
         Some(rel) => &after[..header.len() + rel],
         None => after,

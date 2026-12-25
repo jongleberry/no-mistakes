@@ -114,7 +114,6 @@ fn relative_member_counter_waits_for_resolution_even_after_escape() {
         );
         crate::embedded::relative::project_relative_scoped_facts(
             &mut facts,
-            &source,
             Some(Path::new("/virtual/db")),
             |_| Some(PathBuf::from(resolved)),
         );

@@ -1,6 +1,6 @@
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::{
-    vitest_import_calls, GraphFiles, TsFactLookup, VitestReceiver,
+    module_references, vitest_import_calls, GraphFiles, TsFactLookup, VitestReceiver,
 };
 use crate::codebase::ts_resolver::{ImportClassification, ScopedImportResolver};
 use crate::codebase::ts_source::facts::TsFileFacts;
@@ -150,7 +150,7 @@ pub(super) fn extract_resolved_targets(
             }
         }
     };
-    for extracted in facts.imports.iter().chain(&facts.namespaces.import_equals) {
+    for extracted in module_references(facts) {
         resolve_import(extracted);
         if let Some(type_import) = extracted.mixed_type_operation() {
             resolve_import(&type_import);
@@ -169,7 +169,9 @@ pub(super) fn extract_resolved_targets(
         );
         push_classification_targets(&classification, lookup, &mut targets);
     }
-    targets.extend(paths::module_url_scripts(path, facts, lookup));
+    targets.extend(paths::module_url_scripts(
+        path, facts, resolver, workspace, lookup,
+    ));
     targets
 }
 

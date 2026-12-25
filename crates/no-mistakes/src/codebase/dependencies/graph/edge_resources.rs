@@ -1,4 +1,4 @@
-/// Produce canonical consumer → resource edges using only the prepared tracked
+/// Produce canonical consumer → resource edges using only the prepared visible
 /// inventory. The inventory is never walked from a call site: directory and
 /// glob expansions are memoized for this build and repeated calls reuse them.
 fn collect_timed_resource_edges(
@@ -8,6 +8,7 @@ fn collect_timed_resource_edges(
     resource_candidates: &[PathBuf],
     interner: &PathInterner,
     trace_initialization: bool,
+    module_urls: &ModuleUrlCandidates<'_>,
 ) -> ResourceEdgeBatch {
     // Parsing already happened when collecting TS facts.  Each consumer can be
     // filtered independently, so keep this collection parallel and sort below
@@ -74,7 +75,7 @@ fn collect_timed_resource_edges(
                                 .contains(&id)
                         }),
                     module_closure,
-                    key: resource_resolution_key(root, consumer, call),
+                    key: resource_resolution_key(root, consumer, call, module_urls),
                     site: ResourceCallSite {
                         call_kind: match call.kind {
                             ResourceCallKind::ReadFile => "read-file",
@@ -113,8 +114,8 @@ fn collect_timed_resource_edges(
     });
     diagnostics.sort();
     diagnostics.dedup();
-    // Dynamic resource diagnostics do not need the tracked resource inventory.
-    // Avoid canonicalizing every tracked file when there are no literal calls to
+    // Dynamic resource diagnostics do not need the visible resource inventory.
+    // Avoid canonicalizing every visible file when there are no literal calls to
     // expand, which is the common case in projects that only use dynamic paths.
     if calls.is_empty() {
         return ((Vec::new(), fx_map(), diagnostics), fx_set());

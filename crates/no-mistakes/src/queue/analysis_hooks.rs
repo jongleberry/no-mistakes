@@ -1,5 +1,5 @@
 use crate::codebase::check_facts::CheckFactPlan;
-use crate::codebase::ts_queues::factory::find_queue_factory_facts_from_program;
+use crate::codebase::ts_queues::factory::{find_queue_definitions_from_program, QueueDefinition};
 use crate::codebase::ts_queues::usage::extract_queue_usage_from_program;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::facts::{TsFactContext, TsFactPlan};
@@ -32,7 +32,7 @@ fn collect(
     let queue_usage = plan
         .queue_usage
         .then(|| extract_queue_usage_from_program(program, source, scoping));
-    let (queue_create_line, queue_name) = queue_factory_facts(program, path, source, plan, context);
+    let definitions = queue_definitions(program, path, source, plan, context);
     let queue_project = plan.queue_project.then(|| {
         extract_program_with_scoping(
             path,
@@ -46,33 +46,32 @@ fn collect(
     });
     QueueFileFacts {
         usage: queue_usage,
-        create_line: queue_create_line,
-        name: queue_name,
+        definitions,
         project: queue_project,
     }
 }
 
-fn queue_factory_facts(
+fn queue_definitions(
     program: &Program<'_>,
     path: &Path,
     source: &str,
     plan: TsFactPlan,
     context: &TsFactContext,
-) -> (Option<u32>, Option<String>) {
+) -> Vec<QueueDefinition> {
     if !plan.queue_factory || !context.matches_queue_factory(path) {
-        return (None, None);
+        return Vec::new();
     }
     match (
         context.queue_factory_specifier.as_deref(),
         context.queue_factory_function.as_deref(),
     ) {
-        (Some(factory_specifier), Some(factory_function)) => find_queue_factory_facts_from_program(
+        (Some(factory_specifier), Some(factory_function)) => find_queue_definitions_from_program(
             program,
             source,
             factory_specifier,
             factory_function,
         ),
-        _ => (None, None),
+        _ => Vec::new(),
     }
 }
 

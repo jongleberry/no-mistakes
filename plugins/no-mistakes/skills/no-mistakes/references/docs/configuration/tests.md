@@ -7,8 +7,19 @@ selector extraction.
 
 Test and runner mappings reject unknown keys when any command loads the
 configuration. The loader also validates fixture registry and always-include
-globs, and the `include` and `exclude` globs of runner projects. Playwright route coverage sources require nonempty `include`, `routes`,
-and `helpers` lists and valid include globs, including sources declared per app.
+globs, and the `include` and `exclude` globs of runner projects. Playwright
+route coverage sources require nonempty `include`, `routes`, and `helpers` lists
+and valid include globs, including sources declared per app.
+
+A leading `./` is ignored, so `./tests/**` matches the same files as `tests/**`,
+in the globs of runner projects and `configs`, `testPlan` environments,
+`tests.impact.alwaysIncludeTests`, `tests.impact.registries`, route coverage
+sources, and the Playwright `testInclude`, `testExclude`, `selectorInclude` and
+`selectorExclude` lists. The same holds for `include` and `exclude` globs read
+from runner config files: a `vitest.config.ts` with
+`include: ["./src/**/*.test.ts"]` selects the tests under `src/`. A Playwright
+config's `testIgnore` is the exception: Playwright matches it as written, so
+`./slow.spec.ts` there ignores nothing. Write `slow.spec.ts`.
 
 For opt-in canonical route credit from registered Vitest integration tests, see
 [integration route coverage](integration-route-coverage.md).
@@ -276,7 +287,8 @@ and trigger conservative project-bounded fallback. Jest does not copy Vitest
   everywhere.
 - An inline `rootDir` that names no folder with a file in the plan, relative or
   `<rootDir>/…`, warns with the value, because that project has no tests. Correct
-  the path. A folder outside `--root` holds no such file, so it warns too.
+  the path. A file path names no folder, and a folder outside `--root` holds no
+  such file, so both warn too.
 - A config listed as a project is one project: its own `projects` are ignored,
   and the plan warns, unless they name only that config. Add the config to
   `tests.jest.configs` to plan its `projects`; that also clears the warning.
@@ -592,7 +604,7 @@ present, falling back to the highest-versioned `Package@swift-*.swift` for
 graph/test discovery, while `swift-no-unguarded-darwin-import` routes packages
 with version-specific manifests through `options.unanalyzable`.
 
-Names and dependencies in a manifest may use top-level string constants
+Names, dependencies and the `path:` of a `.package(...)` may use top-level string constants
 (`let login = "Login"`, then `name: login`, `"\(login)Tests"` or
 `login + "Tests"`). A call to a top-level function that returns `Target` or
 `[Target]` is read as the targets it returns:
@@ -625,6 +637,20 @@ with a parameter as the name) gives a `swift-manifest-incomplete` warning with
 the file and line, because the tests of that target can be missing from the
 plan. Write those targets and dependencies as literals.
 
+A dependency name or a package path that only starts with a literal
+(`.target(name: "Core" + edition)`, `.package(path: "../Modules/" + name)`) is
+not used: it names something else. It gives the same warning, and so does a
+`package:` of a `.product(...)` or a `name:` of a `.package(path:)` that is not
+one literal or string constant. That product is then looked up by its name in
+all local packages, and that package goes by the name of its folder.
+
+When only the `name:` of a `.product(...)` is computed, its `package:` is kept.
+A file of the target that has `import ItemsUI` is then linked to `ItemsUI` in
+that package, but a product that no file imports is not linked. A computed string
+without a `package:` (`"Items" + suffix`), and a property of a literal
+(`"Core".dependency`), give no package, so an `import` from another package is
+not linked.
+
 `tests.swift.xcode` opts in to Xcode projects (`.xcodeproj/project.pbxproj`,
 parsed as an OpenStep property list), workspaces
 (`.xcworkspace/contents.xcworkspacedata`, parsed as XML), and test plans
@@ -643,7 +669,9 @@ Use `tests.swift.projects` when a package needs named include/exclude policies.
 Project aliases affect discovery, while runnable Swift filters remain SwiftPM
 test targets derived from the selected test file. A declared package matches
 when the project key equals that package, or when an include is that package
-or starts with its path followed by `/`. The longest match wins, so a key
+or starts with its path followed by `/`. A leading `./` on the include or the
+package is ignored, except for the package `.`, which a `./` include matches.
+The longest match wins, so a key
 equal to a shorter package still yields a longer package that the include
 reaches. A key that equals a declared package keeps that package even when
 every include lives outside it, and does not fall back to the first package.
@@ -750,7 +778,22 @@ inputs only. Run selected packages with the same Go environment and tags.
 
 A changed non-test file selects the tests of its own package, in `package cart`
 and `package cart_test`, and the tests of the packages that import it.
-`dependents` also follows unexported functions, types, variables and constants
-between the files of one package. An unexported field or method reached as
+`dependents` also follows package-level functions, types, variables and constants,
+exported or not, between the files of one package. An unexported field or method reached as
 `value.name` adds no `go-ref` edge, so search for it with `rg` when you need the
 files that use it; the package's tests are still selected.
+
+A test can start a Go program without importing it, for example with
+`exec.Command("go", "run", "../cmd/server")`. So when the changed file is in
+`package main`, or a `package main` reaches it through imports, two kinds of tests
+do not narrow the plan: those of the file's own package and those in
+`package main` or `package main_test`. With no other test found, the plan adds
+the tests of every configured module that holds the file or such a program.
+`fallback_reason` names the programs. This includes a program with
+`//go:build ignore`; set `build` to leave it out. To keep a plan narrow, test the
+package from another package that imports it.
+
+One other test is enough to keep the plan narrow, and an end-to-end test is then
+not selected. Neither is one in a configured module that holds neither the file
+nor a program that uses it. Run such tests in a job of their own when every change
+must run them.

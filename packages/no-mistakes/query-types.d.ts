@@ -26,7 +26,8 @@ export type QueryIncompleteReason =
   | "missing-facts"
   | "missing-symbols"
   | "computed-created-require"
-  | "incomplete-cjs-exports";
+  | "incomplete-cjs-exports"
+  | "computed-import";
 
 export interface QueryIncompleteFile {
   /** Root-relative candidate path; relevance can be unknown when imports are missing. */
@@ -165,7 +166,7 @@ export interface ResolveCheckIgnoredBy {
 
 export interface ResolveCheckImport {
   specifier: string;
-  /** `url` is a literal `new URL("./file", import.meta.url)`. */
+  /** `url` is a literal `new URL("./file", import.meta.url)`; the path can also name an alias or a package. */
   kind: "static" | "type" | "dynamic" | "require" | "require-resolve" | "url";
   status: ImportResolutionStatus;
   /** Root-relative resolved target, when the import resolves locally. */

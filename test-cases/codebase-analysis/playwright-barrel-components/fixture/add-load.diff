@@ -1,0 +1,6 @@
+diff --git a/web/widgets/trace.tsx b/web/widgets/trace.tsx
+--- a/web/widgets/trace.tsx
++++ b/web/widgets/trace.tsx
+@@ -1 +1,2 @@
++import { started } from "./clock";
+ export const Trace = () => <samp>{started}</samp>;

@@ -4,10 +4,11 @@ use crate::codebase::postgres::{
     SqlStatementFileFacts,
 };
 use no_mistakes_postgres_rules::lock_ordering::CompiledOptions;
+use no_mistakes_postgres_rules::lock_reason::SourceWaiver;
 
 pub(super) fn record(
     file: &str,
-    waivers: &[bool],
+    waivers: &[SourceWaiver],
     embedded: &EmbeddedSqlFileFacts,
     opts: &CompiledOptions,
     catalog: Option<&SchemaCatalog>,

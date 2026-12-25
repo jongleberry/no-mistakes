@@ -1,0 +1,20 @@
+name: clean
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: usual-spelling
+        shell: bash
+        run: |
+          echo it\'s done
+          tar --verbose -xf a.tar
+      - name: env
+        shell: /usr/bin/env bash {0}
+        run: |
+          echo it\'s done
+          tar --verbose -xf a.tar
+      - name: env-starts-another-program
+        shell: /usr/bin/env python3 {0}
+        run: |
+          print("done; tar -xf a.tar")

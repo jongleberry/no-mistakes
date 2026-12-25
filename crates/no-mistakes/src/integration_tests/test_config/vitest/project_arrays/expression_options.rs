@@ -1,3 +1,4 @@
+use super::function_returns::unresolved_entry;
 use super::{
     array_options, body_return_options, calls, direct_literal_require_binding, exports, members,
     objects, Ctx, ImportBinding, Options,
@@ -21,24 +22,24 @@ pub(super) fn expression_options(
             } else if call.arguments.is_empty() {
                 if let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) {
                     if ctx.is_unresolved_require_binding(id.name.as_str()) {
-                        return Ok(vec![super::function_returns::unresolved_entry()]);
+                        return Ok(vec![unresolved_entry()]);
                     }
                 }
                 calls::call_options(&call.callee, ctx)
             } else {
-                Ok(vec![super::function_returns::unresolved_entry()])
+                Ok(vec![unresolved_entry()])
             }
         }
         Expression::StaticMemberExpression(member) => {
             members::namespace_member_options(member, ctx, &super::member_ops())
         }
-        _ => Ok(vec![super::function_returns::unresolved_entry()]),
+        _ => Ok(vec![unresolved_entry()]),
     }
 }
 
 fn identifier_options(name: &str, ctx: &mut Ctx<'_, '_>) -> Result<Vec<Options>> {
     if ctx.is_unresolved_require_binding(name) {
-        return Ok(vec![super::function_returns::unresolved_entry()]);
+        return Ok(vec![unresolved_entry()]);
     }
     if let Some(expression) = ctx.bindings.get(name).copied() {
         if let Some(import) = ctx.module_require_import(name, expression) {
@@ -70,7 +71,7 @@ fn identifier_options(name: &str, ctx: &mut Ctx<'_, '_>) -> Result<Vec<Options>>
         ctx.local_seen.remove(&key);
         return result;
     }
-    Ok(Vec::new())
+    Ok(vec![unresolved_entry()])
 }
 
 pub(super) fn helper_expression_options(
@@ -98,13 +99,13 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn importe
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Vec<Options>> {
     let Some(path) = ctx.resolver.resolve(&import.source, ctx.path) else {
-        return Ok(Vec::new());
+        return Ok(vec![unresolved_entry()]);
     };
     if !ctx.seen.insert(path.clone()) {
         return Ok(Vec::new());
     }
     let result = match crate::integration_tests::runner_config::read_request_source(&path) {
-        Err(_) => Ok(Vec::new()),
+        Err(_) => Ok(vec![unresolved_entry()]),
         Ok(source) => crate::integration_tests::runner_config::with_program(
             &path,
             &source,

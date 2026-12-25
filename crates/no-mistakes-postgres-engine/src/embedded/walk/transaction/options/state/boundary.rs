@@ -29,19 +29,32 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
     escape::mutate(visitor, expression);
 }
 
+fn captured_alias<'v>(
+    visitor: &'v ScopeVisitor<'_>,
+    expression: &Expression<'_>,
+) -> Option<&'v super::Captured> {
+    if visitor.transaction_options.aliases.is_empty() {
+        return None;
+    }
+    let Expression::Identifier(id) = unwrap_ts_wrappers(expression) else {
+        return None;
+    };
+    let identity = visitor.lookup(id.name.as_str())?.value_identity?;
+    visitor.transaction_options.aliases.get(&identity)
+}
+
+/// A `const` alias of `tx.query`.
 pub(in crate::embedded::walk) fn callable(
     visitor: &ScopeVisitor<'_>,
     expression: &Expression<'_>,
 ) -> bool {
-    if visitor.transaction_options.aliases.is_empty() {
-        return false;
-    }
-    let Expression::Identifier(id) = unwrap_ts_wrappers(expression) else {
-        return false;
-    };
-    visitor
-        .lookup(id.name.as_str())
-        .and_then(|binding| binding.value_identity)
-        .and_then(|identity| visitor.transaction_options.aliases.get(&identity))
-        .is_some_and(|captured| captured.callable)
+    captured_alias(visitor, expression).is_some_and(|captured| captured.callable)
+}
+
+/// A `const` alias of the transaction itself, not of its `.query`.
+pub(in crate::embedded::walk) fn transaction_alias(
+    visitor: &ScopeVisitor<'_>,
+    expression: &Expression<'_>,
+) -> bool {
+    captured_alias(visitor, expression).is_some_and(|captured| !captured.callable)
 }

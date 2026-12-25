@@ -101,8 +101,9 @@ runner labels, expected assignments, and service or action restrictions through
 the CLI `check` command and Node `check()` API.
 
 The opt-in [`container-image-policy`](rules/container-image-policy.md) checks
-Dockerfile image references, GitHub Actions job and service containers, and
-composite action Docker steps across Rust, CLI `check`, async Node `check()`,
+Dockerfile image references, GitHub Actions job and service containers,
+composite action Docker steps, Docker action `runs.image`, and the BuildKit
+images of `docker/setup-buildx-action` across Rust, CLI `check`, async Node `check()`,
 and `analyzeProject()` check reports. See the rule page for supported Dockerfile
 instructions, static build arguments, and unanalyzable inputs.
 
@@ -181,7 +182,8 @@ produce scoped aggregate-check warnings; see
 Playwright plans can trace static calls on
 [configured HTTP client imports](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md#http-client-helpers)
 from Next.js pages to TypeScript or JavaScript server routes and their
-imported services.
+imported services. The CLI and Node plans also link a spec to the pages it opens
+through [page objects, fixtures and helpers](graph-edges.md#examples-and-counterexamples).
 
 The ESLint plugin provides opt-in, file-local test hygiene checks for
 [config-mirror assertions](eslint-rules/test-no-config-mirror-assertion.md),
@@ -973,7 +975,8 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | Queues           | BullMQ job name     | Asynq `NewTask("mail:welcome", …)` / `HandleFunc("mail:welcome", …)`; Kafka static topics |
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |
 
-Go plans run whole packages without a `-run` filter. Workspace membership
+Go plans run whole packages without a `-run` filter. A file that a program uses
+needs a test from another package, or the plan runs the whole module. Workspace membership
 and build filtering are independent opt-ins. By default only listed modules
 participate and imports from all build variants contribute to the graph.
 

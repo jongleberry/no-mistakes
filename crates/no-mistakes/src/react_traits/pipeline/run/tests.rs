@@ -159,6 +159,8 @@ fn component(name: &str, file: &str) -> ComponentFacts {
         children: Vec::new(),
         returns_only_null: false,
         rendered: Vec::new(),
+        followed: Default::default(),
+        locals: Default::default(),
         import_specifiers: Default::default(),
         inherited_from_children: None,
     }

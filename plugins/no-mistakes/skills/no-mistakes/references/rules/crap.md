@@ -55,7 +55,8 @@ functions that intersect worktree changes since the merge base. Deletion-only
 hunks use the preceding surviving line. A deletion before the first surviving
 line selects no function. Diff scope works from a repository or nested project
 root and scores each selected function's full span. A file-scope path that
-matches no eligible source follows the rule's unanalyzable policy.
+matches no eligible source follows the rule's unanalyzable policy. The finding is
+at the entry in the config file and names the path.
 
 Each folder override needs `paths` and `max`. Share `ComplexityFolderThreshold[]`
 with complexity for function limits only. CRAP rejects `fileMax`.

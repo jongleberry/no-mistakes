@@ -11,7 +11,9 @@ fn hits_for(source: &str) -> super::FileTraitHits {
         let defs = extract_components(program);
         let dynamic_names = vec![HashSet::new(); defs.len()];
         let imports = build_import_table(program);
-        collect_file_trait_hits(program, &defs, &dynamic_names, &imports, path)
+        let same_file =
+            crate::react_traits::analyze::same_file::SameFile::collect(program, &imports, &defs);
+        collect_file_trait_hits(program, &defs, &dynamic_names, &imports, path, &same_file)
     })
     .expect("source should parse")
 }

@@ -138,6 +138,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "line_count_c_raw_string": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "c_raw_string.rs",
+          "line": 1,
+          "message": "9 code lines (max 8) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "use std::ffi::CStr;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "line_count_char_slash": {
     "exitCode": 1,
     "report": {
@@ -401,6 +429,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "2 code lines (max 1) - split into smaller modules",
           "rule": "rust-max-lines-per-file",
           "sourceLine": "let s = r#\"/* not a comment */\"#;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_shebang_and_bom": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shebang_and_bom.rs",
+          "line": 1,
+          "message": "2 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "﻿#!/usr/bin/env rust-script"
         }
       ],
       "skills": [

@@ -69,7 +69,9 @@ enum Runtime<'a> {
         trial: Option<bool>,
         awaited_callback: bool,
     },
-    ContainerWithFixture { trial: Option<bool> },
+    ContainerWithFixture {
+        trial: Option<bool>,
+    },
     Record(Rc<helpers::Record<Runtime<'a>>>),
     Sequence(Rc<[Runtime<'a>]>),
 }

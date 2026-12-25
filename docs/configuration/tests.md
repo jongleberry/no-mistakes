@@ -26,9 +26,16 @@ Playwright `baseURL` and `testIdAttribute` decide route and selector
 attribution, so they are read statically. A spread only hides a setting when
 it can hold that setting's key: a conditional or static object spread whose
 keys are all foreign, such as `...(process.env.CI ? { launchOptions: { slowMo:
-50 } } : {})`, keeps the root value, however opaque its values are. A spread
-that calls a helper, a conditional spread whose condition is a call, a computed
-key, or a branch that holds the key itself leaves the setting unknown.
+50 } } : {})`, keeps the root value, however opaque its values are. The
+condition of such a spread must be a plain read: `||`, `??` and a computed
+read such as `process.env["CI"]` leave the setting unknown. So do a spread
+that calls a helper, a condition that is a call, a computed key, or a branch
+that holds the key itself. When such a spread can supply `baseURL`, an
+absolute URL that the config file writes for it stays an origin of the app, so
+a spec that opens it gets a warning when it loses its match. The URL can be in
+the spread itself, in the arguments of its call, or behind a top-level `const`.
+An imported object and the body of a `function` declaration are not read: a
+spec can lose its match to a URL there without a warning.
 [`playwright check`](../cli/playwright-check.md#settings-that-cannot-be-read)
 and test plans warn about an unknown setting only when it costs a match.
 

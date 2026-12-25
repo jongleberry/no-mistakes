@@ -37,7 +37,9 @@ pub struct UnreadableBrowserSetting {
     pub key: &'static str,
     pub file: PathBuf,
     pub line: u32,
-    /// The absolute URLs that the unreadable expression spells out.
+    /// The absolute URLs that the unreadable expression spells out, plus the
+    /// root value a project-level unreadable value hides and what a spread
+    /// that can supply the setting writes.
     pub written_urls: Vec<String>,
 }
 

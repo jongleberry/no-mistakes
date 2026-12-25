@@ -3,6 +3,7 @@
 mod blank;
 
 use crate::docker_build_secrets::secret_expr::mask_github_expressions;
+pub use blank::Collapsed;
 use blank::{blank_in_tree, unescape_double};
 use std::borrow::Cow;
 use tree_sitter::{Node, Parser};
@@ -144,15 +145,16 @@ fn deepest_enclosing(node: Node<'_>, at: usize) -> Option<Node<'_>> {
         .then_some(node)
 }
 
-/// Replaces each closed `$(...)` or backtick command substitution in `command`
-/// with a single dynamic placeholder (`$(...)` or `` `...` ``) so spaces or
-/// operators inside it do not split the surrounding command.
-pub fn collapse_substitutions(command: &str) -> Cow<'_, str> {
-    if !command.contains("$(") && !command.contains('`') {
-        return Cow::Borrowed(command);
+/// Replaces each closed `$(...)`, backtick, or `$(( ... ))` expansion in
+/// `command` with an indexed dynamic placeholder so spaces or operators inside
+/// it do not split the surrounding command. [`Collapsed::restore`] maps
+/// placeholders back to the written text.
+pub fn collapse_substitutions(command: &str) -> Collapsed<'_> {
+    if (!command.contains("$(") && !command.contains('`')) || command.contains('\x00') {
+        return Collapsed::borrowed(command);
     }
     let Some(tree) = parse_masked(command) else {
-        return Cow::Borrowed(command);
+        return Collapsed::borrowed(command);
     };
     blank::collapse_substitutions_in_tree(command, &tree)
 }

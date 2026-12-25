@@ -24,6 +24,32 @@ pub(super) fn is_package_level(node: Node<'_>) -> bool {
     !successors(node.parent(), Node::parent).any(is_func)
 }
 
+/// Whether the function around `node` declares a variable or a parameter called `name`.
+pub(super) fn declares(node: Node<'_>, name: &str, ctx: &GoCtx<'_>) -> bool {
+    let func = successors(Some(node), Node::parent)
+        .filter(|parent| is_func(*parent))
+        .last();
+    let mut stack = Vec::from_iter(func);
+    while let Some(node) = stack.pop() {
+        let found = match node.kind() {
+            "parameter_declaration" | "variadic_parameter_declaration" | "var_spec" => {
+                let mut cursor = node.walk();
+                let mut names = node.children_by_field_name("name", &mut cursor);
+                names.any(|n| ctx.text(n) == name)
+            }
+            "short_var_declaration" | "range_clause" | "receive_statement" => {
+                declared_names(node, ctx).iter().any(|n| n == name)
+            }
+            _ => false,
+        };
+        if found {
+            return true;
+        }
+        stack.extend(named_children(node));
+    }
+    false
+}
+
 fn in_same_block(name: &str, node: Node<'_>, ctx: &GoCtx<'_>) -> bool {
     let Some(list) = node.parent().filter(|n| n.kind() == "statement_list") else {
         return false;

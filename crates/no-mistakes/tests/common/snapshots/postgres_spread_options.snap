@@ -1,0 +1,2823 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "lock_inventory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/changed.ts",
+          "line": 108,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 118,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 12,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 125,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy: any = { ...options, query: null };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 136,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, ...last };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 146,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "last.query = wrap(id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 147,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 147,
+          "message": "new PostgreSQL lock site (for-update, 6d67e6af64cfc69992a72deee966b7df#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 155,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "last.query = wrap(id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 156,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, ...last };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 156,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, ...last };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 21,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 30,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 39,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 47,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 56,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 64,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 73,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 81,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 89,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 99,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/copied.ts",
+          "line": 14,
+          "message": "new PostgreSQL lock site (for-update, ff1302752ce21f7fadc57932c2ad5ddc#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinCopy({ query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/copied.ts",
+          "line": 29,
+          "message": "new PostgreSQL lock site (for-update, 9a41e20806ea7854e1d63f1e63096c49#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await buildInner(tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 101,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNestedWith(id, { queryOptions: options }, other);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 108,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: each });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 11,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: inner });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 116,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: name });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 124,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: part });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 134,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: kept });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 17,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: wrap(tx) });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 25,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 32,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, query: inner, client: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 32,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, query: inner, client: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 39,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: (sql: string) => wrap(tx, sql) });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 46,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "...options,",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 56,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await tx.savepoint(async (inner: any) => {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 57,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: inner });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 65,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: outer });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 72,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: base });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 86,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: run });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 95,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: later });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 20,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockLocal(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 30,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWithSettings(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 36,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWithDefaults(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 42,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWithExportedDefaults(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 48,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWithCopy(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 54,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#6). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWithInput({ id, options });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 60,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#7). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWithNamedInput({ id, options });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 66,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#8). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockThroughInput(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 72,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#9). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockThroughArrow(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#10). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockInClosure(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { ...options, ...(notify ? extra : {}) });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 19,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { ...withDefaults(tx), notify: false });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 25,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { ...options, [key]: other });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 30,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "let options = { query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 37,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await run(id, { ...options, notify: false });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 43,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(...ids, { ...options, notify: false });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 49,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const quiet = { ...options, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 56,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 62,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem?.(id, options);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 73,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { query: tx, ...extra });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 78,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { query: tx, [key]: other });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 8,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { ...options, ...extra });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 83,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveNested(id, { queryOptions: { query: tx }, ...extra });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 87,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { query, ...extra });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 91,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { query, [key]: null });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 100,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { query: tx, ...defaults };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 11,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...settings, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 20,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...settings, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 27,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...settings, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 33,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...settings, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 41,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { query: settings };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 49,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...settings, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 63,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...settings, query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 72,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...settings, query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 78,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...defaults, query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 86,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...defaults, query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 92,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { query: tx, ...defaults };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-plain.ts",
+          "line": 8,
+          "message": "new PostgreSQL lock site (for-update, 08f2186cc3a910c5ff1ee967894faf73#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 49,
+          "message": "new PostgreSQL lock site (for-update, da4cf1b929456e5512acf6f0bb5a72c0#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinCopy(id, tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 54,
+          "message": "new PostgreSQL lock site (for-update, da4cf1b929456e5512acf6f0bb5a72c0#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinSpread(id, tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 59,
+          "message": "new PostgreSQL lock site (for-update, da4cf1b929456e5512acf6f0bb5a72c0#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinCopyOfCopy(id, tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 64,
+          "message": "new PostgreSQL lock site (for-update, da4cf1b929456e5512acf6f0bb5a72c0#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinParameterCopy(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 69,
+          "message": "new PostgreSQL lock site (for-update, 106837ee3646fb0c806c0ff3ace0d946#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await readCopy(tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 74,
+          "message": "new PostgreSQL lock site (for-update, 106837ee3646fb0c806c0ff3ace0d946#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await readSpread(tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 13,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, notify: false });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 19,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { notify: false, ...options });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 25,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, notify: false });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 31,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 38,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#6). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, quiet);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 44,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#7). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const run = async () => lockItem(id, { ...options, notify: false });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 52,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#8). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, audit });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 57,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#9). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await forward(id, tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 68,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#10). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...(flag ? { query: other } : {}), done() {} });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 7,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 73,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#11). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await forwardRest(id, { query: tx, label: \"x\" });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 14,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNested(id, { queryOptions: options });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 19,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNested(id, { queryOptions: { query: tx, notify: false } });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 26,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNestedClient(id, { queryOptions: options });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 33,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNested(id, input);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 41,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNested(id, input);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 46,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNestedBeside(id, tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const input = { query: tx, queryOptions: options };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const input = { query: tx, queryOptions: options };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 20,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockResolved(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 25,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockResolvedInline(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 30,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockJoined(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 35,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockJoinedQuery(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 40,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockCallback(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 45,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#6). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockCallbackSettings(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 50,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#7). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockSame(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 55,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockReassigned(id, { query: tx }, query);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 55,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#8). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockReassigned(id, { query: tx }, query);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 60,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockSetLater(id, { query: tx });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 60,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#9). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockSetLater(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 65,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockMerged(id, { query: tx });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 65,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#10). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockMerged(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 71,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#11). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWith(id, { query: tx }, inner);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 76,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#12). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWith(id, { query: tx }, wrap(tx));",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 82,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#13). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWith(id, { query: tx }, other);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 90,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#14). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItemOnce(id, first, last);",
+          "target": "for-update"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "lib/items.ts",
+          "line": 22,
+          "receiver": "input.queryOptions.client",
+          "sourceLine": "await input.queryOptions.client.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
+        },
+        {
+          "file": "src/copied.ts",
+          "line": 18,
+          "receiver": "input.queryOptions",
+          "sourceLine": "await input.queryOptions.query(\"SELECT id FROM items WHERE name = 'inner' FOR UPDATE\");"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 50,
+          "receiver": "quiet",
+          "sourceLine": "await quiet.query(\"SELECT id FROM items FOR UPDATE\");"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 56,
+          "receiver": "options",
+          "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
+        }
+      ],
+      "unprovenMemberQuerySql": 4,
+      "warnings": []
+    }
+  },
+  "lock_inventory_option_properties": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/changed.ts",
+          "line": 108,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 118,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 12,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 125,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy: any = { ...options, query: null };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 136,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, ...last };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 146,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "last.query = wrap(id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 147,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 147,
+          "message": "new PostgreSQL lock site (for-update, 6d67e6af64cfc69992a72deee966b7df#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 155,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "last.query = wrap(id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 156,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, ...last };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 156,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, ...last };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 21,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 30,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 39,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 47,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 56,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 64,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 73,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 81,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 89,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 99,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/copied.ts",
+          "line": 14,
+          "message": "new PostgreSQL lock site (for-update, ff1302752ce21f7fadc57932c2ad5ddc#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinCopy({ query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/copied.ts",
+          "line": 29,
+          "message": "new PostgreSQL lock site (for-update, 9a41e20806ea7854e1d63f1e63096c49#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await buildInner(tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 101,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNestedWith(id, { queryOptions: options }, other);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 108,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: each });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 11,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: inner });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 116,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: name });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 124,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: part });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 134,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: kept });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 17,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: wrap(tx) });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 25,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 32,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, query: inner, client: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 32,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, query: inner, client: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 39,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: (sql: string) => wrap(tx, sql) });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 46,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "...options,",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 56,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await tx.savepoint(async (inner: any) => {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 57,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: inner });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 65,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: outer });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 72,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: base });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 86,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: run });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 95,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: later });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 20,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockLocal(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 30,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWithSettings(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 36,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWithDefaults(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 42,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWithExportedDefaults(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 48,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWithCopy(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 54,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#6). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWithInput({ id, options });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 60,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#7). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWithNamedInput({ id, options });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 66,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#8). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockThroughInput(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 72,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#9). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockThroughArrow(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, 7e9743c97e22b20413f93780599906cd#10). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockInClosure(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { ...options, ...(notify ? extra : {}) });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 19,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { ...withDefaults(tx), notify: false });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 25,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { ...options, [key]: other });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 30,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "let options = { query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 37,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await run(id, { ...options, notify: false });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 43,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(...ids, { ...options, notify: false });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 49,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const quiet = { ...options, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 56,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 62,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem?.(id, options);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 73,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { query: tx, ...extra });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 78,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { query: tx, [key]: other });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 8,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { ...options, ...extra });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 83,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveNested(id, { queryOptions: { query: tx }, ...extra });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 87,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { query, ...extra });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 91,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { query, [key]: null });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 100,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { query: tx, ...defaults };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 11,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...settings, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 20,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...settings, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 27,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...settings, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 33,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...settings, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 41,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { query: settings };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 49,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...settings, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 63,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...settings, query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 72,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...settings, query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 78,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...defaults, query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 86,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { ...defaults, query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 92,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const next = { query: tx, ...defaults };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-plain.ts",
+          "line": 8,
+          "message": "new PostgreSQL lock site (for-update, 08f2186cc3a910c5ff1ee967894faf73#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 49,
+          "message": "new PostgreSQL lock site (for-update, da4cf1b929456e5512acf6f0bb5a72c0#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinCopy(id, tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 54,
+          "message": "new PostgreSQL lock site (for-update, da4cf1b929456e5512acf6f0bb5a72c0#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinSpread(id, tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 59,
+          "message": "new PostgreSQL lock site (for-update, da4cf1b929456e5512acf6f0bb5a72c0#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinCopyOfCopy(id, tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 64,
+          "message": "new PostgreSQL lock site (for-update, da4cf1b929456e5512acf6f0bb5a72c0#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinParameterCopy(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 69,
+          "message": "new PostgreSQL lock site (for-update, 106837ee3646fb0c806c0ff3ace0d946#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await readCopy(tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 74,
+          "message": "new PostgreSQL lock site (for-update, 106837ee3646fb0c806c0ff3ace0d946#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await readSpread(tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 13,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, notify: false });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 19,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { notify: false, ...options });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 25,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, notify: false });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 31,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 38,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#6). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, quiet);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 44,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#7). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const run = async () => lockItem(id, { ...options, notify: false });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 52,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#8). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, audit });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 57,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#9). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await forward(id, tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 68,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#10). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { ...options, ...(flag ? { query: other } : {}), done() {} });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 7,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 73,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#11). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await forwardRest(id, { query: tx, label: \"x\" });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 14,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNested(id, { queryOptions: options });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 19,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNested(id, { queryOptions: { query: tx, notify: false } });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 26,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNestedClient(id, { queryOptions: options });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 33,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNested(id, input);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 41,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNested(id, input);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 46,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNestedBeside(id, tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const input = { query: tx, queryOptions: options };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const input = { query: tx, queryOptions: options };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 20,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockResolved(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 25,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockResolvedInline(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 30,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockJoined(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 35,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockJoinedQuery(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 40,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockCallback(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 45,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#6). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockCallbackSettings(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 50,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#7). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockSame(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 55,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockReassigned(id, { query: tx }, query);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 55,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#8). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockReassigned(id, { query: tx }, query);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 60,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockSetLater(id, { query: tx });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 60,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#9). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockSetLater(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 65,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockMerged(id, { query: tx });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 65,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#10). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockMerged(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 71,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#11). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWith(id, { query: tx }, inner);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 76,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#12). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWith(id, { query: tx }, wrap(tx));",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 82,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#13). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWith(id, { query: tx }, other);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 90,
+          "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#14). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItemOnce(id, first, last);",
+          "target": "for-update"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "lib/items.ts",
+          "line": 22,
+          "receiver": "input.queryOptions.client",
+          "sourceLine": "await input.queryOptions.client.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
+        },
+        {
+          "file": "src/copied.ts",
+          "line": 18,
+          "receiver": "input.queryOptions",
+          "sourceLine": "await input.queryOptions.query(\"SELECT id FROM items WHERE name = 'inner' FOR UPDATE\");"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 50,
+          "receiver": "quiet",
+          "sourceLine": "await quiet.query(\"SELECT id FROM items FOR UPDATE\");"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 56,
+          "receiver": "options",
+          "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
+        }
+      ],
+      "unprovenMemberQuerySql": 4,
+      "warnings": []
+    }
+  },
+  "lock_reason": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "lib/items.ts",
+          "line": 10,
+          "message": "lib/items.ts:10: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id], options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 108,
+          "message": "src/changed.ts:108: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 118,
+          "message": "src/changed.ts:118: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 12,
+          "message": "src/changed.ts:12: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 125,
+          "message": "src/changed.ts:125: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const copy: any = { ...options, query: null };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 136,
+          "message": "src/changed.ts:136: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const copy = { ...options, ...last };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 146,
+          "message": "src/changed.ts:146: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "last.query = wrap(id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 147,
+          "message": "src/changed.ts:147: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 155,
+          "message": "src/changed.ts:155: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "last.query = wrap(id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 156,
+          "message": "src/changed.ts:156: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const copy = { ...options, ...last };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 21,
+          "message": "src/changed.ts:21: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 30,
+          "message": "src/changed.ts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 39,
+          "message": "src/changed.ts:39: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 47,
+          "message": "src/changed.ts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 56,
+          "message": "src/changed.ts:56: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 64,
+          "message": "src/changed.ts:64: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 73,
+          "message": "src/changed.ts:73: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 81,
+          "message": "src/changed.ts:81: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 89,
+          "message": "src/changed.ts:89: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 99,
+          "message": "src/changed.ts:99: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/copied.ts",
+          "line": 14,
+          "message": "src/copied.ts:14: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinCopy({ query: tx });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/copied.ts",
+          "line": 29,
+          "message": "src/copied.ts:29: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await buildInner(tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 101,
+          "message": "src/derived.ts:101: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockNestedWith(id, { queryOptions: options }, other);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 108,
+          "message": "src/derived.ts:108: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, query: each });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 11,
+          "message": "src/derived.ts:11: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, query: inner });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 116,
+          "message": "src/derived.ts:116: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, query: name });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 124,
+          "message": "src/derived.ts:124: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, query: part });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 134,
+          "message": "src/derived.ts:134: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, query: kept });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 17,
+          "message": "src/derived.ts:17: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, query: wrap(tx) });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 25,
+          "message": "src/derived.ts:25: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, ...last });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 32,
+          "message": "src/derived.ts:32: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const copy = { ...options, query: inner, client: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 39,
+          "message": "src/derived.ts:39: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, query: (sql: string) => wrap(tx, sql) });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 46,
+          "message": "src/derived.ts:46: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "...options,",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 56,
+          "message": "src/derived.ts:56: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.savepoint(async (inner: any) => {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 57,
+          "message": "src/derived.ts:57: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, query: inner });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 65,
+          "message": "src/derived.ts:65: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, query: outer });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 72,
+          "message": "src/derived.ts:72: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, query: base });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 86,
+          "message": "src/derived.ts:86: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, query: run });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 95,
+          "message": "src/derived.ts:95: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockItem(id, { ...options, query: later });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/forwarded.ts",
+          "line": 72,
+          "message": "src/forwarded.ts:72: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockThroughArrow(id, options);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 14,
+          "message": "src/gaps.ts:14: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await archiveItem(id, { ...options, ...(notify ? extra : {}) });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 19,
+          "message": "src/gaps.ts:19: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await archiveItem(id, { ...withDefaults(tx), notify: false });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 25,
+          "message": "src/gaps.ts:25: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await archiveItem(id, { ...options, [key]: other });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 30,
+          "message": "src/gaps.ts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let options = { query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 37,
+          "message": "src/gaps.ts:37: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await run(id, { ...options, notify: false });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 43,
+          "message": "src/gaps.ts:43: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await archiveItem(...ids, { ...options, notify: false });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 49,
+          "message": "src/gaps.ts:49: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const quiet = { ...options, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 56,
+          "message": "src/gaps.ts:56: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 67,
+          "message": "src/gaps.ts:67: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await optionalCall(id, tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 73,
+          "message": "src/gaps.ts:73: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await archiveItem(id, { query: tx, ...extra });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 78,
+          "message": "src/gaps.ts:78: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await archiveItem(id, { query: tx, [key]: other });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 8,
+          "message": "src/gaps.ts:8: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await archiveItem(id, { ...options, ...extra });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 83,
+          "message": "src/gaps.ts:83: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await archiveNested(id, { queryOptions: { query: tx }, ...extra });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 96,
+          "message": "src/gaps.ts:96: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await spreadInHelper(id, tx, extra);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 97,
+          "message": "src/gaps.ts:97: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await keyInHelper(id, tx, key);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 100,
+          "message": "src/library-gaps.ts:100: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const next = { query: tx, ...defaults };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 11,
+          "message": "src/library-gaps.ts:11: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const next = { ...settings, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 20,
+          "message": "src/library-gaps.ts:20: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const next = { ...settings, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 27,
+          "message": "src/library-gaps.ts:27: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const next = { ...settings, notify: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 55,
+          "message": "src/library-gaps.ts:55: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinsClient(id, tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 56,
+          "message": "src/library-gaps.ts:56: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinsNested(id, tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 57,
+          "message": "src/library-gaps.ts:57: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await passesSqlOn(tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 63,
+          "message": "src/library-gaps.ts:63: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const next = { ...settings, query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 72,
+          "message": "src/library-gaps.ts:72: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const next = { ...settings, query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 78,
+          "message": "src/library-gaps.ts:78: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const next = { ...defaults, query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 86,
+          "message": "src/library-gaps.ts:86: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const next = { ...defaults, query: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-gaps.ts",
+          "line": 92,
+          "message": "src/library-gaps.ts:92: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const next = { query: tx, ...defaults };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-plain.ts",
+          "line": 8,
+          "message": "src/library-plain.ts:8: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 49,
+          "message": "src/library.ts:49: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinCopy(id, tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 54,
+          "message": "src/library.ts:54: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinSpread(id, tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 59,
+          "message": "src/library.ts:59: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinCopyOfCopy(id, tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 64,
+          "message": "src/library.ts:64: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinParameterCopy(id, { query: tx });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 69,
+          "message": "src/library.ts:69: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await readCopy(tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 74,
+          "message": "src/library.ts:74: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await readSpread(tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 26,
+          "message": "src/nested.ts:26: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockNestedClient(id, { queryOptions: options });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "src/nested.ts:58: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const input = { query: tx, queryOptions: options };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 20,
+          "message": "src/replaced.ts:20: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockResolved(id, { query: tx });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 55,
+          "message": "src/replaced.ts:55: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockReassigned(id, { query: tx }, query);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 60,
+          "message": "src/replaced.ts:60: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockSetLater(id, { query: tx });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/replaced.ts",
+          "line": 65,
+          "message": "src/replaced.ts:65: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockMerged(id, { query: tx });",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "lib/items.ts",
+          "line": 22,
+          "receiver": "input.queryOptions.client",
+          "sourceLine": "await input.queryOptions.client.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
+        },
+        {
+          "file": "src/copied.ts",
+          "line": 18,
+          "receiver": "input.queryOptions",
+          "sourceLine": "await input.queryOptions.query(\"SELECT id FROM items WHERE name = 'inner' FOR UPDATE\");"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 50,
+          "receiver": "quiet",
+          "sourceLine": "await quiet.query(\"SELECT id FROM items FOR UPDATE\");"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 56,
+          "receiver": "options",
+          "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
+        }
+      ],
+      "unprovenMemberQuerySql": 4,
+      "warnings": []
+    }
+  },
+  "lock_written_rows": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "written/items.ts",
+          "line": 22,
+          "message": "written/items.ts:22: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "row-lock-unwritten-relation"
+        },
+        {
+          "file": "written/items.ts",
+          "line": 33,
+          "message": "written/items.ts:33: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id], {",
+          "target": "row-lock-unwritten-relation"
+        },
+        {
+          "file": "written/items.ts",
+          "line": 41,
+          "message": "written/items.ts:41: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "row-lock-unwritten-relation"
+        },
+        {
+          "file": "written/items.ts",
+          "line": 59,
+          "message": "written/items.ts:59: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "row-lock-unwritten-relation"
+        },
+        {
+          "file": "written/items.ts",
+          "line": 67,
+          "message": "written/items.ts:67: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "row-lock-unwritten-relation"
+        },
+        {
+          "file": "written/items.ts",
+          "line": 76,
+          "message": "written/items.ts:76: share-lock-then-write: share lock precedes a conflicting write on the same row or relation-wide target; take a write-strength lock up front or use a conditional write",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = $1 FOR SHARE\", [id]);",
+          "target": "share-lock-then-write"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "redundant_prelock": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "prelock/items.ts",
+          "line": 6,
+          "message": "prelock/items.ts:6: postgres-lock-written-rows-only application #0 reports an advisory violation for redundant-prelock: the following conditional write decides whether to change the locked row; remove the unused pre-lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx.query(\"SELECT 1 FROM ONLY items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "redundant-prelock"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -38,7 +38,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "picking.ts",
           "line": 5,
-          "message": "lateral: count increased from 0 to 1; added objects: picking.ts:5#1",
+          "message": "lateral: count increased from 0 to 1; added objects: picking.ts:5#1@7e8072fd05b7",
           "rule": "postgres-catalog-counts",
           "sourceLine": "return query(`WITH crop AS MATERIALIZED (",
           "target": "lateral"
@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "picking.ts",
           "line": 5,
-          "message": "materialized: count increased from 0 to 1; added objects: picking.ts:5#1",
+          "message": "materialized: count increased from 0 to 1; added objects: picking.ts:5#1@7e8072fd05b7",
           "rule": "postgres-catalog-counts",
           "sourceLine": "return query(`WITH crop AS MATERIALIZED (",
           "target": "materialized"

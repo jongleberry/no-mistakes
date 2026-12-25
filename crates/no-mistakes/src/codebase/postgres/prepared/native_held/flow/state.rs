@@ -1,7 +1,9 @@
 //! Shared state lattice for native held-client flow.
+use super::super::model::Handoffs;
 use super::control::FlowState;
 use super::deferrals::{join_deferrals, Deferrals};
 use super::exits::join_handles;
+pub(super) use super::helper_summary::HelperSummary;
 use super::pool_target::{join_pool, join_pools, pools_overlap, PoolTarget};
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -27,27 +29,6 @@ pub(super) enum ParamKey {
     Global(String),
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct HelperSummary {
-    pub(super) pool_params: BTreeSet<ParamKey>,
-    pub(super) internal_pool_pairs: BTreeSet<(ParamKey, ParamKey)>,
-    pub(super) external_modules: Vec<String>,
-    pub(super) has_unresolved: bool,
-}
-
-impl HelperSummary {
-    pub(super) fn merge_from(&mut self, other: Self) {
-        self.pool_params.extend(other.pool_params);
-        self.internal_pool_pairs.extend(other.internal_pool_pairs);
-        for m in other.external_modules {
-            if !self.external_modules.contains(&m) {
-                self.external_modules.push(m);
-            }
-        }
-        self.has_unresolved |= other.has_unresolved;
-    }
-}
-
 #[derive(Clone, Default)]
 pub(super) struct State {
     pub(super) imports_driver: bool,
@@ -59,6 +40,7 @@ pub(super) struct State {
     pub(super) held: BTreeMap<usize, HeldCheckout>,
     pub(super) helpers: BTreeMap<String, HelperSummary>,
     pub(super) deferred: Deferrals,
+    pub(super) handoffs: Handoffs,
     next_pool: Rc<Cell<usize>>,
     next_checkout: Rc<Cell<usize>>,
 }
@@ -142,6 +124,10 @@ impl State {
         self.handles.remove(name);
         self.closed_conns.remove(name);
         self.helpers.remove(name);
+        // A variable of this name hides the function of the package.
+        if self.handoffs.contains_key(name) {
+            Rc::make_mut(&mut self.handoffs).remove(name);
+        }
     }
 
     pub(super) fn join(mut a: Self, b: Self) -> Self {

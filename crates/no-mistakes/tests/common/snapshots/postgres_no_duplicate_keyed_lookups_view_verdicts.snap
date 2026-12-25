@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/views.ts",
           "line": 15,
-          "message": "src/views.ts:15: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot classify the view as plain or materialized: view_missing",
+          "message": "src/views.ts:15: Cannot classify the view as plain or materialized: view_missing",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM notes n LEFT JOIN view_missing v ON v.id = n.owner_id",
           "target": "whole-row-view-use"

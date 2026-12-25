@@ -93,5 +93,6 @@ pub use types::{
     SqlUnanalyzableStatement, SqlUnnamedConstraint,
 };
 pub use verdict::{
-    SqlBranchJudgment, SqlEvidenceKind, SqlObligationVerdict, SqlRuleApplication, SqlVerdictStatus,
+    SqlBranchJudgment, SqlEvidenceKind, SqlObligationVerdict, SqlResidualReason,
+    SqlRuleApplication, SqlVerdictStatus,
 };

@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/expression_bindings.py",
           "line": 10,
-          "message": "src/expression_bindings.py:10: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/expression_bindings.py:10: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "conn.execute(query=\"SELECT id FROM accounts LIMIT 10 OFFSET 4\", params=())",
           "target": "offset"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.py",
           "line": 12,
-          "message": "src/queries.py:12: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/queries.py:12: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "connection.execute(dynamic)",
           "target": "offset"

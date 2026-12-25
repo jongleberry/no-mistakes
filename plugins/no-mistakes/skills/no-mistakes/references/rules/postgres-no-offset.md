@@ -261,7 +261,7 @@ never treated as clean; they follow `options.unanalyzable`.
   - `report` (default): at max, fails with `executed SQL is not statically
     recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out` (target
     `unanalyzable`). At low, fails with `SQL is unanalyzable at effort low, so an OFFSET cannot be ruled out`.
-  - `advise`: a non-failing advisory `{file}:{line}: postgres-no-offset has unresolved SQL for offset: {reasons}`. At max the reason is a SQL-verdict residual such as `unresolved-sql-fragment` or `opaque-sql-tail`. At low the residual starts with `SQL is unanalyzable at effort low`.
+  - `advise`: a non-failing advisory with target `offset` explaining what could not be read and how to fix it. At max it uses the rule's unrecoverable SQL sentence for unreadable or fragmented SQL, or a plain sentence for parse or truncation errors. At low it includes the `SQL is unanalyzable at effort low` guidance. Raw residual reason codes remain in `sqlVerdicts[].residualReasons` when `--include-sql-verdicts` is passed.
   - `ignore`: omitted.
 
   Definite `OFFSET` clauses remain findings under every policy.

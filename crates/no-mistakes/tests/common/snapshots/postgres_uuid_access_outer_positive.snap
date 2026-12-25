@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-positive.sql",
           "line": 13,
-          "message": "access-paths/outer-positive.sql:13: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "access-paths/outer-positive.sql:13: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM a LEFT JOIN (SELECT id FROM b) q ON q.id = a.id WHERE num_nonnulls(a.id, q.id) = 1;",
           "target": "uuid-predicates"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-positive.sql",
           "line": 4,
-          "message": "access-paths/outer-positive.sql:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-positive.sql:4: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM a LEFT JOIN b ON b.link = a.id LEFT JOIN c ON c.link = a.id WHERE a.id::text = $1 AND num_nonnulls(COALESCE(a.id, b.id), c.id) = 1;",
           "target": "uuid-predicates"
@@ -151,7 +151,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-positive.sql",
           "line": 13,
-          "message": "access-paths/outer-positive.sql:13: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "access-paths/outer-positive.sql:13: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM a LEFT JOIN (SELECT id FROM b) q ON q.id = a.id WHERE num_nonnulls(a.id, q.id) = 1;",
           "target": "uuid-predicates"
@@ -159,7 +159,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-positive.sql",
           "line": 4,
-          "message": "access-paths/outer-positive.sql:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-positive.sql:4: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM a LEFT JOIN b ON b.link = a.id LEFT JOIN c ON c.link = a.id WHERE a.id::text = $1 AND num_nonnulls(COALESCE(a.id, b.id), c.id) = 1;",
           "target": "uuid-predicates"

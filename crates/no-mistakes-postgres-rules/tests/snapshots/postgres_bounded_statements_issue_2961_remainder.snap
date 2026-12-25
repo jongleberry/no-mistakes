@@ -153,7 +153,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/issue-2961-views.mts",
           "line": 12,
-          "message": "src/issue-2961-views.mts:12: postgres-bounded-statements application #0 has unresolved SQL for select: unknown-relation",
+          "message": "src/issue-2961-views.mts:12: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or sqlInclude, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(\"SELECT id FROM relation_not_in_catalog\");",
           "target": "select"
@@ -161,7 +161,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/issue-2961-views.mts",
           "line": 16,
-          "message": "src/issue-2961-views.mts:16: postgres-bounded-statements application #0 has unresolved SQL for select: unknown-relation",
+          "message": "src/issue-2961-views.mts:16: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or sqlInclude, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(\"SELECT id FROM active_accounts WHERE id = $1\", [id]);",
           "target": "select"
@@ -169,7 +169,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/issue-2961-views.mts",
           "line": 64,
-          "message": "src/issue-2961-views.mts:64: postgres-bounded-statements application #0 has unresolved SQL for select: unknown-relation",
+          "message": "src/issue-2961-views.mts:64: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or sqlInclude, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(\"SELECT n FROM view_counts\");",
           "target": "select"
@@ -177,7 +177,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/issue-2961-views.mts",
           "line": 68,
-          "message": "src/issue-2961-views.mts:68: postgres-bounded-statements application #0 has unresolved SQL for select: unknown-relation",
+          "message": "src/issue-2961-views.mts:68: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or sqlInclude, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(\"SELECT status FROM view_status\");",
           "target": "select"

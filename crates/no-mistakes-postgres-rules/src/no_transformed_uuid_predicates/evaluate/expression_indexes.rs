@@ -1,4 +1,5 @@
 use super::{ColumnOwner, Columns};
+use no_mistakes_postgres_engine::SqlResidualReason;
 use no_mistakes_postgres_sql::erased_visit_mut::VisitMutErased;
 use no_mistakes_postgres_sql::expression_index::{catalog_tokens, strip_redundant_nesting, tokens};
 use no_mistakes_postgres_sql::statements::SqlTransformedColumnUseFact;
@@ -100,7 +101,7 @@ impl Columns<'_> {
         &'source self,
         use_: &'source SqlTransformedColumnUseFact,
         peer: &'source SqlTransformedColumnUseFact,
-    ) -> Result<(&'source str, bool), &'static str> {
+    ) -> Result<(&'source str, bool), SqlResidualReason> {
         if !self.check_transformed_joins {
             return Ok(("", false));
         }
@@ -126,9 +127,10 @@ impl Columns<'_> {
     }
 }
 
-pub const UNOBSERVED_EXPRESSION_INDEX: &str = "unobserved-expression-index-state";
+pub const UNOBSERVED_EXPRESSION_INDEX: &str =
+    SqlResidualReason::UnobservedExpressionIndexState.code();
 pub(in super::super) const UNOBSERVED_RUNTIME_INDEX_INVENTORY: &str =
-    "unobserved-runtime-index-inventory";
+    SqlResidualReason::UnobservedRuntimeIndexInventory.code();
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum IndexEvidence {
@@ -138,18 +140,20 @@ pub(super) enum IndexEvidence {
     UnknownRuntimeInventory,
     // A matching index definition is stronger evidence than a missing inventory.
     Unobserved,
-    UnresolvedOwner(&'static str),
+    UnresolvedOwner(SqlResidualReason),
     Usable,
 }
 
 impl IndexEvidence {
-    pub(super) fn rewrite_needed(self, table: &str) -> Result<(&str, bool), &'static str> {
+    pub(super) fn rewrite_needed(self, table: &str) -> Result<(&str, bool), SqlResidualReason> {
         match self {
             Self::Absent => Ok((table, true)),
             Self::Unobserved | Self::UnobservedWithComparisonOptions => {
-                Err(UNOBSERVED_EXPRESSION_INDEX)
+                Err(SqlResidualReason::UnobservedExpressionIndexState)
             }
-            Self::UnknownRuntimeInventory => Err(UNOBSERVED_RUNTIME_INDEX_INVENTORY),
+            Self::UnknownRuntimeInventory => {
+                Err(SqlResidualReason::UnobservedRuntimeIndexInventory)
+            }
             Self::Usable => Ok((table, false)),
             Self::UnresolvedOwner(reason) => Err(reason),
         }

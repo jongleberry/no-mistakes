@@ -1,5 +1,7 @@
 use super::{owner, ColumnIndex, Tracked};
-use no_mistakes_postgres_engine::{SqlBranchJudgment, SqlColumnClause, SqlStatementFileFacts};
+use no_mistakes_postgres_engine::{
+    SqlBranchJudgment, SqlColumnClause, SqlResidualReason, SqlStatementFileFacts,
+};
 #[cfg(test)]
 mod tests;
 
@@ -41,7 +43,7 @@ pub(super) fn judge(
         }
     }
     if unknown_owner {
-        SqlBranchJudgment::abstain("unresolved-column-owner")
+        SqlBranchJudgment::abstain(SqlResidualReason::UnresolvedColumnOwner)
     } else {
         SqlBranchJudgment::clear()
     }

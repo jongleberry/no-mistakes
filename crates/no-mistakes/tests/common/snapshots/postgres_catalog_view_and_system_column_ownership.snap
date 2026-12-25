@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "predicate-keys.mts",
           "line": 7,
-          "message": "predicate-keys.mts:7: postgres-required-predicates application #2 has unresolved SQL for partition-key: unknown-relation-owner",
+          "message": "predicate-keys.mts:7: application #3: the owning table of a referenced column could not be determined; qualify the column with its table or alias, or provide the full schema catalog",
           "rule": "postgres-required-predicates",
           "sourceLine": "query(\"SELECT p.tenant_id FROM partition_items p CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen = $1 AND p.tenant_id = $2\");",
           "target": "partition-key"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "uuid-version.mts",
           "line": 3,
-          "message": "uuid-version.mts:3: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "uuid-version.mts:3: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT t.key FROM items t CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen::text = $1 LIMIT 1\");",
           "target": "uuid-predicates"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "uuid-version.mts",
           "line": 4,
-          "message": "uuid-version.mts:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "uuid-version.mts:4: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT c.relname FROM pg_catalog.pg_class c WHERE c.relallfrozen::text = $1 LIMIT 1\");",
           "target": "uuid-predicates"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "version.mts",
           "line": 3,
-          "message": "version.mts:3: postgres-required-predicates application #1 has unresolved SQL for relation:items:column:relallfrozen: unknown-relation-owner",
+          "message": "version.mts:3: application #2: the owning table of a referenced column could not be determined; qualify the column with its table or alias, or provide the full schema catalog",
           "rule": "postgres-required-predicates",
           "sourceLine": "query(\"SELECT t.relallfrozen FROM items t CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen = $1\");",
           "target": "relation:items:column:relallfrozen"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "version.mts",
           "line": 5,
-          "message": "version.mts:5: postgres-required-predicates application #1 has unresolved SQL for relation:legacy_records:column:relallfrozen: unknown-relation-owner",
+          "message": "version.mts:5: application #2: the owning table of a referenced column could not be determined; qualify the column with its table or alias, or provide the full schema catalog",
           "rule": "postgres-required-predicates",
           "sourceLine": "query(\"SELECT v.relallfrozen FROM legacy_records v CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen = $1\");",
           "target": "relation:legacy_records:column:relallfrozen"

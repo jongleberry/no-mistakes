@@ -237,7 +237,7 @@ Executor calls without statically recovered SQL follow `options.unanalyzable`:
 
 - `report` (default): a finding explains that a possible `FOR UPDATE` lock and
   its row order cannot be checked for ABBA deadlocks.
-- `advise`: a non-failing advisory `{file}:{line}: postgres-lock-ordering has unresolved SQL for row-lock-order: {reasons}` (for example `opaque-sql-tail`), not the fail-mode `FOR UPDATE` sentence. With a catalog, `catalog-key-order` is included.
+- `advise`: a non-failing advisory explaining what could not be read and how to fix it (using the rule's `FOR UPDATE` unrecoverable SQL sentence for unreadable SQL). With a catalog, `catalog-key-order` is included in `target`. Raw residual reason codes remain in `sqlVerdicts[].residualReasons` when `--include-sql-verdicts` is passed.
 - `ignore`: omitted.
 
 The legacy `unanalyzableSql: fail` spelling means `report`; `advise` and `ignore`

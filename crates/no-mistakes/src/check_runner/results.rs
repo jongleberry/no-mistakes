@@ -1,7 +1,8 @@
 use crate::check_parallel::DomainResults;
 use anyhow::Result;
-use no_mistakes::codebase::rules::SuppressedFinding;
-use no_mistakes::codebase::rules::{allow_audit::unused_exclusions, RuleFinding};
+use no_mistakes::codebase::rules::{
+    allow_audit::unused_exclusions, RuleFinding, SuppressedFinding,
+};
 use no_mistakes::config::v2::DisableDirectivePolicy;
 pub(crate) mod advisories;
 mod partial;
@@ -82,6 +83,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         root,
         sources,
         facts,
+        config,
         &sql_verdicts,
         config.baseline_ratchet.as_ref().map(|_| &mut advisory_sql),
     );

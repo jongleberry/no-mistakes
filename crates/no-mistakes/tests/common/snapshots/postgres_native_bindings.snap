@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/Bindings.cs",
           "line": 17,
-          "message": "src/Bindings.cs:17: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/Bindings.cs:17: application #1: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "cmd.ExecuteReader();",
           "target": "offset"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/Bindings.swift",
           "line": 14,
-          "message": "src/Bindings.swift:14: postgres-no-offset application #1 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/Bindings.swift:14: application #2: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "conn.query(sql)",
           "target": "offset"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/Bindings.swift",
           "line": 5,
-          "message": "src/Bindings.swift:5: postgres-no-offset application #1 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/Bindings.swift:5: application #2: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "conn.query(\"SELECT 1 OFFSET 1\")",
           "target": "offset"

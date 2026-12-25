@@ -106,7 +106,7 @@ fn parenthesized_ident_resolves_outer_scopes_in_evaluate_and_verdict() {
         (
             SqlVerdictStatus::Abstain,
             false,
-            Some("unknown-row-wildcard")
+            Some(no_mistakes_postgres_engine::SqlResidualReason::UnknownRowWildcard)
         )
     );
 }

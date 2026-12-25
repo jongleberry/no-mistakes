@@ -4557,7 +4557,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/unqualified-collision.ts",
           "line": 4,
-          "message": "src/unqualified-collision.ts:4: postgres-bounded-statements application #0 has unresolved SQL for select: unknown-relation",
+          "message": "src/unqualified-collision.ts:4: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or sqlInclude, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(\"SELECT 1 FROM active_accounts WHERE id = $1\", [id]);",
           "target": "select"

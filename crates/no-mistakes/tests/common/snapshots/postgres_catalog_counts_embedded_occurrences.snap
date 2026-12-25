@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/failure.ts",
           "line": 11,
-          "message": "src/failure.ts:11: postgres-catalog-counts application #0 has unresolved SQL for sql-counts: executed SQL could not be parsed completely, so configured SQL count shapes may be missing; known SQL prefix \"SELECT DISTINCT id FROM orders;/n    SELECT DISTINCT id FROM orders WHERE id =;/n    SELECT id FROM orders\"",
+          "message": "src/failure.ts:11: executed SQL could not be parsed completely, so configured SQL count shapes may be missing; known SQL prefix \"SELECT DISTINCT id FROM orders;/n    SELECT DISTINCT id FROM orders WHERE id =;/n    SELECT id FROM orders\"",
           "rule": "postgres-catalog-counts",
           "sourceLine": "query(`SELECT DISTINCT id FROM orders;",
           "target": "sql-counts"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/failure.ts",
           "line": 14,
-          "message": "src/failure.ts:14: postgres-catalog-counts application #0 has unresolved SQL for sql-counts: executed SQL could not be parsed completely, so configured SQL count shapes may be missing; known SQL prefix \"SELECT DISTINCT id FROM sql_placeholder_1 WHERE id =\"",
+          "message": "src/failure.ts:14: executed SQL could not be parsed completely, so configured SQL count shapes may be missing; known SQL prefix \"SELECT DISTINCT id FROM ${…} WHERE id =\"",
           "rule": "postgres-catalog-counts",
           "sourceLine": "query(`SELECT DISTINCT id FROM ${table(family)} WHERE id =`);",
           "target": "sql-counts"

@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 1,
-          "message": "access-paths/outer-grouped.sql:1: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:1: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a LEFT JOIN b ON b.link = a.id) WHERE num_nonnulls(a.id, b.id) = 1;",
           "target": "uuid-predicates"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 13,
-          "message": "access-paths/outer-grouped.sql:13: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:13: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a LEFT JOIN b ON b.link = a.id) WHERE a.id::text = $1 AND num_nonnulls(a.id, b.id) = 1;",
           "target": "uuid-predicates"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 14,
-          "message": "access-paths/outer-grouped.sql:14: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "access-paths/outer-grouped.sql:14: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a LEFT JOIN (SELECT id FROM b) q ON q.id = a.id) WHERE num_nonnulls(a.id, q.id) = 1;",
           "target": "uuid-predicates"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 15,
-          "message": "access-paths/outer-grouped.sql:15: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "access-paths/outer-grouped.sql:15: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a LEFT JOIN b ON b.link = a.id) AS pair WHERE num_nonnulls(a.id, b.id) = 1;",
           "target": "uuid-predicates"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 2,
-          "message": "access-paths/outer-grouped.sql:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:2: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a RIGHT JOIN b ON b.link = a.id) WHERE num_nonnulls(a.id, b.id) = 1;",
           "target": "uuid-predicates"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 3,
-          "message": "access-paths/outer-grouped.sql:3: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:3: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a FULL JOIN b ON b.link = a.id) WHERE num_nonnulls(a.id, b.id) = 1;",
           "target": "uuid-predicates"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 4,
-          "message": "access-paths/outer-grouped.sql:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:4: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a AS \"A\" LEFT JOIN b AS \"B\" ON \"B\".link = \"A\".id) WHERE num_nonnulls(\"A\".id, \"B\".id) = 1;",
           "target": "uuid-predicates"
@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 5,
-          "message": "access-paths/outer-grouped.sql:5: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:5: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM c JOIN (a LEFT JOIN b ON b.link = a.id) ON true WHERE num_nonnulls(a.id, b.id) = 1;",
           "target": "uuid-predicates"
@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 6,
-          "message": "access-paths/outer-grouped.sql:6: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:6: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM ((a LEFT JOIN b ON b.link = a.id) LEFT JOIN c ON c.link = a.id) WHERE num_nonnulls(b.id, c.id) = 1;",
           "target": "uuid-predicates"
@@ -81,7 +81,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 7,
-          "message": "access-paths/outer-grouped.sql:7: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:7: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (public.a LEFT JOIN public.b ON b.link = a.id) WHERE num_nonnulls(a.id, b.id) = 1;",
           "target": "uuid-predicates"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 8,
-          "message": "access-paths/outer-grouped.sql:8: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:8: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a JOIN b ON b.link = a.id) RIGHT JOIN c ON c.link = b.id WHERE num_nonnulls(a.id, c.id) = 1;",
           "target": "uuid-predicates"
@@ -191,7 +191,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 1,
-          "message": "access-paths/outer-grouped.sql:1: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:1: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a LEFT JOIN b ON b.link = a.id) WHERE num_nonnulls(a.id, b.id) = 1;",
           "target": "uuid-predicates"
@@ -199,7 +199,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 13,
-          "message": "access-paths/outer-grouped.sql:13: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:13: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a LEFT JOIN b ON b.link = a.id) WHERE a.id::text = $1 AND num_nonnulls(a.id, b.id) = 1;",
           "target": "uuid-predicates"
@@ -207,7 +207,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 14,
-          "message": "access-paths/outer-grouped.sql:14: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "access-paths/outer-grouped.sql:14: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a LEFT JOIN (SELECT id FROM b) q ON q.id = a.id) WHERE num_nonnulls(a.id, q.id) = 1;",
           "target": "uuid-predicates"
@@ -215,7 +215,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 15,
-          "message": "access-paths/outer-grouped.sql:15: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "message": "access-paths/outer-grouped.sql:15: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a LEFT JOIN b ON b.link = a.id) AS pair WHERE num_nonnulls(a.id, b.id) = 1;",
           "target": "uuid-predicates"
@@ -223,7 +223,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 2,
-          "message": "access-paths/outer-grouped.sql:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:2: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a RIGHT JOIN b ON b.link = a.id) WHERE num_nonnulls(a.id, b.id) = 1;",
           "target": "uuid-predicates"
@@ -231,7 +231,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 3,
-          "message": "access-paths/outer-grouped.sql:3: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:3: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a FULL JOIN b ON b.link = a.id) WHERE num_nonnulls(a.id, b.id) = 1;",
           "target": "uuid-predicates"
@@ -239,7 +239,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 4,
-          "message": "access-paths/outer-grouped.sql:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:4: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a AS \"A\" LEFT JOIN b AS \"B\" ON \"B\".link = \"A\".id) WHERE num_nonnulls(\"A\".id, \"B\".id) = 1;",
           "target": "uuid-predicates"
@@ -247,7 +247,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 5,
-          "message": "access-paths/outer-grouped.sql:5: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:5: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM c JOIN (a LEFT JOIN b ON b.link = a.id) ON true WHERE num_nonnulls(a.id, b.id) = 1;",
           "target": "uuid-predicates"
@@ -255,7 +255,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 6,
-          "message": "access-paths/outer-grouped.sql:6: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:6: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM ((a LEFT JOIN b ON b.link = a.id) LEFT JOIN c ON c.link = a.id) WHERE num_nonnulls(b.id, c.id) = 1;",
           "target": "uuid-predicates"
@@ -263,7 +263,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 7,
-          "message": "access-paths/outer-grouped.sql:7: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:7: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (public.a LEFT JOIN public.b ON b.link = a.id) WHERE num_nonnulls(a.id, b.id) = 1;",
           "target": "uuid-predicates"
@@ -271,7 +271,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-grouped.sql",
           "line": 8,
-          "message": "access-paths/outer-grouped.sql:8: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: outer-join-residual-filter",
+          "message": "access-paths/outer-grouped.sql:8: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a JOIN b ON b.link = a.id) RIGHT JOIN c ON c.link = b.id WHERE num_nonnulls(a.id, c.id) = 1;",
           "target": "uuid-predicates"

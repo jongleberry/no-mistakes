@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migration-conditional.sql",
           "line": 3,
-          "message": "migration-conditional.sql:3: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write: a later guarded ADD COLUMN leaves generated status uncertain for `conditional_items`",
+          "message": "migration-conditional.sql:3: a later guarded ADD COLUMN leaves generated status uncertain for `conditional_items`",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE public.conditional_items SET stored_note = 1 WHERE id = 1;",
           "target": "generated-write"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.mts",
           "line": 14,
-          "message": "queries.mts:14: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write, trigger-maintained-write: unknown-relation-or-write-width",
+          "message": "queries.mts:14: the target table's column order or write width is unknown; name the target columns explicitly in the INSERT or supply the table in schemaCatalogPath",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "query(\"INSERT INTO other.items (id, quantity) VALUES (1, 5), (2, 8)\");",
           "target": "generated-write, trigger-maintained-write"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.mts",
           "line": 3,
-          "message": "queries.mts:3: postgres-explicit-columns application #0 has unresolved SQL for select-star: unknown-relation",
+          "message": "queries.mts:3: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or sqlInclude, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query(\"SELECT p.* FROM (SELECT 1 AS id) m JOIN visible_items p ON p.id = m.id\");",
           "target": "select-star"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.mts",
           "line": 6,
-          "message": "queries.mts:6: postgres-explicit-columns application #0 has unresolved SQL for select-star: unknown-relation",
+          "message": "queries.mts:6: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or sqlInclude, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query(\"SELECT c.* FROM other.pg_class c\");",
           "target": "select-star"

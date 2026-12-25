@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/unknown.ts",
           "line": 4,
-          "message": "src/unknown.ts:4: postgres-catalog-counts application #0 has unresolved SQL for sql-counts: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"WITH sample AS MATERIALIZED (SELECT * FROM sql_placeholder_1) SELECT * FROM sample\"",
+          "message": "src/unknown.ts:4: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"WITH sample AS MATERIALIZED (SELECT * FROM ${…}) SELECT * FROM sample\"",
           "rule": "postgres-catalog-counts",
           "sourceLine": "query(`WITH sample AS MATERIALIZED (SELECT * FROM ${shelf}) SELECT * FROM sample`);",
           "target": "sql-counts"
@@ -82,7 +82,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/unknown.ts",
           "line": 4,
-          "message": "src/unknown.ts:4: postgres-catalog-counts application #0 has unresolved SQL for sql-counts: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"WITH sample AS MATERIALIZED (SELECT * FROM sql_placeholder_1) SELECT * FROM sample\"",
+          "message": "src/unknown.ts:4: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"WITH sample AS MATERIALIZED (SELECT * FROM ${…}) SELECT * FROM sample\"",
           "rule": "postgres-catalog-counts",
           "sourceLine": "query(`WITH sample AS MATERIALIZED (SELECT * FROM ${shelf}) SELECT * FROM sample`);",
           "target": "sql-counts"
@@ -155,7 +155,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/unknown.ts",
           "line": 4,
-          "message": "src/unknown.ts:4: postgres-catalog-counts application #0 has unresolved SQL for sql-counts: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"WITH sample AS MATERIALIZED (SELECT * FROM sql_placeholder_1) SELECT * FROM sample\"",
+          "message": "src/unknown.ts:4: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"WITH sample AS MATERIALIZED (SELECT * FROM ${…}) SELECT * FROM sample\"",
           "rule": "postgres-catalog-counts",
           "sourceLine": "query(`WITH sample AS MATERIALIZED (SELECT * FROM ${shelf}) SELECT * FROM sample`);",
           "target": "sql-counts"

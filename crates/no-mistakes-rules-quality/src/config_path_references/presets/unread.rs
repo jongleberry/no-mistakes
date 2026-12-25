@@ -1,24 +1,27 @@
 //! Reports a pnpm selector: a missing folder is a finding, and a folder that
 //! cannot be told goes to `unread`.
-use super::{exists, finding, push_missing, Extracted, Path, Result, RuleFinding, WorkspaceFilter};
+use super::{
+    exists, finding, push_missing, Extracted, KeyLine, Path, Result, RuleFinding, WorkspaceFilter,
+};
 
 pub fn push_filter(
     root: &Path,
     path: &Path,
     rel: &str,
     rel_files: &[String],
-    (findings, unread): (&mut Vec<RuleFinding>, &mut Vec<RuleFinding>),
+    (findings, unread, key_line): (&mut Vec<RuleFinding>, &mut Vec<RuleFinding>, KeyLine<'_>),
     filter: WorkspaceFilter,
 ) -> Result<()> {
     let (reference, folder) = match filter {
         WorkspaceFilter::FromRoot(reference) => {
-            return push_missing(root, path, rel, rel_files, findings, reference);
+            return push_missing(root, path, rel, rel_files, (findings, key_line), reference);
         }
-        WorkspaceFilter::Dynamic(selector) => {
+        WorkspaceFilter::Dynamic { at, selector } => {
+            let line = key_line(&at).unwrap_or(1);
             let message = format!(
                 "{rel}: cannot check the folder in pnpm selector `{selector}`, because it is only known when the command runs. Write the folder out to have it checked."
             );
-            unread.push(finding(rel, message, selector));
+            unread.push(finding(rel, line, message, selector));
             return Ok(());
         }
         WorkspaceFilter::Elsewhere { reference, folder } => (reference, folder),
@@ -30,8 +33,9 @@ pub fn push_filter(
     let place = match folder {
         Some(folder) => {
             let from_folder = Extracted {
+                at: reference.at.clone(),
+                label: reference.label.clone(),
                 value: format!("{folder}/{}", reference.value),
-                field: reference.field.clone(),
                 matching: super::PathMatch::from(reference.value.contains(['*', '?', '{'])),
                 base_dir: reference.base_dir,
             };
@@ -44,10 +48,12 @@ pub fn push_filter(
             "starts in a folder that is only known when it runs, and the folder is not in".into()
         }
     };
+    let line = key_line(&reference.at).unwrap_or(1);
+    let label = reference.label.unwrap_or_else(|| reference.at.to_string());
     let message = format!(
-        "{rel}: cannot check pnpm selector `{}` from `{}`: the command {place} the repository root. Run it from the root to have it checked.",
-        reference.value, reference.field
+        "{rel}: cannot check pnpm selector `{}` from `{label}`: the command {place} the repository root. Run it from the root to have it checked.",
+        reference.value
     );
-    unread.push(finding(rel, message, reference.value));
+    unread.push(finding(rel, line, message, reference.value));
     Ok(())
 }

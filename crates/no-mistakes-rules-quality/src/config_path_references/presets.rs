@@ -1,5 +1,5 @@
 use super::references::reference_exists;
-use super::{Options, RULE_ID};
+use super::{missing_finding, KeyLine, Options, RULE_ID};
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
@@ -19,26 +19,24 @@ pub fn push_missing(
     path: &Path,
     rel: &str,
     rel_files: &[String],
-    findings: &mut Vec<RuleFinding>,
+    (findings, key_line): (&mut Vec<RuleFinding>, KeyLine<'_>),
     extracted: Extracted,
 ) -> Result<()> {
     if !exists(root, path, rel_files, &extracted)? {
-        let message = format!(
-            "{rel}: config path `{}` from `{}` does not exist",
-            extracted.value, extracted.field
-        );
-        findings.push(finding(rel, message, extracted.value));
+        let key = extracted.label.unwrap_or_else(|| extracted.at.to_string());
+        let line = key_line(&extracted.at).unwrap_or(1);
+        findings.push(missing_finding((rel, line), &extracted.value, &key));
     }
     Ok(())
 }
 
-fn finding(rel: &str, message: String, target: String) -> RuleFinding {
+fn finding(rel: &str, line: usize, message: String, target: String) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: rel.to_string(),
-        line: 1,
+        line,
         message,
         import: None,
         target: Some(target),

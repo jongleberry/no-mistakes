@@ -1,3 +1,7 @@
+#[path = "cli_playwright_unread_settings.rs"]
+mod cli_playwright_unread_settings;
+#[path = "cli_playwright_unread_settings_evidence.rs"]
+mod cli_playwright_unread_settings_evidence;
 #[path = "cli_test_plan_vitest_barrel.rs"]
 mod cli_test_plan_vitest_barrel;
 #[path = "cli_test_plan_barrel_components.rs"]

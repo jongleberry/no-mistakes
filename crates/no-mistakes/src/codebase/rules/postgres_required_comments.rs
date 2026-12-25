@@ -23,7 +23,9 @@ pub(crate) fn check_with_files_sources_and_facts(
         RULE_ID,
         |rule| {
             let options: Options = rule.try_rule_options()?;
-            let compiled = compile_options(&options)?;
+            let compiled = compile_options(&options)?.with_config_entries(
+                super::config_diagnostic::config_entries(root, config, sources, rule),
+            );
             let selectors = options.exempt_column_name_patterns;
             let audit = super::allow_audit::AllowAudit::new(
                 root,

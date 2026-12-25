@@ -3,6 +3,7 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::source_access::RuleSources;
 use no_mistakes_rules_quality::config_path_references::check_keys;
 pub(crate) use no_mistakes_rules_quality::config_path_references::Options;
 pub use no_mistakes_rules_quality::config_path_references::RULE_ID;
@@ -130,12 +131,15 @@ fn scan(
                 continue;
             }
         };
+        let located = (&value, &|key: &_| {
+            sources.key_line(path, key) as Option<usize>
+        });
         check_keys(
             root,
             path,
             &rel,
             opts,
-            &value,
+            (located.0, located.1),
             &rel_files,
             &mut report.findings,
         )?;

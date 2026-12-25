@@ -1,7 +1,12 @@
 use super::Options;
+use crate::codebase::rules::config_diagnostic::ConfigAnchor;
+use crate::codebase::ts_source::SourceStore;
+use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use no_mistakes_dynamodb_engine::budgets::{
     append_empty_required_faults, model::DynamoBudgetViolation,
 };
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::path::Path;
 
 pub(super) fn report_empty(options: &Options, violations: &mut Vec<DynamoBudgetViolation>) {
     let missing_source = options.include.is_empty() && options.exclude.is_empty();
@@ -22,6 +27,24 @@ pub(super) fn report_empty(options: &Options, violations: &mut Vec<DynamoBudgetV
         target: target.to_owned(),
         message: message.to_owned(),
     });
+}
+
+/// A finding about options has no metrics file. It belongs to the option that names
+/// the metrics, or to the rule entry when no option does.
+pub(super) fn locate_in_config(
+    (root, config, sources, rule): (&Path, &NoMistakesConfig, &SourceStore, &RuleDef),
+    finding: &mut RuleFinding,
+) {
+    if !matches!(finding.file.as_str(), "<discovery>" | "<inline-options>") {
+        return;
+    }
+    let anchor = ConfigAnchor::resolve(root, config, Some(sources), rule);
+    let option = ["metricsPaths", "include", "exclude", "metrics"]
+        .into_iter()
+        .find(|option| rule.options.get(option).is_some())
+        .unwrap_or("metricsPaths");
+    finding.file = anchor.file().to_owned();
+    finding.line = anchor.option_line(option);
 }
 
 pub(super) fn is_metrics_file(path: &std::path::Path) -> bool {

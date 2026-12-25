@@ -1,5 +1,6 @@
 use super::super::BaseDir;
 use super::types::{Extracted, PathMatch};
+use no_mistakes_rule_kernel::validate_options::ConfigPath;
 use no_mistakes_rules_actions::shell_words;
 use regex::{Captures, Regex};
 use serde_yaml::Value;
@@ -8,8 +9,8 @@ use std::sync::LazyLock;
 
 mod command;
 mod folder;
+mod guard;
 mod selector;
-mod slice;
 
 /// What may stand between the start of a command and `pnpm`.
 static INVOCATION: LazyLock<Regex> = LazyLock::new(|| {
@@ -33,22 +34,22 @@ pub enum WorkspaceFilter {
         folder: Option<String>,
     },
     /// The selector is only known when the command runs.
-    Dynamic(String),
+    Dynamic { at: ConfigPath, selector: String },
 }
 
 pub fn workspace_filters(document: &Value) -> Vec<WorkspaceFilter> {
     let mut filters: Vec<_> = run_scripts(document)
         .into_iter()
-        .flat_map(|(script, folder)| workspace_filters_in_script(script, folder))
+        .flat_map(|(at, script, folder)| workspace_filters_in_script(&at, script, folder))
         .collect();
     let references = filters.iter_mut().filter_map(|filter| match filter {
         WorkspaceFilter::FromRoot(reference) | WorkspaceFilter::Elsewhere { reference, .. } => {
             Some(reference)
         }
-        WorkspaceFilter::Dynamic(_) => None,
+        WorkspaceFilter::Dynamic { .. } => None,
     });
     for (index, reference) in references.enumerate() {
-        reference.field = format!("pnpm filter {index}");
+        reference.label = Some(format!("pnpm filter {index}"));
     }
     filters
 }
@@ -61,36 +62,47 @@ fn join_expressions(source: &str) -> Cow<'_, str> {
     })
 }
 
-fn workspace_filters_in_script(source: &str, folder: Option<String>) -> Vec<WorkspaceFilter> {
+fn workspace_filters_in_script(
+    at: &ConfigPath,
+    source: &str,
+    folder: Option<String>,
+) -> Vec<WorkspaceFilter> {
     let source = &*join_expressions(source);
     let mut filters = Vec::new();
     for (pnpm_start, name) in source.match_indices("pnpm") {
         if !is_pnpm_invocation(source, pnpm_start + name.len()) {
             continue;
         }
-        let command_text = slice::command_slice(source, pnpm_start);
+        let command_text = shell_words::bash_bounds::command_slice(source, pnpm_start);
         let commands = shell_words::commands(&command_text).commands;
         let words = commands.first().map_or(&[][..], |words| &words[1..]);
         let arguments = command::arguments(words);
-        let mut start = folder::after(&source[..pnpm_start], folder.clone());
+        let mut start = folder::at(source, pnpm_start, folder.clone());
         if let Some(option) = arguments.folder {
             start = folder::enter(start.as_deref(), option);
         }
         for word in arguments.selectors {
             if word.dynamic {
-                if selector::names_folder(word.text) && !is_guarded(source, pnpm_start, word.text) {
-                    filters.push(WorkspaceFilter::Dynamic(word.text.to_string()));
+                if selector::names_folder(word.text)
+                    && !guard::is_guarded(source, pnpm_start, word.text)
+                {
+                    let selector = word.text.to_string();
+                    filters.push(WorkspaceFilter::Dynamic {
+                        at: at.clone(),
+                        selector,
+                    });
                 }
                 continue;
             }
             let Some(path) = selector::path(word.text) else {
                 continue;
             };
-            if is_guarded(source, pnpm_start, path) {
+            if guard::is_guarded(source, pnpm_start, path) {
                 continue;
             }
             let reference = Extracted {
-                field: String::new(),
+                at: at.clone(),
+                label: None,
                 matching: PathMatch::from(path.contains(['*', '?', '{'])),
                 base_dir: BaseDir::Root,
                 value: path.to_string(),
@@ -124,66 +136,52 @@ fn is_pnpm_invocation(source: &str, pnpm_end: usize) -> bool {
         && INVOCATION.is_match(source[command_start..pnpm_end].trim_start())
 }
 
-/// Every script with the folder it starts in.
-fn run_scripts(document: &Value) -> Vec<(&str, Option<String>)> {
+/// Every script with its config path and the folder it starts in.
+fn run_scripts(document: &Value) -> Vec<(ConfigPath, &str, Option<String>)> {
     let mut scripts = Vec::new();
     if let Some(jobs) = document.get("jobs").and_then(Value::as_mapping) {
         let workflow_folder = default_folder(document);
-        for job in jobs.values() {
-            scripts.extend(step_scripts(job, default_folder(job).or(workflow_folder)));
+        for (name, job) in jobs {
+            let at = ConfigPath::default()
+                .key("jobs")
+                .key(name.as_str().unwrap_or_default());
+            scripts.extend(step_scripts(
+                &at,
+                job,
+                default_folder(job).or(workflow_folder),
+            ));
         }
     }
     if let Some(runs) = document.get("runs") {
-        scripts.extend(step_scripts(runs, None));
+        scripts.extend(step_scripts(&ConfigPath::default().key("runs"), runs, None));
     }
     scripts
 }
 
 fn step_scripts<'a>(
+    at: &ConfigPath,
     value: &'a Value,
     default_folder: Option<&str>,
-) -> Vec<(&'a str, Option<String>)> {
-    let steps = value.get("steps").and_then(Value::as_sequence);
-    steps
+) -> Vec<(ConfigPath, &'a str, Option<String>)> {
+    value
+        .get("steps")
+        .and_then(Value::as_sequence)
         .into_iter()
         .flatten()
-        .filter_map(|step| {
+        .enumerate()
+        .filter_map(|(index, step)| {
             let script = step.get("run")?.as_str()?;
             let folder = folder::setting(step).or(default_folder).unwrap_or(".");
-            Some((script, folder::enter(Some(""), &join_expressions(folder))))
+            let path = at.clone().key("steps").index(index).key("run");
+            Some((
+                path,
+                script,
+                folder::enter(Some(""), &join_expressions(folder)),
+            ))
         })
         .collect()
 }
 
 fn default_folder(value: &Value) -> Option<&str> {
     folder::setting(value.get("defaults")?.get("run")?)
-}
-
-fn is_guarded(source: &str, pnpm_start: usize, path: &str) -> bool {
-    if path.contains('*') || path.contains('?') || path.contains('{') {
-        return false;
-    }
-    let normalized = path.trim_start_matches("./");
-    let escaped = regex::escape(normalized);
-    let directory = format!(r#"(?:\./)?{escaped}"#);
-    let file = format!(r#"(?:\./)?{escaped}(?:/package\.json)?"#);
-    let patterns = [
-        format!(r#"\[\[?\s+-f\s+[\"']?{file}[\"']?\s*\]\]?"#),
-        format!(r#"\[\[?\s+-d\s+[\"']?{directory}[\"']?\s*\]\]?"#),
-        format!(r#"test\s+-f\s+[\"']?{file}[\"']?"#),
-        format!(r#"test\s+-d\s+[\"']?{directory}[\"']?"#),
-    ];
-    patterns.iter().any(|pattern| {
-        let guard = Regex::new(pattern).expect("pnpm filter guard pattern is valid");
-        let guarded = guard.find_iter(&source[..pnpm_start]).any(|matched| {
-            let after_guard = &source[matched.end()..pnpm_start];
-            // `test -d path; pnpm …` is not conditional. The guard controls
-            // this pnpm invocation only through shell `&&` or an unclosed if.
-            after_guard.trim().trim_end_matches('\\').trim() == "&&"
-                || (source[..matched.start()].trim_end().ends_with("if")
-                    && after_guard.contains("then")
-                    && !after_guard.contains("fi"))
-        });
-        guarded
-    })
 }

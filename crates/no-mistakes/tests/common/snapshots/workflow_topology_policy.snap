@@ -57,20 +57,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": "caller allowlist stale: .github/workflows/ci.yml",
-          "rule": "workflow-topology-policy",
-          "sourceLine": "name: CI",
-          "target": "caller allowlist stale: .github/workflows/ci.yml"
-        },
-        {
           "file": ".github/workflows/reusable.yml",
           "line": 1,
           "message": "caller allowlist missing: .github/workflows/reusable.yml",
           "rule": "workflow-topology-policy",
           "sourceLine": "name: Reusable",
           "target": "caller allowlist missing: .github/workflows/reusable.yml"
+        },
+        {
+          "file": "<repo>/test-cases/rules/workflow-topology-policy/configs/caller-allowlist-missing.yml",
+          "line": 7,
+          "message": "caller allowlist stale: .github/workflows/ci.yml; it is not a reusable workflow, so remove its exactCallerJobs entry",
+          "rule": "workflow-topology-policy",
+          "sourceLine": ".github/workflows/ci.yml: []",
+          "target": "caller allowlist stale: .github/workflows/ci.yml"
         }
       ],
       "skills": [
@@ -94,10 +94,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/missing.yml",
-          "line": 1,
-          "message": "caller allowlist stale: .github/workflows/missing.yml",
+          "file": "<repo>/test-cases/rules/workflow-topology-policy/configs/caller-allowlist-stale.yml",
+          "line": 7,
+          "message": "caller allowlist stale: .github/workflows/missing.yml; it is not a reusable workflow, so remove its exactCallerJobs entry",
           "rule": "workflow-topology-policy",
+          "sourceLine": ".github/workflows/missing.yml: []",
           "target": "caller allowlist stale: .github/workflows/missing.yml"
         }
       ],
@@ -122,14 +123,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": "unlocked reason stale: .github/workflows/ci.yml",
-          "rule": "workflow-topology-policy",
-          "sourceLine": "name: CI",
-          "target": "unlocked reason stale: .github/workflows/ci.yml"
-        },
-        {
           "file": ".github/workflows/follow-up.yml",
           "line": 1,
           "message": "lock intent missing: .github/workflows/follow-up.yml",
@@ -152,6 +145,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "workflow-topology-policy",
           "sourceLine": "name: Reusable",
           "target": "lock intent missing: .github/workflows/reusable.yml"
+        },
+        {
+          "file": "<repo>/test-cases/rules/workflow-topology-policy/configs/caller-mismatch-stale.yml",
+          "line": 9,
+          "message": "unlocked reason stale: .github/workflows/ci.yml; every job is covered by a concurrency group, so remove its unlockedWorkflowReasons entry",
+          "rule": "workflow-topology-policy",
+          "sourceLine": ".github/workflows/ci.yml: locked",
+          "target": "unlocked reason stale: .github/workflows/ci.yml"
         }
       ],
       "skills": [
@@ -403,19 +404,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/missing.yml",
-          "line": 1,
-          "message": "workflow inventory stale: .github/workflows/missing.yml",
-          "rule": "workflow-topology-policy",
-          "target": "workflow inventory stale: .github/workflows/missing.yml"
-        },
-        {
           "file": ".github/workflows/pipeline.yml",
           "line": 1,
-          "message": "job inventory mismatch: .github/workflows/pipeline.yml: expected build, got build, deploy, test",
+          "message": "job inventory mismatch: .github/workflows/pipeline.yml: expected build, got build, deploy, test; if the workflow is right, update its `jobInventory` entry, otherwise restore its jobs",
           "rule": "workflow-topology-policy",
           "sourceLine": "name: Needs Basic",
           "target": "job inventory mismatch: .github/workflows/pipeline.yml: expected build, got build, deploy, test"
+        },
+        {
+          "file": "<repo>/test-cases/rules/workflow-topology-policy/configs/inventory-mismatch-stale.yml",
+          "line": 8,
+          "message": "workflow inventory stale: .github/workflows/missing.yml; no such workflow, so remove its jobInventory entry",
+          "rule": "workflow-topology-policy",
+          "sourceLine": ".github/workflows/missing.yml: [job]",
+          "target": "workflow inventory stale: .github/workflows/missing.yml"
         }
       ],
       "skills": [
@@ -439,19 +441,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/missing.yml",
-          "line": 1,
-          "message": "workflow inventory stale: .github/workflows/missing.yml",
-          "rule": "workflow-topology-policy",
-          "target": "workflow inventory stale: .github/workflows/missing.yml"
-        },
-        {
           "file": ".github/workflows/pipeline.yml",
           "line": 1,
           "message": "workflow inventory missing: .github/workflows/pipeline.yml",
           "rule": "workflow-topology-policy",
           "sourceLine": "name: Needs Basic",
           "target": "workflow inventory missing: .github/workflows/pipeline.yml"
+        },
+        {
+          "file": "<repo>/test-cases/rules/workflow-topology-policy/configs/inventory-missing-and-edges.yml",
+          "line": 7,
+          "message": "workflow inventory stale: .github/workflows/missing.yml; no such workflow, so remove its jobInventory entry",
+          "rule": "workflow-topology-policy",
+          "sourceLine": ".github/workflows/missing.yml: [job]",
+          "target": "workflow inventory stale: .github/workflows/missing.yml"
         }
       ],
       "skills": [
@@ -487,19 +490,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/missing.yml",
-          "line": 1,
-          "message": "unlocked reason stale: .github/workflows/missing.yml",
-          "rule": "workflow-topology-policy",
-          "target": "unlocked reason stale: .github/workflows/missing.yml"
-        },
-        {
           "file": ".github/workflows/pipeline.yml",
           "line": 1,
           "message": "lock intent missing: .github/workflows/pipeline.yml",
           "rule": "workflow-topology-policy",
           "sourceLine": "name: Needs Basic",
           "target": "lock intent missing: .github/workflows/pipeline.yml"
+        },
+        {
+          "file": "<repo>/test-cases/rules/workflow-topology-policy/configs/lock-intent-missing-stale.yml",
+          "line": 7,
+          "message": "unlocked reason stale: .github/workflows/missing.yml; no such workflow, so remove its unlockedWorkflowReasons entry",
+          "rule": "workflow-topology-policy",
+          "sourceLine": ".github/workflows/missing.yml: \" \"",
+          "target": "unlocked reason stale: .github/workflows/missing.yml"
         }
       ],
       "skills": [
@@ -2050,11 +2054,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/pipeline.yml",
-          "line": 1,
-          "message": "unlocked reason empty: .github/workflows/pipeline.yml",
+          "file": "<repo>/test-cases/rules/workflow-topology-policy/configs/unlocked-reason-empty.yml",
+          "line": 7,
+          "message": "unlocked reason empty: .github/workflows/pipeline.yml; write why the workflow needs no lock",
           "rule": "workflow-topology-policy",
-          "sourceLine": "name: Needs Basic",
+          "sourceLine": ".github/workflows/pipeline.yml: \"\"",
           "target": "unlocked reason empty: .github/workflows/pipeline.yml"
         }
       ],

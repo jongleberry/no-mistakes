@@ -198,7 +198,7 @@ concurrencyPolicy:
         vec![
             "concurrency cancellation mismatch: .github/workflows/ci.yml: expected conditional, got cancel-running".to_string(),
             "concurrency scope mismatch: .github/workflows/deploy.yml: expected , got sha".to_string(),
-            "concurrency intent stale: .github/workflows/gone.yml".to_string(),
+            "concurrency intent stale: .github/workflows/gone.yml; nothing with this id declares concurrency, so remove its concurrencyPolicy entry".to_string(),
             "concurrency intent missing: .github/workflows/lint.yml".to_string(),
             "concurrency pending mismatch: .github/workflows/release.yml#publish: expected fifo, got coalesce-latest".to_string(),
         ]
@@ -427,6 +427,6 @@ concurrencyPolicy:
     );
     assert_eq!(
         found,
-        vec!["concurrency intent stale: ci.yml#build".to_string()]
+        vec!["concurrency intent stale: ci.yml#build; nothing with this id declares concurrency, so remove its concurrencyPolicy entry".to_string()]
     );
 }

@@ -24,3 +24,33 @@ jobs:
       - run: pnpm run --filter ./apps/gone-run build
       - run: pnpm -r exec --filter ./apps/gone-exec pwd
       - run: pnpm recursive run --filter ./apps/gone-recursive build
+      - run: |
+          (cd apps && pnpm install > /dev/null)
+          pnpm install --filter ./apps/gone-after-redirect
+      - run: |
+          (cd apps && pnpm install 2>&1)
+          pnpm install --filter ./apps/gone-after-fd-redirect
+      - run: |
+          (cd apps && make MODE=ci)
+          pnpm install --filter ./apps/gone-after-assign
+      - run: |
+          BODY="$(cat <<'EOF'
+          Don't merge
+          EOF
+          )"
+          pnpm install --filter './apps/gone-after-heredoc'
+      - run: |
+          BODY="$(cat <<'EOF'
+          Don't merge
+          EOF
+          )"
+          cat <<'EOF'
+          It's ready
+          EOF
+          pnpm install --filter './apps/gone-after-two-heredocs'
+      - run: |
+          printf $'it\'s\n'
+          cat <<'EOF'
+          don't
+          EOF
+          pnpm install --filter './apps/gone-after-ansi-heredoc'

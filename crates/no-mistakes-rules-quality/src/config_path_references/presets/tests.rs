@@ -157,7 +157,7 @@ fn workspace_filter_checks_only_supplied_files() {
             &root.join(rel),
             rel,
             &["env-wrapper/package.json".into()],
-            (&mut findings, &mut unread),
+            (&mut findings, &mut unread, &|_| None),
             filter,
         )
         .unwrap();
@@ -197,11 +197,11 @@ jobs:
     ));
     assert!(matches!(
         &filters[2],
-        WorkspaceFilter::Dynamic(selector) if selector == "@acme/*{./apps/$APP}"
+        WorkspaceFilter::Dynamic { selector, .. } if selector == "@acme/*{./apps/$APP}"
     ));
     assert!(matches!(
         &filters[3],
-        WorkspaceFilter::Dynamic(selector) if selector.contains("./apps/")
+        WorkspaceFilter::Dynamic { selector, .. } if selector.contains("./apps/")
     ));
 }
 
@@ -258,4 +258,61 @@ jobs:
         &filters[11],
         WorkspaceFilter::FromRoot(r) if r.value == "./apps/gone"
     ));
+}
+
+#[test]
+fn closed_subshell_redirects_assignments_and_heredocs_keep_root_and_selectors() {
+    let document = serde_yaml::from_str(
+        r#"
+jobs:
+  check:
+    steps:
+      - run: |
+          (cd apps && pnpm install > /dev/null)
+          pnpm install --filter ./gone
+      - run: |
+          (cd apps && pnpm install 2>&1)
+          pnpm install --filter ./gone
+      - run: |
+          (cd apps && make MODE=ci)
+          pnpm install --filter ./gone
+      - run: |
+          (cd apps && make MODE=ci)
+          pnpm install --filter ./web
+      - run: |
+          BODY="$(cat <<'EOF'
+          Don't merge
+          EOF
+          )"
+          pnpm install --filter './gone'
+      - run: |
+          BODY="$(cat <<'EOF'
+          Don't merge
+          EOF
+          )"
+          cat <<'EOF'
+          It's ready
+          EOF
+          pnpm install --filter './gone'
+      - run: |
+          printf $'it\'s\n'
+          cat <<'EOF'
+          don't
+          EOF
+          pnpm install --filter './gone'
+"#,
+    )
+    .unwrap();
+    let filters = workspace_filters(&document);
+    let values: Vec<_> = filters
+        .iter()
+        .map(|filter| match filter {
+            WorkspaceFilter::FromRoot(reference) => reference.value.as_str(),
+            _ => panic!("expected root filter"),
+        })
+        .collect();
+    assert_eq!(
+        values,
+        vec!["./gone", "./gone", "./gone", "./web", "./gone", "./gone", "./gone"]
+    );
 }

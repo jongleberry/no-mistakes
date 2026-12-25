@@ -290,30 +290,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#bool`",
-          "rule": "github-actions-step-timeouts",
-          "sourceLine": "name: CI",
-          "target": ".github/workflows/ci.yml#build#bool"
-        },
-        {
-          "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#quoted`",
-          "rule": "github-actions-step-timeouts",
-          "sourceLine": "name: CI",
-          "target": ".github/workflows/ci.yml#build#quoted"
-        },
-        {
-          "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#zero`",
-          "rule": "github-actions-step-timeouts",
-          "sourceLine": "name: CI",
-          "target": ".github/workflows/ci.yml#build#zero"
-        },
-        {
-          "file": ".github/workflows/ci.yml",
           "line": 10,
           "message": ".github/workflows/ci.yml: job \"build\" step \"bool\" timeout-minutes must be a positive literal number (expressions need a reasoned allow entry)",
           "rule": "github-actions-step-timeouts",
@@ -351,6 +327,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: zero",
           "target": ".github/workflows/ci.yml#build#zero"
+        },
+        {
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/allow-invalid.yml",
+          "line": 10,
+          "message": "stale github-actions-step-timeouts allow entry: .github/workflows/ci.yml#build#quoted; nothing needs it, so remove the entry",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- step: \".github/workflows/ci.yml#build#quoted\"",
+          "target": ".github/workflows/ci.yml#build#quoted"
+        },
+        {
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/allow-invalid.yml",
+          "line": 6,
+          "message": "stale github-actions-step-timeouts allow entry: .github/workflows/ci.yml#build#zero; nothing needs it, so remove the entry",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- step: \".github/workflows/ci.yml#build#zero\"",
+          "target": ".github/workflows/ci.yml#build#zero"
+        },
+        {
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/allow-invalid.yml",
+          "line": 8,
+          "message": "stale github-actions-step-timeouts allow entry: .github/workflows/ci.yml#build#bool; nothing needs it, so remove the entry",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- step: \".github/workflows/ci.yml#build#bool\"",
+          "target": ".github/workflows/ci.yml#build#bool"
         }
       ],
       "skills": [
@@ -596,18 +596,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": ".github/workflows/ci.yml: duplicate github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#checkout`",
-          "rule": "github-actions-step-timeouts",
-          "sourceLine": "name: CI",
-          "target": ".github/workflows/ci.yml#build#checkout"
-        },
-        {
-          "file": ".github/workflows/ci.yml",
           "line": 4,
           "message": ".github/workflows/ci.yml: invalid YAML (did not find expected node content at line 4 column 1, while parsing a flow node)",
           "rule": "github-actions-step-timeouts",
           "sourceLine": ""
+        },
+        {
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/bad-yaml-duplicate.yml",
+          "line": 8,
+          "message": "duplicate github-actions-step-timeouts allow entry: .github/workflows/ci.yml#build#checkout; the last entry wins, so remove the others",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- step: \".github/workflows/ci.yml#build#checkout\"",
+          "target": ".github/workflows/ci.yml#build#checkout"
         }
       ],
       "skills": [
@@ -631,20 +631,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#absent`",
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/blank-stale.yml",
+          "line": 6,
+          "message": "github-actions-step-timeouts allow entry .github/workflows/ci.yml#build#dynamic needs a reason",
           "rule": "github-actions-step-timeouts",
-          "sourceLine": "name: CI",
-          "target": ".github/workflows/ci.yml#build#absent"
+          "sourceLine": "- step: \".github/workflows/ci.yml#build#dynamic\"",
+          "target": ".github/workflows/ci.yml#build#dynamic"
         },
         {
-          "file": ".github/workflows/ci.yml",
-          "line": 7,
-          "message": ".github/workflows/ci.yml: allow entry `.github/workflows/ci.yml#build#dynamic` needs a reason",
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/blank-stale.yml",
+          "line": 8,
+          "message": "stale github-actions-step-timeouts allow entry: .github/workflows/ci.yml#build#absent; nothing needs it, so remove the entry",
           "rule": "github-actions-step-timeouts",
-          "sourceLine": "- id: dynamic",
-          "target": ".github/workflows/ci.yml#build#dynamic"
+          "sourceLine": "- step: \".github/workflows/ci.yml#build#absent\"",
+          "target": ".github/workflows/ci.yml#build#absent"
         }
       ],
       "skills": [
@@ -892,10 +892,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/deleted.yml",
-          "line": 1,
-          "message": ".github/workflows/deleted.yml: duplicate github-actions-step-timeouts allow entry `.github/workflows/deleted.yml#build#checkout`",
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/deleted-allow.yml",
+          "line": 8,
+          "message": "duplicate github-actions-step-timeouts allow entry: .github/workflows/deleted.yml#build#checkout; the last entry wins, so remove the others",
           "rule": "github-actions-step-timeouts",
+          "sourceLine": "- step: \".github/workflows/deleted.yml#build#checkout\"",
           "target": ".github/workflows/deleted.yml#build#checkout"
         }
       ],
@@ -1026,11 +1027,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": ".github/workflows/ci.yml: duplicate github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#dynamic`",
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/duplicate-allow.yml",
+          "line": 8,
+          "message": "duplicate github-actions-step-timeouts allow entry: .github/workflows/ci.yml#build#dynamic; the last entry wins, so remove the others",
           "rule": "github-actions-step-timeouts",
-          "sourceLine": "name: CI",
+          "sourceLine": "- step: \".github/workflows/ci.yml#build#dynamic\"",
           "target": ".github/workflows/ci.yml#build#dynamic"
         }
       ],
@@ -1055,10 +1056,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/ci.yml#build",
-          "line": 1,
-          "message": ".github/workflows/ci.yml#build: malformed github-actions-step-timeouts allow selector; expected file#job#step",
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/duplicate-incomplete.yml",
+          "line": 8,
+          "message": "malformed github-actions-step-timeouts allow selector: .github/workflows/ci.yml#build; expected file#job#step",
           "rule": "github-actions-step-timeouts",
+          "sourceLine": "- step: \".github/workflows/ci.yml#build\"",
           "target": ".github/workflows/ci.yml#build"
         }
       ],
@@ -1607,10 +1609,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/ci.yml#build",
-          "line": 1,
-          "message": ".github/workflows/ci.yml#build: malformed github-actions-step-timeouts allow selector; expected file#job#step",
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/incomplete-selector.yml",
+          "line": 6,
+          "message": "malformed github-actions-step-timeouts allow selector: .github/workflows/ci.yml#build; expected file#job#step",
           "rule": "github-actions-step-timeouts",
+          "sourceLine": "- step: \".github/workflows/ci.yml#build\"",
           "target": ".github/workflows/ci.yml#build"
         }
       ],
@@ -1898,11 +1901,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": ".github/workflows/ci.yml: duplicate github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#dynamic`",
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/multi-file-allows.yml",
+          "line": 8,
+          "message": "duplicate github-actions-step-timeouts allow entry: .github/workflows/ci.yml#build#dynamic; the last entry wins, so remove the others",
           "rule": "github-actions-step-timeouts",
-          "sourceLine": "jobs:",
+          "sourceLine": "- step: \".github/workflows/ci.yml#build#dynamic\"",
           "target": ".github/workflows/ci.yml#build#dynamic"
         }
       ],
@@ -2633,19 +2636,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": ".github/workflows/ci.yml: duplicate github-actions-step-timeouts allow entry `.github/workflows/ci.yml#removed#checkout`",
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/no-jobs-allow.yml",
+          "line": 8,
+          "message": "duplicate github-actions-step-timeouts allow entry: .github/workflows/ci.yml#removed#checkout; the last entry wins, so remove the others",
           "rule": "github-actions-step-timeouts",
-          "sourceLine": "name: CI",
+          "sourceLine": "- step: \".github/workflows/ci.yml#removed#checkout\"",
           "target": ".github/workflows/ci.yml#removed#checkout"
         },
         {
-          "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#removed#checkout`",
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/no-jobs-allow.yml",
+          "line": 8,
+          "message": "stale github-actions-step-timeouts allow entry: .github/workflows/ci.yml#removed#checkout; nothing needs it, so remove the entry",
           "rule": "github-actions-step-timeouts",
-          "sourceLine": "name: CI",
+          "sourceLine": "- step: \".github/workflows/ci.yml#removed#checkout\"",
           "target": ".github/workflows/ci.yml#removed#checkout"
         }
       ],
@@ -2814,22 +2817,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#invalid`",
-          "rule": "github-actions-step-timeouts",
-          "sourceLine": "on: push",
-          "target": ".github/workflows/ci.yml#build#invalid"
-        },
-        {
-          "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#redundant`",
-          "rule": "github-actions-step-timeouts",
-          "sourceLine": "on: push",
-          "target": ".github/workflows/ci.yml#build#redundant"
-        },
-        {
-          "file": ".github/workflows/ci.yml",
           "line": 12,
           "message": ".github/workflows/ci.yml: job \"build\" step \"local\" timeout-minutes is 9, over the 5-minute cap for `./.github/actions/release@tools`",
           "rule": "github-actions-step-timeouts",
@@ -2855,14 +2842,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 33,
-          "message": ".github/workflows/ci.yml: allow entry `.github/workflows/ci.yml#build#blank-allow` needs a reason",
-          "rule": "github-actions-step-timeouts",
-          "sourceLine": "- id: blank-allow",
-          "target": ".github/workflows/ci.yml#build#blank-allow"
-        },
-        {
-          "file": ".github/workflows/ci.yml",
-          "line": 33,
           "message": ".github/workflows/ci.yml: job \"build\" step \"blank-allow\" timeout-minutes is 11, over the 7-minute cap",
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: blank-allow",
@@ -2883,6 +2862,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: invalid",
           "target": ".github/workflows/ci.yml#build#invalid"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 14,
+          "message": "stale github-actions-step-timeouts allow entry: .github/workflows/ci.yml#build#invalid; nothing needs it, so remove the entry",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- step: .github/workflows/ci.yml#build#invalid",
+          "target": ".github/workflows/ci.yml#build#invalid"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 16,
+          "message": "stale github-actions-step-timeouts allow entry: .github/workflows/ci.yml#build#redundant; nothing needs it, so remove the entry",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- step: .github/workflows/ci.yml#build#redundant",
+          "target": ".github/workflows/ci.yml#build#redundant"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 24,
+          "message": "github-actions-step-timeouts allow entry .github/workflows/ci.yml#build#blank-allow needs a reason",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- step: .github/workflows/ci.yml#build#blank-allow",
+          "target": ".github/workflows/ci.yml#build#blank-allow"
         }
       ],
       "skills": [
@@ -3316,11 +3319,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#checkout`",
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/stale-literal.yml",
+          "line": 7,
+          "message": "stale github-actions-step-timeouts allow entry: .github/workflows/ci.yml#build#checkout; nothing needs it, so remove the entry",
           "rule": "github-actions-step-timeouts",
-          "sourceLine": "name: CI",
+          "sourceLine": "- step: \".github/workflows/ci.yml#build#checkout\"",
           "target": ".github/workflows/ci.yml#build#checkout"
         }
       ],

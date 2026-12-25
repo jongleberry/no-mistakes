@@ -16,6 +16,11 @@ pub(super) fn missed_path(
         .into_iter()
         .collect::<Vec<_>>()
         .join(", ");
+    let ending = if advice.is_empty() {
+        "; add the path to one of these filters, or map the project to its own filter in `projectFilters`"
+    } else {
+        advice
+    };
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -23,7 +28,7 @@ pub(super) fn missed_path(
         file: filters[0].workflow.clone(),
         line: 1,
         message: format!(
-            "{}: Vitest project `{}` {}{} is not covered by CI path filters: {filter_list}{advice}",
+            "{}: Vitest project `{}` {}{} is not covered by CI path filters: {filter_list}{ending}",
             path.rel,
             unit.project,
             unit.source.label(),

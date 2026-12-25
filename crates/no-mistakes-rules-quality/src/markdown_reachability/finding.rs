@@ -31,16 +31,3 @@ pub(super) fn finding(
         target: None,
     }
 }
-
-pub(super) fn stale(file: &str, message: &str) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: file.to_string(),
-        line: 1,
-        message: format!("stale baseline entry: {message}"),
-        import: None,
-        target: Some("stale-baseline".to_string()),
-    }
-}

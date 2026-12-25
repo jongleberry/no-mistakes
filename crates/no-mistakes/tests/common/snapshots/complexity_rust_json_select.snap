@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/opaque.rs",
           "line": 10,
-          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 10, column 5; repair source syntax so this check can verify the file",
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 10, column 5; the file is valid Rust, so move the branches out of the macro, or add a suppression with a reason, so this check can verify the file",
           "rule": "complexity",
           "sourceLine": "serde_json::json!({\"key\": })",
           "target": "unanalyzable"
@@ -54,7 +54,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/opaque.rs",
           "line": 14,
-          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 14, column 5; repair source syntax so this check can verify the file",
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 14, column 5; the file is valid Rust, so move the branches out of the macro, or add a suppression with a reason, so this check can verify the file",
           "rule": "complexity",
           "sourceLine": "tokio::select! { => }",
           "target": "unanalyzable"
@@ -62,7 +62,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/opaque.rs",
           "line": 6,
-          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 6, column 5; repair source syntax so this check can verify the file",
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 6, column 5; the file is valid Rust, so move the branches out of the macro, or add a suppression with a reason, so this check can verify the file",
           "rule": "complexity",
           "sourceLine": "json!(flag => flag)",
           "target": "unanalyzable"

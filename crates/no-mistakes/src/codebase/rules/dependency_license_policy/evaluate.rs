@@ -23,8 +23,9 @@ pub(super) fn evaluate_packages(
     if opts.report_stale_exceptions {
         for (index, used) in used_exceptions.into_iter().enumerate() {
             if !used {
-                let exc = &opts.exceptions[index];
-                diagnostics.findings.push(stale_exception_finding(rel, exc));
+                diagnostics
+                    .findings
+                    .push(stale_exception_finding(opts, index));
             }
         }
     }

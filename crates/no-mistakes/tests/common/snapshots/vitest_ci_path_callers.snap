@@ -337,7 +337,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/changes.yml",
           "line": 1,
-          "message": "billing/__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts: Vitest project `billing` test include glob witness path is not covered by CI path filters: .github/workflows/changes.yml:billing",
+          "message": "billing/__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts: Vitest project `billing` test include glob witness path is not covered by CI path filters: .github/workflows/changes.yml:billing; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
           "rule": "vitest-ci-path-coverage",
           "sourceLine": "name: Changes",
           "target": "billing/__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts"
@@ -345,7 +345,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/changes.yml",
           "line": 1,
-          "message": "billing/invoice.test.ts: Vitest project `billing` test include path is not covered by CI path filters: .github/workflows/changes.yml:billing",
+          "message": "billing/invoice.test.ts: Vitest project `billing` test include path is not covered by CI path filters: .github/workflows/changes.yml:billing; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
           "rule": "vitest-ci-path-coverage",
           "sourceLine": "name: Changes",
           "target": "billing/invoice.test.ts"

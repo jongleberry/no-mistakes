@@ -35,6 +35,7 @@ no_mistakes_rule_kernel::option_shapes!(UnusedOption, "true, false or a mapping 
 #[derive(Clone, Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct UnusedConfig {
+    #[serde(deserialize_with = "no_mistakes_rule_kernel::config::option_shapes::present_list")]
     pub allow: Vec<String>,
 }
 

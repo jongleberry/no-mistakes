@@ -82,6 +82,17 @@ where
     T::deserialize(value).map(Some)
 }
 
+/// Reads a list that is written down. A `Vec` alone reads a null value as an empty
+/// list, which hides a key without a value.
+pub fn present_list<'de, T, D>(value: D) -> Result<Vec<T>, D::Error>
+where
+    T: serde::Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::{Deserialize, Error, Unexpected};
+    Option::deserialize(value)?.ok_or_else(|| D::Error::invalid_type(Unexpected::Unit, &"a list"))
+}
+
 /// Returns the one selector that a mapping sets, or says which ones it can set.
 pub fn exactly_one<T>(
     selectors: impl IntoIterator<Item = Option<T>>,

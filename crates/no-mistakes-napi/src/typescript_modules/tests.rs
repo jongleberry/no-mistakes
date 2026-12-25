@@ -17,6 +17,16 @@ fn selected_module_binding_serializes_the_public_report_and_rejects_missing_file
         .unwrap()
         .iter()
         .all(|module| module["complete"] == false));
+    let invalid = &gaps["modules"].as_array().unwrap()[3];
+    assert!(invalid["fileName"]
+        .as_str()
+        .unwrap()
+        .ends_with("/invalid.ts"));
+    let diagnostic = &invalid["diagnostics"][0];
+    assert_eq!(diagnostic["kind"], "parseError");
+    let message = diagnostic["message"].as_str().unwrap();
+    assert!(message.starts_with("1:"), "{message}");
+    assert!(message.contains(": syntax error: "), "{message}");
     assert!(analyze_typescript_modules_json_impl(serde_json::json!({})).is_err());
     assert!(analyze_typescript_modules_json_impl(
         serde_json::json!({"root": root.join("bindings.ts"), "files": []})

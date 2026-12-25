@@ -84,9 +84,11 @@ fn a_config_error_names_the_field_and_the_accepted_shapes() {
     for name in [
         "argument-without-condition",
         "depth-as-text",
+        "env-unused-blank-allow",
         "project-as-text",
         "queue-factory-typo",
         "queue-include-tests-shape",
+        "queue-retention-blank-require",
         "root-empty-selector",
         "root-unknown-field",
         "rule-as-text",
@@ -150,6 +152,13 @@ fn a_report_that_names_the_broken_file_does_not_repeat_it() {
         serde_json::from_str(&stdout).unwrap_or_else(|_| panic!("{stderr}"));
     assert_eq!(report["incompleteFiles"][0]["file"], "src/broken.ts");
     assert_eq!(report["incompleteFiles"][0]["message"], position);
+
+    let dynamodb = "../rules/dynamodb-access-safety/fixture/coverage-extra";
+    let (_, stdout, _) = run(dynamodb, &["dynamodb", "analyze", "--format", "json"]);
+    assert!(
+        stdout.contains(r#""parseError": "2:24: syntax error: Unexpected token""#),
+        "{stdout}"
+    );
 
     let (code, _, stderr) = run("syntax-errors", &["check"]);
     assert_eq!(code, Some(1), "{stderr}");

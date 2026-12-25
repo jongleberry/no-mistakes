@@ -1,4 +1,5 @@
 use super::*;
+use crate::fetch::helpers::HttpClientHelper;
 use oxc_ast_visit::Visit;
 use std::collections::HashSet;
 use std::path::Path;
@@ -65,6 +66,180 @@ fn anonymous_default_function_declaration_keeps_fetch_visible_inside_body() {
         assert_eq!(visitor.fetches.len(), 1);
     })
     .unwrap();
+}
+
+/// Symbol ids exist only after semantic analysis. The owner recorded for a
+/// fetch is that binding, so these tests build it before walking.
+fn fetch_owner_names(source: &str, helpers_only: bool) -> Vec<Option<String>> {
+    no_mistakes_ts_facts::ast::with_program(Path::new("fixture.ts"), source, |program, source| {
+        let built = oxc_semantic::SemanticBuilder::new().build(program);
+        let mut visitor = FetchVisitor::new(source, "fixture.ts", false, false);
+        visitor.helpers_only = helpers_only;
+        // A helpers-only walk records configured client calls, not `fetch`.
+        if helpers_only {
+            let helpers = [HttpClientHelper {
+                module: "./client".into(),
+                export: "serverApi".into(),
+                method: "get".into(),
+                url_argument: 0,
+            }];
+            visitor.configure_helpers_with_scoping(program, &helpers, built.semantic.scoping());
+        }
+        visitor.visit_program(program);
+        visitor
+            .fetch_outer_functions
+            .iter()
+            .map(|owner| owner.as_ref().map(|(name, _)| name.clone()))
+            .collect()
+    })
+    .unwrap()
+}
+
+#[test]
+fn wrapped_call_does_not_rename_a_fetch_outside_helper_ownership() {
+    let names = fetch_owner_names(
+        "\
+export const getNews = cache(async () => fetch('/v1/news'));
+export const getWrapped = withLog(async () => fetch('/v1/wrapped'));
+export const getCast = (cache(async () => fetch('/v1/cast')) as Loader);
+export const getSatisfies = (async () => fetch('/v1/satisfies')) satisfies Loader;
+export function Page() {
+  const rows = ids.map(async () => fetch('/v1/rows'));
+  return rows;
+}
+",
+        false,
+    );
+    assert_eq!(names, [None, None, None, None, Some("Page".to_string()),]);
+}
+
+#[test]
+fn helper_ownership_names_only_a_call_that_defers_its_argument() {
+    let names = fetch_owner_names(
+        "\
+import { serverApi } from './client';
+import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
+import React from 'react';
+function defer(fn) { return () => fn(); }
+function withLog(fn) { return fn(); }
+export const getNews = cache(async () => serverApi.get('/v1/news'));
+export const getDeferred = defer(async () => serverApi.get('/v1/deferred'));
+export const getWrapped = withLog(async () => serverApi.get('/v1/wrapped'));
+export const getParen = (cache)(async () => serverApi.get('/v1/paren'));
+export const getNext = unstable_cache(async () => serverApi.get('/v1/next'));
+export const getReact = React.cache(async () => serverApi.get('/v1/react'));
+export const stopSync = store.subscribe(async () => serverApi.get('/v1/sync'));
+const IDS = ['one'];
+export const listed = IDS.map(async () => serverApi.get('/v1/live'));
+export const later = Promise.resolve().then(async () => serverApi.get('/v1/later'));
+export const ticking = setInterval(async () => serverApi.get('/v1/tick'));
+",
+        true,
+    );
+    assert_eq!(
+        names,
+        [
+            Some("getNews".to_string()),
+            Some("getDeferred".to_string()),
+            None,
+            Some("getParen".to_string()),
+            Some("getNext".to_string()),
+            Some("getReact".to_string()),
+            None,
+            None,
+            None,
+            None,
+        ]
+    );
+}
+
+#[test]
+fn a_returned_function_that_calls_the_argument_names_the_export() {
+    let names = fetch_owner_names(
+        "\
+import { serverApi } from './client';
+function block(fn) { return () => { fn(); }; }
+function awaited(fn) { return async (...a) => { await fn(...a); }; }
+function named(fn) { return function () { return fn(); }; }
+function spaced(fn) { return () => { ; return fn(); }; }
+function ident(fn) { return () => fn; }
+function blank(fn) { ; return fn; }
+const pass = (fn) => fn;
+const passBlock = (fn) => { return fn; };
+function defaulted(fn = noop) { return fn; }
+function patterned({ fn }) { return fn; }
+function extra(fn) { return () => { const x = 1; return fn(); }; }
+function unused(fn) { return () => { return 1; }; }
+function empty(fn) { return () => {}; }
+function other(fn) { return () => { return fn.prop; }; }
+function called(fn) { return () => { other(); }; }
+export const getBlock = block(async () => serverApi.get('/v1/block'));
+export const getAwaited = awaited(async () => serverApi.get('/v1/awaited'));
+export const getNamed = named(async () => serverApi.get('/v1/named'));
+export const getSpaced = spaced(async () => serverApi.get('/v1/spaced'));
+export const getIdent = ident(async () => serverApi.get('/v1/ident'));
+export const getBlank = blank(async () => serverApi.get('/v1/blank'));
+export const getPass = pass(async () => serverApi.get('/v1/pass'));
+export const getPassBlock = passBlock(async () => serverApi.get('/v1/pass-block'));
+export const getDefaulted = defaulted(async () => serverApi.get('/v1/defaulted'));
+export const getPatterned = patterned(async () => serverApi.get('/v1/patterned'));
+export const getExtra = extra(async () => serverApi.get('/v1/extra'));
+export const getUnused = unused(async () => serverApi.get('/v1/unused'));
+export const getEmpty = empty(async () => serverApi.get('/v1/empty'));
+export const getOther = other(async () => serverApi.get('/v1/other'));
+export const getCalled = called(async () => serverApi.get('/v1/called'));
+",
+        true,
+    );
+    assert_eq!(
+        names,
+        [
+            Some("getBlock".to_string()),
+            Some("getAwaited".to_string()),
+            Some("getNamed".to_string()),
+            Some("getSpaced".to_string()),
+            Some("getIdent".to_string()),
+            Some("getBlank".to_string()),
+            Some("getPass".to_string()),
+            Some("getPassBlock".to_string()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        ]
+    );
+}
+
+#[test]
+fn member_call_does_not_name_the_export() {
+    // `store.subscribe` runs or keeps the function when the module loads.
+    // Without a React import, `(cache)(fn)` is not known to defer either.
+    let names = fetch_owner_names(
+        "\
+export const stopSync = store.subscribe(async () => fetch('/v1/sync'));
+export const getParen = (cache)(async () => fetch('/v1/paren'));
+",
+        false,
+    );
+    assert_eq!(names, [None, None]);
+}
+
+#[test]
+fn shared_or_nested_wrapper_does_not_name_the_export() {
+    let names = fetch_owner_names(
+        "\
+import { serverApi } from './client';
+const loadShared = async () => serverApi.get('/v1/shared');
+export const getAlpha = cache(loadShared);
+export const getNested = cache(memo(async () => serverApi.get('/v1/nested')));
+",
+        true,
+    );
+    assert_eq!(names, [Some("loadShared".to_string()), None]);
 }
 
 #[test]

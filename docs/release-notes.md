@@ -340,6 +340,75 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
 
+### Findings that moved need their disable comments and baseline rows updated
+
+Many findings now point at the line to edit instead of line 1 or a file that
+does not hold the problem. A disable comment at the old place no longer hides
+such a finding, so `no-mistakes check` can exit 1 where it exited 0. The
+comment itself is then reported as unused. A baseline row of a moved advisory
+finding no longer matches: the finding counts as new and the row as stale.
+
+These findings moved to another line of the same file:
+
+| Rule                                     | Reported at                          |
+| ---------------------------------------- | ------------------------------------ |
+| `config-path-references`                 | the path value                       |
+| `finite-set-consistency` (`minSize`)     | the declaration of the set           |
+| `forbidden-workspace-closure`            | the dependency key in `package.json` |
+| `package-json-nested-workspace-coverage` | the workspace entry                  |
+| `package-json-registry-only`             | the dependency key                   |
+| `package-json-required-fields`           | the field with the wrong value       |
+| `playwright-coverage`                    | the selector                         |
+| `workspace-package-cycles`               | the dependency key                   |
+
+Stale, malformed and reasonless entries of these rules moved to the entry in
+the config file or the baseline file that holds it:
+
+- `complexity`, `crap`, `markdown-reachability` and `markdown-structure-budget`
+- `dependency-license-policy`, `dynamodb-access-budgets`,
+  `forbidden-workspace-closure` (`cargo.allow`), `pnpm-release-age-policy`,
+  `require-storybook-stories` and `tsconfig-file-coverage`
+- `github-actions-job-timeouts`, `github-actions-step-timeouts`,
+  `github-actions-test-timeout-literals`, `markdown-eval-tests` and
+  `workflow-topology-policy`
+- `postgres-array-columns`, `postgres-bounded-statements`,
+  `postgres-column-check-constraints`, `postgres-column-naming`,
+  `postgres-column-requires-trigger`, `postgres-duplicate-function-body`,
+  `postgres-finite-text-columns`, `postgres-fk-index`,
+  `postgres-key-column-types`, `postgres-no-add-column`,
+  `postgres-object-naming`, `postgres-polymorphic-target`,
+  `postgres-redundant-index`, `postgres-relational-storage`,
+  `postgres-required-comments`, `postgres-required-predicates`,
+  `postgres-status-with-lifecycle-timestamps` and `postgres-table-shape`
+
+To update, run `no-mistakes check` and move each comment that it reports as
+unused to the new line of the finding. For an entry in the config, put
+`no-mistakes-disable-next-line <rule>` above the entry, or remove the entry.
+JSON takes no comment. For `complexity`, `crap`, `markdown-reachability` and
+`markdown-structure-budget`, a `no-mistakes-disable-file` comment in the file
+that an entry names still hides its stale entry. Then run the same check with
+`--write-baseline`, review the diff and commit it.
+
+Code that reads the JSON or N-API report must also handle these changes:
+
+- The `target` of a stale `cargo.allow` permission of
+  `forbidden-workspace-closure` names the package. It was
+  `stale <kind> permission: <dependency>` and is now
+  `stale <kind> permission: <package> -> <dependency>`.
+- Invalid entries of `pnpm-release-age-policy` that shared one location, and so
+  appeared as one finding, now appear one by one.
+- `file` is an absolute path when the finding is in a config that `--config`
+  names outside the root.
+
+Many messages were reworded too. Rows with a current fingerprint do not depend
+on the message. Rows from before fingerprints left out the message, never
+rewritten since, do: they become stale for every reworded advisory finding,
+and `--write-baseline` updates them as well.
+
+The saved examples show [entries in the config](../test-cases/finding-advice/split-config),
+[keys in manifests](../test-cases/finding-advice/manifest-lines) and
+[entries of disabled files](../test-cases/finding-advice/disabled-files).
+
 ### Each unread helper call gets its own lock-reason advisory
 
 [`postgres-lock-reason`](rules/postgres-lock-reason.md#helpers-that-take-an-executor)
@@ -512,8 +581,9 @@ archive or a container image, run `check` on a full copy and keep the row. Two
 `duplication` entries that check the same files need
 [separate baseline files](../plugins/no-mistakes/skills/no-mistakes/references/rules/duplication.md#stale-exceptions).
 
-`baselineRatchet` rows written by an earlier version stay valid. Run
-`no-mistakes check --write-baseline` once, and commit the reviewed file, so that
+`baselineRatchet` rows written by an earlier version stay valid, except the rows
+of [findings that moved](#findings-that-moved-need-their-disable-comments-and-baseline-rows-updated).
+Run `no-mistakes check --write-baseline` once, and commit the reviewed file, so that
 a row notices when the SQL in a variable changes, also behind a `const` alias at
 low effort, or when a finding about a whole file is about something else. For
 example, a refreshed row for an unapproved Cargo dependency on `mail` no longer

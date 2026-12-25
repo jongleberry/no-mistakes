@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
@@ -33,16 +34,24 @@ pub(crate) struct Options {
     pub(crate) required_basename: Option<String>,
 }
 
+pub(crate) struct CompiledAllow {
+    pub(super) index: usize,
+    pub(super) path: String,
+    pub(super) reason: String,
+}
+
 pub(crate) struct CompiledAuxiliary {
+    pub(super) index: usize,
     pub(super) path: String,
     pub(super) reason: String,
     pub(super) required_basename: String,
 }
 
 pub(crate) struct CompiledOptions {
-    pub(super) allow: Vec<ReasonedPath>,
+    pub(super) allow: Vec<CompiledAllow>,
     pub(super) auxiliary: Vec<CompiledAuxiliary>,
-    pub(super) invalid: Vec<(String, String)>,
+    pub(super) invalid: Vec<(&'static str, usize, String)>,
+    pub(super) config: ConfigEntries,
 }
 
 /// Run coverage against `all_files`. The filesystem dispatcher passes the
@@ -67,7 +76,8 @@ pub(crate) fn check_with_files_and_sources(
     let mut findings = Vec::new();
     for rule in config.rule_applications(RULE_ID) {
         let opts: Options = rule.try_rule_options()?;
-        let compiled = compile_options(&opts);
+        let mut compiled = compile_options(&opts);
+        compiled.config = super::config_diagnostic::config_entries(root, config, sources, rule);
         findings.extend(super::allow_audit::missing_file_findings(
             root,
             config,
@@ -100,14 +110,23 @@ fn compile_options(opts: &Options) -> CompiledOptions {
     let allow = opts
         .allow
         .iter()
-        .filter_map(|entry| compiled_reasoned("allow", entry, &mut invalid))
+        .enumerate()
+        .filter_map(|(index, entry)| {
+            Some(CompiledAllow {
+                index,
+                path: compiled_path(("allow", index), &entry.path, &mut invalid)?,
+                reason: entry.reason.clone(),
+            })
+        })
         .collect();
     let auxiliary = opts
         .auxiliary_configs
         .iter()
-        .filter_map(|entry| {
-            let path = compiled_path("auxiliaryConfigs", &entry.path, &mut invalid)?;
+        .enumerate()
+        .filter_map(|(index, entry)| {
+            let path = compiled_path(("auxiliaryConfigs", index), &entry.path, &mut invalid)?;
             Some(CompiledAuxiliary {
+                index,
                 path,
                 reason: entry.reason.clone(),
                 required_basename: entry
@@ -124,28 +143,20 @@ fn compile_options(opts: &Options) -> CompiledOptions {
         allow,
         auxiliary,
         invalid,
+        config: ConfigEntries::default(),
     }
 }
 
-fn compiled_reasoned(
-    kind: &str,
-    entry: &ReasonedPath,
-    invalid: &mut Vec<(String, String)>,
-) -> Option<ReasonedPath> {
-    Some(ReasonedPath {
-        path: compiled_path(kind, &entry.path, invalid)?,
-        reason: entry.reason.clone(),
-    })
-}
-
-fn compiled_path(kind: &str, path: &str, invalid: &mut Vec<(String, String)>) -> Option<String> {
-    match normalize_rel(path) {
-        Some(normalized) => Some(normalized),
-        None => {
-            invalid.push((kind.to_string(), path.to_string()));
-            None
-        }
+fn compiled_path(
+    (option, index): (&'static str, usize),
+    path: &str,
+    invalid: &mut Vec<(&'static str, usize, String)>,
+) -> Option<String> {
+    let normalized = normalize_rel(path);
+    if normalized.is_none() {
+        invalid.push((option, index, path.to_string()));
     }
+    normalized
 }
 
 pub(super) fn normalize_rel(path: &str) -> Option<String> {

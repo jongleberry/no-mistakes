@@ -250,10 +250,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "packages/foo/package.json",
-          "line": 1,
+          "line": 2,
           "message": "packages/foo/package.json: package name \"foo\" must be scoped (start with @).",
           "rule": "package-json-required-fields",
-          "sourceLine": "{",
+          "sourceLine": "\"name\": \"foo\"",
           "target": "name"
         }
       ],

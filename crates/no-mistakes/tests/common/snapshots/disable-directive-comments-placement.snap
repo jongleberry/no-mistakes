@@ -53,7 +53,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app/page.tsx",
           "line": 4,
-          "message": "selector [id=\"name\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"name\"] is duplicated at app/page.tsx:6 and 1 more place; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<i id=\"name\" />",
           "target": "id=name"

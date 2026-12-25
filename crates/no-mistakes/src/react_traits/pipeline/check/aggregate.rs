@@ -21,7 +21,7 @@ pub(super) fn assert_no_fetch_violations_with_suppression(
     let mut suppression_targets = Vec::new();
     for prepared_facts in facts_list {
         let facts = &prepared_facts.facts;
-        if let Some(violation) = violation_for(facts) {
+        if let Some(mut violation) = violation_for(facts) {
             let mut finding_targets = facts
                 .fetches
                 .iter()
@@ -37,6 +37,7 @@ pub(super) fn assert_no_fetch_violations_with_suppression(
                     .cloned()
                     .map(|(file, line)| ReactSuppressionTarget { file, line }),
             );
+            violation.fetch = finding_targets.first().cloned();
             violations.push(violation);
             suppression_targets.push(finding_targets);
         }
@@ -58,5 +59,6 @@ fn violation_for(facts: &ComponentFacts) -> Option<Violation> {
         file: facts.file.clone(),
         rule: "assert-no-fetch".to_string(),
         detail: facts.fetches.first().and_then(|f| f.shape.clone()),
+        fetch: None,
     })
 }

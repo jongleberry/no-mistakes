@@ -90,12 +90,15 @@ new: run `no-mistakes check --write-baseline --allow-growth` and review the chan
 A parse failure, and a rule that falls back to line 1 because it
 cannot find the real line, still use that text.
 
-Baselines written by 0.117.0 or earlier use the older fingerprints for both. They
-keep passing unless a replacing rule-level `message` had collapsed several
-findings on one line into a single row (those now report separately and need
-`no-mistakes check --write-baseline --allow-growth` after review). A change that
-the old fingerprint missed stays hidden until `no-mistakes check --write-baseline`
-updates the row. Refresh once after upgrading.
+Baselines written by 0.117.0 or earlier use older fingerprints that include the
+finding text. An entry whose `message` used to replace the rule's text now
+prints `<message>: <generated>` (and separates any findings previously collapsed
+on one line into distinct rows), so it can show new and stale rows after
+upgrading. Review those rows and run
+`no-mistakes check --write-baseline --allow-growth`. Baselines without a
+replacing `message` keep passing until `no-mistakes check --write-baseline`
+updates them; a change that the old fingerprint missed stays hidden until you
+refresh once after upgrading.
 Whitespace inside an unterminated quoted value remains significant, including
 trailing spaces. The final line ending is ignored.
 

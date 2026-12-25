@@ -318,7 +318,7 @@ fn unanalyzable_missing_malformed_and_pnpm_error_follow_policy() {
 }
 
 #[test]
-fn custom_message_overrides_findings() {
+fn custom_message_prefixes_findings() {
     let root = fixture_dir("main");
     let mut config = load_v2_config(&root, Some(&config_file("missing.yml"))).unwrap();
     config.rules[0].message = Some("Custom license policy message".to_owned());

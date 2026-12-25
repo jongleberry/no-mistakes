@@ -255,7 +255,7 @@ fn session_validation_falls_back_to_the_default_config_path() {
 }
 
 #[test]
-fn every_registered_rule_shows_or_rejects_an_entry_message() {
+fn every_registered_rule_is_accepted_or_rejected_for_entry_message() {
     use crate::codebase::rules::{entry_messages::EntryMessages, rule_ids::configurable_rule_ids};
 
     let registered: BTreeSet<_> = configurable_rule_ids().collect();

@@ -8,6 +8,7 @@ use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use anyhow::Result;
 use no_mistakes_postgres_rules::held_client::options::CompiledOptions;
 use no_mistakes_rule_kernel::allow_usage::AllowUsage;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
@@ -21,10 +22,15 @@ struct Emitter<'a> {
 }
 
 impl Emitter<'_> {
-    fn make(&self, file: &str, line: usize, body: &str, callee: Option<&str>, target: &str) -> RuleFinding {
-        let message = self
-            .prefix
-            .map_or_else(|| body.to_owned(), |p| format!("{p}: {body}"));
+    fn make(
+        &self,
+        file: &str,
+        line: usize,
+        body: &str,
+        callee: Option<&str>,
+        target: &str,
+    ) -> RuleFinding {
+        let message = with_message(self.prefix, body.to_owned());
         RuleFinding {
             rule: RULE_ID.into(),
             file: file.to_owned(),

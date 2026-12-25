@@ -116,7 +116,7 @@ fn aggregation_folds_scans_tracks_coverage_and_runs_cross_workflow_checks() {
 }
 
 #[test]
-fn apply_rule_message_overrides_non_zero_and_non_compact_entries_only() {
+fn apply_rule_message_prefixes_non_zero_and_non_compact_entries_only() {
     let raw: Options = serde_yaml::from_str("allowedLabels: [fleet-small]\n").unwrap();
     let opts = compile(raw).unwrap();
     let mut scan = empty_scan("ci.yml");

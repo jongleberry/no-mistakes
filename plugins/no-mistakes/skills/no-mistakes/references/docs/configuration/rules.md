@@ -56,9 +56,11 @@ instead of `: `.
   record which one reported it, the different messages are all shown, in
   config order. If one of those entries has no message, none is added.
 - Suppressions and current-format baselines match the rule's own text, so
-  changing `message` does not bring back a baselined finding. When upgrading
-  from a version where a replacing `message` had collapsed several findings on
-  one line into one row, review the separated findings and run
+  changing `message` does not bring back a baselined finding. Older-format
+  baselines (0.117.0 or earlier) compare the finding text, so an entry with a
+  `message` that used to replace the rule's text can show new and stale rows
+  after upgrading (in addition to previously collapsed findings on one line
+  separating into distinct rows). Review them and run
   `no-mistakes check --write-baseline --allow-growth`.
 
 ### Targets

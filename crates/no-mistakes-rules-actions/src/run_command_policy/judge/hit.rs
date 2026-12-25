@@ -56,7 +56,7 @@ impl HitKind {
             | Self::MissingAnyRequired { policy_message, .. }
             | Self::MissingEnv { policy_message, .. }
             | Self::ForbiddenArg { policy_message, .. } => policy_message.is_some(),
-            Self::Unwrapped { .. } | Self::Unanalyzable { .. } => false,
+            Self::Unwrapped { .. } | Self::OverLimit { .. } | Self::Unanalyzable { .. } => false,
         }
     }
 }

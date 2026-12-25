@@ -111,12 +111,9 @@ pub(super) fn build_finding(
         ),
         HitKind::OverLimit { wrapper, max, .. } => {
             let plural = if *max == 1 { "" } else { "s" };
-            let tail = custom_or_default(rule_message, || {
-                format!("Start one script or one `bash -c` under `{wrapper}`, or split the step.")
-            });
             (
                 wrapper.clone(),
-                format!("{head} can start more than {max} command{plural} under `{wrapper}` one after another, and their limits add up. {tail}"),
+                format!("{head} can start more than {max} command{plural} under `{wrapper}` one after another, and their limits add up. Start one script or one `bash -c` under `{wrapper}`, or split the step."),
             )
         }
         HitKind::Unanalyzable { detail, .. } => {

@@ -42,6 +42,9 @@ pub(super) fn collect(
                         )
                     })?;
                 if let Some(session) = session {
+                    for file in &report.unjudged {
+                        session.record_check_file_analysis_gap(consumer, file);
+                    }
                     for gap in report.gaps {
                         session.record_check_failure(gap);
                     }

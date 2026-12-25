@@ -42,6 +42,20 @@ fn nextjs_incomplete_extraction_follows_the_policy_at_max_effort() {
     assert_policies(rule, "uncertain_nextjs_delegated", "delegated", ".");
 }
 
+/// A disable comment in an unjudged file is not unused; one in a finished file is.
+#[test]
+fn a_disable_comment_in_an_unjudged_file_is_not_reported_as_unused() {
+    let rule = "postgres-sql-fragment-escape";
+    assert_policies(
+        rule,
+        "uncertain_sql_fragment_disabled",
+        "disabled",
+        "disabled",
+    );
+    let rule = "workflow-topology-policy";
+    assert_policies(rule, "uncertain_workflow_disabled", "disabled", "disabled");
+}
+
 #[test]
 fn sql_fragment_escape_gap_follows_the_policy() {
     let rule = "postgres-sql-fragment-escape";

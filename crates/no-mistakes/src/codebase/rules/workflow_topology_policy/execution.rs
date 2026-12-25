@@ -45,7 +45,7 @@ pub fn diagnostics_prepared(
         let unanalyzable = resolve_unanalyzable(config, rule)?;
         if opts.forbid_reusable_workflow_concurrency {
             let policy = config.effective_rule_analysis(rule)?.unanalyzable;
-            reusable = Some(malformed::stricter(reusable, policy));
+            reusable = Some(reusable.map_or(policy, |current| current.stricter(policy)));
         }
         let entries =
             crate::codebase::rules::config_diagnostic::config_entries(root, config, sources, rule);
@@ -107,6 +107,11 @@ pub fn diagnostics_prepared(
             if diagnostic.code == DiagnosticCode::MalformedWorkflow {
                 match policy {
                     Unanalyzable::Advise | Unanalyzable::Ignore => {
+                        // Unjudged all the same: its disable comments are not unused.
+                        if let Some(session) = session {
+                            let file = Path::new(&diagnostic.workflow_path);
+                            session.record_check_file_analysis_gap(RULE_ID, file);
+                        }
                         output.unanalyzable(policy, malformed::advisory(diagnostic));
                     }
                     _ => malformed::report_malformed(diagnostic, session)?,

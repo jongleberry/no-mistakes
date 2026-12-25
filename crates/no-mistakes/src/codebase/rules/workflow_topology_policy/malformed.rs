@@ -3,21 +3,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
 use crate::codebase::workflow_topology::model::{DiagnosticCode, WorkflowTopology, WorkflowTopologyDiagnostic};
-use crate::config::v2::Unanalyzable;
 use std::path::PathBuf;
-
-/// The policy that fails the most wins: `report`, then `advise`, then `ignore`.
-pub(super) fn stricter(current: Option<Unanalyzable>, next: Unanalyzable) -> Unanalyzable {
-    let rank = |policy: Unanalyzable| match policy {
-        Unanalyzable::Ignore => 0,
-        Unanalyzable::Advise => 1,
-        Unanalyzable::Report | Unanalyzable::Error => 2,
-    };
-    match current {
-        Some(current) if rank(current) >= rank(next) => current,
-        _ => next,
-    }
-}
 
 fn malformed_message(diagnostic: &WorkflowTopologyDiagnostic) -> String {
     format!(

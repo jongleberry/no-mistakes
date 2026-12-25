@@ -34,8 +34,10 @@ use std::path::Path;
 pub(crate) struct FragmentEscapeCheck {
     pub findings: Vec<RuleFinding>,
     pub gaps: Vec<CheckFailure>,
-    /// Gaps every selecting application asked to see without failing.
+    /// Gaps that some application advises on and none fails on.
     pub advisories: Vec<RuleFinding>,
+    /// Files with a gap that does not fail; they are not fully judged either.
+    pub unjudged: Vec<std::path::PathBuf>,
 }
 
 pub(crate) use no_mistakes_postgres_rules::sql_fragment_escape::Options;
@@ -65,12 +67,14 @@ pub(crate) fn check_with_graph(
             findings: Vec::new(),
             gaps: Vec::new(),
             advisories: Vec::new(),
+            unjudged: Vec::new(),
         });
     }
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let mut findings = Vec::new();
     let mut gaps = Vec::new();
     let mut advised = Vec::new();
+    let mut unjudged = Vec::new();
     for application in applications {
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let opts: Options = application.try_rule_options()?;
@@ -92,6 +96,9 @@ pub(crate) fn check_with_graph(
         next.gaps
             .retain(|gap| gap.file.as_ref().is_none_or(|file| filter.is_match(file)));
         findings.extend(next.findings);
+        if matches!(policy, Unanalyzable::Ignore | Unanalyzable::Advise) {
+            unjudged.extend(next.gaps.iter().filter_map(|gap| gap.file.clone()));
+        }
         match policy {
             Unanalyzable::Ignore => {}
             Unanalyzable::Advise => advised.extend(next.gaps),
@@ -112,6 +119,7 @@ pub(crate) fn check_with_graph(
         findings,
         gaps,
         advisories,
+        unjudged,
     })
 }
 

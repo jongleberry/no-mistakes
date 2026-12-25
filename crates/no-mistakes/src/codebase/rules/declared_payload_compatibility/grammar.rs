@@ -60,13 +60,13 @@ pub(super) fn invalid(value: &Value, path: &str, depth: usize) -> Option<String>
         .find_map(|item| invalid(item, &format!("{path}[]"), depth + 1))
 }
 
+/// The type names of JSON Schema.
+pub(super) const TYPES: [&str; 7] = [
+    "object", "array", "string", "number", "integer", "boolean", "null",
+];
+
 fn is_type(kind: &Value) -> bool {
-    let known = |kind: &Value| {
-        matches!(
-            kind.as_str(),
-            Some("object" | "array" | "string" | "number" | "integer" | "boolean" | "null")
-        )
-    };
+    let known = |kind: &Value| kind.as_str().is_some_and(|kind| TYPES.contains(&kind));
     match kind.as_array() {
         Some(kinds) => !kinds.is_empty() && kinds.iter().all(known),
         None => known(kind),

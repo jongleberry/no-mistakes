@@ -2,6 +2,7 @@ import * as barrel from "./barrel";
 import * as clean from "./clean";
 import * as dirtyDefault from "./module-dirty-default";
 import * as extras from "./module-extras";
+import * as merged from "./module-merged";
 import * as kit from "@example/kit";
 import literal from "./literal";
 import { kept, shared } from "./shared";
@@ -74,6 +75,9 @@ export function modules(ids: string[], kind: string) {
     store[kind as "write"](id); // reported
     clean[kind as "trim"](id);
     extras[kind as "trim"](id);
+    extras[kind as "Label"].trim(id);
+    merged[kind as "User"].load(id); // reported
+    merged[kind as "run"](id); // reported
     dirtyDefault[kind as "trim"](id); // reported
     barrel[kind as "write"](id); // reported
     literal[kind as "item"](id); // reported
@@ -152,12 +156,23 @@ declare class LocalRepo {
   trim(): void;
 }
 
+declare const input: string;
+declare function makeRepos(): LocalRepo[];
+
 export function plainLocalValues(method: "trim" | "toISOString") {
   const names = ["a", "b"];
   const dates = [new Date()];
+  const keys = Object.keys(opened);
   names.map((name) => name[method as "trim"]());
   for (const name of names) name[method as "trim"]();
   [new Date()].map((d) => d[method as "toISOString"]());
   dates.map((d) => d[method as "toISOString"]());
+  keys.map((name) => name[method as "trim"]());
+  Object.keys(opened).map((name) => name[method as "trim"]());
+  Object.keys(opened).slice(1).map((name) => name[method as "trim"]());
+  Object.getOwnPropertyNames(opened).map((name) => name[method as "trim"]());
+  input.split(",").map((name) => name[method as "trim"]());
+  for (const name of Object.keys(opened)) name[method as "trim"]();
   [new LocalRepo()].map((r) => r[method as "trim"]()); // reported
+  makeRepos().map((r) => r[method as "trim"]()); // reported
 }

@@ -23,7 +23,7 @@ pub(super) fn is_changed(
         || has_receiver_mutation(origin.ts, name, Some(binding))
 }
 
-/// Some code gives the object of a package another member at or under `path`,
+/// Some code gives the object of a package another member along or at `path`,
 /// as `app.item = run` does for `[]` or `app.locals.item = run` for `["locals"]`.
 pub(super) fn is_extended(
     scope: &TableScope<'_>,
@@ -47,7 +47,10 @@ pub(super) fn has_member_mutation(ts: &TsFileFacts, name: &str, binding: usize, 
 }
 
 pub(in super::super) fn has_any_builtin_mutator(ts: &TsFileFacts, name: &str, binding: usize) -> bool {
-    builtin_mutator_paths(ts, name, binding).next().is_some()
+    ts.value_flow
+        .calls
+        .iter()
+        .any(|call| builtin_mutator_target_path(call, name, binding).is_some())
 }
 
 pub(in super::super) fn record_export_mutations(
@@ -71,7 +74,7 @@ pub(in super::super) fn record_export_mutations(
     for history in histories(ts, local, 0) {
         collect_extended_paths(history, &mut Vec::new(), &mut paths);
     }
-    paths.extend(builtin_mutator_paths(ts, local, 0));
+    paths.extend(builtin_mutator_writes(ts, local, 0));
     if !paths.is_empty() {
         mutated.extended.entry(canon).or_default().extend(paths);
     }
@@ -86,25 +89,30 @@ fn record_namespace_mutations(
     mutated: &mut MutatedExports,
 ) {
     let mut names = std::collections::BTreeSet::new();
-    let mut all = false;
+    let mut dynamic_paths: Vec<ExtendedWrite> = Vec::new();
     for history in histories(ts, local, 0) {
         names.extend(history.members.keys().cloned());
         if let Some(own) = history.assigned.as_deref() {
             names.extend(own.members.keys().cloned());
-            all |= own.dynamic.is_some();
-        }
-        all |= history.dynamic.is_some();
-    }
-    let builtins: Vec<_> = builtin_mutator_paths(ts, local, 0).collect();
-    for path in &builtins {
-        match path.first() {
-            Some(Some(key)) => {
-                names.insert(key.clone());
+            if history.has_non_data_assignment && own.dynamic.is_some() {
+                dynamic_paths.push((Vec::new(), None));
             }
-            _ => all = true,
+        }
+        if let Some(child) = history.dynamic.as_deref() {
+            collect_extended_paths(child, &mut Vec::new(), &mut dynamic_paths);
         }
     }
-    if all {
+    let builtins: Vec<_> = builtin_mutator_writes(ts, local, 0).collect();
+    for (target, key) in &builtins {
+        match (target.first().map(Option::as_deref), key.as_deref()) {
+            (Some(Some(member)), _) | (None, Some(member)) => {
+                names.insert(member.to_string());
+            }
+            (None, None) => dynamic_paths.push((Vec::new(), None)),
+            (Some(None), _) => dynamic_paths.push((target[1..].to_vec(), key.clone())),
+        }
+    }
+    if !dynamic_paths.is_empty() {
         if let Some(target_ts) = usable_ts(facts, target) {
             names.extend(target_ts.exported_bindings.iter().map(|b| b.exported.clone()));
         }
@@ -113,21 +121,21 @@ fn record_namespace_mutations(
         let Some(canon) = resolve_exported_value(graph, facts, target, &member, 0) else {
             continue;
         };
-        let mut paths = Vec::new();
+        let mut paths: Vec<ExtendedWrite> = Vec::new();
         for history in histories(ts, local, 0) {
             if let Some(child) = history.members.get(&member) {
                 collect_extended_paths(child, &mut Vec::new(), &mut paths);
             }
             if history.has_non_data_assignment && assigned_touches(history, Some(&member)) {
-                paths.push(Vec::new());
+                paths.push((Vec::new(), None));
             }
         }
-        if all {
-            paths.push(Vec::new());
-        }
-        for path in &builtins {
-            if path.first().and_then(Option::as_deref) == Some(member.as_str()) {
-                paths.push(path[1..].to_vec());
+        paths.extend(dynamic_paths.iter().cloned());
+        for (target, key) in &builtins {
+            if target.first().and_then(Option::as_deref) == Some(member.as_str()) {
+                paths.push((target[1..].to_vec(), key.clone()));
+            } else if target.is_empty() && key.as_deref() == Some(member.as_str()) {
+                paths.push((Vec::new(), None));
             }
         }
         if !paths.is_empty() {

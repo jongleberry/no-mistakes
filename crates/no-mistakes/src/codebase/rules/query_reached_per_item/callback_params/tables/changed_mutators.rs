@@ -1,62 +1,146 @@
+pub(in super::super) type ExtendedWrite = (Vec<Option<String>>, Option<String>);
+
 fn has_builtin_mutator_call_path(
     ts: &TsFileFacts,
     name: &str,
     binding: usize,
     path: &[Option<&str>],
 ) -> bool {
-    builtin_mutator_paths(ts, name, binding).any(|call_path| path_prefix(&call_path, path))
+    builtin_mutator_writes(ts, name, binding)
+        .any(|(target, key)| matches_path(&target, key.as_deref(), path))
 }
 
-fn builtin_mutator_paths<'a>(
+pub(in super::super) fn has_direct_builtin_mutator(
+    ts: &TsFileFacts,
+    name: &str,
+    binding: usize,
+) -> bool {
+    ts.value_flow
+        .calls
+        .iter()
+        .any(|call| builtin_mutator_target_path(call, name, binding).is_some_and(|p| p.is_empty()))
+}
+
+fn builtin_mutator_target_path(
+    call: &crate::codebase::dependencies::extract::ValueCall,
+    name: &str,
+    binding: usize,
+) -> Option<Vec<Option<String>>> {
+    let ValueExpression::Member(base, method) = &call.callee else {
+        return None;
+    };
+    let target_call = matches!(
+        base.as_ref(),
+        ValueExpression::Named { name: obj, scope: None, .. }
+            if (obj == "Object"
+                && matches!(
+                    method.as_str(),
+                    "assign" | "defineProperty" | "defineProperties" | "setPrototypeOf"
+                ))
+                || (obj == "Reflect"
+                    && matches!(method.as_str(), "set" | "defineProperty" | "setPrototypeOf"))
+    );
+    if !target_call {
+        return None;
+    }
+    let mut expr = call.arguments.first()?;
+    let mut rev = Vec::new();
+    loop {
+        match expr {
+            ValueExpression::Member(obj, key) => {
+                rev.push(Some(key.clone()));
+                expr = obj.as_ref();
+            }
+            ValueExpression::OpaqueMember(obj) => {
+                rev.push(None);
+                expr = obj.as_ref();
+            }
+            ValueExpression::Named {
+                name: target,
+                scope: Some(target_scope),
+                ..
+            } if target == name && *target_scope == binding => {
+                rev.reverse();
+                return Some(rev);
+            }
+            _ => return None,
+        }
+    }
+}
+
+fn builtin_mutator_writes<'a>(
     ts: &'a TsFileFacts,
     name: &'a str,
     binding: usize,
-) -> impl Iterator<Item = Vec<Option<String>>> + 'a {
-    ts.value_flow.calls.iter().filter_map(move |call| {
-        let ValueExpression::Member(base, method) = &call.callee else {
-            return None;
+) -> impl Iterator<Item = ExtendedWrite> + 'a {
+    ts.value_flow.calls.iter().flat_map(move |call| {
+        let Some(target) = builtin_mutator_target_path(call, name, binding) else {
+            return Vec::new();
         };
-        let target_call = matches!(
-            base.as_ref(),
-            ValueExpression::Named { name: obj, scope: None, .. }
-                if (obj == "Object"
-                    && matches!(
-                        method.as_str(),
-                        "assign" | "defineProperty" | "defineProperties" | "setPrototypeOf"
-                    ))
-                    || (obj == "Reflect"
-                        && matches!(method.as_str(), "set" | "defineProperty" | "setPrototypeOf"))
-        );
-        if !target_call {
-            return None;
-        }
-        let mut expr = call.arguments.first()?;
-        let mut rev = Vec::new();
-        loop {
-            match expr {
-                ValueExpression::Member(obj, key) => {
-                    rev.push(Some(key.clone()));
-                    expr = obj.as_ref();
-                }
-                ValueExpression::OpaqueMember(obj) => {
-                    rev.push(None);
-                    expr = obj.as_ref();
-                }
-                ValueExpression::Named {
-                    name: target,
-                    scope: Some(target_scope),
-                    ..
-                } if target == name && *target_scope == binding => {
-                    rev.reverse();
-                    return Some(rev);
-                }
-                _ => return None,
-            }
+        match ts.table_calls.mutator_writes.get(&(call.offset, call.end)) {
+            Some(keys) => keys.iter().map(|key| (target.clone(), key.clone())).collect(),
+            None => vec![(target, None)],
         }
     })
 }
 
-pub(in super::super) fn path_prefix(prefix: &[Option<String>], path: &[Option<&str>]) -> bool {
+pub(in super::super) fn matches_path(
+    target: &[Option<String>],
+    key: Option<&str>,
+    path: &[Option<&str>],
+) -> bool {
+    if !path_prefix(target, path) {
+        return false;
+    }
+    match path.get(target.len()).copied() {
+        None => true,
+        Some(next) => key.is_none() || next.is_none() || key == next,
+    }
+}
+
+pub(super) fn extends_member(
+    origin: Origin<'_>,
+    name: &str,
+    binding: usize,
+    path: &[Option<&str>],
+    member: &str,
+) -> bool {
+    histories(origin.ts, name, binding).any(|h| history_writes_member(h, path, member))
+        || builtin_mutator_writes(origin.ts, name, binding).any(|(target, key)| {
+            target.len() == path.len()
+                && path_prefix(&target, path)
+                && key.as_deref().is_none_or(|k| k == member)
+        })
+}
+
+fn history_writes_member(
+    history: &ValueMutationHistory,
+    path: &[Option<&str>],
+    member: &str,
+) -> bool {
+    let Some((first, rest)) = path.split_first() else {
+        return history.has_non_data_assignment && assigned_touches(history, Some(member));
+    };
+    if history
+        .dynamic
+        .as_deref()
+        .is_some_and(|child| history_writes_member(child, rest, member))
+    {
+        return true;
+    }
+    match first {
+        Some(key) => history
+            .members
+            .get(*key)
+            .is_some_and(|child| history_writes_member(child, rest, member)),
+        None => history
+            .members
+            .values()
+            .any(|child| history_writes_member(child, rest, member)),
+    }
+}
+
+pub(super) fn path_prefix(prefix: &[Option<String>], path: &[Option<&str>]) -> bool {
     prefix.len() <= path.len()
         && prefix
             .iter()
@@ -77,10 +161,10 @@ fn assigned_touches(history: &ValueMutationHistory, segment: Option<&str>) -> bo
 fn collect_extended_paths(
     history: &ValueMutationHistory,
     prefix: &mut Vec<Option<String>>,
-    out: &mut Vec<Vec<Option<String>>>,
+    out: &mut Vec<ExtendedWrite>,
 ) {
     if history.has_non_data_assignment {
-        out.push(prefix.clone());
+        out.push((prefix.clone(), None));
     }
     for (key, child) in &history.members {
         prefix.push(Some(key.clone()));

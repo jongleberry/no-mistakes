@@ -1,7 +1,9 @@
 use super::super::{CheckFactMap, DepGraph};
 use super::export_lookup::{lookup_exported_binding, ExportLookup};
 use super::resolve::{resolve_arg, ResolveContext};
-use super::tables::{has_any_builtin_mutator, path_prefix, record_export_mutations};
+use super::tables::{
+    has_any_builtin_mutator, matches_path, record_export_mutations, ExtendedWrite,
+};
 use super::value_proof::CallbackValue;
 use super::{usable_ts, ArgOutcome};
 use crate::codebase::dependencies::extract::{
@@ -70,15 +72,15 @@ pub(super) fn resolve_exported_value(
 pub(super) struct MutatedExports {
     pub changed: BTreeSet<(PathBuf, String)>,
     pub namespace_changed: BTreeSet<(PathBuf, String)>,
-    /// Non-data write paths on an export (`[]` for the object itself).
-    pub extended: BTreeMap<(PathBuf, String), Vec<Vec<Option<String>>>>,
+    /// Write paths on an export that may add a function (`[]` for the object itself).
+    pub extended: BTreeMap<(PathBuf, String), Vec<ExtendedWrite>>,
 }
 
 impl MutatedExports {
     pub(super) fn is_extended(&self, file: &Path, name: &str, path: &[Option<&str>]) -> bool {
         self.extended
             .get(&(file.to_path_buf(), name.to_string()))
-            .is_some_and(|paths| paths.iter().any(|ext| path_prefix(ext, path)))
+            .is_some_and(|paths| paths.iter().any(|(t, k)| matches_path(t, k.as_deref(), path)))
     }
 }
 

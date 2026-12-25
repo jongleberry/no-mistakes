@@ -32,7 +32,10 @@ mod passed_inline;
 mod read;
 
 pub(in super::super) use callers::Receivers;
-pub(super) use changed::{has_any_builtin_mutator, path_prefix, record_export_mutations};
+pub(super) use changed::{
+    has_any_builtin_mutator, has_direct_builtin_mutator, matches_path, record_export_mutations,
+    ExtendedWrite,
+};
 pub(in super::super) use emit::emit_table_calls;
 
 /// Every function that one call can pick.

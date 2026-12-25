@@ -35,8 +35,6 @@ fn is_platform_constructor(origin: Origin<'_>, callee: &ValueExpression) -> bool
                 | "Boolean"
                 | "BigInt"
                 | "Error"
-                | "Map"
-                | "Set"
         )
 }
 
@@ -69,6 +67,9 @@ fn judge_iterated_foreign(
     let Some(list) = list else {
         return false;
     };
+    if rev_path.is_empty() && is_string_list(scope, origin, list) {
+        return true;
+    }
     let Some(members) = read::members(scope, origin, list) else {
         return false;
     };
@@ -76,6 +77,56 @@ fn judge_iterated_foreign(
         && members
             .iter()
             .all(|member| judge_package(scope, member.origin, &member.value, rev_path, out))
+}
+
+/// Built-in producers whose elements are always strings (`Object.keys(x)`,
+/// `Object.getOwnPropertyNames(x)`, `text.split(",")`, `text.match(re)`).
+fn is_string_list(scope: &TableScope<'_>, origin: Origin<'_>, list: &ValueExpression) -> bool {
+    let Some(origin) = origin.deeper() else {
+        return false;
+    };
+    match list {
+        ValueExpression::Named {
+            name,
+            scope: Some(binding),
+            ..
+        } => {
+            !super::changed::is_changed(scope, origin, name, *binding)
+                && super::bound::grown_by(scope, origin, name, *binding)
+                    .is_some_and(|added| added.is_empty())
+                && super::bound::bound_value(scope, origin, name, *binding)
+                    .is_some_and(|value| is_string_list(scope, origin, value))
+        }
+        ValueExpression::Call(start, end) => {
+            if let Some(inner) = super::bound::same_members(scope, origin, *start, *end) {
+                return is_string_list(scope, origin, inner);
+            }
+            let Some(call) = call_at(scope, origin, *start, *end) else {
+                return false;
+            };
+            let ValueExpression::Member(base, method) = &call.callee else {
+                return false;
+            };
+            if matches!(
+                base.as_ref(),
+                ValueExpression::Named {
+                    name,
+                    scope: None,
+                    ..
+                } if name == "Object" && import_of(origin, "Object", None).is_none()
+            ) && matches!(method.as_str(), "keys" | "getOwnPropertyNames")
+            {
+                return true;
+            }
+            matches!(method.as_str(), "split" | "match")
+                && !scope.graph.call_sites_in_file(origin.file).iter().any(|site| {
+                    site.offset == *start
+                        && site.source_callee == call.source_callee
+                        && site.target_nodes().next().is_some()
+                })
+        }
+        _ => false,
+    }
 }
 
 fn names_module(scope: &TableScope<'_>, specifier: &str) -> bool {

@@ -243,3 +243,59 @@ export async function jobStepsWrite(job: { steps: Run[]; status: string }) {
     await job.steps[at]("a"); // unanalyzable
   }
 }
+
+export async function jobAssignPlain(job: { steps: Run[]; status: string; note?: string }) {
+  Object.assign(job, { status: "running", note: undefined });
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a");
+  }
+}
+
+export async function jobReflectPlain(job: { steps: Run[]; status: string }) {
+  Reflect.set(job, "status", "x");
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a");
+  }
+}
+
+export async function jobDefinePlain(job: { steps: Run[]; status: string }) {
+  Object.defineProperty(job, "status", { value: "running" });
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a");
+  }
+}
+
+export async function jobReflectOtherKey(job: { steps: Run[]; extra?: Run }) {
+  Reflect.set(job, "extra", load);
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a");
+  }
+}
+
+export async function jobAssignDirty(job: { steps: Run[]; status: string }) {
+  Object.assign(job, { steps: [load] });
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a"); // unanalyzable
+  }
+}
+
+export async function jobReflectDirty(job: { steps: Run[]; status: string }) {
+  Reflect.set(job, "steps", [load]);
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a"); // unanalyzable
+  }
+}
+
+export async function jobDefineDirty(job: { steps: Run[]; status: string }) {
+  Object.defineProperty(job, "steps", { value: [load] });
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a"); // unanalyzable
+  }
+}
+
+export async function storeMethodWrite(ids: string[], stores: Record<string, Store>, kind: string) {
+  stores[kind].load = load;
+  for (const id of ids) {
+    await stores[kind].load(id); // unanalyzable
+  }
+}

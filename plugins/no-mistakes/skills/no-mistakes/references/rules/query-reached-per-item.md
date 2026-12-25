@@ -764,10 +764,12 @@ member or the table cannot be read. It is never an ordinary finding.
   It is also reported when code gives the object a member of its own,
   `app.item = run`, `app[key] = run` or `Object.assign(app, { .. })`. Setup lines
   do not count: a write below a member, `app.locals.title = title`, keeps
-  `app[kind](id)` quiet, and plain data in a member, `logger.level = "debug"` or
-  `= process.env.LOG_LEVEL`, keeps `logger[level](text)` quiet. Storing a
-  function below a member (`app.locals.item = run`) still reports a call that
-  picks from that member (`app.locals[kind](id)`).
+  `app[kind](id)` quiet, and plain data in a member, `logger.level = "debug"`,
+  `= process.env.LOG_LEVEL`, `Object.assign(job, { status: "running" })`,
+  `Reflect.set(job, "status", "x")`, `Object.defineProperty(job, "status", { value: "running" })`,
+  or a plain-data dynamic-key write through a namespace import, keeps clean
+  tables quiet. Storing a function below a member (`app.locals.item = run`)
+  still reports a call that picks from that member (`app.locals[kind](id)`).
 - A table is quiet when all its members are known and none reaches a sink.
   Local functions, exports of a package, globals and plain data are all known.
 - Loops over a finite list, chunk loops and keyset pages are exempt here too.
@@ -827,6 +829,10 @@ is also reported in the helper.
 These stay quiet although the function is not known:
 
 - A `Map` lookup, `handlers.get(kind)(id)`.
+- Built-in string lists in array callbacks or `for...of`, such as
+  `Object.keys(x).map((name) => name[method]())`,
+  `Object.getOwnPropertyNames(x).map(...)`, `input.split(",").map(...)`, and
+  `input.match(re).map(...)` (non-string unreadable lists still report).
 - `stores[kind].load(id)` for a store that the rule cannot read, as for
   `store.load(id)`: an object that a call or `new` made, as in
   `queues[kind].add(id)`, or a parameter whose callers pass such an object. Also

@@ -138,6 +138,11 @@ impl ImportCollector {
                             && self.unbound_name(&env.object) == Some("process")
                 )
             }
+            Expression::Identifier(id)
+                if id.name == "undefined" && self.unbound_name(value) == Some("undefined") =>
+            {
+                true
+            }
             literal => literal.is_literal(),
         }
     }

@@ -20,6 +20,7 @@ include!("extract_table_literals.rs");
 include!("extract_table_modules.rs");
 include!("extract_table_parameters.rs");
 include!("extract_table_values.rs");
+include!("extract_table_mutators.rs");
 
 struct PerItemRange {
     span: oxc_span::Span,

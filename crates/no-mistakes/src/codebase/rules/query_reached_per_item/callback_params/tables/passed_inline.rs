@@ -2,7 +2,7 @@
 //! (`plugins.map((p) => p[hook](id))`) back to the receiver array.
 use super::super::is_reassigned_local;
 use super::bound::{argument_of, call_at, grown_by};
-use super::changed::is_extended;
+use super::changed::{extends_member, is_extended};
 use super::judge::{judge_value, Origin};
 use super::member::MemberMode;
 use super::passed::{pick, Step};
@@ -119,19 +119,23 @@ pub(super) fn note_local_writes(
 ) {
     let picked_fn =
         !matches!(steps.first(), Some(Step::Key(_))) || mode != MemberMode::PickedObject;
+    let path: Vec<Option<&str>> = steps
+        .iter()
+        .skip(1)
+        .rev()
+        .map(|step| match step {
+            Step::Key(key) => Some(key.as_str()),
+            Step::Any => None,
+        })
+        .collect();
     if picked_fn {
-        let path: Vec<Option<&str>> = steps
-            .iter()
-            .skip(1)
-            .rev()
-            .map(|step| match step {
-                Step::Key(key) => Some(key.as_str()),
-                Step::Any => None,
-            })
-            .collect();
         if is_reassigned_local(origin.ts, name, binding)
             || is_extended(scope, origin, name, binding, &path)
         {
+            out.unread = true;
+        }
+    } else if let Some(Step::Key(member)) = steps.first() {
+        if extends_member(origin, name, binding, &path, member) {
             out.unread = true;
         }
     }

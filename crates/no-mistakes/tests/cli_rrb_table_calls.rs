@@ -174,8 +174,8 @@ fn marked(sources: &[(&str, &str)], mark: &str) -> Vec<(String, u64)> {
         .collect()
 }
 
-/// A table that is a parameter is judged at the calls that pass it, with the
-/// answer that one function gets there. No line of a helper is reported.
+/// A table that is a parameter is judged at the calls that pass it. A helper's
+/// own line is reported, under `report` only, when its table cannot be followed.
 #[test]
 fn query_reached_per_item_passed_tables_check_json_snapshot() {
     let dir = "query-reached-per-item/table-calls/passed";

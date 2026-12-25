@@ -9,7 +9,6 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
     collector.finish_foreign_receiver_writes();
     collector.finish_bounded_value_flow();
     collector.finish_bounded_per_item_calls();
-    let collects_table_calls = collector.collects_table_calls();
     collector.finish_identifier_locals();
     collector.callback_arguments.sort_unstable();
     collector.uncalled_closures.sort_unstable();
@@ -93,11 +92,6 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         .map(|binding| binding.alias)
         .collect();
     let exported_type_scopes = collector.exported_type_scopes;
-    if collects_table_calls {
-        let mut exported_types: Vec<_> = exported_type_scopes.iter().cloned().collect();
-        exported_types.sort();
-        collector.table_calls.facts.exported_types = exported_types;
-    }
     let mut exported_functions: Vec<_> = collector
         .exported_functions
         .into_iter()

@@ -6,7 +6,6 @@ use super::judge::Origin;
 use super::read::{local, Member};
 use super::TableScope;
 use crate::codebase::dependencies::extract::{ExportedBinding, ValueExpression};
-use crate::codebase::ts_source::facts::TsFileFacts;
 use std::path::Path;
 
 pub(super) fn imported<'a>(
@@ -54,7 +53,11 @@ fn namespace_member<'a>(
     let ts = origin.ts;
     let local = export.local.as_str();
     let exported = export.exported.as_str();
-    if is_non_value_export(ts, local) {
+    if ts
+        .class_scopes
+        .binary_search_by(|scope| scope.as_str().cmp(local))
+        .is_ok()
+    {
         return None;
     }
     let has_binding = scope.file_index(origin).binding(0, local).is_some();
@@ -108,18 +111,6 @@ fn namespace_member<'a>(
         }
     }
     None
-}
-
-/// Types and classes are exports too, and neither is a call here.
-fn is_non_value_export(ts: &TsFileFacts, local: &str) -> bool {
-    ts.class_scopes
-        .binary_search_by(|scope| scope.as_str().cmp(local))
-        .is_ok()
-        || ts
-            .table_calls
-            .exported_types
-            .binary_search_by(|scope| scope.as_str().cmp(local))
-            .is_ok()
 }
 
 /// The file that declares an export, and the name it has there.

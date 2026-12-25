@@ -4,6 +4,7 @@ import createApp from "@example/server";
 import { load as missingLoad } from "./generated/client";
 import * as gen from "./generated/client";
 import * as clean from "./clean";
+import * as dynDirty from "./ns-dynamic-dirty";
 import * as exportedLet from "./exported-let";
 import * as nsTables from "./ns-tables";
 import { crossFileClean, crossFileLoaders } from "./ns-tables";
@@ -33,6 +34,10 @@ const plain = { trim: (id: string) => id.trim() };
 const dirty = { item: (id: string) => read(id) };
 
 nsTables.sameFileLoaders.item = (id) => read(id);
+
+export function mutateDynDirty(section: "handlers") {
+  dynDirty[section].extra = read;
+}
 
 const instanceLoaders = { user: repo.load };
 const staticLoaders = { user: UserRepo.all };
@@ -73,6 +78,7 @@ export function tableMembers(
 
     exportedLet[kind](id); // reported
     clean[kind](id);
+    dynDirty.handlers[kind](id); // reported
 
     let localLoad = dirty[kind];
     localLoad(id); // reported

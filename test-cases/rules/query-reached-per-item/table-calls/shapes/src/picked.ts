@@ -22,6 +22,8 @@ const made = { user: { load: makeLoad() }, team: stores.user };
 const queues = { user: new Queue("user"), team: new Queue("team") };
 const counts = { user: [] as string[], team: [] as string[] };
 const cleanStores = { user: stores.user, team: { load: (id: string) => id.trim() } };
+const serviceMap = new Map([["user", stores.team]]);
+const handlerMap = new Map([["user", (id: string) => read(id)]]);
 
 export async function reportedMethods(
   ids: string[],
@@ -48,6 +50,7 @@ export async function reportedMethods(
     await deepVersioned[kind].items.load(id); // reported
     await made[kind].load(id); // reported
     await services[kind].item(id); // reported
+    await serviceMap.get(kind)![kind as "load"](id); // reported
   }
   for (let index = 0; index < rows.length; index += 1) {
     rows[index].query(); // reported
@@ -77,6 +80,7 @@ export async function quietMethods(
     rows[index].name.trim();
     rows[index].save();
     await given[kind].load(id);
+    await handlerMap.get(kind)!(id);
   }
 }
 

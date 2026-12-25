@@ -204,7 +204,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/helper-callers.ts",
           "import": "helpers.byStore",
-          "line": 34,
+          "line": 38,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.byStore` reaches `store` via reaching → helpers.byStore → stores[kind].load (src/helpers.ts:78) → load → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await helpers.byStore(ids, { user: { load } }, kind); // finding",
@@ -275,6 +275,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/helper-callers.ts",
+          "import": "helpers.jobAssignPlain",
+          "line": 31,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.jobAssignPlain` reaches `store` via reaching → helpers.jobAssignPlain → job.steps[at] (src/helpers.ts:250) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.jobAssignPlain({ steps: [load], status: \"new\" }); // finding",
+          "target": "store: reaching → helpers.jobAssignPlain → job.steps[at] (src/helpers.ts:250) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.jobDefinePlain",
+          "line": 33,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.jobDefinePlain` reaches `store` via reaching → helpers.jobDefinePlain → job.steps[at] (src/helpers.ts:264) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.jobDefinePlain({ steps: [load], status: \"new\" }); // finding",
+          "target": "store: reaching → helpers.jobDefinePlain → job.steps[at] (src/helpers.ts:264) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.jobReflectOtherKey",
+          "line": 34,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.jobReflectOtherKey` reaches `store` via reaching → helpers.jobReflectOtherKey → job.steps[at] (src/helpers.ts:271) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.jobReflectOtherKey({ steps: [load] }); // finding",
+          "target": "store: reaching → helpers.jobReflectOtherKey → job.steps[at] (src/helpers.ts:271) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.jobReflectPlain",
+          "line": 32,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.jobReflectPlain` reaches `store` via reaching → helpers.jobReflectPlain → job.steps[at] (src/helpers.ts:257) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.jobReflectPlain({ steps: [load], status: \"new\" }); // finding",
+          "target": "store: reaching → helpers.jobReflectPlain → job.steps[at] (src/helpers.ts:257) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
           "import": "helpers.loopJobStatus",
           "line": 28,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.loopJobStatus` reaches `store` via reaching → helpers.loopJobStatus → job.steps[at] (src/helpers.ts:219) → load → read",
@@ -285,7 +321,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/helper-callers.ts",
           "import": "helpers.member",
-          "line": 31,
+          "line": 35,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.member` reaches `store` via reaching → helpers.member → table[kind] (src/helpers.ts:74) → load → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await helpers.member(ids, load, \"run\"); // finding",
@@ -713,7 +749,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/helper-callers.ts",
           "import": "helpers.byStore",
-          "line": 34,
+          "line": 38,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.byStore` reaches `store` via reaching → helpers.byStore → stores[kind].load (src/helpers.ts:78) → load → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await helpers.byStore(ids, { user: { load } }, kind); // finding",
@@ -784,6 +820,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/helper-callers.ts",
+          "import": "helpers.jobAssignPlain",
+          "line": 31,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.jobAssignPlain` reaches `store` via reaching → helpers.jobAssignPlain → job.steps[at] (src/helpers.ts:250) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.jobAssignPlain({ steps: [load], status: \"new\" }); // finding",
+          "target": "store: reaching → helpers.jobAssignPlain → job.steps[at] (src/helpers.ts:250) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.jobDefinePlain",
+          "line": 33,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.jobDefinePlain` reaches `store` via reaching → helpers.jobDefinePlain → job.steps[at] (src/helpers.ts:264) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.jobDefinePlain({ steps: [load], status: \"new\" }); // finding",
+          "target": "store: reaching → helpers.jobDefinePlain → job.steps[at] (src/helpers.ts:264) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.jobReflectOtherKey",
+          "line": 34,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.jobReflectOtherKey` reaches `store` via reaching → helpers.jobReflectOtherKey → job.steps[at] (src/helpers.ts:271) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.jobReflectOtherKey({ steps: [load] }); // finding",
+          "target": "store: reaching → helpers.jobReflectOtherKey → job.steps[at] (src/helpers.ts:271) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.jobReflectPlain",
+          "line": 32,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.jobReflectPlain` reaches `store` via reaching → helpers.jobReflectPlain → job.steps[at] (src/helpers.ts:257) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.jobReflectPlain({ steps: [load], status: \"new\" }); // finding",
+          "target": "store: reaching → helpers.jobReflectPlain → job.steps[at] (src/helpers.ts:257) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
           "import": "helpers.loopJobStatus",
           "line": 28,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.loopJobStatus` reaches `store` via reaching → helpers.loopJobStatus → job.steps[at] (src/helpers.ts:219) → load → read",
@@ -794,7 +866,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/helper-callers.ts",
           "import": "helpers.member",
-          "line": 31,
+          "line": 35,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.member` reaches `store` via reaching → helpers.member → table[kind] (src/helpers.ts:74) → load → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await helpers.member(ids, load, \"run\"); // finding",
@@ -936,6 +1008,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/helpers.ts",
+          "import": "job.steps[at]",
+          "line": 278,
+          "message": "per-item call is unanalyzable: for `job.steps[at]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await job.steps[at](\"a\"); // unanalyzable"
+        },
+        {
+          "file": "src/helpers.ts",
+          "import": "job.steps[at]",
+          "line": 285,
+          "message": "per-item call is unanalyzable: for `job.steps[at]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await job.steps[at](\"a\"); // unanalyzable"
+        },
+        {
+          "file": "src/helpers.ts",
+          "import": "job.steps[at]",
+          "line": 292,
+          "message": "per-item call is unanalyzable: for `job.steps[at]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await job.steps[at](\"a\"); // unanalyzable"
+        },
+        {
+          "file": "src/helpers.ts",
           "import": "plugin[hook]",
           "line": 100,
           "message": "per-item call is unanalyzable: map callback `plugin[hook]` picks its function at run time, and one of its choices reaches `store` via load → read; call the function by name, batch the call before the loop, or add an `allow` entry",
@@ -965,6 +1061,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item call is unanalyzable: for-of `rest[hook]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "await rest[hook]?.(\"a\"); // unanalyzable"
+        },
+        {
+          "file": "src/helpers.ts",
+          "import": "stores[kind].load",
+          "line": 299,
+          "message": "per-item call is unanalyzable: for-of `stores[kind].load` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stores[kind].load(id); // unanalyzable"
         },
         {
           "file": "src/helpers.ts",

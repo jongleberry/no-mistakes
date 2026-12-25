@@ -16,16 +16,19 @@ pub struct PerItemTableCalls {
     pub calls: Vec<PerItemTableCall>,
     /// Getters of `const` object literals: reading the key runs them.
     pub getters: Vec<CallableId>,
-    /// `const` values that the value flow reads as unknown. A literal member of
-    /// a table is a `Scalar` here, so it is no possible function, and `new X()`
-    /// is a `Call`.
+    /// `const` values that the value flow reads as unknown, plus `let` and
+    /// `var` bindings that start as plain data and may be reassigned later. A
+    /// literal member of a table is a `Scalar` here, so it is no possible
+    /// function, and `new X()` is a `Call`.
     pub known_values: FxHashMap<usize, FxHashMap<String, ValueExpression>>,
     /// The module that each `require(..)` loads, by the place of the call.
     pub required: FxHashMap<(u32, u32), String>,
     /// The module of each `import name = require(..)`, by name.
     pub import_equals: FxHashMap<String, String>,
-    /// Sorted exported type, interface, and enum names (skipped in namespace tables).
-    pub exported_types: Vec<String>,
+    /// Keys of `Object.{assign,defineProperty}` and `Reflect.{set,defineProperty}`
+    /// calls that may store a non-data value (`None` means any key). An empty list
+    /// means only plain data was written.
+    pub mutator_writes: FxHashMap<(u32, u32), Vec<Option<String>>>,
     /// Where an assignment writes data that holds no function.
     pub data_writes: FxHashSet<u32>,
     /// Parameters that the value flow leaves out, by scope and name. A rest
@@ -115,6 +118,7 @@ impl ImportCollector {
             return;
         }
         self.record_table_require(call);
+        self.record_table_mutator(call);
         let caller_id = self.current_function_id();
         let offset = call.span.start;
         let Some(construct) = self

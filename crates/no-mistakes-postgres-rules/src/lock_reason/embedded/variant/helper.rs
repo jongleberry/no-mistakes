@@ -85,7 +85,7 @@ pub(super) fn check_embedded_helpers(
             )
         };
         let in_inserted = positions.inserted_row(sql_line, sql_column) != 0;
-        let identity = identity.placed(place, in_inserted);
+        let identity = identity.placed(place, in_inserted, (sql_line, sql_column));
         let base = check
             .sql_comments
             .status_for_sql_line(sql_line, sql_column)

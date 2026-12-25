@@ -1,0 +1,13 @@
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    severity: error
+    include: ['src/shape/*.mts']
+    options:
+      importSpecifier: '@db/client'
+      executorTypeNames: [TxQuery]
+      unanalyzableSql: ignore
+      bannedShapes: [not-in-subquery, banned-function-call]
+      shapeOptions:
+        bannedFunctionCall:
+          functions: [pg_sleep]

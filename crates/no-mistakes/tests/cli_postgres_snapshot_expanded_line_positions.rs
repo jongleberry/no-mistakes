@@ -1,5 +1,5 @@
-//! A finding stays on the line that inserts a constant's text, however many
-//! lines the text has. Each file holds one way of inserting it.
+//! A finding in inserted text is on the line that inserts it, however many
+//! lines the text has. Some findings are in the module that declares the text.
 
 use super::check_json_snapshot;
 use std::path::PathBuf;
@@ -71,6 +71,72 @@ fn postgres_expanded_line_positions_check_json_snapshot() {
             ("src/unchanged.mts", 7),
             ("src/unchanged.mts", 11),
             ("src/unchanged.mts", 19),
+        ]
+    );
+}
+
+#[test]
+fn postgres_shape_policy_reports_inserted_text_at_the_append() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/expanded-line-positions");
+    let reports = check_json_snapshot::assert_saved_fixture_report(
+        "postgres_expanded_line_positions_shape",
+        &[("shape", root.clone(), root.join("shape.yml"))],
+        &[],
+        &[],
+    );
+    let found: Vec<_> = reports["shape"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            let target = finding["target"].as_str().unwrap();
+            (finding["line"].as_u64().unwrap(), target)
+        })
+        .collect();
+    // Two `NOT IN` of one constant are two findings. The constant's second use
+    // is below a disable comment.
+    assert_eq!(
+        found,
+        [
+            (14, "not-in-subquery"),
+            (14, "not-in-subquery"),
+            (14, "banned-function-call"),
+            (24, "not-in-subquery"),
+        ]
+    );
+}
+
+#[test]
+fn postgres_lock_ceiling_counts_lock_strengths_in_one_constant() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/inserted-lock-strengths");
+    let reports = check_json_snapshot::assert_saved_fixture_report(
+        "postgres_inserted_lock_strengths",
+        &[("ceiling", root.clone(), root.join("no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let found: Vec<_> = reports["ceiling"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            let target = finding["target"].as_str().unwrap();
+            (finding["file"].as_str().unwrap(), target)
+        })
+        .collect();
+    // Every ceiling is 1. `strength-choice.mts` and `one-call-two-names.mts`
+    // hold one lock each and stay at it.
+    assert_eq!(
+        found,
+        [
+            ("no-mistakes.yml", "max-unmarked"),
+            ("no-mistakes.yml", "max-unmarked"),
+            ("src/helper-and-lock.mts", "for-update"),
+            ("src/helper-and-lock.mts", "helper"),
+            ("src/strengths.mts", "for-share"),
+            ("src/strengths.mts", "for-update"),
         ]
     );
 }

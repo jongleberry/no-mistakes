@@ -7,7 +7,9 @@ mod tests;
 use crate::lock_reason::{
     comment::ReasonStatus,
     comments_index::CommentIndex,
-    findings::{unanalyzable_finding, FileOutcome, ADVISORY_GAP, PARSE_GAP, ROUTINE_GAP},
+    findings::{
+        unanalyzable_finding, FileOutcome, SiteIdentity, ADVISORY_GAP, PARSE_GAP, ROUTINE_GAP,
+    },
     gaps::unmatched_advisories,
     Policy,
 };
@@ -88,8 +90,10 @@ pub(super) fn check_variant<'c>(
         call_status,
         isolation: inherited,
     };
+    let reading = ctx.out.unmarked.len();
     locks::check_embedded_locks(&check, statement, positions, ctx.out);
     helper::check_embedded_helpers(ctx.options, &check, statement, positions, ctx.out);
+    SiteIdentity::mark_neighbours(&mut ctx.out.unmarked[reading..]);
 }
 
 fn record_variant_gaps<'c>(

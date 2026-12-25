@@ -68,7 +68,7 @@ pub(super) fn check_embedded_locks(
                     offset,
                     check.call_start,
                 )
-                .placed(place, in_inserted),
+                .placed(place, in_inserted, (lock.line, lock.column)),
             ),
             &lock.category,
             status,

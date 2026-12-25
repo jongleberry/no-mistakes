@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::cmp::Ordering;
 use std::path::PathBuf;
 
@@ -10,6 +11,11 @@ pub struct SiteIdentity {
     /// Excluded from equality and ordering so one shared lock keeps the same
     /// identity whether or not its call contains inserted text.
     in_inserted: bool,
+    /// Line and column in the SQL of the reading that has the lock.
+    at: (usize, usize),
+    /// Whether that reading has another lock with this identity; see
+    /// `mark_neighbours`.
+    has_neighbour: bool,
 }
 
 impl SiteIdentity {
@@ -37,15 +43,39 @@ impl SiteIdentity {
             column,
             place: 0,
             in_inserted: false,
+            at: (0, 0),
+            has_neighbour: false,
         }
     }
 
     /// Tells locks in inserted text apart; see `places`. The first lock of a
     /// key shares `place = 0` with an uninserted call to the same lock.
-    pub fn placed(mut self, place: usize, in_inserted: bool) -> Self {
+    pub fn placed(mut self, place: usize, in_inserted: bool, at: (usize, usize)) -> Self {
         self.place = place.saturating_sub(1);
         self.in_inserted = in_inserted;
+        self.at = at;
         self
+    }
+
+    /// Marks the locks of one reading that share an identity although they are
+    /// at different places in its SQL, as `FOR UPDATE` and `FOR SHARE` in one
+    /// constant do. Two readings that lock one place in different strengths
+    /// hold one lock each, and stay unmarked.
+    pub(super) fn mark_neighbours(reading: &mut [(Self, RuleFinding)]) {
+        let mut order: Vec<_> = (0..reading.len()).collect();
+        order.sort_by(|&left, &right| reading[left].0.cmp(&reading[right].0));
+        let neighbours: Vec<_> = order
+            .chunk_by(|&left, &right| reading[left].0 == reading[right].0)
+            .filter(|group| {
+                let first = reading[group[0]].0.at;
+                group.iter().any(|&index| reading[index].0.at != first)
+            })
+            .flatten()
+            .copied()
+            .collect();
+        for index in neighbours {
+            reading[index].0.has_neighbour = true;
+        }
     }
 
     pub fn use_report_file(&mut self, resolve: impl FnOnce() -> PathBuf) {
@@ -58,6 +88,10 @@ impl SiteIdentity {
 
     pub(super) fn place(&self) -> usize {
         self.place
+    }
+
+    pub(super) fn has_neighbour(&self) -> bool {
+        self.has_neighbour
     }
 
     pub fn is_placed(&self) -> bool {

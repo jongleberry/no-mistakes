@@ -22,7 +22,7 @@ impl GlobMatchInputs<'_> {
                     |expanded| expanded.into_iter().map(|(_, raw)| raw).collect(),
                 )
             })
-            .flat_map(|raw| expand_braces(&raw).unwrap_or_else(|_| vec![raw]))
+            .flat_map(|raw| glob_alternatives(&raw))
             .collect()
     }
 }

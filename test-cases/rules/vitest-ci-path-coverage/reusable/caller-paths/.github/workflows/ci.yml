@@ -1,0 +1,8 @@
+name: CI
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml

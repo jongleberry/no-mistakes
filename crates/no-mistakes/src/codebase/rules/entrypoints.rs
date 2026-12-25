@@ -158,3 +158,6 @@ macro_rules! masked_source_rule_entrypoints {
     };
 }
 pub(crate) use masked_source_rule_entrypoints;
+
+mod diagnostic;
+pub(crate) use diagnostic::{masked_diagnostic_rule_entrypoints, prepared_source_rule_entrypoints};

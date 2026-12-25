@@ -56,9 +56,7 @@ options:
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing this rule cannot prove is treated as clean, and it has no such inputs.
-
-- This rule has no unanalyzable inputs: it judges literal SHA values in test files. Nothing is routed through `options.unanalyzable`.
+A selected file that cannot be read may embed a Git SHA, so it follows `options.unanalyzable`: `report` (default) fails with `cannot read source`, `advise` lists it as an advisory, and `ignore` omits it. Under `advise` and `ignore`, the file is still recorded as not fully judged, so a disable comment in it is not reported as unused. Files not selected by the rule stay quiet. Literal SHA values in readable test files are ordinary findings.
 
 ## Suppression
 
@@ -81,4 +79,4 @@ Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
 
 ## Invalid UTF-8
 
-Invalid UTF-8 is decoded lossily and scanned, so a violation next to a stray byte is still reported. A file that cannot be read for any other reason is skipped and produces no finding.
+Invalid UTF-8 is decoded lossily and scanned, so a violation next to a stray byte is still reported and the file is not reported as unreadable. A file that cannot be read for any other reason follows `options.unanalyzable`.

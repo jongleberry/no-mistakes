@@ -92,6 +92,8 @@ pub struct Param {
     /// Annotated as the `SQLStatement` type: the only parameter that may
     /// receive a caller's builder.
     pub builder: bool,
+    /// Annotated as a primitive value that can never be SQL.
+    pub scalar: bool,
     pub default: Option<Expr>,
     /// The names an object pattern binds; `name` is then empty.
     pub fields: Option<Vec<Field>>,
@@ -106,6 +108,8 @@ pub struct Field {
     /// `SQLStatement | string`, or its default builds SQL or is a call. An
     /// unknown value of it is never read as a bound scalar.
     pub builder: bool,
+    /// Annotated as a primitive value that can never be SQL.
+    pub scalar: bool,
     pub default: Option<Expr>,
 }
 

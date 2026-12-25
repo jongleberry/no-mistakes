@@ -17,7 +17,7 @@ fn site_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
         Val::Bool(value) => SiteArg::Bool(*value),
         Val::Null => SiteArg::Null,
         Val::Undef => SiteArg::Undefined,
-        Val::Unknown | Val::Num(_) => SiteArg::Scalar,
+        Val::Unknown | Val::Scalar | Val::Num(_) => SiteArg::Scalar,
         Val::Hidden(_) => SiteArg::Hidden,
         Val::Free => return None,
         Val::Sql(id) if path.heap[*id].lent => fragment(*id, path)?,

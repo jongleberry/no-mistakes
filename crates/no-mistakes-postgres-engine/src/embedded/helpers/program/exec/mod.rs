@@ -108,7 +108,7 @@ pub(super) struct Machine<'a> {
     pub(super) params: Vec<String>,
     pub(super) joins: &'a crate::fx::FxHashMap<(u32, u32), String>,
     pub(super) lists: &'a super::Lists,
-    /// A value that is not known may be SQL whatever its declaration says.
+    /// A value that is not known may be SQL unless its shape or type proves otherwise.
     pub(super) strict: bool,
 }
 

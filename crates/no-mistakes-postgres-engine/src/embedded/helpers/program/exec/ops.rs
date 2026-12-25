@@ -27,7 +27,7 @@ pub(super) fn truthiness(value: &Val) -> Option<bool> {
         Val::Num(bits) => Some(f64::from_bits(*bits) != 0.0),
         Val::Null | Val::Undef => Some(false),
         Val::Obj(_) | Val::Arr(_) | Val::Sql(_) => Some(true),
-        Val::Unknown | Val::Hidden(_) | Val::Free => None,
+        Val::Unknown | Val::Scalar | Val::Hidden(_) | Val::Free => None,
     }
 }
 
@@ -78,7 +78,7 @@ pub(super) fn member(value: &Val, property: &str) -> Option<Val> {
             })
         }
         Val::Null | Val::Undef => Some(Val::Undef),
-        Val::Unknown | Val::Hidden(_) | Val::Free => Some(value.clone()),
+        Val::Unknown | Val::Scalar | Val::Hidden(_) | Val::Free => Some(value.clone()),
         Val::Arr(items) if property == "length" => Some(Val::Num((items.len() as f64).to_bits())),
         Val::Num(_) | Val::Str(_) | Val::Bool(_) | Val::Arr(_) | Val::Sql(_) => None,
     }

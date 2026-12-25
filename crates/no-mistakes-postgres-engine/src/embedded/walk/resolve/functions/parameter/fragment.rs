@@ -61,6 +61,7 @@ pub(super) fn append(
         &mut |_, _, _| None,
         &mut |tag| names.contains(tag) || aliases.contains(tag) || shadows.contains(tag),
         &mut |_| None,
+        &mut |_| None,
         shadows.imported_tags(),
     )?
     .sql;

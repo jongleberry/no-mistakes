@@ -62,17 +62,11 @@ impl SqlTagNames {
         }
     }
 
-    /// Whether a template reads an imported name directly. When the tag may
+    /// Whether a hole reads an imported name directly. When the tag may
     /// splice it, static helper recovery cannot tell whether that name is a
     /// scalar or a fragment; the helper program resolves it across modules instead.
-    pub(in crate::embedded) fn has_imported_hole(
-        &self,
-        template: &oxc_ast::ast::TemplateLiteral<'_>,
-    ) -> bool {
-        template
-            .expressions
-            .iter()
-            .any(|expr| self.fragments.is_imported(expr))
+    pub(in crate::embedded) fn is_imported_hole(&self, expr: &Expression<'_>) -> bool {
+        self.fragments.is_imported(expr)
     }
 
     /// Whether the name is a `const` of a number, text or boolean.

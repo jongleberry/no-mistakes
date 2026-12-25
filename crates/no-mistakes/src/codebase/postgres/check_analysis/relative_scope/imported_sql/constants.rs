@@ -58,7 +58,7 @@ fn constant_hole<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     site: &ImportedSite,
 ) -> Option<RecoveredSql> {
     let bind = || {
-        let sql = crate::codebase::postgres::embedded::internal_placeholder(1);
+        let sql = crate::codebase::postgres::embedded::internal_bind(1);
         RecoveredSql {
             origins: vec![0; sql.len()],
             sql,

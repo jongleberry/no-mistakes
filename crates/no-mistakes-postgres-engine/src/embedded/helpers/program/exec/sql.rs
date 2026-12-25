@@ -14,6 +14,19 @@ fn splice_safe(text: &str) -> bool {
     !text.contains(['\n', '\r', '\u{10FFFE}', '\u{10FFFF}'])
 }
 
+/// Whether the whole value is plain data, so a tag that also splices the
+/// contents of arrays and objects can bind it without assuming a value.
+fn plain_value(value: &Val) -> bool {
+    match value {
+        Val::Arr(items) => items.iter().all(plain_value),
+        Val::Obj(object) => {
+            !object.open && object.props.iter().all(|(_, value)| plain_value(value))
+        }
+        Val::Scalar | Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => true,
+        Val::Sql(_) | Val::Unknown | Val::Hidden(_) | Val::Free => false,
+    }
+}
+
 impl Machine<'_> {
     pub(super) fn stamped(&self, text: &RecoveredSql) -> RecoveredSql {
         match self.stamp {
@@ -39,12 +52,12 @@ impl Machine<'_> {
     }
 
     /// The placeholder a bound value leaves in the text.
-    fn bind(&self, mark: Mark, parameterizes_all: bool) -> RecoveredSql {
+    fn bind(&self, mark: Mark, index: usize, parameterizes_all: bool) -> RecoveredSql {
         self.text_at(
             if parameterizes_all {
-                internal_bind(1)
+                internal_bind(index)
             } else {
-                internal_placeholder(1)
+                internal_placeholder(index)
             },
             mark,
         )
@@ -62,7 +75,7 @@ impl Machine<'_> {
                 let heap = &path.heap[*id];
                 (heap.param.is_none() && !heap.lost).then(|| heap.text.clone())
             }
-            Val::Unknown | Val::Hidden(_) | Val::Free => None,
+            Val::Unknown | Val::Scalar | Val::Hidden(_) | Val::Free => None,
             Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => None,
             Val::Obj(_) | Val::Arr(_) => None,
         }
@@ -70,17 +83,19 @@ impl Machine<'_> {
 
     /// What a tag that inlines fragments writes for `value`. `None` when the
     /// value may be or hold a fragment whose text is not known.
-    fn spliced(&self, value: &Val, path: &Path, mark: Mark) -> Option<RecoveredSql> {
+    fn spliced(&self, value: &Val, path: &Path, mark: Mark, index: usize) -> Option<RecoveredSql> {
         match value {
             Val::Sql(_) => return self.fragment(value, path, mark),
             Val::Hidden(_) | Val::Free => return None,
-            // The tag also writes the fragments of an array or object.
-            Val::Unknown | Val::Arr(_) | Val::Obj(_) if self.strict => return None,
+            // The tag also writes the fragments of an array or object. A value
+            // proven not to be SQL is bound; an unknown one may still be SQL.
             Val::Arr(_) | Val::Obj(_) if may_hold_sql(value) => return None,
-            Val::Unknown | Val::Arr(_) | Val::Obj(_) => {}
+            Val::Arr(_) | Val::Obj(_) if self.strict && !plain_value(value) => return None,
+            Val::Unknown if self.strict => return None,
+            Val::Unknown | Val::Scalar | Val::Arr(_) | Val::Obj(_) => {}
             Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => {}
         }
-        Some(self.bind(mark, false))
+        Some(self.bind(mark, index, plain_value(value)))
     }
 
     /// Interleaves `pieces` with `parts`; `None` unless counts line up.
@@ -133,11 +148,11 @@ impl Machine<'_> {
         let mut out = Vec::new();
         for (mut path, values) in self.eval_all(&exprs, path)? {
             let mut parts = Vec::with_capacity(values.len());
-            for (value, (_, mark)) in values.iter().zip(holes) {
+            for (index, (value, (_, mark))) in values.iter().zip(holes).enumerate() {
                 parts.push(if parameterizes_all {
-                    self.bind(*mark, true)
+                    self.bind(*mark, index + 1, true)
                 } else {
-                    self.spliced(value, &path, *mark)?
+                    self.spliced(value, &path, *mark, index + 1)?
                 });
             }
             let text = self.weave(pieces, parts)?;

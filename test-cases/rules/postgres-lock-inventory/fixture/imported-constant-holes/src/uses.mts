@@ -3,7 +3,7 @@ import { ACTIVE_LOCKED, MAX_PAGE_SIZE, PAGE_SIZE, PLAIN_TEXT, DAY_MS, STATUSES, 
 import { DAY_MS as BARREL_DAY_MS } from "./barrel.mts";
 import * as limits from "./constants.mts";
 import { PAGE_SIZE as PACKAGE_PAGE_SIZE } from "@acme/limits";
-import { activeMembers, firstMembers } from "./helpers.mts";
+import { activeMembers, firstMembers, byAge, quietByAge, byStatuses, quietByStatuses, byLimit, quietByLimit, byStatus, quietByStatus, byEnabled, quietByEnabled, byBarrelAge, quietByBarrelAge, byPackageLimit, quietByPackageLimit, byOwner, quietByOwner } from "./helpers.mts";
 
 // A hole naming an imported constant may splice a fragment into the text.
 export async function constants() {
@@ -52,4 +52,48 @@ export async function moduleConstant() {
   await query(sql`SELECT id FROM members LIMIT ${limits["PAGE_SIZE"]}`); // CLEAN
   await query(sql`SELECT id FROM members LIMIT ${LIMITS["per-run"]} FOR UPDATE`); // LOCK
   await query(sql`SELECT id FROM members LIMIT ${LIMITS["per-run"]}`); // CLEAN
+}
+
+// Imported helpers bind ordinary imported values in their own templates. Each
+// locked form sits beside the same query without the lock.
+export async function helperConstants(id: string) {
+  await query(byAge()); // LOCK
+  await query(quietByAge());
+  await query(byStatuses()); // LOCK
+  await query(quietByStatuses());
+  await query(byLimit()); // LOCK
+  await query(quietByLimit());
+  await query(byStatus()); // LOCK
+  await query(quietByStatus());
+  await query(byEnabled()); // LOCK
+  await query(quietByEnabled());
+  await query(byBarrelAge()); // LOCK
+  await query(quietByBarrelAge());
+  await query(byPackageLimit()); // LOCK
+  await query(quietByPackageLimit());
+  await query(byOwner({ id })); // LOCK
+  await query(quietByOwner({ id }));
+}
+
+function sameFileByAge() {
+  return sql`SELECT id FROM members WHERE age_ms > ${DAY_MS} FOR UPDATE`; // LOCK
+}
+function quietSameFileByAge() {
+  return sql`SELECT id FROM members WHERE age_ms > ${DAY_MS}`;
+}
+
+// The same helper shape in the executor's own module uses the same imported
+// constant decision.
+export async function sameFileHelperConstants() {
+  await query(sameFileByAge());
+  await query(quietSameFileByAge());
+}
+
+// A chain in a loop binds the imported value in its base template, then reads
+// the appended lock. The twin appends text without one.
+export async function chainedConstants(ids: number[]) {
+  for (const id of ids) {
+    await query(sql`SELECT id FROM members WHERE id = ${id} LIMIT ${PAGE_SIZE}`.append(sql` FOR UPDATE`)); // LOCK
+    await query(sql`SELECT id FROM members WHERE id = ${id} LIMIT ${PAGE_SIZE}`.append(sql` OFFSET 0`));
+  }
 }

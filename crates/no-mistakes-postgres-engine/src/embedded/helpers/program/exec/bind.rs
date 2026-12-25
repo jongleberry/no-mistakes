@@ -50,7 +50,7 @@ impl Machine<'_> {
             };
             match &param.fields {
                 Some(fields) => self.destructure(fields, &value, &mut path)?,
-                None => path.bind(&param.name, value),
+                None => path.bind(&param.name, proven_scalar(value, param.scalar)),
             }
         }
         Some((path, builders))
@@ -61,7 +61,9 @@ impl Machine<'_> {
     fn destructure(&mut self, fields: &[Field], value: &Val, path: &mut Path) -> Option<()> {
         match value {
             Val::Obj(_) | Val::Unknown | Val::Hidden(_) => {}
-            Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => return None,
+            Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef | Val::Scalar => {
+                return None
+            }
             Val::Free | Val::Arr(_) | Val::Sql(_) => return None,
         }
         for field in fields {
@@ -70,7 +72,7 @@ impl Machine<'_> {
             let value = match value {
                 Val::Undef => self.default_value(field.default.as_ref(), path)?,
                 value if field.builder && value.is_unknown() => Val::Free,
-                value => value,
+                value => proven_scalar(value, field.scalar),
             };
             path.bind(&field.name, value);
         }
@@ -92,6 +94,14 @@ impl Machine<'_> {
         let (next, value) = results.pop().filter(|_| results.is_empty())?;
         *path = next;
         Some(value)
+    }
+}
+
+fn proven_scalar(value: Val, scalar: bool) -> Val {
+    if scalar && matches!(value, Val::Unknown) {
+        Val::Scalar
+    } else {
+        value
     }
 }
 

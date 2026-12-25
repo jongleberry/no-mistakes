@@ -27,6 +27,9 @@ pub(super) enum Val {
     /// A scalar the call site passed whose value is not known. Under
     /// `Machine::strict` it may be SQL.
     Unknown,
+    /// An unknown value that a type annotation or module constant proves is
+    /// never SQL. It binds in either run.
+    Scalar,
     /// [`Self::Unknown`], except that it may be SQL, or hold it: one of these
     /// builders, or a [`Self::Free`] when there is none, that a later spread may
     /// have replaced. Its text is never read, and only a tag that binds every
@@ -46,7 +49,7 @@ impl Val {
     /// Exhaustive, so that a new kind of value has to be placed here.
     pub(super) fn is_unknown(&self) -> bool {
         match self {
-            Self::Unknown | Self::Hidden(_) | Self::Free => true,
+            Self::Unknown | Self::Scalar | Self::Hidden(_) | Self::Free => true,
             Self::Str(_) | Self::Bool(_) | Self::Num(_) | Self::Null | Self::Undef => false,
             Self::Obj(_) | Self::Arr(_) | Self::Sql(_) => false,
         }

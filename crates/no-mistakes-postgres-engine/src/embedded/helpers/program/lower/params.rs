@@ -64,6 +64,7 @@ fn param(scope: &mut Scope<'_, '_>, param: &FormalParameter<'_>) -> Option<Param
     Some(Param {
         name,
         builder: fields.is_none() && annotation.is_some_and(|ty| is_builder(ty, types)),
+        scalar: fields.is_none() && annotation.is_some_and(is_scalar),
         default,
         fields,
     })
@@ -77,9 +78,8 @@ fn field(
     let key = static_key(&property.key)?;
     let (name, default) = bound(property)?;
     let default = default.map(|default| expr::lower(scope, default));
-    let typed = annotation
-        .and_then(|ty| member_type(ty, &key))
-        .is_some_and(|ty| may_be_builder(ty, scope.ctx.builder_types));
+    let member = annotation.and_then(|ty| member_type(ty, &key));
+    let typed = member.is_some_and(|ty| may_be_builder(ty, scope.ctx.builder_types));
     let builds = matches!(
         default,
         Some(Expr::Sql(..) | Expr::RawSql(..) | Expr::Append(..) | Expr::Call(..))
@@ -88,6 +88,7 @@ fn field(
         key,
         name: name.to_string(),
         builder: typed || builds,
+        scalar: member.is_some_and(is_scalar),
         default,
     })
 }
@@ -116,6 +117,26 @@ fn is_builder(ty: &TSType<'_>, types: &HashSet<String>) -> bool {
         &reference.type_name,
         TSTypeName::IdentifierReference(name) if types.contains(name.name.as_str())
     )
+}
+
+/// A primitive type, so a value of it can never be or hold SQL. Type
+/// references stay unknown: an enum or alias may be scalar, but the local
+/// module does not prove that here.
+fn is_scalar(ty: &TSType<'_>) -> bool {
+    match ty {
+        TSType::TSBigIntKeyword(_)
+        | TSType::TSBooleanKeyword(_)
+        | TSType::TSNullKeyword(_)
+        | TSType::TSNumberKeyword(_)
+        | TSType::TSStringKeyword(_)
+        | TSType::TSSymbolKeyword(_)
+        | TSType::TSUndefinedKeyword(_)
+        | TSType::TSLiteralType(_)
+        | TSType::TSTemplateLiteralType(_) => true,
+        TSType::TSUnionType(union) => union.types.iter().all(is_scalar),
+        TSType::TSParenthesizedType(inner) => is_scalar(&inner.type_annotation),
+        _ => false,
+    }
 }
 
 /// `SQLStatement`, or a union with it such as `SQLStatement | undefined`.

@@ -69,7 +69,7 @@ impl Machine<'_> {
         for (path, value) in self.eval(left, path)? {
             match value {
                 Val::Null | Val::Undef => out.extend(self.eval(right, path)?),
-                Val::Unknown | Val::Hidden(_) => {
+                Val::Unknown | Val::Scalar | Val::Hidden(_) => {
                     let forks = self.eval(right, path.clone())?;
                     out.extend(self.nullish_unknown(&value, forks, path));
                 }
@@ -148,7 +148,7 @@ impl Machine<'_> {
                         object.props.extend(inner.props);
                         object.open |= inner.open;
                     }
-                    (Entry::Spread(_), Val::Null | Val::Undef) => {}
+                    (Entry::Spread(_), Val::Null | Val::Undef | Val::Scalar) => {}
                     (Entry::Spread(_), Val::Unknown) => self.unknown_props(&mut object),
                     (Entry::Spread(_), value @ Val::Hidden(_)) => {
                         self.unknown_props(&mut object);

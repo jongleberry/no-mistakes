@@ -69,6 +69,7 @@ pub(super) fn resolve_fragment(
             lookup,
             is_shadowed,
             &mut |_| None,
+            &mut |_| None,
             context.imported_sql_tags,
         ),
     }

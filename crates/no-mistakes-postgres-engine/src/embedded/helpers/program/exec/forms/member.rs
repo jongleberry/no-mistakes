@@ -23,7 +23,7 @@ impl Machine<'_> {
                 && imported_name
                     .is_some_and(|name| self.callees.scalar_member_constant(name, property));
             if scalar {
-                value = Val::Unknown;
+                value = Val::Scalar;
             }
             self.may_read(&value, &path)?;
             out.push((path, value));

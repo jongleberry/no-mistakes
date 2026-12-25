@@ -99,7 +99,7 @@ impl<'a> ScopeVisitor<'a> {
         self.record_configured_call(call);
         let span = (call.span.start, call.span.end);
         if before.0 == self.calls.len() && self.inventory_helpers.queries.contains_key(&span) {
-            let query = resolve::executor_call(self, call, String::new());
+            let query = self.helper_query(call);
             self.inventory_helpers.queries.insert(span, query);
         }
         let after = (self.calls.len(), self.pending_calls.len());

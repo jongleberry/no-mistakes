@@ -1,0 +1,9 @@
+check: exit 1
+  src/price.test.ts: Vitest test file maps to multiple Vitest projects: default, default
+src/price.ts: fallback=false
+  --config vitest.dom.config.ts src/price.test.ts
+lib/money.ts: fallback=false
+  --config vitest.dom.config.ts lib/money.test.ts
+packages/web/src/cart.ts: fallback=false
+  --config vitest.dom.config.ts packages/web/src/cart.test.ts
+vitest.setup.ts: fallback=false

@@ -172,6 +172,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "fourth"
         },
         {
+          "file": "src/blocks.ts",
+          "line": 25,
+          "message": "directive for `complexity` shares its line with code, so it cannot apply to the next line; put it on its own line above the finding, or use `no-mistakes-disable-line`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/* no-mistakes-disable-next-line complexity: code follows */ export const two = 2;",
+          "target": "complexity"
+        },
+        {
+          "file": "src/blocks.ts",
+          "line": 26,
+          "message": "function `fifth` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function fifth(open: boolean) {",
+          "target": "fifth"
+        },
+        {
           "file": "src/lib.rs",
           "line": 2,
           "message": "directive for `complexity` cannot disable the file after its content has started; `no-mistakes-disable-file` must come before the first statement; remove or correct the comment so suppressions cannot hide stale rule intent",

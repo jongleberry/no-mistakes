@@ -975,7 +975,8 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | Queues           | BullMQ job name     | Asynq `NewTask("mail:welcome", …)` / `HandleFunc("mail:welcome", …)`; Kafka static topics |
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |
 
-Go plans run whole packages without a `-run` filter. Workspace membership
+Go plans run whole packages without a `-run` filter. A file that a program uses
+needs a test from another package, or the plan runs the whole module. Workspace membership
 and build filtering are independent opt-ins. By default only listed modules
 participate and imports from all build variants contribute to the graph.
 

@@ -164,15 +164,16 @@ fn vitest_inline_setup_inheritance_resolves_static_config_extends() {
         Some("./missing-vite.config.js")
     );
 
-    let unsupported = projects
+    // A base built by a helper without arguments is read like any other config.
+    let factory = projects
         .iter()
-        .find(|project| project.policy_name.as_deref() == Some("unsupported"))
+        .find(|project| project.policy_name.as_deref() == Some("factory"))
         .unwrap();
-    assert!(unsupported
+    assert!(factory
         .vitest_setup
         .iter()
-        .any(|setup| { setup.unresolved_config_extends.as_deref() == Some("./vite-factory.js") }));
-    assert!(unsupported
+        .any(|setup| setup.specifier.as_deref() == Some("./factory-setup.ts")));
+    assert!(factory
         .vitest_setup
         .iter()
         .any(|setup| setup.config_extends_provenance));

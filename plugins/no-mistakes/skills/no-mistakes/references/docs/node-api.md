@@ -775,7 +775,7 @@ and `importers` stay TypeScript.
 | `playwright check\|edges\|related\|tests`  | `playwrightCheck`, `playwrightEdges`, `playwrightRelated`, `playwrightTests`                                                                                                                                                                                               |
 | `queues edges\|related\|check`             | `queueEdges`, `queueRelated`, `queueCheck`. `queueEdges` and `queueRelated` return Kafka static topic literals in TypeScript, Python, Go, Rust, Ruby, PHP, Java, Kotlin, Elixir, Dart, C#, and Swift as `QueueEdge` rows; import `QueueEdge` from the package entry. `queueCheck` returns `QueueCheckFinding[]`, or `QueueCheckReport` with `includeDiagnostics: true`. The job identity is `<cluster>:<topic>` when a project cluster is set, and the bare topic otherwise. |
 | `server routes\|edges\|related\|contracts` | `serverRouteList`, `serverRouteEdges`, `serverRouteRelated`, `serverContracts`                                                                                                                                                                                                                                                                                                                                                                                    |
-| `react analyze\|check\|usages`             | `reactAnalyze`, `reactCheck`, `reactUsages`                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `react analyze\|check\|usages`             | `reactAnalyze`, `reactCheck`, `reactUsages`. With `includeDiagnostics: true` the first two return `ReactAnalyzeReport` and `ReactCheckReport`                                                                                                                                                                                                                                                                                                                     |
 | `infra resource-refs\|outputs\|test-for`   | `infraResourceRefs`, `infraOutputs`, `infraTestFor`                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `swift importers\|test-targets`            | `swiftImporters`, `swiftTestTargets`                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `changes diff`                             | `changesDiff({ baseRoot, headRoot, config })`                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -1095,6 +1095,23 @@ The async `check()` API and `analyzeProject()` check reports also support
 [`postgres-json-relation-ids`](../rules/postgres-json-relation-ids.md). Import
 `PostgresJsonRelationIdsOptions` and `PostgresJsonRelationIdsAllowEntry` to name
 its configuration. Its findings remain non-failing advisories in both APIs.
+
+A file that `fetches()`, the four Playwright calls, `reactAnalyze()` or
+`reactCheck()` cannot read or parse does not reject the call, apart from the cases
+at the end of this paragraph. `FetchReport` and
+the four Playwright reports name it in the optional `incompleteFiles`, with
+`file`, `reason` and `message`. The two React calls return arrays, which have no
+place for it, so they write a warning to stderr. Pass
+`{ includeDiagnostics: true }`, also on a `reactAnalyze` or `reactCheck` report
+of `analyzeProject()`, to get `ReactAnalyzeReport`
+(`{ components, incompleteFiles }`) or `ReactCheckReport`
+(`{ findings, incompleteFiles }`). Without it, `reactCheck()` rejects when a
+target itself cannot be read, because an empty array would look like a pass. It
+does not reject for an unread component that a target renders: the array can be
+empty, and only the warning says that the component was not checked. The
+Playwright calls still reject for a file that does not parse when it is under the
+selector roots, or when a route reaches it and a test uses a text locator that
+matches app text.
 
 `playwrightCheck()`, `playwrightEdges()`, `playwrightRelated()`, and
 `playwrightTests()` reject their promises when the selected config has an
@@ -1758,7 +1775,7 @@ initializers and changes to the static runtime dependency sequence.
 Local and workspace loads through `await import()` or `require()` at
 module scope run during initialization. A TypeScript alias to another
 file preserves the workspace entry as a possible runtime path.
-Asset imports, tracked file reads and immediately invoked functions
+Asset imports, file reads and immediately invoked functions
 also propagate changes through module initialization. An
 instance field does so when the module constructs the class. Tests that
 call an exported factory keep dependencies such as JSON assets imported

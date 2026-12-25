@@ -77,7 +77,10 @@ impl ImportCollector {
             .unwrap_or_else(|| self.value_expression(expression))
     }
 
-    pub(super) fn callback_escape_value(&self, expression: &Expression<'_>) -> ValueExpression {
+    pub(in crate::extract) fn callback_escape_value(
+        &self,
+        expression: &Expression<'_>,
+    ) -> ValueExpression {
         self.callback_value(expression, false, Projection::Escape)
     }
     fn callback_value(

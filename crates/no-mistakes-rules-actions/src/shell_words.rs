@@ -1,3 +1,4 @@
+pub mod bash_bounds;
 mod case_pattern;
 mod heredoc;
 pub(crate) mod redirect;

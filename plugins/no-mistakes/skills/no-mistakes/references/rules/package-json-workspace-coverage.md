@@ -20,6 +20,9 @@ not match across `/`, so `packages/*` covers `packages/api` and leaves
 own: a pattern that matches a package directory is not "unmatched" when a
 later `!` exclusion removes that directory from the workspace. Negated
 patterns are not reported. An omitted package directory is reported on that package's own `package.json`.
+With `requireNamedPackage: true`, a `package.json` under `packageRoots` that
+cannot be parsed is reported on the file because its name and coverage cannot
+be judged.
 An entry that leaves the root (`../shared`) is not judged: only packages inside
 the root are listed.
 Unmatched workspace patterns, missing `packageRoots` entries, and a `packages`
@@ -90,7 +93,11 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because it compares parsed package manifests with workspace globs, so `options.unanalyzable` has no effect on it.
+With `requireNamedPackage: true`, a selected `package.json` under
+`packageRoots` that cannot be read or parsed is an ordinary finding on that
+file, because its name and coverage cannot be judged; leave out a template with
+the rule entry's `exclude` or `allowlist`. Without `requireNamedPackage`,
+manifests are not parsed. `options.unanalyzable` has no effect.
 
 ## Suppression
 
@@ -123,6 +130,8 @@ Add the package directory to the workspace patterns, move the package
 outside the configured package roots, remove `packageRoots` entries whose
 directory does not exist, or add a deliberate `allowlist` entry.
 For unnamed manifests, set a non-empty `name`.
+For a manifest that cannot be parsed, fix the file (JSON allows no comments),
+or leave out a template with the rule entry's `exclude` or `allowlist`.
 
 ## Limitations
 

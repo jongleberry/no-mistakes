@@ -59,7 +59,7 @@ impl ImportCollector {
         let ranges = &self.per_item_ranges;
         let batch_calls = &self.bounded_batch_calls;
         let keyset_calls = &self.keyset_page_calls;
-        self.per_item_calls.retain_mut(|call| {
+        let settle = |call: &mut PerItemCall| {
             if call.is_callback {
                 return true;
             }
@@ -88,6 +88,11 @@ impl ImportCollector {
             } else {
                 false
             }
-        });
+        };
+        self.per_item_calls.retain_mut(settle);
+        self.table_calls
+            .facts
+            .calls
+            .retain_mut(|table| settle(&mut table.call));
     }
 }

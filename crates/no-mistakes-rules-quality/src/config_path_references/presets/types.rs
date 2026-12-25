@@ -4,9 +4,21 @@ use no_mistakes_rule_kernel::validate_options::ConfigPath;
 pub enum PathMatch {
     Path,
     PathOrGlob,
+    /// Matches a tracked folder or file with a glob whose `*` does not cross `/`.
+    FolderGlob,
     /// Match this glob; `Extracted::value` is its spelling for messages.
     Glob(String),
     RepositoryFileGlob,
+}
+
+impl PathMatch {
+    pub(super) fn folder(allow_globs: bool) -> Self {
+        if allow_globs {
+            Self::FolderGlob
+        } else {
+            Self::Path
+        }
+    }
 }
 
 impl From<bool> for PathMatch {

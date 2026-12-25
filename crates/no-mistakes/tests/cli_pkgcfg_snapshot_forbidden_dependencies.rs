@@ -101,6 +101,12 @@ fn forbidden_dependencies_json_matches_snapshot() {
             analysis_root("forbidden-dependencies-uncalled-closure").join(".no-mistakes.yml"),
         ),
         (
+            "callback_reads",
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../fixtures/test-plan/test-body-resources"),
+            cfg("callback-reads.yml"),
+        ),
+        (
             "dotnet_nuget",
             rules_path("forbidden-dependencies", "fixture", "dotnet-nuget"),
             rules_path("forbidden-dependencies", "fixture", "dotnet-nuget")

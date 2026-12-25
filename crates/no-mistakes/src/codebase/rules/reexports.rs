@@ -40,12 +40,15 @@ pub use super::run::{
     run_check, run_check_with_config_and_facts_and_playwright, run_check_with_facts,
     run_check_with_facts_and_playwright, PreparedRulesCheck,
 };
+#[doc(hidden)]
+pub use super::target_warnings::prepare_runner_projects;
 pub(crate) use super::validate_options::validate_rule_options;
 #[doc(hidden)]
-pub use super::validate_options::validate_rule_options_for_session;
+pub use super::validate_options::{rule_target_errors, validate_rule_options_for_session};
+pub(crate) use super::vitest_project_catalog::record_unresolved_vitest_projects;
 #[doc(hidden)]
 pub use super::vitest_project_catalog::{
-    prepare_vitest_project_catalog, PreparedVitestProjectCatalog,
+    prepare_vitest_project_catalog, PreparedVitestProjectCatalog, UNRESOLVED_VITEST_PROJECTS,
 };
 
 pub(crate) use super::file_matching::matching_files;

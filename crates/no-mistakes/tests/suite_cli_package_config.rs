@@ -51,6 +51,8 @@ mod cli_pkgcfg_snapshot_tsconfig_gate_coverage;
 mod cli_pkgcfg_snapshot_version_pin_consistency;
 #[path = "cli_pkgcfg_snapshot_vite_optimize_deps_nested_imports.rs"]
 mod cli_pkgcfg_snapshot_vite_optimize_deps_nested_imports;
+#[path = "cli_pkgcfg_snapshot_vitest_config_forms.rs"]
+mod cli_pkgcfg_snapshot_vitest_config_forms;
 #[path = "cli_pkgcfg_snapshot_workspace_package_cycles.rs"]
 mod cli_pkgcfg_snapshot_workspace_package_cycles;
 #[path = "cli_rrb_snapshot_lexical.rs"]
@@ -61,6 +63,10 @@ mod cli_rrb_snapshot_playwright;
 mod cli_rrb_snapshot_shellcheck;
 #[path = "cli_rrb_snapshot_swift_max_lines.rs"]
 mod cli_rrb_snapshot_swift_max_lines;
+#[path = "cli_rule_config_errors.rs"]
+mod cli_rule_config_errors;
+#[path = "cli_rule_target_warnings.rs"]
+mod cli_rule_target_warnings;
 
 // Unit tests for the shared `sourceLine` helper run in this suite only.
 #[path = "common/check_json_source_lines_tests.rs"]

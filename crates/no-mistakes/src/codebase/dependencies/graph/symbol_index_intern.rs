@@ -1,6 +1,9 @@
 enum SourceBucketEntry {
     Symbol(Arc<str>, ImporterRecord),
     File(Arc<Path>),
+    Reader(ModuleReader),
+    /// A name that a barrel with `export *` exports itself.
+    BarrelExport(Arc<str>),
 }
 type SourceBuckets = FxHashMap<Arc<Path>, Vec<SourceBucketEntry>>;
 

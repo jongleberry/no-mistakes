@@ -55,6 +55,32 @@ fn prepared(
     )
 }
 
+/// The aggregate check's path: borrowed facts and a resolver over `files`.
+fn check_prepared(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    facts: &dyn TsFactLookup,
+) -> Result<Vec<RuleFinding>> {
+    crate::codebase::rules::nextjs_redirect_destinations::with_standalone_resolver(
+        root,
+        config,
+        files,
+        sources,
+        |resolver| {
+            check_with_files_sources_and_facts(
+                root,
+                config,
+                files,
+                sources,
+                Some(facts),
+                resolver.project_imports(),
+            )
+        },
+    )
+}
+
 #[test]
 fn prepared_import_projection_matches_legacy_syntax_for_every_fixture_path() {
     let root = fixture_root("prepared-projection-parity");
@@ -119,9 +145,26 @@ fn prepared_rule_resolves_each_specifier_and_load_kind_once_without_reparse() {
     ] {
         assert_eq!(parses.get(&root.join(path)), Some(&count), "{parses:#?}");
     }
-    let reads = observer.source_read_snapshot();
-    let findings =
-        check_with_files_sources_and_facts(&root, &config, &files, &sources, Some(&facts)).unwrap();
+    let (findings, reads) =
+        crate::codebase::rules::nextjs_redirect_destinations::with_standalone_resolver(
+            &root,
+            &config,
+            &files,
+            &sources,
+            |resolver| {
+                let reads = observer.source_read_snapshot();
+                let findings = check_with_files_sources_and_facts(
+                    &root,
+                    &config,
+                    &files,
+                    &sources,
+                    Some(&facts),
+                    resolver.project_imports(),
+                )?;
+                Ok((findings, reads))
+            },
+        )
+        .unwrap();
     let after = observer.snapshot().work;
     assert_eq!(before.get("parse.files"), after.get("parse.files"));
     assert_eq!(reads, observer.source_read_snapshot());
@@ -138,13 +181,14 @@ fn prepared_rule_resolves_each_specifier_and_load_kind_once_without_reparse() {
     assert_eq!(
         targets,
         vec![
-            "@source/alias",
+            "alias-target-dependency",
             "chosen-extension",
             "chosen-index",
             "extensionless-dependency",
             "javascript-dependency",
             "markdown-dependency",
             "recovered-dependency",
+            "rewritten-target-dependency",
             "self-subpath-dependency",
             "through-test-helper-dependency"
         ]
@@ -196,7 +240,7 @@ fn prepared_rule_keeps_workspace_root_scope_and_failure_entries() {
         .unwrap()
         .is_empty());
     assert!(
-        check_with_files_sources_and_facts(&root, &scoped, &files, &sources, Some(&facts))
+        check_prepared(&root, &scoped, &files, &sources, &facts)
             .unwrap()
             .is_empty()
     );
@@ -209,8 +253,7 @@ fn prepared_rule_rejects_incomplete_fact_plans_instead_of_reparsing() {
     let sources = super::super::super::source_store_for_files(&files);
     let sparse = crate::codebase::ts_source::facts::TsFactMap::default();
     let error =
-        check_with_files_sources_and_facts(&root, &config(""), &files, &sources, Some(&sparse))
-            .unwrap_err();
+        check_prepared(&root, &config(""), &files, &sources, &sparse).unwrap_err();
     assert!(error.to_string().contains("complete prepared import plan"));
     let imports_only =
         crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
@@ -224,14 +267,7 @@ fn prepared_rule_rejects_incomplete_fact_plans_instead_of_reparsing() {
             None,
             Arc::clone(&sources),
         );
-    let error = check_with_files_sources_and_facts(
-        &root,
-        &config(""),
-        &files,
-        &sources,
-        Some(&imports_only),
-    )
-    .unwrap_err();
+    let error = check_prepared(&root, &config(""), &files, &sources, &imports_only).unwrap_err();
     assert!(error
         .to_string()
         .contains("missing prepared production import facts"));
@@ -361,7 +397,6 @@ fn production_imports_complete_prepared_runner_helpers_before_fact_merge() {
         .source_read_snapshot()
         .values()
         .all(|count| *count == 1));
-    let findings =
-        check_with_files_sources_and_facts(&root, &config, &files, &sources, Some(&facts)).unwrap();
-    assert_eq!(findings.len(), 9);
+    let findings = check_prepared(&root, &config, &files, &sources, &facts).unwrap();
+    assert_eq!(findings.len(), 10);
 }

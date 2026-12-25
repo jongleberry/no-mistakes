@@ -1,4 +1,4 @@
-use no_mistakes::codebase::config::InferredRoots;
+use no_mistakes::codebase::config::{is_remix_vite_config, InferredRoots};
 use std::path::{Path, PathBuf};
 
 const NEXT_CONFIGS: &[&str] = &[
@@ -95,12 +95,4 @@ fn under_skipped_directory(root: &Path, path: &Path) -> bool {
                 .is_some_and(no_mistakes::codebase::ts_source::is_skipped_dir)
         })
     })
-}
-
-fn is_remix_vite_config(path: &Path) -> bool {
-    std::fs::read_to_string(path)
-        .map(|content| {
-            content.contains("@remix-run/dev") || content.contains("vitePlugin as remix")
-        })
-        .unwrap_or(false)
 }

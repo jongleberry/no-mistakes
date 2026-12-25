@@ -11,6 +11,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
     let mut plan = CheckFactPlan {
         imports: true,
         symbols: true,
+        member_reads: true,
         react: true,
         react_usages: true,
         queue: true,
@@ -27,6 +28,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
         query_annotation_heads: true,
         graph: TsFactPlan {
             module_bindings: true,
+            module_reads: true,
             call_arguments: true,
             call_eligibility: true,
             builtin_receivers: true,
@@ -44,6 +46,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
             sql_relations: true,
             resources: true,
             symbols: true,
+            member_reads: true,
             module_initialization: true,
             never_reexports: true,
             component_spreads: true,
@@ -62,6 +65,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
             rsc_environment: true,
             trpc_router: true,
             trpc_calls: true,
+            playwright_navigation: true,
         },
         ..Default::default()
     };

@@ -34,31 +34,35 @@ time, rather than as a new native Rust-source `no-mistakes` rule.
   baseline. Keep the file empty; it cannot grow again.
 - `.ast-grep/check-inline-fixture-writes.py` — gates the fixture-write ban.
 - `.ast-grep/raw-path-string-baseline.txt` — shrink-only `<path> <count>` baseline for raw path string handling outside `no-mistakes-invocation`.
-- `.ast-grep/check-raw-path-strings.py` — gates `no-raw-path-string-outside-platform-crate` against the baseline.
+- `.ast-grep/discarded-source-read-baseline.txt` — shrink-only `<path> <count>` baseline for discarded source read errors.
+- `.ast-grep/check-raw-path-strings.py` — gates `no-raw-path-string-outside-platform-crate` and `no-discarded-source-read` against their baselines.
 
 Run locally:
 
 ```sh
 ast-grep test --skip-snapshot-tests
-ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate
-python3 .ast-grep/check-inline-fixture-writes.py --base origin/main
-python3 .ast-grep/check-raw-path-strings.py --base origin/main
+ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate --off=no-discarded-source-read
+python3 .ast-grep/check-inline-fixture-writes.py --base "$(git merge-base HEAD origin/main)"
+python3 .ast-grep/check-raw-path-strings.py --base "$(git merge-base HEAD origin/main)"
 ```
 
-All rules use `severity: error`, so a plain `ast-grep scan` exits non-zero on
-any finding. Pre-push and CI turn the two inline fixture-write rules off in
-that scan. The checker above is what fails a new violation. Pass the pull
-request's base commit, or `FETCH_HEAD` after the pre-push fetch of `main`. The
-first revision that adds the baseline skips the shrink check because the file
+All rules but one use `severity: error`, so a plain `ast-grep scan` exits
+non-zero on any finding. `no-discarded-source-read` is a `hint`: its baseline
+still has entries, and an older checkout's hook scans without turning it off.
+Pre-push and CI turn the rules that have a baseline off in that scan. The
+checkers above are what fail a new violation. Pass the pull request's base
+commit, or the merge base with `main` as the pre-push hook does. The first
+revision that adds the baseline skips the shrink check because the file
 is absent at that base. An empty file is an existing baseline, not an absent
 one: after completion, any new baseline path fails the gate.
 
 ## Suppression
 
-These rules have no inline suppression comment. `ignores:` on the rule is the
-suppression mechanism.
+Use `ignores:` on the rule for a file that is the documented fallback itself. To
+excuse one call in a file, put `// ast-grep-ignore: <rule-id>` directly above it
+and the reason on the line above that, so the rest of the file stays checked.
 
-Each entry is a repo-relative path or glob. `ast-grep scan` skips those files
+Each `ignores:` entry is a repo-relative path or glob. `ast-grep scan` skips those files
 for that rule only. The same entry does not apply to `ast-grep test` snippets,
 which only check the structural match.
 
@@ -162,6 +166,15 @@ never spells these identifiers, so this rule does not see that call. Keep the
 scan names on the shared cache path instead of aliasing them into an edge
 producer.
 
+### `no-line-scanned-suppression`
+
+A rule that decides on its own whether a finding is suppressed has to see the same
+comments as the shared filter and the audit. `unique-exports` once read them line
+by line. An apostrophe in JSX text then hid a comment from the rule but not from
+the audit, so one comment gave two contradicting findings. The rule bans new
+callers of the line scanner outside the shared list and two rules that only ask
+about the first line, which no earlier line can hide.
+
 ### One-pass gateway guards
 
 Four narrow rules protect the shared analysis boundary:
@@ -169,7 +182,8 @@ Four narrow rules protect the shared analysis boundary:
 - `no-direct-source-read` covers the TS/JS shared-fact directories, all
   `codebase/queries` source consumers, the demand-driven import traversal,
   shared traversal fact seeder, and prepared integration-runner config readers,
-  and requires the canonical `SourceStore::read_path` gateway.
+  and requires the canonical `SourceStore` gateway: `read_source_path` for
+  language source, `read_path` for a strict format.
   It deliberately does not flag Markdown, YAML, lockfile, or other document
   readers.
 - `no-direct-oxc-parser` blocks new OXC parser construction outside the TS
@@ -185,7 +199,6 @@ Four narrow rules protect the shared analysis boundary:
   so this rule's `**/tests/**` test-directory ignore does not exclude it; update
   the rule's `files`/`ignores` if those files move under a `tests/` directory or
   a dedicated testing crate.
-
 
 The analysis clock policy is enforced by Clippy `disallowed_methods` in
 `clippy.toml`; documented expectations identify observer and deadline clock owners.
@@ -377,6 +390,58 @@ and convert to/from OS paths at I/O boundaries using `RepoPath::from_os_path`,
 `RepoPath::to_os_path`, `RepoPath::relative_os_display`, or
 `RepoPath::slash_os_display`.
 
+### `no-discarded-source-read`
+
+Flags a read (`read_path`, `read_source_path`, `read_source`,
+`read_prepared_or_open`, `read_any_encoding`) whose error is thrown away. The
+file then disappears from the result, and a user sees an incomplete answer that
+looks complete. That was the most frequent defect of two months that a static
+check could have stopped (#8770), and `clippy::unused_result_ok` does not see
+it, because the text itself is used.
+
+```rust
+let source = sources.read_path(path).ok()?; // flagged: the error is lost
+
+let source = match sources.read_source_path(path) {
+    Ok(source) => source,
+    Err(error) => return Err(read_failure(root, path, rule, &error)),
+};
+```
+
+The rule covers `.ok()`, `.unwrap_or(..)`, `.unwrap_or_default()`, `.map_or(..)`,
+`.is_ok_and(..)`, `.unwrap_or_else(|_| ..)`, `let Ok(..) = .. else`,
+`if let Ok(..)`, `while let Ok(..)`, `if let Err(_)`, and a `match` with an arm
+that drops the error. A name such as `|_error|` is the same as `|_|`. Steps
+through `.map(..)` and `.and_then(..)` do not hide the read, because the error
+passes through them.
+`.map_err(..)` ends the search when its closure sees the error, because it can
+report it. `.map_err(|_| ..)` does not: the error is gone.
+A closure, arm or `else` block that returns an `Err` of its own passes, because
+the failure is still reported. Every way out must do so: a block that also has
+`return Ok(None)` or `continue` is flagged, and so is a `match` with one arm that
+returns `Err` and another that drops the error. A `match` passes when an arm
+binds the error and does more than return it, such as reporting a file that the
+user named, because that arm shows that the failure was considered. An arm such as
+`other => other` or `other => other?` hands the error on, so it drops nothing.
+`.is_ok()` and `.is_err()` pass too: there, whether the file can be read is the
+answer.
+
+Two helpers in `no-mistakes-rule-kernel` return no error on purpose.
+`reread_source` is for text this run already read, or whose failure another read
+reports. `read_language_source` is for the rules that document skipping an
+unreadable file. Each excuses its one call with an `ast-grep-ignore` comment.
+Elsewhere, put the reason why the failure cannot mislead a user above that
+comment. Do not add a helper that returns `Option`: it hides the error from this
+rule, and one such helper lost the links of Markdown files (#8925).
+
+The rule does not see:
+
+- a read error stored in a variable first
+- a read hidden behind another function that returns `Option`
+- a read dropped by iterating the `Result`: `.flat_map(|path| sources.read_path(path))`,
+  `.map(|path| sources.read_path(path)).filter_map(Result::ok)`,
+  `read_path(path).into_iter()` and `for text in sources.read_path(path)`
+
 ## Adding more rules of this shape
 
 1. `ast-grep new rule -y -l rust <id>` from the repo root creates a stub in
@@ -390,11 +455,11 @@ and convert to/from OS paths at I/O boundaries using `RepoPath::from_os_path`,
 3. Add `valid`/`invalid` cases to `.ast-grep/rule-tests/<id>-test.yml` and
    confirm with `ast-grep test --skip-snapshot-tests`.
 4. Only allowlist a file via `ignores` when it is the documented fallback
-   itself. That list is the suppression mechanism. An ignored file hides every
-   later match, so leave every other call site caught.
+   itself. An ignored file hides every later match, so excuse a single call with
+   an inline comment instead ([Suppression](#suppression)).
 5. `ast-grep scan` is already wired into `.husky/pre-push` and into the
    `ast-analysis` job in `.github/workflows/ci.yml`. A new rule under
-   `.ast-grep/rules/` is picked up by that scan. The inline fixture-write and
-   raw-path-string rules are the exception: the scan turns them off and
+   `.ast-grep/rules/` is picked up by that scan. The inline fixture-write,
+   raw-path-string and discarded-read rules are the exception: the scan turns them off and
    `.ast-grep/check-inline-fixture-writes.py` /
    `.ast-grep/check-raw-path-strings.py` enforce their shrink-only baselines.

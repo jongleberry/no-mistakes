@@ -53,6 +53,7 @@ fn text_value(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> bool {
             .literal_objects
             .is_text_const(&visitor.scopes, ident.name.as_str()),
         Expression::StaticMemberExpression(_) => true,
+        Expression::BinaryExpression(sum) => super::concat::is_text(visitor, sum),
         _ => false,
     }
 }

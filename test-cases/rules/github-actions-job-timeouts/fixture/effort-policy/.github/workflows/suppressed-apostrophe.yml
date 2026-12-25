@@ -1,0 +1,9 @@
+name: Don't wait
+on: push
+jobs:
+  capped:
+    timeout-minutes: 10
+    steps:
+      - name: over # no-mistakes-disable-line github-actions-step-timeouts: intentional
+        run: echo over
+        timeout-minutes: 12

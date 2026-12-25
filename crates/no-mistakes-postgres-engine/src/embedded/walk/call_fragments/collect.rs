@@ -1,7 +1,8 @@
 use super::super::resolve::compose;
 use super::super::ScopeVisitor;
 use super::{partial, BuilderTrace};
-use crate::embedded::{call_argument, tags, CallSqlFragment, EmbeddedSqlCall};
+use crate::embedded::helpers::sentinel;
+use crate::embedded::{tags, CallSqlFragment, EmbeddedSqlCall};
 use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
@@ -66,27 +67,24 @@ impl ScopeVisitor<'_> {
         &self,
         call: &CallExpression<'_>,
         recovered: &EmbeddedSqlCall,
-        sql_index: usize,
+        arg: &Expression<'_>,
     ) -> Vec<CallSqlFragment> {
         if self.head_calls_only
             || (!recovered.is_unanalyzable() && !super::inline_append::call_has_sentinel(recovered))
         {
             return Vec::new();
         }
+        // A variant with a helper's hole is dropped unless the hole is filled, so
+        // it does not stand in for the pieces. Filling it drops the pieces.
+        let known = |sql: &str| !sql.contains("sql_placeholder_") && !sentinel::contains(sql);
         let covered_sites: FxHashSet<u32> = recovered
             .variants
             .iter()
-            .filter(|variant| !variant.sql_text.contains("sql_placeholder_"))
+            .filter(|variant| known(&variant.sql_text))
             .flat_map(|variant| variant.append_sites.iter().copied())
             .collect();
-        let variants_cover_init = !recovered.variants.is_empty()
-            && !recovered
-                .variants
-                .iter()
-                .any(|v| v.sql_text.contains("sql_placeholder_"));
-        let Some(arg) = call_argument(call, sql_index) else {
-            return Vec::new();
-        };
+        let variants_cover_init =
+            !recovered.variants.is_empty() && recovered.variants.iter().all(|v| known(&v.sql_text));
         match unwrap_ts_wrappers(arg) {
             Expression::Identifier(id) => {
                 if let Some(scope_index) = self.lookup_scope(id.name.as_str()) {

@@ -4,7 +4,8 @@ impl PreparedScope {
             .server
             .as_ref()
             .context("server analysis was not prepared")?;
-        let filters = server_filters(report_type, options);
+        let root = self.traversal.root();
+        let filters = server_filters(report_type, root, options);
         let key = canonical_filter_key(&filters)?;
         let traversal = matches!(report_type, "serverRouteEdges" | "serverRouteRelated")
             || self.server_traversal_keys.contains(&key);
@@ -19,7 +20,7 @@ impl PreparedScope {
         let report = report?;
         match report {
             CachedAnalysis::Plain(report) => {
-                render_server_report(report_type, options, prepared, &report, None, &filters)
+                render_server_report(report_type, options, root, prepared, &report, None, &filters)
             }
             CachedAnalysis::Indexed(indexed) => {
                 let traversal_report =
@@ -27,6 +28,7 @@ impl PreparedScope {
                 render_server_report(
                     report_type,
                     options,
+                    root,
                     prepared,
                     indexed.report(),
                     traversal_report.then_some(&indexed),
@@ -37,6 +39,13 @@ impl PreparedScope {
     }
 
     fn react_report(&self, report_type: &str, options: &ProjectOptions) -> Result<Box<RawValue>> {
+        let session = self.traversal.session_arc();
+        let resolution = no_mistakes::codebase::import_lookup::ImportInputs {
+            catalog: self.traversal.tsconfig_catalog(),
+            files: self.traversal.graph_files(),
+            workspace: self.traversal.workspace(),
+            session: &session,
+        };
         if report_type == "reactUsages" {
             let target = options
                 .target
@@ -50,7 +59,8 @@ impl PreparedScope {
                     target,
                     &options.targets,
                     &include,
-                    &self.facts,
+                    self.domain_facts(),
+                    &resolution,
                 );
             let usages = usages?;
             return Ok(json_raw_report(&usages));
@@ -61,11 +71,15 @@ impl PreparedScope {
                 self.traversal.root(),
                 self.traversal.config(),
                 &options.targets,
-                &self.facts,
+                self.domain_facts(),
+                &resolution,
             )
         })?;
+        if report_type == "reactAnalyze" && options.include_diagnostics {
+            return Ok(json_raw_report(&analysis.report()));
+        }
         if report_type == "reactAnalyze" {
-            return Ok(json_raw_report(&analysis));
+            return Ok(json_raw_report(analysis.components()));
         }
         let prepared = no_mistakes::react_traits::prepare_check_from_loaded_config(
             self.traversal.config(),
@@ -74,10 +88,15 @@ impl PreparedScope {
         let findings = no_mistakes::react_traits::run_check_with_prepared_facts(
             self.traversal.root(),
             &options.targets,
-            &self.facts,
+            self.domain_facts(),
             &prepared,
+            &resolution,
         );
-        Ok(json_raw_report(&findings?))
+        let findings = findings?;
+        if options.include_diagnostics {
+            return Ok(json_raw_report(&findings.report()));
+        }
+        Ok(json_raw_report(findings.judged()?))
     }
 }
 

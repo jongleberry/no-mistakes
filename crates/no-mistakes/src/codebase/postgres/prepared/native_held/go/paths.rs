@@ -1,6 +1,9 @@
 //! Go path, selector, and assignment-statement helpers.
 use super::super::model::{FuncIr, StmtIr};
+use super::decls::extract_declaration;
 use super::exprs::{extract_assign, extract_expr_effects};
+use super::names::{hide, hide_all};
+use super::scopes::declared_names;
 use super::{extract_func_with_name, GoCtx};
 use tree_sitter::Node;
 
@@ -67,13 +70,48 @@ pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
     ) else {
         return;
     };
-    let mut lcur = lhs.walk();
-    let lhs_nodes: Vec<_> = lhs.named_children(&mut lcur).collect();
-    let mut rcur = rhs.walk();
-    let rhs_nodes: Vec<_> = rhs.named_children(&mut rcur).collect();
-    for (idx, &expr) in rhs_nodes.iter().enumerate() {
-        let target = lhs_nodes.get(idx).and_then(|&n| ident_target(n, ctx));
-        extract_assign(target, expr, None, ctx, out);
+    let (lhs_nodes, rhs_nodes) = (named_children(lhs), named_children(rhs));
+    let new = declared_names(node, ctx);
+    let targets = lhs_nodes.iter().map(|&n| ident_target(n, ctx));
+    if let [expr] = rhs_nodes[..] {
+        let target = targets.take(1).flatten().next();
+        if let Some(name) = target.as_ref().filter(|name| new.contains(name)) {
+            let binding = hide(name, node, out);
+            extract_declaration(Some(binding), expr, None, ctx, out);
+        } else {
+            extract_assign(target.clone(), expr, None, ctx, out);
+        }
+        let others = new.into_iter().filter(|name| target.as_ref() != Some(name));
+        hide_all(others, node, out);
+    } else {
+        // Go evaluates every value before it assigns the first one.
+        let mut copies = Vec::new();
+        for (idx, (target, &expr)) in targets.zip(&rhs_nodes).enumerate() {
+            let value = target.map(|name| {
+                let source = format!("<value:{idx}>");
+                out.push(StmtIr::Hide {
+                    binding: source.clone(),
+                    outer: None,
+                });
+                let declares = new.contains(&name);
+                let binding = if declares {
+                    hide(&name, node, &mut copies)
+                } else {
+                    name
+                };
+                copies.push(StmtIr::Copy {
+                    binding: binding.clone(),
+                    source: source.clone(),
+                });
+                copies.extend(declares.then(|| StmtIr::Declare {
+                    binding,
+                    source: Some(source.clone()),
+                }));
+                source
+            });
+            extract_declaration(value, expr, None, ctx, out);
+        }
+        out.extend(copies);
     }
     for &node in &lhs_nodes {
         if node.kind() != "identifier" {
@@ -82,21 +120,12 @@ pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
     }
 }
 
-pub(super) fn extract_defer_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
-    if let Some(call) = node.named_child(0) {
-        lower_arg_effects(call, ctx, out);
-        if let Some((recv, method)) = selector_call(call, ctx) {
-            if matches!(method.as_str(), "Release" | "Close" | "Commit" | "Rollback") {
-                out.push(StmtIr::DeferRelease {
-                    handle: recv,
-                    pool: None,
-                });
-            }
-        }
-    }
+pub(super) fn named_children(node: Node<'_>) -> Vec<Node<'_>> {
+    let mut cursor = node.walk();
+    node.named_children(&mut cursor).collect()
 }
 
-fn ident_target(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<String> {
+pub(super) fn ident_target(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<String> {
     (node.kind() == "identifier").then(|| {
         let name = ctx.text(node);
         (name != "_").then(|| name.to_owned())

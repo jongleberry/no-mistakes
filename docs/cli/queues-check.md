@@ -9,6 +9,16 @@ complete list; structured output keeps one entry per finding.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md)
 
+## Queues held in a class
+
+Services often keep a queue in a class field. The checks follow a field that
+gets its queue in one place, so the same code is judged the same way with or
+without the class. A field that is a queue of unknown origin, such as an
+injected one, gives a warning instead of a silent pass. Other fields stay
+quiet. A worker whose queue only a class field declares is not judged as
+unused, because such a queue can be reached in ways the checks do not read.
+Workers declared as classes count, so a job they handle is not reported.
+
 ## Overlapping ordering keys
 
 The `single-flight-ordering` finding names two enqueue locations and their
@@ -19,3 +29,13 @@ a single key removes that conflict only within the same queue. A dynamic key
 counts only when its fixed text proves it cannot coincide with the other key;
 ambiguous templates, queues proven to be BullMQ, and retry overlap remain
 outside this check.
+
+## Queue globs that match nothing
+
+A mistyped `enqueues` or `workers` glob turns the queue analysis off for that
+side without any other sign, so `empty-glob` reports it. The finding means that
+the glob matches no visible file. Files of any language count, and `--filter`
+has no effect on this finding. A glob that matches only built-in skipped
+directories counts as non-empty. So does a glob that matches only files no queue
+analysis reads, such as a leftover `package.json` or README. The batched
+`queueCheck` and `queues` reports give the same finding as the separate calls.

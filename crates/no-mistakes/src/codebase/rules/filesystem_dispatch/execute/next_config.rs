@@ -1,7 +1,6 @@
-use super::rules::{nextjs_redirect_destinations, NEXTJS_REDIRECT_DESTINATIONS};
+use super::rules::nextjs_redirect_destinations;
 use super::{
-    rule_enabled, run_prepared_filesystem_rules, Path, PathBuf, PreparedFilesystemRuleInputs,
-    Result, RuleFinding,
+    run_prepared_filesystem_rules, Path, PathBuf, PreparedFilesystemRuleInputs, Result, RuleFinding,
 };
 
 pub(super) fn run(
@@ -23,7 +22,7 @@ pub(super) fn run(
         ));
     }
     if prepared.next_config_resolver.is_none()
-        && (rule_enabled(config, NEXTJS_REDIRECT_DESTINATIONS)
+        && (nextjs_redirect_destinations::needs_project_imports(config)
             || super::rules::postgres_sql_statement_policy::needs_manifest_imports(config))
     {
         let sources = std::sync::Arc::clone(&prepared.sources);

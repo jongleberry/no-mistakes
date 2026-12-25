@@ -60,4 +60,31 @@ impl RouteIndex {
         }
         candidates
     }
+
+    /// The routes a URL with unknown parts can open but is not linked to. A more
+    /// specific linked route takes every URL from a route of the same length.
+    pub fn unlinked<'a>(&'a self, url: &str) -> Vec<&'a RouteTarget> {
+        let reference = matcher::reference_segments(url);
+        let candidates = match reference.first() {
+            Some(first) if first.contains("${") => self
+                .literal_first
+                .values()
+                .flatten()
+                .chain(&self.root)
+                .chain(&self.dynamic_first)
+                .collect(),
+            _ => self.candidates(&reference),
+        };
+        let (linked, mut unlinked): (Vec<&RouteTarget>, Vec<_>) = candidates
+            .into_iter()
+            .filter(|route| matcher::can_match_segments(&reference, &route.segments))
+            .partition(|route| matcher::matches_segments(&reference, &route.segments));
+        unlinked.retain(|route| {
+            !linked.iter().any(|linked| {
+                linked.segments.len() == route.segments.len()
+                    && route_specificity(&linked.segments) > route_specificity(&route.segments)
+            })
+        });
+        unlinked
+    }
 }

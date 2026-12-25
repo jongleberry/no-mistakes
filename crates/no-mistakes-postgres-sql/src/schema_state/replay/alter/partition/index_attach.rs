@@ -1,5 +1,6 @@
 use super::{resolve, SchemaProvenance, SchemaState, SqlQualifiedName};
 use crate::schema_state::events::SqlSchemaAttachIndex;
+use crate::schema_state::model::harmless::UNKNOWN_INDEX_PARENT;
 use crate::schema_state::SchemaCoverageCategory as Cat;
 use std::collections::BTreeSet;
 
@@ -20,7 +21,7 @@ pub(in crate::schema_state::replay) fn attach_index(
                 state,
                 None,
                 &[Cat::Indexes],
-                "ALTER INDEX ATTACH PARTITION parent cannot be resolved statically",
+                UNKNOWN_INDEX_PARENT,
                 provenance,
             );
         }

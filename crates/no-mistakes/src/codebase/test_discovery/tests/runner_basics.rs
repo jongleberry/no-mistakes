@@ -281,6 +281,7 @@ fn vitest_project_discovery_without_playwright_projects_keeps_matching_tests() {
     let config = NoMistakesConfig::default();
     let projects = vec![ConfigProject {
         config: Some("vitest.config.mts".to_string()),
+        run_config: None,
         workspace: false,
         policy_name: Some("all-specs".to_string()),
         runner_project_arg: Some("all-specs".to_string()),
@@ -289,6 +290,7 @@ fn vitest_project_discovery_without_playwright_projects_keeps_matching_tests() {
         exclude: Vec::new(),
         directory_fallback: None,
         declared_deadlines: Default::default(),
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),

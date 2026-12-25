@@ -1,13 +1,11 @@
 #[derive(Clone, Debug)]
 struct GraphFileUniverseKey {
-    generation: u64,
     universe: std::sync::Arc<()>,
 }
 
 impl PartialEq for GraphFileUniverseKey {
     fn eq(&self, other: &Self) -> bool {
-        self.generation == other.generation
-            && std::sync::Arc::ptr_eq(&self.universe, &other.universe)
+        std::sync::Arc::ptr_eq(&self.universe, &other.universe)
     }
 }
 
@@ -15,19 +13,18 @@ impl Eq for GraphFileUniverseKey {}
 
 impl std::hash::Hash for GraphFileUniverseKey {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.generation.hash(state);
         std::sync::Arc::as_ptr(&self.universe).hash(state);
     }
 }
 
 impl GraphFileUniverseKey {
-    fn new(files: &graph::GraphFiles, generation: u64) -> Self {
+    fn new(files: &graph::GraphFiles) -> Self {
         Self {
-            generation,
             universe: std::sync::Arc::clone(files.universe_identity()),
         }
     }
 }
+
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 struct EffectiveGraphPlanKey {
@@ -36,10 +33,10 @@ struct EffectiveGraphPlanKey {
 }
 
 impl EffectiveGraphPlanKey {
-    fn new(plan: graph::GraphBuildPlan, files: &graph::GraphFiles, generation: u64) -> Self {
+    fn new(plan: graph::GraphBuildPlan, files: &graph::GraphFiles) -> Self {
         Self {
             plan,
-            files: GraphFileUniverseKey::new(files, generation),
+            files: GraphFileUniverseKey::new(files),
         }
     }
 }
@@ -62,10 +59,6 @@ impl<K, V> Default for SharedBuildCache<K, V> {
 }
 
 impl<K: Eq + std::hash::Hash, V> SharedBuildCache<K, V> {
-    fn get_or_build(&self, key: K, build: impl FnOnce() -> Result<V>) -> Result<std::sync::Arc<V>> {
-        Ok(self.get_or_build_status(key, build)?.0)
-    }
-
     fn get_or_build_status(
         &self,
         key: K,
@@ -93,15 +86,18 @@ impl<K: Eq + std::hash::Hash, V> SharedBuildCache<K, V> {
         ))
     }
 
+    fn build_count(&self) -> usize {
+        self.builds.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    // Invalidation runs through `&mut` scope methods sequentially during
+    // preparation, so dropping the entries is enough: an in-flight build
+    // holds only its own `OnceLock` cell and never reinserts it.
     fn clear(&self) {
         self.entries
             .lock()
             .expect("shared build cache is poisoned")
             .clear();
-    }
-
-    fn build_count(&self) -> usize {
-        self.builds.load(std::sync::atomic::Ordering::Relaxed)
     }
 }
 
@@ -136,6 +132,7 @@ fn build_canonical_graph(input: CanonicalGraphBuild<'_>) -> Result<graph::DepGra
             import_resolution_cache: Some(input.import_resolution_cache),
             dotnet_facts: input.dotnet_facts,
             swift_facts: input.swift_facts,
+            swift_reverse_seeds: None,
             visible_paths: Some(input.visible_paths),
         },
         input.session,

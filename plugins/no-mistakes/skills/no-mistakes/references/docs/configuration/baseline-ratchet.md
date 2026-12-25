@@ -70,6 +70,29 @@ Kinds are `unanalyzable`, `unproven-query`, and `advisory:<rule>`. An extra
 identical occurrence uses an additional slot.
 SQL fingerprints omit physical source locations. Editing the SQL or moving it
 to another file requires fixing or explicitly exempting the new site.
+When a call takes its SQL from a local variable, the fingerprint covers every
+value assigned to that variable, through aliases, `+=`, a builder call, and the
+`text` of a query object. It does not cover a destructured variable, a parameter
+default, a part interpolated into a template, or SQL held in a Rust or Python
+variable. Editing the SQL in these places keeps the old allowance, so review such
+edits by hand.
+
+A finding about a whole file, such as a size limit, an uncovered route or a
+missing `package.json` field, has no line of its own. Its fingerprint uses what
+the finding is about, for example the dependency or the missing file, and not the
+text of line 1. `forbidden-workspace-closure`, `workflow-topology-policy` and
+`package-json-nested-workspace-coverage` report several subjects on one line of a
+manifest or workflow, so their fingerprints name the subject on every line: a row
+for an unapproved dependency on `mail` does not cover one on `queue`. When one
+finding lists several entries, such as `missing nested workspace entries: a, b`,
+the whole list is the subject. After you fix only some of them, the shorter list is
+new: run `no-mistakes check --write-baseline --allow-growth` and review the change.
+A parse failure, and a rule that falls back to line 1 because it
+cannot find the real line, still use that text.
+
+Baselines written by 0.117.0 or earlier use the older fingerprints for both. They
+keep passing, but a change that the old fingerprint missed stays hidden until
+`no-mistakes check --write-baseline` updates the row. Refresh once after upgrading.
 Whitespace inside an unterminated quoted value remains significant, including
 trailing spaces. The final line ending is ignored.
 

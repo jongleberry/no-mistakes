@@ -1,4 +1,16 @@
 //! Language-agnostic IR for native held PostgreSQL client analysis.
+use std::collections::BTreeSet;
+use std::rc::Rc;
+
+mod binding;
+mod call;
+mod handler;
+pub(super) use binding::{push_binding_fallback, BindingKind};
+pub(crate) use call::CallIr;
+pub(crate) use handler::Handler;
+
+/// Separates the name of a variable from the place that declares it, where a scope hides names.
+pub(super) const SCOPED: char = '#';
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum NativeLang {
@@ -37,6 +49,8 @@ pub(crate) enum SiteKind {
     },
     UnresolvedHelper,
     UncertainPool,
+    /// An acquisition from an unknown pool while no connection is held.
+    UnprovenAcquisition,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -47,8 +61,10 @@ pub(crate) struct Site {
     pub kind: SiteKind,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct ModuleIr {
+    /// Without a driver, a receiver of unknown type is no evidence of a pool.
+    pub imports_driver: bool,
     pub init: Vec<StmtIr>,
     pub funcs: Vec<FuncIr>,
 }
@@ -59,16 +75,6 @@ pub(crate) struct FuncIr {
     pub pool_params: Vec<(String, Option<usize>)>,
     pub shadowed_params: Vec<String>,
     pub body: Vec<StmtIr>,
-}
-
-#[derive(Clone, Debug)]
-pub(crate) struct CallIr {
-    pub line: usize,
-    pub callee: String,
-    pub local_name: Option<String>,
-    pub external_modules: Vec<String>,
-    pub arg_names: Vec<Option<String>>,
-    pub kw_args: Vec<(String, Option<String>)>,
 }
 
 #[derive(Clone, Debug)]
@@ -88,6 +94,17 @@ pub(crate) enum StmtIr {
     },
     Clobber {
         binding: String,
+    },
+    /// `binding` is a new Go variable. Until its value is known, a file with a driver reads it like
+    /// `outer`, the name that it hides.
+    Hide {
+        binding: String,
+        outer: Option<String>,
+    },
+    /// The new variable `binding` is in scope from here, with the known fields of `source`.
+    Declare {
+        binding: String,
+        source: Option<String>,
     },
     Acquire {
         line: usize,
@@ -118,9 +135,21 @@ pub(crate) enum StmtIr {
         pool: Option<String>,
         awaited: bool,
     },
-    DeferRelease {
+    /// The path is taken only when `handle` holds no connection.
+    Absent {
         handle: String,
-        pool: Option<String>,
+    },
+    /// The checkout of `handle` may have failed on this path, or been released already.
+    MaybeAbsent {
+        handle: String,
+    },
+    /// The return that follows leaves these names nil, which the deferred bodies can see.
+    ReturnsNil {
+        names: BTreeSet<String>,
+    },
+    /// Runs `body` when the enclosing `defer` scope exits.
+    Defer {
+        body: Rc<[StmtIr]>,
     },
     ScopedAcquire {
         line: usize,
@@ -145,7 +174,11 @@ pub(crate) enum StmtIr {
     },
     Try {
         body: Vec<StmtIr>,
-        handlers: Vec<Vec<StmtIr>>,
+        /// Whether `defer` bodies run when `body` ends, as in a Swift `do`.
+        runs_defers: bool,
+        handlers: Vec<Handler>,
+        /// Whether an error can leave the state from the end of `body`.
+        end_can_throw: bool,
         else_body: Vec<StmtIr>,
         finally_body: Vec<StmtIr>,
     },
@@ -153,27 +186,11 @@ pub(crate) enum StmtIr {
         line: usize,
         callee: String,
     },
+    /// An error can leave the state from before this point.
+    MayThrow,
+    /// Nothing shows whether an error can leave here, such as a property read.
+    Undecided,
+    /// A `raise` or `throw`: an error always leaves here.
+    Throw,
     Return,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum BindingKind {
-    Pool,
-    NonPool,
-    Unknown,
-}
-
-pub(super) fn push_binding_fallback(
-    target: Option<String>,
-    kind: BindingKind,
-    out: &mut Vec<StmtIr>,
-) {
-    if let Some(binding) = target {
-        let stmt = match kind {
-            BindingKind::Pool => StmtIr::OpaquePool { binding },
-            BindingKind::NonPool => StmtIr::NonPool { binding },
-            BindingKind::Unknown => StmtIr::Clobber { binding },
-        };
-        out.push(stmt);
-    }
 }

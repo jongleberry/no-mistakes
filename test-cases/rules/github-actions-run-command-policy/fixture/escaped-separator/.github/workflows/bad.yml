@@ -1,0 +1,31 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: no-space
+        run: |
+          find . -name '*.sh' -exec chmod +x {} \;&& tar -xf a.tar
+      - name: usual-spelling
+        run: |
+          find . -name '*.sh' -exec chmod +x {} \; && tar -xf a.tar
+      - name: branch-that-falls-through
+        run: |
+          case "$1" in a) echo a ;& b) tar -xf a.tar ;; esac
+      - name: call-operator
+        shell: pwsh
+        run: |
+          Set-Location C:\work\;& tar -xf a.tar
+      - name: background
+        run: |
+          find . -name '*.sh' -exec chmod +x {} \;& tar -xf a.tar
+  build-on-each-runner:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: no-space
+        run: |
+          find . -name '*.sh' -exec chmod +x {} \;&& tar -xf a.tar

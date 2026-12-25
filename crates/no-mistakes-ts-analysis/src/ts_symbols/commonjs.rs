@@ -175,3 +175,5 @@ fn process_cjs_require_declaration(
 include!("commonjs_helpers.rs");
 include!("commonjs_exports.rs");
 include!("commonjs_incomplete.rs");
+include!("export_forms.rs");
+include!("member_reads.rs");

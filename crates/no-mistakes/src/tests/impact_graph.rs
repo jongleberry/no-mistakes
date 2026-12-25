@@ -23,7 +23,8 @@ pub(crate) struct ImpactGraph {
     pub(crate) test_filter: TestFileFilter,
     pub(crate) vitest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
     pub(crate) jest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
-    pub(crate) jest_gaps: std::collections::BTreeMap<PathBuf, u32>,
+    pub(crate) jest_gaps:
+        std::collections::BTreeMap<(PathBuf, no_mistakes::integration_tests::types::JestGap), u32>,
     pub(crate) unresolved_vitest_projects: Vec<(PathBuf, u32)>,
     pub(crate) vitest_discovered: DiscoveredTests,
     pub(crate) jest_discovered: DiscoveredTests,
@@ -194,7 +195,7 @@ fn build_test_impact_graph_for_request(
     let excluded_configs = framework_plan.excluded_config_paths(root, config, &visible_paths);
     let graph_files = GraphFiles::from_files_with_resource_candidates_excluding_indexable(
         no_mistakes::codebase::ts_source::discover_files_from_visible(root, &[], &visible_paths),
-        visible.tracked_paths_for(root).as_ref().clone(),
+        visible.paths_for(root).as_ref().clone(),
         &excluded_configs,
     );
     let graph_plan = GraphBuildPlan::test_impact().with_symbols(include_symbols);
@@ -408,6 +409,7 @@ fn build_test_impact_graph_for_request(
             import_resolution_cache: None,
             dotnet_facts: projects.dotnet_facts(),
             swift_facts: projects.swift_facts(),
+            swift_reverse_seeds: None,
             visible_paths: Some(visible),
         },
         Arc::clone(session),

@@ -50,6 +50,7 @@ pub(super) fn extend_xcode_projects(
                 };
                 projects.push(ConfigProject {
                     config: Some(container_rel.clone()),
+                    run_config: None,
                     workspace: binding.is_workspace,
                     policy_name: Some(target.name.clone()),
                     runner_project_arg: Some(target.name.clone()),
@@ -58,6 +59,7 @@ pub(super) fn extend_xcode_projects(
                     exclude,
                     directory_fallback: None,
                     declared_deadlines: Default::default(),
+                    unproven_include: Vec::new(),
                     matcher_warnings: Vec::new(),
                     vitest_concurrent: false,
                     vitest_setup: Vec::new(),

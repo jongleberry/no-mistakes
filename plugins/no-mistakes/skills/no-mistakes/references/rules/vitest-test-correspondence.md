@@ -5,11 +5,14 @@ Enforces source/test correspondence for Vitest projects.
 ```yaml
 rules:
   - rule: vitest-test-correspondence
-    tests:
-      vitest: [unit]
+    scope: repository
+    include: [src/**]
     options:
       duplicateStemGroup: exact
 ```
+
+Select files with `scope` or `projects`. The rule does not take a
+`tests.vitest` target.
 
 Counterexample: a source file selected by the rule has no corresponding Vitest
 test.

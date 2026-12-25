@@ -1,9 +1,9 @@
 //! The command the wrapper starts, where the `commands` entries apply too.
 
-use super::launchers::{launcher, timeout, Launcher, Step};
 use super::resolve::Run;
 use super::{unanalyzable, Hit, HitKind};
 use crate::download_integrity::words::{self, basename, Word};
+use crate::launchers::{launcher, timeout, Launcher, Step};
 
 /// Findings of the `commands` entries: not diagnostics, not wrapper findings.
 pub(super) fn findings(hits: &[Hit]) -> usize {
@@ -46,6 +46,7 @@ fn looked_through(name: &str) -> bool {
         bare_expansion: None,
         parameter_expansions: Vec::new(),
         header: false,
+        quotes: Default::default(),
     };
     words::command_at(&[word(name), word("command-under-test")]).is_none_or(|(_, at)| at > 0)
 }
@@ -159,7 +160,7 @@ impl Run<'_, '_> {
     pub(super) fn unknown(&self, index: usize, reason: String, hits: &mut Vec<Hit>) {
         let word = &self.words.words[index];
         if !self.under {
-            return self.script.report(word, Some(reason), hits);
+            return self.script.report(word, Some(reason), None, hits);
         }
         if self.script.context.compiled.commands.is_empty() {
             return;

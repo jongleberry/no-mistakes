@@ -69,14 +69,9 @@ pub(crate) fn collect_with_postgres(
                 components: Arc::clone(&ts.react_components),
             })
         });
-    let react_usages = plan.react_usages.then(|| {
-        (react_analysis::hooks().extract_usages)(
-            path,
-            source,
-            program,
-            plan.graph_context.visible_files.as_deref(),
-        )
-    });
+    let react_usages = plan
+        .react_usages
+        .then(|| (react_analysis::hooks().extract_usages)(path, source, program));
     let integration = (plan.integration
         && crate::codebase::check_facts::family_scope::applies(&plan.integration_paths, path))
     .then(|| {

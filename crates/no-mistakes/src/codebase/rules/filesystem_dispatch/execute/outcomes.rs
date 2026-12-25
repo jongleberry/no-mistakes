@@ -1,6 +1,9 @@
-use super::rules::FINITE_SET_CONSISTENCY;
+use super::rules::{FINITE_SET_CONSISTENCY, VITEST_CI_PATH_COVERAGE, VITEST_PROJECT_MAPPING};
 use super::{next_config, Path, PathBuf, PreparedFilesystemRuleInputs, Result, RuleFinding};
 use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::rules::integration_test_no_mocks;
+use crate::codebase::rules::vitest_project_catalog::record_unresolved_vitest_projects;
+use crate::codebase::rules::PreparedVitestProjectCatalog;
 
 #[doc(hidden)]
 pub fn run_filesystem_rules_with_config_snapshot_catalog_sources_facts_suppression_and_session<
@@ -54,6 +57,39 @@ pub fn run_filesystem_rules_with_config_snapshot_catalog_sources_facts_and_suppr
     defer_suppression: bool,
 ) -> Result<Vec<RuleFinding>> {
     next_config::run(root, config, files, prepared, facts, defer_suppression)
+}
+
+/// Tell the rules that need every Vitest project which configs were not read.
+pub(super) fn report_unresolved_vitest(
+    config: &crate::config::v2::NoMistakesConfig,
+    consumer: &str,
+    catalog: Option<&PreparedVitestProjectCatalog>,
+    session: &AnalysisSession,
+) {
+    if consumer == integration_test_no_mocks::RULE_ID {
+        if let Some(unread) = integration_test_no_mocks::unread_vitest_configs(config) {
+            record_unresolved_vitest_projects(session, consumer, unread);
+        }
+        return;
+    }
+    let Some(catalog) = catalog else {
+        return;
+    };
+    let applications = config.rule_applications(consumer);
+    let option = |rule: &crate::config::v2::schema::RuleDef, name: &str| {
+        rule.options.get(name).and_then(serde_yaml::Value::as_bool)
+    };
+    let explicit_only = |rule| option(rule, "explicitProjectsOnly") == Some(true);
+    let needs_projects = match consumer {
+        VITEST_PROJECT_MAPPING => applications.into_iter().any(|rule| !explicit_only(rule)),
+        VITEST_CI_PATH_COVERAGE => applications.into_iter().any(|rule| {
+            !explicit_only(rule) && option(rule, "includeVitestProjectGlobs") != Some(false)
+        }),
+        _ => false,
+    };
+    if needs_projects {
+        record_unresolved_vitest_projects(session, consumer, catalog.unresolved());
+    }
 }
 
 pub(super) fn report_embedded_parse_failures(

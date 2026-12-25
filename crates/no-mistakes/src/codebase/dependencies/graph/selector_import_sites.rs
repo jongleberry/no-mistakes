@@ -15,10 +15,14 @@ struct SelectorImportSites {
     star_reexport_relays: FxHashSet<(FileNode, FileNode)>,
     star_intermediate_relays: FxHashSet<(FileNode, NodeId)>,
     pure_barrel_files: Option<FxHashSet<FileNode>>,
+    inert_modules: Option<FxHashSet<FileNode>>,
+    /// Edges from `collect_module_read_edges`, for traversals that leave them out.
+    module_read_edges: FxHashSet<Edge>,
 }
 
 impl SelectorImportSites {
     fn extend(&mut self, other: Self) {
+        self.module_read_edges.extend(other.module_read_edges);
         self.unknown_sites.extend(other.unknown_sites);
         self.unknown_symbol_targets
             .extend(other.unknown_symbol_targets);

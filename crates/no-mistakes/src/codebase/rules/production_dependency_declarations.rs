@@ -21,7 +21,7 @@ use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,
 };
 use crate::codebase::dependencies::graph::TsFactLookup;
-use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_resolver::{normalize_path, ScopedImportResolver};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use serde::Deserialize;
@@ -58,7 +58,22 @@ pub(crate) fn check_with_files(
         None,
         std::sync::Arc::clone(&sources),
     );
-    check_with_files_sources_and_facts(root, config, all_files, &sources, Some(&facts))
+    super::nextjs_redirect_destinations::with_standalone_resolver(
+        root,
+        config,
+        all_files,
+        &sources,
+        |resolver| {
+            check_with_files_sources_and_facts(
+                root,
+                config,
+                all_files,
+                &sources,
+                Some(&facts),
+                resolver.project_imports(),
+            )
+        },
+    )
 }
 
 /// Explicit union-fact demand; metadata and unsupported source extensions are
@@ -98,6 +113,7 @@ pub(crate) fn check_with_files_sources_and_facts(
     all_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
     facts: Option<&dyn TsFactLookup>,
+    resolver: &ScopedImportResolver<'_>,
 ) -> Result<Vec<RuleFinding>> {
     super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
         let opts: Options = rule.try_rule_options()?;
@@ -119,15 +135,15 @@ pub(crate) fn check_with_files_sources_and_facts(
             .filter(|p| super::file_allowed_by_roots_and_skip(root, &skip, p, &workspace_roots))
             .cloned()
             .collect();
-        scan::run(
-            root,
-            &workspace_roots,
-            &opts,
-            &files,
+        let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
+        let input = scan::ScanInput {
             sources,
             facts,
-            &anchor,
-        )
+            resolver,
+            anchor: &anchor,
+            report_filter: &filter,
+        };
+        scan::run(root, &workspace_roots, &opts, &files, &input)
     })
 }
 

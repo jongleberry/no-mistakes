@@ -24,7 +24,7 @@ fn hole_text_accepts_a_builder_suffix_and_a_sql_return() {
     let suffix = sql(" AND account_id = $1");
     let appended = Outcome {
         ret: Ret::Param(0),
-        suffixes: vec![(0, suffix.clone())],
+        suffixes: vec![(0, Some(suffix.clone()))],
     };
     assert_eq!(hole_text(appended, Some(0), false).unwrap().sql, suffix.sql);
     let mismatched = Outcome {
@@ -66,62 +66,6 @@ fn plain_clause_requires_a_source_mapped_string() {
 }
 
 #[test]
-fn frame_call_fails_on_depth_cycles_and_cached_failure() {
-    let path = PathBuf::from("/mod.mts");
-    let mut files = FileIdMap::default();
-    files.insert(path.clone(), CheckFileFacts::default());
-    let options = EmbeddedSqlOptions::configured("@example/db", &[]);
-    let resolve = |_specifier: &str, _from: &std::path::Path| -> Option<PathBuf> { None };
-
-    {
-        let locator = Locator::new(&files, resolve);
-        let mut shared = Shared::new(&files, locator);
-        let mut deep = Frame {
-            shared: &mut shared,
-            profile: 0,
-            options: &options,
-            root: path.clone(),
-            file: path.clone(),
-            depth: MAX_CALL_DEPTH,
-            stack: Vec::new(),
-        };
-        assert!(matches!(deep.call("h", &[]), Callee::Failed));
-    }
-    {
-        let locator = Locator::new(&files, resolve);
-        let mut shared = Shared::new(&files, locator);
-        let mut cyclic = Frame {
-            shared: &mut shared,
-            profile: 0,
-            options: &options,
-            root: path.clone(),
-            file: path.clone(),
-            depth: 0,
-            stack: vec![(path.clone(), "h".to_string())],
-        };
-        assert!(matches!(cyclic.call("h", &[]), Callee::Failed));
-    }
-    {
-        let locator = Locator::new(&files, resolve);
-        let mut shared = Shared::new(&files, locator);
-        shared.cache.insert(
-            (0, path.clone(), path.clone(), "h".to_string(), Vec::new()),
-            (None, Default::default()),
-        );
-        let mut cached = Frame {
-            shared: &mut shared,
-            profile: 0,
-            options: &options,
-            root: path.clone(),
-            file: path.clone(),
-            depth: 0,
-            stack: Vec::new(),
-        };
-        assert!(matches!(cached.call("h", &[]), Callee::Failed));
-    }
-}
-
-#[test]
 fn missing_modules_and_void_programs_fail_closed() {
     let path = PathBuf::from("/mod.mts");
     let mut files = FileIdMap::default();
@@ -137,7 +81,14 @@ fn missing_modules_and_void_programs_fail_closed() {
     assert!(helper_program(&shared, &options, std::path::Path::new("/missing.mts"), "h").is_none());
     assert!(helper_program(&shared, &options, &path, "h").is_none());
     shared.cache.insert(
-        (0, path.clone(), path.clone(), "h".to_string(), Vec::new()),
+        (
+            0,
+            path.clone(),
+            path.clone(),
+            "h".to_string(),
+            Vec::new(),
+            true,
+        ),
         (
             Some(vec![Outcome {
                 ret: Ret::Void,
@@ -158,7 +109,14 @@ fn missing_modules_and_void_programs_fail_closed() {
     assert!(shared.fill(0, &options, &path, &site).is_none());
     let repeated = sql("SELECT 1");
     shared.cache.insert(
-        (0, path.clone(), path.clone(), "dup".to_string(), Vec::new()),
+        (
+            0,
+            path.clone(),
+            path.clone(),
+            "dup".to_string(),
+            Vec::new(),
+            true,
+        ),
         (
             Some(vec![
                 Outcome {
@@ -189,6 +147,7 @@ fn missing_modules_and_void_programs_fail_closed() {
             path.clone(),
             "abrupt".to_string(),
             Vec::new(),
+            true,
         ),
         (Some(Vec::new()), Default::default()),
     );
@@ -199,5 +158,7 @@ fn missing_modules_and_void_programs_fail_closed() {
     assert!(shared.fill(0, &options, &path, &abrupt).is_none());
 }
 
+#[path = "program_tests/frame.rs"]
+mod frame_tests;
 #[path = "program_tests/projection.rs"]
 mod projection;

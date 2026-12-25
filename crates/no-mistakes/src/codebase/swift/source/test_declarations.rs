@@ -9,7 +9,8 @@ pub(super) fn collect(
     file: &mut super::SwiftFileFacts,
     test_target: bool,
 ) -> bool {
-    let mut support = test_target && !tree.root_node().has_error();
+    let mut support =
+        test_target && !no_mistakes_rule_kernel::syntax::has_syntax_error(tree.root_node());
     if test_target && !support {
         file.filter_blocker = Some("Incomplete Swift syntax tree");
     }

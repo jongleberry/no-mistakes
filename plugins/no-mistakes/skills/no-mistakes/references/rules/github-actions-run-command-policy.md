@@ -111,10 +111,28 @@ arguments are still inspected.
 
 Commands are found where the shell runs them:
 
+- An escaped quote is a literal character. In `echo it\'s done` no quote opens,
+  and `\"` does not close a `"…"` string. Inside `'…'` a backslash is literal,
+  and `\\` escapes only the backslash, so the quote after it counts. A step for
+  PowerShell, `cmd` or a runner that may be Windows (with no `shell`, a
+  `runs-on` that names Windows or is an expression) is the exception: there `\"`
+  is a backslash and a quote, as in `"C:\tools\"`. A shell started through
+  `env`, as in `shell: /usr/bin/env bash {0}`, is read as the shell it starts.
+- An escaped `;` ends the arguments of `find -exec`, with or without a space
+  before the next operator: `find . -exec x {} \;&& y` runs `y`.
+- A `-c` script in `"…"` whose every expansion sits between escaped quotes, as
+  in `sh -c "echo \"a $X\" && ls"`, is read: its commands are written out. An
+  expansion anywhere else in it, as in `sh -c "echo $X"`, leaves the script
+  dynamic. With both, as in `sh -c "cd \"$DIR\" && npm publish --tag $TAG"`, the
+  script is reported as dynamic and its written commands are checked as well.
+  Under `requireWrapper` such a shell is still one that cannot be read.
 - The first command of a function body written on the definition's line
   (`name() { x; }`, `name () (x)`, `function name { x; }`) is checked like a
   body on its own lines, whether or not the function is called. The header runs
   nothing, so `tar() { :; }` is not a `tar` command.
+- A command on the line of its `case` pattern (`a) x ;;`) is checked like one on
+  its own line. The pattern runs nothing, so `tar) …`, `x|tar) …` and
+  `"$WANTED") …` are not commands; `$(…)` in a pattern runs and is checked.
 - `$(…)` and backticks in an unquoted here-document are checked. A quoted
   delimiter (`<<'EOF'`, `<<\EOF`) and `\$(` are literal. A substitution there
   that never closes is recorded as a diagnostic.
@@ -212,7 +230,8 @@ rules:
 
 It works alone or beside `commands`, on the same files (`include`,
 `shellFiles`). A finding names the command and the wrapper. The rule's
-`message` replaces the default advice.
+`message` replaces the default advice. The advice names `except` only when an
+entry can excuse the command, and gives the file name to list for a path.
 
 The wrapper covers the one command it starts, with everything that command
 runs. `timeout 5 a | b` covers `a` only. Text that the outer shell expands
@@ -238,16 +257,24 @@ first is not covered: `timeout 5 x "$(y)"` reports `y`.
 | `trap 'a' EXIT` | Commands in a literal action are checked. A double-quoted action with a variable is reported |
 | A function call, defined at top level before the call (or, inside a function, before the script's first function call) | Pass. The body is checked |
 | A call before the definition, or of a function defined in a branch, subshell or background job, or removed by `unset` | Reported |
-| `$TOOL x`, `"$@"`, `${{ inputs.cmd }}`, `$DIR/build.sh` | Reported: the name is only known at run time |
+| `$TOOL x`, `"$@"`, `${{ inputs.cmd }}`, `"$DIR/$SCRIPT"`, `"$DIR/name-$X.sh"`, `"$DIR"/{a,b}.sh` | Reported, whatever `except` holds: the file name is only known at run time |
+| `"$DIR/build.sh"`, `"${DIR}"/build.sh`, `$DIR/build.sh`, `${{ github.action_path }}/build.sh` | Reported. `except: [[build.sh]]` passes all of them |
 | `git status` with `except: [[git, status]]` | Pass. `git $VERB` is reported. So is `git -C dir status`; run that one under the wrapper |
 | Text that does not parse as Bash | An `unanalyzable` diagnostic. Commands that did parse are still checked |
 
 The first token of an `except` entry is a basename; a path is an options error.
+It matches the text after the last `/`, bare or in `"…"` or `'…'`, when that text
+is literal.
+The folder may be a variable, a `${{ }}` expression or a substitution, whose own
+commands are still checked. A launcher or shell under such a folder is read like
+any other, but needs an entry itself: `"$DIR/env" timeout 5 x` passes with
+`except: [[env]]`.
 `except` names the command that runs, not a launcher that starts it: excepting
 `sudo`, `xargs` or `bash` still reports what they are given. An entry for any
 other command covers what that command starts, such as `find -exec`.
 
-The rule reads every `run` step as Bash, whatever its `shell`. Suppress or
+The rule reads every `run` step as Bash, whatever its `shell`, except for `\`
+before a quote (above). Suppress or
 narrow past steps written for PowerShell, Python or another language.
 
 ### With `commands`

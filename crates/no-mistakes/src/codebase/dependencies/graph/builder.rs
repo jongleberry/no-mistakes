@@ -21,8 +21,7 @@ pub struct DepGraph {
     /// Class ancestry records in deterministic preparation order. Empty unless
     /// the graph was built with [`GraphBuildPlan::extends`].
     class_declarations: Vec<ClassDeclaration>,
-    class_ancestry:
-        std::sync::Arc<crate::codebase::analysis_session::class_ancestry::ClassAncestry>,
+    class_ancestry: std::sync::Arc<crate::codebase::analysis_session::class_ancestry::ClassAncestry>,
     /// Ranges into the sorted `resolved_call_sites` vector, keyed by file.
     /// Per-file membership and scans must use this instead of walking the
     /// whole-repo site list.
@@ -35,6 +34,7 @@ pub struct DepGraph {
     resource_edge_details: ResourceEdgeDetails,
     selector_import_sites: SelectorImportSites,
     resource_diagnostics: Vec<ResourceGraphDiagnostic>,
+    playwright_navigations: crate::codebase::playwright_hooks::PlaywrightNavigations,
     unresolved_playwright_projects:
         Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
@@ -44,30 +44,6 @@ pub struct DepGraph {
 include!("builder_request_type.rs");
 
 impl DepGraph {
-    #[cfg_attr(not(test), expect(dead_code, reason = "Graph test helper entrypoint."))]
-    pub(crate) fn build_with_plan_files_prepared_config_and_facts(
-        root: &Path,
-        tsconfig: &TsConfig,
-        plan: GraphBuildPlan,
-        graph_files: &GraphFiles,
-        config_path: Option<&Path>,
-        prepared: &PreparedGraphConfig,
-        facts: Option<&dyn TsFactLookup>,
-    ) -> Result<Self> {
-        Self::build_with_plan_files_prepared_config_facts_and_session(
-            PreparedGraphBuildRequest {
-                root,
-                tsconfig,
-                plan,
-                graph_files,
-                config_path,
-                prepared,
-                facts,
-            },
-            crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current()),
-        )
-    }
-
     pub(crate) fn build_with_plan_files_prepared_config_facts_and_resolution_cache(
         input: PreparedGraphBuild<'_>,
     ) -> Result<Self> {
@@ -93,6 +69,7 @@ impl DepGraph {
             import_resolution_cache,
             dotnet_facts,
             swift_facts,
+            swift_reverse_seeds,
             visible_paths,
         } = input;
         Self::build_with_plan_files_options_and_facts(
@@ -108,6 +85,7 @@ impl DepGraph {
                 config_path,
                 dotnet_facts,
                 swift_facts,
+                swift_reverse_seeds,
                 import_resolution_cache,
                 visible_paths,
                 workflow_documents: prepared.workflow_documents(),
@@ -143,6 +121,7 @@ impl DepGraph {
                 config_path,
                 dotnet_facts: None,
                 swift_facts: Some(swift_facts),
+                swift_reverse_seeds: None,
                 import_resolution_cache: None,
                 visible_paths: None,
                 workflow_documents: prepared.workflow_documents(),
@@ -187,6 +166,7 @@ impl DepGraph {
                 config_path,
                 dotnet_facts: None,
                 swift_facts: None,
+                swift_reverse_seeds: None,
                 import_resolution_cache: None,
                 visible_paths: None,
                 workflow_documents: None,

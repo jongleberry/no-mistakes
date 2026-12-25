@@ -12,8 +12,8 @@ either finding means the import resolves in development only and throws
 
 "Production-reachable" is computed structurally, not by filename: a file is
 reachable if an external package imports it (directly or through a chain of
-relative/self-reference imports), unless every external importer matches
-`testFilePatterns`. Package-internal tooling that nothing outside the package
+relative, self-reference or tsconfig alias imports), unless every external
+importer matches `testFilePatterns`. Package-internal tooling that nothing outside the package
 imports is out of scope. `import type` specifiers are exempt, since
 `verbatimModuleSyntax` erases them before runtime. Computed `import()` /
 `require()` specifiers (identifiers, interpolations, concatenation) are not
@@ -23,12 +23,26 @@ URL/loader scheme (e.g. Vite's `virtual:app-config`, a `data:` URI) are also
 exempt — npm package names can never contain `:`, so these are never a
 `package.json` dependency question.
 
+Imports are followed the way TypeScript follows them. `./helper.js`,
+`./helper.jsx`, `./helper.mjs` and `./helper.cjs` reach their TypeScript source
+when no JavaScript file is there, and tsconfig `paths` and `baseUrl` reach the
+file they map to. A specifier that resolves to a file in the importing package
+is never a dependency, and the files behind it are checked in turn. A specifier
+that resolves to nothing, only to a declaration file, or to a file in another
+package still needs a declaration, because the installed package cannot load it.
+
 `workspaceRoots` also bounds which files the scan can see at all, including
 for reachability seeding: a package's only external importer living outside
 every configured root is invisible to the scan, so that package is never
 marked production-reachable and its findings go unseeded. List every root
 that participates in the import graph you care about, not just the packages
 you want findings for.
+
+`include` and `exclude`, on the rule entry or on its project, decide which files
+are reported, never which files are followed. Excluding a file hides only that
+file's own findings: the files and packages that it imports are still checked,
+because they still run in production. Each entry reports only the files that its
+own filters and `projects` select, whatever another entry of the rule selects.
 
 Checks prepare import facts before evaluating this rule, retaining recovered
 imports and the historical TypeScript/TSX interpretation of source extensions.

@@ -461,7 +461,10 @@ shared executor configuration validates; this rule still reads every tagged temp
 and `transactionCallbackNames?: string[]` (default empty).
 
 Set `transactionCallbackNames` to check literal `Promise.all([...])` batches
-whose helper calls share one configured transaction callback executor.
+whose helper calls share one configured transaction callback executor. A query
+inside a mapped call to one of these names is reported too, because a
+transaction wrapper is not a
+[limiter](eslint-rules/postgres-no-unbounded-query-fanout.md#limiters).
 
 The Rust-only `reportUnmatchedExecutorNames` option (reports configured executor
 names no scanned file imports) is not available in these ESLint rules: they run per
@@ -666,9 +669,11 @@ files that call Vitest or Jest fake timers are exempt.
 ### `ts-no-const-aliases`
 
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"`. Differently
-named `const` aliases and value import-equals aliases are reported. A
-qualified or `require()` import-equals is unanalyzable instead of a silent
-pass. See [the rule reference](eslint-rules/ts-no-const-aliases.md).
+named `const` aliases and value import-equals aliases are reported, except a
+`const` copy of a same-file variable or parameter that is written again after
+its declaration. A qualified or `require()` import-equals is unanalyzable
+instead of a silent pass. See
+[the rule reference](eslint-rules/ts-no-const-aliases.md).
 
 ### `ts-no-export-renaming`
 

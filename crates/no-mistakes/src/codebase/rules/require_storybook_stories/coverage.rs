@@ -1,4 +1,4 @@
-use super::types::{component_key, GlobMatcher};
+use super::types::{component_key, GlobMatcher, Resolvers};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
 use crate::codebase::ts_source::relative_slash_path;
@@ -88,7 +88,7 @@ pub(super) fn directly_covered_components(
     project_root: &Path,
     shared: &CheckFactMap,
     story_files: &BTreeSet<PathBuf>,
-    resolver: &dyn ImportResolution,
+    resolvers: Resolvers<'_>,
     component_keys: &HashSet<String>,
     demand: Option<&super::source_failures::SourceFailures<'_>>,
 ) -> BTreeSet<String> {
@@ -106,7 +106,8 @@ pub(super) fn directly_covered_components(
             if import.namespace {
                 continue;
             }
-            let Some(target_path) = resolver
+            let Some(target_path) = resolvers
+                .component
                 .resolve(&import.source, file)
                 .map(|p| normalize_path(&p))
             else {
@@ -118,7 +119,7 @@ pub(super) fn directly_covered_components(
                 &target_path,
                 &import.imported,
                 component_keys,
-                resolver,
+                resolvers.component,
                 (&mut HashSet::new(), demand),
             ) {
                 covered.insert(key);
@@ -149,7 +150,7 @@ pub(super) fn all_react_component_keys(
 }
 
 mod resolve;
-use resolve::resolve_component_key;
+pub(super) use resolve::resolve_component_key;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

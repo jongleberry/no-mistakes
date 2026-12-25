@@ -33,6 +33,28 @@ A `sqlRelations` report adds its files to the request's one fact pass, so it
 returns the same rows as `sqlRelations()`, alone or beside other reports,
 without a second parse.
 
+Queue, server and React reports read the discovered files of the scope, whichever
+rules a `check` report in the batch enables. An ignored file that another report
+names does not change queue and server reports; a React report can still list it
+as a child or dependency.
+
+When a file does not parse, a queue report rejects the whole batch and names the
+file, and so does a React report that reads the file. The separate React call
+rejects too, but the separate queue call skips the file. To keep the `check`
+result in such a project, ask for these reports in their own calls. Server reports
+skip the file in both.
+
+Symbol nodes and calls that another report needs do not reach the `check` rules:
+when no enabled rule asks for them, `check` keeps a graph without them, and the
+request builds a second graph. Some differences between `check` in a batch and
+alone remain. Next to another report, it can miss findings or advisories in a file
+with a syntax error, and its `warnings` and `incomplete` lists can differ. Next to
+`flow`, it can also list a problem that only the graph of `flow` meets. When an
+empty result must be conclusive, call `check()` on its own.
+
+A request-level `tsconfig` or `config` applies to the reports that use it and is
+ignored by the others.
+
 `effects` also supports binding-aware
 `effects.<kind>.targets` config
 selectors by exact import specifier and export path; its string lists retain
@@ -64,6 +86,11 @@ restores the imported annotation; matching still requires the configured module
 and export identity.
 `resolveCheck` import rows include `computed: true` for non-literal
 `import()` / `require()` specifiers, which are classified `unresolved`.
+A `new URL("./file", import.meta.url)` row has `kind: "url"`. Its status is `unknown`
+when the file is missing, unless the URL is written inside a `Worker` or `SharedWorker`
+constructor call, starts with `./` or `../` and has its extension: then a missing script
+is `unresolved`. A path without `./` or `../` can also name a tsconfig alias or a
+workspace package.
 `resolveCheck` also resolves recognized workspace package imports through the
 same visible `exports`/`main` resolver as dependency `workspace` edges; missing or
 blocked workspace subpaths are `unresolved`. Third-party and unmatched packages
@@ -77,10 +104,15 @@ one request-scoped in-memory dataset. Sources, parsed metadata, and compact file
 facts are reused; each normalized graph or symbol-index plan is built at most
 once for its file universe. Distinct effective scopes are prepared independently.
 
-When a request omits `tsconfig`, TypeScript/JavaScript imports are resolved with
-the config that owns each importing file among the discovered configs; otherwise
-the root tsconfig. Dependency graph and query APIs plus test planning use this
-behavior across referenced workspace projects that are discovered. Set
+When a request omits `tsconfig`, dependency traversal APIs (`dependencies` and
+`dependents`/`related`) plus `tests plan` resolve TypeScript/JavaScript imports
+with the nearest valid visible config whose `files`, `include`, and `exclude`
+cover each importing file, walking upward through ancestor configs.
+Project-referenced configs can also own files their project covers. Every valid
+git-visible `tsconfig.json` participates. A `jsconfig.json` participates when no
+visible `tsconfig.json` shares its directory, project references add their
+configs. When no config covers a file, the nearest valid ancestor config is
+used. Other symbol/query and rule projections keep their rooted automatic catalogs. Set
 `tsconfig` only to force that one config for the entire request; this preserves
 the previous single-config behavior for debugging and compatibility.
 

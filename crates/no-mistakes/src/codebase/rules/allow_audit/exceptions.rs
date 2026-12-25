@@ -1,13 +1,15 @@
 use super::super::{allow_audit::AllowAudit, RuleFinding};
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub(crate) struct ExceptionAudit {
     pub(crate) audit: AllowAudit,
     selectors: Vec<String>,
-    universe: Option<std::sync::Arc<Vec<std::path::PathBuf>>>,
-    checked: dashmap::DashSet<std::path::PathBuf>,
+    files: Vec<Vec<String>>,
+    universe: Option<Arc<Vec<PathBuf>>>,
+    checked: dashmap::DashSet<PathBuf>,
 }
 
 impl ExceptionAudit {
@@ -25,9 +27,33 @@ impl ExceptionAudit {
         Self {
             audit,
             selectors: selectors.to_vec(),
+            files: Vec::new(),
             universe,
             checked: dashmap::DashSet::new(),
         }
+    }
+
+    /// Entries that name files are also stale when one of those files is proven missing.
+    pub(crate) fn new_files(
+        root: &Path,
+        config: &NoMistakesConfig,
+        rule: &RuleDef,
+        sources: &SourceStore,
+        option: &str,
+        entries: impl IntoIterator<Item = (String, Vec<String>)>,
+    ) -> Self {
+        let (selectors, files): (Vec<_>, Vec<_>) = entries.into_iter().unzip();
+        let count = selectors.len();
+        Self {
+            audit: AllowAudit::new_files(root, config, rule, Some(sources), option, count),
+            files,
+            ..Self::new(root, config, rule, sources, option, &selectors)
+        }
+    }
+
+    pub(crate) fn in_baseline(mut self, root: &Path, file: &str, sources: &SourceStore) -> Self {
+        self.audit = self.audit.in_baseline(root, file, sources);
+        self
     }
 
     pub(crate) fn checked(&self, path: &Path) {
@@ -82,7 +108,7 @@ impl ExceptionAudit {
         &self,
         sources: &SourceStore,
         coverage_scope: impl FnOnce() -> anyhow::Result<F>,
-        index_paths: impl FnOnce() -> std::sync::Arc<Vec<std::path::PathBuf>>,
+        index_paths: impl FnOnce() -> Arc<Vec<PathBuf>>,
         domain: impl Fn(&Path) -> bool,
         includes: impl Fn(usize, &Path) -> bool,
     ) -> anyhow::Result<Vec<RuleFinding>> {
@@ -100,8 +126,19 @@ impl ExceptionAudit {
             .chain(omitted)
             .filter(|path| domain(path) && in_scope(path))
             .collect();
+        let files = |index: usize| self.files.get(index).map_or(&[][..], Vec::as_slice);
         Ok(self.audit.finish(
             |index| {
+                if files(index)
+                    .iter()
+                    .any(|file| self.audit.is_deleted(file, || Arc::clone(&indexed)))
+                {
+                    return true;
+                }
+                // Another application can share the baseline and own the other rows.
+                if !self.audit.covers_baseline_row(files(index)) {
+                    return false;
+                }
                 let mut matched = false;
                 for path in &candidates {
                     if includes(index, path) {
@@ -115,5 +152,15 @@ impl ExceptionAudit {
             },
             |index| self.selectors[index].clone(),
         ))
+    }
+}
+
+impl AllowAudit {
+    fn covers_baseline_row(&self, files: &[String]) -> bool {
+        !self.in_baseline
+            || self
+                .missing
+                .as_ref()
+                .is_some_and(|scope| files.iter().all(|file| scope.includes_file(file)))
     }
 }

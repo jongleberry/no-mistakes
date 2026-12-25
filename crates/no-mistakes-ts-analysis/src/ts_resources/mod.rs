@@ -1,4 +1,4 @@
-//! Static runtime filesystem resource call extraction.
+//! Static extraction of file reads, globs, and module and worker URLs.
 //!
 //! This intentionally consumes the already-parsed OXC program. It never
 //! evaluates JavaScript or loads a glob implementation.
@@ -13,12 +13,15 @@ mod visitor_bindings;
 mod visitor_calls;
 mod visitor_paths;
 mod visitor_scopes;
+mod visitor_urls;
 mod visitor_vars;
 mod visitor_visit;
 mod visitor_walk;
 
+use crate::ts_resolver::normalize_path;
 use no_mistakes_ts_facts::extract::CallableId;
 use oxc_ast::ast::Program;
+use std::path::{Path, PathBuf};
 use visitor::ResourceVisitor;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]
@@ -29,6 +32,10 @@ pub enum ResourceCallKind {
     ReadDirectorySync,
     Glob,
     GlobSync,
+    /// `new URL("./file", import.meta.url)`: names a file, which may never be read.
+    ModuleUrl,
+    /// The same URL as the script of a `Worker` or `SharedWorker`.
+    WorkerUrl,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]
@@ -51,6 +58,25 @@ pub struct ResourceCall {
     pub line: usize,
     pub function_scope: Option<String>,
     pub function_scope_id: Option<CallableId>,
+}
+
+impl ResourceCall {
+    /// The path that a `new URL("./file", import.meta.url)` in `importer` names,
+    /// or `None` for a file read or a glob.
+    pub fn module_url_path(&self, importer: &Path) -> Option<PathBuf> {
+        let is_url = matches!(
+            self.kind,
+            ResourceCallKind::ModuleUrl | ResourceCallKind::WorkerUrl
+        );
+        let directory = importer.parent().filter(|_| is_url)?;
+        Some(normalize_path(&directory.join(&self.path.value)))
+    }
+
+    /// Whether the path says that it is relative. A bundler may resolve any other
+    /// path, such as `@/worker.ts` or `package/worker.js`, as a module.
+    pub fn names_relative_path(&self) -> bool {
+        self.path.value.starts_with("./") || self.path.value.starts_with("../")
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]
@@ -77,7 +103,8 @@ pub struct ResourceFacts {
 }
 
 /// Extract resource calls from the parser-owned program. Bindings must originate
-/// from a supported module; identically named local functions are ignored.
+/// from a supported module, or be the global `URL`, `Worker` or `SharedWorker`;
+/// identically named local functions and classes are ignored.
 pub fn extract(program: &Program<'_>, source: &str) -> ResourceFacts {
     let mut visitor = ResourceVisitor {
         source,

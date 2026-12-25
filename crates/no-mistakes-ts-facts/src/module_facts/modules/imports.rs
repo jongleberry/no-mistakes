@@ -1,7 +1,9 @@
 use super::{
-    name, AstKind, GetSpan, ImportDeclaration, ImportDeclarationSpecifier, ModuleImport,
-    ModuleImportBinding, Semantic, TSImportType, TSImportTypeQualifier, TypeScriptModuleFacts,
+    name, AstKind, GetSpan, ImportDeclaration, ImportDeclarationSpecifier, ImportEquals,
+    ModuleImport, ModuleImportBinding, Semantic, TSImportType, TSImportTypeQualifier,
+    TypeScriptModuleFacts,
 };
+use oxc_ast::ast::{TSImportEqualsDeclaration, TSModuleReference};
 use oxc_syntax::symbol::SymbolId;
 pub(super) fn collect(
     value: &ImportDeclaration<'_>,
@@ -57,7 +59,36 @@ pub(super) fn collect(
         bindings,
         qualifier: None,
         picked: None,
+        is_type_reference: false,
     });
+}
+
+/// Records `import("x").Name` written as a type.
+pub(super) fn type_reference(
+    value: &TSImportType<'_>,
+    picked: Option<Vec<String>>,
+    facts: &mut TypeScriptModuleFacts,
+) {
+    facts.imports.push(ModuleImport {
+        specifier: crate::ast::js_literal(&value.source).into_owned(),
+        type_only: true,
+        span: value.span.into(),
+        bindings: Vec::new(),
+        qualifier: qualifier_root(value),
+        picked,
+        is_type_reference: true,
+    });
+}
+
+/// Records `import x = require("y")`; `import x = Namespace.Member` loads no module.
+pub(super) fn equals(value: &TSImportEqualsDeclaration<'_>, facts: &mut TypeScriptModuleFacts) {
+    if let TSModuleReference::ExternalModuleReference(module) = &value.module_reference {
+        facts.import_equals.push(ImportEquals {
+            specifier: crate::ast::js_literal(&module.expression).into_owned(),
+            local: value.id.name.to_string(),
+            type_only: value.import_kind.is_type(),
+        });
+    }
 }
 
 /// The root export named by `import("x").Name.Rest`; `None` for a bare module type.

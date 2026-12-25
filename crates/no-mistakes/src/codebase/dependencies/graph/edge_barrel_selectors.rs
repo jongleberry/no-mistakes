@@ -48,7 +48,24 @@ fn merge_barrel_reexport_selectors(
             (forward, reverse),
             selector_import_sites,
         );
+    } else {
+        selector_import_sites.inert_modules = Some(inert_modules(edge_inputs, facts));
     }
+}
+
+fn inert_modules(
+    input: &GraphEdgeBuildInputs<'_>,
+    facts: &dyn TsFactLookup,
+) -> FxHashSet<FileNode> {
+    let files = input.graph_files.indexable().iter();
+    files
+        .filter(|path| {
+            facts
+                .get_ts_facts(path)
+                .is_some_and(|file| file.inert_module_body)
+        })
+        .map(|path| FileNode::new(input.interner.intern_path(path)))
+        .collect()
 }
 
 fn collect_barrel_reexport_selectors(

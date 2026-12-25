@@ -1,0 +1,8 @@
+rules:
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: [settings.json]
+          valueAssertions:
+            - { key: strict, kind: equals, value: null }

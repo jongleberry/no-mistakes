@@ -35,7 +35,8 @@ be filterable, attributable, and safe for sensitive values.
 ## What it catches/requires
 
 Raw `print(` and `Swift.print(` calls in selected `.swift` files are findings;
-receiver-qualified calls such as `logger.print(` are allowed.
+receiver-qualified calls such as `logger.print(` are allowed. A declaration,
+`func print(`, is not a call; a bare `print(` inside that type still is.
 
 ## Options and defaults
 

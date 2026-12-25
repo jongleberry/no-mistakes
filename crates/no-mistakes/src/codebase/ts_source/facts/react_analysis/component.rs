@@ -1,3 +1,4 @@
+use no_mistakes_ts_facts::unread::IncompleteFile;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -17,7 +18,14 @@ pub struct ComponentFacts {
     pub uses_suspense: bool,
     pub fetches: Vec<FetchCall>,
     pub dependencies: Vec<String>,
+    /// Empty in the collected facts, as are `dependencies`, until the request
+    /// resolves `rendered` and `import_specifiers`.
     pub children: Vec<ComponentRef>,
+    #[serde(skip)]
+    pub(crate) rendered: Vec<RenderedChild>,
+    /// The specifiers of the file's used runtime imports.
+    #[serde(skip)]
+    pub(crate) import_specifiers: Arc<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inherited_from_children: Option<AggregatedFacts>,
 }
@@ -32,6 +40,10 @@ pub struct AggregatedFacts {
     pub uses_context_provider: bool,
     pub uses_suspense: bool,
     pub has_fetch: bool,
+    /// Files below this component that could not be read or parsed. A trait that
+    /// is `false` here can still come from one of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub incomplete_files: Vec<IncompleteFile>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -51,6 +63,14 @@ pub struct FetchCall {
 pub struct ComponentRef {
     pub name: String,
     pub file: String,
+}
+
+/// A component an element renders, as its file writes it.
+#[derive(Debug, Clone)]
+pub(crate) struct RenderedChild {
+    pub(crate) name: String,
+    /// The import it comes from; `None` for a component of the same file.
+    pub(crate) specifier: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -73,6 +93,7 @@ impl std::fmt::Display for Environment {
     }
 }
 
+#[derive(Clone)]
 pub(crate) struct FileAnalysis {
     pub(crate) components: Arc<Vec<ComponentFacts>>,
 }

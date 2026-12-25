@@ -1262,9 +1262,10 @@ reports with the sibling compiled CLI, including SQL advisory aggregation.
 The Linux JavaScript job builds the CLI before the addon so both artifacts are
 available to these parity tests, as in the native platform matrix.
 
-When a Rust rule changes findings or advisories, run its compiled API parity
-tests alongside its Rust snapshots before pushing. The declaration checks and
-ordinary JavaScript discovery do not execute the native rule implementation.
+When a Rust rule changes findings or advisories, its compiled API parity tests
+cover it alongside its Rust snapshots; run the ones you add or change. The
+declaration checks and ordinary JavaScript discovery do not execute the native
+rule implementation.
 For PostgreSQL catalog bounds, build the CLI and addon as above, copy the shared
 library to a `.node` file, then run the focused CJS/ESM/project-report replay:
 
@@ -1293,7 +1294,8 @@ Linux runs the same cases in the full Rust coverage suite.
 Native macOS and Windows jobs have a 50-minute aggregate deadline, separate
 20-minute native CLI/addon build and exact-target test-precompile steps, nine
 minutes for platform Rust execution, and ten minutes for the real-addon API
-step. Linux JavaScript keeps its 16-minute job and four-minute real-addon step.
+step. The Linux limits are in
+[Linux test step limits](#linux-test-step-limits).
 
 [Saved before and after observations](../../test-cases/rust-validation/fixture/macos-native-test-precompile-baseline.json)
 record about 415 seconds of test-profile compilation within the earlier
@@ -1923,6 +1925,30 @@ individually, retaining each async CJS, ESM, batch, and CLI assertion. The
 warnings, and missing or malformed reports still fail everywhere. The larger
 API step budget does not change any test deadline or the timing gate.
 
+## Linux test step limits
+
+A step limit exists to stop a hanging test, so it must not stop a slow runner
+that is still passing tests. Each limit is at least 1.5 times the slowest run
+observed. The JavaScript and Linux N-API test steps have seven minutes on pull
+requests, in the merge queue and on main.
+
+On 2026-12-24 both steps reached their former four-minute limit without a failed
+test. N-API shard 2/2 passed all 525 tests in 241.71 seconds and was stopped
+before it could exit (run `51594105661`, first attempt). JavaScript shard 1/2
+was stopped while tests were still finishing, on a runner that had taken 168
+seconds for checkout and setup (run `51580538010`). Both are censored outcomes.
+In the last 30 successful main runs, the slowest N-API step took 180 seconds and
+the slowest JavaScript step 113; in 30 pull request runs, the slowest completed
+steps took 191 and 146 seconds. The pull request JavaScript job has 12 minutes,
+so a runner with that setup time still gets the full step limit.
+
+The same check over 30 pull request, 30 main and nine merge queue runs raised
+three more limits: the integration coverage shards (slowest 421 seconds) to 11
+minutes, the N-API crate tests (487 seconds) to 13, and the shadow test planner
+(181 seconds) to five. The workspace cache restores keep three minutes although
+the slowest took 168 seconds, because a stopped restore only makes the build
+cold.
+
 ## Linux real-addon aggregate budget measurement
 
 Main run `44093497081` (job 134076443238) on source `44ce3c4aec` recorded 895
@@ -1941,8 +1967,8 @@ including collection. They ran sequentially on this shared machine, with
 serial files inside each shard. Their completed-test identities partitioned
 the same 895 cases exactly once, with no failures or five-second breaches.
 The longest observed isolated shard was 34.59 seconds; this is not a measured
-hosted parallel-job elapsed time or a guaranteed tail bound. The workflow keeps the
-existing step bound and timing threshold. Separate hosted jobs avoid competing
+hosted parallel-job elapsed time or a guaranteed tail bound. That change kept the
+four-minute step bound and the timing threshold. Separate hosted jobs avoid competing
 native thread pools while allowing the aggregate work to run concurrently.
 
 Native-image loading was instrumented around Node's image-loader call in each

@@ -148,6 +148,66 @@ call, a `let`, a destructured `const`, a written parameter, `eval` or `arguments
 truth next to a comparison (`p` and `p !== undefined` differ for `""`). To
 connect tests of a property, assign it to a `const` first and test that.
 
+A helper imported from another module can build the query from fragments it is
+given, positionally, in an array or in an object:
+
+```ts
+export function grantedSql({ ownerId, subjectId }: { ownerId: string; subjectId: SQLStatement }) {
+  return sql`SELECT 1 FROM members WHERE owner_id = ${ownerId} AND subject_id = `.append(subjectId);
+}
+
+await query(
+  sql`SELECT id FROM items item WHERE EXISTS (`
+    .append(grantedSql({ ownerId, subjectId: sql`item.subject_id` }))
+    .append(sql` FOR SHARE NOWAIT)`),
+);
+```
+
+The call resolves when every fragment is a literal template. A `const` built from
+them in the same function also works in an array or object, or when the call is
+made inside a helper. It stays "executor SQL could not be resolved" when:
+
+- a `const` fragment is passed on its own at the executor's own call: write the
+  template there, or pass it in an object;
+- a fragment is a parameter, a call result, or a `const` that is changed under a
+  condition, used in a loop, mentioned in a nested function (which may append to
+  it), or declared in an outer function or the module: write the template at the
+  call;
+- the object is a variable or has a spread at the executor's own call: list the properties;
+- the helper takes a rest element, a nested or array pattern, or a computed key:
+  destructure one level, or take plain parameters;
+- the helper appends to or returns a fragment given in an array or object, or one
+  of several fragments: append the fragment to a new `sql` template instead (a
+  helper may still append to and return the only `SQLStatement` passed on its own);
+- the helper is called through a namespace or a variable: import it by name;
+- a helper is given the same statement twice, once on its own and once in an array
+  or object: pass it once;
+- a value that is not known is given to a parameter whose default uses an SQL tag or
+  calls anything: compute that default inside the helper's body;
+- the helper calls a function only for its effect, that call cannot be followed (its
+  object has a spread, for example), and the function may change SQL. It may when it
+  appends, uses an SQL tag or calls anything, or when its body is not known: list the
+  properties, or make that call outside the helper if it does not change SQL;
+- the query needs such a helper, and a `trustedSqlTags` tag other than
+  `sql-template-strings` interpolates a value that is not known, which may be a
+  fragment: keep the baseline entry;
+- such a tag interpolates a fragment that a later spread may replace, as in
+  ``{ filter: sql`active`, ...options }``: write the fragment after the spread, or
+  choose between the two before the query;
+- such a tag interpolates a name from outside the helper, as in
+  `{ filter: ACTIVE, ...options }` or `[ACTIVE]`, which may be a fragment: write the
+  fragment inside the helper. A `const` of a number, text or boolean in the same file
+  is read as a value, so declare an imported page size there.
+
+A helper, imported or in the same file, with plain parameters and given no fragment
+may call a function that cannot be followed, such as a logger. The query is still
+read, unless that call is given a statement or fragment whose text is part of the
+query, in an object with a spread for example: it may append to it. PostgreSQL rules
+that report unresolved SQL then report the query, also when it takes no lock. Leave
+the statement out of the object, or make the call outside the helper if it does not
+change the statement: a call there that appends to a helper's result can still hide
+a lock.
+
 ## Options and defaults
 
 `baselineFile` selects the JSON Lines baseline and defaults to

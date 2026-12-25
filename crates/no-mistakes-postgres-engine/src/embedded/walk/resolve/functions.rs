@@ -36,6 +36,7 @@ pub struct LocalFunctions {
     parameter_builders: HashMap<String, parameter::ParameterBuilder>,
     tag_shadows: TagShadows,
     programs: FxHashMap<String, std::sync::Arc<super::super::super::helpers::program::Program>>,
+    silent: programs::Silent,
     declared_elsewhere: crate::fx::FxHashSet<String>,
     /// Constant `.join()` calls the walk proved, for `programs`.
     pub(in crate::embedded::walk) joins: FxHashMap<(u32, u32), String>,
@@ -66,6 +67,7 @@ impl LocalFunctions {
                 &super::super::super::bindings::sql_statement_type_bindings(program),
             ),
             programs: Default::default(),
+            silent: Default::default(),
             declared_elsewhere: bodies::collect(program),
             joins: Default::default(),
         }
@@ -133,7 +135,10 @@ fn resolve_named(
         if let Some(template) = callables.templates.get(callee) {
             return call::apply_template(template, call, source);
         }
-        resolve_named(callee, source, depth, callables, resolving, tag_shadows)
+        let text = resolve_named(callee, source, depth, callables, resolving, tag_shadows)?;
+        let mut shadowed = |tag: &str| shadows_param(resolvable, tag) || tag_shadows.contains(tag);
+        let hidden = call::hides_fragment(&text, call, &mut shadowed, tag_shadows.imported_tags());
+        (!hidden).then_some(text)
     };
     let mut is_shadowed = |tag: &str| shadows_param(resolvable, tag) || tag_shadows.contains(tag);
     let text = body::resolve(

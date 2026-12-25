@@ -1,9 +1,9 @@
 use super::super::{Entry, Expr};
-use super::{columns, compound, template, Scope};
+use super::{columns, compound, readonly, readonly_expr, template, Scope};
 use crate::embedded::unpublished_sql_text;
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Argument, CallExpression, Expression, UnaryOperator};
+use oxc_ast::ast::{Argument, CallExpression, Expression, StaticMemberExpression, UnaryOperator};
 use oxc_span::GetSpan;
 
 pub(super) fn lower(scope: &mut Scope<'_, '_>, expr: &Expression<'_>) -> Expr {
@@ -17,6 +17,13 @@ pub(super) fn lower(scope: &mut Scope<'_, '_>, expr: &Expression<'_>) -> Expr {
         Expression::NumericLiteral(n) => Expr::Number(n.value.to_bits()),
         Expression::BooleanLiteral(literal) => Expr::Bool(literal.value),
         Expression::NullLiteral(_) => Expr::Null,
+        // A constant of the module. It is a value that is not known, but no SQL.
+        Expression::Identifier(ident)
+            if !scope.is_declared(ident.name.as_str())
+                && scope.ctx.tags.is_plain_constant(ident) =>
+        {
+            Expr::Num
+        }
         Expression::Identifier(ident) => identifier(ident.name.as_str()),
         Expression::TemplateLiteral(literal) if literal.expressions.is_empty() => {
             match unpublished_sql_text(node) {
@@ -38,7 +45,7 @@ pub(super) fn lower(scope: &mut Scope<'_, '_>, expr: &Expression<'_>) -> Expr {
         }
         Expression::BinaryExpression(binary) => compound::binary_expression(scope, binary),
         Expression::CallExpression(call) => call_expression(scope, call),
-        _ => Expr::Opaque,
+        _ => readonly_expr::lower(scope, node),
     }
 }
 
@@ -54,18 +61,11 @@ fn literal_text(scope: &Scope<'_, '_>, node: &Expression<'_>, text: String) -> E
     Expr::Lit(RecoveredSql::literal(node, scope.ctx.source, text))
 }
 
-fn call_expression(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Expr {
-    if call.optional
-        || call
-            .arguments
-            .iter()
-            .any(|a| matches!(a, Argument::SpreadElement(_)))
-    {
-        return Expr::Opaque;
-    }
+pub(super) fn call_expression(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Expr {
+    let plain = !call.optional && !readonly::has_spread(&call.arguments);
     match unwrap_ts_wrappers(&call.callee) {
         Expression::StaticMemberExpression(member)
-            if member.property.name == "append" && !member.optional =>
+            if member.property.name == "append" && plain && !member.optional =>
         {
             let [argument] = call.arguments.as_slice() else {
                 return Expr::Opaque;
@@ -82,23 +82,57 @@ fn call_expression(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Expr
         }
         Expression::StaticMemberExpression(member)
             if member.property.name == "join"
+                && plain
                 && !member.optional
                 && matches!(call.arguments.as_slice(), [Argument::StringLiteral(_)]) =>
         {
             let columns = columns::lower(scope, call).map(Box::new);
-            Expr::Join(scope.mark(call.span), call.span.end, columns)
+            let receiver = Box::new(lower(scope, &member.object));
+            Expr::Join(scope.mark(call.span), call.span.end, columns, receiver)
         }
-        Expression::Identifier(callee) => {
-            let args = call
-                .arguments
-                .iter()
-                .filter_map(Argument::as_expression)
-                .map(|argument| lower(scope, argument))
-                .collect();
-            Expr::Call(callee.name.to_string(), args, call.span.start)
+        Expression::Identifier(callee) if plain => Expr::Call(
+            callee.name.to_string(),
+            arguments(scope, &call.arguments),
+            call.span.start,
+        ),
+        Expression::StaticMemberExpression(member) if plain && is_console(scope, member) => {
+            let evaluated = Expr::Array(arguments(scope, &call.arguments));
+            Expr::And(Box::new(evaluated), Box::new(Expr::Undefined))
         }
+        Expression::StaticMemberExpression(member)
+            if readonly::is_json_stringify(scope, member, call) =>
+        {
+            Expr::Pure(arguments(scope, &call.arguments))
+        }
+        Expression::StaticMemberExpression(member) => Expr::Method(
+            Box::new(lower(scope, &member.object)),
+            spread_arguments(scope, &call.arguments),
+        ),
         _ => Expr::Opaque,
     }
+}
+
+pub(super) fn arguments(scope: &mut Scope<'_, '_>, args: &[Argument<'_>]) -> Vec<Expr> {
+    let args = args.iter().filter_map(Argument::as_expression);
+    args.map(|argument| lower(scope, argument)).collect()
+}
+
+fn spread_arguments(scope: &mut Scope<'_, '_>, args: &[Argument<'_>]) -> Vec<Expr> {
+    args.iter()
+        .filter_map(|argument| match argument {
+            Argument::SpreadElement(spread) => Some(&spread.argument),
+            other => other.as_expression(),
+        })
+        .map(|argument| lower(scope, argument))
+        .collect()
+}
+
+/// A method of the global `console` prints its arguments, changes none of them
+/// and returns `undefined`.
+fn is_console(scope: &Scope<'_, '_>, member: &StaticMemberExpression<'_>) -> bool {
+    !member.optional
+        && matches!(&member.object, Expression::Identifier(object)
+            if object.name == "console" && !scope.is_rebound("console"))
 }
 
 /// Whether evaluating the expression can produce or hand on SQL text.

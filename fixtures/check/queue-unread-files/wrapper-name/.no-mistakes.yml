@@ -1,0 +1,8 @@
+queues:
+  factories:
+    enqueue:
+      - callee: makeEnqueue
+        queue: 0
+        job: 1
+        optionsOnReturnedCall: 1
+  requiredJobOptions: [attempts]

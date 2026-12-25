@@ -1,0 +1,60 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "included": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "queues",
+          "file": "src/orders.test.ts",
+          "message": "failed to parse src/orders.test.ts: parsing src/orders.test.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 149, end: 149 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 100, end: 101 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing attempts",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "skipped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing attempts",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: src/orders.test.ts:1 the queue checks skipped this file because it does not parse. It is a test file, and the queue policies do not judge test files unless queues.includeTests selects them."
+      ]
+    }
+  }
+}

@@ -2,8 +2,24 @@ rules:
   - rule: postgres-held-client-imported-calls
     scope: repository
     options:
+      transactionFactories:
+        - module: "@fixture/tx"
+          export: beginTx
+          poolArgument: 0
       transactionHelpers:
         - module: src/tx.ts
           export: withTransaction
+          poolArgument: 0
+          callbackArgument: 1
+        - module: "@fixture/tx"
+          export: withTx
+          poolArgument: 0
+          callbackArgument: 1
+        - module: src/tx-alias.ts
+          export: withAliasTx
+          poolArgument: 0
+          callbackArgument: 1
+        - module: src/reassigning-tx.ts
+          export: withFallback
           poolArgument: 0
           callbackArgument: 1

@@ -1,4 +1,5 @@
 //! Finite-domain checks for SQL identifier interpolations.
+pub mod rewritten;
 pub mod subjects;
 use no_mistakes_postgres_sql::parse_postgres_sql;
 use sqlparser::ast::{SetExpr, Statement};

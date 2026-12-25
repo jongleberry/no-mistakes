@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: config-path-references
+    scope: repository
+    options:
+      presets: [pnpm-workspace-filters]

@@ -1,15 +1,19 @@
 use config::config;
+use config::*;
 use serde_json::{self, Value};
+use gizmo::gizmo;
 use serde_json::*;
 use self as this_module;
-use self::inline_glob::self::*;
 use self::transitive_private_user::*;
 use self::transitive_public_user::*;
 use self::inline_glob::*;
+use self::restricted_target::*;
 use {config::config as bare_config};
 
 use crate::glob_api::*;
-use crate::glob_api::{self as glob_alias};
+use crate::glob_private::*;
+use crate::glob_reexport_private::*;
+use crate::glob_alias_api::{self as glob_alias};
 use crate::glob_left::*;
 use crate::glob_right::*;
 use crate::safe_api::self as dotted_api_alias;
@@ -21,11 +25,10 @@ mod config;
 mod transitive_private_user;
 mod transitive_public_user;
 mod transitive_source;
+mod restricted_target;
 
 mod inline_glob {
     pub fn inline_helper() {}
-
-    pub fn inline_dotted_helper() {}
 }
 
 pub struct SelfClient;
@@ -54,6 +57,15 @@ impl SelfClient {
         client.ping();
     }
 
+    pub fn make_with_unannotated_receiver() {
+        let client = Self::new();
+        client.ping();
+    }
+
+    pub fn make_with_chained_receiver() {
+        Self::new().ping();
+    }
+
     pub fn make_in_closure() -> Self {
         let make = || Self::new();
         make()
@@ -77,6 +89,18 @@ pub fn calls_config_import() {
 
 pub fn calls_config_path() {
     config::config();
+}
+
+pub fn calls_config_glob() {
+    config_helper();
+}
+
+pub fn calls_external_self_import() {
+    gizmo::get();
+}
+
+pub fn calls_external_self_import_value() {
+    gizmo();
 }
 
 pub fn parses_with_self_import(text: &str) -> Option<Value> {
@@ -117,6 +141,24 @@ pub fn glob_shadowed_by_parameter(helper: fn()) {
     helper();
 }
 
+pub fn calls_inner_block_external_glob() {
+    use serde_json::*;
+    helper();
+}
+
+pub fn calls_inner_block_decided_glob() {
+    use crate::glob_left::*;
+    helper();
+}
+
+pub fn calls_crate_visible_glob() {
+    crate_visible_helper();
+}
+
+pub fn calls_private_named_reexport() {
+    privately_reexported_helper();
+}
+
 pub fn calls_external_glob(text: &str) -> Option<Value> {
     let value: Value = from_str(text).ok()?;
     Some(value)
@@ -134,8 +176,8 @@ pub fn calls_public_glob_reexport() {
     public_forwarded_helper();
 }
 
-pub fn calls_dotted_self_glob() {
-    inline_dotted_helper();
+pub fn calls_self_as_glob() {
+    alias_only_helper();
 }
 
 pub fn calls_named_import_shadow() {
@@ -163,10 +205,17 @@ pub fn calls_self_module_alias() {
 pub trait TraitSelfMake {
     fn trait_new() -> Self;
 
+    fn trait_boot()
+    where
+        Self: Sized,
+    {
+    }
+
     fn trait_make() -> Self
     where
         Self: Sized,
     {
+        Self::trait_boot();
         Self::trait_new()
     }
 }
@@ -188,6 +237,33 @@ pub fn calls_qualified_path() -> SelfClient {
 pub fn glob_after_return() {
     return;
     helper();
+}
+
+pub fn calls_super_visible_glob() {
+    super_visible_helper();
+}
+
+pub fn calls_self_visible_glob() {
+    self_visible_helper();
+}
+
+pub fn calls_private_glob_method() {
+    GlobClient::hidden_method();
+}
+
+pub fn calls_path_restricted_glob() {
+    path_restricted_helper();
+}
+
+pub fn calls_unrestricted_twin_glob() {
+    unrestricted_twin();
+}
+
+pub fn calls_same_level_mixed_glob() {
+    use crate::safe_api::*;
+    use serde_json::*;
+
+    run();
 }
 
 fn parent_helper() {}

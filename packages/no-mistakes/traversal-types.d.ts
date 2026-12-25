@@ -76,6 +76,8 @@ export interface DependencyFile {
   file?: string;
   symbol?: string;
   queueFile?: string;
+  /** Queue name, only where two queues of `queueFile` share this job name. */
+  queueName?: string;
   /** Workflow file for a virtual GitHub Actions job or step node. */
   workflowFile?: string;
   /** GitHub Actions job identifier for a virtual workflow job or step node. */

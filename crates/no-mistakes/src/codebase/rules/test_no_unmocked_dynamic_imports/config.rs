@@ -7,6 +7,7 @@ mod runner_catalog;
 mod runner_demand;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 pub(super) mod standalone;
+mod unreadable_matchers;
 mod vitest_setups;
 
 use crate::config::v2::NoMistakesConfig;
@@ -108,6 +109,7 @@ fn precompute_setup_data_from_config_files_inner(
             explicit_project: false,
             runner: config_file.runner,
             project_name: None,
+            unproven: false,
         });
     }
     Ok(result)

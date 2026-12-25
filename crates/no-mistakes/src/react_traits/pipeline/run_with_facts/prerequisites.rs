@@ -1,16 +1,15 @@
 use super::{ComponentFacts, HashMap, HashSet, Path, PathBuf, Result};
+use no_mistakes_ts_facts::unread::Unread;
 
-pub(super) type ParseErrors<'a> = HashMap<PathBuf, &'a String>;
-
-/// The parse errors below `facts`. The components come from the linked cache,
+/// The unread files below `facts`. The components come from the linked cache,
 /// because shared facts hold them without their children.
 pub(super) fn child_failures<'a>(
     facts: &ComponentFacts,
     root: &Path,
     file_cache: &HashMap<PathBuf, std::sync::Arc<Vec<ComponentFacts>>>,
     child_path_index: &HashMap<String, PathBuf>,
-    parse_errors: &ParseErrors<'a>,
-) -> Vec<(PathBuf, &'a str)> {
+    unread: &'a HashMap<PathBuf, Unread>,
+) -> Vec<(PathBuf, &'a Unread)> {
     let mut failures = Vec::new();
     let mut pending = facts.children.iter().collect::<Vec<_>>();
     let mut seen = HashSet::new();
@@ -21,8 +20,8 @@ pub(super) fn child_failures<'a>(
         if !seen.insert((path.clone(), child.name.as_str())) {
             continue;
         }
-        if let Some(error) = parse_errors.get(&path) {
-            failures.push((path, error.as_str()));
+        if let Some(failure) = unread.get(&path) {
+            failures.push((path, failure));
             continue;
         }
         let component = super::lookup_child_component(child, file_cache, child_path_index);
@@ -37,9 +36,10 @@ pub(super) fn child_failures<'a>(
 
 pub(super) fn accept(
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
-    failures: &[(PathBuf, &str)],
+    failures: &[(PathBuf, &Unread)],
 ) -> Result<bool> {
-    for (file, message) in failures {
+    for (file, failure) in failures {
+        let message = failure.message();
         match session {
             Some(session) if session.partial_checks_enabled() => {
                 session.record_check_failure(crate::codebase::check_outcome::CheckFailure {

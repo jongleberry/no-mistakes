@@ -119,6 +119,11 @@ fn finish_selector_edges_for_settings(
         has_eligible_text_locator: finish.demand.text_locators,
         test_policy: finish.test_policy,
     })?;
+    inputs
+        .browser_setting_uses
+        .lock()
+        .unwrap()
+        .append(&mut test_analysis.browser_setting_uses);
     // Test selection must retain every potential dependency, even without coverage proof.
     test_analysis
         .edges

@@ -17,6 +17,7 @@ fn finish(fragments: &mut [EmbeddedSqlFragment]) {
             call_spans: &[],
             pending_calls: &mut pending_calls,
             pending_spans: &spans,
+            query_starts: &mut Default::default(),
             fragments,
             fragment_variants: &mut variants,
         },
@@ -35,6 +36,7 @@ fn fragment_site() -> crate::embedded::helpers::ImportedSite {
         value_used: true,
         line: 1,
         constant: Some(true),
+        given: Vec::new(),
     }
 }
 
@@ -57,6 +59,7 @@ fn finalize_text(sql: String, sites: &[crate::embedded::helpers::ImportedSite]) 
             call_spans: &[pending.span],
             pending_calls: &mut relative,
             pending_spans: &BTreeMap::new(),
+            query_starts: &mut Default::default(),
             fragments: &mut fragments,
             fragment_variants: &mut variants,
         },

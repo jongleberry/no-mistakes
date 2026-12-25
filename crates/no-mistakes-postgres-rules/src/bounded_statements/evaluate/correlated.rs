@@ -1,5 +1,5 @@
 use super::super::view_bounds::ViewBounds;
-use super::{lateral, Evaluation};
+use super::{lateral, may_read_outer, Evaluation};
 use no_mistakes_postgres_engine::statements::{
     SqlBoundItem, SqlBoundItemKind, SqlBoundPin, SqlBoundQuery, SqlPinSource,
 };
@@ -46,6 +46,22 @@ pub(super) fn pin_queries(
             item.pins
                 .iter()
                 .map(|pin| match &pin.source {
+                    // A bare outer column has no known relation, so a key on it cannot be
+                    // proved. Do not judge it: a keyed query must not be reported.
+                    _ if (pin.expression.is_some()
+                        || matches!(item.kind, SqlBoundItemKind::Query(_)))
+                        && may_read_outer(&pin.reads, catalog) =>
+                    {
+                        None
+                    }
+                    // `pin_query` does not project qualified outer reads into `ReadQuery`, so a
+                    // correlated `= ANY((SELECT ...)::type[])` on a derived item must stay unjudged.
+                    SqlPinSource::ReadQuery(_)
+                        if matches!(item.kind, SqlBoundItemKind::Query(_))
+                            && !pin.qualified_reads.is_empty() =>
+                    {
+                        None
+                    }
                     SqlPinSource::Query(inner)
                     | SqlPinSource::ReadQuery(inner)
                     | SqlPinSource::ArrayQuery(inner) => Some(pin_query(

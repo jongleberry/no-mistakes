@@ -2,7 +2,7 @@
 use super::super::model::{BindingKind, ModuleIr, StmtIr};
 use super::decls;
 use super::structs::{self, StructDecl};
-use super::{types, GoCtx};
+use super::{handoffs, types, GoCtx};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use tree_sitter::{Node, Parser, Tree};
@@ -120,8 +120,11 @@ fn share_declarations(files: &mut [&mut GoFile<'_>]) -> BTreeMap<String, StmtIr>
         .map(|(name, fields)| (name, fields.into_iter().collect()))
         .collect();
     let merged = Rc::new(merged);
+    let sources: Vec<_> = files.iter().map(|file| (file.root, &file.ctx)).collect();
+    let handoffs = handoffs::collect(&sources);
     let mut vars = BTreeMap::new();
     for file in files.iter_mut() {
+        file.ctx.handoffs = Rc::clone(&handoffs);
         file.ctx.package_structs = Rc::clone(&merged);
         for stmt in decls::collect_package_vars(file.root, &file.ctx) {
             add_var(stmt, &mut vars);

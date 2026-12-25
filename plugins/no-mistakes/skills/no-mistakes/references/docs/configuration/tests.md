@@ -221,6 +221,23 @@ the direct literal in effect.
 A Playwright device descriptor holds neither setting, so
 `use: { ...devices["Desktop Chrome"] }` and `use: devices["Desktop Chrome"]` keep
 both root values. `devices` must come from a Playwright package.
+A spread only hides a setting when it can hold that setting's key. A
+conditional or static object spread whose keys are all foreign, such as
+`...(process.env.CI ? { launchOptions: { slowMo: 50 } } : {})`, keeps the root
+value, however opaque its values are: a value cannot add a key. The condition
+of such a spread must be a plain read: `||`, `??` and a computed read such as
+`process.env["CI"]` leave the setting unknown. So do a conditional branch that
+holds the key itself, a condition that is a call such as `isCI()`, a computed
+key, a call such as `...getOptions()`, and an imported object spread inside
+`use`. When such a spread can supply `baseURL`, an absolute URL that the config
+file writes for it stays an origin of the app, so a spec that opens it gets a
+warning when it loses its match. The URL can be in the spread itself, in the
+arguments of its call, or behind a top-level `const`. An imported object and
+the body of a `function` declaration are not read: a spec can lose its match to
+a URL there without a warning. Test plans and `playwright check` warn
+about an unknown setting only when it costs a match; see
+[`playwright check`](../cli/playwright-check.md).
+
 An opaque `use` factory can replace either setting, so graph discovery cannot
 assume the root URL or test ID attribute still applies. If no project can be
 evaluated, graph discovery uses the runner's root scope so direct imports still
@@ -641,8 +658,9 @@ A dependency name or a package path that only starts with a literal
 (`.target(name: "Core" + edition)`, `.package(path: "../Modules/" + name)`) is
 not used: it names something else. It gives the same warning, and so does a
 `package:` of a `.product(...)` or a `name:` of a `.package(path:)` that is not
-one literal or string constant. That product is then looked up by its name in
-all local packages, and that package goes by the name of its folder.
+one literal or string constant. A target of its own package with that name
+comes first; otherwise the product is looked up by its name in all local
+packages, and that package goes by the name of its folder.
 
 When only the `name:` of a `.product(...)` is computed, its `package:` is kept.
 A file of the target that has `import ItemsUI` is then linked to `ItemsUI` in
@@ -739,18 +757,40 @@ use the client calling that route.
 The same holds for an ordinary client module. When a helper call sits inside
 an exported top-level `function` or `const` that nothing else in the module
 references, the `http-call` edge starts at that export (`client.ts#getUser`).
+The function may be the initializer. It may also be the first argument of a
+call that defers it: React's `cache`, `unstable_cache` from `next/cache`, or
+a function in the same file that returns its argument or returns a function
+which calls it, as in
+`export const getUser = cache(async () => client.get("/user"))`.
 For a named function expression such as
 `export const getUser = function loadUser() { ... }`, the export is `getUser`.
+Any other call keeps the whole module, because a plan prefers a test too many
+to a missed one. That includes `IDS.map`, `.then`, `setInterval`,
+`store.subscribe(async () => client.get("/sync"))`, a wrapper that calls its
+argument (`return load()`), a call that receives a name (`cache(loadUser)`),
+and a nested call.
 A backend change then selects importers of that export, including clients
 that make their own HTTP calls. Importers that cannot be narrowed keep the
 whole module:
-namespace imports, dynamic imports, and side-effect imports. A module with
-local code that re-exports the export passes the selection on to its own
-importers. Calls at module top level, inside a class or object member, or
-inside a function that another declaration references (an internal helper, or
-`export { fn }`) also keep the whole-module edge. Other module edges stay
-whole-module; only a module that holds an http-linked export gains export
-nodes.
+namespace imports, dynamic imports, and side-effect imports. A named
+`export { name } from "./source"` on a module that does not bind `name` and
+does not run code while it loads relays only that name, so a page that
+imports a different export drops out of the plan. When that source is itself
+a barrel, the plan keeps the whole file. The whole module stays
+selected when the module binds the name, when it runs code at load, or when
+the re-export is `export *`. A spec that reaches that re-export is still a path
+to the change, including when the page imports the mixed module through a
+folder barrel, so the plan does not warn `playwright-backend-unreachable` while
+selecting it. A repository with no pure barrel still keeps every importer of
+a changed client file. An unread `goto` that can open the page still warns
+`playwright-navigation-unresolved`. A type-only `import("./client").Name` names that
+type, so a page that only uses it drops out of a plan for a different export.
+A runtime `import()` of the same module keeps the page, and a type reference
+with no proved name keeps the whole module. Calls at module top level, inside a class or
+object member, or inside a function that another declaration references (an
+internal helper, or `export { fn }`) also keep the whole-module edge. Other
+module edges stay whole-module. A module gains export nodes when it holds an
+http-linked export or only re-exports one.
 
 Matching ignores query strings and fragments on request URLs. A `:name?`
 in a server route accepts zero or one path segment. A final
@@ -782,3 +822,18 @@ and `package cart_test`, and the tests of the packages that import it.
 exported or not, between the files of one package. An unexported field or method reached as
 `value.name` adds no `go-ref` edge, so search for it with `rg` when you need the
 files that use it; the package's tests are still selected.
+
+A test can start a Go program without importing it, for example with
+`exec.Command("go", "run", "../cmd/server")`. So when the changed file is in
+`package main`, or a `package main` reaches it through imports, two kinds of tests
+do not narrow the plan: those of the file's own package and those in
+`package main` or `package main_test`. With no other test found, the plan adds
+the tests of every configured module that holds the file or such a program.
+`fallback_reason` names the programs. This includes a program with
+`//go:build ignore`; set `build` to leave it out. To keep a plan narrow, test the
+package from another package that imports it.
+
+One other test is enough to keep the plan narrow, and an end-to-end test is then
+not selected. Neither is one in a configured module that holds neither the file
+nor a program that uses it. Run such tests in a job of their own when every change
+must run them.

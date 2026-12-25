@@ -56,8 +56,9 @@ pub(super) fn register(c: &mut Criterion) {
     let prior_events = trace.events().len();
     let mut calls = 0;
     let mut facts = LanguageFrontendSummary::default();
+    let expected = LanguageFrontendSummary::expected();
     let mut group = c.benchmark_group("language_frontend_lifecycle");
-    group.throughput(Throughput::Elements(149));
+    group.throughput(Throughput::Elements(expected.files as u64));
     group.bench_function(&mode, |b| {
         assert_eq!(calls, 0, "adapter reentered the lifecycle closure");
         b.iter_manual_unstable(
@@ -108,9 +109,11 @@ pub(super) fn register(c: &mut Criterion) {
             "collectorCountsSource": "inspected helper call paths",
             "priorHelperEvents": prior_events, "helperEvents": trace.events(),
             "fixtureInitializations": trace.events().iter().filter(|event| **event == "fixture").count(),
-            "rayonWorkers": 4, "files": 149, "parsed": 70, "imports": 67,
-            "enqueues": 7, "workers": 6, "routes": 49, "edges": 143,
-            "queueEdges": 14, "globMatches": 149
+            "rayonWorkers": 4, "files": expected.files, "parsed": expected.parsed_files,
+            "imports": expected.imports, "enqueues": expected.enqueues,
+            "workers": expected.workers, "routes": expected.route_handlers,
+            "edges": expected.edges, "queueEdges": expected.queue_edges,
+            "globMatches": expected.glob_matches
         })
     );
 }

@@ -25,6 +25,7 @@ pub(in super::super) struct EmitContext<'a> {
     pub reachable: &'a BTreeMap<NodeId, Option<Reach>>,
     pub reported_offsets: &'a BTreeSet<(PathBuf, u32)>,
     pub session: Option<&'a AnalysisSession>,
+    pub table_calls: &'a super::TableCalls<'a>,
 }
 
 pub(in super::super) fn emit_findings(
@@ -65,20 +66,17 @@ pub(in super::super) fn emit_findings(
             path.insert(0, site.source_callee.clone());
             let mut location = None;
             if let Some(id) = route.origin {
-                let invocation = &ctx.index.direct_params[id];
-                let source = relative_slash_path(ctx.root, &invocation.file);
-                path.push(format!(
-                    "{} ({}:{})",
-                    invocation.callee, source, invocation.line
-                ));
+                let (file, line, _, callee) = ctx.invocation(id);
+                let source = relative_slash_path(ctx.root, file);
+                path.push(format!("{callee} ({source}:{line})"));
                 // The inner directive cannot justify an outer loop over the helper.
                 if !candidate.uncertain
                     && !candidate.repeated
                     && !route.repeated
-                    && ctx.disabled(&invocation.file, invocation.line)
+                    && ctx.disabled(file, line)
                     && !ctx.disabled(&site.file, site.line)
                 {
-                    location = Some((source, invocation.line as usize));
+                    location = Some((source, line as usize));
                 }
             }
             let mut item = if let Some(mut reach) = reach
@@ -110,7 +108,7 @@ pub(in super::super) fn emit_findings(
                 }
                 Pending::new(site.offset, finding)
             };
-            item.invocation = route.origin.map(|id| ctx.index.direct_params[id].offset);
+            item.invocation = route.origin.map(|id| ctx.invocation(id).2);
             item.downstream = location;
             findings.push(item);
         }
@@ -154,6 +152,19 @@ fn unresolved_finding(
 }
 
 impl EmitContext<'_> {
+    /// File, line, offset and callee of a call that runs a parameter. The table
+    /// calls follow the direct ones.
+    fn invocation(&self, id: usize) -> (&Path, u32, u32, &str) {
+        let direct = &self.index.direct_params;
+        match direct.get(id) {
+            Some(site) => (&site.file, site.line, site.offset, &site.callee),
+            None => {
+                let (file, table) = self.table_calls[id - direct.len()];
+                (file, table.call.line, table.call.offset, &table.call.callee)
+            }
+        }
+    }
+
     fn disabled(&self, file: &Path, line: u32) -> bool {
         self.sources
             .and_then(|sources| sources.suppressions_for_path(file))

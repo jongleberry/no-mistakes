@@ -48,7 +48,30 @@ fn merge_barrel_reexport_selectors(
             (forward, reverse),
             selector_import_sites,
         );
+    } else {
+        selector_import_sites.inert_modules = Some(inert_modules(edge_inputs, facts));
+        // No pure barrel leaves this None, and the index reads None as every
+        // file being pure. An empty set means none of them are. Vitest still
+        // stops on None, so this stays on the Playwright branch.
+        if selector_import_sites.pure_barrel_files.is_none() {
+            selector_import_sites.pure_barrel_files = Some(fx_set());
+        }
     }
+}
+
+fn inert_modules(
+    input: &GraphEdgeBuildInputs<'_>,
+    facts: &dyn TsFactLookup,
+) -> FxHashSet<FileNode> {
+    let files = input.graph_files.indexable().iter();
+    files
+        .filter(|path| {
+            facts
+                .get_ts_facts(path)
+                .is_some_and(|file| file.inert_module_body)
+        })
+        .map(|path| FileNode::new(input.interner.intern_path(path)))
+        .collect()
 }
 
 fn collect_barrel_reexport_selectors(
@@ -145,6 +168,8 @@ fn collect_barrel_reexport_selectors(
                 file_facts,
                 &pure_barrel_set,
                 &barrel_exports,
+                NamedReexport::KeepFile,
+                false,
             ))
         })
         .collect();

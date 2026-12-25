@@ -136,6 +136,7 @@ fn site_arguments_decide_which_summary_shapes_may_fill_a_hole() {
         value_used: false,
         line: 1,
         constant: None,
+        given: Vec::new(),
     };
     let fixed = HelperSummary::Static(plain(
         "TRUE".into(),

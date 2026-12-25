@@ -15,13 +15,16 @@ struct SelectorImportSites {
     star_reexport_relays: FxHashSet<(FileNode, FileNode)>,
     star_intermediate_relays: FxHashSet<(FileNode, NodeId)>,
     pure_barrel_files: Option<FxHashSet<FileNode>>,
+    inert_modules: Option<FxHashSet<FileNode>>,
     /// Edges from `collect_module_read_edges`, for traversals that leave them out.
     module_read_edges: FxHashSet<Edge>,
+    glob_loads: GlobLoads,
 }
 
 impl SelectorImportSites {
     fn extend(&mut self, other: Self) {
         self.module_read_edges.extend(other.module_read_edges);
+        self.glob_loads.extend(other.glob_loads);
         self.unknown_sites.extend(other.unknown_sites);
         self.unknown_symbol_targets
             .extend(other.unknown_symbol_targets);
@@ -90,24 +93,6 @@ fn push_selector_site(
         .push(site);
 }
 
-fn collect_reexport_selector_sites(
-    inputs: &ExportEdgeInputs<'_>,
-    edges: &mut Vec<Edge>,
-    sites: &mut SelectorImportSites,
-) {
-    for export in &inputs.symbols.exports {
-        if let ExportKind::ReExport { source, .. } = &export.kind {
-            let load = WorkspaceLoadKind::from(export.import_kind());
-            if selector_target(inputs, source, load).is_none() {
-                selector_unknown(
-                    inputs, source, export.line as usize, "unresolved re-export selector", load,
-                    edges, sites,
-                );
-            }
-        }
-    }
-}
-
 fn relay_selector_site_index(
     inputs: &ExportEdgeInputs<'_>,
 ) -> FxHashMap<String, Vec<SelectorImportSite>> {
@@ -158,11 +143,7 @@ fn collect_selector_relay_edges(
             // Each relay edge already says whether its own export (or star) is
             // type-only; a type-only `export type *` must not retag value relays.
             let type_only = matches!(relay_kind, EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport)
-                || inputs
-                    .symbols
-                    .exports
-                    .iter()
-                    .any(|export| export.is_type_only && export.name == **export_name);
+                || relays_only_a_type(inputs.symbols, export_name, symbol);
             if !exported.contains(&to, type_only) {
                 for site in relay_sites
                     .get(export_name.as_ref())

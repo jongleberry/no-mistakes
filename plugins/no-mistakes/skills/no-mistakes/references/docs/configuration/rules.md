@@ -679,7 +679,8 @@ until a configuration lists it.
 For [`github-actions-run-command-policy`](../../rules/github-actions-run-command-policy.md),
 `options.commands` defaults to `[]` and `options.requireWrapper` is unset, so
 the rule reports nothing until a repository declares one of them.
-`requireWrapper` names a wrapper every external command must run under. Each
+`requireWrapper` names a wrapper every external command must run under, and its
+optional `maxPerStep` limits how many a step starts under it one after another. Each
 `commands` entry names `command` tokens (such as `[gh, api]`
 or `[git, commit]`), optional `valueFlags`, optional `whenAnyArgs` trigger
 arguments, optional `unlessAnyArgs` exemptions (such as `[graphql]`),
@@ -1478,7 +1479,9 @@ and reasoned `allowedTypes`, `encodedIdTypes`, `aliases`, `opaqueIds`,
 and `opaqueJson` entries. The opt-in `checkSharedPrimaryKeys` and
 `checkCompositePrimaryKeys` booleans (default `false`) also report unbacked sole
 UUID primary keys and unbacked composite primary key members, with reasoned
-`sharedPrimaryKeys` and `compositePrimaryKeys` exceptions. It reports resolved types outside the storage policy,
+`sharedPrimaryKeys` and `compositePrimaryKeys` exceptions.
+`checkGeneratedCompositePrimaryKeys` (default `false`) also reports composite
+members that have only a `uuidv7()` or `gen_random_uuid()` default. The rule reports resolved types outside the storage policy,
 `uuid[]` columns, identifiers without a foreign key, `json` / `jsonb` columns
 that have not been reviewed, and stale exceptions. An unresolved migration type
 produces a warning and defers storage and alias checks for that column. A proven primary key

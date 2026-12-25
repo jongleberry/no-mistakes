@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/cli_check_queue_worker_declarations.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "findings": [
+    {
+      "kind": "single-flight-ordering",
+      "file": "src/namespace-then-new-worker.ts",
+      "line": 11,
+      "queueFile": null,
+      "queueName": null,
+      "job": null,
+      "message": "@fixture/maintenance#sweep can run concurrently under ordering keys \"first\" at src/namespace-then-new-worker.ts:11 and \"second\" at src/namespace-then-new-worker.ts:12. Use one ordering key for both enqueues."
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/namespace-then-new-worker.ts",
+      "line": 14,
+      "queueFile": "src/namespace-then-new-worker.ts",
+      "queueName": "audit",
+      "job": "unhandled",
+      "message": "static queue producer has no matching worker"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "file": "src/class-after-processor.ts",
+      "line": 15,
+      "message": "unmatched-worker was not judged because this worker is a class, and queues injected into its producers are not read"
+    }
+  ]
+}

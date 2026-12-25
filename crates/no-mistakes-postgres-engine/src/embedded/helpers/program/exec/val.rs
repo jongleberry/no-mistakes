@@ -27,6 +27,13 @@ pub(super) enum Val {
     /// A scalar the call site passed whose value is not known. Under
     /// `Machine::strict` it may be SQL.
     Unknown,
+    /// Call-site non-builder or primitive of unknown value.
+    Plain,
+    /// [`Self::Unknown`], except that it may be SQL, or hold it: one of these
+    /// builders, or a [`Self::Free`] when there is none, that a later spread may
+    /// have replaced. Its text is never read, and only a tag that binds every
+    /// value may bind it. Only a run that is not strict has one.
+    Hidden(Vec<usize>),
     /// A name the helper does not bind, or a destructured builder field whose
     /// value is not known: it can be tested but never spliced or appended.
     Free,
@@ -35,6 +42,17 @@ pub(super) enum Val {
     Arr(Vec<Val>),
     /// A builder, by heap index.
     Sql(usize),
+}
+
+impl Val {
+    /// Exhaustive, so that a new kind of value has to be placed here.
+    pub(super) fn is_unknown(&self) -> bool {
+        match self {
+            Self::Unknown | Self::Plain | Self::Hidden(_) | Self::Free => true,
+            Self::Str(_) | Self::Bool(_) | Self::Num(_) | Self::Null | Self::Undef => false,
+            Self::Obj(_) | Self::Arr(_) | Self::Sql(_) => false,
+        }
+    }
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -47,6 +65,9 @@ pub(super) struct Heap {
     /// The caller may hold this builder too: its text can be copied, but
     /// appending to it or returning it fails the run.
     pub(super) lent: bool,
+    /// A call that was not run may have appended to it: the text is no longer
+    /// known, so reading or returning it fails the run.
+    pub(super) lost: bool,
 }
 
 /// One execution path: a finite alternative with its own mutable state.
@@ -108,8 +129,21 @@ impl Path {
             text,
             param,
             lent: false,
+            lost: false,
         });
         Val::Sql(self.heap.len() - 1)
+    }
+
+    /// A slot for a builder this helper has no text of. It only records whether a
+    /// call that was not run could reach that builder.
+    pub(super) fn hidden_slot(&mut self) -> usize {
+        self.heap.push(Heap {
+            text: empty_sql(),
+            param: None,
+            lent: false,
+            lost: false,
+        });
+        self.heap.len() - 1
     }
 
     /// A caller's fragment, whose text is known.
@@ -118,6 +152,7 @@ impl Path {
             text,
             param: None,
             lent: true,
+            lost: false,
         });
         Val::Sql(self.heap.len() - 1)
     }

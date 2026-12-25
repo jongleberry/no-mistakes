@@ -1,6 +1,7 @@
 use super::RULE_ID;
 use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use no_mistakes_rule_kernel::validate_options::{invalid, nonblank, option};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -80,6 +81,7 @@ pub(super) struct CompiledOptions {
     pub(super) parse_mode: spdx::ParseMode,
     pub(super) reject_custom_license_references: bool,
     pub(super) report_stale_exceptions: bool,
+    pub(super) config: ConfigEntries,
 }
 
 pub(in crate::codebase::rules) fn validate_rule(rule: &RuleDef) -> Result<()> {
@@ -184,5 +186,6 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
         exact_exception_requirements: options.exact_exception_requirements,
         reject_custom_license_references: options.reject_custom_license_references,
         report_stale_exceptions: options.report_stale_exceptions,
+        config: ConfigEntries::default(),
     })
 }

@@ -20,7 +20,7 @@ pub(super) use parameter_positions::{append_chain_source_positions, binding_sour
 
 pub(super) const DYNAMIC_SQL_FRAGMENT: &str = "sql_dynamic_outer.column";
 
-pub(super) fn classify_init(
+pub(in crate::embedded::walk) fn classify_init(
     expr: &Expression<'_>,
     is_const: bool,
     visitor: &ScopeVisitor<'_>,
@@ -122,7 +122,7 @@ fn resolve_chain(expr: &Expression<'_>, visitor: &ScopeVisitor<'_>) -> Option<St
     resolve_chain_recovered(expr, visitor).map(|value| value.sql)
 }
 
-fn resolve_chain_recovered(
+pub(in crate::embedded::walk) fn resolve_chain_recovered(
     expr: &Expression<'_>,
     visitor: &ScopeVisitor<'_>,
 ) -> Option<functions::provenance::RecoveredSql> {

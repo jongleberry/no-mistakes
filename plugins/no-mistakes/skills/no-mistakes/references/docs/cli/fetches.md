@@ -16,14 +16,29 @@ reported as `GET`.
 
 A page's fetches include those of the modules it imports and renders or calls. A
 module is followed whole: importing one helper lists every call the module can
-reach through `import` statements. Barrel files (`export ... from`) are not
-followed: a call behind a component imported through one is not listed, so an
-empty result does not show that the page makes no call. Imports resolve as they do for `dependencies` and `dependents`: relative paths,
+reach through `import` statements. A route lists each call site once for each
+side it runs on, however many imported modules lead to it. A `"use client"` or
+`"use server"` file runs on one side, so a page and a client component that
+both import it list that call once. A file with no directive runs on the side
+that imports it. When both a page and a client component import that file, the
+call is listed twice, once for each side.
+Two calls written in one file are both listed. The order in which routes are
+analyzed does not change the list. Barrel files
+(`export ... from`) are not followed: a call behind a component imported through
+one is not listed, so an empty result does not show that the page makes no call.
+Imports resolve as they do for `dependencies` and `dependents`: relative paths,
 `.js` names for TypeScript sources, tsconfig `paths` and `baseUrl`, and
 workspace package names, each with the tsconfig of the importing file. A dotted
 name is part of the file name: `./Button.client` is `Button.client.tsx`, never
 `Button.tsx`. An npm package, an alias with no target and `import type` are not
 followed.
+
+`.js`, `.mjs` and `.cjs` files may contain JSX. A page, or a module it reaches,
+can fail to be read or parsed. The report then lists it in `incompleteFiles`
+(`file`, `reason`, `message`) and the CLI adds a warning on stderr, because the
+calls behind that file are missing. The exit code stays 0. Fix the file before
+you conclude that a page makes no call. The field is left out when every file
+was read. When no requested target is found, the error also names these files.
 
 Key options: `--root`, `--config`, `--format` (default `human`), `--json`, and
 optional route or file targets.

@@ -1,0 +1,69 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "hoisted": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "reported": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "config",
+          "file": "services/search/middleware.ts",
+          "line": 1,
+          "message": "value export `config` is already exported from services/billing/middleware.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const config = { port: 3000 };"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "isSignedIn",
+          "file": "apps/web/middleware.ts",
+          "line": 9,
+          "message": "value export `isSignedIn` is already exported from apps/admin/middleware.ts:9; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function isSignedIn(cookie: string) {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "middleware",
+          "file": "apps/web/lib/middleware.ts",
+          "line": 1,
+          "message": "value export `middleware` is already exported from apps/admin/lib/middleware.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function middleware(next: () => void) {"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

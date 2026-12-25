@@ -29,7 +29,7 @@ fn run_prepared(
         root,
         config,
         files,
-        PreparedFilesystemRuleInputs {
+        PreparedFilesystemRuleInputs { dependency_graph: None,
             session: None,
             snapshot,
             next_config_resolver: None,

@@ -47,6 +47,21 @@ A capped cursor loop can require the previous page’s continuation value
 before reading the next page. The optional exemption covers proven sequential
 page reads. Queries made for individual rows on each page still count.
 
+A table of functions hides the round trip. `loaders[kind](id)` in a loop can run
+any function in `loaders`, so the rule reads the table. It says that it cannot
+judge the call when a member reaches a query or cannot be read, and stays quiet
+when every member is known to be clean. `stores[kind].load(id)` hides it in the
+same way, so the rule judges `load` of each store that it can read. The object of
+a package that no effect names is not such a table: `app[method](path, run)` on a
+web server or `logger[level](text)` runs the package's code, not a query of this
+repository. Setting it up, as `app.locals.title = title` does, does not change that.
+
+A helper that receives the table cannot know what it holds. A concurrency pool that
+runs `tasks[index]()` is correct code, and nobody can fix a round trip at that line.
+The rule therefore judges the calls that pass the table, as it does for one
+callback: `withConcurrency(ids.map((id) => () => load(id)), 5)` is reported when
+`load` queries, and the pool itself is not.
+
 TypeScript and JavaScript use the shared call graph. Additional language
 frontends can trace supported loop and callback forms under their configured
 test roots. Those frontends match explicit effect targets, so their findings

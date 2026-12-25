@@ -182,3 +182,188 @@ fn react_usages_follows_a_namespace_reached_through_a_namespace_import() {
     let callsites = importers("namespaces", "src/Button.tsx#Button").0;
     assert_eq!(callsites, ["src/AllPage.tsx"]);
 }
+
+#[test]
+fn react_usages_reads_js_files_with_jsx_and_names_a_broken_one() {
+    let root = react_fixture("js-jsx");
+    let usages = |scan: &[&str]| {
+        let mut args = vec![
+            "react",
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+            "usages",
+        ];
+        args.push("lib/Button.js#Button");
+        args.extend(scan);
+        let output = run(&args);
+        assert!(output.status.success());
+        let stderr = String::from_utf8(output.stderr.clone()).unwrap();
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        (report, stderr)
+    };
+    let (report, stderr) = usages(&[]);
+    let files: Vec<_> = report["callsites"].as_array().unwrap().iter().collect();
+    let files: Vec<_> = files
+        .iter()
+        .map(|site| site["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        files,
+        [
+            "src/BarrelPage.tsx",
+            "src/JsPage.js",
+            "src/ModulePage.mjs",
+            "src/ReturnPage.js",
+            "src/TsxPage.tsx"
+        ]
+    );
+    assert_eq!(report["incompleteFiles"].as_array().unwrap().len(), 1);
+    assert_eq!(report["incompleteFiles"][0]["file"], "src/BrokenPage.js");
+    assert!(stderr.contains("warning: src/BrokenPage.js: "), "{stderr}");
+
+    let (report, _) = usages(&["--scan", "src/*.mjs"]);
+    assert_eq!(report["callsites"][0]["file"], "src/ModulePage.mjs");
+
+    // The page imports a second `.js` component, which is outside the scan.
+    let (report, stderr) = usages(&["--scan", "src/TsxPage.tsx"]);
+    assert_eq!(report["callsites"][0]["file"], "src/TsxPage.tsx");
+    assert!(report.get("incompleteFiles").is_none());
+    assert!(!stderr.contains("warning"), "{stderr}");
+}
+
+#[test]
+fn react_usages_names_a_target_it_cannot_parse_and_a_dangling_link() {
+    let root = react_fixture("unread-target");
+    let usages = |scan: &str, include: &str| {
+        let output = run(&[
+            "react",
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+            "usages",
+            "lib/Broken.tsx#Broken",
+            "--scan",
+            scan,
+            "--include",
+            include,
+        ]);
+        assert!(output.status.success());
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        (report, String::from_utf8(output.stderr).unwrap())
+    };
+
+    let (report, stderr) = usages("src/UsesBroken.tsx", "props");
+    assert_eq!(report["callsites"][0]["file"], "src/UsesBroken.tsx");
+    assert_eq!(report["propTypes"], serde_json::json!([]));
+    let unread = &report["incompleteFiles"][0];
+    assert_eq!(unread["file"], "lib/Broken.tsx");
+    assert_eq!(unread["reason"], "parse-error");
+    assert!(stderr.contains("warning: lib/Broken.tsx: "), "{stderr}");
+
+    // Without prop types, nothing in the answer depends on the target's text.
+    let (report, _) = usages("src/UsesBroken.tsx", "tests");
+    assert!(report.get("incompleteFiles").is_none());
+
+    let (report, stderr) = usages("src/*", "tests");
+    assert_eq!(report["callsites"].as_array().unwrap().len(), 1);
+    let unread = &report["incompleteFiles"][0];
+    assert_eq!(unread["file"], "src/GonePage.js");
+    assert_eq!(unread["reason"], "operational-error");
+    assert!(stderr.contains("warning: src/GonePage.js: "), "{stderr}");
+}
+
+#[test]
+fn react_usages_and_storybook_agree_on_barrel_reexports() {
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &manifest_dir
+            .join("../../test-cases/rules/require-storybook-stories/fixture/barrel-reexports"),
+    );
+    let config = no_mistakes::codebase::ts_resolver::normalize_path(&manifest_dir.join(
+        "../../test-cases/rules/require-storybook-stories/configs/stories-named-exports.yml",
+    ));
+    let root_str = root.to_str().unwrap();
+
+    let check_out = run(&[
+        "check",
+        "--root",
+        root_str,
+        "--config",
+        config.to_str().unwrap(),
+        "--format",
+        "json",
+        "--lock-timeout",
+        "120",
+    ]);
+    assert_eq!(check_out.status.code(), Some(1));
+    let check_json: serde_json::Value = serde_json::from_str(&stdout(&check_out)).unwrap();
+    let mut uncovered: Vec<&str> = check_json["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    uncovered.sort_unstable();
+    assert_eq!(
+        uncovered,
+        [
+            "components/Alert.tsx#Alert",
+            "components/Ghost.tsx#Ghost",
+            "components/Note.tsx#Note",
+            "components/Tabs.tsx#TabList",
+            "stories/barrel.stories.tsx#All",
+        ]
+    );
+
+    for (file, symbol, renders_story, lists_story) in [
+        ("Alert", "Alert", false, false),
+        ("Badge", "Badge", true, true),
+        ("Button", "Button", true, true),
+        ("Chip", "Chip", true, true),
+        ("Field", "Field", true, true),
+        ("Ghost", "Ghost", false, false),
+        ("Hint", "Hint", false, false),
+        ("Note", "Note", false, false),
+        ("Panel", "Panel", true, true),
+        ("Tabs", "Tabs", true, true),
+        ("Tabs", "TabList", false, true),
+        ("Tag", "Tag", true, true),
+    ] {
+        let target = format!("components/{file}.tsx#{symbol}");
+        let output = run(&["react", "--root", root_str, "--json", "usages", &target]);
+        assert!(output.status.success(), "{target} failed");
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let callsites: Vec<&str> = report["callsites"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["file"].as_str().unwrap())
+            .collect();
+        let stories: Vec<&str> = report["stories"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row.as_str().unwrap())
+            .collect();
+        let expected_callsites: &[&str] = if renders_story {
+            &["stories/barrel.stories.tsx"]
+        } else {
+            &[]
+        };
+        let expected_stories: &[&str] = if lists_story {
+            &["stories/barrel.stories.tsx"]
+        } else {
+            &[]
+        };
+        assert_eq!(callsites, expected_callsites, "callsites for {target}");
+        assert_eq!(stories, expected_stories, "stories for {target}");
+        if symbol == "Field" {
+            assert_eq!(
+                report["callsites"][0]["props"],
+                serde_json::json!(["label"]),
+                "props for {target}"
+            );
+        }
+    }
+}

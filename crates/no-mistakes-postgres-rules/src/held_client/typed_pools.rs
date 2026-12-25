@@ -4,7 +4,10 @@
 //! argument that a caller passes. The held side asks `held_pool` which pool is held or
 //! queried here, and falls back to the parameter's own identity.
 
-use super::model::{ArgExpr, FileId, PoolId, ProjectProjection, TypedParameter};
+use super::holds::{HeldCallback, ResolvedCheckout};
+use super::model::{
+    ArgExpr, CallSite, FileId, ImportBinding, ImportKind, PoolId, ProjectProjection, TypedParameter,
+};
 use super::options::CompiledOptions;
 use super::pool_ctor::resolves_to_pool_ctor;
 use super::pools::{ExprResolution, PoolResolver};
@@ -18,10 +21,21 @@ pub(super) fn build<'a>(
     options: &CompiledOptions,
 ) -> TypedPools<'a> {
     let mut typed = TypedPools::default();
+    // One walk through the re-exports for each name that a target is asked for.
+    let mut known = FxHashMap::default();
     for (idx, file) in project.files.iter().enumerate() {
         let file_id = FileId(idx as u32);
         for (ordinal, param) in file.typed_parameters.iter().enumerate() {
-            if names_pool(project, options, file_id, &param.type_name) {
+            let Some((import, path)) = type_export(project, file_id, &param.type_name) else {
+                continue;
+            };
+            let key = (import.target_file, import.specifier.as_str(), path);
+            let pooled = *known
+                .entry(key)
+                .or_insert_with_key(|(target, specifier, path)| {
+                    resolves_to_pool_ctor(project, options, file_id, specifier, path, *target)
+                });
+            if pooled {
                 // Counted down from the end of the offset space, so that a parameter
                 // never shares a key with a `new Pool` at a real offset.
                 let pool = PoolId {
@@ -40,38 +54,46 @@ pub(super) fn build<'a>(
 }
 
 /// Whether `Pool`, or `pg.Pool`, names the pool class of a pool module.
-fn names_pool(
+pub(super) fn names_pool(
     project: &ProjectProjection,
     options: &CompiledOptions,
     file_id: FileId,
     type_name: &str,
 ) -> bool {
+    type_export(project, file_id, type_name).is_some_and(|(import, path)| {
+        resolves_to_pool_ctor(
+            project,
+            options,
+            file_id,
+            &import.specifier,
+            &path,
+            import.target_file,
+        )
+    })
+}
+
+/// The import behind a type name, with the export path that `new Pool()` or
+/// `new pg.Pool()` would have.
+fn type_export<'a>(
+    project: &'a ProjectProjection,
+    file_id: FileId,
+    type_name: &str,
+) -> Option<(&'a ImportBinding, String)> {
     let (root, member) = type_name
         .split_once('.')
         .map_or((type_name, None), |(root, member)| (root, Some(member)));
     let file = project.file(file_id);
-    let Some(import) = file
+    let import = file
         .imports
         .get(root)
-        .or_else(|| file.type_imports.get(root))
-    else {
-        return false;
-    };
-    // The same export path that `new Pool()` or `new pg.Pool()` would have.
-    let export_path = match (import.kind, member) {
-        (super::model::ImportKind::Namespace, Some(member)) => member.to_owned(),
-        (super::model::ImportKind::Namespace, None) => return false,
+        .or_else(|| file.type_imports.get(root))?;
+    let path = match (import.kind, member) {
+        (ImportKind::Namespace, Some(member)) => member.to_owned(),
+        (ImportKind::Namespace, None) => return None,
         (_, Some(member)) => format!("{}.{member}", import.imported),
         (_, None) => import.imported.clone(),
     };
-    resolves_to_pool_ctor(
-        project,
-        options,
-        file_id,
-        &import.specifier,
-        &export_path,
-        import.target_file,
-    )
+    Some((import, path))
 }
 
 impl PoolResolver<'_> {
@@ -104,8 +126,29 @@ impl PoolResolver<'_> {
         }
     }
 
-    pub(super) fn is_typed_pool(&self, pool: PoolId) -> bool {
+    fn is_typed_pool(&self, pool: PoolId) -> bool {
         self.typed.values().any(|typed| *typed == Some(pool))
+    }
+
+    /// Whether `site` is held through typed parameters and nothing else.
+    pub(super) fn only_typed_hold(
+        &self,
+        site: &CallSite,
+        held: &[PoolId],
+        callbacks: &FxHashMap<u32, HeldCallback>,
+        checkouts: &[ResolvedCheckout],
+    ) -> bool {
+        if !held.is_empty() {
+            return held.iter().all(|&pool| self.is_typed_pool(pool));
+        }
+        // A checkout of no pool in particular is a typed parameter that was assigned
+        // again. A factory or a callback hold may be empty for other reasons.
+        !site.caller_id.is_some_and(|id| callbacks.contains_key(&id))
+            && checkouts
+                .iter()
+                .filter(|c| c.owner == site.caller_id)
+                .filter(|c| (c.hold_start..c.hold_end).contains(&site.offset))
+                .all(|c| !c.is_factory && c.pools.is_empty())
     }
 
     /// The typed parameter behind `expr`, through immutable aliases.

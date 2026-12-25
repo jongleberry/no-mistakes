@@ -1,0 +1,8 @@
+{
+  "name": "@acme/root",
+  "private": true,
+  "workspaces": {
+    "packages": ["apps/*", "packages/*"],
+    "catalog": { "@acme/cataloged": "workspace:*", "@acme/published": "^1.0.0" }
+  }
+}

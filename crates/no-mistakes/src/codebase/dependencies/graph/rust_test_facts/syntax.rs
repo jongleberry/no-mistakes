@@ -1,9 +1,9 @@
+mod conditional;
 mod generics;
 mod inline_modules;
 mod libtest;
 mod locals;
 use std::path::PathBuf;
-use syn::ext::IdentExt;
 use syn::visit::{self, Visit};
 mod imports;
 mod includes_fixtures;
@@ -12,12 +12,16 @@ mod model;
 mod module_attributes;
 mod names;
 mod paths;
+mod project;
 mod singles;
+pub(super) mod unexpanded;
+mod written_path;
 pub(super) use imports::Binding;
-pub(super) use includes_fixtures::{Borrowed, IncludeDecl};
-pub(super) use model::{Block, Inline, Module, ScopedPath};
-use module_attributes::{cfg_test, module_path, product_item};
+pub(super) use includes_fixtures::IncludeDecl;
+pub(super) use model::{Block, Inline, Module, ScopedPath, Spot};
+use module_attributes::{cfg_test, module_path};
 pub(super) use names::{Decl, DeclKind, GlobUse, Visible};
+pub(super) use project::project;
 
 #[derive(Default)]
 pub(super) struct Parsed {
@@ -38,11 +42,14 @@ pub(super) struct Parsed {
     pub(super) paths: Vec<ScopedPath>,
     pub(super) modules: Vec<Module>,
     pub(super) includes: Vec<IncludeDecl>,
-    /// What an `include!` without a plain path can take.
-    pub(super) borrowed_includes: Vec<Borrowed>,
+    /// Other files that this one names in plain tokens or a computed path.
+    pub(super) unexpanded: unexpanded::Unexpanded,
     pub(super) fixture_refs: Vec<String>,
     pub(super) inline: Vec<Inline>,
     pub(super) inline_modules: Vec<(Vec<String>, String)>,
+    /// Whether a build can lack this file, and the modules it can lack.
+    pub(super) conditional: bool,
+    pub(super) conditional_modules: Vec<(Vec<String>, String)>,
     pub(super) types: Vec<(Vec<String>, String)>,
     pub(super) bindings: Vec<Binding>,
     pub(super) macro_names: crate::fx::FxHashMap<String, usize>,
@@ -51,6 +58,7 @@ pub(super) struct Parsed {
     scope: Vec<String>,
     directory: PathBuf,
     source_relative: bool,
+    directories: Vec<unexpanded::Directory>,
     block: Option<usize>,
     glob: imports::Glob,
     pub(super) blocks: Vec<Block>,
@@ -64,30 +72,19 @@ pub(super) struct Parsed {
     locals: Vec<String>,
 }
 
-pub(super) fn project(syntax: &syn::File) -> Parsed {
-    let mut parsed = Parsed {
-        test_only: syntax.attrs.iter().any(cfg_test),
-        has_product_code: syntax.items.iter().any(product_item),
-        glob: imports::globs(syntax.items.iter()),
-        ..Parsed::default()
-    };
-    parsed.visit_file(syntax);
-    libtest::record_names(&mut parsed, syntax);
-    macros::check_shadowing(&mut parsed);
-    parsed.finish_names();
-    parsed
-}
-
 impl<'ast> Visit<'ast> for Parsed {
     fn visit_item(&mut self, item: &'ast syn::Item) {
         self.record_declaration(item);
         let enclosing = std::mem::take(&mut self.generic_types);
         let locals = std::mem::take(&mut self.locals);
         self.add_generic_types(generics::item_generics(item));
-        if let syn::Item::Impl(item) = item {
-            if let Some((path, _)) = &item.trait_ {
-                self.record_path(path, None);
-            }
+        match item {
+            syn::Item::Impl(syn::ItemImpl {
+                trait_: Some((path, _)),
+                ..
+            }) => self.record_path(path, None),
+            syn::Item::Verbatim(tokens) => self.unexpanded.tokens(tokens.clone(), self.spot()),
+            _ => {}
         }
         self.visit_gated(item);
         self.generic_types = enclosing;
@@ -117,12 +114,7 @@ impl<'ast> Visit<'ast> for Parsed {
         visit::visit_expr_struct(self, e);
     }
     fn visit_item_fn(&mut self, f: &'ast syn::ItemFn) {
-        let top_level_test = f
-            .attrs
-            .iter()
-            .any(|a| a.path().segments.last().is_some_and(|s| s.ident == "test"));
-        self.has_test_functions |=
-            self.test_module_depth == 0 && self.block.is_none() && top_level_test;
+        libtest::record_function(self, f);
         visit::visit_item_fn(self, f);
     }
     fn visit_item_mod(&mut self, m: &'ast syn::ItemMod) {
@@ -135,9 +127,6 @@ impl<'ast> Visit<'ast> for Parsed {
         imports::extern_crate(self, item);
     }
     fn visit_item_macro(&mut self, item: &'ast syn::ItemMacro) {
-        if let Some(name) = &item.ident {
-            self.macro_defs.push(name.unraw().to_string());
-        }
         includes_fixtures::record_item_macro(self, item);
         self.record_macro_call(&item.mac.path);
     }
@@ -173,7 +162,8 @@ impl<'ast> Visit<'ast> for Parsed {
         visit::visit_type_path(self, t);
     }
     fn visit_pat_ident(&mut self, p: &'ast syn::PatIdent) {
-        self.locals.push(p.ident.unraw().to_string());
+        self.locals
+            .push(syn::ext::IdentExt::unraw(&p.ident).to_string());
         visit::visit_pat_ident(self, p);
     }
     fn visit_local(&mut self, local: &'ast syn::Local) {

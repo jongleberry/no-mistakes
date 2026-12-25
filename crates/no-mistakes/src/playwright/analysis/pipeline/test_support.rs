@@ -20,6 +20,7 @@ pub fn analyze_with_policy(
         settings,
         test_policy,
         unique_selector_policy,
+        false,
         &snapshot,
     )
 }
@@ -42,6 +43,7 @@ pub fn analyze_with_policy_and_optional_facts(
             session: None,
             require_routes,
             skip_test_file_errors: false,
+            one_app_of_several: false,
             facts,
             route_import_candidate: None,
             graph_file_universe: None,

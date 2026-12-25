@@ -158,11 +158,30 @@ target with no `inputs` also hashes `^default`, as in Nx.
   project to start from and every file is selected, even when the repository
   root is a project. `projectRoot: .` or the root's `project.json` names it.
 
-Nx also infers dependencies from source imports, which are not followed. Where
-`nx.json` or the root `package.json` turns that analysis on, a warning says the
-selection can be incomplete: declare those dependencies in
-`implicitDependencies` or `package.json`, or add their paths to the command's
-`include`.
+Nx also infers dependencies from source imports, which `taskInputs` never
+follows. Where `nx.json` or the root `package.json` turns that analysis on, and
+an input reads dependency projects without already selecting every file, a
+warning says the selection can be incomplete. Either declare the dependencies in
+`implicitDependencies` or `package.json`, or add the project's source files to
+the same check's `entrypoints`, which follows imports:
+
+```yaml
+checks:
+  commands:
+    - name: web-build
+      command: ["pnpm", "nx", "run", "web:build"]
+      fileArgs: none
+      entrypoints: ["apps/web/src/**"]
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: build }
+```
+
+A change then selects the check when it matches the task inputs or when a file
+under `entrypoints` imports it, directly or through other files, including with
+`import type` and a literal `import()`. The warning stays, since it describes
+`taskInputs` alone. `entrypoints` follows the imports that exist: a library file
+that nothing imports does not select the check, although Nx would run the task
+again.
 
 Every file is selected, with a warning, when a dependency, a project pattern or
 a named input cannot be resolved, the configuration of a project that is read
@@ -185,7 +204,7 @@ and unsupported entries (such as `env`/`runtime`
 input objects, which name no file) emit `task-input-unanalyzable` warnings
 instead of being skipped silently.
 Use `entrypoints` for custom verification shards or non-test runner scripts that
-should run whenever any imported module or tracked resource changes:
+should run whenever any imported module or file they read changes:
 
 ```yaml
 checks:

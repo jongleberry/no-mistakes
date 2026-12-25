@@ -6,7 +6,8 @@ use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use anyhow::Result;
-use no_mistakes_postgres_rules::held_client::options::{CompiledOptions, Options};
+use no_mistakes_postgres_rules::held_client::options::CompiledOptions;
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
@@ -14,8 +15,8 @@ use std::path::Path;
 struct Emitter<'a> {
     policy: Unanalyzable,
     prefix: Option<&'a str>,
-    options: &'a Options,
     compiled: &'a CompiledOptions,
+    usage: Option<&'a AllowUsage>,
     diagnostics: &'a mut AnalysisDiagnostics,
 }
 
@@ -41,18 +42,28 @@ impl Emitter<'_> {
         let callee = Some(site.callee.as_str());
         match &site.kind {
             SiteKind::External { modules, .. }
-                if modules
-                    .iter()
-                    .any(|m| self.compiled.is_external_module(m) && !self.options.allow_modules.contains(m)) =>
+                if modules.iter().any(|m| self.compiled.is_external_module(m)) =>
             {
                 let body = format!("Release the {driver} connection before external I/O");
                 let item = self.make(file, site.line, &body, callee, "external-call");
-                self.diagnostics.findings.push(item);
+                // A helper with two kinds of external call has a site for each.
+                if self.diagnostics.findings.last() != Some(&item) {
+                    self.diagnostics.findings.push(item);
+                }
             }
-            SiteKind::External { modules, .. }
-                if modules.iter().any(|m| {
-                    self.compiled.is_external_module(m) || self.options.allow_modules.contains(m)
-                }) => {}
+            SiteKind::External {
+                modules,
+                passes_held_pool,
+            } if modules
+                .iter()
+                .any(|m| self.compiled.allow_entries(m).next().is_some()) =>
+            {
+                // Without the entry the call is external I/O, or a helper that gets the pool.
+                let entries = modules.iter().flat_map(|m| self.compiled.allow_entries(m));
+                for (index, _) in entries.filter(|(_, external)| *external || *passes_held_pool) {
+                    self.usage.inspect(|usage| usage.mark(index));
+                }
+            }
             SiteKind::External {
                 passes_held_pool: true,
                 ..
@@ -69,6 +80,34 @@ impl Emitter<'_> {
                 passes_held_pool: false,
                 ..
             } => {}
+            SiteKind::Concurrent { modules } | SiteKind::MaybeReleased { modules, .. } => {
+                if modules.iter().any(|m| self.compiled.is_external_module(m)) {
+                    let body = match &site.kind {
+                        SiteKind::Concurrent { .. } => format!(
+                            "Could not prove whether the {driver} connection is held until the goroutine with `{}` ends",
+                            site.callee
+                        ),
+                        SiteKind::MaybeReleased { by_call: true, .. } => format!(
+                            "Could not prove whether the {driver} connection is still held at `{}`, because an earlier call received it",
+                            site.callee
+                        ),
+                        _ => format!(
+                            "Could not prove whether the {driver} connection is still held at `{}`",
+                            site.callee
+                        ),
+                    };
+                    let item = self.make(file, site.line, &body, callee, "unanalyzable");
+                    self.diagnostics.unanalyzable(self.policy, item);
+                } else {
+                    for (index, _) in modules
+                        .iter()
+                        .flat_map(|m| self.compiled.allow_entries(m))
+                        .filter(|(_, external)| *external)
+                    {
+                        self.usage.inspect(|usage| usage.mark(index));
+                    }
+                }
+            }
             SiteKind::UncertainPool => {
                 let body = format!(
                     "Could not prove pool identity for `{}` while holding a {driver} connection",
@@ -96,20 +135,22 @@ impl Emitter<'_> {
     }
 }
 
+/// False when a selected file could not be read, so an unused entry proves nothing.
 pub(super) fn collect(
     root: &Path,
     config: &NoMistakesConfig,
     application: &RuleDef,
-    options: &Options,
     compiled: &CompiledOptions,
+    usage: Option<&AllowUsage>,
     facts: &CheckFactMap,
     diagnostics: &mut AnalysisDiagnostics,
-) -> Result<()> {
+) -> Result<bool> {
+    let mut complete = true;
     let mut emitter = Emitter {
         policy: config.effective_rule_analysis(application)?.unanalyzable,
         prefix: application.message.as_deref(),
-        options,
         compiled,
+        usage,
         diagnostics,
     };
     for path in
@@ -126,10 +167,11 @@ pub(super) fn collect(
                 }
             }
             Err(error) => {
+                complete = false;
                 let item = emitter.make(&file, 1, error, None, "unanalyzable");
                 emitter.diagnostics.unanalyzable(emitter.policy, item);
             }
         }
     }
-    Ok(())
+    Ok(complete)
 }

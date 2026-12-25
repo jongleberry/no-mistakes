@@ -1,15 +1,13 @@
 use super::project_bound::effective_arguments;
+use super::project_targets::project_call_target;
+use super::project_types::keeps_value;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::extract::{
-    CallableId, InvocationKind, ValueCall, ValueExpression, ValueFlowFacts,
+    InvocationKind, ValueCall, ValueExpression, ValueFlowFacts,
 };
-use crate::codebase::dependencies::graph::{
-    DepGraph, KnownCallTargetRef, NodeId, ResolvedCallCandidateRef, ResolvedCallSite, TsFactLookup,
-};
+use crate::codebase::dependencies::graph::{DepGraph, ResolvedCallSite};
 use crate::fx::FxHashMap;
-use no_mistakes_postgres_rules::held_client::model::{
-    ArgExpr, CallSite, CallTarget, CallableKey, FileId,
-};
+use no_mistakes_postgres_rules::held_client::model::{ArgExpr, CallSite, CallTarget, FileId};
 use std::path::{Path, PathBuf};
 
 pub(super) fn project_call_sites(
@@ -32,7 +30,7 @@ pub(super) fn project_call_sites(
     let bindings: FxHashMap<(usize, &str), &ValueExpression> = flow
         .bindings
         .iter()
-        .filter(|b| b.immutable && b.invalidated_at.is_none())
+        .filter(|b| keeps_value(b))
         .map(|b| ((b.scope, b.name.as_str()), &b.value))
         .collect();
     let mut cursors: FxHashMap<(u32, &str), usize> = FxHashMap::default();
@@ -127,73 +125,4 @@ pub(super) fn project_arg_expr(expr: &ValueExpression) -> ArgExpr {
         }
         _ => ArgExpr::Unknown,
     }
-}
-
-fn project_call_target(
-    candidate: ResolvedCallCandidateRef<'_>,
-    path_to_id: &FxHashMap<PathBuf, FileId>,
-    facts: &CheckFactMap,
-) -> CallTarget {
-    let node_callable_id = match candidate.node {
-        Some(NodeId::Symbol { callable_id, .. }) => *callable_id,
-        _ => None,
-    };
-    match candidate.target {
-        KnownCallTargetRef::ModuleExport {
-            specifier,
-            export_path,
-            repository_target,
-            callable_id,
-        } => {
-            if let Some((target_path, scope)) = repository_target {
-                if let Some(&file_id) = path_to_id.get(target_path) {
-                    let resolved_id = callable_id
-                        .or(node_callable_id)
-                        .or_else(|| lookup_callable_id(facts, target_path, scope));
-                    if let Some(id) = resolved_id {
-                        return CallTarget::RepoCallable {
-                            callee: CallableKey {
-                                file: file_id,
-                                callable_id: id.0,
-                            },
-                            specifier: Some(specifier.to_owned()),
-                            export_path: Some(export_path.to_owned()),
-                            target_export: Some(scope.to_owned()),
-                        };
-                    }
-                }
-            }
-            CallTarget::PackageExport {
-                specifier: specifier.to_owned(),
-                export_path: export_path.to_owned(),
-            }
-        }
-        KnownCallTargetRef::RepositoryFunction { file, scope } => {
-            let Some(&file_id) = path_to_id.get(file) else {
-                return CallTarget::Unknown;
-            };
-            let Some(id) = node_callable_id.or_else(|| lookup_callable_id(facts, file, scope))
-            else {
-                return CallTarget::Unknown;
-            };
-            CallTarget::RepoCallable {
-                callee: CallableKey {
-                    file: file_id,
-                    callable_id: id.0,
-                },
-                specifier: None,
-                export_path: None,
-                target_export: Some(scope.to_owned()),
-            }
-        }
-        _ => CallTarget::Unknown,
-    }
-}
-
-fn lookup_callable_id(facts: &CheckFactMap, file: &Path, scope: &str) -> Option<CallableId> {
-    let tf = facts.get_ts_facts(file)?;
-    tf.callable_bindings
-        .iter()
-        .find(|(s, name, _)| *s == 0 && name == scope)
-        .map(|(_, _, id)| *id)
 }

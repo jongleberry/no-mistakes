@@ -1,0 +1,7 @@
+checks:
+  commands:
+    - name: named-only
+      command: ["echo", "named-only"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: named-only }

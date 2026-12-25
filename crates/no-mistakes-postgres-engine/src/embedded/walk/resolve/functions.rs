@@ -1,3 +1,4 @@
+mod async_silent;
 mod bodies;
 mod body;
 mod call;
@@ -135,7 +136,10 @@ fn resolve_named(
         if let Some(template) = callables.templates.get(callee) {
             return call::apply_template(template, call, source);
         }
-        resolve_named(callee, source, depth, callables, resolving, tag_shadows)
+        let text = resolve_named(callee, source, depth, callables, resolving, tag_shadows)?;
+        let mut shadowed = |tag: &str| shadows_param(resolvable, tag) || tag_shadows.contains(tag);
+        let hidden = call::hides_fragment(&text, call, &mut shadowed, tag_shadows.imported_tags());
+        (!hidden).then_some(text)
     };
     let mut is_shadowed = |tag: &str| shadows_param(resolvable, tag) || tag_shadows.contains(tag);
     let text = body::resolve(

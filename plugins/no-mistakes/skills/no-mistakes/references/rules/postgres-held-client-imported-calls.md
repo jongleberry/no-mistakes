@@ -196,16 +196,66 @@ such as `ids.map((id) => db.query(sql, [id]))`.
 A configured `transactionHelpers` entry holds its callback even when the pool
 argument is not known: external calls are reported, pool queries are not. A
 parameter that the function reassigns is the same: its checkout is a hold on no
-particular pool.
+particular pool. A write to a property, such as `db.options.max = 1`, is no
+reassignment, for a parameter, for a `const` alias and for a field.
 
 A configured helper that takes its pool as a typed parameter is not reported
 where it runs its own callback, because each caller's callback is already held.
-A callback passed by name, as in `withTransaction(db, publish)`, is not looked
-into there.
+The same holds when the entry names a package whose source is among the checked
+files, and when the helper reassigns that parameter. A callback passed by name,
+as in `withTransaction(db, publish)`, is not looked into there.
 
 These are not followed: a type alias (`type Db = Pool`), a union such as
-`Pool | null`, a property of an object type or a destructured parameter, a
-fallback such as `const target = db ?? pool`, and `this.pool` class fields.
+`Pool | null`, a property of an object type or a destructured parameter,
+and a fallback such as `const target = db ?? pool`.
+
+`export * from "pg"` passes the `Pool` type on. `new Pool()` imported from such
+a module is not followed; write `export { Pool } from "pg"` there instead. A
+module that declares its own `interface Pool` beside `export * from "pg"` is
+still read as passing on the `pg` one.
+
+A field of a class instance is a pool too: `this.pool` or `this.#pool` with a
+pool type, a constructor parameter property such as
+`constructor(private readonly pool: Pool)`, or a `new Pool()` set by its
+initializer or in the class. A field that starts as a module pool, and that
+nothing writes later, is that pool. When something may write it, `this.db` still
+counts against a checkout from `this.db`, but no longer against one from the
+module pool. A pool that a factory creates for the constructor
+(`this.db = createPool()`) belongs to the instance.
+`const pool = this.pool` and `this.helper()`, where the helper queries the field,
+are followed. Each other pool field is its own pool, and only the instance
+reaches it: `other.pool` and `other.helper()` are another instance's. In a static
+method, a nested `function` or an object method, `this` is not the instance.
+
+A field names one pool within a method. A write that only fills an empty field
+is ignored, because it cannot replace a held pool: `??=`, `||=`, or an assignment
+inside an `if` whose test says that the same field is empty (`!this.pool`,
+`this.pool == null`, `=== null` or `=== undefined`). Any other assignment may put
+something else in the field, such as the client: `this.db = client`. A query
+through the field is then reported only when the checkout came through the field
+after that same assignment. A call of a method of the class that assigns the
+field, as in `this.reset(); await this.pool.query(sql)`, counts as an assignment
+too. A query on the module pool itself, and external calls, are still reported.
+The right side runs first: `this.pool = await rebuild(this.pool)` is reported
+when `rebuild` queries its parameter. A lazy getter that returns early, as in
+`if (this.pool) return this.pool;` before the assignment, counts as such an
+assignment. So do `this.pool = this.pool ?? new Pool()` and
+`!this.pool && (this.pool = new Pool())`.
+
+In a constructor, a value that reads a local name of the constructor, or a
+property of one of its parameters, is not followed. The declared type of the
+field can still make it a pool. The default of a parameter property is not
+followed either, because a caller can pass another pool:
+`constructor(private readonly db: Pool = pool)` is a pool of its own.
+
+These class cases are not followed: an inherited field, a field of a class
+expression, a field whose type is an alias or an interface, also one that extends
+`Pool`, a pool inside an object field (`this.deps.pool`), a getter that returns
+the pool, a factory call in a field initializer without a pool type
+(`private db = createPool()`), `const { pool } = this`, a call through
+`const self = this`, a call to a `#private` method, as in `this.#count()`, and an
+arrow that a property wraps in a call, as in
+`handle = asyncHandler(async () => { ... })`.
 
 A same-file helper that releases the closed-over client on every path before
 its pool or `fetch` call is not reported. Passing the held pool into a parameter
@@ -404,6 +454,9 @@ rules:
   callbackArgument, poolArgument? }` entries. `module` may be a package
   specifier (for example `"@example/tx"`) or a repository-relative file path
   (for example `"src/tx.ts"`), resolved through the import graph and re-exports.
+  A package entry, also under `transactionFactories`, covers calls through a
+  relative import and in the helper's own file too, when some file imports it by
+  the package name: that import is how the source is found.
   `callbackArgument` is a zero-based argument position; `poolArgument` is
   optional when the helper owns its own pool internally (and must differ from
   `callbackArgument` when set). `pool.connect()` / `client.release()` checkouts
@@ -486,8 +539,11 @@ summaries are computed once bottom-up and memoized across the request.
 
 An `allowModules` entry is used when it suppresses a proven external-call
 finding while a pooled client is held, including calls reached through a helper.
+Calls in Go, C#, Swift, Python and Rust files count too. In the first four, an entry
+is also used when it silences a call that gets the held pool.
 Calls outside the held window leave the entry unused. A complete check reports
-stale entries as `unused-allow-entry`. Set `reportUnusedAllowEntries: report` to
+stale entries as `unused-allow-entry`. A file in scope that cannot be read leaves
+them unreported. Set `reportUnusedAllowEntries: report` to
 fail the check on stale entries.
 
 ## SQLx
@@ -585,7 +641,9 @@ of a `try` or `do` block: an error before that line, also from `yield conn` or
 between the checkout and an inner `try`, such as `cur = conn.cursor()`: move it
 inside. A release in `except` or `catch` counts for every error only when the
 handler takes every error, not one type; in Python, release in `finally` or
-`except BaseException` when an outer handler takes `CancelledError`. An inner
+`except BaseException` when an outer handler takes `CancelledError`. In Swift,
+where the file declares its own `Error` in scope, `catch let error as Error`
+takes only that type: use `as Swift.Error` or a plain `catch`. An inner
 handler for one type that releases keeps an outer handler for that type quiet,
 with the checkout before the outer `try` or `do` or inside its body; a handler
 for another type can still be reported, so release in `finally` there. A `try`
@@ -598,3 +656,31 @@ that it runs after the deferred release. "Could not prove which pool" marks a
 checkout the rule cannot follow; give the receiver a declared pool type in the
 same file, or in Go in any file of the package. When Go reports `getPool().Exec(ctx, sql)`, run the query on the held
 connection, or release it first. A factory from another package is not followed.
+
+To report Go requests, list `net/http` under `externalModules`. This covers
+`http.Get`, `Head`, `Post` and `PostForm`, and the `Serve` and `ListenAndServe`
+functions, with or without an assigned result. For
+`resp, err := http.Get(url)`, call `conn.Release()` before the request, or make
+the request before `pool.Acquire(ctx)`. `http.NewRequest` can stay where it is
+when its result is assigned. A request through a client, such as
+`http.DefaultClient.Do(req)`, inside a method that the holder calls, or by a helper in another file, is not
+reported, so check those by hand.
+
+"Could not prove whether the pgxpool connection is still held at `http.Get`"
+(with or without "because an earlier call received it") means that either an
+earlier call received the connection and the rule cannot tell whether that call
+released it, an uncalled closure captured and may release it, the connection was
+stored in a field or composite literal (`s.conn, err = s.pool.Acquire(ctx)`,
+`u.tx = tx`, or `u := &unit{tx: tx}`), or the request is inside a non-plain or
+non-adjacent error check (including `switch` error cases where `nil` has not yet
+been excluded). Release it where the reader can see it, with `conn.Release()` or
+`tx.Commit(ctx)` in the same function, or in a function of the same package that
+does so once, with no condition, or with `defer`. A parameter or variable with
+the name of such a function is not read. Inside the function, make the request
+after the release: in a helper of the same file, a request before it is
+reported.
+
+"Could not prove whether the pgxpool connection is held until the goroutine with
+`http.Get` ends" marks an assigned request in a goroutine that starts while its
+function holds a connection. Start the goroutine before the checkout or after the
+release. It follows the `unanalyzable` policy.

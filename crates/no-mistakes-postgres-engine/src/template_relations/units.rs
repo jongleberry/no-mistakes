@@ -56,6 +56,9 @@ pub(super) struct Chain {
     pub(super) qualifiers: Vec<(u32, String)>,
     pub(super) dynamic_lines: Vec<u32>,
     pub(super) unread_statement: bool,
+    /// Some of it is not read, or its end is missing. It adds relations, and
+    /// takes back nothing that is reported about its templates.
+    pub(super) partial: bool,
 }
 
 pub(super) fn line(source: &str, offset: usize) -> u32 {

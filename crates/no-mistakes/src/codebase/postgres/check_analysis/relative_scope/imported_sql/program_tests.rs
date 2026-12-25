@@ -24,7 +24,7 @@ fn hole_text_accepts_a_builder_suffix_and_a_sql_return() {
     let suffix = sql(" AND account_id = $1");
     let appended = Outcome {
         ret: Ret::Param(0),
-        suffixes: vec![(0, suffix.clone())],
+        suffixes: vec![(0, Some(suffix.clone()))],
     };
     assert_eq!(hole_text(appended, Some(0), false).unwrap().sql, suffix.sql);
     let mismatched = Outcome {
@@ -95,6 +95,7 @@ fn missing_modules_and_void_programs_fail_closed() {
                 suffixes: Vec::new(),
             }]),
             Default::default(),
+            false,
         ),
     );
     let site = ImportedSite {
@@ -105,6 +106,7 @@ fn missing_modules_and_void_programs_fail_closed() {
         value_used: true,
         line: 1,
         constant: None,
+        given: Vec::new(),
     };
     assert!(shared.fill(0, &options, &path, &site).is_none());
     let repeated = sql("SELECT 1");
@@ -129,6 +131,7 @@ fn missing_modules_and_void_programs_fail_closed() {
                 },
             ]),
             Default::default(),
+            false,
         ),
     );
     let duplicate = ImportedSite {
@@ -149,7 +152,7 @@ fn missing_modules_and_void_programs_fail_closed() {
             Vec::new(),
             true,
         ),
-        (Some(Vec::new()), Default::default()),
+        (Some(Vec::new()), Default::default(), false),
     );
     let abrupt = ImportedSite {
         local: "abrupt".to_string(),

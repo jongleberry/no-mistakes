@@ -134,6 +134,20 @@ fn load_tsconfig_extends_extensionless_file_appends_json() {
 }
 
 #[test]
+fn load_tsconfig_extends_reads_each_spelling_of_the_base() {
+    let dir = saved_resolver_fixture("load-tsconfig-extends-dotted-stem");
+    for (config, alias) in [
+        ("tsconfig.json", "@lib"),
+        ("array.json", "@lib"),
+        ("exact-name.json", "@exact"),
+    ] {
+        let tc = load_tsconfig(&dir.path().join(config)).unwrap();
+        let aliases: Vec<&str> = tc.paths.iter().map(|(key, _)| key.as_str()).collect();
+        assert_eq!(aliases, [alias], "{config}");
+    }
+}
+
+#[test]
 fn load_tsconfig_extends_array_nonstring_entry_errors() {
     let dir = saved_resolver_fixture("load-tsconfig-extends-array-nonstring-entry-errors");
     let child_p = dir.path().join("tsconfig.json");

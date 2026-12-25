@@ -10,7 +10,11 @@ mod declare;
 mod deferrals;
 mod exits;
 mod handler_entry;
+mod handoff;
+mod helper_sites;
+mod helper_summary;
 mod outcome;
+mod package_io;
 mod pool_target;
 mod raised;
 mod scoped;
@@ -18,9 +22,10 @@ mod state;
 mod summary;
 mod summary_state;
 mod try_stmt;
-use calls::{dedup_sites, eval_call, record_pool_conflict};
+use calls::{dedup_sites, record_pool_conflict};
 use control::{eval_block, Engine, FlowOut, Mode, Throws};
 use exits::merge_opt_state;
+use handoff::{eval_handoff, eval_request};
 use scoped::{
     eval_copy, eval_create_closed, eval_open_closed, eval_pool_query, eval_scoped_acquire,
     resolve_acquire_pool, unproven_acquisition,
@@ -42,6 +47,7 @@ pub(super) fn analyze(lang: NativeLang, module: &ModuleIr) -> Vec<Site> {
     for func in &module.funcs {
         let mut st = base.clone();
         st.helpers = summaries.clone();
+        st.handoffs = module.handoffs.clone();
         for name in &func.shadowed_params {
             st.clear_binding(name);
         }
@@ -121,7 +127,7 @@ impl Engine for Direct<'_> {
                             scoped_checkouts.push(id);
                         }
                     } else {
-                        st.deferred.unsure.insert(id);
+                        st.deferred.mark_uncertain(id);
                     }
                 } else if st.handles.contains_key(pool) {
                     if let Some(name) = binding {
@@ -152,7 +158,9 @@ impl Engine for Direct<'_> {
                 awaited,
             } => st.release(handle, pool.as_deref(), *awaited),
             StmtIr::ScopedAcquire { .. } => return eval_scoped_acquire(self, stmt, st, throws),
-            StmtIr::Call(call) => eval_call(lang, call, st, sites),
+            StmtIr::Call(call) => eval_handoff(lang, call, st, sites),
+            StmtIr::Handoff { args } => handoff::note_handoff(lang, args, st),
+            StmtIr::PackageIo(call) => eval_request(lang, call, st, sites),
             StmtIr::Unanalyzable { line, callee } if !st.deferred.running => {
                 sites.push(unproven_acquisition(lang, *line, callee, st));
             }

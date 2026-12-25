@@ -1,5 +1,6 @@
 use super::RULE_ID;
 use crate::codebase::postgres::{embedded::ExecutorOption, TrustedSqlTag};
+use no_mistakes_postgres_engine::options::LibraryFunction;
 use crate::codebase::rules::postgres_lock_inventory::options::{LockScanInput, LockScanOptions};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
@@ -22,6 +23,7 @@ pub(super) struct Options {
     executor_option_properties: Vec<String>,
     executor_options: Vec<ExecutorOption>,
     trusted_sql_tags: Vec<TrustedSqlTag>,
+    library_functions: Vec<LibraryFunction>,
     helpers: Vec<String>,
     marker: Option<String>,
     max_unmarked: Option<usize>,
@@ -85,6 +87,7 @@ impl CompiledOptions {
                 executor_option_properties: opts.executor_option_properties,
                 executor_options: opts.executor_options,
                 trusted_sql_tags: opts.trusted_sql_tags,
+                library_functions: opts.library_functions,
                 helpers: opts.helpers,
             },
         )?;

@@ -169,7 +169,9 @@ pub(super) fn extract_resolved_targets(
         );
         push_classification_targets(&classification, lookup, &mut targets);
     }
-    targets.extend(paths::module_url_scripts(path, facts, lookup));
+    targets.extend(paths::module_url_scripts(
+        path, facts, resolver, workspace, lookup,
+    ));
     targets
 }
 

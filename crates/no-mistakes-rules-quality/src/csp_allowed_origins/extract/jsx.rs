@@ -127,7 +127,7 @@ fn link_directive(element: &JSXOpeningElement<'_>) -> LinkDirective {
     if tokens.contains(&"modulepreload") {
         return LinkDirective::Resolved(CspDirective::Script);
     }
-    if tokens.contains(&"icon") {
+    if tokens.iter().any(|token| token.contains("icon")) {
         return LinkDirective::Resolved(CspDirective::Img);
     }
     if tokens.contains(&"preload") {

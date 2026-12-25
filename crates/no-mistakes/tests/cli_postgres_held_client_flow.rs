@@ -187,6 +187,33 @@ fn postgres_held_client_holder_mappers_json_matches_snapshot() {
 }
 
 #[test]
+fn postgres_held_client_helper_below_caller_json_matches_snapshot() {
+    let reports = single_case("helper_below_caller");
+    let findings = reports["helper_below_caller"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(findings.len(), 22);
+    // A configured helper, a configured factory and a pool getter below their
+    // callers: one finding each, at the reported function and not at its twin.
+    for (file, line) in [
+        ("src/below-factory.ts", 5),
+        ("src/below-getter.ts", 6),
+        ("src/below-helper.ts", 7),
+    ] {
+        let lines: Vec<_> = findings
+            .iter()
+            .filter(|finding| finding["file"] == file)
+            .map(|finding| finding["line"].as_u64().unwrap())
+            .collect();
+        assert_eq!(lines, [line], "{file}");
+    }
+    let reported = findings
+        .iter()
+        .filter(|finding| finding["file"] == "src/reported.ts");
+    assert_eq!(reported.count(), 19);
+}
+
+#[test]
 fn postgres_held_client_typed_parameters_json_matches_snapshot() {
     let cases = ["typed-parameter-pool", "connect-lookalikes"].map(|case| {
         let root = rules_path(RULE, "fixture", case);
@@ -202,7 +229,35 @@ fn postgres_held_client_typed_parameters_json_matches_snapshot() {
             .flat_map(|case| case["report"]["rules"].as_array().unwrap())
             .all(|finding| finding["file"] != file)
     };
-    for file in ["src/quiet.ts", "src/local-class.ts"] {
+    for file in [
+        "src/quiet.ts",
+        "src/relative-quiet.ts",
+        "src/local-class.ts",
+        "src/class-fields.ts",
+    ] {
         assert!(quiet(file), "{file}: {reports}");
     }
+}
+
+/// `this.pool` and `this.#pool` are pools of their instance.
+#[test]
+fn postgres_held_client_class_field_pools_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "class-field-pool");
+    let cases = [(
+        "class-field-pool",
+        root.clone(),
+        root.join(".no-mistakes.yml"),
+    )];
+    let reports =
+        assert_saved_fixture_report("postgres_held_client_class_fields", &cases, &[], &[]);
+    let findings = reports["class-field-pool"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(
+        findings
+            .iter()
+            .all(|finding| finding["file"] != "src/quiet.ts"
+                && finding["file"] != "src/replaced-quiet.ts"),
+        "{reports}"
+    );
 }

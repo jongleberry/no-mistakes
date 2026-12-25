@@ -3,8 +3,7 @@ use super::super::ScopeVisitor;
 use super::{combine, Recovered, ValueKind};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    AssignmentExpression, AssignmentOperator, AssignmentTarget, CallExpression, Expression,
-    VariableDeclarator,
+    AssignmentExpression, AssignmentOperator, CallExpression, Expression, VariableDeclarator,
 };
 
 impl ScopeVisitor<'_> {
@@ -12,10 +11,12 @@ impl ScopeVisitor<'_> {
         &mut self,
         name: &str,
         variants: Option<Vec<Recovered>>,
+        variants_limit: bool,
     ) {
         for scope in self.scopes.iter_mut().rev() {
             if let Some(binding) = scope.get_mut(name) {
                 binding.variants = variants;
+                binding.variants_limit = variants_limit;
                 return;
             }
         }
@@ -24,6 +25,7 @@ impl ScopeVisitor<'_> {
         &mut self,
         declaration: &VariableDeclarator<'_>,
         variants: Option<Vec<Recovered>>,
+        variants_limit: bool,
     ) {
         if self.head_calls_only {
             return;
@@ -46,19 +48,24 @@ impl ScopeVisitor<'_> {
                 declaration.init.as_ref(),
                 variants.as_deref(),
             )
-            .or(variants)
-            .or_else(|| self.declared_list(declaration));
-            self.set_variants(id.name.as_str(), variants);
+            .or(variants);
+            let (variants, variants_limit) = if variants.is_some() {
+                (variants, variants_limit)
+            } else {
+                let (listed, listed_limit) =
+                    crate::embedded::forms_limit::capture(|| self.declared_list(declaration));
+                (listed, variants_limit || listed_limit)
+            };
+            self.set_variants(id.name.as_str(), variants, variants_limit);
+            self.share_given_text(id.name.as_str(), declaration.init.as_ref());
         }
     }
     pub(in crate::embedded::walk) fn assigned_variants(
         &self,
         assignment: &AssignmentExpression<'_>,
     ) -> Option<Vec<Recovered>> {
-        let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left else {
-            return None;
-        };
-        if self.append_crosses_function(id.name.as_str())
+        let name = self.assigned_name(&assignment.left)?;
+        if self.append_crosses_function(&name)
             || super::helper_alias::contains(self, &assignment.right)
         {
             return None;
@@ -67,7 +74,11 @@ impl ScopeVisitor<'_> {
         match assignment.operator {
             AssignmentOperator::Assign => Some(right),
             AssignmentOperator::Addition => {
-                combine(self.lookup(id.name.as_str())?.variants?, right)
+                let binding = self.lookup(&name)?;
+                if binding.variants_limit {
+                    crate::embedded::forms_limit::note();
+                }
+                combine(binding.variants?, right)
             }
             _ => None,
         }
@@ -82,7 +93,11 @@ impl ScopeVisitor<'_> {
         if self.append_crosses_function(name) {
             return None;
         }
-        let prefix = self.lookup(name)?.variants?;
+        let binding = self.lookup(name)?;
+        if binding.variants_limit {
+            crate::embedded::forms_limit::note();
+        }
+        let prefix = binding.variants?;
         if !prefix.iter().all(|value| value.fragment) {
             return None;
         }
@@ -123,8 +138,13 @@ impl ScopeVisitor<'_> {
         };
         let variants = self
             .lookup(id.name.as_str())
-            .and_then(|binding| binding.variants)
-            .and_then(|prefix| self.append_step(id.name.as_str(), prefix, call));
+            .map(|binding| {
+                if binding.variants_limit {
+                    crate::embedded::forms_limit::note();
+                }
+                binding.variants
+            })
+            .and_then(|prefix| self.append_step(id.name.as_str(), prefix?, call));
         Some((id.name.to_string(), variants))
     }
 

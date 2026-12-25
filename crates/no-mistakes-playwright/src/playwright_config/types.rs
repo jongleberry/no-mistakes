@@ -1,3 +1,4 @@
+use crate::url::{comparable_origin, is_local_origin, normalize_url, split_origin};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone)]
@@ -23,6 +24,40 @@ pub struct TestProject {
     /// by a helper function). `None` is the signal for callers to fall back to
     /// the configured `tests.playwright.selectors.testIds`.
     pub test_id_attribute: Option<String>,
+    /// The `baseURL`/`testIdAttribute` readings that decided this project's
+    /// effective setting but could not be read statically, sorted by config
+    /// file, line and key. Empty when the setting is readable or genuinely absent.
+    pub unreadable_browser_settings: Vec<UnreadableBrowserSetting>,
+}
+
+// A `baseURL`/`testIdAttribute` the config could not statically read, with
+// the file and line of the unreadable expression.
+#[derive(Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct UnreadableBrowserSetting {
+    pub key: &'static str,
+    pub file: PathBuf,
+    pub line: u32,
+    /// The absolute URLs that the unreadable expression spells out, plus the
+    /// root value a project-level unreadable value hides and what a spread
+    /// that can supply the setting writes.
+    pub written_urls: Vec<String>,
+}
+
+impl UnreadableBrowserSetting {
+    /// The path of `url` in the app, when this `baseURL` can be its origin: the
+    /// config spells that origin out, or its host is local. Any other origin is
+    /// another site.
+    pub fn app_path(&self, url: &str) -> Option<String> {
+        normalize_url(url, &self.written_urls).or_else(|| {
+            let (origin, path) = split_origin(url)?;
+            let origin = comparable_origin(origin);
+            let written = |known: &String| {
+                split_origin(known).is_some_and(|(known, _)| comparable_origin(known) == origin)
+            };
+            (is_local_origin(&origin) || self.written_urls.iter().any(written))
+                .then(|| path.to_owned())
+        })
+    }
 }
 
 #[derive(Default)]

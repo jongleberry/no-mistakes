@@ -14,15 +14,46 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
         }
         if diagnostic.kind
-            == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource
+            == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder
         {
             if let Some(file) = &diagnostic.file {
                 crate::diagnostics::print_stderr(format_args!(
-                    "warning: {}: {}. Go interface dependencies may be incomplete.",
+                    "warning: {}: {}.",
                     file.display(),
                     diagnostic.detail
                 ));
             }
+        }
+        if matches!(
+            diagnostic.kind,
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftManifestIncomplete
+                | crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftXcodeIncomplete
+        ) {
+            if let Some(file) = &diagnostic.file {
+                let line = diagnostic.line.map(|line| format!(":{line}")).unwrap_or_default();
+                crate::diagnostics::print_stderr(format_args!(
+                    "warning: {}{}: {}",
+                    file.display(),
+                    line,
+                    diagnostic.detail
+                ));
+            }
+        }
+        let incomplete = match diagnostic.kind {
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource => {
+                "Go interface dependencies"
+            }
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadRustInclude => {
+                "Rust dependencies"
+            }
+            _ => continue,
+        };
+        if let Some(file) = &diagnostic.file {
+            crate::diagnostics::print_stderr(format_args!(
+                "warning: {}: {}. {incomplete} may be incomplete.",
+                file.display(),
+                diagnostic.detail
+            ));
         }
     }
     let output_result = output_results(&args, &result);

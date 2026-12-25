@@ -1,0 +1,3 @@
+ResponseParameters:
+  gatewayresponse.header.Content-Security-Policy: "'default-src 'self'; img-src https://cdn.example.com'"
+  gatewayresponse.header.Content-Security-Policy-Report-Only: "'default-src 'self'; img-src 'self''"

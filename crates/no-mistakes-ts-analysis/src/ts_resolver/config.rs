@@ -16,7 +16,8 @@ pub struct TsConfig {
 /// `compilerOptions.paths` is inherited from the nearest ancestor that defines it;
 /// a child config that defines its own `paths` takes full precedence (no merge).
 /// The directory of whichever config physically contains the winning `paths` block
-/// is stored in `TsConfig::paths_dir` so that alias substitution is anchored there.
+/// is stored in `TsConfig::paths_dir`. Relative targets are anchored there unless
+/// `baseUrl` is set; `${configDir}` targets use the loaded config's folder.
 pub fn load_tsconfig(path: &Path) -> Result<TsConfig> {
     load_tsconfig_with_sources(path, None)
 }
@@ -55,6 +56,8 @@ struct TsConfigFound {
     /// or of some config it inherited from. `false` means "not defined anywhere".
     paths_found: bool,
     locations: Option<TsConfigPathLocations>,
+    /// Packages of the chain whose config was not read.
+    unloaded: Vec<UnloadedPackage>,
 }
 
 include!("config_load.rs");
@@ -65,9 +68,30 @@ pub struct TsConfigPathLocations {
     pub lines: std::collections::BTreeMap<String, usize>,
 }
 
+/// The packages are those that may hold the `paths`: none when some config
+/// that was read defines them.
 pub fn load_tsconfig_with_path_locations(
     path: &Path,
-) -> Result<(TsConfig, Option<TsConfigPathLocations>)> {
-    let found = load_tsconfig_inner(path, &mut HashSet::new(), None, true, None)?;
-    Ok((found.inner, found.locations))
+) -> Result<(TsConfig, Option<TsConfigPathLocations>, Vec<UnloadedPackage>)> {
+    load_tsconfig_with_path_locations_inner(path, None)
+}
+
+pub fn load_tsconfig_with_path_locations_from_source_store(
+    path: &Path,
+    sources: &dyn crate::source_access::SourceAccess,
+) -> Result<(TsConfig, Option<TsConfigPathLocations>, Vec<UnloadedPackage>)> {
+    load_tsconfig_with_path_locations_inner(path, Some(sources))
+}
+
+fn load_tsconfig_with_path_locations_inner(
+    path: &Path,
+    sources: Option<&dyn crate::source_access::SourceAccess>,
+) -> Result<(TsConfig, Option<TsConfigPathLocations>, Vec<UnloadedPackage>)> {
+    let found = load_tsconfig_inner(path, &mut HashSet::new(), sources, true, None)?;
+    let unloaded = if found.paths_found {
+        Vec::new()
+    } else {
+        found.unloaded
+    };
+    Ok((found.inner, found.locations, unloaded))
 }

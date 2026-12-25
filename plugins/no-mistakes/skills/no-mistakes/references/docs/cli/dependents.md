@@ -13,6 +13,18 @@ When Playwright project discovery is incomplete, JSON reports include an
 edges remain visible. Route and selector relationships may be missing.
 Import-only queries are unaffected.
 
+When a scanned Swift package manifest cannot be read completely, JSON and YAML
+reports include a `swift-manifest-incomplete` diagnostic naming the manifest
+and, where known, the line of the unreadable declaration. A manifest that cannot
+be read at all has no line. Every relationship filter that uses Swift packages
+(`swift`, `route`, `http`, `all`, or no filter) reports them. The same gaps
+`swift test-targets` reports — an unreadable or unsupported dynamic target,
+dependency, or package declaration — reach `dependents`, `dependencies`,
+`related`, and the Node API this way. An Xcode project that cannot be read
+completely gives `swift-xcode-incomplete`, without a line. Known edges remain
+visible; the exit code is unchanged. Every format also prints the gaps on
+stderr.
+
 ```sh
 no-mistakes dependents src/utils.mts --test vitest --format paths
 no-mistakes dependents src/api.mts#handler --format json
@@ -61,7 +73,8 @@ calls and the router files that declared them. Virtual IDs are
 `src/router.ts#procedure:user.get`. Empty `projects.*.trpc.routers` lists
 disable extraction; `--relationship all` omits these edges.
 
-Use `--relationship resource` to find runtime consumers of a tracked resource.
+Use `--relationship resource` to find runtime consumers of a file they read.
+The file can be untracked, but not ignored by Git.
 Only literal supported filesystem and static glob calls, and
 `new URL("./file", import.meta.url)` references, become resource edges;
 dynamic paths are reported by test-impact diagnostics rather than guessed here.

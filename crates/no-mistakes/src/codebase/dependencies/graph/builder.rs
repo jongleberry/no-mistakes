@@ -29,6 +29,9 @@ pub struct DepGraph {
     vitest_setup_projects: Vec<VitestSetupProject>,
     effective_edges: OnceLock<EdgeIndex<NodeId, EdgeKind>>,
     pub(crate) go: go_graph_facts::GoGraphFacts,
+    /// What the Swift facts behind these edges could not read.
+    pub(crate) swift_warnings: Vec<crate::swift_api::SwiftWarning>,
+    launch_gaps: Vec<crate::codebase::ts_process_spawn::LaunchGap>,
     native_syntax_gaps: FxHashMap<PathBuf, Vec<crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap>>,
     parse_errors: HashMap<PathBuf, String>,
     resource_edge_details: ResourceEdgeDetails,
@@ -38,6 +41,8 @@ pub struct DepGraph {
     unresolved_playwright_projects:
         Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
+    browser_setting_warnings:
+        Vec<no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingWarning>,
     pub(crate) import_targets: ImportTargetMap,
 }
 

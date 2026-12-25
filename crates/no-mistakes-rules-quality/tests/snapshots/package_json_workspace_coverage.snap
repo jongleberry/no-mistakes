@@ -240,6 +240,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "empty_workspace_file": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "included_package_globs": {
     "exitCode": 1,
     "report": {
@@ -285,8 +297,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "package-json-workspace-coverage",
           "sourceLine": "{",
           "target": "packages/api"
+        },
+        {
+          "file": "packages/bad/package.json",
+          "line": 2,
+          "message": "packages/bad/package.json: cannot be parsed as JSON, so its name and workspace coverage are not checked: EOF while parsing an object at line 2 column 0. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "",
+          "target": "packages/bad"
         }
       ],
+      "warnings": []
+    }
+  },
+  "matched_without_package_roots": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -340,6 +372,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "outside_root_with_package_roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: workspace pattern \"missing\" does not correspond to a package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:",
+          "target": "missing"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "outside_root_without_package_roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: workspace pattern \"missing\" does not correspond to a package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:",
+          "target": "missing"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "scoped_packages_only": {
     "exitCode": 0,
     "report": {
@@ -353,6 +427,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "scoped_present": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "settings_only_workspace": {
     "exitCode": 0,
     "report": {
       "advisories": [],
@@ -651,6 +737,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "unmatched_without_package_roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: workspace pattern \"apps/*\" does not correspond to a package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{ \"name\": \"root\", \"private\": true, \"workspaces\": [\"packages/*\", \"apps/*\"] }",
+          "target": "apps/*"
+        }
+      ],
       "warnings": []
     }
   },

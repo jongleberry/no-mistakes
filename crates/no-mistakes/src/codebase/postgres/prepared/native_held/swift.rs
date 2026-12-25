@@ -9,6 +9,7 @@ use tree_sitter::{Node, Parser};
 mod control;
 mod do_stmt;
 mod driver;
+mod error_names;
 mod exprs;
 mod helpers;
 mod stmts;
@@ -20,17 +21,23 @@ pub(super) struct SwiftCtx<'a> {
     pub(super) imports: BTreeSet<String>,
     pub(super) var_types: BTreeMap<String, String>,
     pub(super) stored_props: BTreeSet<String>,
+    error_names: &'a [error_names::ErrorName],
     /// Whether the expression being lowered is covered by `try`.
     pub(super) in_try: bool,
 }
 
 impl<'a> SwiftCtx<'a> {
-    fn new(src: &'a [u8], imports: &BTreeSet<String>) -> Self {
+    fn new(
+        src: &'a [u8],
+        imports: &BTreeSet<String>,
+        error_names: &'a [error_names::ErrorName],
+    ) -> Self {
         Self {
             src,
             imports: imports.clone(),
             var_types: BTreeMap::new(),
             stored_props: BTreeSet::new(),
+            error_names,
             in_try: false,
         }
     }
@@ -96,7 +103,8 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
         };
     }
     fn_nodes.sort_by_key(|(n, _)| n.start_byte());
-    let mut init_ctx = SwiftCtx::new(source.as_bytes(), &imports);
+    let error_names = error_names::collect(tree.root_node(), source.as_bytes());
+    let mut init_ctx = SwiftCtx::new(source.as_bytes(), &imports, &error_names);
     let (init, top_body) = helpers::lower_top_items(top_items, &mut init_ctx);
     let mut funcs = Vec::new();
     if !top_body.is_empty() {
@@ -108,7 +116,7 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
         });
     }
     for (node, props) in fn_nodes {
-        let mut ctx = SwiftCtx::new(source.as_bytes(), &imports);
+        let mut ctx = SwiftCtx::new(source.as_bytes(), &imports, &error_names);
         if let Some(func) = extract_func(node, &props, &mut ctx) {
             funcs.push(func);
         }
@@ -117,6 +125,7 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
         imports_driver,
         init,
         funcs,
+        handoffs: Default::default(),
     })
 }
 

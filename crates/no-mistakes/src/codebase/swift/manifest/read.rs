@@ -79,9 +79,14 @@ pub(super) fn dependency_list<'t>(
     arguments: &str,
 ) -> Option<Node<'t>> {
     let open = arguments.as_ptr() as usize - source.as_ptr() as usize - 1;
-    let parenthesis = tree.root_node().descendant_for_byte_range(open, open + 1)?;
-    let mut values = labeled_values(parenthesis.parent()?, source).into_iter();
+    let mut values = labeled_values(argument_list(tree, open)?, source).into_iter();
     values.find_map(|(label, value)| (label == "dependencies").then_some(value))
+}
+
+/// The arguments whose parenthesis opens at `open`.
+pub(super) fn argument_list(tree: &Tree, open: usize) -> Option<Node<'_>> {
+    let parenthesis = tree.root_node().descendant_for_byte_range(open, open + 1)?;
+    parenthesis.parent()
 }
 
 /// The dependencies of the target with these arguments.

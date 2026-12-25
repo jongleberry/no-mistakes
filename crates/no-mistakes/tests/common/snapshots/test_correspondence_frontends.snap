@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "csharp/src/Library/Uncovered.cs",
           "line": 1,
-          "message": "csharp/src/Library/Uncovered.cs: source has no corresponding test",
+          "message": "csharp/src/Library/Uncovered.cs: source has no corresponding test; add one, for example csharp/src/Library/UncoveredTests.cs",
           "rule": "test-correspondence",
           "sourceLine": "public sealed class Uncovered { }"
         },

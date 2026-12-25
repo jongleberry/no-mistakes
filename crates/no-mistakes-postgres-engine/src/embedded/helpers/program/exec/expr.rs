@@ -8,7 +8,9 @@ impl Machine<'_> {
     /// Every value `expr` can take, each with the path that produced it.
     pub(super) fn eval(&mut self, expr: &Expr, path: Path) -> Option<Forks> {
         let forks = match expr {
-            Expr::Join(mark, end, columns) => self.eval_join(*mark, *end, columns.as_deref(), path),
+            Expr::Join(mark, end, columns, _) => {
+                self.eval_join(*mark, *end, columns.as_deref(), path)
+            }
             Expr::Lit(_)
             | Expr::Bool(_)
             | Expr::Null
@@ -49,9 +51,23 @@ impl Machine<'_> {
                 self.eval_eq(left, right, *strict, *negate, path)
             }
             Expr::Add(left, right) => self.eval_add(left, right, path),
-            Expr::Opaque => return None,
+            Expr::Pure(args) => {
+                let refs: Vec<&Expr> = args.iter().collect();
+                self.eval_all(&refs, path).map(|paths| {
+                    paths
+                        .into_iter()
+                        .map(|(path, _)| (path, Val::Plain))
+                        .collect()
+                })
+            }
+            Expr::ReadOnly(..)
+            | Expr::Await(..)
+            | Expr::Callback(..)
+            | Expr::Method(..)
+            | Expr::Opaque => return None,
         }?;
-        (forks.len() <= MAX_EMBEDDED_SQL_VARIANTS).then_some(forks)
+        (!crate::embedded::forms_limit::over(forks.len(), MAX_EMBEDDED_SQL_VARIANTS))
+            .then_some(forks)
     }
 
     /// Literals and identifiers: exactly one fork, never capped.
@@ -68,7 +84,7 @@ impl Machine<'_> {
             Expr::Bool(value) => single(path, Val::Bool(*value)),
             Expr::Null => single(path, Val::Null),
             Expr::Undefined => single(path, Val::Undef),
-            Expr::Num => single(path, Val::Unknown),
+            Expr::Num => single(path, Val::Plain),
             Expr::Number(bits) => single(path, Val::Num(*bits)),
             Expr::Ident(name) => {
                 let value = path.lookup(name).cloned().unwrap_or(Val::Free);
@@ -94,7 +110,7 @@ impl Machine<'_> {
                     next.push((path, done));
                 }
             }
-            if next.len() > MAX_EMBEDDED_SQL_VARIANTS {
+            if crate::embedded::forms_limit::over(next.len(), MAX_EMBEDDED_SQL_VARIANTS) {
                 return None;
             }
             states = next;
@@ -102,8 +118,9 @@ impl Machine<'_> {
         Some(states)
     }
 
-    /// A statement's expression: an unresolvable call that touches no builder
-    /// is ignorable, anything else is evaluated for its effects.
+    /// A statement's expression, evaluated for its effects. A call that cannot be
+    /// run is ignored when its helper is silent, and otherwise only in a run that
+    /// is not strict, which then no longer knows the builders it can reach.
     pub(super) fn eval_statement(&mut self, expr: &Expr, path: Path) -> Option<Forks> {
         match expr {
             Expr::Call(name, args, mark) => self.call(name, args, path, true, *mark),

@@ -3,6 +3,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
 import timings from "./fixtures/rust-coverage-timings.json" with { type: "json" };
 import { filterArgs, shards } from "./rust-coverage-partition.mts";
@@ -51,8 +52,8 @@ function partitionBounds(index, total) {
     throw new Error("Expected a shard index and total with 1 <= index <= total");
 }
 
-function command(args, env) {
-  const result = spawnSync("cargo", args, { env, stdio: "inherit" });
+function command(args, env, stdout = "inherit") {
+  const result = spawnSync("cargo", args, { env, stdio: ["inherit", stdout, "inherit"] });
   if (result.error) throw result.error;
   return result.status ?? 1;
 }
@@ -69,8 +70,8 @@ function captureCargo(args, env) {
   return result.stdout;
 }
 
-function checked(args, env, run) {
-  const status = run(args, env);
+function checked(args, env, run, stdout) {
+  const status = run(args, env, stdout);
   if (status !== 0) throw new Error(`cargo ${args.join(" ")} exited ${status}`);
 }
 
@@ -122,6 +123,8 @@ function archive(directory, env = process.env, run = command, runStdout = captur
   );
   mkdirSync(directory, { recursive: true });
   if (env.MERGE_QUEUE_WARM_ONLY === "true") {
+    // Both invocations share one file, so the cache prune keeps the units of either group.
+    const messages = openSync(join(directory, "cargo-messages.jsonl"), "w");
     for (const warmTargets of [groupTargets.get("lib"), groupTargets.get("integration")]) {
       checked(
         [
@@ -134,12 +137,16 @@ function archive(directory, env = process.env, run = command, runStdout = captur
           "--all-features",
           ...warmTargets,
           "--no-run",
+          "--cargo-message-format",
+          "json-render-diagnostics",
           ...codegenOverrides(),
         ],
         env,
         run,
+        messages,
       );
     }
+    closeSync(messages);
     writeJson(join(directory, "build.json"), { ...identity, group, empty: true, warmOnly: true });
     return;
   }
@@ -205,6 +212,10 @@ function weightedPartition(inventory, index, total, group) {
   return shards(inventory, bucketCount, weights, fallback)[+index - 1];
 }
 
+function signalGroup(pid, signal) {
+  spawnSync("kill", [`-${signal}`, "--", String(-pid)], { timeout: 2000 });
+}
+
 // Linux queue runners extract the archive and launch libtest children under cargo.
 // Snapshot executable names before killing the whole group, even if nextest is silent.
 function listingProcesses(pid, stderr) {
@@ -233,7 +244,13 @@ function listingStatus(stderr, snapshot) {
   return phase + "; processes: " + (names.join(", ") || "unavailable");
 }
 
-async function listCargo(args, env, timeoutMs = 120_000, log = process.stderr) {
+// The run page shows an annotation, so a hang stays visible when the second start succeeds. The
+// line break ends a line that a stopped nextest left open.
+function annotate(message, log = process.stderr) {
+  log.write(`\n::warning::${message}\n`);
+}
+
+async function attemptListing(args, env, timeoutMs, log) {
   const start = performance.now();
   const child = spawn("cargo", args, { env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
   let stdout = "";
@@ -251,51 +268,114 @@ async function listCargo(args, env, timeoutMs = 120_000, log = process.stderr) {
     // A child outside the group must not keep the listing pipes open indefinitely.
     child.stdout.destroy();
     child.stderr.destroy();
-    spawnSync("kill", ["-KILL", "--", String(-child.pid)], { timeout: 2000 });
+    signalGroup(child.pid, "KILL");
     child.kill("SIGKILL");
   }, timeoutMs);
   try {
     const [code, signal] = await once(child, "close");
     const elapsed = Math.round(performance.now() - start);
     if (stuck)
-      throw new Error(
-        `cargo nextest list timed out after ${elapsed} ms (${stuck})\nstderr: ${stderr.trim()}`,
-      );
+      return { hang: `cargo nextest list timed out after ${elapsed} ms (${stuck})`, stderr };
     if (code !== 0)
       throw new Error(`cargo nextest list exited ${code ?? signal}: ${stderr.trim()}`);
-    return stdout;
+    return { stdout };
   } finally {
     clearTimeout(timer);
   }
 }
 
-// Leave room for archive discovery and diagnostics within the 15-minute step.
-export async function runNextest(args, env, delayMs = 10 * 60_000) {
-  const child = spawn("cargo", args, { env, stdio: "inherit" });
-  const timer = setTimeout(() => {
-    console.error("cargo nextest run still active; collecting process tree and thread stacks");
-    const result = spawnSync(
-      "bash",
-      [join(import.meta.dirname, "nextest-stacks.sh"), String(child.pid)],
-      {
-        env,
-        stdio: "inherit",
-        timeout: 30_000,
-        killSignal: "SIGKILL",
-      },
+// nextest can hang here in the same way as before its first test (nextest-rs/nextest#3444).
+// Listing runs no test, so one more start hides no failure. A real shard needs 4 to 16 seconds.
+async function listCargo(args, env, timeoutMs = 60_000, log = process.stderr) {
+  const first = await attemptListing(args, env, timeoutMs, log);
+  if (!first.hang) return first.stdout;
+  annotate(`${first.hang}; starting it once more`, log);
+  const second = await attemptListing(args, env, timeoutMs, log);
+  if (second.hang)
+    throw new Error(`${second.hang}, for the second time\nstderr: ${second.stderr.trim()}`);
+  return second.stdout;
+}
+
+// The lines that nextest prints before its first test. Any other line counts as a started test,
+// also one that a later nextest adds, so that a doubt never repeats a test.
+const beforeFirstTest = /^\s*(?:(?:info|warning):.*)?$/;
+
+async function diagnose(pid, env) {
+  const stacks = spawn("bash", [join(import.meta.dirname, "nextest-stacks.sh"), String(pid)], {
+    env,
+    stdio: ["ignore", "inherit", "inherit"],
+    timeout: 30_000,
+    killSignal: "SIGKILL",
+  });
+  const [code, signal] = await once(stacks, "exit").catch((error) => [error]);
+  if (code !== 0) console.error("Incomplete nextest diagnostics", signal ?? code);
+}
+
+async function attemptNextest(args, env, startMs, delayMs) {
+  const child = spawn("cargo", args, {
+    env,
+    detached: true,
+    stdio: ["ignore", "inherit", "pipe"],
+  });
+  let started = false;
+  let stopped = false;
+  let partialLine = "";
+  child.stderr.setEncoding("utf8").on("data", (chunk) => {
+    process.stderr.write(chunk);
+    if (started) return;
+    const lines = (partialLine + chunk).split("\n");
+    partialLine = lines.pop();
+    started = lines.some((line) => !beforeFirstTest.test(stripVTControlCharacters(line)));
+  });
+  const startTimer = setTimeout(async () => {
+    if (started) return;
+    console.error(
+      `cargo nextest run started no test within ${startMs} ms; collecting process tree and thread stacks`,
     );
-    if (result.status !== 0)
-      console.error(
-        "Incomplete nextest diagnostics",
-        result.error ?? result.signal ?? result.status,
-      );
+    await diagnose(child.pid, env);
+    // The first test can start while the diagnosis runs.
+    if (started || child.exitCode !== null) return;
+    stopped = true;
+    signalGroup(child.pid, "KILL");
+  }, startMs);
+  const activeTimer = setTimeout(() => {
+    console.error("cargo nextest run still active; collecting process tree and thread stacks");
+    void diagnose(child.pid, env);
   }, delayMs);
+  // A detached group gets neither Ctrl-C nor the signal of a cancelled step.
+  const forward = (signal) => {
+    signalGroup(child.pid, signal.slice(3));
+    process.kill(process.pid, signal);
+  };
+  process.once("SIGINT", forward).once("SIGTERM", forward);
   try {
+    const closed = new Promise((done) => child.once("close", done));
     const [code] = await once(child, "exit");
-    return code ?? 1;
+    // A process that outlives nextest can keep its stderr open.
+    await Promise.race([closed, delay(5000, undefined, { ref: false })]);
+    child.stderr.destroy();
+    return { code: code ?? 1, repeat: stopped && !started && code === null };
   } finally {
-    clearTimeout(timer);
+    clearTimeout(startTimer);
+    clearTimeout(activeTimer);
+    process.off("SIGINT", forward).off("SIGTERM", forward);
   }
+}
+
+// A normal run starts its first test within a second. nextest can hang before that, while it lists
+// the tests (nextest-rs/nextest#3444). No test ran then, so one more start hides no failure.
+// The limits leave room for two listings, both starts and both diagnoses within the 15-minute step.
+export async function runNextest(
+  args,
+  env,
+  { startMs = 60_000, delayMs = 10 * 60_000 }: { startMs?: number; delayMs?: number } = {},
+) {
+  const first = await attemptNextest(args, env, startMs, delayMs);
+  if (!first.repeat) return first.code;
+  annotate("Stopped cargo nextest run before its first test; starting it once more");
+  const second = await attemptNextest(args, env, startMs, delayMs);
+  if (second.repeat) console.error("cargo nextest run hung twice before its first test");
+  return second.code;
 }
 
 async function shard(

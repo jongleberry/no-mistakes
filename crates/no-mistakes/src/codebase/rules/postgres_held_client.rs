@@ -22,6 +22,8 @@ mod project_calls;
 mod project_calls_tests;
 mod project_facts;
 mod project_facts_bun;
+mod project_fields;
+mod project_targets;
 mod project_types;
 mod rust_sites;
 
@@ -67,34 +69,35 @@ pub(in crate::codebase::rules) fn check(
             .iter()
             .filter_map(|path| projected.file_id(&normalize_path(path)))
             .collect();
+        let usage = (!options.allow_modules.is_empty() && audit.audit.reports_unused())
+            .then_some(&audit.audit.usage);
         let findings = no_mistakes_postgres_rules::held_client::check_audited(
             &projected.project,
             &compiled,
             &selected_ids,
             application.message.as_deref(),
-            (!options.allow_modules.is_empty() && audit.audit.reports_unused())
-                .then_some(&audit.audit.usage),
+            usage,
         );
         diagnostics.findings.extend(findings);
-        rust_sites::collect(
+        let rust_complete = rust_sites::collect(
             &root,
             config,
             application,
-            &options,
             &compiled,
+            usage,
             facts,
             &mut diagnostics,
         )?;
-        native_sites::collect(
+        let native_complete = native_sites::collect(
             &root,
             config,
             application,
-            &options,
             &compiled,
+            usage,
             facts,
             &mut diagnostics,
         )?;
-        if graph.parse_errors().next().is_none() {
+        if rust_complete && native_complete && graph.parse_errors().next().is_none() {
             for path in &selected_paths {
                 if projected.file_id(&normalize_path(path)).is_some() {
                     audit.checked(path);

@@ -60,13 +60,19 @@ pub enum SiteArg {
     Undefined,
     /// An object literal whose properties are all values the walk can classify.
     Object(Vec<(String, SiteArg)>),
-    /// An object that holds a fragment, and has other properties that are not
-    /// known. Any other object with unknown properties is a [`Self::Scalar`].
+    /// An object that holds a fragment or a [`Self::Hidden`], and has other
+    /// properties that are not known. Any other object with unknown properties is
+    /// a [`Self::Scalar`].
     OpenObject(Vec<(String, SiteArg)>),
     /// An array literal whose elements are all classifiable values.
     Array(Vec<SiteArg>),
     /// An identifier or number. It never contributes SQL text.
     Scalar,
+    /// Call-site value proven not to be or hold a builder.
+    Plain,
+    /// A value that is not known and may be a builder of the helper that makes
+    /// the call, or hold one. The callee may carry it around, but has no text.
+    Hidden,
     /// A SQL builder whose text precedes the call's hole.
     Builder,
     /// A SQL fragment whose text is known, given to be read (see [`ImportedSite::base`]).
@@ -80,6 +86,10 @@ pub enum SiteKind {
     PlainClause,
     ParameterizedMember,
     ConstRecord,
+    /// No helper: the place after a returned statement and what was appended to
+    /// it here. Its text is what [`ImportedSite::given`] adds. Holds the index of
+    /// the helper call that returned the statement.
+    Given(usize),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -99,6 +109,8 @@ pub struct ImportedSite {
     /// `Some(allow_fragment)` reads an exported constant instead of calling a helper.
     /// The flag is true only for `.append`, which may take a tagged fragment.
     pub constant: Option<bool>,
+    /// What later calls did to the statement this site returned, in order.
+    pub given: Vec<super::GivenStep>,
 }
 
 /// Executor SQL that is complete once the holes of `sites` are filled.
@@ -106,6 +118,8 @@ pub struct ImportedSite {
 pub struct PendingImportedSql {
     /// The executor call's source span, as recorded in `call_spans`.
     pub span: (u32, u32),
+    /// The arm of the call's object query that this completes, instead of the call.
+    pub arm: Option<usize>,
     /// The call with hole markers still in `sql_text`.
     pub template: EmbeddedSqlCall,
     pub sites: Vec<(usize, ImportedSite)>,

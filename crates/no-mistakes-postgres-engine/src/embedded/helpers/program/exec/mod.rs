@@ -7,13 +7,16 @@
 //! builder fails the whole run, so the call stays `Dynamic`.
 
 mod alias;
+mod applied;
 mod bind;
 mod call;
+mod call_arg;
 mod columns;
 mod expr;
 mod forms;
 mod loops;
 mod ops;
+mod outcome;
 mod sql;
 mod stmt;
 mod val;
@@ -31,14 +34,18 @@ pub const MAX_CALL_DEPTH: u8 = 8;
 /// What a helper call produced on one path.
 #[derive(Clone, PartialEq, Eq)]
 pub enum Ret {
-    /// Nothing, or a scalar that is not SQL.
+    /// Nothing, or a value that holds no builder.
     Void,
+    /// A value that is not known to the caller and may hold a builder: one the
+    /// caller passed at these parameter indexes, or one of the helper's own.
+    Held(Vec<usize>),
     /// A string the helper built, with provenance when it wrote it.
     Str(String, Option<RecoveredSql>),
     /// A fresh builder.
     Sql(RecoveredSql),
-    /// A closed object whose `text` property holds proven SQL text.
-    TextObj(RecoveredSql),
+    /// A closed object whose `text` property holds proven SQL text. `Some` when
+    /// its other properties hold a builder, as in [`Self::Held`].
+    TextObj(RecoveredSql, Option<Vec<usize>>),
     /// The builder the caller passed at this parameter index.
     Param(usize),
 }
@@ -46,15 +53,17 @@ pub enum Ret {
 #[derive(Clone, PartialEq, Eq)]
 pub struct Outcome {
     pub ret: Ret,
-    /// Text appended to each parameter that received a builder.
-    pub suffixes: Vec<(usize, RecoveredSql)>,
+    /// Text appended to each parameter that received a builder. `None` when a
+    /// call that was not run may have changed a builder given there, itself or
+    /// in an object.
+    pub suffixes: Vec<(usize, Option<RecoveredSql>)>,
 }
 
 /// Result of asking for a helper by name.
 pub enum Callee {
     /// No program of that name, or one that destructures a parameter and could
     /// not be run. It may change SQL, so only a run that is not strict may
-    /// ignore the call.
+    /// skip the call, and then the text of every builder it can reach is lost.
     Unresolved,
     /// Not run either, but its whole body is known and cannot change any SQL.
     Silent,
@@ -79,6 +88,10 @@ impl Callee {
 pub trait Callees {
     /// `strict` is the caller's (see [`run`]).
     fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee;
+
+    /// Whether the helper is known to append to no builder for these call-site
+    /// arguments ([`Program::keeps_builders_with`]).
+    fn keeps_builders(&mut self, name: &str, args: &[super::CallArg]) -> bool;
 }
 
 pub(super) struct Machine<'a> {
@@ -109,7 +122,7 @@ pub fn run<'a>(
     strict: bool,
 ) -> Option<Vec<Outcome>> {
     let given = |arg: &SiteArg| arg.holds_fragment() && !matches!(arg, SiteArg::OpenObject(_));
-    if !strict && (program.destructures() || args.iter().any(given)) {
+    if program.read_only || (!strict && (program.destructures() || args.iter().any(given))) {
         return None;
     }
     let mut machine = Machine {
@@ -134,5 +147,6 @@ pub fn run<'a>(
             outcomes.push(outcome);
         }
     }
-    (outcomes.len() <= MAX_EMBEDDED_SQL_VARIANTS).then_some(outcomes)
+    (!crate::embedded::forms_limit::over(outcomes.len(), MAX_EMBEDDED_SQL_VARIANTS))
+        .then_some(outcomes)
 }

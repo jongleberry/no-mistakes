@@ -52,11 +52,20 @@ pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
     })
 }
 
-/// A completed call and where it goes: file, profile index, original span.
-type Completed = (PathBuf, usize, (u32, u32), EmbeddedSqlCall, Vec<u32>);
+/// A completed call and where it goes: file, profile index, original span, and the
+/// arm when it is a text of an object query.
+type Completed = (
+    PathBuf,
+    usize,
+    (u32, u32),
+    Option<usize>,
+    EmbeddedSqlCall,
+    Vec<u32>,
+);
 type LockCompleted = (PathBuf, usize, (u32, u32), Vec<EmbeddedSqlCall>);
 type CompletedBatch = (
     Vec<Completed>,
+    Vec<(PathBuf, usize, (u32, u32))>,
     Vec<(PathBuf, SqlSourcePrerequisites)>,
     Vec<LockCompleted>,
     lock_helpers::Definitions,
@@ -68,8 +77,14 @@ pub(super) fn project(
     mut resolve: impl FnMut(&str, &Path) -> Option<PathBuf>,
 ) {
     members::project(files, &mut resolve);
-    let (completed, prerequisites, locks, definitions, invalidations) =
+    let (completed, limited_spans, prerequisites, locks, definitions, invalidations) =
         complete(files, &mut resolve);
+    for (path, profile, span) in limited_spans {
+        let embedded = &mut files.get_mut(&path).unwrap().postgres_mut().embedded_sql[profile].1;
+        for (call, call_span) in embedded.calls.iter_mut().zip(&embedded.call_spans) {
+            call.forms_limit_exceeded |= *call_span == span;
+        }
+    }
     for ((path, profile), spans) in definitions {
         let embedded = &mut files.get_mut(&path).unwrap().postgres_mut().embedded_sql[profile].1;
         for (call, span) in embedded.calls.iter_mut().zip(&embedded.call_spans) {
@@ -89,11 +104,13 @@ pub(super) fn project(
             file.sql_source_prerequisites.merge(prerequisite);
         }
     }
-    for (path, profile, span, call, lines) in completed {
+    for (path, profile, span, arm, call, lines) in completed {
         if let Some(file) = files.get_mut(&path) {
-            file.postgres_mut().embedded_sql[profile]
-                .1
-                .apply_imported_sql(span, call, lines);
+            let embedded = &mut file.postgres_mut().embedded_sql[profile].1;
+            match arm {
+                Some(arm) => embedded.complete_object_query(span, arm, call, lines),
+                None => embedded.apply_imported_sql(span, call, lines),
+            }
         }
     }
     for ((path, profile), invalidated) in invalidations {
@@ -118,6 +135,7 @@ fn complete(
     let mut shared = Shared::new(files, Locator::new(files, resolve));
     constants::collect_poisoned_records(&mut shared);
     let mut completed = Vec::new();
+    let mut limited_spans = Vec::new();
     let mut prerequisites = Vec::new();
     let mut locks = Vec::new();
     let mut definitions = lock_helpers::Definitions::default();
@@ -149,14 +167,20 @@ fn complete(
             }
             for pending in &embedded.pending_imported {
                 shared.failures.clear();
+                no_mistakes_postgres_engine::embedded::forms_limit::clear();
                 let call = complete_call(&mut shared, path, profile, options, pending);
-                provenance.record(
-                    &SqlSourceKey::profile(SqlProjection::Embedded, options),
-                    pending.span,
-                    std::mem::take(&mut shared.failures),
-                );
+                let limited = no_mistakes_postgres_engine::embedded::forms_limit::hit();
+                let failures = std::mem::take(&mut shared.failures);
+                // The shared call of an object query was not read with or without this.
+                if pending.arm.is_none() {
+                    let key = SqlSourceKey::profile(SqlProjection::Embedded, options);
+                    provenance.record(&key, pending.span, failures);
+                }
                 if let Some((call, lines)) = call {
-                    completed.push((path.clone(), profile, pending.span, call, lines));
+                    let (span, arm) = (pending.span, pending.arm);
+                    completed.push((path.clone(), profile, span, arm, call, lines));
+                } else if limited && pending.arm.is_none() {
+                    limited_spans.push((path.clone(), profile, pending.span));
                 }
             }
         }
@@ -164,5 +188,12 @@ fn complete(
             prerequisites.push((path.clone(), provenance));
         }
     }
-    (completed, prerequisites, locks, definitions, invalidations)
+    (
+        completed,
+        limited_spans,
+        prerequisites,
+        locks,
+        definitions,
+        invalidations,
+    )
 }

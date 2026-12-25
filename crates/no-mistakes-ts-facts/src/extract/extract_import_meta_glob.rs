@@ -35,7 +35,7 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
     };
     let Some(first) = first_argument.as_expression() else {
         // `import.meta.glob(...patterns)`: the patterns are not readable.
-        collector.push_computed("<computed>", ImportKind::Dynamic, offset);
+        push_computed_glob(collector, "<computed>", offset, &[], false, None);
         return;
     };
     let patterns = match crate::syntax_helpers::unwrap_ts_wrappers(first) {
@@ -48,13 +48,13 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
     };
     let Some(patterns) = patterns else {
         // A computed exclusion can change every match, so never expand a partial array.
-        collector.push_computed(&computed_import_specifier(first), ImportKind::Dynamic, offset);
+        push_computed_glob(collector, &computed_import_specifier(first), offset, &[], false, None);
         return;
     };
     // Vite expands braces before it matches, so a form that cannot be expanded
     // exactly, or is not a glob at all, is unknown, never a partial guess.
     if let Some(pattern) = patterns.iter().find(|pattern| !glob_pattern_is_readable(pattern)) {
-        collector.push_computed(pattern, ImportKind::Dynamic, offset);
+        push_computed_glob(collector, pattern, offset, &patterns, false, None);
         return;
     }
     let mut glob = ImportMetaGlob {
@@ -71,7 +71,7 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
                 if apply_glob_options(object, &mut options).is_some() => {}
             _ => {
                 let specifier = options.unreadable_base.as_deref().unwrap_or("<computed>");
-                collector.push_computed(specifier, ImportKind::Dynamic, offset);
+                push_computed_glob(collector, specifier, offset, &glob.patterns, false, None);
                 return;
             }
         }
@@ -83,12 +83,21 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
         glob.eager = options.eager;
         glob.exhaustive = options.exhaustive;
         glob.base = options.base;
+        glob.import_name = options.import_name;
     }
     // Vite scans a positive pattern that starts with `**` from the filesystem
     // root, so no file of this project is provable; other patterns still apply.
     unknown.extend(glob.patterns.iter().filter(|pattern| pattern.starts_with("**")).cloned());
     for specifier in unknown {
-        collector.push_computed(&specifier, ImportKind::Dynamic, offset);
+        // An unmodeled option may move where a pattern is matched from,
+        let rooted = specifier.starts_with("**");
+        // and a computed key may be a second `import`, so it keeps no name.
+        let (patterns, name) = if rooted {
+            (std::slice::from_ref(&specifier), glob.import_name.as_deref())
+        } else {
+            (glob.patterns.as_slice(), None)
+        };
+        push_computed_glob(collector, &specifier, offset, patterns, rooted, name);
     }
     glob.alias_inputs = glob
         .patterns

@@ -1,11 +1,7 @@
 //! A closed, data-only model of a helper function's body.
 //!
-//! The per-file walk lowers each top-level helper once ([`lower`]). The
-//! prepared projection later executes the model against the abstract
-//! arguments of one call site ([`exec`]), forking at tests it cannot decide.
-//! Anything outside the model lowers to `Opaque`, which fails the execution
-//! only when a path actually reaches it, so unrelated unsupported code in a
-//! pruned branch does not block recovery.
+//! Lowered once per file ([`lower`]) and executed per call site ([`exec`]).
+//! Unsupported syntax lowers to `Opaque`, failing only when reached.
 
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 
@@ -13,6 +9,7 @@ pub mod exec;
 pub mod lower;
 mod scalar_record;
 mod silent;
+pub use silent::CallArg;
 
 /// Physical position of an expression in the helper's own module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,14 +39,14 @@ pub struct Program {
     pub frozen_key: Option<usize>,
     pub frozen_entries: Vec<FrozenEntry>,
     pub scalar_fields: Vec<String>,
-    /// Text of each constant `.join()` in the module, by exact call span.
-    /// Filled after the walk, which is what proves the joined array.
+    /// Constant `.join()` text by exact call span (filled after the walk).
     pub joins: std::sync::Arc<crate::fx::FxHashMap<(u32, u32), String>>,
-    /// Closed module lists of strings, by name. Filled with `joins`.
+    /// Closed module lists of strings, by name (filled with `joins`).
     pub lists: std::sync::Arc<Lists>,
-    /// Only a returned join makes this a SQL helper. A run that cannot read the
-    /// join says nothing about SQL, so the helper then counts as unresolved.
+    /// Only a returned join makes this a SQL helper.
     pub join_only: bool,
+    /// Not a SQL helper; kept only for call-site `keeps_builders_with` checks.
+    pub read_only: bool,
 }
 
 pub type Lists = crate::fx::FxHashMap<String, Vec<String>>;
@@ -66,19 +63,18 @@ impl Program {
             joins: Default::default(),
             lists: Default::default(),
             join_only: false,
+            read_only: false,
         }
     }
 
-    /// Whether a parameter is destructured. Such a helper that cannot be run is
-    /// reported like a function that was never lowered.
+    /// Whether a parameter is destructured.
     pub fn destructures(&self) -> bool {
         self.params.iter().any(|param| param.fields.is_some())
     }
 
-    /// The answer for a call this program could not run. It depends on the
-    /// program alone, so a cached failure gives the same one.
+    /// The answer for a call this program could not run.
     pub fn failure(&self) -> exec::Callee {
-        if self.join_only || self.destructures() {
+        if self.read_only || self.join_only || self.destructures() {
             exec::Callee::without_program(self.is_silent())
         } else {
             exec::Callee::Failed
@@ -92,6 +88,8 @@ pub struct Param {
     /// Annotated as the `SQLStatement` type: the only parameter that may
     /// receive a caller's builder.
     pub builder: bool,
+    /// Annotated as a string, number or boolean, so it cannot hold a builder.
+    pub scalar: bool,
     pub default: Option<Expr>,
     /// The names an object pattern binds; `name` is then empty.
     pub fields: Option<Vec<Field>>,
@@ -102,9 +100,10 @@ pub struct Param {
 pub struct Field {
     pub key: String,
     pub name: String,
-    /// Known to hold SQL: its type is `SQLStatement`, or its default builds SQL.
-    /// An unknown value of it is never read as a bound scalar.
+    /// May hold SQL (including in a union or SQL-building default).
     pub builder: bool,
+    /// Like [`Param::scalar`].
+    pub scalar: bool,
     pub default: Option<Expr>,
 }
 
@@ -127,6 +126,10 @@ pub enum Stmt {
     ForOf(String, Expr, Vec<Stmt>),
     /// Literal returns and a proven throwing `default`.
     Switch(Expr, Vec<SwitchArm>, Option<Expr>),
+    /// `try { body } catch (param) { handler } finally { finalizer }`.
+    Try(Vec<Stmt>, Option<String>, Vec<Stmt>, Vec<Stmt>),
+    /// Object destructuring; `exec` fails closed, `silent` tracks each binding.
+    Destructure(Vec<(String, Expr)>),
     Opaque,
 }
 
@@ -175,9 +178,18 @@ pub enum Expr {
     Add(Box<Expr>, Box<Expr>),
     Append(Box<Expr>, Box<Expr>, Mark),
     Call(String, Vec<Expr>, u32),
-    /// `receiver.join('sep')`: constant text when the walk proved it, or a
-    /// list this helper formats.
-    Join(Mark, u32, Option<Box<Columns>>),
+    /// `receiver.method(args)` or `new callee(args)`; only read by `silent`.
+    Method(Box<Expr>, Vec<Expr>),
+    /// Pure global read (`JSON.stringify` without replacer).
+    Pure(Vec<Expr>),
+    /// Read-only syntax (`RegExp`, `typeof`, arithmetic/comparisons); `exec` fails.
+    ReadOnly(Vec<Expr>),
+    /// `await expr`; `exec` fails, `keeps_builders` checks the inner value.
+    Await(Box<Expr>),
+    /// Non-async arrow or function expression; `exec` fails.
+    Callback(Vec<String>, Vec<Stmt>),
+    /// `receiver.join('sep')`: constant text or a list this helper formats.
+    Join(Mark, u32, Option<Box<Columns>>, Box<Expr>),
     Opaque,
 }
 

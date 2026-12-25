@@ -1,0 +1,14 @@
+version: 2
+projects:
+  jobs:
+    type: server
+    root: .
+    queues:
+      enqueues: ["src/**/*.ts"]
+      workers: ["src/**/*.ts"]
+queues:
+  factories:
+    worker:
+      - { callee: createWorker, name: 0, processor: 1 }
+  singleFlight:
+    "@fixture/maintenance": [sweep]

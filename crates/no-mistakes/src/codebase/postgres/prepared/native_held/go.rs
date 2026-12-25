@@ -1,16 +1,23 @@
 //! Go (pgxpool / database/sql) held-client extractor using tree-sitter-go.
-use super::model::{BindingKind, FuncIr, ModuleIr, StmtIr};
+use super::model::{BindingKind, FuncIr, Handoffs, ModuleIr, StmtIr};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use tree_sitter::Node;
 
+mod captures;
 mod decls;
 mod defers;
 mod exprs;
 mod failed_checkouts;
+mod handoff_order;
+mod handoff_requests;
+mod handoff_timing;
+mod handoff_uses;
+mod handoffs;
 mod names;
 mod nil_checks;
 mod package;
+mod package_io;
 mod paths;
 mod receivers;
 mod returns;
@@ -20,6 +27,7 @@ mod structs;
 mod switches;
 mod types;
 pub(super) use package::extract_dir;
+pub(super) use package_io::is_request;
 use paths::default_go_pkg_name;
 
 pub(super) struct GoCtx<'a> {
@@ -35,6 +43,7 @@ pub(super) struct GoCtx<'a> {
     pub(super) results: BTreeMap<String, Vec<BindingKind>>,
     /// The names that some checkout in the file sets to its error.
     pub(super) checkout_errors: BTreeSet<String>,
+    pub(super) handoffs: Handoffs,
 }
 
 impl<'a> GoCtx<'a> {
@@ -49,6 +58,7 @@ impl<'a> GoCtx<'a> {
             concrete_structs: Rc::default(),
             results: BTreeMap::new(),
             checkout_errors: BTreeSet::new(),
+            handoffs: Handoffs::default(),
         }
     }
 
@@ -120,6 +130,7 @@ fn extract_module(root: Node<'_>, mut ctx: GoCtx<'_>, init: Vec<StmtIr>) -> Modu
         imports_driver: ctx.imports_driver(),
         init,
         funcs,
+        handoffs: Rc::clone(&ctx.handoffs),
     }
 }
 

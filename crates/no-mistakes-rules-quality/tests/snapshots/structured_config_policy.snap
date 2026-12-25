@@ -427,6 +427,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "equals_dropped_entry": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app.yml",
+          "line": 1,
+          "message": "app.yml: config value `ports.[]` on line 10 must equal `ports.[]` from `base.yml`",
+          "rule": "structured-config-policy",
+          "sourceLine": "services:",
+          "target": "ports.[]"
+        },
+        {
+          "file": "app.yml",
+          "line": 1,
+          "message": "app.yml: config value `services.[].image` must equal `services.[].image` from `base.yml`",
+          "rule": "structured-config-policy",
+          "sourceLine": "services:",
+          "target": "services.[].image"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "equals_empty_file": {
     "exitCode": 1,
     "report": {
@@ -514,6 +543,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "equals_missing_key": {
     "exitCode": 2,
     "stderr": "error: ../configs/equals-missing-key.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n"
+  },
+  "equals_missing_value": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app.yml",
+          "line": 1,
+          "message": "app.yml: config value `runtime.level` must equal `runtime.level` from `base.yml`",
+          "rule": "structured-config-policy",
+          "sourceLine": "runtime:",
+          "target": "runtime.level"
+        },
+        {
+          "file": "app.yml",
+          "line": 1,
+          "message": "app.yml: config value `runtime.mode` on line 2 must equal `runtime.mode` from `base.yml`",
+          "rule": "structured-config-policy",
+          "sourceLine": "runtime:",
+          "target": "runtime.mode"
+        },
+        {
+          "file": "app.yml",
+          "line": 1,
+          "message": "app.yml: config value `services.[].image` must equal `services.[].image` from `base.yml`",
+          "rule": "structured-config-policy",
+          "sourceLine": "runtime:",
+          "target": "services.[].image"
+        }
+      ],
+      "warnings": []
+    }
   },
   "equals_parse_custom": {
     "exitCode": 1,
@@ -722,7 +788,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "drift/.oxlintrc.json",
           "line": 1,
-          "message": "drift/.oxlintrc.json: config value `plugins` must equal `plugins` from `.oxlintrc.json`",
+          "message": "drift/.oxlintrc.json: config value `plugins` on line 3 must equal `plugins` from `.oxlintrc.json`",
           "rule": "structured-config-policy",
           "sourceLine": "{",
           "target": "plugins"
@@ -751,7 +817,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.yml",
           "line": 1,
-          "message": "app.yml: config value `overrides.[].files.[]` must not be a single-file entry",
+          "message": "app.yml: config value `overrides.[].files.[]` on line 3 must not be a single-file entry",
           "rule": "structured-config-policy",
           "sourceLine": "overrides:",
           "target": "overrides.[].files.[]"
@@ -772,7 +838,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.yml",
           "line": 1,
-          "message": "app.yml: banned config key `legacy.enabled` is present",
+          "message": "app.yml: banned config key `legacy.enabled` is present on line 5",
           "rule": "structured-config-policy",
           "sourceLine": "runtime:",
           "target": "legacy.enabled"
@@ -825,7 +891,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.yml",
           "line": 1,
-          "message": "app.yml: config value `allowBuilds` must be an object with strict boolean values",
+          "message": "app.yml: config value `allowBuilds` on line 16 must be an object with strict boolean values",
           "rule": "structured-config-policy",
           "sourceLine": "runtime:",
           "target": "allowBuilds"
@@ -833,7 +899,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.yml",
           "line": 1,
-          "message": "app.yml: config value `badFiles` must be an array of strings",
+          "message": "app.yml: config value `badFiles` on line 13 must be an array of strings",
           "rule": "structured-config-policy",
           "sourceLine": "runtime:",
           "target": "badFiles"
@@ -841,7 +907,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.yml",
           "line": 1,
-          "message": "app.yml: config value `features.strict` must be a strict boolean",
+          "message": "app.yml: config value `features.strict` on line 7 must be a strict boolean",
           "rule": "structured-config-policy",
           "sourceLine": "runtime:",
           "target": "features.strict"
@@ -849,7 +915,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.yml",
           "line": 1,
-          "message": "app.yml: config value `globTarget` must match glob `src/**/*.ts`",
+          "message": "app.yml: config value `globTarget` on line 19 must match glob `src/**/*.ts`",
           "rule": "structured-config-policy",
           "sourceLine": "runtime:",
           "target": "globTarget"
@@ -857,7 +923,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.yml",
           "line": 1,
-          "message": "app.yml: config value `limits.retries` must be a positive number",
+          "message": "app.yml: config value `limits.retries` on line 9 must be a positive number",
           "rule": "structured-config-policy",
           "sourceLine": "runtime:",
           "target": "limits.retries"
@@ -865,7 +931,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.yml",
           "line": 1,
-          "message": "app.yml: config value `overrides.[].files.[]` must be a string starting with `**/`",
+          "message": "app.yml: config value `overrides.[].files.[]` on line 12 must be a string starting with `**/`",
           "rule": "structured-config-policy",
           "sourceLine": "runtime:",
           "target": "overrides.[].files.[]"
@@ -873,7 +939,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.yml",
           "line": 1,
-          "message": "app.yml: config value `overrides.[].files.[]` must not be a single-file entry",
+          "message": "app.yml: config value `overrides.[].files.[]` on line 12 must not be a single-file entry",
           "rule": "structured-config-policy",
           "sourceLine": "runtime:",
           "target": "overrides.[].files.[]"
@@ -881,7 +947,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.yml",
           "line": 1,
-          "message": "app.yml: config value `rules.[]` must contain `severity` with the configured value",
+          "message": "app.yml: config value `rules.[]` on line 21 must contain `severity` with the value \"error\", found \"warn\"",
           "rule": "structured-config-policy",
           "sourceLine": "runtime:",
           "target": "rules.[]"
@@ -889,7 +955,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.yml",
           "line": 1,
-          "message": "app.yml: config value `runtime.mode` must equal the configured value",
+          "message": "app.yml: config value `runtime.mode` on line 3 must equal \"production\", found \"prod\"",
           "rule": "structured-config-policy",
           "sourceLine": "runtime:",
           "target": "runtime.mode"

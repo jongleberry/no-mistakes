@@ -5,12 +5,17 @@ export type TsConfigDiagnosticKind =
   | "invalid-reference"
   | "unresolved-playwright-projects"
   | "unanalyzable-go-source"
-  | "dotnet-msbuild-fallback";
+  | "unread-rust-include"
+  | "unreadable-launch-folder"
+  | "dotnet-msbuild-fallback"
+  | "swift-manifest-incomplete"
+  | "swift-xcode-incomplete";
 
 export interface TsConfigDiagnostic {
   kind: TsConfigDiagnosticKind;
   config: string | null;
   file: string | null;
+  line?: number;
   detail: string;
   candidates: string[];
 }

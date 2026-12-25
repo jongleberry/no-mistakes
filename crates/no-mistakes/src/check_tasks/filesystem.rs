@@ -52,6 +52,7 @@ pub fn run_filesystem_rules_check_with_facts(
     })
 }
 mod complexity;
+mod config_paths;
 mod csp_allowed_origins;
 mod download_integrity;
 mod dynamodb;
@@ -59,6 +60,7 @@ mod finite_sets;
 mod github_actions;
 mod handled;
 mod manifests;
+mod native_test_rules;
 mod nested_controls;
 mod partial;
 mod payload_compatibility;

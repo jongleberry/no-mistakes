@@ -55,7 +55,9 @@ commands, environment setup, and CI selection.
 ## What it catches/requires
 
 Every selected test must match exactly one project include/exclude policy after
-normalization; matching none or several projects is a finding.
+normalization; matching none or several projects is a finding. A script file
+under `__tests__/` without a test name (`.test.` or `.spec.`) can be a helper: it
+is a finding only when several projects match it.
 
 ## Options and defaults
 
@@ -133,7 +135,14 @@ Make project globs mutually exclusive, add the missing include, or enable
 ### Unanalyzable inputs
 
 The rule maps files to projects by glob. With `explicitProjectsOnly` off,
-a selected runner config that fails to load can make the check `incomplete`.
+a selected runner config that fails to load makes the check `incomplete`. So
+does a config whose projects are only partly read, such as
+`mergeConfig(createBase(), { ... })` or a callback that picks `include` by
+`mode`: the entry names the config and line, and the findings still use the
+projects that were read. See
+[Vitest config forms](../tests.md#vitest-config-forms) for what is read. Write
+the config in one of those forms, or declare `tests.vitest.projects` and set
+`explicitProjectsOnly: true`.
 The rule does not use `options.unanalyzable`.
 
 ## Suppression

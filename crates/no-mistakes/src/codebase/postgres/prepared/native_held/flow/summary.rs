@@ -3,6 +3,7 @@ use super::super::model::{ModuleIr, NativeLang, StmtIr};
 use super::control::{eval_block, finish_scope, Engine, FlowOut, Mode, Throws};
 use super::declare::{summarize_declare, summarize_hide};
 use super::exits::{merge_opt_state, release_scoped};
+use super::package_io::PackageIo;
 use super::state::{HandleTarget, HelperSummary, ParamKey};
 use super::summary_state::{record_keys, summarize_call, SummaryState};
 use std::collections::{BTreeMap, BTreeSet};
@@ -141,6 +142,10 @@ impl Engine for Summary<'_> {
                 };
             }
             StmtIr::Call(call) => summarize_call(call, st, self.known, self.out),
+            StmtIr::PackageIo(call) => {
+                let io = PackageIo::of_call(call).for_callers(&st.deferred);
+                self.out.package_io.extend(io);
+            }
             StmtIr::Unanalyzable { .. } => self.out.has_unresolved |= !st.deferred.running,
             _ => {}
         }

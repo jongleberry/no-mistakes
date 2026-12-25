@@ -1,8 +1,10 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::{byte_offset_to_line, relative_slash_path, VisiblePathSnapshot};
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::config::v2::schema::RuleDef;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use regex::Regex;
 use serde::Deserialize;
@@ -12,10 +14,12 @@ use std::path::{Path, PathBuf};
 pub const RULE_ID: &str = "integration-test-no-mocks";
 
 mod patterns;
+mod scan;
 mod strings;
 mod strip;
 mod test_targets;
-pub(super) use test_targets::{runner_projects, unknown_projects};
+use scan::check_file_with_sources;
+pub(super) use test_targets::{runner_projects, unknown_projects, unread_vitest_configs};
 
 const DEFAULT_FORBIDDEN_MODULES: &[&str] = &["msw", "nock", "sinon"];
 
@@ -45,18 +49,58 @@ pub(crate) fn check_with_files_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
     snapshot: &VisiblePathSnapshot,
 ) -> Result<Vec<RuleFinding>> {
-    super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
-        let opts: Options = rule.try_rule_options()?;
-        reject_removed_call_options(&opts)?;
-        let target_roots = super::target_roots(root, config, rule);
-        let skip = super::skip_dir_set(config);
-        let files = candidate_files(root, config, all_files, &skip, &target_roots, rule, snapshot);
-        let files = super::path_filter::filter_rule_files(root, config, rule, &files)?;
-        scan_with_sources(root, &opts, &files, sources)
-    })
+    diagnostics_prepared(root, config, all_files, sources, snapshot, None, false)
+        .map(|output| output.findings)
+}
+
+#[doc(hidden)]
+pub fn diagnostics_prepared(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &SourceStore,
+    snapshot: &VisiblePathSnapshot,
+    session: Option<&AnalysisSession>,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
+    if let Some(session) = session {
+        if let Some(unread) = unread_vitest_configs(config) {
+            super::vitest_project_catalog::record_unresolved_vitest_projects(
+                session, RULE_ID, unread,
+            );
+        }
+    }
+    let outputs: Result<Vec<AnalysisDiagnostics>> = config
+        .rule_applications(RULE_ID)
+        .into_par_iter()
+        .map(|rule| {
+            let opts: Options = rule.try_rule_options()?;
+            reject_removed_call_options(&opts)?;
+            let target_roots = super::target_roots(root, config, rule);
+            let skip = super::skip_dir_set(config);
+            let files =
+                candidate_files(root, config, all_files, &skip, &target_roots, rule, snapshot);
+            let files = super::path_filter::filter_rule_files(root, config, rule, &files)?;
+            let findings = scan_with_sources(root, &opts, &files, sources, session)?;
+            super::file_diagnostics::application(
+                root,
+                sources,
+                config,
+                rule,
+                findings,
+                defer_suppression,
+                super::file_diagnostics::InputUncertainty::Read,
+            )
+        })
+        .collect();
+    let mut diagnostics = AnalysisDiagnostics::default();
+    for output in outputs? {
+        diagnostics.append(output);
+    }
+    Ok(super::file_diagnostics::sorted(diagnostics))
 }
 
 fn candidate_files(
@@ -68,7 +112,8 @@ fn candidate_files(
     rule: &RuleDef,
     snapshot: &VisiblePathSnapshot,
 ) -> Vec<PathBuf> {
-    let test_targets = has_test_target(rule).then(|| test_targets::load(root, config, rule, snapshot));
+    let test_targets =
+        has_test_target(rule).then(|| test_targets::load(root, config, rule, snapshot));
     all_files
         .iter()
         .filter(|path| {
@@ -94,12 +139,13 @@ fn scan_with_sources(
     root: &Path,
     opts: &Options,
     files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
+    session: Option<&AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
     let compiled = compile_options(opts)?;
     let mut findings: Vec<RuleFinding> = files
         .par_iter()
-        .flat_map(|path| check_file_with_sources(root, path, &compiled, sources))
+        .flat_map(|path| check_file_with_sources(root, path, &compiled, sources, session))
         .collect();
     super::sort_findings(&mut findings);
     Ok(findings)
@@ -131,48 +177,6 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
             })
             .collect::<Result<Vec<_>>>()?,
     })
-}
-
-fn check_file_with_sources(
-    root: &Path,
-    path: &Path,
-    compiled: &CompiledOptions,
-    sources: &crate::codebase::ts_source::SourceStore,
-) -> Vec<RuleFinding> {
-    let Some(content) = super::read_language_source(sources, path) else {
-        return Vec::new();
-    };
-    let rel = relative_slash_path(root, path);
-    let comments_removed = strip::comments_and_regex_literals(&content);
-    module_findings(&rel, &comments_removed, &compiled.modules)
-}
-
-fn module_findings(
-    rel: &str,
-    comments_removed: &str,
-    modules: &[(String, Regex)],
-) -> Vec<RuleFinding> {
-    modules
-        .iter()
-        .flat_map(|(label, regex)| {
-            regex
-                .find_iter(comments_removed)
-                .filter(|matched| {
-                    !strings::is_inside_string(comments_removed.as_bytes(), matched.start())
-                })
-                .map(|matched| RuleFinding { causes: Vec::new(),
-                    rule: RULE_ID.to_string(),
-                    file: rel.to_string(),
-                    line: byte_offset_to_line(comments_removed, matched.start()) as usize,
-                    message: format!(
-                        "{rel}: integration tests must not use mocking libraries (`{label}`); use real dependencies and test helpers instead"
-                    ),
-                    import: Some(label.clone()),
-                    target: None, uncovered_lines: Vec::new()
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

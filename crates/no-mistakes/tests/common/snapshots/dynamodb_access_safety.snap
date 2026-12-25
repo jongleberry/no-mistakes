@@ -3230,7 +3230,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
-          "file": "<repo>/crates/no-mistakes/../../test-cases/rules/dynamodb-access-safety/configs/unused-allow.yml",
+          "file": "<repo>/test-cases/rules/dynamodb-access-safety/configs/unused-allow.yml",
           "import": "dynamodb-access-safety",
           "line": 12,
           "message": "stale dynamodb-access-safety allowScans entry `orders` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",

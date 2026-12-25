@@ -33,6 +33,8 @@ pub(in crate::run_command_policy) enum HitKind {
         /// Why the command is not under the wrapper, when a bare name is not
         /// the whole story.
         reason: Option<String>,
+        /// The name an `except` entry needs, when one can excuse the command.
+        except: Option<String>,
     },
     Unanalyzable {
         token: String,

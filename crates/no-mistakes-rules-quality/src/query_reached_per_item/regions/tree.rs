@@ -27,7 +27,9 @@ pub(super) fn scan(source: &str, extension: &str) -> Scan {
         .set_language(&language)
         .ok()
         .and_then(|()| parser.parse(source, None));
-    let Some(tree) = tree.filter(|tree| !tree.root_node().has_error()) else {
+    let Some(tree) =
+        tree.filter(|tree| !no_mistakes_rule_kernel::syntax::has_syntax_error(tree.root_node()))
+    else {
         return Scan {
             unparseable: true,
             ..Scan::default()

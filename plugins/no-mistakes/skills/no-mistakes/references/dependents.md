@@ -83,8 +83,8 @@ no-mistakes dependents src/queues.mts#sendEmail --root /path/to/project
 - `import()`, `require()` and `import("x")` types count for the names the file reads from them, by member access, destructuring or `.then()`. `import * as ns` narrows only to members read as `ns.name`. A module that is passed on whole (including `const { a } = ns`), or read in a way that is not recognized, counts as using every symbol
 - React `lazy` and `next/dynamic` read `default` from `() => import("x")`. Any other function that receives the import counts as using every symbol
 - `export * as ns` counts as using every symbol, and so does each file that imports `ns`
-- `import "x"`, `void import("x")` and other loads whose module is unused count as using none, and so does a name destructured from `await import()` that the file never uses
-- An importer reached only through a whole-module form follows `--relationship`, such as `import-dynamic` for `import()`
+- `import "x"`, `void import("x")` and other loads whose module is unused count as using none, and so does a name destructured from `await import()` that the file never uses. A file with `import "./barrel"` still depends on the barrel, so it is listed after the files that use the symbol, at depth 2 or more
+- `--relationship` narrows the files that load a whole module, such as `import-dynamic` for `import()`. Barrels, both `export *` and named re-exports, and files that import the symbol by name in a static `import` are listed with every `--relationship`, including `test` and `route`
 - `#SYMBOL` syntax is for `no-mistakes dependents` named-export impact, and for `no-mistakes dependencies --relationship call` callable roots
 
 ## Output
@@ -124,3 +124,11 @@ src/other.mts
 - `http` edges connect static HTTP client paths, including non-interpolated template literals and configured Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and .NET client literals, to the file that stores the matching route. Computed URLs are non-edges
 - `process` edges connect process launches (`spawn`, `exec`, `fork` and their `Sync` forms, `Bun.spawn`, `Bun.$`, Playwright `webServer`) to their entry files; [supported forms](limits-and-fallbacks.md#process-launch-forms)
 - Patterns ending in `/` in `--filter` collapse results to that folder level
+
+## Unreadable launch folders
+
+`diagnostics` holds `unreadable-launch-folder` for a process launch that names a
+file under a folder that is a variable, a computed value or an absolute path, as
+in `spawn("pnpm", ["-C", dir, "exec", "node", "server.mjs"])`. `file` is the
+launching file and `detail` gives the line and the names. It is also printed on
+stderr. It appears when a root or a file in the result could be the named file. Write the folder as a literal relative path to get the link.

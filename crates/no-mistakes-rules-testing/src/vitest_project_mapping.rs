@@ -72,9 +72,14 @@ pub fn scan_projects(
         {
             continue;
         }
-        let matches = matching_projects(&rel, &project_globs);
+        let candidates = matching_projects(&rel, &project_globs);
+        let possible = !candidates.is_empty();
+        let owners = candidates.into_iter().filter(|(_, proven)| *proven);
+        let matches = owners.map(|(name, _)| name).collect::<Vec<_>>();
         match matches.as_slice() {
             [_one] => {}
+            // An unread config can own it, and the rule reports that config.
+            [] if possible => {}
             [] => findings.push(RuleFinding {
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),

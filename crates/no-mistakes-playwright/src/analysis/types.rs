@@ -1,4 +1,5 @@
 pub use crate::facts::text::SelectorRef;
+use no_mistakes_ts_facts::unread::IncompleteFile;
 use serde::Serialize;
 use std::path::Path;
 use std::sync::Arc;
@@ -12,6 +13,10 @@ use crate::selectors;
 #[path = "types/summary.rs"]
 mod summary;
 pub use summary::Summary;
+
+#[path = "types/incomplete.rs"]
+mod incomplete;
+pub use incomplete::WithIncompleteFiles;
 
 #[path = "types/test_ref.rs"]
 mod test_ref;
@@ -164,6 +169,10 @@ pub struct RelatedReport {
 pub struct Analysis {
     pub coverage: CoverageReport,
     pub edges: EdgeReport,
+    /// Files a route reaches that could not be read or parsed, so their fetch
+    /// calls are missing. [`WithIncompleteFiles`] adds them to each report.
+    #[serde(skip)]
+    pub incomplete_files: Vec<IncompleteFile>,
     /// Diagnostic-only records have root-relative paths and never enter coverage output.
     #[serde(skip)]
     pub unanalyzable_html_ids: Vec<selectors::AppSelector>,

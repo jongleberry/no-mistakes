@@ -2,266 +2,319 @@
   {
     "name": "expression",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig(() => ({test:{include:['tests/*.test.mts']}}));",
-    "recovered": true
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "block",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig(() => {return ({test:{include:['tests/*.test.mts']}});});",
-    "recovered": true
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "function",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig(function(){return ({test:{include:['tests/*.test.mts']}});});",
-    "recovered": true
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "binding",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nconst config = defineConfig(() => ({test:{include:['tests/*.test.mts']}})); export default config;",
-    "recovered": true
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "empty-export",
     "source": "import 'vitest/config';",
-    "recovered": false
+    "recovered": false,
+    "complete": true
   },
   {
     "name": "declaration",
     "source": "export default function config(){return ({test:{include:['tests/*.test.mts']}});}",
-    "recovered": false
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "not-call",
     "source": "export default 42;",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "optional",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig?.(() => ({test:{include:['tests/*.test.mts']}}));",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "arity",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig();",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "spread",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig(...callbacks);",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "unknown",
     "source": "function wrapper(value){return value;} export default wrapper(() => ({test:{include:['tests/*.test.mts']}}));",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "merge",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default mergeConfig(() => ({test:{include:['tests/*.test.mts']}}));",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "not-callback",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig(42);",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "parameter",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig((env) => ({test:{include:['tests/*.test.mts']}}));",
-    "recovered": false
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "rest",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig((...env) => ({test:{include:['tests/*.test.mts']}}));",
-    "recovered": false
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "function-parameter",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig(function(env){return ({test:{include:['tests/*.test.mts']}});});",
-    "recovered": false
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "generator",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig(function*(){return ({test:{include:['tests/*.test.mts']}});});",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "empty-body",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig(() => {});",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "multiple-statements",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig(() => {const x=1; return ({test:{include:['tests/*.test.mts']}});});",
-    "recovered": false
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "no-return",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig(() => {({test:{include:['tests/*.test.mts']}});});",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "bare-return",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig(() => {return;});",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "not-object",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig(() => 42);",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "conditional",
     "source": "import { defineConfig, mergeConfig } from 'vitest/config';\nexport default defineConfig(() => flag ? ({test:{include:['tests/*.test.mts']}}) : {});",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "mutable-alias",
     "source": "import { defineConfig } from 'vitest/config';\nlet cfg = defineConfig(() => ({test:{include:['tests/*.test.mts']}})); cfg = defineConfig(() => ({test:{include:['tests/*.test.mts']}})); export default cfg;",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "var-alias",
     "source": "import { defineConfig } from 'vitest/config';\nvar cfg = defineConfig(() => ({test:{include:['tests/*.test.mts']}})); export default cfg;",
-    "recovered": false
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "written-const",
     "source": "import { defineConfig } from 'vitest/config';\nconst cfg = defineConfig(() => ({test:{include:['tests/*.test.mts']}})); cfg = replacement; export default cfg;",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "destructured-write",
     "source": "import { defineConfig } from 'vitest/config';\nconst cfg = defineConfig(() => ({test:{include:['tests/*.test.mts']}})); ({cfg} = replacement); export default cfg;",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "updated-const",
     "source": "import { defineConfig } from 'vitest/config';\nconst cfg = defineConfig(() => ({test:{include:['tests/*.test.mts']}})); cfg++; export default cfg;",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "alias-chain",
     "source": "import { defineConfig } from 'vitest/config';\nconst cfg = defineConfig(() => ({test:{include:['tests/*.test.mts']}})); const alias = cfg; export default alias;",
-    "recovered": true
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "mutable-chain",
     "source": "import { defineConfig } from 'vitest/config';\nlet cfg = defineConfig(() => ({test:{include:['tests/*.test.mts']}})); const alias = cfg; export default alias;",
-    "recovered": false
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "named-default",
     "source": "import { defineConfig } from 'vitest/config';\nconst cfg = defineConfig(() => ({test:{include:['tests/*.test.mts']}})); export { cfg as default };",
-    "recovered": true
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "named-alias",
     "source": "import { defineConfig } from 'vitest/config';\nexport const cfg = defineConfig(() => ({test:{include:['tests/*.test.mts']}})); const alias = cfg; export { alias as default };",
-    "recovered": true
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "named-type",
     "source": "import { defineConfig } from 'vitest/config';\nconst cfg = defineConfig(() => ({test:{include:['tests/*.test.mts']}})); export type { cfg as default };",
-    "recovered": false
+    "recovered": false,
+    "complete": true
   },
   {
     "name": "named-other",
     "source": "import { defineConfig } from 'vitest/config';\nconst cfg = defineConfig(() => ({test:{include:['tests/*.test.mts']}})); export { cfg as other };",
-    "recovered": false
+    "recovered": false,
+    "complete": true
   },
   {
     "name": "named-reexport",
     "source": "import { defineConfig } from 'vitest/config';\nexport { default } from './other.mts';",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "no-initializer",
     "source": "import { defineConfig } from 'vitest/config';\ndeclare const cfg: unknown; export default cfg;",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "function-export",
     "source": "import { defineConfig } from 'vitest/config';\nexport function cfg() {}",
-    "recovered": false
+    "recovered": false,
+    "complete": true
   },
   {
     "name": "destructured-binding",
     "source": "import { defineConfig } from 'vitest/config';\nconst {cfg} = defineConfig(() => ({test:{include:['tests/*.test.mts']}})); export default cfg;",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "opaque-root-spread",
     "source": "import { defineConfig } from 'vitest/config';\nexport default defineConfig(() => ({test:{include:['tests/*.test.mts']}, ...runtimeOptions}));",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "opaque-test-spread",
     "source": "import { defineConfig } from 'vitest/config';\nexport default defineConfig(() => ({test:{include:['tests/*.test.mts'], ...runtimeOptions}}));",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "inline-spread",
     "source": "import { defineConfig } from 'vitest/config';\nexport default defineConfig(() => ({test:{...{include:['tests/*.test.mts']}}}));",
-    "recovered": true
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "aliased-spread",
     "source": "import { defineConfig } from 'vitest/config';\nconst opts={include:['tests/*.test.mts']}; export default defineConfig(() => ({test:{...opts}}));",
-    "recovered": false
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "computed-overwrite",
     "source": "import { defineConfig } from 'vitest/config';\nexport default defineConfig(() => ({test:{include:['tests/*.test.mts'],[runtimeKey]:[]}}));",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "literal-computed",
     "source": "import { defineConfig } from 'vitest/config';\nexport default defineConfig(() => ({test:{['include']:['tests/*.test.mts']}}));",
-    "recovered": true
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "deferred-function-spread",
     "source": "import { defineConfig } from 'vitest/config';\nexport default defineConfig(() => ({test:{include:['tests/*.test.mts']}, plugin:()=>({...runtimeOptions})}));",
-    "recovered": true
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "deferred-function-expression",
     "source": "import { defineConfig } from 'vitest/config';\nexport default defineConfig(() => ({test:{include:['tests/*.test.mts']}, plugin:function(){return {...runtimeOptions}}}));",
-    "recovered": true
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "aliased-test-spread",
     "source": "import { defineConfig } from 'vitest/config';\nconst opts={include:['tests/*.test.mts'],...runtimeOptions}; export default defineConfig(()=>({test:opts}));",
-    "recovered": false
+    "recovered": false,
+    "complete": false
   },
   {
     "name": "mutable-test-alias",
     "source": "import { defineConfig } from 'vitest/config';\nlet opts={include:['tests/*.test.mts']}; opts={}; export default defineConfig(()=>({test:opts}));",
-    "recovered": false
+    "recovered": true,
+    "complete": false
   },
   {
     "name": "const-test-alias",
     "source": "import { defineConfig } from 'vitest/config';\nconst opts={include:['tests/*.test.mts']}; export default defineConfig(()=>({test:opts}));",
-    "recovered": true
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "cyclic-test-alias",
     "source": "import { defineConfig } from 'vitest/config';\nconst opts={include:['tests/*.test.mts'],nested:opts}; export default defineConfig(()=>({test:opts}));",
-    "recovered": false
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "written-test-alias",
     "source": "import { defineConfig } from 'vitest/config';\nconst opts={include:['tests/*.test.mts']}; opts.setupFiles=[]; export default defineConfig(()=>({test:opts}));",
-    "recovered": false
+    "recovered": true,
+    "complete": false
   },
   {
     "name": "global-option-value",
     "source": "import { defineConfig } from 'vitest/config';\nexport default defineConfig(()=>({test:{include:['tests/*.test.mts'],other:globalThis.runtimeValue}}));",
-    "recovered": true
+    "recovered": true,
+    "complete": true
   },
   {
     "name": "method-property",
     "source": "import { defineConfig } from 'vitest/config';\nexport default defineConfig(()=>({test:{include:['tests/*.test.mts']}, helper() { return true; }}));",
-    "recovered": true
+    "recovered": true,
+    "complete": true
   }
 ]

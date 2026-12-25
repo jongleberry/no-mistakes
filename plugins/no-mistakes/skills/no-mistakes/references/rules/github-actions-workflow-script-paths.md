@@ -62,10 +62,12 @@ configured `scriptDirs`:
   With an expansion outside those quotes as well, the script is reported as
   dynamic and its written paths are still checked.
 - Files that `node`, `tsx` and `ts-node` load besides the script, named by
-  `-r`, `--require`, `--import`, `--loader`, `--experimental-loader`,
-  `--preload` or `--test-reporter`, as a separate word or after `=`. Node reads
-  the value as a module name, so only a path that starts with `.` or `/` is a
-  file; `tsx` or `dotenv/config.js` is a package.
+  `-r`, `--require`, `--import`, `--loader`, `--experimental-loader` or
+  `--test-reporter`, as a separate word or after `=`. Node reads the value as a
+  module name, so only a path that starts with `.` or `/` is a file; `tsx` or
+  `dotenv/config.js` is a package. A value that starts with `$` or a backtick,
+  as in `node --import "$HOOK" run.ts`, may name any file, so it is reported as
+  dynamic.
 - Bun resolves the first explicit input of `test`, `lint`, `fmt`, `build`,
   `run`, `x`, and direct script invocations relative to the step directory,
   combining `working-directory` and literal `cd` changes with any literal
@@ -95,8 +97,8 @@ YAML merge keys or unrecognized `on:` / `paths:` shapes, dynamic `paths`
 expressions, unsupported extended globs, GitHub `?` or `+` quantifiers, dynamic
 command names, `eval`, dynamic or clustered `bash -c`, dynamic script paths
 under `scriptDirs`, dynamic `working-directory`, `cd`, `ts-node --cwd`/`--dir`,
-or package-runner directory changes this check cannot model, unterminated shell
-syntax, nesting
+or package-runner directory changes this check cannot model (such as a script
+run through `pnpm --filter web exec`), unterminated shell syntax, nesting
 past four levels, unreadable local composite actions, a non-string `run` inside
 a local composite action, or a nested `./` action that is dynamic or cannot be
 resolved—the rule abstains from reporting a pass and records an `unanalyzable`
@@ -289,8 +291,10 @@ steps:
   under `scriptDirs` (including an expansion in the middle of a path segment),
   dynamic `working-directory`, `cd -` when the previous directory is unknown,
   `cd` options this check cannot model, package-runner directory flags such as
-  `pnpm --dir`, Bun invocations with an unsupported option before the script
-  input (including `--flag=value`), a supported Bun option missing its value
+  `pnpm --dir`, a script that pnpm (`-F`, `--filter`, `--filter-prod`, `-r`,
+  `--recursive`) or npm and npx (`-w`, `--workspace`, `-ws`, `--workspaces`)
+  runs in workspace packages,
+  Bun invocations with an unsupported option before the script input (including `--flag=value`), a supported Bun option missing its value
   (such as `--cwd=` or a trailing `--config`), or a dynamic or glob Bun
   `--cwd`, unquoted shell filename patterns such as `scripts/*.sh`,
   a `cd` inside `if` / `while` / `for` / `case`, a `run` step whose `shell`

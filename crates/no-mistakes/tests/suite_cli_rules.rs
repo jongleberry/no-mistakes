@@ -164,6 +164,8 @@ mod cli_check_rules_version_pin;
 mod cli_check_rules_workflow_topology;
 #[path = "cli_check_storybook_effort.rs"]
 mod cli_check_storybook_effort;
+#[path = "cli_check_swift_unit_value.rs"]
+mod cli_check_swift_unit_value;
 #[path = "cli_check_test_reliability.rs"]
 mod cli_check_test_reliability;
 #[path = "cli_check_unused_disable_directives.rs"]
@@ -436,6 +438,9 @@ mod cli_check_queue_wait_wrappers;
 
 #[path = "cli_check_queue_required_options.rs"]
 mod cli_check_queue_required_options;
+
+#[path = "cli_check_queue_class_fields.rs"]
+mod cli_check_queue_class_fields;
 
 #[path = "cli_check_queue_standalone_policies.rs"]
 mod cli_check_queue_standalone_policies;

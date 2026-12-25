@@ -184,6 +184,12 @@ Unused exception entries are not findings of this rule. They are reported as
 the checked scope proves that an entry suppressed no finding. Partial or
 unanalyzable evidence defers that audit instead of guessing.
 
+A row in `baselineFile` for a deleted file is reported the same way. Left in
+place, it would excuse uncovered lines in the next file with that path. For
+example, a row allows one uncovered line in `src/refund.ts`. The pull request that
+deletes the file gets a finding at that row. Counterexample: a sparse checkout
+leaves `src/refund.ts` out. Git still tracks it, so its row stays silent.
+
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/coverage-patch.md).
 
 <!-- cspell:ignore autoclosure -->

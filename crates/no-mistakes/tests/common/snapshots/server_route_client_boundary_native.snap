@@ -42,7 +42,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "server-route-client-boundary",
           "file": "swift-api/Sources/Api/BrokenRoutes/Broken.swift",
-          "message": "failed to parse Swift source: syntax error"
+          "message": "no-mistakes could not parse this Swift file"
         }
       ],
       "integration": [],
@@ -68,7 +68,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "swift-api/Sources/Api/BrokenRoutes/Broken.swift",
           "line": 1,
-          "message": "cannot verify server-route-client-boundary: failed to parse Swift source: syntax error; repair source syntax so this check can verify the file",
+          "message": "cannot verify server-route-client-boundary: no-mistakes could not parse this Swift file. If it does not compile, repair it so this check can verify the file. If it compiles, its syntax is not supported yet.",
           "rule": "server-route-client-boundary",
           "sourceLine": "func broken( {",
           "target": "unanalyzable"

@@ -1,10 +1,13 @@
 use super::{dynamic, trigger_locks, TriggerSource};
 use crate::types::SqlSchemaFileFacts;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 pub(super) mod conditional;
 mod merge;
-use merge::{clear_execute_wrapper, merge, scope_nested, SearchPathLogs};
+use merge::{
+    clear_execute_wrapper, clear_outer_wrappers, mark_beside_unread, merge, scope_nested,
+    SearchPathLogs,
+};
 
 /// Merge the already discovered routine body SQL and static EXECUTE SQL.
 pub(super) fn append(
@@ -19,20 +22,7 @@ pub(super) fn append(
         .map(|_| search_path_ops.clone());
     let mut dynamic_search_path = false;
     let bodies = dynamic::schema_bodies(sql);
-    // Each routine contributes many chunks. Clear owned wrappers in one pass,
-    // rather than scanning every existing marker once per chunk.
-    let wrappers: BTreeSet<_> = bodies
-        .iter()
-        .filter(|source| source.clear_outer_wrapper)
-        .filter_map(|source| source.source_order.first().copied())
-        .collect();
-    facts.unanalyzable_statements.retain(|marker| {
-        marker.source_order.len() != 1
-            || !wrappers.contains(&marker.source_order[0])
-            || !marker.head.split_whitespace().next().is_some_and(|head| {
-                head.eq_ignore_ascii_case("DO") || head.eq_ignore_ascii_case("CREATE")
-            })
-    });
+    clear_outer_wrappers(facts, &bodies);
     if bodies.iter().any(|source| source.stored_routine) {
         facts.ddl_projection = Some(Box::new(facts.clone()));
         ddl_ops.get_or_insert_with(|| search_path_ops.clone());
@@ -102,7 +92,8 @@ pub(super) fn append(
             },
         );
     }
-    for mut source in dynamic::extract(sql) {
+    let (sources, unread) = dynamic::extract_with_unread(sql);
+    for mut source in sources {
         source.trigger_function |= trigger.enabled && !source.stored_routine;
         // A peeled DO body can leave an opaque PL/pgSQL EXECUTE wrapper marker.
         // The exact statement path proves that the static expression was projected.
@@ -125,6 +116,7 @@ pub(super) fn append(
             },
         );
     }
+    mark_beside_unread(facts, &unread);
     if dynamic_search_path {
         merge::wrap_implicit_do_tx(&do_bounds, search_path_ops, ddl_ops.as_mut());
         super::table_events::reapply_search_path(search_path_ops, trigger.initial_namespace, facts);

@@ -14,6 +14,7 @@ fn project(
         explicit,
         scope: scope.map(str::to_string),
         include: include.iter().map(|s| (*s).to_string()).collect(),
+        unproven_include: Vec::new(),
         exclude: exclude.iter().map(|s| (*s).to_string()).collect(),
     }
 }
@@ -34,7 +35,7 @@ fn matching_projects_prefers_deepest_config_scope() {
 
     assert_eq!(
         matching_projects("packages/app/routes.test.ts", &projects),
-        vec!["app".to_string()]
+        vec![("app".to_string(), true)]
     );
 }
 
@@ -54,7 +55,7 @@ fn matching_projects_keeps_explicit_projects_with_scoped_configs() {
 
     assert_eq!(
         matching_projects("packages/app/routes.test.ts", &projects),
-        vec!["explicit".to_string(), "app".to_string()]
+        vec![("explicit".to_string(), true), ("app".to_string(), true)]
     );
 }
 
@@ -134,4 +135,20 @@ fn matching_paths_include_repo_relative_fallback_once() {
         relative_paths_for_matching(&root, &file, &[]),
         vec!["src/a.test.ts".to_string()]
     );
+}
+
+/// A config whose `include` was only partly read can own a test, which is neither a
+/// second owner nor proof that no project owns it.
+#[test]
+fn a_possible_owner_is_not_a_finding() {
+    let root = PathBuf::from("/repo");
+    let mut unread = project("unit", false, None, &["src/**/*.test.ts"], &[]);
+    unread.unproven_include = vec!["**/*.test.ts".to_string()];
+    let browser = project("browser", false, None, &["e2e/**/*.test.ts"], &[]);
+    let files = ["src/a.test.ts", "e2e/b.test.ts", "tools/c.test.ts"].map(|file| root.join(file));
+
+    let findings =
+        scan_projects(&root, &Options::default(), &files, &[], &[unread, browser]).unwrap();
+
+    assert!(findings.is_empty(), "{findings:#?}");
 }

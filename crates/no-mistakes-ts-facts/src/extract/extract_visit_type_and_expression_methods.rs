@@ -32,6 +32,12 @@ macro_rules! visit_type_and_expression_methods {
             self.collect_local_export_specifiers(export);
         }
 
+        fn visit_export_specifier(&mut self, specifier: &oxc_ast::ast::ExportSpecifier<'a>) {
+            // Exporting a name again uses nothing; its importers are followed.
+            self.reference_object = Some(specifier.local.span());
+            walk::walk_export_specifier(self, specifier);
+        }
+
         fn visit_export_declaration(&mut self, export: &ExportDeclaration<'a>) {
             self.walk_inline_export_declaration(export);
         }
@@ -46,6 +52,10 @@ macro_rules! visit_type_and_expression_methods {
 
         fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
             self.record_default_value(export);
+            if let ExportDefaultDeclarationKind::Identifier(name) = &export.declaration {
+                // As in `export { name }`, this alone uses nothing.
+                self.reference_object = Some(name.span);
+            }
             visit_export_default_declaration_with_scope(self, export);
         }
 

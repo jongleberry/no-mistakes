@@ -1,4 +1,13 @@
+import type { QueryIncompleteFile } from "./query-types";
 import type { RouteCoverageFramework } from "./resolve-config-types";
+
+export interface PlaywrightIncompleteFiles {
+  /**
+   * Files a route reaches that could not be read or parsed, so their fetch
+   * calls are missing. Omitted when every file was read.
+   */
+  incompleteFiles?: QueryIncompleteFile[];
+}
 
 export interface PlaywrightCoverageSummary {
   totalRoutes: number;
@@ -135,13 +144,13 @@ export type PlaywrightEdge =
   | PlaywrightSelectorEdge
   | PlaywrightLocatorTextEdge;
 
-export interface PlaywrightEdgesReport {
+export interface PlaywrightEdgesReport extends PlaywrightIncompleteFiles {
   edges: PlaywrightEdge[];
   /** Candidate edges that cannot establish coverage. */
   possibleEdges?: PlaywrightEdge[];
 }
 
-export interface PlaywrightRelatedReport {
+export interface PlaywrightRelatedReport extends PlaywrightIncompleteFiles {
   tests: string[];
   /** Fetch identities, using the same field spelling as the CLI JSON. */
   fetch_apis: string[];
@@ -158,6 +167,6 @@ export interface PlaywrightTestEntry {
   locatorTexts: string[];
 }
 
-export interface PlaywrightTestsReport {
+export interface PlaywrightTestsReport extends PlaywrightIncompleteFiles {
   tests: PlaywrightTestEntry[];
 }

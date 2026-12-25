@@ -68,7 +68,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/parameter.ts",
-            "fingerprint": "afb11724e92e16c8731f65eb5eb7f40a",
+            "fingerprint": "0b50a604488b36c77cb5cd2ba8af0aec",
             "kind": "unproven-query",
             "line": 3,
             "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",

@@ -27,7 +27,9 @@ struct PreparedScope {
     server_traversal_keys: std::collections::HashSet<String>,
     server_reports: ReportCache<no_mistakes::server_routes::ProjectReport>,
     playwright_analyses: ReportCache<std::sync::Arc<no_mistakes::playwright::analysis::types::Analysis>>,
-    react_analyses: ReportCache<Vec<no_mistakes::react_traits::ComponentFacts>>,
+    react_analyses: ReportCache<
+        no_mistakes::react_traits::Reported<no_mistakes::react_traits::ComponentFacts>,
+    >,
 }
 
 fn uses_covering_ownership(request: &AnalyzeReportRequest) -> bool {

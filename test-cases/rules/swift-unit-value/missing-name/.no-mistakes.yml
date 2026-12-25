@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["Sources/**/*.swift", "Sources/**/*.cs"]
+    options:
+      max: 10
+tests:
+  swift:
+    packages:
+      - .

@@ -7,3 +7,8 @@ CREATE INDEX col_quoted_a_b ON quoted_cols (a, b);
 CREATE TABLE inc_cols (a int, b int, c int);
 CREATE INDEX col_include_folded ON inc_cols (a) INCLUDE (B);
 CREATE INDEX col_include_cover ON inc_cols (a, c) INCLUDE (b);
+CREATE TABLE upper_cols ("A" int, a int, b int);
+CREATE INDEX upper_plain_a ON upper_cols (A);
+CREATE INDEX upper_quoted_a_b ON upper_cols ("A", b);
+CREATE TABLE uniq_cols (a int, b int, UNIQUE (A, b));
+CREATE INDEX uniq_folded_a ON uniq_cols (a);

@@ -218,7 +218,8 @@ fn folded_table_column_schema_and_drop_names_follow_postgres_naming() {
     assert!(findings[0].file.ends_with("2_folded.sql"), "{findings:#?}");
 
     // Unquoted column and include names fold: (A) is a prefix of (a, b), and
-    // INCLUDE (B) is subsumed by INCLUDE (b). A quoted "A" is another column.
+    // INCLUDE (B) is subsumed by INCLUDE (b), also behind a UNIQUE constraint. A
+    // quoted "A" is another column, on either side.
     let (root, facts) = load_scenario_dir("folded-column-names");
     let refs: Vec<_> = facts.iter().collect();
     let findings = redundant_index::evaluate(&root, &refs, &FsSources, &Options::default(), false);
@@ -228,11 +229,16 @@ fn folded_table_column_schema_and_drop_names_follow_postgres_naming() {
         .collect();
     assert_eq!(
         targets,
-        BTreeSet::from(["cols.col_folded_a", "inc_cols.col_include_folded"]),
+        BTreeSet::from([
+            "cols.col_folded_a",
+            "inc_cols.col_include_folded",
+            "uniq_cols.uniq_folded_a",
+        ]),
         "{findings:#?}"
     );
 
-    // The schema part folds the same way: App.things is app.things, "App".things is not.
+    // The schema part folds the same way: App.things is app.things, "App".things is
+    // not, and neither is things, whose schema is not known.
     let (root, facts) = load_scenario_dir("folded-schema-names");
     let refs: Vec<_> = facts.iter().collect();
     let findings = redundant_index::evaluate(&root, &refs, &FsSources, &Options::default(), false);

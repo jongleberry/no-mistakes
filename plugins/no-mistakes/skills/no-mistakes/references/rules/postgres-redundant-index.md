@@ -57,7 +57,9 @@ fields can still be null, so this check leaves its predicate alone.
 `sqlInclude` defaults to `**/*.sql`. Indexes are considered across every
 included SQL file. Table and index names keep schema qualifiers, so
 `public.events` and `audit.events` are distinct, and `DROP INDEX audit.idx`
-does not remove `public.idx`. A later `DROP INDEX` or `DROP TABLE` removes
+does not remove `public.idx`. Indexes on `events` and on `public.events` are not
+compared with each other either, because `search_path` decides what `events`
+means. A later `DROP INDEX` or `DROP TABLE` removes
 earlier indexes of the matching name (or every index on the dropped table).
 An index is in the schema of its table, so `DROP INDEX public.idx` removes an
 index that `CREATE INDEX idx ON events (topic_id)` made. In a schema-qualified
@@ -115,9 +117,8 @@ Use `no-mistakes-disable-next-line postgres-redundant-index` for a one-off, or
 the configured SQL comment directive when the exemption should stay next to
 the DDL.
 
-v1 does not model implicit constraint indexes at line 1,
-`CREATE INDEX IF NOT EXISTS` no-ops, `ALTER INDEX ... RENAME TO`,
-`DROP INDEX` / `DROP TABLE` inside `DO $$` blocks, or `ALTER TABLE ... DROP
+v1 does not model `CREATE INDEX IF NOT EXISTS` no-ops, `ALTER INDEX ... RENAME
+TO`, `DROP INDEX` / `DROP TABLE` inside `DO $$` blocks, or `ALTER TABLE ... DROP
 COLUMN` invalidating indexes.
 
 ## Why and when

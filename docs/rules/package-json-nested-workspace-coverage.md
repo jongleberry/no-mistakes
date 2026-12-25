@@ -10,6 +10,14 @@ packages a selected workspace depends on.
 It reports missing, extra, or mis-scoped nested workspace entries relative to
 the configured dependency package inventory.
 
+A `package.json` at or below a configured root that cannot be parsed is
+reported on that file: its workspaces and dependencies are unknown, so the
+coverage it decides cannot be judged. The finding exists because a broken
+manifest would otherwise pass silently — neither its own entries nor the
+dependencies it declares are checked. Fix the file (JSON allows no comments or
+trailing commas), or exclude a template that is not JSON yet with the rule
+entry's `exclude`. A manifest outside every configured root is not reported.
+
 ## Valid example
 
 A selected package whose nested workspace entries exactly cover its configured

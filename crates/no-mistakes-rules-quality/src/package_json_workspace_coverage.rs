@@ -20,6 +20,7 @@ pub fn package_findings(
     opts: &Options,
     path: &Path,
     manifest: impl Fn() -> Option<std::sync::Arc<serde_json::Value>>,
+    unparsed: Option<(usize, String)>,
     allowlist: &HashSet<String>,
     workspace_dirs: &HashSet<String>,
     covered_workspace_dirs: &HashSet<String>,
@@ -38,7 +39,25 @@ pub fn package_findings(
     if dir_rel.is_empty() || !path_under_package_roots(&dir_rel, &opts.package_roots) {
         return Vec::new();
     }
-    if manifest().is_none() && opts.require_named_package {
+    if let Some((line, error)) = unparsed {
+        if opts.require_named_package {
+            // The manifest cannot be judged at all, so say so: silently
+            // skipping it would pass a package whose name and coverage are
+            // unknown.
+            return vec![RuleFinding {
+                causes: Vec::new(),
+                uncovered_lines: Vec::new(),
+                rule: RULE_ID.to_string(),
+                file: rel.clone(),
+                line,
+                message: format!(
+                    "{rel}: cannot be parsed as JSON, so its name and workspace coverage are not checked: {error}. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`"
+                ),
+                import: None,
+                target: Some(dir_rel.clone()),
+            }];
+        }
+    } else if manifest().is_none() && opts.require_named_package {
         return Vec::new();
     }
     let mut findings = Vec::new();

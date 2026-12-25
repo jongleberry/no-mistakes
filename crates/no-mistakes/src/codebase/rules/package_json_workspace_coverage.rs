@@ -111,11 +111,27 @@ fn scan(
     let mut packages = Vec::new();
 
     for path in files {
+        use crate::codebase::ts_source::JsonLoadError;
+        let parsed = sources.parse_json_path(path);
+        // Git can still list a file that is gone from disk.
+        let gone = matches!(
+            parsed.as_ref().err(),
+            Some(JsonLoadError::Io(error)) if error.kind() == std::io::ErrorKind::NotFound
+        );
+        let unparsed = parsed.as_ref().err().filter(|_| !gone).map(|error| {
+            let line = match error {
+                JsonLoadError::Syntax(error) => error.line().max(1),
+                JsonLoadError::Io(_) => 1,
+            };
+            (line, error.to_string())
+        });
+        let manifest = parsed.ok();
         packages.extend(package_findings(
             root,
             opts,
             path,
-            || sources.parse_json_path(path).ok(),
+            || manifest.clone(),
+            unparsed,
             &allowlist,
             &workspace_dirs,
             &covered_workspace_dirs,

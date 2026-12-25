@@ -125,3 +125,59 @@ impl<'a> Visit<'a> for WrittenUrls {
         self.names.push(identifier.name.to_string());
     }
 }
+
+/// The absolute URLs in the parts of a project expression that can supply
+/// `key` through a whole `use` value: object properties named `use`, reached
+/// through transparent positions (spreads, conditional and logical branches,
+/// local aliases). A spread that supplies the whole `use` keeps the origin of
+/// the app visible, so a spec with that absolute URL still matches.
+pub fn project_use_urls<'a>(
+    expression: &'a Expression<'a>,
+    key: &str,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> Vec<String> {
+    let mut uses: Vec<&'a Expression<'a>> = Vec::new();
+    let mut aliases = BTreeSet::new();
+    let mut pending = vec![expression];
+    while let Some(expression) = pending.pop() {
+        match unwrap_ts_wrappers(expression) {
+            Expression::ObjectExpression(object) => {
+                for property in &object.properties {
+                    match property {
+                        ObjectPropertyKind::SpreadProperty(spread) => {
+                            pending.push(&spread.argument);
+                        }
+                        ObjectPropertyKind::ObjectProperty(p) => {
+                            if property_key_name(&p.key).is_none_or(|name| name == "use") {
+                                uses.push(&p.value);
+                            }
+                        }
+                        ObjectPropertyKind::MethodProperty(_) => {}
+                    }
+                }
+            }
+            Expression::ConditionalExpression(choice) => {
+                pending.extend([&choice.consequent, &choice.alternate]);
+            }
+            Expression::LogicalExpression(logical) => {
+                if logical.operator != LogicalOperator::And {
+                    pending.push(&logical.left);
+                }
+                pending.push(&logical.right);
+            }
+            Expression::Identifier(id) => {
+                if aliases.insert(id.name.as_str()) {
+                    pending.extend(bindings.get(id.name.as_str()));
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut urls: Vec<String> = uses
+        .into_iter()
+        .flat_map(|used| supplied_urls(used, key, bindings))
+        .collect();
+    urls.sort();
+    urls.dedup();
+    urls
+}

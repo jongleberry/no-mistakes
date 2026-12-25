@@ -9,7 +9,10 @@ workspace list so installs and graph analysis agree.
 
 It reports selected package directories omitted from configured workspace globs,
 workspace entries that do not correspond to a package directory, and configured
-package roots whose directory does not exist. `packageRoots` entries are
+package roots whose directory does not exist. With `requireNamedPackage: true` a
+`package.json` that cannot be parsed is reported on the file, because its name
+and coverage cannot be judged; fix the file (JSON allows no comments) or leave
+out a template with the rule entry's `exclude`. `packageRoots` entries are
 literal directories relative to the repository root (globs and paths that
 escape the repository root are reported as missing). An existing directory
 without a `package.json`—including hidden directories such as `.github`,

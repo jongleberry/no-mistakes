@@ -699,6 +699,15 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
+- [`package-json-nested-workspace-coverage`](rules/package-json-nested-workspace-coverage.md):
+  when the rule entry's `exclude` names a broken root manifest, broken
+  manifests below it are reported again. The exclusion narrows only what is
+  reported; the roots are worked out from every file, so the coverage below an
+  excluded broken root no longer passes without a finding.
+- [`package-json-workspace-coverage`](rules/package-json-workspace-coverage.md)
+  with `requireNamedPackage: true` reports a selected `package.json` that
+  cannot be parsed on the file, because its name and coverage cannot be
+  judged. It was skipped without a message.
 - [`postgres-redundant-index`](rules/postgres-redundant-index.md) now compares
   table, schema, column and index names the way PostgreSQL reads them: a
   quoted name as written, an unquoted name in lower case. Indexes on `Folded`
@@ -1304,6 +1313,10 @@ findings are held back. See the
   configured attributes. Plans can now select more tests. `playwright check`
   covers more routes. It and the [`playwright-coverage`](rules/playwright-coverage.md)
   rule can report a selector as uncovered that only the wrong attribute matched.
+- A spread that supplies a project's whole `use` keeps the app origins it
+  spells out: a spec that opens such an absolute URL keeps its match instead of
+  losing it without a warning. The same holds for a direct `baseURL` written in
+  a project spread.
 - `tests plan` and [`playwright check`](cli/playwright-check.md#settings-that-cannot-be-read)
   now warn when a `baseURL` or `testIdAttribute` that cannot be read costs a
   match. The exit code does not change. The

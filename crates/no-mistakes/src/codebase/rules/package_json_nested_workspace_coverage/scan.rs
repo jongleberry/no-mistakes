@@ -33,13 +33,19 @@ fn scan(
     if opts.roots.is_empty() || opts.dependency_name_prefixes.is_empty() {
         return Ok(Vec::new());
     }
-    let (manifests, mut unparsed) = collect(root, files, sources);
+    let (manifests, unparsed) = collect(root, files, sources);
     // A template cannot hold a comment, so the rule entry has to be able to
-    // leave it out. Readable manifests stay: they are dependency targets.
+    // leave it out. The exclusion narrows only what is reported: the roots are
+    // worked out from every file, because a broken root manifest that is
+    // excluded still makes everything below it a root's coverage to check.
+    // Readable manifests stay: they are dependency targets.
     let paths: Vec<_> = unparsed.iter().map(|file| file.path.clone()).collect();
-    let selected = selected_rule_files_with_sources(root, config, rule, &paths, sources)?;
-    unparsed.retain(|file| selected.contains(&file.path));
+    let selected = selected_rule_files_with_sources(root, config, rule, &paths, sources)?
+        .iter()
+        .map(|path| crate::codebase::ts_source::relative_slash_path(root, path))
+        .collect::<std::collections::BTreeSet<_>>();
     let mut findings = unparsed_findings(root, &opts, &manifests, &unparsed)?;
+    findings.retain(|finding| selected.contains(&finding.file));
     findings.extend(evaluate(root, &opts, &manifests, sources)?);
     Ok(findings)
 }

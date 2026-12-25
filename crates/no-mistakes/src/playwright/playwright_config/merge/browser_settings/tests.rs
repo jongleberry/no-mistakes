@@ -347,6 +347,7 @@ fn both_readers_keep_the_urls_that_an_unread_base_url_spells_out() {
     let file = "written-urls.config.ts".into();
     let resolved = load_selected(&root, &[file], None, Some(&graph.sources), Some(&graph));
 
+    let urls = |vs: &[&str]| vs.iter().map(|v| v.to_string()).collect::<Vec<_>>();
     let shop = "https://shop.example.com";
     for projects in [&standalone.projects, &resolved.unwrap().projects] {
         let written: Vec<_> = projects
@@ -354,34 +355,28 @@ fn both_readers_keep_the_urls_that_an_unread_base_url_spells_out() {
             .map(|project| {
                 let mut unread = project.unreadable_browser_settings.iter();
                 let base_url = unread.find(|reading| reading.key == "baseURL").unwrap();
-                (project.name.as_deref().unwrap(), &*base_url.written_urls)
+                (project.name.as_deref().unwrap(), base_url.written_urls.clone())
             })
             .collect();
         assert_eq!(
             written,
             [
-                ("fallback", &[shop.to_string()][..]),
-                ("template", &[shop.to_string()]),
-                ("local-names", &["http://web:4000".to_string()]),
-                (
-                    "whole-use",
-                    &[
-                        "http://localhost:3000".to_string(),
-                        "https://staging.example.com".to_string()
-                    ]
-                ),
-                ("helper", &[shop.to_string()]),
-                ("direct", &[shop.to_string()]),
-                ("other-setting", &[shop.to_string()]),
-                ("hidden-literal", &[shop.to_string()]),
-                ("method", &[shop.to_string()]),
-                (
-                    "local-use",
-                    &["http://web:4000".to_string(), shop.to_string()]
-                ),
-                ("path-in-template", &[shop.to_string()]),
-                ("host-in-template", &[]),
-                ("nothing-written", &[]),
+                ("fallback", urls(&[shop])),
+                ("template", urls(&[shop])),
+                ("local-names", urls(&["http://web:4000"])),
+                ("whole-use", urls(&["http://localhost:3000", "https://staging.example.com"])),
+                ("helper", urls(&[shop])),
+                ("direct", urls(&[shop])),
+                ("other-setting", urls(&[shop])),
+                ("hidden-literal", urls(&[shop])),
+                ("method", urls(&[shop])),
+                ("local-use", urls(&["http://web:4000", shop])),
+                ("path-in-template", urls(&[shop])),
+                ("host-in-template", urls(&[])),
+                ("nothing-written", urls(&[])),
+                ("spread-whole-use", urls(&["https://ci-spread.example.com"])),
+                ("spread-direct", urls(&["https://direct-spread.example.com"])),
+                ("spread-use-aliased", urls(&[shop])),
             ]
         );
     }

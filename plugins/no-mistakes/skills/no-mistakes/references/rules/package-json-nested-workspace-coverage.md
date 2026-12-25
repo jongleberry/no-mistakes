@@ -116,8 +116,9 @@ A `package.json` in a directory `roots` selects, or below one, that cannot be re
 
 ## Suppression
 
-`package.json` allows no comments, so no directive can suppress these findings.
-Narrow `roots`, `dependencyNamePrefixes`, or `dependencyFields` for an
+Directives are read as text, so a `//` directive in the file can still hide a
+finding even though `package.json` allows no comments. Narrow `roots`,
+`dependencyNamePrefixes`, or `dependencyFields` for an
 intentional exception in `workspaces`.
 
 Leave out a template that is not JSON yet with the rule entry's `exclude`, which

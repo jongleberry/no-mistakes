@@ -224,10 +224,14 @@ both root values. `devices` must come from a Playwright package.
 A spread only hides a setting when it can hold that setting's key. A
 conditional or static object spread whose keys are all foreign, such as
 `...(process.env.CI ? { launchOptions: { slowMo: 50 } } : {})`, keeps the root
-value, however opaque its values are: a value cannot add a key. A conditional
-branch that holds the key itself, a condition that is a call such as `isCI()`, a
-computed key, a call such as `...getOptions()`, and an imported object spread
-inside `use` leave the setting unknown. Test plans and `playwright check` warn
+value, however opaque its values are: a value cannot add a key. The condition
+of such a spread must be a plain read: `||`, `??` and a computed read such as
+`process.env["CI"]` leave the setting unknown. So do a conditional branch that
+holds the key itself, a condition that is a call such as `isCI()`, a computed
+key, a call such as `...getOptions()`, and an imported object spread inside
+`use`. What such a spread writes is not lost: an absolute URL in a spread
+that can supply the setting stays an origin of the app, so a spec that opens
+it keeps its match. Test plans and `playwright check` warn
 about an unknown setting only when it costs a match; see
 [`playwright check`](../cli/playwright-check.md).
 

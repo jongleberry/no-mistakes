@@ -23,6 +23,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "broken_root": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "apps/api/package.json",
+          "line": 1,
+          "message": "apps/api/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: key must be a string at line 1 column 3. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "{ broken",
+          "target": "unparsed manifest"
+        },
+        {
+          "file": "apps/package.json",
+          "line": 1,
+          "message": "apps/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: EOF while parsing a value at line 1 column 16. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "{ \"name\": \"app\",",
+          "target": "unparsed manifest"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "empty_prefixes": {
     "exitCode": 0,
     "report": {
@@ -44,6 +73,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "excluded_broken_root": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "apps/api/package.json",
+          "line": 1,
+          "message": "apps/api/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: key must be a string at line 1 column 3. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "{ broken",
+          "target": "unparsed manifest"
+        }
+      ],
       "warnings": []
     }
   },

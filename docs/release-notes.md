@@ -2,33 +2,6 @@
 
 ## Breaking
 
-### PostgreSQL findings in inserted SQL move to the line that inserts it
-
-PostgreSQL rules now report text that a constant inserts into SQL on the line
-that inserts it, not on lines counted down the file from there. A `check` that
-passed can exit 1 after an upgrade without a new problem in the code:
-
-- With a [`baselineRatchet`](configuration/baseline-ratchet.md), a repository
-  whose baseline holds findings in or after an inserted constant sees them as
-  new, and the old entries as stale. Review the new findings, then run
-  `no-mistakes check --write-baseline --allow-growth` and review the change to
-  the baseline. Without `--allow-growth` the command removes the stale entries,
-  keeps the new findings blocking and exits 1.
-- A `no-mistakes-disable-next-line` or `no-mistakes-disable-line` comment placed
-  at an old line no longer covers its finding. Move it, for every PostgreSQL
-  rule. With `reportUnusedDisableDirectives: report`, a comment left behind is
-  also flagged.
-
-Locks in inserted text are also told apart where an earlier version could count
-them as one or miss one, which can fail a `check` that passed. With
-`maxUnmarked`, `postgres-lock-reason` counts each of two such locks, so correct
-the ceiling or add the reasons. `postgres-lock-inventory` counts the lines of
-the SQL, not of the file, between a reason comment and a lock or lock helper
-call in such a query, so add a reason beside one that it now reports.
-
-A baseline written by `no-mistakes postgres lock-inventory --write-baseline`
-still matches.
-
 ### A path in `filesystem.skipDirectories` now applies to `complexity` and `unique-exports`
 
 A repository-relative entry such as `web/gen` already left that folder out of
@@ -1662,6 +1635,32 @@ findings are held back. See the
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
+- Seven file-selection rules now report a spelling they skipped, so a repository
+  that already configures one can go from exit 0 to exit 1:
+  - [`package-json-workspace-coverage`](rules/package-json-workspace-coverage.md)
+    without `packageRoots` reports workspace entries that match no package and
+    `packages` conflicts, and lists an unreadable workspace configuration as
+    incomplete.
+  - [`pnpm-overrides-ban`](rules/pnpm-overrides-ban.md) reports `resolutions`
+    in a root `package.json`, which pnpm 10 applies as overrides. A workspace
+    member's `resolutions` is not reported.
+  - [`pnpm-release-age-policy`](rules/pnpm-release-age-policy.md) checks the
+    policy when `scopedPrefixes` is the only option. Every active package under
+    a prefix is then reported as missing from `permanentPackages`, with or
+    without an exclusion list, not counting `workspace:`, `link:` and `file:`
+    dependencies, named directly or through a catalog. Listed release-age
+    exclusions are reported as unregistered, and so is an exclusion glob such
+    as `@acme/*`.
+  - [`file-extension-policy`](rules/file-extension-policy.md) matches an entry
+    with more than one dot, such as `.test.js`.
+  - [`banned-renamed-files`](rules/banned-renamed-files.md) matches an entry with
+    no `extensions`, its own or rule-wide, with any single extension or none.
+  - [`no-empty-or-comments-only-files`](rules/no-empty-or-comments-only-files.md)
+    reports a file that holds only a byte order mark, and comment-only Python,
+    shell, YAML, HTML and SCSS files whose extensions you list in `extensions`.
+  - [`terraform-iam-no-undocumented-wildcards`](rules/terraform-iam-no-undocumented-wildcards.md)
+    analyzes `.tofu` files. A `.tofu.json` file is not analyzed: like
+    `.tf.json`, it gets the `unanalyzable` finding.
 - [`tsconfig-alias-folder-mapping`](rules/tsconfig-alias-folder-mapping.md) now
   reports a package in `extends` that is not installed or cannot be loaded, when
   no config that was read defines `paths`. A package without `paths`, such as

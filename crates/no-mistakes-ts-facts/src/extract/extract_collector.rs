@@ -85,6 +85,7 @@ struct ImportCollector {
     mutable_cursor_bindings: FxHashMap<usize, FxHashSet<String>>,
     per_item_ranges: FxHashMap<Option<CallableId>, Vec<PerItemRange>>,
     unknown_calls: Vec<UnknownCall>,
+    collect_symbol_references: bool,
     symbol_references: Vec<FunctionCall>,
     function_stack: Vec<String>,
     function_id_stack: Vec<(CallableId, bool)>,

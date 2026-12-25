@@ -25,16 +25,19 @@ impl DepGraph {
         self.resource_edge_details.get(&key).map(Vec::as_slice)
     }
 
-    fn traversal_edges(&self) -> &EdgeIndex<NodeId, EdgeKind> {
-        if self.vitest_setup_projects.is_empty() {
-            return &self.edges;
-        }
-        self.effective_edges.get_or_init(|| {
-            self.edges.with_setup_edges(
-                self.materialize_vitest_setup_edges(None),
-                |(node, kind)| adjacency_sort_key(node, *kind),
-            )
-        })
+    fn traversal_edges(&self) -> crate::edge_index::TraversalEdges<'_, NodeId, EdgeKind> {
+        let overlay = if self.vitest_setup_projects.is_empty() {
+            None
+        } else {
+            Some(self.effective_edges.get_or_init(|| {
+                crate::edge_index::SetupEdgeOverlay::from_setup_edges(
+                    &self.edges,
+                    self.materialize_vitest_setup_edges(None),
+                    |(node, kind)| adjacency_sort_key(node, *kind),
+                )
+            }))
+        };
+        crate::edge_index::TraversalEdges::new(&self.edges, overlay)
     }
 
     pub(crate) fn parse_error(&self, path: &Path) -> Option<&str> {
@@ -50,24 +53,18 @@ impl DepGraph {
     }
 
     pub(crate) fn contains_file(&self, path: &Path) -> bool {
-        self.traversal_edges().forward().contains_key(&NodeId::file(
+        self.traversal_edges().contains_forward(&NodeId::file(
             crate::codebase::ts_resolver::normalize_path(path),
         ))
     }
     /// Get the direct dependents (reverse edges) of a single node.
-    pub fn dependents_of_node(&self, node: &NodeId) -> Option<&Vec<(NodeId, EdgeKind)>> {
-        self.traversal_edges()
-            .reverse()
-            .get(node)
-            .map(|adj| &adj.neighbors)
+    pub fn dependents_of_node(&self, node: &NodeId) -> Option<DepNeighbors<'_>> {
+        self.traversal_edges().reverse_neighbors(node)
     }
 
     /// Get the direct dependencies (forward edges) of a single node.
-    pub fn dependencies_of_node(&self, node: &NodeId) -> Option<&Vec<(NodeId, EdgeKind)>> {
-        self.traversal_edges()
-            .forward()
-            .get(node)
-            .map(|adj| &adj.neighbors)
+    pub fn dependencies_of_node(&self, node: &NodeId) -> Option<DepNeighbors<'_>> {
+        self.traversal_edges().forward_neighbors(node)
     }
 
     /// Find all nodes that `roots` transitively depend on (follow imports).
@@ -78,7 +75,7 @@ impl DepGraph {
         allowed: Option<&HashSet<EdgeKind>>,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        bfs(&roots, self.traversal_edges().forward(), max_depth, allowed)
+        bfs(&roots, self.traversal_edges(), max_depth, allowed)
     }
 
     pub(crate) fn deps_of_in_file_universe(
@@ -91,7 +88,7 @@ impl DepGraph {
         let roots = normalize_nodes(roots);
         bfs_in_file_universe(
             &roots,
-            self.traversal_edges().forward(),
+            self.traversal_edges(),
             max_depth,
             allowed,
             file_universe,
@@ -106,7 +103,7 @@ impl DepGraph {
         allowed: Option<&HashSet<EdgeKind>>,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        bfs(&roots, self.traversal_edges().reverse(), max_depth, allowed)
+        bfs(&roots, self.traversal_edges().reverse_view(), max_depth, allowed)
     }
 
     /// Reverse traversal for symbol roots. The graph includes file -> symbol
@@ -121,7 +118,7 @@ impl DepGraph {
         let roots = normalize_nodes(roots);
         bfs_skipping_symbol_owner_files(
             &roots,
-            self.traversal_edges().reverse(),
+            self.traversal_edges().reverse_view(),
             max_depth,
             allowed,
         )
@@ -151,12 +148,12 @@ impl DepGraph {
     }
 
     pub(crate) fn has_reverse_node(&self, node: &NodeId) -> bool {
-        self.traversal_edges().reverse().contains_key(node)
+        self.traversal_edges().contains_reverse(node)
     }
 
     /// The external modules that some file imports, in unspecified order.
     pub(crate) fn imported_modules(&self) -> impl Iterator<Item = (&NodeId, &str)> {
-        let nodes = self.traversal_edges().reverse().keys();
+        let nodes = self.traversal_edges().reverse_keys();
         nodes.filter_map(|node| match node {
             NodeId::Module(specifier) => Some((node, &**specifier)),
             _ => None,
@@ -164,7 +161,7 @@ impl DepGraph {
     }
 
     pub fn all_files(&self) -> impl Iterator<Item = &NodeId> {
-        self.traversal_edges().forward().keys()
+        self.traversal_edges().forward_keys()
     }
 
     fn append_canonical_edges(&mut self, edges: Vec<Edge>) {

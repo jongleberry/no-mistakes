@@ -210,7 +210,6 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
         ci: crate::config::v2::schema::CiConfig::default(),
     };
     let mut forward = EdgeMap::default();
-    let mut reverse = EdgeMap::default();
     test_support::add_queue_edges(
         &explicit,
         &resolver,
@@ -218,7 +217,6 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
         None,
         Some(&queue_options),
         &mut forward,
-        &mut reverse,
     );
     assert!(forward.is_empty());
 

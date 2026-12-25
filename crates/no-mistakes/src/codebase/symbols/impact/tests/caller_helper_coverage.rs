@@ -221,7 +221,8 @@ fn caller_helper_predicates_cover_test_files_exports_and_identities() {
             function_calls: vec![call(
                 "alias",
                 CallTargetIdentity::Unknown,
-            )],
+            )]
+            .into(),
             ..TsFileFacts::default()
         },
     );

@@ -87,14 +87,12 @@ fn graph_collectors_cover_defensive_empty_and_error_paths() {
     );
 
     let mut forward = EdgeMap::default();
-    let mut reverse = EdgeMap::default();
     let parsed = parsed_workflow_set(&root.join("missing"), &[]);
     add_ci_edges(
         &root.join("missing"),
         &[],
         &parsed,
         &mut forward,
-        &mut reverse,
         &crate::codebase::analysis_session::PathInterner::new(),
         None,
     );
@@ -118,7 +116,6 @@ fn graph_collectors_cover_defensive_empty_and_error_paths() {
         None,
         None,
         &mut forward,
-        &mut reverse,
     );
     let empty_store = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
         crate::codebase::ts_source::FileInventory::from_paths(&[]),

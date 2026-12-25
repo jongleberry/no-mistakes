@@ -44,11 +44,11 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
 
     assert!(!graph.vitest_setup_edges_materialized());
     assert_eq!(
-        graph.dependents_of_node(&NodeId::file(setup.clone())),
-        Some(&vec![(
+        graph.dependents_of_node(&NodeId::file(setup.clone())).unwrap(),
+        vec![(
             NodeId::file(test.clone()),
             EdgeKind::VitestSetup(VitestSetupField::SetupFiles),
-        )]),
+        )],
     );
     assert!(graph.vitest_setup_edges_materialized());
 
@@ -70,11 +70,11 @@ fn vitest_setup_edges_keep_explicit_non_indexable_project_matches() {
         .with_vitest_setup_projects(vec![project]);
 
     assert_eq!(
-        graph.dependents_of_node(&NodeId::file(setup)),
-        Some(&vec![(
+        graph.dependents_of_node(&NodeId::file(setup)).unwrap(),
+        vec![(
             NodeId::file(test),
             EdgeKind::VitestSetup(VitestSetupField::SetupFiles),
-        )]),
+        )],
     );
 }
 
@@ -171,8 +171,8 @@ fn vitest_setup_prefers_nested_owner_without_suppressing_unscoped_owner() {
     ]);
 
     assert_eq!(
-        graph.dependencies_of_node(&NodeId::file(test)),
-        Some(&vec![
+        graph.dependencies_of_node(&NodeId::file(test)).unwrap(),
+        vec![
             (
                 NodeId::file(nested_setup),
                 EdgeKind::VitestSetup(VitestSetupField::SetupFiles),
@@ -181,7 +181,7 @@ fn vitest_setup_prefers_nested_owner_without_suppressing_unscoped_owner() {
                 NodeId::file(unscoped_setup),
                 EdgeKind::VitestSetup(VitestSetupField::SetupFiles),
             ),
-        ]),
+        ],
     );
 }
 
@@ -206,11 +206,11 @@ fn vitest_setup_root_scope_is_an_ancestor_of_nested_projects() {
     ]);
 
     assert_eq!(
-        graph.dependencies_of_node(&NodeId::file(test)),
-        Some(&vec![(
+        graph.dependencies_of_node(&NodeId::file(test)).unwrap(),
+        vec![(
             NodeId::file(nested_setup),
             EdgeKind::VitestSetup(VitestSetupField::SetupFiles),
-        )]),
+        )],
     );
 }
 
@@ -314,10 +314,10 @@ fn setup_scope_dominance_is_isolated_per_runner_in_both_nesting_orders() {
         runner_project(TestRunner::Bun, "unit/bunfig", "toml", Some("unit"), "unit/**/*.test.ts", &inner_setup),
     ]);
     assert_eq!(
-        same_runner.dependencies_of_node(&NodeId::file(test)),
-        Some(&vec![(
+        same_runner.dependencies_of_node(&NodeId::file(test)).unwrap(),
+        vec![(
             NodeId::file(inner_setup),
             EdgeKind::VitestSetup(VitestSetupField::SetupFiles),
-        )]),
+        )],
     );
 }

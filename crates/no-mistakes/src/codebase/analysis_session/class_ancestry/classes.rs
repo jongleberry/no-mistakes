@@ -18,7 +18,7 @@ impl Builder<'_> {
         if self.request.facts.get_ts_facts(path).is_some() {
             return node;
         }
-        let base = file.function_calls.iter().find(|call| {
+        let base = file.function_calls().iter().find(|call| {
             call.is_callback
                 && call.invocation == InvocationKind::Construct
                 && call.caller_id == Some(class.id)

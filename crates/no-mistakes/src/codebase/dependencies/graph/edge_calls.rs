@@ -70,7 +70,7 @@ impl CallableFileIndex {
         let members_by_class = index_class_members_by_id(&file.class_member_callable_ids);
         let getters_by_class = index_class_members_by_id(&file.static_getter_callable_ids);
         let setters_by_class = index_class_members_by_id(&file.static_setter_callable_ids);
-        let local_bases = index_local_construct_bases(&file.function_calls);
+        let local_bases = index_local_construct_bases(file.function_calls());
         let callable_bindings = index_scoped_names(
             file.callable_bindings
                 .iter()
@@ -79,7 +79,7 @@ impl CallableFileIndex {
         let aliases = index_callable_aliases(&file.callable_aliases);
         let receivers = constructed_receivers(file, &callable_bindings, &class_scope_by_id, &aliases);
         let invocation_offsets =
-            invocation_offsets_from_bindings(&callable_bindings, &file.function_calls);
+            invocation_offsets_from_bindings(&callable_bindings, file.function_calls());
         let (imported, type_imported) = index_import_bindings(file);
         let mut index = Self {
             iteration_receivers: file.receiver_dispatch.callbacks.clone(),
@@ -90,7 +90,7 @@ impl CallableFileIndex {
             values: FlowFileIndex::new(
                 &file.value_flow,
                 &file.callable_scope_ids,
-                &file.function_calls,
+                file.function_calls(),
             ),
             known_scopes: file.callable_scopes.iter().cloned().collect(),
             callable_assignments: index_closed_callable_assignments(file),

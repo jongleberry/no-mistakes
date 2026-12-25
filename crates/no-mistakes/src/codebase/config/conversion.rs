@@ -68,6 +68,7 @@ pub(super) fn config_from_v2(v2: NoMistakesConfig) -> Config {
     Config {
         filesystem: FilesystemConfig {
             skip_directories: v2.filesystem.skip_directories,
+            gitignore_directories: Vec::new(),
         },
         projects,
         repository_rules,

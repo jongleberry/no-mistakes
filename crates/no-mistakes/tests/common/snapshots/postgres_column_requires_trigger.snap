@@ -275,11 +275,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-column-requires-trigger allow entry: table:order_events",
+          "file": "<repo>/test-cases/rules/postgres-column-requires-trigger/configs/allow-stale.yml",
+          "line": 13,
+          "message": "stale postgres-column-requires-trigger allow entry: table:order_events; nothing needs it, so remove the entry",
           "rule": "postgres-column-requires-trigger",
-          "sourceLine": "{",
+          "sourceLine": "- object: table:order_events",
           "target": "table:order_events"
         },
         {

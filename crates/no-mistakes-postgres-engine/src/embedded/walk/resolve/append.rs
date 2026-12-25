@@ -28,6 +28,9 @@ pub(crate) fn apply_append_to(
     name: &str,
     call: &CallExpression<'_>,
 ) {
+    if visitor.join_unread_append(name, call) {
+        return;
+    }
     let Some(arg) = first_static_arg(call, visitor) else {
         visitor.mark_dynamic_keep_known_statement(name);
         return;
@@ -37,11 +40,7 @@ pub(crate) fn apply_append_to(
     // Sequential function-local mutations still compose. Conditional static
     // fragments keep recovered SQL but mark Dynamic so INSERT cannot pass
     // a branch-only ORDER BY as if it always ran.
-    if visitor.loop_depth > 0 || visitor.append_crosses_function(name) {
-        visitor.mark_dynamic_keep_known_statement(name);
-        return;
-    }
-    if visitor.control_depth > 0 {
+    if visitor.append_may_not_run(name) {
         visitor.mark_dynamic_keep_known_statement(name);
         return;
     }
@@ -80,8 +79,7 @@ pub(crate) fn apply_append_to(
 /// would: straight-line code composes, anything conditional keeps only the
 /// verified leading statement.
 pub(crate) fn apply_hole_append(visitor: &mut ScopeVisitor<'_>, name: &str, hole: &RecoveredSql) {
-    if visitor.loop_depth > 0 || visitor.append_crosses_function(name) || visitor.control_depth > 0
-    {
+    if visitor.append_may_not_run(name) {
         visitor.mark_dynamic_keep_known_statement(name);
         return;
     }
@@ -107,7 +105,10 @@ pub(crate) fn apply_hole_append(visitor: &mut ScopeVisitor<'_>, name: &str, hole
     visitor.note_composed_builder(name);
 }
 
-fn first_static_arg(call: &CallExpression<'_>, visitor: &ScopeVisitor<'_>) -> Option<String> {
+pub(in crate::embedded::walk) fn first_static_arg(
+    call: &CallExpression<'_>,
+    visitor: &ScopeVisitor<'_>,
+) -> Option<String> {
     let expression = call.arguments.first()?.as_expression()?;
     // `.append(fragment)` copies a tagged const's SQL. An untagged template
     // would stringify that object, so that path stays in `static_fragment`.

@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -37,10 +38,19 @@ pub struct CompiledOptions {
     pub reject_job_at_or_above_step_sum: bool,
     pub allow: BTreeMap<String, Option<u64>>,
     pub partner_cap: Option<u64>,
+    /// Index of the last `allow` item for each job.
+    allow_indexes: BTreeMap<String, usize>,
+    pub config: ConfigEntries,
 }
 
 pub fn compile_options(opts: Options, partner_cap: Option<u64>) -> CompiledOptions {
+    let jobs = opts.allow.iter().enumerate();
+    let allow_indexes = jobs
+        .map(|(index, entry)| (entry.job.clone(), index))
+        .collect();
     CompiledOptions {
+        allow_indexes,
+        config: ConfigEntries::default(),
         max_minutes: opts.max_minutes,
         partner_cap,
         reject_step_exceeding_job: opts.reject_step_exceeding_job,

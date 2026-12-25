@@ -50,6 +50,7 @@ fn per_test_requires_a_prepared_test_fact_entry() {
 
     let error = per_test::analyze(
         per_test::Request {
+            named_roots: &[],
             root: &root,
             config: &config,
             resolver: &resolver,
@@ -93,6 +94,7 @@ fn per_test_analyzes_empty_prepared_dynamic_facts() {
 
     let result = per_test::analyze(
         per_test::Request {
+            named_roots: &[],
             root: &root,
             config: &config,
             resolver: &resolver,
@@ -164,6 +166,7 @@ fn prepared_reachability_skips_unavailable_facts_and_keeps_disabled_origin() {
 
         let result = per_test::analyze(
             per_test::Request {
+                named_roots: &[],
                 root: &root,
                 config: &config,
                 resolver: &resolver,

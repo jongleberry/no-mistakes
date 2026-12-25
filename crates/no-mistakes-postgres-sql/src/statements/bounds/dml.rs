@@ -92,6 +92,7 @@ fn build_fact(
             capped,
             items,
             outputs: Vec::new(),
+            item_columns: false,
             group_constant: false,
             group_keys: Vec::new(),
             catalog_limit: None,

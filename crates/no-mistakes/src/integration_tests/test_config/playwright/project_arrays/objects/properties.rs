@@ -1,12 +1,14 @@
 use super::{shared, Ctx, Options};
 use crate::codebase::playwright_facts::test_patterns::Patterns;
 use crate::integration_tests::test_config::deadlines;
-use crate::integration_tests::test_config::playwright::BrowserSetting;
 use anyhow::Result;
-use no_mistakes_playwright::playwright_config::{spread_omits_key, DeviceNames};
-use oxc_ast::ast::Expression;
+use no_mistakes_playwright::playwright_config::spread_omits_key;
+use oxc_ast::ast::{Expression, SpreadElement};
+use std::collections::BTreeSet;
 
+mod browser;
 mod merge;
+pub(super) use browser::unreadable;
 pub(super) use merge::merge_options;
 
 fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
@@ -16,49 +18,6 @@ fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
             && !ctx.bindings.contains_key("undefined")
             && !ctx.imports.contains_key("undefined")
             && !ctx.functions.contains_key("undefined"))
-}
-
-fn filtered_bindings<'a, 'r>(
-    bindings: &'r super::ExprMap<'a>,
-    written: &std::collections::BTreeSet<String>,
-) -> std::borrow::Cow<'r, super::ExprMap<'a>> {
-    if written.is_empty() {
-        return std::borrow::Cow::Borrowed(bindings);
-    }
-    let mut filtered = bindings.clone();
-    filtered.retain(|name, _| !written.contains(name));
-    std::borrow::Cow::Owned(filtered)
-}
-
-fn resolve_browser_value<'a>(
-    expr: &'a Expression<'a>,
-    ctx: &Ctx<'a, '_>,
-) -> (&'a Expression<'a>, bool) {
-    let mut seen = std::collections::BTreeSet::new();
-    let mut current = expr;
-    while let Expression::Identifier(id) = crate::codebase::ts_source::unwrap_ts_wrappers(current) {
-        let name = id.name.as_str();
-        if !seen.insert(name) {
-            break;
-        }
-        let Some(bound) = ctx.bindings.get(name).copied() else {
-            break;
-        };
-        if ctx.is_module_binding(name, bound) {
-            if let Some(m) = ctx.module {
-                if m.reassigned.contains(name) {
-                    return (current, true);
-                }
-                let bindings = filtered_bindings(m.bindings, m.reassigned);
-                return (shared::expression_value(bound, bindings.as_ref()), true);
-            }
-        }
-        if ctx.reassigned.contains(name) {
-            return (current, false);
-        }
-        current = bound;
-    }
-    (current, false)
 }
 
 pub(super) fn merge_property(
@@ -73,68 +32,11 @@ pub(super) fn merge_property(
     }
     match name {
         Some("use") => {
-            let (value, in_module) = resolve_browser_value(value, ctx);
-            let object = match crate::codebase::ts_source::unwrap_ts_wrappers(value) {
-                Expression::ObjectExpression(object) => Some(object),
-                expr if is_undefined(expr, ctx) => {
-                    options.browser_use = Some(Default::default());
-                    return Ok(());
-                }
-                _ => None,
-            };
-            let (bindings, written) = match in_module.then_some(ctx.module).flatten() {
-                Some(m) => (filtered_bindings(m.bindings, m.reassigned), m.reassigned),
-                None => (
-                    filtered_bindings(&ctx.bindings, &ctx.reassigned),
-                    &ctx.reassigned,
-                ),
-            };
-            let mut devices = DeviceNames::default();
-            for (local, import) in &ctx.imports {
-                devices.bind(local, &import.source, &import.imported);
-            }
-            let read = |key| {
-                let bindings = bindings.as_ref();
-                let Some(object) = object else {
-                    let mut seen = std::collections::BTreeSet::new();
-                    return if spread_omits_key(value, key, bindings, written, &devices, &mut seen) {
-                        BrowserSetting::Missing
-                    } else {
-                        BrowserSetting::Override(None)
-                    };
-                };
-                match shared::property_lookup_literal_deep(object, key, bindings, written, &devices)
-                {
-                    shared::PropertyLookup::Missing => BrowserSetting::Missing,
-                    shared::PropertyLookup::Invalidated(_)
-                    | shared::PropertyLookup::OpaqueSpread(_) => BrowserSetting::Override(None),
-                    shared::PropertyLookup::Value(expr) => {
-                        let resolved = if in_module {
-                            shared::expression_value(expr, bindings)
-                        } else {
-                            resolve_browser_value(expr, ctx).0
-                        };
-                        let value = crate::codebase::ts_source::unwrap_ts_wrappers(resolved);
-                        BrowserSetting::read(value, ctx.source, is_undefined(value, ctx))
-                    }
-                }
-            };
-            options.browser_use = Some((read("baseURL"), read("testIdAttribute")));
+            browser::merge_use(options, value, ctx);
             return Ok(());
         }
         Some("baseURL") | Some("testIdAttribute") => {
-            let (value, _) = resolve_browser_value(value, ctx);
-            let value = crate::codebase::ts_source::unwrap_ts_wrappers(value);
-            let literal = Some(BrowserSetting::read_direct(
-                value,
-                ctx.source,
-                is_undefined(value, ctx),
-            ));
-            if name == Some("baseURL") {
-                options.base_url = literal;
-            } else {
-                options.test_id_attribute = literal;
-            }
+            browser::merge_direct(options, name.unwrap_or_default(), value, ctx);
             return Ok(());
         }
         _ => {}
@@ -170,11 +72,65 @@ pub(super) fn merge_property(
 }
 
 pub(super) fn obscure_selection(options: &mut Options, ctx: &Ctx<'_, '_>, span: oxc_span::Span) {
+    obscure_browser_settings(options, ctx, span, |_| false);
+    obscure_test_files(options, ctx, span);
+}
+
+/// Hides what a spread can define. The names of its keys decide the browser
+/// settings. The files to run need values that are plain reads too.
+pub(super) fn obscure_by_spread<'a>(
+    options: &mut Options,
+    ctx: &Ctx<'a, '_>,
+    spread: &'a SpreadElement<'a>,
+) {
+    let omits = |key: &str| project_spread_omits(&spread.argument, key, ctx);
+    obscure_browser_settings(options, ctx, spread.span, omits);
+    obscure_test_files(options, ctx, spread.span);
+}
+
+/// Whether spreading `expression` into a project cannot define `key`.
+fn project_spread_omits<'a>(expression: &'a Expression<'a>, key: &str, ctx: &Ctx<'a, '_>) -> bool {
+    let mut written = ctx.reassigned.clone();
+    if let Some(module) = ctx.module {
+        written.extend(module.reassigned.iter().cloned());
+    }
+    let mut seen = BTreeSet::new();
+    let devices = browser::device_names(ctx);
+    spread_omits_key(
+        expression,
+        key,
+        &ctx.bindings,
+        &written,
+        &devices,
+        true,
+        &mut seen,
+    )
+}
+
+fn obscure_browser_settings(
+    options: &mut Options,
+    ctx: &Ctx<'_, '_>,
+    span: oxc_span::Span,
+    omits: impl Fn(&str) -> bool,
+) {
+    let offset = span.start as usize;
+    if !omits("use") {
+        options.browser_use = Some((
+            unreadable("baseURL", ctx, offset),
+            unreadable("testIdAttribute", ctx, offset),
+        ));
+    }
+    if !omits("baseURL") {
+        options.base_url = Some(unreadable("baseURL", ctx, offset));
+    }
+    if !omits("testIdAttribute") {
+        options.test_id_attribute = Some(unreadable("testIdAttribute", ctx, offset));
+    }
+}
+
+fn obscure_test_files(options: &mut Options, ctx: &Ctx<'_, '_>, span: oxc_span::Span) {
     // An opaque spread cannot prove that an earlier invalid directory was replaced.
     options.directory_unknown = true;
-    options.browser_use = Some((BrowserSetting::unknown(), BrowserSetting::unknown()));
-    options.base_url = Some(BrowserSetting::unknown());
-    options.test_id_attribute = Some(BrowserSetting::unknown());
     options.test_match = Some(Patterns::opaque_spread(
         span,
         ctx.source,

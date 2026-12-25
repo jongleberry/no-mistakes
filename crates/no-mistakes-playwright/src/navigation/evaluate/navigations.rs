@@ -14,6 +14,8 @@ pub struct Navigations {
     pub unreadable: BTreeSet<(PathBuf, u32)>,
     /// Each of `urls` with an unknown part, with the file and line of its `goto`.
     pub partial: BTreeSet<(String, PathBuf, u32)>,
+    /// Each absolute URL in `urls`, with the file and line of its `goto`.
+    pub absolute: BTreeSet<(String, PathBuf, u32)>,
     /// Files the spec uses that do not parse, so what they open is not known.
     pub unparsed: BTreeSet<PathBuf>,
 }
@@ -53,11 +55,14 @@ impl Evaluator<'_> {
                     readable = false;
                 } else if is_candidate_url(text) {
                     found.urls.insert(text.to_owned());
+                    let calls = lines
+                        .clone()
+                        .map(|line| (text.to_owned(), path.clone(), line));
                     if text.contains(UNREADABLE_PART) {
-                        let calls = lines.clone();
-                        found
-                            .partial
-                            .extend(calls.map(|line| (text.to_owned(), path.clone(), line)));
+                        found.partial.extend(calls.clone());
+                    }
+                    if !text.starts_with('/') {
+                        found.absolute.extend(calls);
                     }
                 } else if !has_scheme(text) {
                     // A relative URL depends on a base the analysis may not know.

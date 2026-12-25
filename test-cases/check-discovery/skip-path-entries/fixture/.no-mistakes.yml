@@ -1,0 +1,16 @@
+filesystem:
+  skipDirectories: [web/gen]
+rules:
+  - rule: unique-exports
+    scope: repository
+  - rule: complexity
+    scope: repository
+    options: {max: 1}
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [web, other]
+      forbiddenModules: [fs]
+      relationships: [import]

@@ -58,9 +58,14 @@ A literal relative URL with a direct `import.meta.url` base is a `resource` edge
 file it names, for example a worker script or an image. `--relationship resource`
 selects it, and an unfiltered traversal includes it. A `.js` URL also has an edge to the
 TypeScript source that emits the file, whether or not the `.js` file exists. Write the
-URL in this form:
-`new globalThis.URL(...)`, a base stored in a variable, a computed path, and a worker
-path without its extension give no edge.
+URL in this form: `new globalThis.URL(...)`, a base stored in a variable, a computed path,
+and a worker path without its extension give no edge.
+
+A path without `./` or `../` is looked up beside the module, then through the tsconfig
+`paths` and `baseUrl` of the module, then as a workspace package. The first place that has
+the `.js` file or its TypeScript source is used. A file of an installed package gives no
+edge, and neither does an alias that only the bundler config declares: declare it in
+tsconfig `paths` too.
 
 ## CJS require()
 
@@ -133,10 +138,15 @@ needs the package in its Cargo dependency closure, unless that closure cannot
 be proven, and Go needs an import. Two connected Rust crates can still be linked
 by a name that only repeats, such as a method. A Go folder with no `go.mod` at or
 above it, or whose nearest one names no module, is matched by the end of the
-import path, so it can be linked by an import that only shares that end. An
-`include!` that cannot be followed and whose literals end in no file name, in a
-listed package or not, makes names match across all packages. If an expected edge
-is missing, check that each Rust crate under `tests.rust.packages` has its
+import path, so it can be linked by an import that only shares that end.
+
+A Rust package that compiles a file of another package, through `include!`,
+`#[path]` or a manifest target, keeps its links to that file. When the path or
+a re-export that the file uses cannot be followed, there is no edge: look for `unread-rust-include` in
+`diagnostics`, for `uncertain: true` in `dead-exports`, and for `unread-include`
+in `call-sites` and in the warnings of `signature-impact`, and open the file they
+name. Do not delete an uncertain export before that. If an expected edge is
+missing, check that each Rust crate under `tests.rust.packages` has its
 `Cargo.toml` and lists the dependency; the dependency itself need not be listed
 there. See [Names that repeat](docs/graph-edges.md#names-that-repeat).
 
@@ -218,7 +228,10 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   `nodemon`, `tsx`, `esno`, `jiti`, `ts-node`, `ts-node-dev`, `vite-node`, `bun`,
   `bash`, `sh`, `zsh`, `dash`, `ash`, `ksh`, `deno`, `python`, `python3`,
   `ruby`, `perl`, `vitest`, `jest`, `mocha`, `playwright test`, also behind
-  `npx`, `bunx`, `pnpm`, `yarn`, `npm exec`, `uv run` or `env`.
+  `npx`, `bunx` or `bun x`, `pnpm`, `yarn`, `npm exec`, `uv run` or `env`.
+- A subcommand that runs or builds the file counts (`deno serve`,
+  `deno compile`, `vitest bench`, `node inspect`); one that only reads it does
+  not (`deno lint`, `deno check`).
 - In a `Bun.spawn` array `process.execPath` is Bun. A program that is none of
   the above and stands in front of a runtime (`cross-env A=1 node x.ts`,
   `timeout 10 node x.ts`, `c8`, `dotenv --`, `bundle exec ruby`) runs it, and an
@@ -226,16 +239,35 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   `spawn` and `execFile` arrays read neither.
 - Modules named by `--import`, `--require`, `--loader` or `--preload`, and test
   runner configs, get an edge too. `cwd` is read from the options object.
+- A flag that changes the folder is applied to the files that follow it:
+  `uv --directory`, `env -C`/`--chdir`, `pnpm -C`/`--dir`, `yarn --cwd`,
+  `bunx --cwd` and `bun --cwd`, on top of the launch's own `cwd`. A folder
+  that is a variable, a computed value or an absolute path gives no edge, and
+  the launch is reported as `unreadable-launch-folder` when it names a file.
+  Test planning (`tests plan`, `tests impact`, `impacted-checks`) still selects
+  the tests behind the launch: it guesses a link to every file the launch could
+  name, one whose path ends with the name. Such a selection has
+  `unreadable-launch` in `via`, and `tests plan` and `impacted-checks` also warn
+  when a changed file could be the named one. `dependencies` and `dependents`
+  never show the guessed link. Write the folder as a literal relative path to
+  drop the guess.
+- In a command string a folder ends at the first shell operator. A folder flag
+  behind another program (`cross-env A=1 pnpm -C app exec node x.mjs`) is
+  neither applied nor reported (#9035), so that link can name the wrong file.
 - A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
 
-No edge: a script that is not a literal, inline code (`-e`, `-p`, shell `-c`,
-Python `-c`), a Python `-m` module and what follows it, a package script or
+No edge: a script that is not a literal, inline code (`-e`, `-p`, Python `-c`),
+a Python `-m` module and what follows it, a launch whose folder
+flag is a variable, a computed value or an absolute path, a package script or
 task (`bun run build`, `deno task build`), or another program in an array
 (`git`, `eslint`). An unreadable command or a spread before the script also
 gives none for `spawn` and `execFile`; `Bun.spawn` keeps the edge. A script
 behind a program that takes it directly and is not listed, or behind a wrapper
 with no runtime after it (`timeout 10 ./x.sh`), has no edge in an array; name
 the runtime to get one.
+
+Shell `-c` gives no edge in a `spawn` or `execFile` array. A `Bun.spawn` array
+or a command string still links a `-c` argument that is a script path.
 
 Only the first file of a run that names several is linked, so
 `node --test a.test.mjs b.test.mjs` and `vitest run a b` link `a` alone.
@@ -286,10 +318,10 @@ scope. Known limits:
 
 - Only a route helper declared at file level or imported is followed. A helper
   declared inside a function or block gives no link, and it hides a helper of
-  the same name there. In some places the link to the file-level helper wrongly
-  stays: inside the body of another route helper, and after the block that
-  holds a `var` of the name, when that `var` is two or more blocks deep, in a
-  `switch` case, or in a loop body one block deep.
+  the same name there. In two places the link to the file-level helper wrongly
+  stays: inside the body of another route helper, and in a function that
+  declares the name with a `var` in a loop, in a `switch` case, or two or more
+  blocks deep, after that loop, `switch` or block.
 - A register object that is a function parameter, as in
   `(app) => app.get("/users", handler)`, or is declared inside a function, gives
   no route. Declare the object at file level and do not shadow it where the

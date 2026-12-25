@@ -34,7 +34,7 @@ pub(in crate::rule_findings) fn unanalyzable(
                     "selector [{}=\"{}\"] is unanalyzable at effort low; {}",
                     selector.attribute,
                     selector.value,
-                    crate::schema::PLAYWRIGHT_LOW_EFFORT_REWRITE
+                    crate::schema::low_effort_rewrite(&selector.attribute)
                 ),
                 import: None,
                 target: Some(format!("{}={}", selector.attribute, selector.value)),
@@ -63,7 +63,7 @@ pub(in crate::rule_findings) fn unanalyzable_html_ids(
                 line: selector.line,
                 message: format!(
                     "selector [id=\"{value}\"] is unanalyzable at effort low; {}",
-                    crate::schema::PLAYWRIGHT_HTML_ID_REWRITE,
+                    crate::schema::low_effort_rewrite(HTML_ID_ATTRIBUTE),
                 ),
                 import: None,
                 target: Some(format!("id={value}")),

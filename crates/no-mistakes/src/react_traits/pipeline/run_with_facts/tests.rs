@@ -13,6 +13,15 @@ fn analyze(
     targets: &[String],
     shared: &CheckFactMap,
 ) -> Result<Vec<ComponentFacts>> {
+    analyze_reported(root, file_config, targets, shared).map(|reported| reported.items)
+}
+
+fn analyze_reported(
+    root: &Path,
+    file_config: &FileConfig,
+    targets: &[String],
+    shared: &CheckFactMap,
+) -> Result<Reported<ComponentFacts>> {
     let session = AnalysisSession::disabled();
     let imports = ImportSources::from_visible(root, &shared.files, &session, None)?;
     let resolution = imports.inputs(&session);
@@ -231,12 +240,14 @@ fn run_analyze_inner_with_facts_covers_fallback_missing_cache_and_errors() {
         }
         .into(),
     );
-    let parse_error = analyze(
+    let unread = analyze_reported(
         &root,
         &file_config,
         &["app/components/Child.tsx".to_string()],
         &bad_facts,
     )
-    .unwrap_err();
-    assert!(parse_error.to_string().contains("syntax error"));
+    .unwrap();
+    assert!(unread.items.is_empty());
+    assert_eq!(unread.unjudged_files, ["app/components/Child.tsx"]);
+    assert_eq!(unread.incomplete_files[0].message, "syntax error");
 }

@@ -23,10 +23,11 @@ fn shared_traversal_reuses_equivalent_symbol_free_graphs_for_plain_reports() {
         .unwrap();
 
     let work = observer.snapshot().work;
-    // Preparation materializes the canonical graph once; both reports reuse it.
+    // Preparation materializes the canonical graph once; both reports reuse it,
+    // and each reads it once more for its launch diagnostics.
     assert_eq!(shared.graph_builds, 1);
     assert_eq!(work["graph.builds"], 1);
-    assert_eq!(work["graph.reuses"], 1);
+    assert_eq!(work["graph.reuses"], 3);
     assert_eq!(work["traversal.computations"], 2);
 }
 

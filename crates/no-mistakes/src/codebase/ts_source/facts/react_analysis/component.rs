@@ -1,3 +1,4 @@
+use no_mistakes_ts_facts::unread::IncompleteFile;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -39,6 +40,10 @@ pub struct AggregatedFacts {
     pub uses_context_provider: bool,
     pub uses_suspense: bool,
     pub has_fetch: bool,
+    /// Files below this component that could not be read or parsed. A trait that
+    /// is `false` here can still come from one of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub incomplete_files: Vec<IncompleteFile>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -88,6 +93,7 @@ impl std::fmt::Display for Environment {
     }
 }
 
+#[derive(Clone)]
 pub(crate) struct FileAnalysis {
     pub(crate) components: Arc<Vec<ComponentFacts>>,
 }

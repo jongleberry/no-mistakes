@@ -95,20 +95,17 @@ fn allow_list_suppresses_matches_and_reports_stale_entries() {
         ],
     )
     .unwrap();
-    let findings = list.apply(
-        "db/schema.json",
-        vec![
-            finding("table:accounts"),
-            finding("table:accounts"),
-            finding("table:events"),
-            RuleFinding {
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
-                target: None,
-                ..finding("table:events")
-            },
-        ],
-    );
+    let findings = list.apply(vec![
+        finding("table:accounts"),
+        finding("table:accounts"),
+        finding("table:events"),
+        RuleFinding {
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+            target: None,
+            ..finding("table:events")
+        },
+    ]);
     assert_eq!(
         findings
             .iter()
@@ -117,12 +114,12 @@ fn allow_list_suppresses_matches_and_reports_stale_entries() {
         [
             "db/schema.json: table:events: checked",
             "db/schema.json: table:events: checked",
-            "db/schema.json: stale schema-catalog-test-rule allow entry: column:accounts.id",
+            "stale schema-catalog-test-rule allow entry: column:accounts.id; nothing needs it, so remove the entry",
         ]
     );
     assert_eq!(findings[2].target.as_deref(), Some("column:accounts.id"));
     assert_eq!(findings[2].line, 1);
-    assert_eq!(findings[2].file, "db/schema.json");
+    assert_eq!(findings[2].file, ".no-mistakes.yml");
 }
 
 #[test]
@@ -210,13 +207,10 @@ fn allow_list_matches_quoted_and_unquoted_table_spellings() {
     assert!(list.contains("table:\"Order Items\""));
     let keys: Vec<_> = list.entry_keys().map(|(_, key)| key).collect();
     assert_eq!(keys[0], "table:Accounts");
-    let kept = list.apply(
-        "db/schema.json",
-        vec![
-            finding("table:\"Accounts\""),
-            finding("table:\"Order Items\""),
-        ],
-    );
+    let kept = list.apply(vec![
+        finding("table:\"Accounts\""),
+        finding("table:\"Order Items\""),
+    ]);
     assert_eq!(kept.len(), 2, "{kept:#?}");
     assert!(kept.iter().all(|f| f.message.contains("stale")));
 }

@@ -1,0 +1,5 @@
+{
+  "name": "imports-redirect-fixture",
+  "private": true,
+  "workspaces": ["packages/*", "app"]
+}

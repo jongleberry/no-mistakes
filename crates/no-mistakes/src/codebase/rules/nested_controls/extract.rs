@@ -20,7 +20,7 @@ use props::Ancestor;
 
 use crate::fx::FxHashSet;
 
-pub(crate) use facts::{Component, Export, FileControls, Item, Loaded, Target};
+pub(crate) use facts::{Component, DynamicLoad, Export, FileControls, Item, Loaded, Target};
 pub(crate) use props::{Kind, Location, UnanalyzableReason};
 
 struct Owner<'p, 'a> {

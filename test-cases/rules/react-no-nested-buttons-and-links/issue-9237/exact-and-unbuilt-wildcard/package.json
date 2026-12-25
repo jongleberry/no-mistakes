@@ -1,0 +1,5 @@
+{
+  "name": "exact-and-unbuilt-wildcard-fixture",
+  "private": true,
+  "workspaces": ["packages/*"]
+}

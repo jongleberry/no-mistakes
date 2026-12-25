@@ -1,0 +1,4 @@
+{
+  "name": "@acme/forms",
+  "main": "./src/submit-button.tsx"
+}

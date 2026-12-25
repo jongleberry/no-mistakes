@@ -19,13 +19,20 @@ also produces one gap. Missing or excluded helpers with unknown effects
 report at the nearest in-scope call.
 
 An unrecognized use of a tracked transaction produces a gap at that use.
-Examples include `let run = tx.query`, `new Repo(tx)` and `tx.execute(sql)`.
+Examples include `let run = tx.query`, `new Repo(tx)` and `tx.execute(sql)`,
+both in a helper and in the function that opens the transaction. So does passing
+`tx.query` or `tx.client` to a call that cannot be followed. In the opening
+function, reading or passing another property, such as `tx.id`, is quiet.
+`tx.client.query(...)` in the opening function is a gap even when its SQL is
+static, because the rule does not read SQL run through `tx.client`.
 Truth, null, `typeof` and `in` tests, sibling option fields, returning the
 handle or options, and no-argument controls such as `commit()` are quiet. The inventory
 follows a transaction through options objects, object spreads and a fallback
 such as `options.query ?? write` or `tx.query || write`. Passing it to a function imported from
 `importSpecifier` does not by itself add a gap. The rule trusts that library
-boundary and does not inspect the library's implementation. Queries in a
+boundary and does not inspect the library's implementation. A project can
+declare which argument of a library function is SQL, so the locks written there
+are listed and a key or a label is never read as a statement. Queries in a
 visible transaction callback still count.
 
 When a partially parsed SQL file contains a recovered routine or procedural
@@ -91,6 +98,17 @@ once and used by several queries. The inventory follows the call and reads the
 fragments, so a `FOR SHARE` in any part of the query is listed where it is
 written, and a query without one needs no baseline entry. A fragment whose text
 is not known leaves a gap at the query.
+
+A helper can pick between constant texts by an option, such as one conditional
+that chooses one of two `sql` templates. Every combination of the constant
+choices is a form of the statement, and the inventory reads each form, so a
+lock that exists in only one of them is still found. The number of forms is
+bounded; a statement whose constant choices multiply past the bound stays
+unresolved, but its gap says "executor SQL alternatives exceed the analysis limit"
+instead of "executor SQL could not be resolved", so a bounded explosion can
+be told apart from genuinely dynamic SQL. The bound is 16 forms. A statement
+composed from a frozen object record has a separate bound of 64 forms; a
+statement past that bound stays unresolved with the generic reason.
 
 ## Valid example
 

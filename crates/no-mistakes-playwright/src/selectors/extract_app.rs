@@ -1,11 +1,7 @@
-use super::dynamic_values::DynamicIdentifierValues;
-use super::jsx_resolve::{
-    app_selector_values, app_selector_values_from_visible, SelectorFileContext,
-};
-use super::scoped_defaults::{
-    collect_scoped_static_identifier_defaults, ScopedStaticIdentifierDefault,
-};
+use super::jsx_resolve::{app_selector_values, SelectorContext};
+use super::scoped_defaults::ScopedDefaults;
 use super::types::{AppSelector, SelectorRegexes};
+use super::values::{FileValues, ImportSource, StaticExportCache};
 use super::HTML_ID_ATTRIBUTE;
 use crate::ast;
 use oxc_ast_visit::Visit;
@@ -30,6 +26,7 @@ pub fn collect_app_selectors_from_candidates(
         .map(|path| no_mistakes_ts_facts::path_norm::normalize_path(path))
         .collect::<no_mistakes_ts_facts::fx::PathSet>();
     let regexes = super::regex_mod::compile_selector_regexes(attributes, &component_attributes);
+    let export_cache = StaticExportCache::default();
 
     let selectors: BTreeSet<AppSelector> = candidates
         .into_par_iter()
@@ -41,12 +38,13 @@ pub fn collect_app_selectors_from_candidates(
                 read_prepared_or_open(sources, &path)
                     .map_err(|error| anyhow::anyhow!("{error}"))
                     .and_then(|source| {
-                        extract_app_selectors_with_regexes_from_visible(
+                        extract_app_selectors_with_regexes_from_visible_cached(
                             &path,
                             &source,
                             &regexes,
                             &visible_files,
                             sources,
+                            &export_cache,
                         )
                     }),
             )
@@ -74,7 +72,7 @@ pub fn extract_app_selectors_with_regexes(
     source: &str,
     regexes: &SelectorRegexes,
 ) -> anyhow::Result<Vec<AppSelector>> {
-    extract_app_selectors_with_regexes_inner(path, source, regexes, None, None)
+    extract_app_selectors_with_regexes_inner(path, source, regexes, None, None, None)
 }
 
 pub fn extract_app_selectors_with_regexes_from_visible(
@@ -84,7 +82,32 @@ pub fn extract_app_selectors_with_regexes_from_visible(
     visible_files: &no_mistakes_ts_facts::fx::PathSet,
     sources: Option<&dyn no_mistakes_ts_analysis::source_access::SourceAccess>,
 ) -> anyhow::Result<Vec<AppSelector>> {
-    extract_app_selectors_with_regexes_inner(path, source, regexes, Some(visible_files), sources)
+    extract_app_selectors_with_regexes_inner(
+        path,
+        source,
+        regexes,
+        Some(visible_files),
+        sources,
+        None,
+    )
+}
+
+pub fn extract_app_selectors_with_regexes_from_visible_cached(
+    path: &Path,
+    source: &str,
+    regexes: &SelectorRegexes,
+    visible_files: &no_mistakes_ts_facts::fx::PathSet,
+    sources: Option<&dyn no_mistakes_ts_analysis::source_access::SourceAccess>,
+    exports: &StaticExportCache,
+) -> anyhow::Result<Vec<AppSelector>> {
+    extract_app_selectors_with_regexes_inner(
+        path,
+        source,
+        regexes,
+        Some(visible_files),
+        sources,
+        Some(exports),
+    )
 }
 
 fn extract_app_selectors_with_regexes_inner(
@@ -93,94 +116,81 @@ fn extract_app_selectors_with_regexes_inner(
     regexes: &SelectorRegexes,
     visible_files: Option<&no_mistakes_ts_facts::fx::PathSet>,
     sources: Option<&dyn no_mistakes_ts_analysis::source_access::SourceAccess>,
+    exports: Option<&StaticExportCache>,
 ) -> anyhow::Result<Vec<AppSelector>> {
+    let local_cache;
+    let exports = match exports {
+        Some(cache) => cache,
+        None => {
+            local_cache = StaticExportCache::default();
+            &local_cache
+        }
+    };
     ast::with_program(path, source, |program, source| {
         extract_app_selectors_from_program(
-            path,
             source,
-            program,
+            &FileValues::new(path, program),
             regexes,
-            ExtractProgramOptions {
+            ImportSource {
+                file: path,
                 visible_files,
-                defer_cross_file: false,
                 sources,
-                recover_dynamic: true,
+                exports: Some(exports),
+                defer: false,
             },
+            true,
         )
     })
 }
 
-struct ExtractProgramOptions<'a> {
-    visible_files: Option<&'a no_mistakes_ts_facts::fx::PathSet>,
-    defer_cross_file: bool,
-    sources: Option<&'a dyn no_mistakes_ts_analysis::source_access::SourceAccess>,
-    recover_dynamic: bool,
-}
-
+/// `values` is shared by every selector configuration and the export facts of
+/// one file, so its symbols are built at most once.
 pub fn extract_app_selectors_from_program_from_visible_deferred(
     path: &Path,
     source: &str,
-    program: &oxc_ast::ast::Program<'_>,
+    values: &FileValues<'_>,
     regexes: &SelectorRegexes,
     visible_files: &no_mistakes_ts_facts::fx::PathSet,
     recover_dynamic: bool,
 ) -> Vec<AppSelector> {
     extract_app_selectors_from_program(
-        path,
         source,
-        program,
+        values,
         regexes,
-        ExtractProgramOptions {
+        ImportSource {
+            file: path,
             visible_files: Some(visible_files),
-            defer_cross_file: true,
             sources: None,
-            recover_dynamic,
+            exports: None,
+            defer: true,
         },
+        recover_dynamic,
     )
 }
 
 fn extract_app_selectors_from_program(
-    path: &Path,
     source: &str,
-    program: &oxc_ast::ast::Program<'_>,
+    values: &FileValues<'_>,
     regexes: &SelectorRegexes,
-    options: ExtractProgramOptions<'_>,
+    imports: ImportSource<'_>,
+    recover_dynamic: bool,
 ) -> Vec<AppSelector> {
-    let scoped_static_identifier_defaults = collect_scoped_static_identifier_defaults(program);
-    let dynamic_identifier_values = if options.recover_dynamic {
-        match (options.visible_files, options.defer_cross_file) {
-            (Some(visible), true) => {
-                super::dynamic_values::collect_dynamic_identifier_values_with_file_from_visible_deferred(
-                    program, source, path, visible,
-                )
-            }
-            (Some(visible), false) => {
-                super::dynamic_values::collect_dynamic_identifier_values_with_file_from_visible(
-                    program, source, path, visible, options.sources,
-                )
-            }
-            (None, _) => super::dynamic_values::collect_dynamic_identifier_values_with_file(
-                program, source, path,
-            ),
-        }
-    } else {
-        Vec::new()
-    };
+    let defaults = ScopedDefaults::collect(values);
     let mut visitor = AppSelectorVisitor {
-        path,
-        source,
+        path: imports.file,
         attributes: &regexes.app_attributes,
         component_attributes: &regexes.component_attributes,
         html_ids: regexes.html_ids,
-        scoped_static_identifier_defaults: &scoped_static_identifier_defaults,
-        dynamic_identifier_values: &dynamic_identifier_values,
-        program,
-        visible_files: options.visible_files,
-        sources: options.sources,
-        recover_dynamic: options.recover_dynamic,
+        context: SelectorContext {
+            source,
+            values,
+            defaults: &defaults,
+            imports,
+            recover_dynamic,
+        },
         selectors: Vec::new(),
     };
-    visitor.visit_program(program);
+    visitor.visit_program(values.program);
     visitor.selectors
 }
 

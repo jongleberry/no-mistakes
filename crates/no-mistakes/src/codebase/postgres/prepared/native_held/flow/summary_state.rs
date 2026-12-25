@@ -154,7 +154,7 @@ pub(super) fn summarize_call(
     known: &BTreeMap<String, HelperSummary>,
     out: &mut HelperSummary,
 ) {
-    extend_unique(&mut out.external_modules, &call.external_modules);
+    out.note_external(call);
     let Some(name) = &call.local_name else {
         return;
     };
@@ -184,11 +184,14 @@ pub(super) fn summarize_call(
             }
         }
     }
-    extend_unique(&mut out.external_modules, &callee.external_modules);
+    extend_unique(&mut out.request_modules, &callee.request_modules);
+    extend_unique(&mut out.other_modules, &callee.other_modules);
+    out.package_io
+        .extend(callee.package_io.clone().for_callers(&st.deferred));
     out.has_unresolved |= callee.has_unresolved;
 }
 
-fn extend_unique(dst: &mut Vec<String>, items: &[String]) {
+pub(super) fn extend_unique(dst: &mut Vec<String>, items: &[String]) {
     for item in items {
         if !dst.contains(item) {
             dst.push(item.clone());

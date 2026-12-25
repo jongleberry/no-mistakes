@@ -65,9 +65,15 @@ impl ScopeVisitor<'_> {
                     line,
                     sql.as_deref(),
                 );
+                let (variants, variants_limit) = if reached {
+                    crate::embedded::forms_limit::capture(|| self.recover_variants(text))
+                } else {
+                    (None, false)
+                };
                 BindingState {
                     condition_key: Some(self.declaration_choice_key(text, start)),
-                    variants: reached.then(|| self.recover_variants(text)).flatten(),
+                    variants,
+                    variants_limit,
                     sql,
                     kind,
                     sql_source_positions,
@@ -82,6 +88,7 @@ impl ScopeVisitor<'_> {
         self.scopes[scope].insert(name.clone(), binding);
         self.clear_builder_fragment(scope, &name);
         self.note_builder_init(scope, &name, text, sql.as_deref(), line);
+        self.note_text_start(scope, &name, text);
     }
 
     fn captured(&self, source: &str, line: u32) -> BindingState {
@@ -91,6 +98,7 @@ impl ScopeVisitor<'_> {
         // Another function can run before or after the variable changes.
         if binding.kind != EmbeddedSqlKind::ImmutableLocal && self.append_crosses_function(source) {
             binding.variants = None;
+            binding.variants_limit = false;
         }
         BindingState {
             value_identity: None,
@@ -108,6 +116,7 @@ fn unknown(line: u32) -> BindingState {
         builder_effect_revision: 0,
         condition_key: None,
         variants: None,
+        variants_limit: false,
         sql: None,
         kind: EmbeddedSqlKind::Dynamic,
         line,

@@ -1,3 +1,4 @@
+use super::browser_setting_warnings::{BrowserSettingUse, SettingUses};
 use super::context::{DiscoveredTestFile, TestAnalysisContext};
 use super::routes_index::route_specificity;
 use super::types::{
@@ -5,9 +6,10 @@ use super::types::{
 };
 use crate::facts::paths::relative_string;
 use crate::facts::test_file_occurrences::TestFileOccurrences;
-use crate::matcher;
 use crate::playwright_tests::{TestOccurrence, TestOccurrenceScope, TestStatus};
 use crate::url::normalize_url;
+use std::collections::BTreeSet;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 pub fn analyze_prepared_test_occurrences(
@@ -26,12 +28,23 @@ pub fn analyze_direct_test_occurrences(
     occurrences: &TestFileOccurrences,
 ) -> TestFileAnalysis {
     let rel_test_file = Arc::new(relative_string(context.root, &test_file.path));
-    let mut edges = route_edges(test_file, context, &rel_test_file, occurrences.urls());
+    let mut urls = SettingUses::new(test_file, &rel_test_file, "baseURL");
+    let mut edges = route_edges(
+        test_file,
+        context,
+        &rel_test_file,
+        occurrences.urls(),
+        |raw| urls.record_url(context.route_index, None, raw.line, &raw.value),
+    );
+    let mut calls = SettingUses::new(test_file, &rel_test_file, "testIdAttribute");
     edges.extend(selector_edges(
         context,
         &rel_test_file,
         occurrences.selectors(),
+        &mut calls,
     ));
+    let mut browser_setting_uses = urls.into_uses();
+    browser_setting_uses.append(&mut calls.into_uses());
     let test_id_attributes = test_file.test_id_attributes();
     let helper_references = occurrences
         .helper_references()
@@ -58,6 +71,7 @@ pub fn analyze_direct_test_occurrences(
         edges,
         possible_edges: Vec::new(),
         helper_references,
+        browser_setting_uses,
     }
 }
 
@@ -80,7 +94,27 @@ pub fn reached_route_edges(
             line: 0,
         })
         .collect();
-    route_edges(test_file, context, &rel_test_file, &urls)
+    route_edges(test_file, context, &rel_test_file, &urls, |_| ())
+}
+
+/// The absolute URLs a spec opens, itself or through the code it uses, that match
+/// nothing because `baseURL` could not be read.
+pub fn reached_setting_uses(
+    test_file: &DiscoveredTestFile,
+    context: &TestAnalysisContext<'_>,
+    absolute: &BTreeSet<(String, PathBuf, u32)>,
+) -> Vec<BrowserSettingUse> {
+    let rel_test_file = Arc::new(relative_string(context.root, &test_file.path));
+    let base_urls = test_file.base_urls();
+    let mut uses = SettingUses::new(test_file, &rel_test_file, "baseURL");
+    for (url, file, line) in absolute {
+        if normalize_url(url, &base_urls).is_none() {
+            let file =
+                (*file != test_file.path).then(|| Arc::new(relative_string(context.root, file)));
+            uses.record_url(context.route_index, file.as_ref(), *line, url);
+        }
+    }
+    uses.into_uses()
 }
 
 fn route_edges(
@@ -88,6 +122,7 @@ fn route_edges(
     context: &TestAnalysisContext<'_>,
     rel_test_file: &Arc<String>,
     urls: &[TestOccurrence<String>],
+    mut on_unknown_origin: impl FnMut(&TestOccurrence<String>),
 ) -> Vec<Edge> {
     let base_urls = test_file.base_urls();
     let mut edges = Vec::new();
@@ -98,15 +133,10 @@ fn route_edges(
             continue;
         }
         let Some(url) = normalize_url(&raw_url.value, &base_urls) else {
+            on_unknown_origin(raw_url);
             continue;
         };
-        let ref_segments = matcher::reference_segments(&url);
-        let matching_routes: Vec<_> = context
-            .route_index
-            .candidates(&ref_segments)
-            .into_iter()
-            .filter(|route| matcher::matches_segments(&ref_segments, &route.segments))
-            .collect();
+        let matching_routes = context.route_index.matching(&url);
         let Some(best_specificity) = matching_routes
             .iter()
             .map(|route| route_specificity(&route.segments))
@@ -141,6 +171,7 @@ fn selector_edges(
     context: &TestAnalysisContext<'_>,
     rel_test_file: &Arc<String>,
     selectors: &[TestOccurrence<crate::selectors::PlaywrightSelector>],
+    uses: &mut SettingUses<'_>,
 ) -> Vec<Edge> {
     let mut edges = Vec::new();
     for selector in selectors {
@@ -149,24 +180,21 @@ fn selector_edges(
         {
             continue;
         }
+        let matches = context.selector_index.matches(&selector.value);
+        // One call has an occurrence for each attribute it can stand for.
+        uses.record_selector(selector.line, &selector.value.selector, !matches.is_empty());
         let test_name = selector.test_name.clone().map(Arc::new);
         let describe_path = Arc::new(selector.describe_path.clone());
-        edges.extend(
-            context
-                .selector_index
-                .matches(&selector.value)
-                .into_iter()
-                .map(|app_selector| Edge::Selector {
-                    test_file: rel_test_file.clone(),
-                    test_name: test_name.clone(),
-                    describe_path: describe_path.clone(),
-                    app_file: app_selector.app_file.clone(),
-                    attribute: app_selector.selector.attribute.clone(),
-                    value: app_selector.value.clone(),
-                    selector: selector.value.selector.clone(),
-                    line: selector.line,
-                }),
-        );
+        edges.extend(matches.into_iter().map(|app_selector| Edge::Selector {
+            test_file: rel_test_file.clone(),
+            test_name: test_name.clone(),
+            describe_path: describe_path.clone(),
+            app_file: app_selector.app_file.clone(),
+            attribute: app_selector.selector.attribute.clone(),
+            value: app_selector.value.clone(),
+            selector: selector.value.selector.clone(),
+            line: selector.line,
+        }));
     }
     edges
 }

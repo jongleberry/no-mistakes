@@ -52,6 +52,7 @@ pub(in super::super) fn explicit_project_setup_data(
             explicit_project: true,
             runner: super::discovery::Runner::Vitest,
             project_name: Some(name.clone()),
+            unproven: false,
         });
     }
     Ok(data)
@@ -97,7 +98,7 @@ pub(super) fn all_runner_projects(config: &NoMistakesConfig) -> bool {
             .any(|rule| rule_selects_all_runners(config, rule))
 }
 
-fn rule_selects_all_runners(config: &NoMistakesConfig, rule: &RuleDef) -> bool {
+pub(super) fn rule_selects_all_runners(config: &NoMistakesConfig, rule: &RuleDef) -> bool {
     // Application scope narrows an explicit runner selection; it does not turn
     // that selection into a broad Vitest/Jest execution.
     rule.tests.vitest.is_empty()

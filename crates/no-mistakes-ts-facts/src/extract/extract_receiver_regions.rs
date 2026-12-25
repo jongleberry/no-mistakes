@@ -28,6 +28,7 @@ fn visit_statements_with_receiver_region<'a>(
     statements: &oxc_allocator::Vec<'a, Statement<'a>>,
 ) {
     collector.register_paired_objects(statements);
+    collector.note_exit_guards(statements);
     if !collector
         .receiver_conditional_region
         .is_some_and(|(_, admitted)| admitted == u32::MAX)

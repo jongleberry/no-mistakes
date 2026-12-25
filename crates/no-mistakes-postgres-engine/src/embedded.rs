@@ -28,13 +28,13 @@ mod statement_api_tests;
 mod tests;
 pub use byte_origins::SqlByteOrigins;
 pub use call::{
-    EmbeddedSqlCall, EmbeddedSqlIdentifierOrigin, EmbeddedSqlIdentifierOriginKind, EmbeddedSqlKind,
-    EmbeddedSqlReceiverEvidence, EmbeddedSqlVariant, ParamAppendOwner, RustSqlExecution,
-    MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
+    forms_limit, EmbeddedSqlCall, EmbeddedSqlIdentifierOrigin, EmbeddedSqlIdentifierOriginKind,
+    EmbeddedSqlKind, EmbeddedSqlReceiverEvidence, EmbeddedSqlVariant, ParamAppendOwner,
+    RustSqlExecution, MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
 mod dml_kind;
 mod object_queries;
-pub use object_queries::{ObjectQuery, QueryArm};
+pub use object_queries::{ObjectQuery, QueryArm, QueryStart};
 pub mod helpers;
 #[cfg(test)]
 mod nullable_executor_tests;
@@ -44,8 +44,8 @@ mod parent_fields_tests;
 mod placeholders;
 mod syntax_names;
 pub use placeholders::{
-    count_placeholders, internal_bind, publish_placeholders_with_positions, renumber_placeholders,
-    INTERNAL_BIND, INTERNAL_PLACEHOLDER,
+    count_placeholders, has_raw_hole, internal_bind, publish_placeholders_with_positions,
+    renumber_placeholders, INTERNAL_BIND, INTERNAL_PLACEHOLDER,
 };
 pub use syntax_names::EmbeddedSqlSyntaxNames;
 pub mod receiver_types;

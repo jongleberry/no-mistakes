@@ -128,6 +128,8 @@ Reqnroll and SpecFlow generate their test classes from `.feature` files, so
 those files count as tests of their test project, which runs whole. Where the
 step definitions live in another project, a change to the project or to one it
 references selects it, because a scenario names no class or method to follow.
+That includes its packages: a version bump reaches the project even when it
+holds no `.cs` file.
 
 Swift plans keep helper files in the dependency paths and mark them as
 support. A static factory such as
@@ -136,6 +138,11 @@ support. A static factory such as
 is declared elsewhere. A method returning `Int` can also run when a SwiftPM
 dependency provides an inherited alias for `Void`. An explicit `Swift.Int`
 return still identifies a value-returning helper.
+
+A plan that leaves out a spec because the Playwright `baseURL` cannot be read
+names that spec, also when a page object, fixture or helper opens the page. The
+[same evidence](playwright-check.md#settings-that-cannot-be-read) as in
+`playwright check` keeps specs that check another site out of the warning.
 
 Playwright plans follow navigation through the page objects, fixtures, helpers and
 route constants a spec uses. A changed page or layout therefore selects the spec

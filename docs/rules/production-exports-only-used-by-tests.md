@@ -27,6 +27,14 @@ A literal `require("./config.cjs")` or a loader created with `createRequire(impo
 counts as a consumer of the selected properties. Passing the whole module on
 can expose every runtime export. A computed path still leaves the target unknown.
 
+`import.meta.glob` counts too, because a router that loads `./pages/*.ts` is the
+production user of those pages. With `{ import: "title" }` it uses only `title`,
+so a test-only export beside it is still reported. When production has a glob that
+cannot be read and may load the file, removing the export could break production,
+so the rule says that it cannot judge the export instead. The
+[saved examples](../../test-cases/rules/production-exports-only-used-by-tests/fixture/import-meta-glob)
+show each case.
+
 Counterexample: `packages/api/src/link.mts` exports `createLinkPost`, but only
 `packages/api/tests/link.test.mts` imports it. The rule reports that export.
 Likewise, `getRequestClientInfo` or `createFlowProducer` imported only by a configured

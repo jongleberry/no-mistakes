@@ -3,9 +3,16 @@ use std::path::Path;
 #[path = "nextjs_names.rs"]
 mod names;
 
-pub(super) fn is_framework_export(rel: &str, name: &str, is_nextjs_project: bool) -> bool {
-    if !is_nextjs_project {
+/// `app_rel` is the path from the nearest Next.js app root, `None` outside one.
+pub(super) fn is_framework_export(rel: &str, name: &str, app_rel: Option<&str>) -> bool {
+    let Some(app_rel) = app_rel else {
         return false;
+    };
+    let (parent, root_file) = split_rel(app_rel);
+    if is_app_root(parent)
+        && code_stem(root_file).is_some_and(|stem| names::root_module_export(stem, name))
+    {
+        return true;
     }
     let rel = normalized_rel(rel);
     let file_name = file_name(&rel);
@@ -62,7 +69,7 @@ fn is_entrypoint_rel(rel: &str) -> bool {
         return true;
     }
     if matches!(stem, "proxy" | "instrumentation-client") {
-        return parent.is_empty() || parent == "src";
+        return is_app_root(parent);
     }
     names::is_app_entry_stem(stem) && under_app(parent)
 }
@@ -82,17 +89,22 @@ fn consumed_rel(rel: &str, name: &str) -> bool {
     if is_pages_route(parent, stem) {
         return name == "default" || names::is_pages_router_export(name);
     }
-    if stem == "proxy" && (parent.is_empty() || parent == "src") {
-        return matches!(name, "default" | "proxy" | "config");
+    if stem == "proxy" && is_app_root(parent) {
+        // Next.js reads the proxy function as a default export or named `proxy`.
+        return name == "default" || names::root_module_export(stem, name);
     }
-    if stem == "instrumentation-client" && (parent.is_empty() || parent == "src") {
-        return name == "onRouterTransitionStart";
+    if stem == "instrumentation-client" && is_app_root(parent) {
+        return names::root_module_export(stem, name);
     }
     names::is_app_entry_stem(stem) && under_app(parent) && names::app_consumed_export(stem, name)
 }
 
 fn is_root_module(parent: &str, stem: &str) -> bool {
-    matches!(stem, "middleware" | "instrumentation") && (parent.is_empty() || parent == "src")
+    matches!(stem, "middleware" | "instrumentation") && is_app_root(parent)
+}
+
+fn is_app_root(parent: &str) -> bool {
+    parent.is_empty() || parent == "src"
 }
 
 fn is_pages_route(parent: &str, stem: &str) -> bool {
@@ -117,7 +129,7 @@ fn under_app(parent: &str) -> bool {
         || parent.starts_with("src/app/")
 }
 
-fn is_next_config(file_name: &str) -> bool {
+pub(super) fn is_next_config(file_name: &str) -> bool {
     let Some(extension) = file_name.strip_prefix("next.config.") else {
         return false;
     };

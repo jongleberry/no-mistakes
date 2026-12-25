@@ -5,10 +5,12 @@ use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+mod field_imports;
 mod job_option_sites;
 mod producer_library;
 mod value_exports;
 
+pub(super) use field_imports::drop_unresolved_field_imports;
 pub(super) use job_option_sites::resolve_job_option_sites;
 
 pub(super) fn queue_definitions(
@@ -140,7 +142,7 @@ fn reachable_worker_files<R: ImportResolverFacade>(
             .imports
             .iter()
             .map(|imp| imp.source.as_str())
-            .chain(file.namespace_import_sources.iter().map(String::as_str))
+            .chain(file.namespace_imports.values().map(String::as_str))
             .chain(file.export_from.values().map(|(source, _)| source.as_str()))
             .chain(file.star_exports.iter().map(String::as_str));
         for specifier in sources {

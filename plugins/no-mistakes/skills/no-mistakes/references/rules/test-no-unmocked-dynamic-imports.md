@@ -107,13 +107,14 @@ Implicit `vitest.workspace.*` and `vitest.projects.*` catalogs supply project
 matchers and setups, taking precedence over `vitest.config.*` during discovery.
 Recovered named projects remain separate executions even when only some of
 them have explicit project policies.
-Zero-parameter ESM `defineConfig` and `defineProject` callbacks with a literal
-object expression or a sole literal return use the same project and root
-resolution as ordinary configs. Comments and strings do not declare setups.
-Callback aliases must use const bindings without writes. Local named default
-exports are supported. Inline literal object spreads retain setup evidence;
-unresolved object spreads or computed keys that may overwrite fields make the
-callback unsupported. Unsupported opaque callbacks do not supply global setup mocks.
+Setups come from every form in
+[Vitest config forms](../tests.md#vitest-config-forms), including `mergeConfig`
+with an imported base and callbacks with parameters. When part of a config is
+not read, the setups of the read parts still count, and the check lists the
+config under `incomplete` with its line. A test that only the unread part can own
+is not judged, because its setups are not known. Declared `tests.vitest.projects` do not
+clear that entry, because this rule still needs the config's setups; write the
+config in a form that is read. Comments and strings do not declare setups.
 Repository checks also preserve unnamed Vitest executions independently.
 Explicit Vitest configs do not suppress automatic Jest config discovery.
 An explicit named policy replaces the recovered project's include/exclude
@@ -165,8 +166,29 @@ also check the tests of discovered Jest configs.
 `projects: [web]` without `include` or `tests:` checks the test files of that
 project: files that a runner config or a runner project policy matches, and
 files with a default Vitest or Jest test name. Production files of the project
-are not checked. To check a file that neither matches, name it in the rule
-entry's `include`.
+are not checked.
+
+`include` on such an entry replaces that selection: only the named files are
+checked. To add a file that neither matches, write a second entry with the same
+`projects` and that `include`:
+
+```yaml
+projects:
+  web:
+    root: web
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [web]
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [web]
+    include: ["src/a.check.ts"]
+```
+
+`check` runs each entry on its own, so an entry's `exclude` removes files from
+that entry only.
+
+Each runner project's matcher counts on its own. A file that a Vitest config
+excludes is still checked when a Playwright project includes it.
 
 A rule entry selects files for this rule only. Its `projects`, `include`,
 `exclude`, and `tests:` never change which files other rules and commands, such
@@ -244,7 +266,33 @@ import("./dynamic-helper.mts");
 
 A nonliteral runtime `import()` specifier, or an unresolved literal import
 without a matching mock, produces an ordinary finding. The shared policy
-below controls low-effort setup diagnostics.
+below controls low-effort setup diagnostics and unreadable Jest matchers.
+
+- A Jest `testMatch` or `testRegex` that is not a literal pattern or a list of
+  literal patterns, such as `testMatch: patterns`, follows
+  `options.unanalyzable` at any effort, once for each config. Two rule entries give
+  one config two findings only when they lose different things, such as one with
+  `include` next to one without:
+  ``jest.config.js:3: Jest `testMatch` is unanalyzable``. Fix: write the patterns
+  as a literal list in the config object. An entry with `tests:` does not read
+  Jest matchers.
+- A matcher that is assigned, such as `config.testMatch = ["**/*.check.ts"]`, is
+  reported too, also as a literal list. Move it into the config object. When the
+  file names a `rootDir`, every entry with `projects` reads such a config.
+- A matcher bound to a constant, such as `const patterns = ["**/*.check.ts"]` with
+  `testMatch: patterns`, is reported although `tests plan` reads it. This rule
+  does not use the config reader of test planning yet.
+- An entry with `projects` reads a config when its literal `rootDir`, or without
+  one its folder, is inside a project root or contains one. It also reads a
+  config whose `rootDir` cannot be read, such as
+  `path.resolve(__dirname, "..")`. An entry with `include` does not select by the
+  matcher, so it reports only a config that names setup files: their mocks may
+  not apply to the tests that config names.
+- A matcher that comes from a `preset`, a spread of an imported object, a config
+  that is imported whole (`module.exports = require("./jest.base")`) or built by a
+  call (`makeConfig()`), or the `jest` key of `package.json` is not read and not
+  reported. Only tests with default names are checked there. Write `testMatch` in
+  the Jest config.
 
 - Inputs this rule cannot prove (at low effort, a non-literal `vi.mock` specifier, an aliased or computed mock call, `vi.doMock`, `module.require()`, or a runtime `import()` in setup) follow `options.unanalyzable`:
   - `report` (default): fails as a finding, e.g. `src/setup.mts:12: setup reachability is unanalyzable at effort low`.

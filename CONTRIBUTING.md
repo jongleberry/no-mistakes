@@ -64,10 +64,13 @@ remain ignored by source discovery while their committed files are copied intact
 <!-- cspell:ignore rustup Clippy INSTA insta -->
 
 Development, CI, release builds, and benchmarks use the latest stable Rust.
-Run `rustup update stable` before local validation; `rust-toolchain.toml` selects
-that channel and installs Clippy and rustfmt. Workflows select `toolchain: stable`
-while pinning the setup action code separately. Benchmark comparisons must use
-the same resolved compiler version for both runs and record that version.
+`rust-toolchain.toml` selects that channel and installs Clippy and rustfmt. On a
+shared machine, one maintenance job updates the toolchain with `rustup update stable`
+while no build runs. Sessions don't, because two updates at once damage it. If CI
+reports a lint that your local Clippy misses, compare `rustc --version` with CI.
+Workflows select `toolchain: stable` while pinning the setup action code
+separately. Benchmark comparisons must use the same resolved compiler version for
+both runs and record that version.
 
 After a stable toolchain update, validate library and test targets with
 `cargo clippy -p no-mistakes --all-targets -- -D warnings`, using the shared-machine
@@ -598,6 +601,49 @@ commands, rules, exports, or existing configurations.
   disabled-rule controls. Lock declaration annotations in the API tests.
 
 See [the initial surface migration](docs/migrations/deprecated-surfaces.md).
+
+## Release notes
+
+A release note lives in its pull request's description until the release is
+written. The repository holds no release-note files. Put a `## Release note`
+section last in the description, before any footer:
+
+```markdown
+## Release note
+
+Section: checks
+
+### Widgets without retries are reported
+
+[`widget-retries`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/widget.md)
+now reports a widget that sets no retries. Set `retries`, or disable the rule
+for that line.
+```
+
+- The `Section:` line is one of `breaking`, `checks` (checks that can start
+  reporting), `options` (new options), `comments` (comments that are now read),
+  `test-plans` or `migration`.
+- A `###` title follows it, then the text.
+- For more than one entry, repeat the `Section:` line and the title, with a blank
+  line before each `Section:` line.
+- Link with full URLs. A relative link does not work in a description. A link to
+  `blob/main` becomes a link to the release's tag.
+- When users do not notice the change (CI, tests, the repository's own docs),
+  the section says `None.`, and may add the reason after it. A bot's pull
+  request needs no section; one that has a section is read.
+- An `@name` outside code is released as code, so that nobody is notified.
+- Write Markdown only. HTML in the section, comments included, is an error: write
+  it as Markdown or code, or put it above the section.
+
+The section ends at the next `#` or `##` heading, a `---` line, the footer (a
+`🤖`, Claude session, `Co-Authored-By:` or `Claude-Session:` line, with a blank
+line before it) or a `<details>` block. Nothing after the end is released. A
+`Section:` line there is an error, so that no entry is lost, and so is a `---`
+or `===` directly under text, which makes it a heading.
+[The release step](docs/development/change-classes.md#release)
+builds the notes from these sections and names each pull request whose section
+is missing or wrong. Edit that description, also after the merge, and run the
+step again.
 
 ## Pull request descriptions
 

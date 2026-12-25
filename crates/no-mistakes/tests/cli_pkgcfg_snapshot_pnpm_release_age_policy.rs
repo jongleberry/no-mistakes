@@ -39,9 +39,125 @@ fn pnpm_release_age_policy_json_matches_snapshot() {
         case("pass", "pass", "registered.yml"),
         case("fail_exclude", "fail-exclude", "registered.yml"),
         case("fail_dependabot", "fail-dependabot", "registered.yml"),
+        case(
+            "dependabot_directories_fail",
+            "dependabot-directories-fail",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_directories_pass",
+            "dependabot-directories-pass",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_recursive_fail",
+            "dependabot-recursive-fail",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_recursive_pass",
+            "dependabot-recursive-pass",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_star_fail",
+            "dependabot-star-fail",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_star_pass",
+            "dependabot-star-pass",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_nonroot_pass",
+            "dependabot-nonroot-pass",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_singular_glob_pass",
+            "dependabot-singular-glob-pass",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_yaml_fail",
+            "dependabot-yaml-fail",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_yaml_pass",
+            "dependabot-yaml-pass",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_pr_limit_zero_pass",
+            "dependabot-pr-limit-zero-pass",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_default_days_zero_pass",
+            "dependabot-default-days-zero-pass",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_default_days_zero_major_fail",
+            "dependabot-default-days-zero-major-fail",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_include_pass",
+            "dependabot-include-pass",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_include_fail",
+            "dependabot-include-fail",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_include_empty_fail",
+            "dependabot-include-empty-fail",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_multiple_fail",
+            "dependabot-multiple-fail",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_multiple_pass",
+            "dependabot-multiple-pass",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_merge_pass",
+            "dependabot-merge-pass",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_both_extensions_pass",
+            "dependabot-both-extensions-pass",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_explicit_path_pass",
+            "dependabot-explicit-path-pass",
+            "registered-dependabot-custom-path.yml",
+        ),
         case("fail_lockfile", "fail-lockfile", "registered.yml"),
         case("fail_graph", "fail-graph", "registered.yml"),
         case("empty_options", "fail-exclude", "empty.yml"),
+        case("scoped_prefixes_only", "scoped-only", "scoped-only.yml"),
+        case(
+            "scoped_prefixes_only_pass",
+            "scoped-only-pass",
+            "scoped-only.yml",
+        ),
+        case(
+            "local_dependencies",
+            "local-dependencies",
+            "scoped-registered.yml",
+        ),
         case(
             "malformed_workspace",
             "malformed-workspace",
@@ -148,6 +264,26 @@ fn pnpm_release_age_policy_bunfig_matches_snapshot() {
             "bunfig-registered.yml",
         ),
         case("fail", "bunfig-fail", "bunfig-registered.yml"),
+        case(
+            "local_dependencies",
+            "bunfig-local-dependencies",
+            "bunfig-scoped-only.yml",
+        ),
+        case(
+            "nested_local_dependencies",
+            "bunfig-nested-local-dependencies",
+            "bunfig-nested-scoped-only.yml",
+        ),
+        case(
+            "root_catalog_fallback",
+            "bunfig-root-catalog-fallback",
+            "bunfig-tools-scoped-only.yml",
+        ),
+        case(
+            "catalog_by_manifest",
+            "bunfig-catalog-by-manifest",
+            "bunfig-tools-scoped-only.yml",
+        ),
         case(
             "invalid_toml",
             "bunfig-invalid-toml",

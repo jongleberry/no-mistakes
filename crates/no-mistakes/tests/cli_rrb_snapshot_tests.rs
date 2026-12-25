@@ -6,6 +6,8 @@ mod duplicate_body_output;
 mod duplicate_body_review;
 #[path = "cli_rrb_snapshot_tests/integration_test_no_mocks.rs"]
 mod integration_test_no_mocks;
+#[path = "cli_rrb_snapshot_tests/vitest_ci_path_callers.rs"]
+mod vitest_ci_path_callers;
 use super::check_json_case::case;
 use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report};
 
@@ -439,6 +441,12 @@ fn vitest_project_mapping_json_matches_snapshot() {
         "vitest_project_mapping",
         &[
             c("unmapped", "vitest-project-mapping/fixture", config),
+            // `helpers.ts` has no project and no test name, so it stays quiet.
+            c(
+                "test_directory",
+                "vitest-project-mapping/test-directory",
+                config,
+            ),
             c(
                 "file_suppression",
                 "vitest-project-mapping/file-suppression",

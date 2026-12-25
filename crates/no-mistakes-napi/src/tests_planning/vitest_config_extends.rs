@@ -18,7 +18,11 @@ fn tests_plan_napi_traces_static_vitest_config_extends() {
         "extended/owned.test.ts",
         "{plan:#}"
     );
-    assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+    // Other projects extend a base that is only partly read, which is reported.
+    assert_eq!(
+        plan["fallback_reason"], "Vitest projects could not be resolved statically",
+        "{plan:#}"
+    );
 
     let output = tests_plan_json_impl(
         crate::options::test_json_arg(json!({

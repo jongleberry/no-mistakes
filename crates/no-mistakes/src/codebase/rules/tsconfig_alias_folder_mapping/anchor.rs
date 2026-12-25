@@ -1,4 +1,3 @@
-use super::build_path;
 use crate::codebase::relative_path::relative_path_between;
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::codebase::ts_source::{is_portably_absolute_path, relative_slash_path};
@@ -12,7 +11,7 @@ const CONFIG_DIR: &str = "${configDir}";
 pub(super) struct Anchor {
     pub(super) root: PathBuf,
     folder: PathBuf,
-    has_base_url: bool,
+    pub(super) has_base_url: bool,
     config_dir: PathBuf,
 }
 
@@ -41,15 +40,29 @@ impl Anchor {
             .then(|| RepoPath::slash_portable_display(&relative))
     }
 
-    /// What `base_dir` names when read from the folder of a nested checked
-    /// config. `None` in the repository root, and when `base_dir` already names
-    /// that folder or one inside it.
-    pub(super) fn base_dir_from_config(&self, base_dir: &str) -> Option<String> {
-        let folder = self.inside_repository(&self.config_dir)?;
-        let folder = build_path(&[&folder]);
-        let base_dir = build_path(&[base_dir]);
-        let written_from_root = Path::new(&base_dir).starts_with(&folder);
-        (!folder.is_empty() && !written_from_root).then(|| build_path(&[&folder, &base_dir]))
+    /// The repository path of the checked config's folder, or `None` outside the
+    /// repository.
+    pub(super) fn config_folder(&self) -> Option<String> {
+        self.inside_repository(&self.config_dir)
+    }
+
+    /// The repository path of the folder that targets start from, or `None`
+    /// outside the repository.
+    pub(super) fn targets_folder(&self) -> Option<String> {
+        self.inside_repository(&self.folder)
+    }
+
+    /// One repository path written relative to another.
+    pub(super) fn relative(&self, from: &str, to: &str) -> String {
+        let absolute = |repo_path: &str| normalize_path(&self.root.join(repo_path));
+        relative_path_between(&absolute(from), &absolute(to))
+    }
+
+    /// Whether a repository path is a folder on disk below the repository root.
+    /// The root itself always exists, so it says nothing about a mapping.
+    pub(super) fn has_folder(&self, repo_path: &str) -> bool {
+        let path = normalize_path(&self.root.join(repo_path));
+        path != self.root && path.starts_with(&self.root) && path.is_dir()
     }
 
     /// How a repository path must be written as a target in this config.

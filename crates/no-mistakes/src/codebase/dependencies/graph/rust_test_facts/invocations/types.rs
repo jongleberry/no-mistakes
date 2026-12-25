@@ -1,6 +1,22 @@
 use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum RustVisibility {
+    /// `pub` without a restriction.
+    Public,
+    /// `pub(crate)`.
+    Crate,
+    /// `pub(super)`.
+    Super,
+    /// `pub(in path)`, with the segments of the path.
+    In(Vec<String>),
+    /// A restricted form the parser cannot read.
+    Unreadable,
+    /// No modifier or `pub(self)`.
+    Private,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct RustCallableDecl {
     pub mod_path: Vec<String>,
     pub owner_type: Option<String>,
@@ -10,6 +26,10 @@ pub(crate) struct RustCallableDecl {
     pub block_id: usize,
     pub start_byte: usize,
     pub is_local_fn: bool,
+    pub visibility: RustVisibility,
+    /// Declared in a trait body or a trait impl: the function carries no
+    /// visibility of its own, so the type or trait visibility decides.
+    pub trait_member: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,6 +40,7 @@ pub(crate) struct RustUseBinding {
     pub segments: Vec<String>,
     pub absolute: bool,
     pub is_glob: bool,
+    pub visibility: RustVisibility,
 }
 
 #[derive(Clone, Copy)]
@@ -98,9 +119,13 @@ pub(crate) struct RustExternalMod {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct RustFileInvocations {
     pub decls: Vec<RustCallableDecl>,
-    pub types: Vec<(Vec<String>, String)>,
+    pub types: Vec<(Vec<String>, String, RustVisibility)>,
+    /// `(mod_path, enum name, variant names)` — enum variants are what
+    /// `use Enum::*` brings into scope.
+    pub enums: Vec<(Vec<String>, String, Vec<String>)>,
     pub external_mods: Vec<RustExternalMod>,
-    pub inline_mods: Vec<(Vec<String>, String)>,
+    /// `(mod_path, name, block)`: the block holds the module's own `use` items.
+    pub inline_mods: Vec<(Vec<String>, String, usize)>,
     pub uses: Vec<RustUseBinding>,
     pub block_parents: Vec<Option<usize>>,
     pub locals: Vec<RustLocalBinding>,

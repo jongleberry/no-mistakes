@@ -12,6 +12,19 @@ use oxc_ast_visit::Visit;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+/// The visit set starts with the importer's side. A `"use client"` or
+/// `"use server"` file runs on one side, so a second arrival there adds nothing.
+fn resolved_side_is_new(
+    visited: &mut HashSet<(PathBuf, bool, bool)>,
+    path: &Path,
+    is_client: bool,
+    inherited: (bool, bool),
+) -> bool {
+    let (inherited_is_client, is_route_handler) = inherited;
+    is_client == inherited_is_client
+        || visited.insert((path.to_path_buf(), is_client, is_route_handler))
+}
+
 pub fn analyze_file(
     path: &Path,
     root: &Path,
@@ -70,17 +83,45 @@ pub(crate) fn analyze_file_from_visible_with_facts(
     if !visited.insert(visit_key.clone()) {
         return Ok(false);
     }
-    if let Some(cached_fetches) = cache.files.get(&visit_key) {
-        fetches.extend(cached_fetches.fetches.clone());
-        return Ok(cached_fetches.is_client);
+    if let Some(cached_file) = cache.files.get(&visit_key).cloned() {
+        if !resolved_side_is_new(
+            visited,
+            &abs_path,
+            cached_file.is_client,
+            (inherited_is_client, inherited_is_route_handler),
+        ) {
+            return Ok(cached_file.is_client);
+        }
+        // Own calls only. Imports are walked per route, so one call site is counted once.
+        fetches.extend(cached_file.fetches);
+        let imports = cache.imports.get(&abs_path).cloned().unwrap_or_default();
+        for import in imports {
+            analyze_file_from_visible_with_facts(
+                &import,
+                (cached_file.is_client, inherited_is_route_handler),
+                &mut VisibleFileAnalysis {
+                    session,
+                    root,
+                    visited,
+                    fetches,
+                    cache,
+                    parsed_files,
+                    visible_files,
+                    lookup,
+                },
+            )?;
+        }
+        return Ok(cached_file.is_client);
     }
 
-    let facts = parsed_files.load_with_session(session, &abs_path, root)?;
+    let Some(facts) = parsed_files.load_with_session(session, &abs_path, root)? else {
+        return Ok(false);
+    };
     let is_client = !inherited_is_route_handler
         && !facts.has_use_server_directive
         && (inherited_is_client || facts.has_use_client_directive);
-    let mut file_fetches = facts.fetches;
-    for fetch in &mut file_fetches {
+    let mut own_fetches = facts.fetches;
+    for fetch in &mut own_fetches {
         fetch.side = if is_client {
             FetchSide::Client
         } else {
@@ -88,39 +129,31 @@ pub(crate) fn analyze_file_from_visible_with_facts(
         };
         fetch.rsc = !is_client && !inherited_is_route_handler;
     }
-    let used_imports = facts
+    let imports = facts
         .used_imports
         .iter()
-        .filter_map(|specifier| lookup.module(specifier, &abs_path));
-    for import in used_imports {
+        .filter_map(|specifier| lookup.module(specifier, &abs_path))
+        .collect::<Vec<_>>();
+    #[rustfmt::skip]
+    let call = (abs_path.as_path(), is_client, inherited, visit_key, imports, own_fetches);
+    let mut walk = |import: &Path, cache: &mut _, visited: &mut _, fetches: &mut _| {
         analyze_file_from_visible_with_facts(
-            &import,
+            import,
             (is_client, inherited_is_route_handler),
             &mut VisibleFileAnalysis {
                 session,
                 root,
                 visited,
-                fetches: &mut file_fetches,
+                fetches,
                 cache,
                 parsed_files,
                 visible_files,
                 lookup,
             },
         )?;
-    }
-
-    let cached = CachedFile {
-        is_client,
-        fetches: file_fetches.clone(),
+        Ok(())
     };
-    cache.files.insert(visit_key, cached.clone());
-    if cached.is_client != inherited_is_client {
-        cache
-            .files
-            .insert((abs_path, is_client, inherited_is_route_handler), cached);
-    }
-    fetches.extend(file_fetches);
-    Ok(is_client)
+    store_own_calls(cache, visited, fetches, call, &mut walk)
 }
 
 include!("file_analysis/legacy.rs");

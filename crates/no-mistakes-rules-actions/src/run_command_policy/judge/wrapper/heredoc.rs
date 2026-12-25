@@ -1,7 +1,8 @@
 //! An unquoted here-document runs the command substitutions in its body, and
 //! the grammar does not parse all of them.
 
-use super::{scan_at, unparsed, Context, Hit, Node, Script, MAX_NESTED_DEPTH};
+use super::order::Runs;
+use super::{scan_at, Context, Hit, Node, Script, MAX_NESTED_DEPTH};
 use crate::download_integrity::words::next_substitution;
 
 pub(super) fn scan(script: &Script<'_>, body: Node<'_>, hits: &mut Vec<Hit>) {
@@ -31,11 +32,11 @@ pub(super) fn scan(script: &Script<'_>, body: Node<'_>, hits: &mut Vec<Hit>) {
             .count();
         seen = found.start;
         if script.depth >= MAX_NESTED_DEPTH {
-            hits.push(unparsed(line + 1));
+            script.unparsed(line + 1, hits);
             return;
         }
         let inherited = script.functions.available_at(body);
-        scan_at(
+        let runs = scan_at(
             &found.body,
             Context {
                 env: script.env_before(body.start_byte()),
@@ -46,6 +47,7 @@ pub(super) fn scan(script: &Script<'_>, body: Node<'_>, hits: &mut Vec<Hit>) {
             script.depth + 1,
             hits,
         );
+        script.order.add(body, Runs::Subshell(Box::new(runs)));
         index = found.next;
     }
 }

@@ -1,0 +1,8 @@
+filesystem:
+  skipDirectories: [web/gen]
+projects:
+  app:
+    root: .
+    queues:
+      enqueues: ["**/producer.ts"]
+      workers: ["**/worker.ts"]

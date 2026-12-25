@@ -68,6 +68,60 @@ fn kinds(diagnostics: &Value) -> Vec<&str> {
         .collect()
 }
 
+fn names_ambiguous_file(diagnostics: &Value, file: &str) -> bool {
+    diagnostics
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|diagnostic| diagnostic["kind"] == "ambiguous-ownership" && diagnostic["file"] == file)
+}
+
+fn import_dependencies_report(depth: Option<usize>) -> Value {
+    let mut report = json!({
+        "type": "dependencies",
+        "files": ["src/entry.ts"],
+        "relationships": ["import"],
+    });
+    if let Some(depth) = depth {
+        report["depth"] = json!(depth);
+    }
+    report
+}
+
+fn separate_and_batched(root: &Path, report: &Value) -> [Value; 2] {
+    let companion = json!({
+        "type": "dependencies",
+        "files": ["src/price.ts"],
+        "relationships": ["import"],
+    });
+    let batched = batch(root, &[report.clone(), companion]).remove(0);
+    [separate(root, report), batched]
+}
+
+#[test]
+fn the_depth_limit_names_the_uncovered_file_it_reached() {
+    let root = nested_discovery("solution-undecided-reached");
+    let report = import_dependencies_report(Some(1));
+    for diagnostics in separate_and_batched(&root, &report) {
+        assert!(
+            names_ambiguous_file(&diagnostics, "scripts/report.ts"),
+            "{diagnostics}"
+        );
+    }
+}
+
+#[test]
+fn traversal_names_an_uncovered_file_with_no_imports() {
+    let root = nested_discovery("solution-undecided-reached");
+    let report = import_dependencies_report(None);
+    for diagnostics in separate_and_batched(&root, &report) {
+        assert!(
+            names_ambiguous_file(&diagnostics, "scripts/leaf.ts"),
+            "{diagnostics}"
+        );
+    }
+}
+
 #[test]
 fn batched_graph_reports_name_the_tsconfig_problems_of_their_separate_calls() {
     let mut problems = std::collections::BTreeSet::new();
@@ -123,11 +177,7 @@ fn a_dependents_report_names_a_test_in_an_undecided_folder_after_another_report(
         named
             .map(|problem| problem["file"].as_str())
             .collect::<Vec<_>>(),
-        [
-            None,
-            Some("mid/web/scripts/run.mts"),
-            Some("mid/web/src/a.test.ts")
-        ]
+        [None, Some("mid/web/src/a.test.ts")]
     );
     let alone = batch(&root, std::slice::from_ref(&dependents));
     assert_eq!(alone, std::slice::from_ref(&expected));

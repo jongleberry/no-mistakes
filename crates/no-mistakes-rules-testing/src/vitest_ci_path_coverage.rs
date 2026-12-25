@@ -1,19 +1,18 @@
 pub mod coverage_paths;
 mod findings;
 pub mod globs;
+mod uncovered;
 pub mod workflow_filters;
 
 use anyhow::Result;
 use coverage_paths::coverage_paths;
-use findings::missed_path;
 use globs::selected_by_paths_filter;
 use no_mistakes_rule_kernel::finding::{sort_by_file_and_message, RuleFinding};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-pub use workflow_filters::{
-    ci_filters_from_parsed_with_sources, ci_filters_from_paths, CiFilter, WorkflowSelector,
-};
+use uncovered::Uncovered;
+pub use workflow_filters::{ci_filters_from_parsed_with_sources, CiFilter, WorkflowSelector};
 
 pub const RULE_ID: &str = "vitest-ci-path-coverage";
 
@@ -56,15 +55,23 @@ impl CoverageSource {
     }
 }
 
+#[derive(Debug, Default)]
+pub struct UnitDiagnostics {
+    pub findings: Vec<RuleFinding>,
+    pub unanalyzable: Vec<RuleFinding>,
+}
+
+/// `unfiltered` is where to report an unmapped project when no workflow has a
+/// path filter to name.
 pub fn evaluate_units(
     root: &Path,
     opts: &Options,
     files: &[PathBuf],
     all_files: &[PathBuf],
     filters: &[CiFilter],
-    mut findings: Vec<RuleFinding>,
+    unfiltered: (&str, usize),
     units: &[CoverageUnit],
-) -> Result<Vec<RuleFinding>> {
+) -> Result<UnitDiagnostics> {
     let by_name = filters.iter().fold(
         BTreeMap::<&str, Vec<&CiFilter>>::new(),
         |mut map, filter| {
@@ -72,10 +79,11 @@ pub fn evaluate_units(
             map
         },
     );
-    let fallback = filters
+    let (missing_file, missing_line) = filters
         .first()
-        .map(|filter| filter.workflow.as_str())
-        .unwrap_or(".github/workflows");
+        .map_or(unfiltered, |filter| (filter.workflow.as_str(), 1));
+    let mut findings = Vec::new();
+    let mut uncovered = Uncovered::default();
     for unit in units {
         let paths = coverage_paths(
             root,
@@ -89,7 +97,7 @@ pub fn evaluate_units(
         let matched = mapped_filters(opts, &unit.project, &by_name);
         if matched.is_empty() {
             if !paths.is_empty() {
-                findings.push(missing_mapping_finding(fallback, unit));
+                findings.push(missing_mapping_finding(missing_file, missing_line, unit));
             }
             continue;
         }
@@ -98,12 +106,18 @@ pub fn evaluate_units(
                 filter.workflow_allows(&path.rel)
                     && selected_by_paths_filter(&filter.compiled, filter.quantifier, &path.rel)
             }) {
-                findings.push(missed_path(&matched, unit, path));
+                uncovered.report(&matched, unit, path);
             }
         }
     }
+    let (path_findings, mut unanalyzable) = uncovered.into_parts();
+    findings.extend(path_findings);
     sort_by_file_and_message(&mut findings);
-    Ok(findings)
+    sort_by_file_and_message(&mut unanalyzable);
+    Ok(UnitDiagnostics {
+        findings,
+        unanalyzable,
+    })
 }
 
 fn mapped_filters<'a>(
@@ -125,12 +139,12 @@ pub fn mapped_filter_names(opts: &Options, project: &str) -> Vec<String> {
         .unwrap_or_else(|| vec![project.to_string()])
 }
 
-pub fn missing_mapping_finding(file: &str, unit: &CoverageUnit) -> RuleFinding {
+pub fn missing_mapping_finding(file: &str, line: usize, unit: &CoverageUnit) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
-        line: 1,
+        line,
         message: format!(
             "Vitest project `{}` {} paths are not mapped to any CI path filter; configure options.projectFilters.{}",
             unit.project,

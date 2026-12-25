@@ -20,8 +20,9 @@ impl From<RuleFinding> for Finding {
 }
 
 pub(super) use super::columns::{
-    effective_columns, exempt, import_for, table_matches, textual_require,
+    effective_columns, exempt, import_for, table_matches, textual_require, Read,
 };
+mod writes;
 
 /// Whether `partitionKeys` is on and `file` uses a table `catalog` does not describe.
 pub fn needs_partition_facts(
@@ -54,11 +55,21 @@ pub fn statement_findings(
         if super::probes::bounded(select, facts, catalog) {
             continue;
         }
-        findings.extend(
-            textual_require(file, select, opts, catalog)
-                .into_iter()
-                .map(|finding| (SqlFactSite::Select(select_index), finding.into())),
-        );
+        for configured in &opts.relations {
+            if !select
+                .tables
+                .iter()
+                .any(|table| table_matches(table, &configured.table))
+            {
+                continue;
+            }
+            let read = Read::select(select);
+            findings.extend(
+                textual_require(file, &read, configured, select.line, catalog)
+                    .into_iter()
+                    .map(|finding| (SqlFactSite::Select(select_index), finding.into())),
+            );
+        }
         let word = if select.in_insert_select {
             "INSERT … SELECT"
         } else {
@@ -73,17 +84,21 @@ pub fn statement_findings(
         );
     }
     for (group_index, group) in facts.updates.iter().enumerate() {
+        let site = |index| SqlFactSite::UpdateRelation(group_index, index);
         findings.extend(
-            relation_findings(file, group, "UPDATE", opts, catalog)
+            writes::textual_findings(file, group, opts, catalog)
                 .into_iter()
-                .map(|(index, finding)| (SqlFactSite::UpdateRelation(group_index, index), finding)),
+                .chain(relation_findings(file, group, "UPDATE", opts, catalog))
+                .map(|(index, finding)| (site(index), finding)),
         );
     }
     for (group_index, group) in facts.deletes.iter().enumerate() {
+        let site = |index| SqlFactSite::DeleteRelation(group_index, index);
         findings.extend(
-            relation_findings(file, group, "DELETE", opts, catalog)
+            writes::textual_findings(file, group, opts, catalog)
                 .into_iter()
-                .map(|(index, finding)| (SqlFactSite::DeleteRelation(group_index, index), finding)),
+                .chain(relation_findings(file, group, "DELETE", opts, catalog))
+                .map(|(index, finding)| (site(index), finding)),
         );
     }
     findings

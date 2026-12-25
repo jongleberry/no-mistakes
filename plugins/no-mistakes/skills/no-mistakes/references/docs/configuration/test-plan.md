@@ -93,10 +93,13 @@ declarations, and unsupported Playwright `testMatch` or `testIgnore`
 expressions for projects represented in the plan. An explicit Playwright
 include policy supplies its own matchers.
 
-Unresolved Playwright project lists are a config-wide fallback: they trigger
-this policy whenever the graph cannot establish the complete project scope,
-even if the known projects select no tests and even when only unrelated files
-changed.
+Unresolved Playwright project lists and
+[Vitest configs that are not fully read](../../tests.md#vitest-config-forms) are a
+config-wide fallback: they trigger this policy whenever the graph cannot
+establish the complete project scope, even if the known projects select no tests
+and even when only unrelated files changed. With
+`testPlan.unresolvedConfig: error`, `tests plan` and `impacted-checks` can
+therefore start to fail for such a config, whatever files changed.
 
 Override the policy for one `tests plan` run with `--unresolved-config warn|error`
 or the Node `unresolvedConfig` option. [`impacted-checks`](../cli/impacted-checks.md)
@@ -104,7 +107,7 @@ or the Node `unresolvedConfig` option. [`impacted-checks`](../cli/impacted-check
 configuration with no per-call override. For project-scoped fallbacks (Vitest
 setup/`extends` and Playwright `testMatch`/`testIgnore`), they apply `warn` or
 `error` only when the changed files trigger that fallback. For config-wide
-Playwright project-list fallbacks, any non-generic `impacted-checks` or
+Playwright and Vitest project fallbacks, any non-generic `impacted-checks` or
 `impactedChecks()` run fails under `testPlan.unresolvedConfig: error`, even for
 unrelated changed files. Pass `--generic-only` (`genericOnly: true`) to bypass
 test-framework planning and report only matching `checks.commands` entries. For
@@ -281,6 +284,11 @@ testPlan:
 Globs match as each tool matches them; see
 [How task input globs match](checks.md#how-task-input-globs-match).
 
+`taskInputs` never follows the dependencies Nx infers from source imports. A
+trigger has no `entrypoints`, so when the warning about them appears, add the
+imported source files to the trigger's `paths`, or declare the dependencies in
+`implicitDependencies` or `package.json`.
+
 When `taskInputs` is omitted, no Turbo or Nx files are read. Missing or
 malformed config files, missing tasks/targets, cyclic `namedInputs`, and
 unsupported input entries emit `task-input-unanalyzable` warnings in the plan
@@ -435,6 +443,16 @@ Static dependency-only `Package.swift` changes and `Package.resolved` pin
 changes seed the owning package. Local package dependencies propagate that
 impact to downstream configured packages; target names are resolved within
 their owning package rather than globally.
+
+A changed name, path, URL or version in `Package.swift` is static only when the
+whole value is string literals. A variable, `"Core\(edition)"`,
+`"Core" + edition` or `.branch(name)` gives the
+`swift-manifest-unsupported-dynamic` warning. The plan then keeps the tests of
+the package and of the packages that depend on it. It selects the full suite
+only when a `fullSuiteTriggers` pattern matches the manifest or
+`globalConfigFallback` is on. To fix the warning, write the values as string
+literals.
+
 If the configured package graph cannot trace a native source/project change but
 native tests are discoverable, the plan falls back to the framework-scoped
 discovered tests and sets `fallback_triggered`/`fallback_reason`.

@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
 
 #[test]
 fn postgres_explain_write_rollback_check_json_snapshot() {
@@ -9,6 +9,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     let embedded = rules_path(rule, "fixture", "embedded");
     let embedded_executors = rules_path(rule, "fixture", "embedded-executors");
     let factory = rules_path(rule, "fixture", "factory");
+    let below = rules_path(rule, "fixture", "factory-below");
     let reports = assert_saved_fixture_report(
         "postgres_explain_write_rollback",
         &[
@@ -78,6 +79,11 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
             ),
             ("factory_scoped", factory.clone(), factory.join("scoped.yml")),
             ("factory_held", factory.clone(), factory.join("held.yml")),
+            (
+                "factory_below",
+                below.clone(),
+                below.join(".no-mistakes.yml"),
+            ),
         ],
         &[],
         &[],
@@ -91,6 +97,14 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
             assert!(file.contains("/reported"), "{file}:{}", finding["line"]);
         }
     }
+    // A factory declared below its caller is known: only the commit is reported.
+    let lines: Vec<_> = reports["factory_below"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(lines, [16]);
     // No factory rolls back on dispose here, so scope exit proves nothing.
     let held = reports["factory_held"]["report"]["rules"].as_array();
     assert!(!held.unwrap().is_empty());
@@ -377,6 +391,16 @@ fn postgres_explain_write_rollback_unread_queries_check_json_snapshot() {
     assert_eq!(findings, [&written[..], &built].concat());
 }
 
+/// A start that can be read is not an `EXPLAIN`: nothing in `quiet.mts`.
+#[test]
+fn postgres_explain_write_rollback_unread_starts_check_json_snapshot() {
+    let root = rules_path("postgres-explain-write-rollback", "fixture", "unread-starts");
+    assert_saved_fixture(
+        "postgres_explain_write_rollback_unread_starts",
+        &[("unread_starts", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
 #[test]
 fn postgres_explain_write_rollback_requires_explicit_scope() {
     let rule = "postgres-explain-write-rollback";
@@ -392,4 +416,33 @@ fn postgres_explain_write_rollback_requires_explicit_scope() {
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&output.stderr).contains("options.sqlInclude"));
+}
+
+/// A factory that the entry names by package is the same one by a relative path.
+#[test]
+fn postgres_explain_write_rollback_package_factory_json_matches_snapshot() {
+    let rule = "postgres-explain-write-rollback";
+    let root = rules_path(rule, "fixture", "package-factory");
+    let reports = assert_saved_fixture_report(
+        "postgres_explain_write_rollback_package_factory",
+        &[(
+            "package-factory",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let findings = reports["package-factory"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    // Only the two committed writes stay.
+    assert_eq!(findings.len(), 2, "{reports}");
+    assert!(
+        findings.iter().all(|finding| finding["sourceLine"]
+            .as_str()
+            .unwrap()
+            .ends_with("// reported")),
+        "{reports}"
+    );
 }

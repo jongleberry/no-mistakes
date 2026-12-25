@@ -1,4 +1,5 @@
 use crate::codebase::check_facts::CheckFactPlan;
+use crate::codebase::ts_queues::factory::QueueDefinition;
 use crate::codebase::ts_source::facts::{queue_facts, TsFactContext, TsFactPlan};
 use crate::codebase::ts_source::SourceStore;
 use oxc_ast::ast::Program;
@@ -10,8 +11,7 @@ use std::sync::OnceLock;
 #[derive(Default)]
 pub(crate) struct QueueFileFacts {
     pub usage: Option<queue_facts::usage::QueueUsage>,
-    pub create_line: Option<u32>,
-    pub name: Option<String>,
+    pub definitions: Vec<QueueDefinition>,
     pub project: Option<queue_facts::FileFacts>,
 }
 

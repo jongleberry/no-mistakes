@@ -31,15 +31,9 @@ pub(super) fn check_manifest(
         }
     };
     let entries = context.sources.entries(&manifest.path);
-    if wildcard_finding(
-        &file,
-        line,
-        &manifest.dir,
-        context.opts,
-        context.manifests,
-        &entries,
-        findings,
-    )? {
+    if let Some(entry) = wildcard_entry(context, &manifest.dir, &entries)? {
+        let line = context.sources.entry_line(&manifest.path, entry);
+        findings.push(finding(&file, line, format!("wildcard workspace entry: {entry}"), format!("{file}: workspace entry `{entry}` uses a wildcard for a configured dependency package; use its explicit relative path")));
         return Ok(());
     }
     let expected: BTreeSet<_> = target_dirs
@@ -60,6 +54,10 @@ pub(super) fn check_manifest(
         "missing nested workspace entries",
         findings,
     );
+    // The finding lists every unused entry. The first one gives the line.
+    let line = actual.difference(&expected).next().map_or(line, |entry| {
+        context.sources.entry_line(&manifest.path, entry)
+    });
     report_difference(
         &file,
         line,
@@ -111,36 +109,33 @@ fn declared_paths(opts: &Options, manifests: &[Manifest], root: &Path) -> BTreeS
         .collect()
 }
 
-fn wildcard_finding(
-    file: &str,
-    line: usize,
+fn wildcard_entry<'a>(
+    context: &CheckContext,
     root: &Path,
-    opts: &Options,
-    manifests: &[Manifest],
-    entries: &[String],
-    findings: &mut Vec<RuleFinding>,
-) -> Result<bool> {
+    entries: &'a [String],
+) -> Result<Option<&'a str>> {
     for entry in entries
         .iter()
         .filter(|entry| workspace::contains_wildcard(entry))
     {
-        let targets = manifests.iter().filter_map(|candidate| {
+        let targets = context.manifests.iter().filter_map(|candidate| {
             candidate
                 .name
                 .as_ref()
                 .filter(|name| {
-                    opts.dependency_name_prefixes
+                    context
+                        .opts
+                        .dependency_name_prefixes
                         .iter()
                         .any(|prefix| name.starts_with(prefix))
                 })
                 .map(|_| &candidate.dir)
         });
         if workspace::wildcard_targets_dependency(root, entry, targets)? {
-            findings.push(finding(file, line, format!("wildcard workspace entry: {entry}"), format!("{file}: workspace entry `{entry}` uses a wildcard for a configured dependency package; use its explicit relative path")));
-            return Ok(true);
+            return Ok(Some(entry));
         }
     }
-    Ok(false)
+    Ok(None)
 }
 
 fn report_difference(
@@ -160,7 +155,7 @@ fn report_difference(
 }
 
 /// `about` keeps two findings on the `workspaces` line apart.
-fn finding(file: &str, line: usize, about: String, message: String) -> RuleFinding {
+pub(super) fn finding(file: &str, line: usize, about: String, message: String) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),

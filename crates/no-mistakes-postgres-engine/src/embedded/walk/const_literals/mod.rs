@@ -20,6 +20,7 @@ pub(super) struct LiteralObjects {
     pub(super) closed: super::closed_values::ClosedValues,
     stable_members: stable_members::StableMembers,
     text_consts: Vec<HashSet<String>>,
+    pub(in crate::embedded::walk) held: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) fragment_consts: Vec<HashSet<String>>,
     poisoned: HashSet<String>,
     literals: RefCell<Vec<Splice>>,
@@ -33,14 +34,14 @@ impl LiteralObjects {
         self.frames.push(HashMap::new());
         self.closed.push();
         self.stable_members.push_frame();
-        self.text_consts.push(HashSet::new());
+        self.text_consts.push(HashSet::new()); self.held.push(HashSet::new());
         self.fragment_consts.push(HashSet::new());
     }
     pub(super) fn pop_frame(&mut self) {
         self.frames.pop();
         self.closed.pop();
         self.stable_members.pop_frame();
-        self.text_consts.pop();
+        self.text_consts.pop(); self.held.pop();
         self.fragment_consts.pop();
     }
     fn object<'a>(&'a self, scopes: &'a [HashMap<String, BindingState>], name: &str) -> Option<&'a Members> {
@@ -68,9 +69,7 @@ fn object_members(expr: &Expression<'_>) -> Option<Members> {
     let mut members = Members::new();
     for property in &object.properties {
         let ObjectPropertyKind::ObjectProperty(property) = property else { return None };
-        if property.key.is_computed() || property.shorthand  {
-            return None;
-        }
+        if property.key.is_computed() || property.shorthand { return None; }
         let value = match unwrap_ts_wrappers(&property.value) {
             Expression::StringLiteral(literal) => no_mistakes_ts_facts::ast::js_literal(literal).into_owned(),
             Expression::TemplateLiteral(template) if template.expressions.is_empty() => unpublished_sql_text(&property.value)?,
@@ -85,7 +84,7 @@ fn object_members(expr: &Expression<'_>) -> Option<Members> {
 impl ScopeVisitor<'_> {
     pub(super) fn note_const_object(&mut self, type_annotation: Option<&oxc_ast::ast::TSTypeAnnotation<'_>>, init: &Expression<'_>, scope_index: usize, name: &str) {
         self.note_closed_const(type_annotation, init, scope_index, name);
-        self.note_stable_members(init, scope_index, name);
+        self.note_stable_members(init, scope_index, name); self.note_held_object(init, scope_index, name);
         let Some(members) = object_members(init) else { return };
         if let Some(frame) = self.literal_objects.frames.get_mut(scope_index) {
             frame.insert(name.to_string(), members);
@@ -187,11 +186,11 @@ impl ScopeVisitor<'_> {
     pub(super) fn finish_const_splices(&mut self) {
         for call in &mut self.calls { apply::apply_call(&self.literal_objects, call); }
         for query in self.inventory_helpers.queries.values_mut() { apply::apply_call(&self.literal_objects, query); }
-        for arm in self.object_queries.values_mut().flat_map(|query| &mut query.arms) { apply::apply_call(&self.literal_objects, &mut arm.call); }
+        for arm in self.object_queries.values_mut().flat_map(|query| &mut query.arms) { apply::apply_arm(&self.literal_objects, arm); }
+        for starts in self.query_starts.calls.values_mut() { apply::apply_starts(&self.literal_objects, starts); }
         for pending in &mut self.pending_calls { apply::apply_call(&self.literal_objects, &mut pending.call); }
         for fragment in &mut self.fragments {
-            let mut unused_positions = Vec::new();
-            let _ = apply::apply_optional(&self.literal_objects, &mut fragment.sql_text, &mut unused_positions, &mut fragment.recovered_placeholder_positions);
+            let _ = apply::apply_optional(&self.literal_objects, &mut fragment.sql_text, &mut Vec::new(), &mut fragment.recovered_placeholder_positions);
         }
         for group in &mut self.fragment_variants {
             for variant in group { apply::apply_variant(&self.literal_objects, variant); }

@@ -275,3 +275,94 @@ fn queue_empty_globs_match_in_prepared_reports() {
         );
     }
 }
+
+/// `check()` and the `check` report of `analyzeProject()` keep the findings of
+/// the files that parse, and treat the unread file as the CLI does.
+#[test]
+fn queue_policies_keep_findings_beside_unread_files() {
+    let fixtures =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-unread-files");
+    for (directory, findings, incomplete, skipped) in [
+        ("javascript-jsx", 3, 0, 0),
+        ("unrelated", 7, 0, 2),
+        ("names-library", 1, 1, 0),
+        ("imports-queue", 1, 1, 0),
+        ("imports-default", 1, 1, 0),
+        ("read-from", 1, 1, 0),
+        ("names-queue", 1, 1, 0),
+        ("wrapper-name", 1, 1, 0),
+        ("with-globs", 1, 1, 0),
+        ("with-globs-imports", 1, 3, 0),
+        ("with-globs-languages", 1, 2, 0),
+        ("imported-values", 3, 4, 3),
+        ("test-files", 1, 0, 1),
+        ("namespaces-shared-member", 1, 1, 0),
+        ("namespaces-shared-member-unrelated", 2, 0, 1),
+    ] {
+        let root = fixtures.join(directory);
+        let standalone = standalone_check_result(&root);
+        let prepared = analyze_project_check_result(&root);
+        for report in [&standalone, &prepared] {
+            let queues = report["queues"].as_array().unwrap();
+            assert_eq!(queues.len(), findings, "{directory}: {report}");
+            assert!(
+                queues
+                    .iter()
+                    .any(|finding| finding["file"] == "src/orders.ts"),
+                "{directory}: {report}"
+            );
+            let failures = report["incomplete"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|failure| failure["consumer"] == "queues")
+                .count();
+            assert_eq!(failures, incomplete, "{directory}: {report}");
+            let warnings = report["warnings"].as_array().unwrap();
+            let named = warnings
+                .iter()
+                .filter(|warning| warning.as_str().unwrap().contains("does not parse"))
+                .count();
+            assert_eq!(named, skipped, "{directory}: {report}");
+        }
+        for channel in ["queues", "advisories", "warnings", "incomplete"] {
+            assert_eq!(prepared[channel], standalone[channel], "{directory}");
+        }
+    }
+}
+
+/// Each `check` report of a batch reads a `.js` file with JSX for the factories of
+/// its own configuration.
+#[test]
+fn queue_factories_of_one_report_stay_out_of_another_in_javascript_jsx() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/queue-unread-files/javascript-jsx-factories");
+    let jobs = |report: &Value| {
+        let mut jobs = report["queues"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["job"].as_str().unwrap().to_string())
+            .collect::<Vec<_>>();
+        jobs.sort_unstable();
+        jobs
+    };
+    let expected = [
+        ("enqueue-job.yml", ["place", "retry"]),
+        ("send-job.yml", ["notify", "place"]),
+    ];
+    for (config, expected) in expected {
+        let options = json!({ "root": root, "config": config }).to_string();
+        let alone = crate::check_json_impl(crate::options::test_json_arg(options)).unwrap();
+        let alone: Value = serde_json::from_str(&alone).unwrap();
+        assert_eq!(jobs(&alone), expected, "{config}: {alone}");
+    }
+    let reports = expected.map(|(config, _)| json!({ "type": "check", "config": config }));
+    let options = json!({ "root": root, "reports": reports }).to_string();
+    let batch = analyze_project_json_impl(crate::options::test_json_arg(options)).unwrap();
+    let batch: Value = serde_json::from_str(&batch).unwrap();
+    for (index, (config, expected)) in expected.into_iter().enumerate() {
+        let report = &batch["reports"][index]["result"];
+        assert_eq!(jobs(report), expected, "{config}: {batch}");
+    }
+}

@@ -95,6 +95,16 @@ impl QueryDiagnostics {
         self.partial = true;
     }
 
+    pub(crate) fn record_unread_include(&mut self, file: &Path, root: &Path, message: String) {
+        self.incomplete_files.push(QueryIncompleteFile {
+            file: rel_str(file, root),
+            reason: Reason::UnreadInclude,
+            message,
+        });
+        self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
+        self.partial = true;
+    }
+
     pub(crate) fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
         if self.partial {
             writeln!(w, "Partial analysis: references may be missing.")?;
@@ -155,6 +165,7 @@ const INCOMPLETE_CJS_EXPORTS_MESSAGE: &str =
     "CommonJS export writes cannot be statically enumerated; export and reverse results may be incomplete";
 
 mod computed;
+pub(crate) use computed::glob_may_load;
 mod reason;
 pub(crate) use reason::Reason;
 

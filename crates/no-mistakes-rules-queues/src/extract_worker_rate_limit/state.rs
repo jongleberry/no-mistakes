@@ -82,4 +82,8 @@ impl State {
     pub(crate) fn note_worker_span(&mut self, span_start: u32, worker_index: usize) {
         self.worker_call_indices.insert(span_start, worker_index);
     }
+
+    pub(crate) fn worker_indices(&self) -> &FxHashMap<u32, usize> {
+        &self.worker_call_indices
+    }
 }

@@ -14,12 +14,8 @@ pub(super) fn record_unmatched_globs(
     session: &crate::codebase::analysis_session::AnalysisSession,
     facts: &mut HashMap<PathBuf, FileFacts>,
 ) {
-    let configured = config
-        .projects
-        .values()
-        .any(|project| !project.queues.enqueues.is_empty() || !project.queues.workers.is_empty());
     // Return before asking for the file list, so discovery does not start.
-    if !configured {
+    if !config.queue_topology_configured() {
         return;
     }
     let dataset = session.dataset(root);

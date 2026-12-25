@@ -99,6 +99,7 @@ pub(crate) fn collect_calls<'a>(
         executor_invoked_refs: Default::default(),
         calls: Vec::new(),
         object_queries: BTreeMap::new(),
+        query_starts: Default::default(),
         call_spans: Vec::new(),
         imported_names,
         constant_namespaces,
@@ -122,6 +123,8 @@ pub(crate) fn collect_calls<'a>(
         caught_try: None,
         loop_depth: 0,
         execution_loop: None,
+        innermost_loop: None,
+        break_ends_loop: false,
         function_scopes: Vec::new(),
         var_scopes: Vec::new(),
         functions,
@@ -145,10 +148,12 @@ pub(crate) fn collect_calls<'a>(
         call_fragment_state: Default::default(),
         frozen_aliases: Vec::new(),
         composed_builders: Vec::new(),
+        builder_depths: Default::default(),
         arrays: super::super::local_arrays::LocalArrays::collect(program, source, head_calls_only),
         site_groups: Default::default(),
     };
     visitor.visit_program(program);
+    visitor.record_opened_transaction_gaps(program);
     finish::finish(visitor)
 }
 #[cfg(all(test, feature = "test-instrumentation"))]

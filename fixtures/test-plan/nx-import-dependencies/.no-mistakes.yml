@@ -1,0 +1,16 @@
+# `apps/web` reaches the libraries only through source imports: no `package.json` dependency and
+# no `implicitDependencies`. `web-inputs` has task inputs alone, `web-entrypoints` also follows
+# the imports.
+checks:
+  commands:
+    - name: web-inputs
+      command: ["echo", "web-inputs"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: build }
+    - name: web-entrypoints
+      command: ["echo", "web-entrypoints"]
+      fileArgs: none
+      entrypoints: ["apps/web/src/**"]
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: build }

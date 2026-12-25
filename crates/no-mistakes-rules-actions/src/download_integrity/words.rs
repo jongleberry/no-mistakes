@@ -44,6 +44,7 @@ impl Word {
 
 pub struct Command {
     // The preceding separator's character offset plus one, or zero at script start.
+    // On the tree path, this is the command's own start offset.
     pub anchor: usize,
     pub dynamic: bool,
     pub pipeline: bool,
@@ -61,6 +62,7 @@ pub(crate) use scan::case_patterns;
 mod script_quotes;
 pub use script_quotes::ScriptQuotes;
 mod shell_syntax;
+mod tree;
 
 pub struct HeredocBody {
     pub range: Range<usize>,
@@ -94,6 +96,16 @@ pub fn parse(script: &str) -> Parse {
 pub fn parse_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
     let dialect = Dialect::Plain { literal: false };
     scan::run(script, strict, collect_skips, false, dialect)
+}
+
+/// Reads a Bourne shell script via `tree-sitter-bash`, falling back to
+/// `parse_ordered` on unclosed GitHub expressions, syntax errors, or unknown
+/// statement node kinds. On the tree path, `strict`/`collect_skips` do not apply
+/// (`skip_lines` and `arithmetic_ranges` stay empty), `Command::anchor` is the
+/// command start, substitution offsets point at `$(`, `` ` ``, `<(`, or `>(`
+/// (at `<<` for one in a here-document), and `heredoc_ranges` cover the body only.
+pub(crate) fn parse_bourne_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
+    tree::parse_ordered(script, strict, collect_skips)
 }
 
 /// `parse_ordered` for a rule that also reads nested commands.

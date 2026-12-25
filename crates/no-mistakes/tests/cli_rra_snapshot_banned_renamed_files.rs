@@ -103,6 +103,21 @@ fn banned_renamed_files_json_matches_snapshot() {
                 any,
             ),
             (
+                "no_extensions_listed",
+                rules_path(RULE, "fixture", "cases/no-extensions"),
+                rules_path(RULE, "configs", "no-extensions.yml"),
+            ),
+            (
+                "no_extensions_compound",
+                rules_path(RULE, "fixture", "cases/no-extensions"),
+                rules_path(RULE, "configs", "no-extensions-compound.yml"),
+            ),
+            (
+                "empty_extension_list",
+                rules_path(RULE, "fixture", "cases/no-extensions"),
+                rules_path(RULE, "configs", "empty-extensions.yml"),
+            ),
+            (
                 "mts_extension",
                 rules_path(RULE, "fixture", "cases/check-with-files-works"),
                 rules_path(RULE, "configs", "middleware-mts.yml"),

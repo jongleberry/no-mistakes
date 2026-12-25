@@ -115,49 +115,42 @@ fn graph_rule_options_invalidate_but_unrelated_rules_do_not() {
     copy_config(filter_root, "unrelated-rule-base.yml");
     git_init(filter_root);
     copy_config(filter_root, "dynamic-import-filter-rule-change.yml");
-    git_commit(filter_root, "test filter rule");
-    assert_framework_fallbacks(filter_root, true);
+    git_commit(filter_root, "unmocked dynamic import rule");
+    assert_framework_fallbacks(filter_root, false);
 }
 
 #[test]
-fn dynamic_import_rule_targeted_project_filters_invalidate() {
+fn projects_only_the_dynamic_import_rule_names_do_not_invalidate() {
     let fixture = fixture();
     let root = fixture.path();
     copy_config(root, "dynamic-project-filter-base.yml");
     git_init(root);
     copy_config(root, "dynamic-project-filter-change.yml");
     git_commit(root, "dynamic import project filter");
-    assert_framework_fallbacks(root, true);
+    assert_framework_fallbacks(root, false);
 }
 
 #[test]
-fn dynamic_import_rule_targeted_runner_config_invalidates_cross_framework() {
-    let cross_fixture = fixture();
-    let cross_root = cross_fixture.path();
-    copy_config(cross_root, "dynamic-vitest-policy-base.yml");
-    git_init(cross_root);
-    copy_config(cross_root, "dynamic-vitest-policy-change.yml");
-    git_commit(cross_root, "dynamic rule vitest policy");
-    assert_framework_fallbacks(cross_root, true);
-
-    let scoped_fixture = fixture();
-    let scoped_root = scoped_fixture.path();
-    copy_config(scoped_root, "dynamic-vitest-policy-base.yml");
-    git_init(scoped_root);
-    copy_config(scoped_root, "dynamic-vitest-policy-playwright-change.yml");
-    git_commit(scoped_root, "unreferenced playwright change");
-    let vitest = json(&plan(
-        scoped_root,
-        "vitest",
-        &["--base", "HEAD~1", "--head", "HEAD", "--json"],
-    ));
-    let playwright = json(&plan(
-        scoped_root,
-        "playwright",
-        &["--base", "HEAD~1", "--head", "HEAD", "--json"],
-    ));
-    assert_eq!(vitest["fallback_triggered"], false);
-    assert_eq!(playwright["fallback_triggered"], true);
+fn runner_config_the_dynamic_import_rule_names_invalidates_only_its_framework() {
+    for (change, vitest_fallback, playwright_fallback) in [
+        ("dynamic-vitest-policy-change.yml", true, false),
+        ("dynamic-vitest-policy-playwright-change.yml", false, true),
+    ] {
+        let fixture = fixture();
+        let root = fixture.path();
+        copy_config(root, "dynamic-vitest-policy-base.yml");
+        git_init(root);
+        copy_config(root, change);
+        git_commit(root, change);
+        let args = ["--base", "HEAD~1", "--head", "HEAD", "--json"];
+        let vitest = json(&plan(root, "vitest", &args));
+        let playwright = json(&plan(root, "playwright", &args));
+        assert_eq!(vitest["fallback_triggered"], vitest_fallback, "{change}");
+        assert_eq!(
+            playwright["fallback_triggered"], playwright_fallback,
+            "{change}"
+        );
+    }
 }
 
 #[test]

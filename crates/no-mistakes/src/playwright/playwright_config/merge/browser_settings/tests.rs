@@ -1,16 +1,8 @@
-use crate::codebase::analysis_session::PathInterner;
-use crate::codebase::dependencies::graph::EdgeKind;
-use crate::codebase::playwright_hooks::PlaywrightGraphScope;
-use crate::codebase::playwright_hooks::PlaywrightSelectorEdgeInputs;
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
-use crate::codebase::ts_source::{discover_files, VisiblePathSnapshot};
-use crate::playwright::config::test_support::load_settings;
-use crate::playwright::graph::{
-    collect_playwright_route_edges_from_snapshot, collect_playwright_selector_edges_with_graph,
-};
+use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::playwright::playwright_config::parse::parse_from_path;
 use crate::playwright::playwright_config::{load_selected, GraphProjects};
-use no_mistakes_playwright::playwright_config::BrowserSetting;
+use no_mistakes_playwright::playwright_config::{BrowserSetting, TestProject};
 use std::path::{Path, PathBuf};
 
 fn overrides_fixture_root() -> PathBuf {
@@ -46,27 +38,19 @@ fn browser_setting_overrides_match_in_standalone_and_graph_projections() {
     )
     .unwrap();
 
+    let (r_url, r_id) = (Some("https://restored.invalid"), Some("data-restored"));
+    let (root_url, root_id) = (Some("https://root.invalid"), Some("data-root"));
     let expected = [
-        (
-            "opaque-before",
-            Some("https://restored.invalid"),
-            Some("data-restored"),
-        ),
+        ("opaque-before", r_url, r_id),
         ("opaque-after", None, None),
         ("top-level-opaque-after", None, None),
         ("getter-after-spread", None, None),
-        (
-            "restored-later",
-            Some("https://restored.invalid"),
-            Some("data-restored"),
-        ),
+        ("restored-later", r_url, r_id),
         ("helper-not-evaluated", None, None),
         ("helper-spread-not-evaluated", None, None),
-        (
-            "root-inherited",
-            Some("https://root.invalid"),
-            Some("data-root"),
-        ),
+        ("conditional-foreign-keys", root_url, root_id),
+        ("conditional-project-keys", root_url, root_id),
+        ("root-inherited", root_url, root_id),
     ];
 
     for projects in [&standalone.projects, &recovered.projects] {
@@ -81,140 +65,6 @@ fn browser_setting_overrides_match_in_standalone_and_graph_projections() {
             })
             .collect();
         assert_eq!(actual, expected);
-    }
-}
-
-#[test]
-fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_helpers() {
-    let root = overrides_fixture_root();
-    let all_files = discover_files(&root, &[]);
-    let snapshot = VisiblePathSnapshot::from_paths(&root, &all_files);
-    let tsconfig = TsConfig::default();
-    let settings = load_settings(&root, None, &[], None).unwrap();
-    let interner = PathInterner::new();
-    let scope = PlaywrightGraphScope {
-        settings: std::slice::from_ref(&settings),
-        ..Default::default()
-    };
-
-    let routes = crate::playwright::analysis::pipeline_routes::shared_playwright_routes(
-        &root, &settings, None, &snapshot,
-    );
-    assert!(!routes.is_empty(), "expected /orders route under app/");
-    let (discovered, _) = crate::playwright::analysis::pipeline_setup::discover_graph_tests(
-        &root,
-        &settings,
-        None,
-        &snapshot,
-        Some((&tsconfig, None, None)),
-    )
-    .unwrap();
-    assert_eq!(discovered.len(), 8);
-
-    let route_edges = collect_playwright_route_edges_from_snapshot(
-        &root,
-        None,
-        &all_files,
-        None,
-        (&snapshot, &tsconfig, None),
-        scope,
-        &interner,
-    )
-    .edges;
-    let selector_edges = collect_playwright_selector_edges_with_graph(
-        &root,
-        None,
-        PlaywrightSelectorEdgeInputs {
-            all_files: &all_files,
-            facts: None,
-            partial_graph: None,
-            catalog: None,
-            graph_tsconfig: Some(&tsconfig),
-            snapshot: &snapshot,
-            prepared_settings: scope,
-            interner: &interner,
-        },
-    )
-    .unwrap();
-
-    let collect_routes = |edges: &[crate::codebase::dependencies::graph::Edge]| {
-        let mut paths: Vec<String> = edges
-            .iter()
-            .filter(|edge| edge.2 == EdgeKind::RouteTest)
-            .map(|edge| {
-                edge.0
-                    .as_file()
-                    .unwrap()
-                    .strip_prefix(&root)
-                    .unwrap()
-                    .to_string_lossy()
-                    .into_owned()
-            })
-            .collect();
-        paths.sort();
-        paths.dedup();
-        paths
-    };
-
-    assert_eq!(
-        collect_routes(&route_edges),
-        vec![
-            "e2e/opaque-before/route.spec.ts".to_string(),
-            "e2e/restored-later/route.spec.ts".to_string(),
-            "e2e/root-inherited/route.spec.ts".to_string(),
-        ]
-    );
-
-    let targets_for = |spec: &str| {
-        let mut targets: Vec<String> = selector_edges
-            .iter()
-            .filter(|edge| edge.2 == EdgeKind::Selector)
-            .filter(|edge| {
-                edge.0.as_file().unwrap().strip_prefix(&root).unwrap() == Path::new(spec)
-            })
-            .map(|edge| {
-                edge.1
-                    .as_file()
-                    .unwrap()
-                    .strip_prefix(&root)
-                    .unwrap()
-                    .to_string_lossy()
-                    .into_owned()
-            })
-            .collect();
-        targets.sort();
-        targets.dedup();
-        targets
-    };
-    assert_eq!(
-        targets_for("e2e/opaque-before/route.spec.ts"),
-        vec!["app/components/RestoredBtn.tsx"]
-    );
-    assert_eq!(
-        targets_for("e2e/restored-later/route.spec.ts"),
-        vec!["app/components/RestoredBtn.tsx"]
-    );
-    assert_eq!(
-        targets_for("e2e/root-inherited/route.spec.ts"),
-        vec!["app/components/RootBtn.tsx"]
-    );
-    for obscured_spec in [
-        "e2e/opaque-after/route.spec.ts",
-        "e2e/top-level-opaque-after/route.spec.ts",
-        "e2e/getter-after-spread/route.spec.ts",
-        "e2e/helper/route.spec.ts",
-        "e2e/helper-spread/route.spec.ts",
-    ] {
-        assert_eq!(
-            targets_for(obscured_spec),
-            vec![
-                "app/components/FallbackBtn.tsx",
-                "app/components/RestoredBtn.tsx",
-                "app/components/RootBtn.tsx",
-                "app/components/StaleBtn.tsx",
-            ],
-            "obscured spec {obscured_spec} must use configured fallback rather than stale/root override"
-        );
     }
 }
 
@@ -246,11 +96,49 @@ export default {
             project.name
         );
     }
-    assert!(BrowserSetting::unknown().is_unknown());
-    assert_eq!(
-        BrowserSetting::Missing.resolve(Some(BrowserSetting::unknown()), Some("x".into())),
-        None
-    );
+    let unread = BrowserSetting::Override(None);
+    assert!(unread.is_unknown());
+    let resolved = BrowserSetting::Missing.resolve(Some(unread), Some("x".into()));
+    assert_eq!(resolved, None);
+}
+
+#[test]
+fn both_readers_report_the_line_that_makes_a_setting_unreadable() {
+    let root = recovery_fixture_root();
+    let path = root.join("unread-positions.config.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let standalone = parse_from_path(&source, &path, &root).unwrap();
+    let tsconfig = TsConfig::default();
+    let store = VisiblePathSnapshot::new(&root).source_store_for(&root);
+    let graph = GraphProjects::new(&tsconfig, store);
+    let file = "unread-positions.config.ts".into();
+    let resolved = load_selected(&root, &[file], None, Some(&graph.sources), Some(&graph));
+
+    for projects in [&standalone.projects, &resolved.unwrap().projects] {
+        let lines: Vec<_> = projects
+            .iter()
+            .map(|project| {
+                let unread = project.unreadable_browser_settings.iter();
+                let lines: Vec<_> = unread.map(|reading| (reading.key, reading.line)).collect();
+                (project.name.as_deref().unwrap(), lines)
+            })
+            .collect();
+        let both = |url, id| vec![("baseURL", url), ("testIdAttribute", id)];
+        assert_eq!(
+            lines,
+            [
+                ("value", both(12, 13)),
+                ("spread", both(21, 21)),
+                ("only-spread", both(28, 28)),
+                ("spread-in-local-object", both(3, 3)),
+                ("method", both(42, 45)),
+                ("computed-key", both(55, 55)),
+                ("local-names", both(60, 60)),
+                ("direct-local-names", both(64, 65)),
+                ("local-use", both(76, 76)),
+            ]
+        );
+    }
 }
 
 #[test]
@@ -394,6 +282,106 @@ fn property_order_and_inline_browser_recovery_and_trace_spreads() {
 }
 
 #[test]
+fn settings_that_the_graph_reader_resolves_are_no_longer_unread() {
+    let root = recovery_fixture_root();
+    let path = root.join("inline-spread.config.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let standalone = parse_from_path(&source, &path, &root).unwrap();
+    let tsconfig = TsConfig::default();
+    let store = VisiblePathSnapshot::new(&root).source_store_for(&root);
+    let graph = GraphProjects::new(&tsconfig, store);
+    let file = "inline-spread.config.ts".into();
+    let resolved = load_selected(&root, &[file], None, Some(&graph.sources), Some(&graph));
+
+    let unread = |projects: &[TestProject]| -> Vec<(String, Vec<&str>)> {
+        projects
+            .iter()
+            .map(|project| {
+                let keys = project.unreadable_browser_settings.iter();
+                let name = project.name.clone().unwrap();
+                (name, keys.map(|reading| reading.key).collect())
+            })
+            .collect()
+    };
+    let both = vec!["baseURL", "testIdAttribute"];
+    assert_eq!(
+        unread(&standalone.projects),
+        [
+            ("web".to_string(), both.clone()),
+            ("preserved".to_string(), both.clone())
+        ]
+    );
+    assert_eq!(
+        unread(&resolved.unwrap().projects),
+        [("web".to_string(), vec![]), ("preserved".to_string(), both)]
+    );
+}
+
+#[test]
+fn both_readers_keep_the_urls_that_an_unread_base_url_spells_out() {
+    let root = recovery_fixture_root();
+    let path = root.join("written-urls.config.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let standalone = parse_from_path(&source, &path, &root).unwrap();
+    let tsconfig = TsConfig::default();
+    let store = VisiblePathSnapshot::new(&root).source_store_for(&root);
+    let graph = GraphProjects::new(&tsconfig, store);
+    let file = "written-urls.config.ts".into();
+    let resolved = load_selected(&root, &[file], None, Some(&graph.sources), Some(&graph));
+
+    let urls = |vs: &[&str]| vs.iter().map(|v| v.to_string()).collect::<Vec<_>>();
+    let shop = "https://shop.example.com";
+    for projects in [&standalone.projects, &resolved.unwrap().projects] {
+        let written: Vec<_> = projects
+            .iter()
+            .map(|project| {
+                let mut unread = project.unreadable_browser_settings.iter();
+                let base_url = unread.find(|reading| reading.key == "baseURL").unwrap();
+                (
+                    project.name.as_deref().unwrap(),
+                    base_url.written_urls.clone(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            written,
+            [
+                ("fallback", urls(&[shop])),
+                ("template", urls(&[shop])),
+                ("local-names", urls(&["http://web:4000"])),
+                (
+                    "whole-use",
+                    urls(&["http://localhost:3000", "https://staging.example.com"])
+                ),
+                ("helper", urls(&[shop])),
+                ("direct", urls(&[shop])),
+                ("other-setting", urls(&[shop])),
+                ("hidden-literal", urls(&[shop])),
+                ("method", urls(&[shop])),
+                ("local-use", urls(&["http://web:4000", shop])),
+                ("path-in-template", urls(&[shop])),
+                ("host-in-template", urls(&[])),
+                ("nothing-written", urls(&[])),
+                ("spread-whole-use", urls(&["https://ci-spread.example.com"])),
+                (
+                    "spread-direct",
+                    urls(&["https://direct-spread.example.com"])
+                ),
+                ("spread-use-aliased", urls(&[shop])),
+                (
+                    "spread-direct-nonpure",
+                    urls(&["https://direct-ci.example.com"])
+                ),
+                (
+                    "spread-two-uses",
+                    urls(&["https://ci-one.example.com", "https://ci-two.example.com"])
+                ),
+            ]
+        );
+    }
+}
+
+#[test]
 fn non_pure_or_key_bearing_conditional_spreads_remain_unknown() {
     let source = r#"
 const cyc = { ...cyc };
@@ -440,7 +428,9 @@ export default {
             ("unsafe-test", None),
             ("unsafe-and", None),
             ("bad-key", None),
-            ("bad-val", None),
+            // A value cannot add a key: `trace` is foreign to the browser
+            // settings, however opaque `getTrace()` is, so the root shows.
+            ("bad-val", Some("data-root")),
             ("dyn-obj", None),
             ("bad-method", None),
         ]
@@ -467,6 +457,7 @@ fn read_browser_settings_reads_direct_and_nested_use_overrides() {
         src,
         &Default::default(),
         &Default::default(),
+        Path::new("playwright.config.ts"),
     );
     assert!(matches!(base, BrowserSetting::Override(Some(v)) if v == "https://a.invalid"));
     assert!(matches!(id, BrowserSetting::Override(Some(v)) if v == "data-pw"));

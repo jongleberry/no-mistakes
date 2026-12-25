@@ -57,9 +57,18 @@ that scope does not filter the import facts needed by this rule.
 ### Unanalyzable inputs
 
 The rule matches literal module specifiers in `from`, `import`, `require(`,
-and dynamic `import(`. It skips unreadable files and does not resolve
-computed specifiers. It does not use `options.unanalyzable`. Configure
-call bans on `forbidden-calls`.
+and dynamic `import(`. It does not resolve computed specifiers. A selected
+file that cannot be read follows `options.unanalyzable`: `report` (default)
+fails with `cannot read source`, `advise` lists it as an advisory, and `ignore`
+omits it. Under `advise` and `ignore`, the file is still recorded as not fully
+judged, so a disable comment in it is not reported as unused. Files not selected
+by the rule stay quiet. Configure call bans on `forbidden-calls`.
+
+With `tests.vitest`, a Vitest config that is not fully read is listed under
+`incomplete`, and `check` exits 1. Only tests that its read patterns match are
+checked. Write the config in one of the
+[forms that are read](../tests.md#vitest-config-forms), or declare every named
+project in `tests.vitest.projects` with an `include`.
 
 ## Related rules
 
@@ -100,4 +109,4 @@ a dedicated helper instead of disabling the whole file.
 
 ## Invalid UTF-8
 
-Invalid UTF-8 is decoded lossily and scanned, so a violation next to a stray byte is still reported. A file that cannot be read for any other reason is skipped and produces no finding.
+Invalid UTF-8 is decoded lossily and scanned, so a violation next to a stray byte is still reported and the file is not reported as unreadable. A file that cannot be read for any other reason follows `options.unanalyzable`.

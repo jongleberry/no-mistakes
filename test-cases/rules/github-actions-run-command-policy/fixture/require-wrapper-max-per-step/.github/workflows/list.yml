@@ -1,0 +1,21 @@
+name: list
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: two-shards
+        run: |
+          for shard in a b; do
+            timeout 60 ./test.sh "$shard"
+          done
+      - name: three-shards
+        run: |
+          for shard in a b c; do
+            timeout 60 ./test.sh "$shard" || exit 1
+          done
+      - name: range
+        run: |
+          for shard in {1..3}; do
+            timeout 60 ./test.sh "$shard"
+          done

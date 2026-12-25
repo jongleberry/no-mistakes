@@ -3,6 +3,8 @@
 mod cli_check_baseline_ratchet;
 #[path = "cli_check_cross_package_relative_imports.rs"]
 mod cli_check_cross_package_relative_imports;
+#[path = "cli_check_finding_advice.rs"]
+mod cli_check_finding_advice;
 #[path = "cli_check_human_output.rs"]
 mod cli_check_human_output;
 #[path = "cli_check_integration_discovery.rs"]
@@ -17,6 +19,8 @@ mod cli_check_playwright_setup_failure;
 mod cli_check_production_exports_class_extends;
 #[path = "cli_check_production_exports_dynamic_selectors.rs"]
 mod cli_check_production_exports_dynamic_selectors;
+#[path = "cli_check_production_exports_import_meta_glob.rs"]
+mod cli_check_production_exports_import_meta_glob;
 #[path = "cli_check_production_exports_importer_gaps.rs"]
 mod cli_check_production_exports_importer_gaps;
 #[path = "cli_check_production_exports_issue_3175_3176.rs"]
@@ -439,8 +443,17 @@ mod cli_check_queue_wait_wrappers;
 #[path = "cli_check_queue_required_options.rs"]
 mod cli_check_queue_required_options;
 
+#[path = "cli_check_queue_class_fields.rs"]
+mod cli_check_queue_class_fields;
+
+#[path = "cli_check_queue_worker_declarations.rs"]
+mod cli_check_queue_worker_declarations;
+
 #[path = "cli_check_queue_standalone_policies.rs"]
 mod cli_check_queue_standalone_policies;
+
+#[path = "cli_check_queue_unread_files.rs"]
+mod cli_check_queue_unread_files;
 
 #[path = "cli_check_queue_followups.rs"]
 mod cli_check_queue_followups;
@@ -483,6 +496,9 @@ mod cli_react_nested_controls_snapshot;
 #[cfg(unix)]
 #[path = "cli_unreadable_rule_inputs.rs"]
 mod cli_unreadable_rule_inputs;
+
+#[path = "cli_unreadable_selected_files.rs"]
+mod cli_unreadable_selected_files;
 
 #[path = "cli_conditional_require_consumers.rs"]
 mod cli_conditional_require_consumers;

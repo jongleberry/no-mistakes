@@ -16,11 +16,11 @@ test("graph declarations expose Playwright, Go and .NET diagnostics", () => {
   const declarations = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
   assert.match(
     declarations,
-    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"[^;]*"dotnet-msbuild-fallback"/,
+    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"[^;]*"unread-rust-include"[^;]*"unreadable-launch-folder"[^;]*"dotnet-msbuild-fallback"[^;]*"swift-manifest-incomplete"[^;]*"swift-xcode-incomplete"/,
   );
   assert.match(
     declarations,
-    /export interface TsConfigDiagnostic \{\s+kind: TsConfigDiagnosticKind;/,
+    /export interface TsConfigDiagnostic \{\s+kind: TsConfigDiagnosticKind;\s+config: string \| null;\s+file: string \| null;\s+line\?: number;/,
   );
 });
 

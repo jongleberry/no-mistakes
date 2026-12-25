@@ -173,6 +173,9 @@ checked. To add a file that neither matches, write a second entry with the same
 `projects` and that `include`:
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: test-no-unmocked-dynamic-imports
     projects: [web]

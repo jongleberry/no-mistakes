@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    reportUnusedAllowEntries: report
+    options:
+      externalModules: [courier]
+      # broken.py can hold the call that beacon allows.
+      allowModules: [courier, beacon]

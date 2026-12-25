@@ -183,8 +183,8 @@ ancestor override rules on the nested top-level `rules` object, or narrow the
 file glob to the configs where the policy applies. Repair parse errors so the
 file is valid JSONC or YAML.
 
-Suppression: use `no-mistakes` suppression directives. Findings currently report
-line 1 for structured config shape violations, so prefer file-level suppression
+Suppression: use `no-mistakes` suppression directives. Findings report
+line 1 and name the line of the value in the message, so prefer file-level suppression
 for generated config files.
 
 ## Why and when

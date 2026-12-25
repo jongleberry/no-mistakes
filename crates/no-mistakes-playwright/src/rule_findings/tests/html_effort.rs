@@ -30,6 +30,7 @@ fn selector_report() -> CoverageReport {
     .collect();
     CoverageReport {
         warnings: Vec::new(),
+        browser_setting_warnings: Vec::new(),
         summary: Summary {
             total_routes: 0,
             covered_routes: 0,

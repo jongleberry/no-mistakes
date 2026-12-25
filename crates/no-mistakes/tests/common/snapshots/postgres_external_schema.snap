@@ -57,11 +57,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "migrations/90_unresolved_non_key.sql",
-          "line": 1,
-          "message": "migrations/90_unresolved_non_key.sql: stale postgres-array-columns allow entry: column:public.accounts.id",
+          "file": "array_allowances.yml",
+          "line": 8,
+          "message": "stale postgres-array-columns allow entry: column:public.accounts.id; nothing needs it, so remove the entry",
           "rule": "postgres-array-columns",
-          "sourceLine": "CREATE TABLE accounts (id uuid PRIMARY KEY, note external_note);",
+          "sourceLine": "- {object: 'column:public.accounts.id', reason: Former array}",
           "target": "column:public.accounts.id"
         }
       ],
@@ -88,11 +88,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "migrations/98_bare_catalog.sql",
-          "line": 2,
-          "message": "migrations/98_bare_catalog.sql: stale postgres-array-columns allow entry: column:audit.accounts.states",
+          "file": "array_element_allow.yml",
+          "line": 10,
+          "message": "stale postgres-array-columns allow entry: column:audit.accounts.states; nothing needs it, so remove the entry",
           "rule": "postgres-array-columns",
-          "sourceLine": "CREATE TABLE audit.accounts (states account_state[]);",
+          "sourceLine": "- {object: 'column:audit.accounts.states', reason: Imported array}",
           "target": "column:audit.accounts.states"
         }
       ],
@@ -157,20 +157,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "migrations/100_array_spellings.sql",
-          "line": 2,
-          "message": "migrations/100_array_spellings.sql: stale postgres-array-columns allow entry: column:audit.events.id",
+          "file": "array_spellings.yml",
+          "line": 11,
+          "message": "stale postgres-array-columns allow entry: column:audit.events.history; nothing needs it, so remove the entry",
           "rule": "postgres-array-columns",
-          "sourceLine": "id uuid PRIMARY KEY,",
-          "target": "column:audit.events.id"
+          "sourceLine": "- {object: 'column:audit.events.history', reason: Former array exemption}",
+          "target": "column:audit.events.history"
         },
         {
-          "file": "migrations/100_array_spellings.sql",
-          "line": 4,
-          "message": "migrations/100_array_spellings.sql: stale postgres-array-columns allow entry: column:audit.events.history",
+          "file": "array_spellings.yml",
+          "line": 13,
+          "message": "stale postgres-array-columns allow entry: column:audit.events.id; nothing needs it, so remove the entry",
           "rule": "postgres-array-columns",
-          "sourceLine": "history audit.event_state[][],",
-          "target": "column:audit.events.history"
+          "sourceLine": "- {object: 'column:audit.events.id', reason: Former array key}",
+          "target": "column:audit.events.id"
         }
       ],
       "skills": [
@@ -196,11 +196,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "migrations/90_unresolved_non_key.sql",
-          "line": 1,
-          "message": "migrations/90_unresolved_non_key.sql: stale postgres-array-columns allow entry: column:public.accounts.id",
+          "file": "array_unrelated.yml",
+          "line": 8,
+          "message": "stale postgres-array-columns allow entry: column:public.accounts.id; nothing needs it, so remove the entry",
           "rule": "postgres-array-columns",
-          "sourceLine": "CREATE TABLE accounts (id uuid PRIMARY KEY, note external_note);",
+          "sourceLine": "- {object: 'column:public.accounts.id', reason: Imported array}",
           "target": "column:public.accounts.id"
         }
       ],
@@ -929,19 +929,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "migrations/140_unknown_pk.sql",
-          "line": 1,
-          "message": "migrations/140_unknown_pk.sql: stale postgres-relational-storage aliases entry: column:accounts.id",
+          "file": "storage_pk.yml",
+          "line": 8,
+          "message": "stale postgres-relational-storage aliases entry: column:accounts.id; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
-          "sourceLine": "CREATE TABLE public.accounts (id external_id PRIMARY KEY);",
+          "sourceLine": "aliases: [{object: 'column:accounts.id', reason: 'Imported alias'}]",
           "target": "column:accounts.id"
         },
         {
-          "file": "migrations/140_unknown_pk.sql",
-          "line": 1,
-          "message": "migrations/140_unknown_pk.sql: stale postgres-relational-storage opaqueIds entry: column:accounts.id",
+          "file": "storage_pk.yml",
+          "line": 9,
+          "message": "stale postgres-relational-storage opaqueIds entry: column:accounts.id; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
-          "sourceLine": "CREATE TABLE public.accounts (id external_id PRIMARY KEY);",
+          "sourceLine": "opaqueIds: [{object: 'column:accounts.id', reason: 'External identifier'}]",
           "target": "column:accounts.id"
         }
       ],
@@ -968,28 +968,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "migrations/90_unresolved_non_key.sql",
-          "line": 1,
-          "message": "migrations/90_unresolved_non_key.sql: stale postgres-key-column-types allow entry: constraint:public.accounts.accounts_pkey",
+          "file": "unrelated_type_allowances.yml",
+          "line": 13,
+          "message": "stale postgres-relational-storage opaqueIds entry: column:public.accounts.id; nothing needs it, so remove the entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "- {object: 'column:public.accounts.id', reason: 'Former opaque identifier'}",
+          "target": "column:public.accounts.id"
+        },
+        {
+          "file": "unrelated_type_allowances.yml",
+          "line": 16,
+          "message": "stale postgres-relational-storage opaqueJson entry: column:public.accounts.id; nothing needs it, so remove the entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "- {object: 'column:public.accounts.id', reason: 'Former payload'}",
+          "target": "column:public.accounts.id"
+        },
+        {
+          "file": "unrelated_type_allowances.yml",
+          "line": 8,
+          "message": "stale postgres-key-column-types allow entry: constraint:public.accounts.accounts_pkey; nothing needs it, so remove the entry",
           "rule": "postgres-key-column-types",
-          "sourceLine": "CREATE TABLE accounts (id uuid PRIMARY KEY, note external_note);",
+          "sourceLine": "allow: [{object: 'constraint:public.accounts.accounts_pkey', reason: 'Former external key'}]",
           "target": "constraint:public.accounts.accounts_pkey"
-        },
-        {
-          "file": "migrations/90_unresolved_non_key.sql",
-          "line": 1,
-          "message": "migrations/90_unresolved_non_key.sql: stale postgres-relational-storage opaqueIds entry: column:public.accounts.id",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "CREATE TABLE accounts (id uuid PRIMARY KEY, note external_note);",
-          "target": "column:public.accounts.id"
-        },
-        {
-          "file": "migrations/90_unresolved_non_key.sql",
-          "line": 1,
-          "message": "migrations/90_unresolved_non_key.sql: stale postgres-relational-storage opaqueJson entry: column:public.accounts.id",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "CREATE TABLE accounts (id uuid PRIMARY KEY, note external_note);",
-          "target": "column:public.accounts.id"
         }
       ],
       "skills": [

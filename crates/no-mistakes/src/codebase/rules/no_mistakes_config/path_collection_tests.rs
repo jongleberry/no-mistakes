@@ -53,7 +53,7 @@ rules:
 "#,
     )
     .unwrap();
-    let refs = super::paths::references(&config);
+    let refs = super::paths::references(&config, false);
     let fields: Vec<_> = refs
         .iter()
         .map(|reference| reference.field.as_str())
@@ -96,7 +96,7 @@ rules:
 "#,
     )
     .unwrap();
-    let refs = super::paths::references(&config);
+    let refs = super::paths::references(&config, false);
     assert_eq!(refs.len(), 6);
     for reference in &refs {
         let expected = if reference.field.ends_with("allowedFiles[0]")
@@ -128,7 +128,7 @@ rules:
 "#,
     )
     .unwrap();
-    let refs = super::paths::references(&config);
+    let refs = super::paths::references(&config, false);
     assert_eq!(refs.len(), 3);
     assert_eq!(refs[0].field, "rules[0].options.baselineFile[0]");
     assert!(refs[0].kind == super::paths::Kind::File);
@@ -163,7 +163,7 @@ rules:
 "#,
     )
     .unwrap();
-    let refs = super::paths::references(&config);
+    let refs = super::paths::references(&config, false);
     assert_eq!(refs.len(), 4);
     assert_eq!(refs[0].field, "rules[0].options.dockerfileGlobs[0]");
     assert!(refs[0].kind == super::paths::Kind::RepositoryFileGlob);

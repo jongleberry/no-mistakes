@@ -21,6 +21,7 @@ fn collect_playwright_selector_edges_skips_a_failing_app_but_keeps_the_others() 
     broken_settings.playwright_configs = vec![root.join("does-not-exist.playwright.config.ts")];
 
     let prepared_settings = vec![broken_settings, good_settings];
+    let browser_setting_uses = std::sync::Mutex::new(Vec::new());
     let edges = collect_playwright_selector_edges_with_graph(
         &root,
         None,
@@ -33,6 +34,7 @@ fn collect_playwright_selector_edges_skips_a_failing_app_but_keeps_the_others() 
             snapshot: &snapshot,
             prepared_settings: crate::codebase::playwright_hooks::PlaywrightGraphScope { settings: &prepared_settings, unresolved: None, imports: None, no_page_specs: false },
             interner: &crate::codebase::analysis_session::PathInterner::new(),
+            browser_setting_uses: &browser_setting_uses,
         },
     )
     .unwrap();

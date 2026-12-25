@@ -77,7 +77,7 @@ fn line_findings(
     }
     let trimmed = line.trim().replace("\r\n", "\n");
     let key = format!("{rel}#{trimmed}");
-    if opts.allow.contains(&key) {
+    if opts.allow.contains_key(&key) {
         used_allow.insert(key);
         return Vec::new();
     }
@@ -99,15 +99,8 @@ fn stale_allow_findings(
     let prefix = format!("{rel}#");
     opts.allow
         .iter()
-        .filter(|allowed| !used_allow.contains(*allowed) && allowed.starts_with(&prefix))
-        .map(|allowed| {
-            finding(
-                rel,
-                1,
-                format!("stale github-actions-test-timeout-literals allow entry `{allowed}`"),
-                allowed,
-            )
-        })
+        .filter(|(allowed, _)| !used_allow.contains(*allowed) && allowed.starts_with(&prefix))
+        .map(|(allowed, index)| opts.config.stale(RULE_ID, "allow", *index, allowed))
         .collect()
 }
 

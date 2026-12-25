@@ -61,7 +61,7 @@ fn reports_unanalyzable_trigger_shapes_and_aliases() {
         .0,
         4
     );
-    let u = unanalyzable(".github/workflows/ci.yml", 2, "(test)".into());
+    let u = unanalyzable(".github/workflows/ci.yml", 2, "(test)".into(), "Fix it");
     assert_eq!(u.rule, RULE_ID);
     assert_eq!(u.line, 2);
 }

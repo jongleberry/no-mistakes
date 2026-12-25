@@ -17,6 +17,49 @@
   matching that path lacks the query parameter, and lists method-dependent
   parameters in the new optional `unjudged` array (`reason: "unknown-fetch-method"`).
 
+### A path in `filesystem.skipDirectories` now applies to `complexity` and `unique-exports`
+
+A repository-relative entry such as `web/gen` already left that folder out of
+filesystem rules, but `complexity` and `unique-exports` reported findings there.
+They now leave it out too, unless the rule names the folder.
+
+A name written with a trailing slash, such as `gen/`, now means the same as
+`gen` to those two rules, so both stop reporting findings in every folder named
+`gen`. Filesystem rules still skip only a top-level `gen` for it.
+
+- Those two rules stop reporting findings in a folder listed by path. A rule
+  still reads it when a project root of the rule reaches into it, or when the
+  rule has an `include`: the `include` alone then decides, so a broad one such as
+  `**/*.ts` keeps the folder. With `baselineRatchet`, dropped entries are stale
+  and the check exits 1 until you run it with `--write-baseline`.
+- A `unique-exports` disable comment whose only duplicate is in a folder that is
+  now left out is unused: remove it.
+- Other checks are unchanged. Those that link files, such as `queues` and
+  `forbidden-dependencies`, still read a folder listed by path.
+- `unique-exports` can finish where it was incomplete. Its own `include` reads a
+  skipped folder, built in or configured, that it writes out (`web/gen/**`) or
+  names after a leading `**/`. A file that only another rule's `include` reopens
+  is left out.
+- In `test-no-unmocked-dynamic-imports`, a plain name such as `gen` now skips a
+  folder of that name at any depth, not only at the repository root.
+- That rule can report more. It now reads a skipped folder that its project root
+  or `include` names, also one listed by path (`web/gen`), a top-level one listed
+  by name and a built-in one such as `fixtures`. It did not follow a dependency
+  into those before, so a `check` that passed can now exit 1: mock the reported
+  import. In the
+  [saved example](../test-cases/check-discovery/skip-named-dynamic/fixture/path.yml),
+  the project root is `web/gen` and `skipDirectories` lists `web/gen`.
+
+The [saved example](../test-cases/check-discovery/skip-path-entries) shows each
+case.
+
+### `react check` and `tests why` print empty results in JSON and YAML
+
+`react check --format json` and `--format yml` now print an empty list when
+there is nothing to report, and `tests why --format json` prints `{}`. A script
+that read empty output or the `No path found` sentence as "nothing" must parse
+the empty value.
+
 ### React, fetch and Playwright reports name a file they cannot read
 
 `fetches`, `react analyze`, `react check` and the fetch rows of the Playwright
@@ -312,6 +355,75 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
 
+### Findings that moved need their disable comments and baseline rows updated
+
+Many findings now point at the line to edit instead of line 1 or a file that
+does not hold the problem. A disable comment at the old place no longer hides
+such a finding, so `no-mistakes check` can exit 1 where it exited 0. The
+comment itself is then reported as unused. A baseline row of a moved advisory
+finding no longer matches: the finding counts as new and the row as stale.
+
+These findings moved to another line of the same file:
+
+| Rule                                     | Reported at                          |
+| ---------------------------------------- | ------------------------------------ |
+| `config-path-references`                 | the path value                       |
+| `finite-set-consistency` (`minSize`)     | the declaration of the set           |
+| `forbidden-workspace-closure`            | the dependency key in `package.json` |
+| `package-json-nested-workspace-coverage` | the workspace entry                  |
+| `package-json-registry-only`             | the dependency key                   |
+| `package-json-required-fields`           | the field with the wrong value       |
+| `playwright-coverage`                    | the selector                         |
+| `workspace-package-cycles`               | the dependency key                   |
+
+Stale, malformed and reasonless entries of these rules moved to the entry in
+the config file or the baseline file that holds it:
+
+- `complexity`, `crap`, `markdown-reachability` and `markdown-structure-budget`
+- `dependency-license-policy`, `dynamodb-access-budgets`,
+  `forbidden-workspace-closure` (`cargo.allow`), `pnpm-release-age-policy`,
+  `require-storybook-stories` and `tsconfig-file-coverage`
+- `github-actions-job-timeouts`, `github-actions-step-timeouts`,
+  `github-actions-test-timeout-literals`, `markdown-eval-tests` and
+  `workflow-topology-policy`
+- `postgres-array-columns`, `postgres-bounded-statements`,
+  `postgres-column-check-constraints`, `postgres-column-naming`,
+  `postgres-column-requires-trigger`, `postgres-duplicate-function-body`,
+  `postgres-finite-text-columns`, `postgres-fk-index`,
+  `postgres-key-column-types`, `postgres-no-add-column`,
+  `postgres-object-naming`, `postgres-polymorphic-target`,
+  `postgres-redundant-index`, `postgres-relational-storage`,
+  `postgres-required-comments`, `postgres-required-predicates`,
+  `postgres-status-with-lifecycle-timestamps` and `postgres-table-shape`
+
+To update, run `no-mistakes check` and move each comment that it reports as
+unused to the new line of the finding. For an entry in the config, put
+`no-mistakes-disable-next-line <rule>` above the entry, or remove the entry.
+JSON takes no comment. For `complexity`, `crap`, `markdown-reachability` and
+`markdown-structure-budget`, a `no-mistakes-disable-file` comment in the file
+that an entry names still hides its stale entry. Then run the same check with
+`--write-baseline`, review the diff and commit it.
+
+Code that reads the JSON or N-API report must also handle these changes:
+
+- The `target` of a stale `cargo.allow` permission of
+  `forbidden-workspace-closure` names the package. It was
+  `stale <kind> permission: <dependency>` and is now
+  `stale <kind> permission: <package> -> <dependency>`.
+- Invalid entries of `pnpm-release-age-policy` that shared one location, and so
+  appeared as one finding, now appear one by one.
+- `file` is an absolute path when the finding is in a config that `--config`
+  names outside the root.
+
+Many messages were reworded too. Rows with a current fingerprint do not depend
+on the message. Rows from before fingerprints left out the message, never
+rewritten since, do: they become stale for every reworded advisory finding,
+and `--write-baseline` updates them as well.
+
+The saved examples show [entries in the config](../test-cases/finding-advice/split-config),
+[keys in manifests](../test-cases/finding-advice/manifest-lines) and
+[entries of disabled files](../test-cases/finding-advice/disabled-files).
+
 ### Each unread helper call gets its own lock-reason advisory
 
 [`postgres-lock-reason`](rules/postgres-lock-reason.md#helpers-that-take-an-executor)
@@ -452,6 +564,36 @@ review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
 
+### Some findings move to the line a comment can suppress
+
+These findings used to name a line where the documented suppression comment
+did not work. A comment placed at the old line no longer covers them, so
+`no-mistakes check` can exit 1 with unchanged code:
+
+- [`github-actions-job-timeouts`](rules/github-actions-job-timeouts.md): a step
+  finding is on the step's own `timeout-minutes`, not on the first one in the
+  file.
+- [`postgres-fk-index`](rules/postgres-fk-index.md) and
+  [`postgres-require-fk-on-delete`](rules/postgres-require-fk-on-delete.md): a
+  `FOREIGN KEY` clause in `CREATE TABLE` is reported on its own line, not on the
+  first line of the statement. `fk-index-allow` on the first line still covers
+  the clause.
+- [`vitest-ci-path-coverage`](rules/vitest-ci-path-coverage.md): when no
+  workflow has a path filter, the finding is in the no-mistakes config file, not
+  in `.github/workflows`.
+
+A saved baseline holds the old place of the job timeout and Vitest findings. Run
+`no-mistakes check --write-baseline --allow-growth` once and review the change;
+the moved findings count as new entries.
+
+[`package-json-nested-workspace-coverage`](rules/package-json-nested-workspace-coverage.md)
+now reports a `package.json` that cannot be parsed in or below a configured
+root. It used to skip the file. Leave out a template with the rule entry's
+`exclude`.
+
+The [saved example](../fixtures/check/documented-suppressions/suppressed) shows
+where each comment goes.
+
 ### Baseline and allowlist rows for deleted files fail `check`
 
 `no-mistakes check` can now exit 1 where it exited 0, without a change in the
@@ -484,8 +626,9 @@ archive or a container image, run `check` on a full copy and keep the row. Two
 `duplication` entries that check the same files need
 [separate baseline files](../plugins/no-mistakes/skills/no-mistakes/references/rules/duplication.md#stale-exceptions).
 
-`baselineRatchet` rows written by an earlier version stay valid. Run
-`no-mistakes check --write-baseline` once, and commit the reviewed file, so that
+`baselineRatchet` rows written by an earlier version stay valid, except the rows
+of [findings that moved](#findings-that-moved-need-their-disable-comments-and-baseline-rows-updated).
+Run `no-mistakes check --write-baseline` once, and commit the reviewed file, so that
 a row notices when the SQL in a variable changes, also behind a `const` alias at
 low effort, or when a finding about a whole file is about something else. For
 example, a refreshed row for an unapproved Cargo dependency on `mail` no longer
@@ -562,6 +705,15 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
+- [`postgres-redundant-index`](rules/postgres-redundant-index.md) now compares
+  table, schema, column and index names the way PostgreSQL reads them: a
+  quoted name as written, an unquoted name in lower case. Indexes on `Folded`
+  and `folded` now compare as one table, so a passing check can exit 1; the
+  saved [example](../test-cases/rules/postgres-redundant-index/fixture/folded-table-names)
+  shows it. The same reading decides whether a `DROP TABLE` or `DROP INDEX`
+  removes an index. In the other direction the rule no longer reports an index
+  on `"Kept"` as covered by one on `Kept`: PostgreSQL reads the unquoted name
+  as `kept`, a different table, so that finding was wrong and goes away.
 - [`postgres-redundant-index`](rules/postgres-redundant-index.md) now reports a
   redundant index whose covering `UNIQUE` or `PRIMARY KEY` constraint is
   created in the same file after a `DROP TABLE` of that table. The implicit
@@ -660,6 +812,17 @@ findings are held back. See the
   `github-actions-vitest-project-selection` reads past the options of `nice`,
   `env`, `sudo` and `time` to `vitest`, and `shellcheck-runner` selects a script
   by the interpreter its shebang runs, such as `#!/usr/bin/bash`.
+- [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) now judges
+  the inner query of `IN (SELECT …)` and `= ANY(ARRAY(SELECT …))` after any expression
+  over the columns of one table, as it does after a plain column. Examples are
+  `LOWER(col)`, `id::text` and `COALESCE(a, b)`. An inner query that can read a whole
+  table is a new finding, also when a key bounds the outer query, as in
+  `id = $1 AND id::text IN (SELECT note FROM hosts)`. So is a correlated inner query
+  that uses no key. One that compares a key of its table with the outer row stays
+  accepted. Give the inner query a `LIMIT` or a key. Three conditions on a derived
+  table no longer count as a key: one on a value computed from two derived tables,
+  one on a `RETURNING` column of an `INSERT … SELECT` that the source gives another
+  position, and `IS NOT DISTINCT FROM` on a constant `NULL`.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its
@@ -1139,6 +1302,23 @@ findings are held back. See the
   `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated
   column of the stored row, a negated conflict column, and any negated `EXCLUDED`
   column under `ON CONFLICT ON CONSTRAINT`.
+- [Playwright plans and reports](cli/playwright.md) keep the root `baseURL` and
+  `testIdAttribute` when a project spreads an object whose keys are all other
+  settings, such as `...(process.env.CI ? { launchOptions: { slowMo: 50 } } : {})`.
+  Both used to be lost: a spec that opens an absolute URL covered no route and
+  was left out of plans, and `getByTestId` was matched by the default or the
+  configured attributes. Plans can now select more tests. `playwright check`
+  covers more routes. It and the [`playwright-coverage`](rules/playwright-coverage.md)
+  rule can report a selector as uncovered that only the wrong attribute matched.
+- `tests plan` and [`playwright check`](cli/playwright-check.md#settings-that-cannot-be-read)
+  now warn when a `baseURL` or `testIdAttribute` that cannot be read costs a
+  match. The exit code does not change. The
+  [saved example](../test-cases/codebase-analysis/playwright-unread-browser-settings/fixture)
+  has a config that warns and one that does not. A plan also names the specs that
+  open a page through a
+  [page object, fixture or helper](../test-cases/codebase-analysis/playwright-unread-page-objects/fixture).
+  A diff that removes a link to a route now also selects a spec that still opens
+  that route by its absolute URL when `baseURL` cannot be read.
 - [Row identifiers in JSON](rules/postgres-json-relation-ids.md) are now found in
   `SET (kind, payload) = ROW(…)` and `SET (kind, payload) = (SELECT …)`, in
   `UPDATE` and in `ON CONFLICT … DO UPDATE`. Only the plain list `(…)` was read
@@ -1152,6 +1332,15 @@ findings are held back. See the
   `Promise.all`, as in `Promise.all([first, ...ids.map((id) => query(sql, [id]))])`,
   and one that is stored in a `const` before `Promise.all(tasks)`. Pass the queries
   through a limiter, or await them in order.
+- The ESLint rule
+  [`playwright-assert-after-navigation`](eslint-rules/playwright-assert-after-navigation.md)
+  now reads a test that calls `clear()`, and one with an action whose options have a
+  spread, such as `click({ ...slow })`. It skipped such a test before, so a navigation
+  without an assertion there is a new finding. Assert on the destination after it.
+  [`playwright-require-interaction`](eslint-rules/playwright-require-interaction.md)
+  reads these tests too. The
+  [saved example](../test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/ordinary-forms/pointer-and-form.spec.ts)
+  shows each form.
 - [`postgres-lock-reason`](rules/postgres-lock-reason.md) can now report two
   kinds of lock that it missed. A reason above a statement no longer covers an
   arrow inside a larger value, such as an object property: move the reason
@@ -1184,6 +1373,23 @@ findings are held back. See the
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
+- [`postgres-catalog-counts`](rules/postgres-catalog-counts.md) no longer names
+  SQL statements of a file whose count did not change, and no longer points at
+  one. Counts and the format of `baselineFile` stay the same, but the message and
+  the place of a finding can change, so `check` can go from exit 0 to exit 1:
+  - A disable comment on a statement that only moved no longer hides the finding.
+    Review the finding, then move the comment to the reported line.
+  - Where the rule is advisory and uses `baselineRatchet`, the finding at its new
+    place is a new entry and its old row is stale. Read what changed first, then
+    run `no-mistakes check --write-baseline --allow-growth`. It accepts every
+    other new entry too, and `--write-baseline` alone still exits 1.
+
+  In a file that already had statements, the message now says that the new one can
+  be at another line than those it lists. When one statement goes and another
+  comes in a file, its count stays equal, and the new one is no longer named when
+  the count of another file rises. The
+  [saved example](../test-cases/rules/postgres-catalog-counts/moved) shows the
+  messages for moved, inserted and removed statements.
 
 ## Comments that are now read
 
@@ -1224,6 +1430,19 @@ findings are held back. See the
 
 ## Migration notes
 
+- [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) no longer
+  reports a lookup by a list of lower-case keys that a unique index covers, such as
+  `LOWER(handle) = ANY($1)` or `id = ANY($1) OR LOWER(handle) = $2`. A unique column
+  with `CHECK (name = lower(name))` counts for `LOWER(name)` too. Neither does it
+  report an inner query with a key that the outer row fixes, such as
+  `h.id IN (m.id, m.parent)` or `h.name = LOWER(m.city)`, a row comparison with a
+  key, such as `(id, note) = ($1, $2)`, or a key that a derived table shows as
+  `h.id` or through `SELECT *`, also as `LOWER(q.name)`.
+  [`postgres-materialized-view-shape`](rules/postgres-materialized-view-shape.md)
+  accepts a lookup joined through such a `LOWER(name)`. With an existing
+  baseline, a suppressed finding of this kind becomes stale and `check` exits 1; run
+  `no-mistakes check --write-baseline` and commit the result. Delete a disable
+  comment that the audit flags.
 - `dead-exports` now counts `import()` and whole-module `require()`, so it can
   exit 0 where it exited 1, and `exports-of` lists more importers.
 - `dead-exports`, `exports-of`, `importers` and `call-sites` now report
@@ -1231,6 +1450,16 @@ findings are held back. See the
   `require()` with a path built at run time may load the queried file, or when an
   `import.meta.glob` that cannot be read may match it. Exit codes do not change.
   Check the listed files before you delete an export.
+- `import.meta.glob` now counts as a load of each file that it matches: of every
+  export, or of one with `{ import: "name" }`. `dead-exports` can exit 0 where it
+  exited 1, `exports-of` lists more importers, and `dependents file#symbol` and
+  symbol test plans can list more files and tests. They can also leave out a file
+  whose glob takes only another name from a barrel, such as
+  `{ import: "routes" }`, as they already do for an `import` of another name.
+- `dead-exports`, `exports-of`, `importers` and `call-sites` have a new reason for
+  `partial: true`, `unresolved-glob`: a glob that may match the queried file uses
+  an alias that no tsconfig `paths` entry names. Exit codes do not change. Add the
+  alias to `paths`.
 - [`production-dependency-declarations`](rules/production-dependency-declarations.md)
   now applies `include` and `exclude`, which it ignored before. Some findings go
   away, and a `check` can exit 0 where it exited 1:
@@ -1274,6 +1503,33 @@ findings are held back. See the
   `withTx(fn)` go away too, and so do those inside most methods, such as
   `this.timed(fn)`. Add transaction wrappers to `transactionCallbackNames` to keep
   their findings.
+- [`unique-exports`](rules/unique-exports.md) no longer reports `middleware`, `proxy`,
+  `instrumentation` and `instrumentation-client` of two Next.js apps for the names that
+  Next.js reads from them, such as `middleware` and `config`. A second definition in
+  another file, such as `lib/config.ts`, is no longer reported against such a file. A
+  type and a value, or merged interfaces, that share a name in one file are no
+  duplicates. Another file with that name gets one finding instead of two; for a type
+  and a value, this and the exemption need `uniqueAcrossTypesAndValues: true`. The
+  saved examples show
+  [Next.js apps](../test-cases/codebase-analysis/unique-exports-nextjs-root-modules/fixture)
+  and [one file](../test-cases/codebase-analysis/unique-exports-same-file/fixture).
+- [`playwright-test-flow`](rules/playwright-test-flow.md) and
+  [`playwright-require-interaction`](eslint-rules/playwright-require-interaction.md)
+  count an awaited `hover()`, `clear()` and `setChecked()` as a user action, unless it
+  has `trial: true`. A test that only hovers is no longer reported.
+- Remove a disable comment for `unique-exports` or `playwright-test-flow` if the audit
+  flags it. With `reportUnusedDisableDirectives: report`, such a comment makes a `check`
+  that passed exit 1. With `baselineRatchet`, a baseline row for a finding of these two
+  rules that went away is stale and does the same, until `check --write-baseline`
+  prunes it.
+- The `unique-exports` audit no longer flags a comment that is still needed: the second
+  of two commented files that publish one definition under another name, or a commented
+  definition whose re-export has a comment too. See the
+  [saved example](../test-cases/codebase-analysis/unique-exports-same-file/fixture/comments-needed-default).
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) no longer
+  call an `allowModules` entry stale when it silences a call in a Go, C#, Swift,
+  Python or Rust file, or when such a file could not be read. See the
+  [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-allow-usage).
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With

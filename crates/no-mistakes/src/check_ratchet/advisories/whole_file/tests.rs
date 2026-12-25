@@ -82,7 +82,7 @@ const ONE_SUBJECT: &[(&str, &str)] = &[
     ("nextjs-no-api-routes", " routes are disabled"),
     ("require-test-per-subdir", ": no test file matching "),
     ("rust-max-lines-per-file", " code lines (max "),
-    ("shellcheck-runner", ": shellcheck found issues"),
+    ("shellcheck-runner", ": shellcheck found "),
     ("strict-package-layout", ""),
     ("structured-config-policy", ": failed to parse "),
     ("swift-max-lines-per-file", " code lines (max "),

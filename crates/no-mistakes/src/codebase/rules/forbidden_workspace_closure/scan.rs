@@ -111,7 +111,7 @@ pub(super) fn scan_with_sources(
         &workspace_names,
         &forbidden,
         source_filter,
-        sources.observer().map(std::convert::AsRef::as_ref),
+        Some(sources),
     );
     for package in &opts.packages {
         if !nodes.contains_key(package) {

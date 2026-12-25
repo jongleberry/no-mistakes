@@ -70,11 +70,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-required-predicates allow entry: table:missing",
+          "file": "<repo>/test-cases/rules/postgres-required-predicates/configs/allow-stale.yml",
+          "line": 11,
+          "message": "stale postgres-required-predicates allow entry: table:missing; nothing needs it, so remove the entry",
           "rule": "postgres-required-predicates",
-          "sourceLine": "{",
+          "sourceLine": "- object: \"table:missing\"",
           "target": "table:missing"
         },
         {
@@ -338,7 +338,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 4,
-          "message": "src/query.ts:4: executed SQL is not statically recoverable for required predicates",
+          "message": "src/query.ts:4: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return query(`SELECT id FROM ${table} WHERE id = $1`);",
           "target": "unanalyzable"
@@ -818,7 +818,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/imported-tag.ts",
           "line": 8,
-          "message": "src/imported-tag.ts:8: executed SQL is not statically recoverable for required predicates",
+          "message": "src/imported-tag.ts:8: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return query(sql`",
           "target": "unanalyzable"
@@ -1113,19 +1113,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-required-predicates allow entry: table:absent",
+          "file": "<repo>/test-cases/rules/postgres-required-predicates/configs/mixed-stale.yml",
+          "line": 12,
+          "message": "stale postgres-required-predicates partitionKeyExemptions entry: absent; nothing needs it, so remove the entry",
           "rule": "postgres-required-predicates",
-          "sourceLine": "{",
+          "sourceLine": "- table: absent",
           "target": "table:absent"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:absent: stale postgres-required-predicates partitionKeyExemptions entry: absent",
+          "file": "<repo>/test-cases/rules/postgres-required-predicates/configs/mixed-stale.yml",
+          "line": 15,
+          "message": "stale postgres-required-predicates allow entry: table:absent; nothing needs it, so remove the entry",
           "rule": "postgres-required-predicates",
-          "sourceLine": "{",
+          "sourceLine": "- object: \"table:absent\"",
           "target": "table:absent"
         },
         {
@@ -1202,7 +1202,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/imported-tag-other-module.ts",
           "line": 7,
-          "message": "src/imported-tag-other-module.ts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "src/imported-tag-other-module.ts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return query(sql`",
           "target": "unanalyzable"
@@ -1513,7 +1513,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/caller.mts",
           "line": 39,
-          "message": "src/caller.mts:39: executed SQL is not statically recoverable for required predicates",
+          "message": "src/caller.mts:39: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM ${returningDefault(family)} WHERE id = $1`, [1]);",
           "target": "unanalyzable"
@@ -1521,7 +1521,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/caller.mts",
           "line": 49,
-          "message": "src/caller.mts:49: executed SQL is not statically recoverable for required predicates",
+          "message": "src/caller.mts:49: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM ${unresolvedDefault(family)} WHERE id = $1`, [1]);",
           "target": "unanalyzable"
@@ -1529,7 +1529,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/caller.mts",
           "line": 54,
-          "message": "src/caller.mts:54: executed SQL is not statically recoverable for required predicates",
+          "message": "src/caller.mts:54: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM ${table(next())} WHERE id = $1`, [1]);",
           "target": "unanalyzable"
@@ -1537,7 +1537,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/caller.mts",
           "line": 57,
-          "message": "src/caller.mts:57: executed SQL is not statically recoverable for required predicates",
+          "message": "src/caller.mts:57: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM ${table(family)} WHERE id = $1`, [1]);",
           "target": "unanalyzable"
@@ -1545,7 +1545,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/caller.mts",
           "line": 61,
-          "message": "src/caller.mts:61: executed SQL is not statically recoverable for required predicates",
+          "message": "src/caller.mts:61: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM ${alias(family)} WHERE id = $1`, [1]);",
           "target": "unanalyzable"
@@ -1553,7 +1553,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/caller.mts",
           "line": 91,
-          "message": "src/caller.mts:91: executed SQL is not statically recoverable for required predicates",
+          "message": "src/caller.mts:91: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM ${tooMany(family)} WHERE id = $1`, [1]);",
           "target": "unanalyzable"
@@ -1561,7 +1561,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/caller.mts",
           "line": 96,
-          "message": "src/caller.mts:96: executed SQL is not statically recoverable for required predicates",
+          "message": "src/caller.mts:96: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return read(`SELECT id FROM ${table(undefined)} WHERE id = $1`, [1]);",
           "target": "unanalyzable"
@@ -1967,11 +1967,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:topics: stale postgres-required-predicates partitionKeyExemptions entry: topics",
+          "file": "<repo>/test-cases/rules/postgres-required-predicates/configs/stale-exemption.yml",
+          "line": 11,
+          "message": "stale postgres-required-predicates partitionKeyExemptions entry: topics; nothing needs it, so remove the entry",
           "rule": "postgres-required-predicates",
-          "sourceLine": "{",
+          "sourceLine": "- table: topics",
           "target": "table:topics"
         }
       ],
@@ -2202,7 +2202,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/imported-tag-sibling.ts",
           "line": 6,
-          "message": "src/imported-tag-sibling.ts:6: executed SQL is not statically recoverable for required predicates",
+          "message": "src/imported-tag-sibling.ts:6: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return query(sql`",
           "target": "unanalyzable"
@@ -2683,7 +2683,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/imported-tag.ts",
           "line": 8,
-          "message": "src/imported-tag.ts:8: executed SQL is not statically recoverable for required predicates",
+          "message": "src/imported-tag.ts:8: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return query(sql`",
           "target": "unanalyzable"
@@ -2737,7 +2737,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/imported-tag-suppressed.ts",
           "line": 7,
-          "message": "src/imported-tag-suppressed.ts:7: executed SQL is not statically recoverable for required predicates",
+          "message": "src/imported-tag-suppressed.ts:7: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "return query(sql`",
           "target": "unanalyzable"

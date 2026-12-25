@@ -7,20 +7,24 @@ const { assertionKind, imported } = require("./playwright-registration");
 
 const ACTIONS = new Set([
   "check",
+  "clear",
   "click",
   "dblclick",
   "dragAndDrop",
   "dragTo",
   "fill",
+  "hover",
   "press",
   "pressSequentially",
   "selectOption",
+  "setChecked",
   "setInputFiles",
   "tap",
   "type",
   "uncheck",
 ]);
 const PAGE_READS = new Set(["title", "screenshot"]);
+// `hover` and `setChecked` without `await` do not hide what the rest of the test does.
 const NON_ACTIONS = new Set(["hover", "setChecked", "waitForLoadState", "waitForURL"]);
 const KEYBOARD_ACTIONS = new Set(["down", "up", "press", "type", "insertText"]);
 
@@ -141,9 +145,8 @@ function scanCall(node, awaited, page, context, flow) {
     return true;
   }
   if (target !== "frame" && ACTIONS.has(method) && awaited) {
-    const actionTrial = trial(expression.arguments.at(-1));
-    if (actionTrial === null) return false;
-    flow.acts ||= !actionTrial;
+    // Unreadable options can hide a trial run, so the call counts as an action.
+    flow.acts ||= trial(expression.arguments.at(-1)) !== true;
     return true;
   }
   return NON_ACTIONS.has(method) || (target === "page" && PAGE_READS.has(method));

@@ -36,9 +36,15 @@ finding names the table. `MERGE` and a sub-`SELECT` used as one value, such as
 
 With `idKeyPattern` set, an executed query that cannot be read is an advisory, so
 that a clean run does not hide a query that was never checked. It is one only
-when its start is unknown or can write a column. A `SELECT`, a `DELETE` or a
-`TRUNCATE` cannot. A `{ text, values }` query is checked like the same text
-passed plainly.
+when the unread part can put JSON into a column, in any of its statements. A
+`SELECT`, a `DELETE` or a `TRUNCATE` cannot. A `{ text, values }` query is
+checked like the same text passed plainly, and so is a query in a variable.
+
+An unread `INSERT`, `UPDATE` or `MERGE` stays quiet when the unread part cannot
+put JSON into a column. Every column that is written out has to be in the schema
+catalog and not JSON, and a column that is not read matters only when the table
+has a JSON column. Otherwise ordinary writes with one unread condition would hide
+the queries that matter.
 
 Nested keys and non-literal dynamic keys are out of scope and skipped. This rule
 does not infer a JSON document format. Only `jsonb_build_object` and literal objects

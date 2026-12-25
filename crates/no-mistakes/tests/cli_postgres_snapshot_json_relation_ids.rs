@@ -118,6 +118,20 @@ fn postgres_json_relation_ids_unread_queries_check_json_snapshot() {
     );
 }
 
+/// An unread part advises only where it can hold JSON: nothing in `quiet.mts`
+/// while the catalog says which columns are JSON.
+#[test]
+fn postgres_json_relation_ids_unread_columns_check_json_snapshot() {
+    let root = rules_path("postgres-json-relation-ids", "fixture", "unread-columns");
+    assert_saved_fixture(
+        "postgres_json_relation_ids_unread_columns",
+        &[
+            ("catalog", root.clone(), root.join(".no-mistakes.yml")),
+            ("no_catalog", root.clone(), root.join("no-catalog.yml")),
+        ],
+    );
+}
+
 #[test]
 fn postgres_json_relation_ids_runtime_table_check_json_snapshot() {
     let root = rules_path("postgres-json-relation-ids", "fixture", "runtime-tables");

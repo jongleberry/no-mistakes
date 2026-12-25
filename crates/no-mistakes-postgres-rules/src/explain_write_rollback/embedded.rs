@@ -4,7 +4,7 @@ use super::embedded_helpers::{rollback_decision, RollbackDecision};
 use super::RULE_ID;
 use crate::held_client::options::CompiledTransactionFactory;
 use crate::lock_reason::is_unresolved_call;
-use crate::unread::start_may;
+use crate::unread::text_may;
 use no_mistakes_postgres_engine::explain_write_rollback::embedded::{
     analyze_sql, unread_may_explain, EmbeddedSqlExplainOutcome,
 };
@@ -144,8 +144,10 @@ fn unread_reason(
     if texts.any(explain_may_execute) {
         return Some("EXPLAIN SQL text could not be statically resolved");
     }
-    start_may(call, prefix, embedded, span, unread_may_explain)
-        .then_some("executor SQL could not be resolved")
+    text_may(call, prefix, embedded, span, |text, _| {
+        unread_may_explain(text)
+    })
+    .then_some("executor SQL could not be resolved")
 }
 
 fn push_unanalyzable(file: &str, line: usize, reason: &str, out: &mut Vec<RuleFinding>) {

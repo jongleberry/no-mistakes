@@ -1,0 +1,11 @@
+# `jvmMain` has a test directory of its own name in this list, `src/main` does not.
+tests:
+  kotlin: { packages: [app] }
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["app/src/main/**", "app/src/jvmMain/**"]
+    options:
+      language: kotlin
+      direction: source-to-test
+      testDirectories: [src/integrationTest/kotlin, src/jvmTest/kotlin]

@@ -21,12 +21,18 @@ mod resolve;
 mod resolve_glob_targets;
 mod resolve_globs;
 mod resolve_helpers;
+mod resolve_index;
+mod resolve_items;
 mod resolve_methods;
 mod resolve_modules;
 mod resolve_paths;
 mod resolve_state;
 mod resolve_target;
 mod resolve_targets;
+mod resolve_type_modules;
+mod resolve_type_paths;
+mod resolve_visibility;
+mod resolve_visibility_paths;
 mod types;
 
 pub(crate) struct RustInvocationOutput {
@@ -94,10 +100,10 @@ pub(crate) fn collect_rust_invocations(
         resolve_targets::discover_target_roots(&package_roots, &files, sources);
     let (child_mod_files, parent_mod_files) =
         resolve_helpers::build_mod_links(&files, &target_roots);
-    let file_crate = resolve_targets::map_file_crates(&files, &target_roots, &parent_mod_files);
-    let index = resolve::RustCallIndex::new(
+    let file_crates = resolve_targets::map_file_crates(&files, &target_roots, &parent_mod_files);
+    let index = resolve_index::RustCallIndex::new(
         &files,
-        file_crate,
+        file_crates,
         crate_roots,
         child_mod_files,
         parent_mod_files,

@@ -15,6 +15,7 @@ pub(super) fn run<'a>(
         rules::PACKAGE_JSON_REGISTRY_ONLY,
         rules::PNPM_OVERRIDES_BAN,
         rules::PNPM_RELEASE_AGE_POLICY,
+        rules::TSCONFIG_ALIAS_FOLDER_MAPPING,
     ];
     if !managed.iter().any(|rule| rules::rule_enabled(config, rule)) {
         return Ok((Cow::Borrowed(config), AnalysisDiagnostics::default()));
@@ -45,6 +46,7 @@ pub(super) fn run<'a>(
     collect!(package_json_registry_only);
     collect!(pnpm_overrides_ban);
     collect!(pnpm_release_age_policy);
+    collect!(tsconfig_alias_folder_mapping);
     Ok((Cow::Owned(remaining), diagnostics))
 }
 

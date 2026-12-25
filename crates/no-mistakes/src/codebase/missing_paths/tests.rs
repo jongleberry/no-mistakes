@@ -144,6 +144,12 @@ fn a_path_outside_the_root_is_looked_up_in_its_own_repository() {
 fn run_git(root: &Path, args: &[&str]) {
     let output = std::process::Command::new("git")
         .current_dir(root)
+        .args([
+            "-c",
+            "user.name=no-mistakes tests",
+            "-c",
+            "user.email=no-mistakes-tests@example.invalid",
+        ])
         .args(args)
         .env_remove("GIT_DIR")
         .env_remove("GIT_COMMON_DIR")

@@ -53,6 +53,11 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "configs", "check.yml"),
             ),
             (
+                "possible_controls",
+                rules_path(RULE, "possible-controls", "."),
+                rules_path(RULE, "configs", "possible-controls.yml"),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),

@@ -59,6 +59,20 @@ export function Bad({ label, on }: { label: string; on: boolean }) {
       <ActionButton>
         <Unknown />
       </ActionButton>
+      <Either on={on}>
+        <a href={label}>unknown href in either</a>
+      </Either>
+      <Either on={on}>
+        <Unknown />
+      </Either>
+      <Either on={on}>{label}</Either>
+      <DynamicLink href={label}>
+        <a href={label}>unknown href in dynamic link</a>
+      </DynamicLink>
+      <DynamicLink href={label}>
+        <Unknown />
+      </DynamicLink>
+      <DynamicLink href={label}>{label}</DynamicLink>
     </div>
   );
 }

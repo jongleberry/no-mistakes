@@ -547,6 +547,21 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
+- [`react-no-nested-buttons-and-links`](rules/react-no-nested-buttons-and-links.md)
+  now follows shared components that render their own `children` inside a
+  `<button>` or `<a>` to each use, in the same file or through imports and
+  barrel files. A repository that enables the rule can go from exit 0 to
+  exit 1 when a use passes a nested control into a shared button or link, or
+  when `unanalyzable: report` is set and a use passes dynamic or unanalyzable
+  content. Disable comments on the shared component definition's `{children}`
+  are no longer needed because the finding or advisory now appears at the
+  use; delete unused comments (with `reportUnusedDisableDirectives: report`,
+  an unused comment fails `check`) and fix the nesting at the use or move the
+  suppression there. See the
+  [saved example](../test-cases/rules/react-no-nested-buttons-and-links/issue-8754)
+  and the
+  [shared link and multi-path example](../test-cases/rules/react-no-nested-buttons-and-links/possible-controls).
+
 - [`postgres-redundant-index`](rules/postgres-redundant-index.md) now reports a
   redundant index whose covering `UNIQUE` or `PRIMARY KEY` constraint is
   created in the same file after a `DROP TABLE` of that table. The implicit

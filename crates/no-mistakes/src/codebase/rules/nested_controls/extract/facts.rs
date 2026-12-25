@@ -68,4 +68,12 @@ impl Item {
             Self::Unanalyzable(reason) => Kind::Unanalyzable(reason.clone()),
         }
     }
+
+    /// The advisory for this content inside a component that may render a control.
+    pub(crate) fn possible(&self) -> Kind {
+        match self {
+            Self::Control(_) => Kind::Unanalyzable(UnanalyzableReason::UncertainPlacement),
+            Self::Unanalyzable(reason) => Kind::Unanalyzable(reason.clone()),
+        }
+    }
 }

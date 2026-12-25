@@ -64,7 +64,7 @@ This rule is off by default. Use the common `projects` or `scope` and
 `options.unanalyzable` inherits top-level `unanalyzable` when configured and
 otherwise defaults to `advise`. Ordinary React buttons and links frequently
 render dynamic label expressions (`{label}`, `{t("save")}`) or icon components
-(`<Icon />`) that single-file syntax analysis cannot see into; defaulting to
+(`<Icon />`) that static syntax analysis cannot see into; defaulting to
 `advise` surfaces those uncertain shapes as non-failing advisories so adoption
 fails only on definite nested controls unless a repository opts into
 `options.unanalyzable: report` (or `ignore`).
@@ -99,8 +99,9 @@ unknown value is `unanalyzable`. A finding needs proof that every render path
 keeps `children` inside a control. When a component may also render them
 elsewhere (`cloneElement(children)`, `asChild ? children : <button>…`,
 `children || "-"` outside the button, `children` passed to a function), or the
-link's `href` is not literal, a use that passes a button or link is
-`unanalyzable` and other content passes. Testing `children`, as in
+link's `href` is not literal, plain text and supported wrappers pass, while a
+use that passes a button, link, component, spread, or unknown expression is
+`unanalyzable`. Testing `children`, as in
 `if (!children)`, renders nothing and proves nothing either way.
 
 The component keeps an advisory on its own `{children}` when it is handed on in
@@ -172,7 +173,7 @@ has no suitable JavaScript comment position, restructure the markup or use
 
 This check proves ancestry of native `<button>` and `<a>` elements, directly or
 through components that render their `children` in one. It does not follow class
-components, other props, wrapper factories other than `memo` and `forwardRef`,
+components, other props, an element chosen through a variable, wrapper factories other than `memo` and `forwardRef`,
 or a component passed as a value. A finding is reported at the use, so put
 suppression comments there. Only files selected by the rule report uses, but the
 component may live in any script file of the repository. The library entry points

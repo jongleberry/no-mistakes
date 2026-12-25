@@ -594,6 +594,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "possible_controls": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/page.tsx",
+          "line": 10,
+          "message": "<Menu> inside a button or link is outside the supported static wrapper tags (a, button, div, em, span, strong), so nested controls cannot be proven absent. Use a supported native wrapper, move controls to siblings, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<Menu />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/page.tsx",
+          "line": 12,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<Action>{label}</Action>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/page.tsx",
+          "line": 13,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<AppLink href=\"/x\">{label}</AppLink>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/page.tsx",
+          "line": 7,
+          "message": "<a> has a non-literal or spread-overwritten href, so control nesting cannot be proven. Use a literal href string, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href={url}>Docs</a>",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "shared_components": {
     "exitCode": 1,
     "report": {
@@ -637,6 +690,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "<Unknown> inside a button or link is outside the supported static wrapper tags (a, button, div, em, span, strong), so nested controls cannot be proven absent. Use a supported native wrapper, move controls to siblings, or suppress with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<Unknown />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 63,
+          "message": "<a> has a non-literal or spread-overwritten href, so control nesting cannot be proven. Use a literal href string, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href={label}>unknown href in either</a>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 66,
+          "message": "<Unknown> inside a button or link is outside the supported static wrapper tags (a, button, div, em, span, strong), so nested controls cannot be proven absent. Use a supported native wrapper, move controls to siblings, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<Unknown />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 68,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<Either on={on}>{label}</Either>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 70,
+          "message": "<a> has a non-literal or spread-overwritten href, so control nesting cannot be proven. Use a literal href string, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href={label}>unknown href in dynamic link</a>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 73,
+          "message": "<Unknown> inside a button or link is outside the supported static wrapper tags (a, button, div, em, span, strong), so nested controls cannot be proven absent. Use a supported native wrapper, move controls to siblings, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<Unknown />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 75,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<DynamicLink href={label}>{label}</DynamicLink>",
           "target": "unanalyzable"
         },
         {
@@ -805,6 +906,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "<Unknown> inside a button or link is outside the supported static wrapper tags (a, button, div, em, span, strong), so nested controls cannot be proven absent. Use a supported native wrapper, move controls to siblings, or suppress with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<Unknown />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 63,
+          "message": "<a> has a non-literal or spread-overwritten href, so control nesting cannot be proven. Use a literal href string, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href={label}>unknown href in either</a>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 66,
+          "message": "<Unknown> inside a button or link is outside the supported static wrapper tags (a, button, div, em, span, strong), so nested controls cannot be proven absent. Use a supported native wrapper, move controls to siblings, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<Unknown />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 68,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<Either on={on}>{label}</Either>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 70,
+          "message": "<a> has a non-literal or spread-overwritten href, so control nesting cannot be proven. Use a literal href string, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href={label}>unknown href in dynamic link</a>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 73,
+          "message": "<Unknown> inside a button or link is outside the supported static wrapper tags (a, button, div, em, span, strong), so nested controls cannot be proven absent. Use a supported native wrapper, move controls to siblings, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<Unknown />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 75,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<DynamicLink href={label}>{label}</DynamicLink>",
           "target": "unanalyzable"
         },
         {

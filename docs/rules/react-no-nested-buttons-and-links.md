@@ -68,8 +68,9 @@ unknown value is `unanalyzable`. A finding needs proof that every render path
 keeps `children` inside a control. When a component may also render them
 elsewhere (`cloneElement(children)`, `asChild ? children : <button>…`,
 `children || "-"` outside the button, `children` passed to a function), or the
-link's `href` is not literal, a use that passes a button or link is
-`unanalyzable` and other content passes. Testing `children`, as in
+link's `href` is not literal, plain text and supported wrappers pass, while a
+use that passes a button, link, component, spread, or unknown expression is
+`unanalyzable`. Testing `children`, as in
 `if (!children)`, renders nothing and proves nothing either way.
 
 The component keeps an advisory on its own `{children}` when it is handed on in
@@ -105,7 +106,7 @@ export function ItemActions() {
 
 This check proves ancestry of native `<button>` and `<a>` elements, directly or
 through components that render their `children` in one. It does not follow class
-components, other props, wrapper factories other than `memo` and `forwardRef`,
+components, other props, an element chosen through a variable, wrapper factories other than `memo` and `forwardRef`,
 or a component passed as a value.
 SVG and MathML subtrees, other interactive native tags, and ARIA or
 handler-based controls are outside that scope. Component wrappers, non-literal

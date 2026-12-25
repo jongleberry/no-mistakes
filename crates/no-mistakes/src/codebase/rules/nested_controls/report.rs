@@ -1,6 +1,6 @@
 //! The findings of one selected file.
 
-use super::extract::{FileControls, Item, Kind, Location, UnanalyzableReason};
+use super::extract::{FileControls, Kind, Location, UnanalyzableReason};
 use super::link::{Link, Slot};
 use super::RULE_ID;
 use crate::codebase::check_outcome::CheckInputFailure;
@@ -25,13 +25,9 @@ fn used(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location> {
                 }));
             }
             Slot::Possible => {
-                let controls = found
-                    .items
-                    .iter()
-                    .filter(|(_, item)| matches!(item, Item::Control(_)));
-                locations.extend(controls.map(|(line, _)| Location {
+                locations.extend(found.items.iter().map(|(line, item)| Location {
                     line: *line,
-                    kind: Kind::Unanalyzable(UnanalyzableReason::UncertainPlacement),
+                    kind: item.possible(),
                 }));
             }
         }

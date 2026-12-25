@@ -174,8 +174,7 @@ struct Unread {
 }
 
 impl Unread {
-    /// Marks what the assignment may change, here and in each inline project, because it
-    /// does not show which object it is for.
+    /// Marks what the assignment may change, here and in each inline project it can be for.
     fn mark(&self, options: &mut JestRawOptions) {
         let may_set = |name| self.key.is_none_or(|key| key == name);
         let at = Some((self.path.as_path(), self.line));

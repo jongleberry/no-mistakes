@@ -19,117 +19,7 @@ impl<'a> Frame<'a> {
         effects: &mut Effects,
     ) -> Result<RunFlow<'a>, (u32, &'static str)> {
         for (index, statement) in statements.iter().enumerate() {
-            let flow = match statement {
-                Statement::Bind(target, line, value) => {
-                    let line = self.call_line.unwrap_or(*line);
-                    let result = self
-                        .eval_binding(target, value, line, modules, effects)
-                        .map_err(|reason| (line, reason))?;
-                    helpers::bind_target(&mut self.bindings, target, result)
-                        .map_err(|reason| (line, reason))?;
-                    RunFlow::Continue
-                }
-                Statement::Call(line, value) => {
-                    let line = self.call_line.unwrap_or(*line);
-                    self.value(value, Some(line), modules, effects)
-                        .map_err(|reason| (line, reason))?;
-                    RunFlow::Continue
-                }
-                Statement::Return(line, value) => {
-                    let line = self.call_line.unwrap_or(*line);
-                    let result = self
-                        .value(value, Some(line), modules, effects)
-                        .map_err(|reason| (line, reason))?;
-                    return Ok(RunFlow::Return(result));
-                }
-                Statement::ReturnVoid => return Ok(RunFlow::Return(Runtime::Other)),
-                Statement::Throw(line, value) => {
-                    let line = self.call_line.unwrap_or(*line);
-                    self.value(value, Some(line), modules, effects)
-                        .map_err(|reason| (line, reason))?;
-                    return Ok(RunFlow::Throw);
-                }
-                Statement::Try {
-                    line,
-                    block,
-                    handler,
-                    finalizer,
-                } => {
-                    let line = self.call_line.unwrap_or(*line);
-                    self.run_try(
-                        line,
-                        block,
-                        handler.as_deref(),
-                        finalizer.as_deref(),
-                        modules,
-                        effects,
-                    )?
-                }
-                Statement::Loop {
-                    line,
-                    header,
-                    source,
-                    body,
-                    non_empty,
-                } => {
-                    let line = self.call_line.unwrap_or(*line);
-                    self.run_loop(line, (header, source), body, *non_empty, modules, effects)?
-                }
-                Statement::If {
-                    line,
-                    condition,
-                    consequent,
-                    alternate,
-                } => {
-                    let line = self.call_line.unwrap_or(*line);
-                    if self.references_fixture_op(condition) {
-                        return Err((
-                            line,
-                            "could not analyze Playwright operations inside a branch condition",
-                        ));
-                    }
-                    let branches = [Some(consequent.as_slice()), alternate.as_deref()];
-                    self.run_branches(
-                        line,
-                        branches.into_iter().flatten(),
-                        modules,
-                        effects,
-                        (
-                            "could not follow a navigation or assertion inside a branch",
-                            "could not establish whether a user action inside a branch runs",
-                        ),
-                    )?
-                }
-                Statement::Switch {
-                    line,
-                    discriminant,
-                    cases,
-                    ..
-                } => {
-                    let line = self.call_line.unwrap_or(*line);
-                    if self.references_fixture_op(discriminant)
-                        || cases
-                            .iter()
-                            .any(|case| self.references_fixture_op(&case.test))
-                    {
-                        return Err((
-                            line,
-                            "could not analyze Playwright operations inside a switch header",
-                        ));
-                    }
-                    self.run_branches(
-                        line,
-                        cases.iter().map(|case| case.body.as_slice()),
-                        modules,
-                        effects,
-                        (
-                            "could not follow a navigation or assertion inside a switch",
-                            "could not establish whether a user action inside a switch runs",
-                        ),
-                    )?
-                }
-            };
-            match flow {
+            match self.run_statement(statement, modules, effects)? {
                 RunFlow::Continue => {}
                 RunFlow::Return(value) => return Ok(RunFlow::Return(value)),
                 RunFlow::Throw => return Ok(RunFlow::Throw),
@@ -156,6 +46,124 @@ impl<'a> Frame<'a> {
             }
         }
         Ok(RunFlow::Continue)
+    }
+
+    fn run_statement(
+        &mut self,
+        statement: &Statement,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<RunFlow<'a>, (u32, &'static str)> {
+        match statement {
+            Statement::Bind(target, line, value) => {
+                let line = self.call_line.unwrap_or(*line);
+                let result = self
+                    .eval_binding(target, value, line, modules, effects)
+                    .map_err(|reason| (line, reason))?;
+                helpers::bind_target(&mut self.bindings, target, result)
+                    .map_err(|reason| (line, reason))?;
+                Ok(RunFlow::Continue)
+            }
+            Statement::Call(line, value) => {
+                let line = self.call_line.unwrap_or(*line);
+                self.value(value, Some(line), modules, effects)
+                    .map_err(|reason| (line, reason))?;
+                Ok(RunFlow::Continue)
+            }
+            Statement::Return(line, value) => {
+                let line = self.call_line.unwrap_or(*line);
+                let result = self
+                    .value(value, Some(line), modules, effects)
+                    .map_err(|reason| (line, reason))?;
+                Ok(RunFlow::Return(result))
+            }
+            Statement::ReturnVoid => Ok(RunFlow::Return(Runtime::Other)),
+            Statement::Throw(line, value) => {
+                let line = self.call_line.unwrap_or(*line);
+                self.value(value, Some(line), modules, effects)
+                    .map_err(|reason| (line, reason))?;
+                Ok(RunFlow::Throw)
+            }
+            Statement::Try {
+                line,
+                block,
+                handler,
+                finalizer,
+            } => {
+                let line = self.call_line.unwrap_or(*line);
+                self.run_try(
+                    line,
+                    block,
+                    handler.as_deref(),
+                    finalizer.as_deref(),
+                    modules,
+                    effects,
+                )
+            }
+            Statement::Loop {
+                line,
+                header,
+                source,
+                body,
+                non_empty,
+            } => {
+                let line = self.call_line.unwrap_or(*line);
+                self.run_loop(line, (header, source), body, *non_empty, modules, effects)
+            }
+            Statement::If {
+                line,
+                condition,
+                consequent,
+                alternate,
+            } => {
+                let line = self.call_line.unwrap_or(*line);
+                if self.references_fixture_op(condition) {
+                    return Err((
+                        line,
+                        "could not analyze Playwright operations inside a branch condition",
+                    ));
+                }
+                let branches = [Some(consequent.as_slice()), alternate.as_deref()];
+                self.run_branches(
+                    line,
+                    branches.into_iter().flatten(),
+                    modules,
+                    effects,
+                    (
+                        "could not follow a navigation or assertion inside a branch",
+                        "could not establish whether a user action inside a branch runs",
+                    ),
+                )
+            }
+            Statement::Switch {
+                line,
+                discriminant,
+                cases,
+                ..
+            } => {
+                let line = self.call_line.unwrap_or(*line);
+                if self.references_fixture_op(discriminant)
+                    || cases
+                        .iter()
+                        .any(|case| self.references_fixture_op(&case.test))
+                {
+                    return Err((
+                        line,
+                        "could not analyze Playwright operations inside a switch header",
+                    ));
+                }
+                self.run_branches(
+                    line,
+                    cases.iter().map(|case| case.body.as_slice()),
+                    modules,
+                    effects,
+                    (
+                        "could not follow a navigation or assertion inside a switch",
+                        "could not establish whether a user action inside a switch runs",
+                    ),
+                )
+            }
+        }
     }
 
     pub(in crate::test_flow::evaluate) fn eval_binding(

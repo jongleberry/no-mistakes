@@ -2,8 +2,11 @@
 //! name proves nothing about what a later read sees.
 use super::bindings::{self, Binding, Scope};
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Expr, Stmt, StmtFunctionDef};
-use std::collections::HashSet;
+use ruff_python_ast::{Comprehension, Expr, ExprContext, Stmt, StmtFunctionDef};
+use ruff_text_size::{Ranged, TextSize};
+use std::collections::{HashMap, HashSet};
+
+pub(super) type LastWrites = HashMap<String, TextSize>;
 
 /// A `global` statement anywhere in the file can write the module binding.
 pub(super) fn in_module(body: &[Stmt]) -> HashSet<String> {
@@ -85,6 +88,47 @@ impl<'ast> Visitor<'ast> for Declarations {
             _ => visitor::walk_stmt(self, stmt),
         }
     }
+}
+
+/// The last place where a scope itself binds each name to more than `None`.
+pub(super) fn last_writes(body: &[Stmt]) -> LastWrites {
+    struct Writes(LastWrites);
+    impl<'ast> Visitor<'ast> for Writes {
+        fn visit_stmt(&mut self, stmt: &'ast Stmt) {
+            match stmt {
+                Stmt::FunctionDef(_) | Stmt::ClassDef(_) => {}
+                Stmt::Assign(node) if node.value.is_none_literal_expr() => {}
+                Stmt::AnnAssign(node)
+                    if (node.value.as_ref()).is_none_or(|value| value.is_none_literal_expr()) => {}
+                _ => visitor::walk_stmt(self, stmt),
+            }
+        }
+        fn visit_expr(&mut self, expr: &'ast Expr) {
+            match expr {
+                Expr::Lambda(_) => {}
+                Expr::Name(name) if matches!(name.ctx, ExprContext::Store) => {
+                    self.0.insert(name.id.to_string(), name.start());
+                }
+                _ => visitor::walk_expr(self, expr),
+            }
+        }
+        /// The targets of a comprehension are its own names.
+        fn visit_comprehension(&mut self, node: &'ast Comprehension) {
+            self.visit_expr(&node.iter);
+            node.ifs.iter().for_each(|test| self.visit_expr(test));
+        }
+    }
+    let mut writes = Writes(HashMap::new());
+    writes.visit_body(body);
+    writes.0
+}
+
+/// A nested function that starts at `start` may run after its owner binds the
+/// name again, so a `None` from before it proves nothing inside it.
+pub(super) fn forget_nones_written_later(scope: &mut Scope, writes: &LastWrites, start: TextSize) {
+    scope.retain(|name, bound| {
+        *bound != Binding::NoneValue || writes.get(name).is_none_or(|&write| write < start)
+    });
 }
 
 pub(super) fn unless_rebound(

@@ -198,3 +198,91 @@ def clean_unpacked_none(pk):
 def clean_nested_unpacked_none(pk):
     [first, (second, third)] = None, (None, None)
     return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=third)
+
+
+def closure_before_assignment(pk, value):
+    late = None
+
+    def run():
+        return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=late)
+
+    late = value
+    return run()
+
+
+def lambda_before_assignment(pk, value):
+    late = None
+    run = lambda: table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=late)
+    late = value
+    return run()
+
+
+def method_before_assignment(pk, value):
+    late = None
+
+    class Runner:
+        def run(self):
+            return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=late)
+
+    if value:
+        late = value
+    return Runner().run()
+
+
+def deep_closure_before_unpacking(pk, pair):
+    late = None
+
+    def outer():
+        def run():
+            return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=late)
+
+        return run()
+
+    late, rest = pair
+    return outer(), rest
+
+
+module_late = None
+run_module = lambda pk: table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=module_late)
+module_late = "order_status = :status"
+
+
+def clean_closure_never_assigned(pk):
+    late = None
+
+    def run():
+        return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=late)
+
+    late = None
+    return run()
+
+
+def clean_closure_after_reset(pk, value):
+    late = value
+    print(late)
+    late = None
+
+    def run():
+        return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=late)
+
+    return run()
+
+
+def clean_closure_beside_same_name(pk, values):
+    late = None
+
+    def run():
+        return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=late)
+
+    def other():
+        late = "order_status = :status"
+        return late
+
+    return run(), other(), [late for late in values], (lambda late: late)
+
+
+def clean_read_before_assignment(pk, value):
+    late = None
+    first = table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=late)
+    late = value
+    return first, late

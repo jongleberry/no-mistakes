@@ -19,3 +19,5 @@ jobs:
       - name: subshell-body
         run: |
           run_it() (curl -o a.tgz https://example.com/a.tgz)
+      - name: plain-subshell
+        run: (curl -o a.tgz https://example.com/a.tgz)

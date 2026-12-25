@@ -30,6 +30,7 @@ fn scan_with_catalog(
         sources: &sources,
         workflows: None,
     })
+    .map(|report| report.findings)
 }
 
 fn scan(

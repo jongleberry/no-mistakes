@@ -34,7 +34,8 @@ type ServerRouteProjector = fn(
     &dyn TsFactLookup,
     &AnalysisSession,
 ) -> Vec<crate::server_routes::ServerRoute>;
-type NestedControlsExtractor = fn(&str, &Program<'_>) -> Box<dyn Any + Send + Sync>;
+type NestedControlsExtractor =
+    fn(&str, &Program<'_>, Option<&oxc_semantic::Semantic<'_>>) -> Box<dyn Any + Send + Sync>;
 type ServerRouteClientBoundaryExtractor =
     fn(&Path, &str, &Program<'_>) -> ServerRouteClientBoundaryFacts;
 

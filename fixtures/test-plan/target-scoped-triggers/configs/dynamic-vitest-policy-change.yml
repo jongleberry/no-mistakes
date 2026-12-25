@@ -1,4 +1,4 @@
-# This named Vitest policy is read by TestFileFilter for the dynamic-import rule.
+# A Vitest policy the dynamic-import rule names affects the Vitest plan alone.
 projects:
   database-resources: { root: . }
   union-resources: { root: . }

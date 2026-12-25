@@ -118,6 +118,8 @@ mod cli_symbol_importers;
 mod cli_ts_resolution_followups;
 #[path = "cli_ts_resolution_symbols.rs"]
 mod cli_ts_resolution_symbols;
+#[path = "cli_tsconfig_extends.rs"]
+mod cli_tsconfig_extends;
 #[path = "cli_typescript_paths_precedence.rs"]
 mod cli_typescript_paths_precedence;
 #[path = "cli_unbuilt_workspace_exports.rs"]
@@ -131,6 +133,24 @@ mod cli_fetches;
 mod cli_fetches2;
 #[path = "cli_gitignore_tsconfig.rs"]
 mod cli_gitignore_tsconfig;
+#[path = "cli_test_plan_export_name_client_barrel.rs"]
+mod cli_test_plan_export_name_client_barrel;
+#[path = "cli_test_plan_export_name_fetch_names.rs"]
+mod cli_test_plan_export_name_fetch_names;
+#[path = "cli_test_plan_export_name_folder_barrel.rs"]
+mod cli_test_plan_export_name_folder_barrel;
+#[path = "cli_test_plan_export_name_forms.rs"]
+mod cli_test_plan_export_name_forms;
+#[path = "cli_test_plan_export_name_kept.rs"]
+mod cli_test_plan_export_name_kept;
+#[path = "cli_test_plan_export_name_load_call.rs"]
+mod cli_test_plan_export_name_load_call;
+#[path = "cli_test_plan_export_name_load_effect.rs"]
+mod cli_test_plan_export_name_load_effect;
+#[path = "cli_test_plan_export_name_member_call.rs"]
+mod cli_test_plan_export_name_member_call;
+#[path = "cli_test_plan_export_name_relay_warnings.rs"]
+mod cli_test_plan_export_name_relay_warnings;
 #[path = "cli_test_plan_playwright_barrel_edge_cases.rs"]
 mod cli_test_plan_playwright_barrel_edge_cases;
 #[path = "cli_test_plan_playwright_http_export_precision.rs"]
@@ -151,6 +171,8 @@ mod cli_workspace_tsconfig_covering;
 mod cli_workspace_tsconfig_nested;
 #[path = "cli_workspace_tsconfig_uncovered.rs"]
 mod cli_workspace_tsconfig_uncovered;
+#[path = "cli_wrapped_folder_flag.rs"]
+mod cli_wrapped_folder_flag;
 
 include!("cli_queries_test_plans.rs");
 

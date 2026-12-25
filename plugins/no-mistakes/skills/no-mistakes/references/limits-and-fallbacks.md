@@ -232,15 +232,16 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   `nodemon`, `tsx`, `esno`, `jiti`, `ts-node`, `ts-node-dev`, `vite-node`, `bun`,
   `bash`, `sh`, `zsh`, `dash`, `ash`, `ksh`, `deno`, `python`, `python3`,
   `ruby`, `perl`, `vitest`, `jest`, `mocha`, `playwright test`, also behind
-  `npx`, `bunx` or `bun x`, `pnpm`, `yarn`, `npm exec`, `uv run` or `env`.
+  `npx`, `bunx` or `bun x`, `pnpm`, `yarn`, `npm exec`, `uv run`, `env`,
+  `cross-env`, `dotenv`, `nice`, `time`, or `timeout`.
 - A subcommand that runs or builds the file counts (`deno serve`,
   `deno compile`, `vitest bench`, `node inspect`); one that only reads it does
   not (`deno lint`, `deno check`).
-- In a `Bun.spawn` array `process.execPath` is Bun. A program that is none of
-  the above and stands in front of a runtime (`cross-env A=1 node x.ts`,
-  `timeout 10 node x.ts`, `c8`, `dotenv --`, `bundle exec ruby`) runs it, and an
+- In a `Bun.spawn` array `process.execPath` is Bun. An unlisted program that
+  stands in front of a runtime (`c8`, `bundle exec ruby`) runs it, and an
   unknown value after a flag (`"--timeout", String(ms)`) is that flag's value.
-  `spawn` and `execFile` arrays read neither.
+  `spawn` and `execFile` arrays read neither (they read only the listed
+  runners and wrappers above).
 - Modules named by `--import`, `--require`, `--loader` or `--preload`, and test
   runner configs, get an edge too. `cwd` is read from the options object.
 - A flag that changes the folder is applied to the files that follow it:
@@ -256,8 +257,18 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   never show the guessed link. Write the folder as a literal relative path to
   drop the guess.
 - In a command string a folder ends at the first shell operator. A folder flag
-  behind another program (`cross-env A=1 pnpm -C app exec node x.mjs`) is
-  neither applied nor reported (#9035), so that link can name the wrong file.
+  behind a wrapper (`cross-env`, `dotenv`, `env`, `npx`, `nice`, `time`,
+  `timeout`, or an unlisted `--`-delimited wrapper whose own flags do not take
+  a path-like value) or in a later command after a shell operator (when no
+  earlier command already names a path-like argument other than `cd` or
+  `pushd`) is applied to the files that follow it, and reported as
+  `unreadable-launch-folder` when the folder cannot be read. On a flat command
+  line (no `(`, `$(`, or backtick), `cd` and `pushd` are not followed; a later
+  command that launches a script (a known runtime, a script extension, or a
+  directly run path) is reported as `unreadable-launch-folder`, while
+  non-script arguments (`cd web && eslint .`, `cd web && rm -rf ./dist`,
+  `cd web && cat package.json`) stay silent. Command lines with `(`, `$(`, or a
+  backtick do not track `cd` or `pushd`.
 - A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
 
 No edge: a script that is not a literal, inline code (`-e`, `-p`, Python `-c`),
@@ -266,8 +277,7 @@ flag is a variable, a computed value or an absolute path, a package script or
 task (`bun run build`, `deno task build`), or another program in an array
 (`git`, `eslint`). An unreadable command or a spread before the script also
 gives none for `spawn` and `execFile`; `Bun.spawn` keeps the edge. A script
-behind a program that takes it directly and is not listed, or behind a wrapper
-with no runtime after it (`timeout 10 ./x.sh`), has no edge in an array; name
+behind an unlisted program that takes it directly has no edge in an array; name
 the runtime to get one.
 
 Shell `-c` gives no edge in a `spawn` or `execFile` array. A `Bun.spawn` array
@@ -339,7 +349,7 @@ scope. Known limits:
 
 `check` can follow cross-module type re-exports with `no-placeholder-never-type-reexports` and JSX component props with `playwright-consistent-component-attribute`. Unresolved exports and opaque spreads use the configured `unanalyzable` policy.
 
-`check` can run the opt-in `react-no-nested-buttons-and-links` rule for native buttons and links in selected JSX and TSX files. Custom render paths and dynamic destinations are outside its scope.
+`check` can run the opt-in `react-no-nested-buttons-and-links` rule for native buttons and links in selected JSX and TSX files, following shared components that render their own `children` inside a button or link. Dynamic destinations, uncertain placements, unresolved or ambiguous component imports, and uses in files the rule does not select are routed through `options.unanalyzable`.
 
 `check` can run the opt-in `swift-no-unguarded-darwin-import` rule on configured
 portable Swift test paths. It flags unconditional `Darwin` imports. Only

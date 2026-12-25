@@ -25,6 +25,7 @@ function run(overrides = {}, filter = "") {
   });
 }
 
+import expectedCounts from "../../crates/no-mistakes/src/benchmark_support/language_frontends/expected.json" with { type: "json" };
 import lifecycleCasesJson from "../../fixtures/performance/frontend-lifecycle/lifecycle-cases.json" with { type: "json" };
 const cases = lifecycleCasesJson.cases;
 
@@ -47,15 +48,15 @@ for (const expected of cases) {
         collectorCountsSource: "inspected helper call paths",
         fixtureInitializations: 1,
         rayonWorkers: 4,
-        files: 118,
-        parsed: 70,
-        imports: 67,
-        enqueues: 7,
-        workers: 6,
-        routes: 49,
-        edges: 143,
-        queueEdges: 14,
-        globMatches: 118,
+        files: expectedCounts.files,
+        parsed: expectedCounts.parsed_files,
+        imports: expectedCounts.imports,
+        enqueues: expectedCounts.enqueues,
+        workers: expectedCounts.workers,
+        routes: expectedCounts.route_handlers,
+        edges: expectedCounts.edges,
+        queueEdges: expectedCounts.queue_edges,
+        globMatches: expectedCounts.glob_matches,
       });
     },
   );

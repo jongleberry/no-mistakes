@@ -32,6 +32,11 @@ fn github_actions_no_insta_snapshot_updates_json_matches_snapshot() {
         ("unreadable", "unreadable", "enabled"),
         ("unreadable-advise", "unreadable", "unanalyzable-advise"),
         ("suppression", "suppression", "enabled"),
+        (
+            "redirects-and-expansions",
+            "redirects-and-expansions",
+            "enabled",
+        ),
         ("off-by-default", "demo", "disabled"),
     ]
     .map(|(name, fixture, config)| {

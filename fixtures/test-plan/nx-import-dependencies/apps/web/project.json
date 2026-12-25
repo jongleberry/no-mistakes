@@ -1,0 +1,9 @@
+{
+  "name": "web",
+  "targets": {
+    "build": {},
+    "named-only": { "inputs": [{ "input": "default", "projects": "ui" }] },
+    "no-such-project": { "inputs": ["^default", { "input": "default", "projects": "nope" }] },
+    "whole-workspace": { "inputs": ["{workspaceRoot}/**/*", "^default"] }
+  }
+}

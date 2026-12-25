@@ -19,6 +19,7 @@ fn missing_prepared_topology_keeps_its_consumer_in_partial_mode() {
     let strict = AnalysisSession::disabled();
     for analysis in [None, Some(strict.as_ref()), Some(session.as_ref())] {
         let prepared = rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+            dependency_graph: None,
             session: analysis,
             next_config_resolver: None,
             snapshot: &snapshot,

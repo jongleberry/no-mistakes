@@ -162,6 +162,26 @@ fn tsconfig_alias_folder_mapping_json_matches_snapshot() {
                 fixture("package-unreadable"),
                 config("agents-ignore.yml"),
             ),
+            (
+                "config_dir_extends",
+                fixture("config-dir-extends"),
+                agents.clone(),
+            ),
+            (
+                "config_dir_extends_advise",
+                fixture("config-dir-extends"),
+                config("agents-advise.yml"),
+            ),
+            (
+                "config_dir_extends_ignore",
+                fixture("config-dir-extends"),
+                config("agents-ignore.yml"),
+            ),
+            (
+                "config_dir_extends_with_paths",
+                fixture("config-dir-extends-with-paths"),
+                agents.clone(),
+            ),
             ("fail_ignore", fixture("fail"), config("agents-ignore.yml")),
             (
                 "package_dotted_name",

@@ -1,0 +1,14 @@
+version: 2
+projects:
+  backend:
+    type: server
+    root: backend
+    routes: ["*.ts"]
+tests:
+  playwright:
+    httpClientHelpers:
+      - module: "./client"
+        export: serverApi
+        method: get
+  vitest:
+    configs: [vitest.config.ts]

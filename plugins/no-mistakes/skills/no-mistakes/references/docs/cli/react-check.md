@@ -23,12 +23,18 @@ parsed is named on stderr, and violations in all other files are still listed:
 
 | Unread file | Exit code |
 | --- | --- |
-| A target | 2, also when violations are listed |
-| A component below a target, and that target has no violation | 2, also when violations of other targets are listed |
-| Only components below targets that have a violation | 1 |
+| A target file | 2, also when violations are listed |
+| A component with no violation renders it, directly or through other components | 2, also when other components have violations |
+| Every component that renders it already has a violation | 1 |
 
-An exit code of 2 with a warning means that a target was not judged: the unread
-file can hold the `fetch`. Fix the named file and run the check again.
+An exit code of 2 with a warning means that a component was not judged: the unread
+file can hold the `fetch`. A file that exports one component with a violation and
+one that could not be judged exits 2. Fix the named file and run the check again.
+
+Some children are not followed, such as a component passed as a value. An unread
+file behind one of them is not named, and the check can exit 0. The
+[`assert-no-fetch` rule page](../../rules/assert-no-fetch.md) says what is
+followed.
 
 Barrel files (`export ... from`) are not followed by this command: a component
 imported through one is reported as the barrel file, with none of its traits or

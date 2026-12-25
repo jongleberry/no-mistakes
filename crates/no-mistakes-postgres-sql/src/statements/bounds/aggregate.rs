@@ -8,7 +8,7 @@ use sqlparser::ast::{
 };
 
 mod implicit_group;
-use implicit_group::contains_plain_aggregate;
+pub(super) use implicit_group::contains_plain_aggregate;
 pub(super) use implicit_group::has_implicit_group;
 
 /// An aggregate with no `GROUP BY` returns exactly one row, unless a set-returning function in
@@ -46,7 +46,7 @@ pub(super) fn projection_may_erase_input(select: &Select, scope: &super::Scope) 
             .any(|expr| contains_expanding_call(expr, scope))
 }
 
-fn contains_expanding_call(expr: &Expr, scope: &super::Scope) -> bool {
+pub(super) fn contains_expanding_call(expr: &Expr, scope: &super::Scope) -> bool {
     if let Expr::Function(function) = expr {
         if projection_can_expand(function) && !scope.scalar_function(&function.name) {
             return true;

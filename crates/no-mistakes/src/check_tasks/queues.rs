@@ -1,4 +1,4 @@
-use super::{configured::queue_topology_configured, CheckTask};
+use super::CheckTask;
 use anyhow::Result;
 use no_mistakes::codebase::check_facts::CheckFactMap;
 use no_mistakes::codebase::rules::allow_audit::QueueAuditResult;
@@ -30,7 +30,7 @@ pub fn run_queue_check(
                         session,
                         sources,
                     )?;
-                if !queue_topology_configured(config) {
+                if !config.queue_topology_configured() {
                     report.check.retain(CheckFinding::is_standalone_policy);
                     report.diagnostics.retain(Diagnostic::is_standalone_policy);
                 }

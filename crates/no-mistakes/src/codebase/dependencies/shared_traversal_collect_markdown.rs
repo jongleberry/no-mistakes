@@ -39,6 +39,7 @@ fn markdown_traversal_diagnostics(
                 kind: crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableMarkdown,
                 config: None,
                 file: Some(page),
+                line: None,
                 detail,
                 candidates: Vec::new(),
             }

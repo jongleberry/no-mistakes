@@ -1,3 +1,4 @@
+mod conditional;
 mod generics;
 mod inline_modules;
 mod libtest;
@@ -11,14 +12,16 @@ mod model;
 mod module_attributes;
 mod names;
 mod paths;
+mod project;
 mod singles;
 pub(super) mod unexpanded;
 mod written_path;
 pub(super) use imports::Binding;
 pub(super) use includes_fixtures::IncludeDecl;
 pub(super) use model::{Block, Inline, Module, ScopedPath, Spot};
-use module_attributes::{cfg_test, module_path, product_item};
+use module_attributes::{cfg_test, module_path};
 pub(super) use names::{Decl, DeclKind, GlobUse, Visible};
+pub(super) use project::project;
 
 #[derive(Default)]
 pub(super) struct Parsed {
@@ -44,6 +47,9 @@ pub(super) struct Parsed {
     pub(super) fixture_refs: Vec<String>,
     pub(super) inline: Vec<Inline>,
     pub(super) inline_modules: Vec<(Vec<String>, String)>,
+    /// Whether a build can lack this file, and the modules it can lack.
+    pub(super) conditional: bool,
+    pub(super) conditional_modules: Vec<(Vec<String>, String)>,
     pub(super) types: Vec<(Vec<String>, String)>,
     pub(super) bindings: Vec<Binding>,
     pub(super) macro_names: crate::fx::FxHashMap<String, usize>,
@@ -64,21 +70,6 @@ pub(super) struct Parsed {
     pub(super) singles: Vec<ScopedPath>,
     single_names: singles::SingleNames,
     locals: Vec<String>,
-}
-
-pub(super) fn project(syntax: &syn::File) -> Parsed {
-    let mut parsed = Parsed {
-        test_only: syntax.attrs.iter().any(cfg_test),
-        has_product_code: syntax.items.iter().any(product_item),
-        glob: imports::globs(syntax.items.iter()),
-        directories: vec![Default::default()],
-        ..Parsed::default()
-    };
-    parsed.visit_file(syntax);
-    libtest::record_names(&mut parsed, syntax);
-    macros::check_shadowing(&mut parsed);
-    parsed.finish_names();
-    parsed
 }
 
 impl<'ast> Visit<'ast> for Parsed {

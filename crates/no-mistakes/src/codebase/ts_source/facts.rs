@@ -158,7 +158,6 @@ pub struct TsFileFacts {
     pub rsc_environment: Option<RscEnvironmentFact>,
     pub trpc_procedures: crate::codebase::ts_trpc::router::RouterModule,
     pub trpc_calls: Vec<crate::codebase::ts_trpc::TrpcCallFact>,
-    pub playwright_navigation: Option<Arc<no_mistakes_playwright::navigation::FileNavigation>>,
 }
 
 include!("facts/slots.rs");

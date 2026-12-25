@@ -41,10 +41,10 @@ pub(super) fn plan_graph_build_plan(args: &PlanArgs, config: &NoMistakesConfig) 
         graph_plan.rust_test_facts = true;
         graph_plan.rust_test_plan = true;
     }
-    if no_mistakes::playwright::integration_routes::configured(config)
-        && matches!(args.framework, None | Some(TestFramework::Vitest))
+    if args.framework == Some(TestFramework::Vitest)
+        && no_mistakes::playwright::integration_routes::configured(config)
     {
-        graph_plan.playwright_routes = true;
+        graph_plan.playwright_integration_routes = true;
     }
     graph_plan
 }

@@ -1,8 +1,7 @@
 /// Selects which edge producers run while building a dependency graph.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct GraphBuildPlan {
-    /// Build opt-in lexical call edges. This is excluded from `all()` so
-    /// existing dependency output remains stable.
+    /// Build opt-in lexical call edges (excluded from `all()`).
     pub calls: bool,
     /// Opt-in native (Rust, C#, Swift) invocation identities and callable edges.
     pub native_calls: bool,
@@ -32,9 +31,7 @@ pub struct GraphBuildPlan {
     pub scoped_transaction_handles: bool,
     #[doc(hidden)]
     pub held_client_facts: bool,
-    /// Build opt-in class `extends` edges and class declaration records.
-    /// Runs the call resolution pass but keeps its `Call` edges and call sites
-    /// out unless `calls` is also set. Excluded from `all()`.
+    /// Build opt-in class `extends` edges and records (excluded from `all()`).
     pub extends: bool,
     pub imports: bool,
     pub route_imports: bool,
@@ -48,6 +45,8 @@ pub struct GraphBuildPlan {
     pub routes: bool,
     pub queues: bool,
     pub playwright_routes: bool,
+    /// Project `routeCoverageSources` edges without Playwright spec discovery.
+    pub playwright_integration_routes: bool,
     /// Build `EdgeKind::Selector` edges from playwright analysis.
     pub playwright_selectors: bool,
     pub http: bool,
@@ -84,8 +83,7 @@ impl GraphBuildPlan {
     pub fn all() -> Self {
         Self {
             imports: true,
-            // Legacy unfiltered traversal must opt in to RouteImport by name instead
-            // of unioning it with ordinary call-pruned imports.
+            // Playwright selector analysis still uses route-import edges internally.
             route_imports: false,
             workspace: true,
             package: true,
@@ -170,15 +168,14 @@ impl GraphBuildPlan {
                 || allowed.contains(&EdgeKind::QueueWorker),
             playwright_routes: allowed.contains(&EdgeKind::RouteTest)
                 || allowed.contains(&EdgeKind::Layout),
+            playwright_integration_routes: false,
             playwright_selectors: allowed.contains(&EdgeKind::Selector),
             http: allowed.contains(&EdgeKind::HttpCall),
             process: allowed.contains(&EdgeKind::ProcessSpawn),
             assets: allowed.contains(&EdgeKind::AssetImport),
             resources: allowed.contains(&EdgeKind::Resource),
             react: allowed.contains(&EdgeKind::ReactRender),
-            symbols: false,
-            never_reexports: false,
-            component_spreads: false,
+            symbols: false, never_reexports: false, component_spreads: false,
             symbol_import_selectors: false,
             barrel_reexport_selectors: false,
             vitest_barrel_runtime: false,

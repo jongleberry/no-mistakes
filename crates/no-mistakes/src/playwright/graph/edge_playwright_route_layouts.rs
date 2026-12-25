@@ -1,4 +1,5 @@
-use super::{Edge, EdgeKind, NodeId, PathInterner};
+use super::PathInterner;
+use crate::codebase::dependencies::graph::{Edge, EdgeKind, NodeId};
 use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};

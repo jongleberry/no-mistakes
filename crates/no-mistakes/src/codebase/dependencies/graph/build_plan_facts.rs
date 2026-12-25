@@ -90,11 +90,9 @@ fn effective_ts_fact_plan(
 fn scoped_ts_fact_plan(
     plan: GraphBuildPlan,
     options: Option<&GraphConfigOptions>,
-    playwright: crate::codebase::playwright_hooks::PlaywrightGraphScope<'_>,
+    _playwright: crate::codebase::playwright_hooks::PlaywrightGraphScope<'_>,
 ) -> TsFactPlan {
-    let mut fact_plan = effective_ts_fact_plan(plan, options);
-    fact_plan.playwright_navigation &= !playwright.no_page_specs;
-    fact_plan
+    effective_ts_fact_plan(plan, options)
 }
 
 impl GraphBuildPlan {

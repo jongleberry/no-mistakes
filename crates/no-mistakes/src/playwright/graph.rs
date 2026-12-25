@@ -11,4 +11,4 @@ pub(crate) use edge_playwright_selectors::collect_playwright_selector_edges_with
 pub(crate) use edge_playwright_selectors::{selector_dep_edge, selector_edges_from_analysis};
 pub(crate) use fact_plan::fact_plan;
 pub(crate) use partial::fact_plan_partial;
-pub(crate) use settings::{may_open_pages, prepare_playwright_settings};
+pub(crate) use settings::prepare_playwright_settings;

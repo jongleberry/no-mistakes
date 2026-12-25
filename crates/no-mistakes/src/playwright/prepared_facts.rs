@@ -7,7 +7,6 @@ use crate::codebase::playwright_hooks::Hooks;
 
 pub(crate) static HOOKS: Hooks = Hooks {
     graph_settings: graph::prepare_playwright_settings,
-    may_open_pages: graph::may_open_pages,
     graph_fact_plan: graph::fact_plan,
     partial_graph_fact_plan: graph::fact_plan_partial,
     route_edges: graph::collect_playwright_route_edges_from_snapshot,

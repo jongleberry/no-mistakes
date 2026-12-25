@@ -183,7 +183,6 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         rsc_environment: domain.rsc_environment,
         trpc_procedures: domain.trpc_procedures,
         trpc_calls: domain.trpc_calls,
-        playwright_navigation: domain::collect_playwright_navigation(plan, program, source),
         call_demand: Default::default(),
     };
     facts.apply_call_demand(plan, context.injected_require);

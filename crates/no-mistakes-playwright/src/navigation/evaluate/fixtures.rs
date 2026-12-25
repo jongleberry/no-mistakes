@@ -111,31 +111,33 @@ impl Evaluator<'_> {
         }
     }
 
-    /// Automatic fixtures run for every test, whatever its callback names.
     pub(super) fn run_automatic_fixtures(&mut self, test: Site) {
-        let mut tests = vec![test];
-        let mut next = 0;
-        while let Some(&current) = tests.get(next) {
-            next += 1;
-            let definitions = self.definitions(current);
-            for (name, value) in self.fixture_properties(definitions) {
-                if self.is_automatic(value) {
-                    self.fixture(FixtureKey {
-                        root: Some(test),
-                        level: Some(test),
-                        name,
-                        overridden: false,
-                    });
+        self.memoized_discard(Memo::AutoFixtures(test), |evaluator| {
+            let mut tests = vec![test];
+            let mut next = 0;
+            while let Some(&current) = tests.get(next) {
+                next += 1;
+                let definitions = evaluator.definitions(current);
+                for (name, value) in evaluator.fixture_properties(definitions) {
+                    if evaluator.is_automatic(value) {
+                        evaluator.fixture(FixtureKey {
+                            root: Some(test),
+                            level: Some(test),
+                            name,
+                            overridden: false,
+                        });
+                    }
                 }
-            }
-            for parent in self.cell(Cell::Parents(current)).iter() {
-                if let Value::Test(_, Some(parent)) = parent {
-                    if !tests.contains(&parent) {
-                        tests.push(parent);
+                for parent in evaluator.cell(Cell::Parents(current)).iter() {
+                    if let Value::Test(_, Some(parent)) = parent {
+                        if !tests.contains(&parent) {
+                            tests.push(parent);
+                        }
                     }
                 }
             }
-        }
+            Values::default()
+        });
     }
 
     fn is_automatic(&mut self, value: Site) -> bool {
@@ -146,7 +148,7 @@ impl Evaluator<'_> {
             let Some(options) = self.fixture_options(array) else {
                 return false;
             };
-            let auto = self.intern("auto".into());
+            let auto = self.intern("auto");
             self.member(&options, auto).iter().any(|value| match value {
                 Value::Undefined | Value::Falsy => false,
                 Value::Text(text) => self.texts[text as usize] != "false",

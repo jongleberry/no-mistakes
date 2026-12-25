@@ -131,7 +131,7 @@ fn collect_remaining_edges(
 
     crate::invocation::check_timeout()?;
     crate::perf_trace::trace("graph.playwright_routes", || -> Result<()> {
-        if plan.playwright_routes {
+        if plan.playwright_routes || plan.playwright_integration_routes {
             let snapshot = require_playwright_route_snapshot(playwright_snapshot)?;
             let routes = (crate::codebase::playwright_hooks::hooks().route_edges)(
                 root,

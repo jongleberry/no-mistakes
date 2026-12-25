@@ -32,7 +32,7 @@ fn collect_playwright_selector_edges_skips_a_failing_app_but_keeps_the_others() 
             catalog: None,
             graph_tsconfig: None,
             snapshot: &snapshot,
-            prepared_settings: crate::codebase::playwright_hooks::PlaywrightGraphScope { settings: &prepared_settings, unresolved: None, imports: None, no_page_specs: false },
+            prepared_settings: crate::codebase::playwright_hooks::PlaywrightGraphScope { settings: &prepared_settings, unresolved: None, imports: None, sources: None, integration_routes_only: false },
             interner: &crate::codebase::analysis_session::PathInterner::new(),
             browser_setting_uses: &browser_setting_uses,
         },

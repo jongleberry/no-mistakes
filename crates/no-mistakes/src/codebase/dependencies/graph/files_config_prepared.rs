@@ -8,7 +8,6 @@ pub struct PreparedGraphConfig {
     unresolved_projects: crate::codebase::playwright_hooks::UnresolvedProjects,
     playwright_preparation_failures: Vec<PlaywrightPreparationFailure>,
     playwright_settings: Vec<crate::codebase::playwright_facts::Settings>,
-    no_page_specs: bool,
     workspace: std::sync::Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
     workflow_documents: Option<std::sync::Arc<crate::codebase::ci_workflows::ParsedWorkflowSet>>,
     workflow_inputs:
@@ -28,6 +27,7 @@ impl PreparedGraphConfig {
     pub(crate) fn effective_plan(&self, mut plan: GraphBuildPlan) -> GraphBuildPlan {
         if self.playwright_failed {
             plan.playwright_routes = false;
+            plan.playwright_integration_routes = false;
             plan.playwright_selectors = false;
         }
         plan
@@ -151,8 +151,6 @@ fn prepare_graph_config_inner(
     let playwright = crate::codebase::playwright_hooks::hooks();
     let (playwright_settings, playwright_preparation_failures) =
         (playwright.graph_settings)(root, plan, config, visible_paths, partial)?;
-    let no_page_specs = plan.playwright_routes
-        && !(playwright.may_open_pages)(root, &playwright_settings, visible_paths);
     Ok(PreparedGraphConfig {
         options,
         plan_http: plan.http,
@@ -162,7 +160,6 @@ fn prepare_graph_config_inner(
         unresolved_projects: Default::default(),
         playwright_preparation_failures,
         playwright_settings,
-        no_page_specs,
         workspace: workspace.unwrap_or_else(|| {
             std::sync::Arc::new(
                 crate::codebase::package_analysis::load_indexed_from_source_store(

@@ -42,7 +42,8 @@ pub(crate) struct PlaywrightGraphScope<'a> {
     pub(crate) unresolved: Option<&'a UnresolvedProjects>,
     /// The imports a spec follows to reach a navigation.
     pub(crate) imports: Option<GraphImports<'a>>,
-    pub(crate) no_page_specs: bool,
+    pub(crate) sources: Option<&'a SourceStore>,
+    pub(crate) integration_routes_only: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -54,13 +55,22 @@ pub(crate) struct GraphImports<'a> {
 }
 
 impl GraphImports<'_> {
-    pub(crate) fn resolve(&self, specifier: &str, importer: &Path) -> Option<PathBuf> {
-        let targets = self.targets.get(importer);
-        match targets.and_then(|targets| targets.get(specifier)) {
-            Some(ImportTarget::File(path)) => Some(path.clone()),
-            Some(ImportTarget::External) => None,
-            _ => self.resolver.resolve(specifier, importer),
+    pub(crate) fn resolve_cached(
+        &self,
+        specifier: &str,
+        importer: &Path,
+    ) -> Option<Option<PathBuf>> {
+        let targets = self.targets.get(importer)?;
+        match targets.get(specifier) {
+            Some(ImportTarget::File(path)) => Some(Some(path.clone())),
+            Some(ImportTarget::External) => Some(None),
+            _ => None,
         }
+    }
+
+    pub(crate) fn resolve(&self, specifier: &str, importer: &Path) -> Option<PathBuf> {
+        self.resolve_cached(specifier, importer)
+            .unwrap_or_else(|| self.resolver.resolve(specifier, importer))
     }
 }
 
@@ -161,7 +171,6 @@ type RouteLinks = fn(
 
 pub(crate) struct Hooks {
     pub(crate) graph_settings: GraphSettings,
-    pub(crate) may_open_pages: fn(&Path, &[Settings], &VisiblePathSnapshot) -> bool,
     pub(crate) graph_fact_plan: GraphFactPlan,
     pub(crate) partial_graph_fact_plan: PartialGraphFactPlan,
     pub(crate) route_edges: RouteEdges,

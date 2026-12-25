@@ -1,9 +1,14 @@
 use crate::codebase::analysis_session::PathInterner;
-use crate::codebase::check_facts::PlaywrightOccurrenceKey;
-use crate::codebase::dependencies::graph::{Edge, EdgeKind, NodeId, TsFactLookup};
+use crate::codebase::dependencies::graph::TsFactLookup;
+use crate::codebase::playwright_facts::occurrence::TestPolicy;
 use crate::codebase::playwright_hooks::{PlaywrightGraphScope, PlaywrightRouteEdges};
+use crate::codebase::ts_resolver::{TsConfig, TsConfigCatalog};
 use crate::codebase::ts_source::VisiblePathSnapshot;
-use crate::playwright::analysis::{test_file, types::Edge as PlaywrightEdge};
+use crate::playwright::analysis::{
+    context::TestAnalysisContext, pipeline_routes::shared_playwright_routes,
+    pipeline_setup::discover_graph_tests, routes_index::route_index, types::Edge as PlaywrightEdge,
+};
+use crate::playwright::selectors::compile_selector_regexes_with_html_ids;
 use crate::playwright::{
     config::{load_settings_from_visible, Settings},
     integration_routes,
@@ -15,6 +20,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
+#[path = "edge_playwright_navigation_cache.rs"]
+mod playwright_navigation_cache;
 #[path = "edge_playwright_navigations.rs"]
 mod playwright_navigations;
 #[path = "edge_playwright_route_layouts.rs"]
@@ -23,22 +30,12 @@ pub(crate) use playwright_route_layouts::collect_layout_chain_files_from_file_se
 use playwright_route_layouts::{route_and_layout_edges, with_layouts};
 
 /// Build Playwright route-test edges for every resolved frontend app.
-/// `prepared_settings` empty means no app was prepared (e.g. an unprepared
-/// ad hoc caller) — fall back to loading exactly one `Settings` from disk,
-/// the pre-multi-app behavior. A prepared caller instead supplies one
-/// `Settings` per app (see `PreparedGraphConfig`), so a multi-`type:
-/// nextjs`-app repository's route edges aren't limited to a single
-/// arbitrarily-chosen app.
 pub(crate) fn collect_playwright_route_edges_from_snapshot(
     root: &Path,
     config_path: Option<&Path>,
     all_files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
-    (snapshot, tsconfig, catalog): (
-        &VisiblePathSnapshot,
-        &crate::codebase::ts_resolver::TsConfig,
-        Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
-    ),
+    (snapshot, tsconfig, catalog): (&VisiblePathSnapshot, &TsConfig, Option<&TsConfigCatalog>),
     prepared_settings: PlaywrightGraphScope<'_>,
     interner: &PathInterner,
 ) -> PlaywrightRouteEdges {
@@ -53,18 +50,23 @@ pub(crate) fn collect_playwright_route_edges_from_snapshot(
     } else {
         prepared_settings.settings
     };
+    let cache = playwright_navigation_cache::NavigationCache::default();
     let mut routes = PlaywrightRouteEdges::default();
     for settings in settings {
         let app = collect_playwright_route_edges_for_settings(
             root,
             all_files,
             facts,
-            (snapshot, tsconfig, catalog, prepared_settings),
+            (snapshot, tsconfig, catalog, prepared_settings, &cache),
             settings,
             interner,
         );
         routes.edges.extend(app.edges);
         routes.navigations.extend(app.navigations);
+    }
+    let lowered = cache.lowered_count();
+    if lowered > 0 {
+        no_mistakes_ts_facts::hooks::record_work("playwright.navigation_files", lowered);
     }
     routes.edges.par_sort_unstable();
     routes.edges.dedup();
@@ -76,101 +78,79 @@ fn collect_playwright_route_edges_for_settings(
     root: &Path,
     all_files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
-    (snapshot, tsconfig, catalog, scope): (
+    (snapshot, tsconfig, catalog, scope, cache): (
         &VisiblePathSnapshot,
-        &crate::codebase::ts_resolver::TsConfig,
-        Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
+        &TsConfig,
+        Option<&TsConfigCatalog>,
         PlaywrightGraphScope<'_>,
+        &playwright_navigation_cache::NavigationCache,
     ),
     settings: &Settings,
     interner: &PathInterner,
 ) -> PlaywrightRouteEdges {
-    let all_file_set: HashSet<PathBuf> = all_files.iter().cloned().collect();
-    let frontend_root = RepoPath::resolve_os_path(root, &settings.frontend_root);
-    let routes = crate::playwright::analysis::pipeline_routes::shared_playwright_routes(
-        root, settings, facts, snapshot,
-    );
+    let routes = shared_playwright_routes(root, settings, facts, snapshot);
     if routes.is_empty() {
         return PlaywrightRouteEdges::default();
     }
-    let Ok((test_files, _)) = crate::playwright::analysis::pipeline_setup::discover_graph_tests(
-        root,
-        settings,
-        facts,
-        snapshot,
-        Some((tsconfig, catalog, scope.unresolved)),
-    ) else {
-        return PlaywrightRouteEdges::default();
-    };
-    let route_idx = crate::playwright::analysis::routes_index::route_index(root, &routes);
-    let selector_regexes = crate::playwright::selectors::compile_selector_regexes_with_html_ids(
-        &settings.selector_attributes,
-        &settings.component_selector_attributes,
-        settings.html_ids,
-    );
-    let selector_index = Default::default();
-    let test_analysis = crate::playwright::analysis::context::TestAnalysisContext {
-        root,
-        route_index: &route_idx,
-        selector_index: &selector_index,
-        navigation_helpers: &settings.navigation_helpers,
-        selector_wrappers: &settings.selector_wrappers,
-        selector_regexes: &selector_regexes,
-        test_policy: crate::codebase::playwright_facts::occurrence::TestPolicy {
-            assert_conditional_tests: false,
-            allow_skipped_tests: false,
-        },
-    };
-
-    let mut test_edges: Vec<PlaywrightEdge> = test_files
-        .par_iter()
-        .filter_map(|test_file| {
-            match facts.and_then(|facts| facts.get_playwright_facts(&test_file.path)) {
-                Some(playwright) => {
-                    let attributes = test_file.test_id_attributes();
-                    let key = PlaywrightOccurrenceKey::new(
-                        &settings.navigation_helpers,
-                        &settings.selector_wrappers,
-                        &settings.selector_attributes,
-                        &settings.component_selector_attributes,
-                        settings.html_ids,
-                        &attributes,
-                    );
-                    playwright.select(&key).map(|occurrences| {
-                        test_file::analyze_test_occurrences(test_file, &test_analysis, &occurrences)
-                            .edges
-                    })
-                }
-                None => {
-                    if facts.is_some_and(|facts| {
-                        facts.get_playwright_parse_error(&test_file.path).is_some()
-                    }) {
-                        return None;
-                    }
-                    test_file::analyze_test_file(test_file, &test_analysis)
-                        .ok()
-                        .map(|analysis| analysis.edges)
-                }
-            }
-        })
-        .flatten()
-        .collect();
+    let all_file_set: HashSet<PathBuf> = all_files.iter().cloned().collect();
+    let frontend_root = RepoPath::resolve_os_path(root, &settings.frontend_root);
+    let mut test_edges: Vec<PlaywrightEdge> = Vec::new();
+    let mut navigations = Default::default();
     if let Ok(integration) = integration_routes::edges(root, settings, &routes, facts) {
         test_edges.extend(integration);
     }
-    let mut navigations = Default::default();
-    if let (Some(facts), Some(imports)) = (facts, scope.imports) {
-        let specs = playwright_navigations::Navigations {
+    if !scope.integration_routes_only {
+        if let Ok((test_files, _)) = discover_graph_tests(
+            root,
+            settings,
             facts,
-            imports,
-            context: &test_analysis,
-        };
-        let pages = |pages| with_layouts(pages, &frontend_root, &all_file_set);
-        let reached = specs.collect(&test_files, &routes, pages);
-        test_edges.extend(reached.0);
-        navigations = reached.1;
+            snapshot,
+            Some((tsconfig, catalog, scope.unresolved)),
+        ) {
+            let route_idx = route_index(root, &routes);
+            let selector_regexes = compile_selector_regexes_with_html_ids(
+                &settings.selector_attributes,
+                &settings.component_selector_attributes,
+                settings.html_ids,
+            );
+            let selector_index = Default::default();
+            let test_analysis = TestAnalysisContext {
+                root,
+                route_index: &route_idx,
+                selector_index: &selector_index,
+                navigation_helpers: &settings.navigation_helpers,
+                selector_wrappers: &settings.selector_wrappers,
+                selector_regexes: &selector_regexes,
+                test_policy: TestPolicy {
+                    assert_conditional_tests: false,
+                    allow_skipped_tests: false,
+                },
+            };
+            test_edges.extend(playwright_navigations::direct_test_edges(
+                &test_files,
+                facts,
+                settings,
+                &test_analysis,
+            ));
+            if let (Some(facts), Some(imports)) = (facts, scope.imports) {
+                let owned_sources = scope
+                    .sources
+                    .is_none()
+                    .then(|| snapshot.source_store_for(root));
+                let specs = playwright_navigations::Navigations {
+                    facts,
+                    imports,
+                    sources: scope.sources.or(owned_sources.as_deref()),
+                    cache,
+                    context: &test_analysis,
+                };
+                let pages = |pages| with_layouts(pages, &frontend_root, &all_file_set);
+                let reached = specs.collect(&test_files, &routes, pages);
+                test_edges.extend(reached.0);
+                navigations = reached.1;
+            }
+        }
     }
-
     let opened: Vec<_> = test_edges
         .into_par_iter()
         .filter_map(|edge| {

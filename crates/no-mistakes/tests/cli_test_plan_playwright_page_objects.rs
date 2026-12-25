@@ -197,16 +197,82 @@ fn specs_and_files_read(config: &[&str]) -> (Vec<String>, Option<String>) {
 
 #[test]
 fn navigations_are_read_only_when_a_spec_can_open_a_page() {
-    // The project list comes through an import alias, so it is not known early.
+    // Only the spec and the page object it uses are lowered on demand.
     let (specs, read) = specs_and_files_read(&[]);
     assert_eq!(specs, ["e2e/settings.spec.ts"]);
-    assert_eq!(read.as_deref(), Some("7"));
+    assert_eq!(read.as_deref(), Some("2"));
 
     for case in ["no-specs", "no-included-specs", "no-pages"] {
         let config = format!("{case}.no-mistakes.yml");
         let read = specs_and_files_read(&["--config", &config]);
         assert_eq!(read, (Vec::new(), None), "{case}");
     }
+}
+
+#[test]
+fn dependents_only_lowers_files_reachable_from_specs() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/playwright-page-objects");
+    let output = run(&[
+        "dependents",
+        "--root",
+        root.to_str().unwrap(),
+        "app/settings/page.tsx",
+        "--format",
+        "json",
+        "--verbose-timings",
+    ]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let files: Vec<_> = report["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| file["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(files, ["e2e/settings.spec.ts"]);
+    let parse_files: usize = stderr
+        .lines()
+        .find_map(|line| line.strip_prefix("[work] parse.files: "))
+        .unwrap()
+        .parse()
+        .unwrap();
+    let nav_files: usize = stderr
+        .lines()
+        .find_map(|line| line.strip_prefix("[work] playwright.navigation_files: "))
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!(
+        nav_files < parse_files,
+        "expected on-demand lowering ({nav_files}) < parsed files ({parse_files})"
+    );
+}
+
+#[test]
+fn vitest_plan_with_integration_routes_skips_playwright_navigation_lowering() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/playwright/integration-route-coverage");
+    let output = run(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "web/app/healthz/page.tsx",
+        "--json",
+        "--verbose-timings",
+    ]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    assert!(
+        !stderr.contains("[work] playwright.navigation_files:"),
+        "vitest integration route plan must not lower playwright navigations:\n{stderr}"
+    );
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(selected(&report).contains(&"integration/web.test.ts"));
 }
 
 #[test]

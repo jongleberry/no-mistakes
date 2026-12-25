@@ -1,0 +1,4 @@
+name: Scan
+runs:
+  using: docker
+  image: docker://ghcr.io/acme/scan:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef

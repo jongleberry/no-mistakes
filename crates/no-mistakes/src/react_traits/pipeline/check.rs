@@ -1,5 +1,5 @@
 use crate::codebase::import_lookup::{ImportInputs, ImportSources};
-use crate::react_traits::report::types::{FileConfig, RootConfig, Violation};
+use crate::react_traits::report::types::{FileConfig, Reported, RootConfig, Violation};
 use anyhow::Result;
 use std::path::Path;
 
@@ -25,7 +25,7 @@ pub fn run_check(
     config_path: Option<&Path>,
     targets: &[String],
     assert_no_fetch: bool,
-) -> Result<Vec<Violation>> {
+) -> Result<Reported<Violation>> {
     run_check_with_tsconfig(root, config_path, None, targets, assert_no_fetch)
 }
 
@@ -36,7 +36,7 @@ pub fn run_check_with_tsconfig(
     tsconfig: Option<&Path>,
     targets: &[String],
     assert_no_fetch: bool,
-) -> Result<Vec<Violation>> {
+) -> Result<Reported<Violation>> {
     let observer = crate::diagnostics::current();
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new_observed(root, observer);
     let snapshot = std::sync::Arc::new(snapshot);
@@ -52,7 +52,7 @@ pub fn run_check_with_tsconfig(
     }
     let prepared = prepare(root_config, assert_no_fetch);
     if !prepared.enabled() {
-        return Ok(Vec::new());
+        return Ok(Reported::complete(Vec::new()));
     }
     let facts_list = crate::react_traits::pipeline::run::run_analyze_inner_from_visible(
         root,
@@ -62,8 +62,7 @@ pub fn run_check_with_tsconfig(
         &visible_paths,
         (&session, Some(sources.as_ref()), tsconfig),
     );
-    let facts_list = facts_list?;
-    Ok(assert_no_fetch_violations(&facts_list))
+    Ok(facts_list?.map(assert_no_fetch_violations))
 }
 
 pub fn run_check_with_facts(
@@ -72,7 +71,7 @@ pub fn run_check_with_facts(
     targets: &[String],
     assert_no_fetch: bool,
     shared: &crate::codebase::check_facts::CheckFactMap,
-) -> Result<Vec<Violation>> {
+) -> Result<Reported<Violation>> {
     let stems = [".no-mistakes"];
     let root_config: RootConfig =
         crate::config::load_config_from_visible(root, config_path, &stems, shared.files())?;
@@ -121,9 +120,9 @@ pub fn run_check_with_prepared_facts(
     shared: &crate::codebase::check_facts::CheckFactMap,
     prepared: &PreparedReactCheck,
     resolution: &ImportInputs<'_>,
-) -> Result<Vec<Violation>> {
+) -> Result<Reported<Violation>> {
     if !prepared.enabled() {
-        return Ok(Vec::new());
+        return Ok(Reported::complete(Vec::new()));
     }
     let facts_list = crate::react_traits::pipeline::run_with_facts::run_analyze_inner_with_facts(
         root,
@@ -132,8 +131,7 @@ pub fn run_check_with_prepared_facts(
         shared,
         resolution,
     );
-    let facts_list = facts_list?;
-    Ok(assert_no_fetch_violations(&facts_list))
+    Ok(facts_list?.map(assert_no_fetch_violations))
 }
 
 #[doc(hidden)]

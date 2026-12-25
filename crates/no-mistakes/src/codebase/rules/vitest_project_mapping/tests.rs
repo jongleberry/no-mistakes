@@ -225,6 +225,7 @@ fn configured_project_globs_escape_literal_config_roots() {
         explicit: false,
         scope: Some("packages/[tenant]".to_string()),
         include,
+        unproven_include: Vec::new(),
         exclude: Vec::new(),
     }];
     let files = vec![root.join("packages/[tenant]/src/a.test.ts")];

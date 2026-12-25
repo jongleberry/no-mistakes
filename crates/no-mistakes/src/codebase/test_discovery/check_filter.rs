@@ -54,7 +54,7 @@ fn filters_with_sources(
         )
         .into_iter()
         .filter(|project| project.directory_fallback.is_none())
-        .filter_map(|project| compile_project_filter(&project).ok())
+        .filter_map(|project| compile_candidate_filter(&project).ok())
         .map(move |filter| (runner, filter))
     })
     .collect()

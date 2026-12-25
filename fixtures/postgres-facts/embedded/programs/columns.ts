@@ -2,6 +2,7 @@ const NAMES = ["id", "label"] as const;
 const PASSED = ["id", "label"] as const;
 const CALLED = ["id", "label"] as const;
 const SLICED = ["id", "label"] as const;
+const QUALIFIED = true;
 
 export function aliased(alias: string) {
   return NAMES.map((name) => `${alias}.${name}`).join(", ");
@@ -30,6 +31,10 @@ export function branches(alias: string) {
 
 export function callbackForms(alias: string, wide: boolean) {
   return NAMES.map((name) => (!wide && name !== "id" ? `${alias}.${name}` : name || "x")).join(", ");
+}
+
+export function constantTest(alias: string) {
+  return NAMES.map((name) => (name !== "id" && QUALIFIED ? `${alias}.${name}` : name)).join(", ");
 }
 
 export function ordinary(parts: string[]) {

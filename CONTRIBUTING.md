@@ -64,10 +64,13 @@ remain ignored by source discovery while their committed files are copied intact
 <!-- cspell:ignore rustup Clippy INSTA insta -->
 
 Development, CI, release builds, and benchmarks use the latest stable Rust.
-Run `rustup update stable` before local validation; `rust-toolchain.toml` selects
-that channel and installs Clippy and rustfmt. Workflows select `toolchain: stable`
-while pinning the setup action code separately. Benchmark comparisons must use
-the same resolved compiler version for both runs and record that version.
+`rust-toolchain.toml` selects that channel and installs Clippy and rustfmt. On a
+shared machine, one maintenance job updates the toolchain with `rustup update stable`
+while no build runs. Sessions don't, because two updates at once damage it. If CI
+reports a lint that your local Clippy misses, compare `rustc --version` with CI.
+Workflows select `toolchain: stable` while pinning the setup action code
+separately. Benchmark comparisons must use the same resolved compiler version for
+both runs and record that version.
 
 After a stable toolchain update, validate library and test targets with
 `cargo clippy -p no-mistakes --all-targets -- -D warnings`, using the shared-machine

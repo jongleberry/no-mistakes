@@ -11,6 +11,7 @@ mod globs;
 mod json;
 mod parse;
 mod policy_setups;
+mod unread;
 pub(crate) use discovery::{
     config_values_from_visible, discovered_config_paths, resolve_config_path,
 };
@@ -100,7 +101,7 @@ pub(crate) fn load_with_directory_policy(
     if config_values.is_empty() {
         return Ok(Vec::new());
     }
-    let mut projects = Vec::new();
+    let mut listed = unread::ListedProjects::default();
     let resolver = crate::codebase::ts_resolver::ScopedImportResolver::from_visible(
         tsconfig_catalog,
         &visible_files,
@@ -125,7 +126,7 @@ pub(crate) fn load_with_directory_policy(
                 )
             })?;
         let config_dir = path.parent().unwrap_or(root);
-        projects.extend(load_config_projects_inner(
+        listed.load(
             ConfigProjectInput {
                 root,
                 framework,
@@ -135,10 +136,11 @@ pub(crate) fn load_with_directory_policy(
                 config_dir,
                 resolver: &resolver,
             },
-            Some(&visible_files),
+            &visible_files,
             policy,
-        )?);
+        )?;
     }
+    let mut projects = listed.finish();
     if framework == Framework::Jest {
         for raw in &config_values {
             let path = resolve_config_path(root, raw);

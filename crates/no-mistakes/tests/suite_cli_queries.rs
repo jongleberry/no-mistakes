@@ -20,6 +20,8 @@ mod cli_ci;
 mod cli_codebase_acceptance;
 #[path = "cli_computed_created_require.rs"]
 mod cli_computed_created_require;
+#[path = "cli_computed_import.rs"]
+mod cli_computed_import;
 #[path = "cli_config_resolve.rs"]
 mod cli_config_resolve;
 #[path = "cli_deleted_import_priority.rs"]
@@ -54,6 +56,8 @@ mod cli_integration_route_coverage;
 mod cli_invocation;
 #[path = "cli_invocation_lock.rs"]
 mod cli_invocation_lock;
+#[path = "cli_js_jsx_reports.rs"]
+mod cli_js_jsx_reports;
 #[path = "cli_lockfile.rs"]
 mod cli_lockfile;
 #[path = "cli_lockfile2.rs"]
@@ -127,6 +131,8 @@ mod cli_test_plan_playwright_page_objects;
 mod cli_test_plan_playwright_route_scope;
 #[path = "cli_workspace_tsconfig.rs"]
 mod cli_workspace_tsconfig;
+#[path = "cli_workspace_tsconfig_config_use.rs"]
+mod cli_workspace_tsconfig_config_use;
 #[path = "cli_workspace_tsconfig_covering.rs"]
 mod cli_workspace_tsconfig_covering;
 #[path = "cli_workspace_tsconfig_nested.rs"]
@@ -142,5 +148,7 @@ mod cli_lock_fallback;
 
 #[path = "cli_go_context.rs"]
 mod cli_go_context;
+#[path = "cli_go_program_plans.rs"]
+mod cli_go_program_plans;
 #[path = "cli_unrelated_names.rs"]
 mod cli_unrelated_names;

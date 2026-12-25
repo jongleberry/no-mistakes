@@ -204,7 +204,7 @@ and unsupported entries (such as `env`/`runtime`
 input objects, which name no file) emit `task-input-unanalyzable` warnings
 instead of being skipped silently.
 Use `entrypoints` for custom verification shards or non-test runner scripts that
-should run whenever any imported module or tracked resource changes:
+should run whenever any imported module or file they read changes:
 
 ```yaml
 checks:

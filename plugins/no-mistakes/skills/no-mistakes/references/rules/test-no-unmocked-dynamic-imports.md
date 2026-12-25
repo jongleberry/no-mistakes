@@ -107,13 +107,14 @@ Implicit `vitest.workspace.*` and `vitest.projects.*` catalogs supply project
 matchers and setups, taking precedence over `vitest.config.*` during discovery.
 Recovered named projects remain separate executions even when only some of
 them have explicit project policies.
-Zero-parameter ESM `defineConfig` and `defineProject` callbacks with a literal
-object expression or a sole literal return use the same project and root
-resolution as ordinary configs. Comments and strings do not declare setups.
-Callback aliases must use const bindings without writes. Local named default
-exports are supported. Inline literal object spreads retain setup evidence;
-unresolved object spreads or computed keys that may overwrite fields make the
-callback unsupported. Unsupported opaque callbacks do not supply global setup mocks.
+Setups come from every form in
+[Vitest config forms](../tests.md#vitest-config-forms), including `mergeConfig`
+with an imported base and callbacks with parameters. When part of a config is
+not read, the setups of the read parts still count, and the check lists the
+config under `incomplete` with its line. A test that only the unread part can own
+is not judged, because its setups are not known. Declared `tests.vitest.projects` do not
+clear that entry, because this rule still needs the config's setups; write the
+config in a form that is read. Comments and strings do not declare setups.
 Repository checks also preserve unnamed Vitest executions independently.
 Explicit Vitest configs do not suppress automatic Jest config discovery.
 An explicit named policy replaces the recovered project's include/exclude

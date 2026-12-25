@@ -109,6 +109,7 @@ fn precompute_setup_data_from_config_files_inner(
             explicit_project: false,
             runner: config_file.runner,
             project_name: None,
+            unproven: false,
         });
     }
     Ok(result)

@@ -1557,6 +1557,19 @@ Review each new finding: fix it, or suppress it with a reason.
   [saved example](../test-cases/rules/tsconfig-alias-folder-mapping/fixture/package-missing)
   shows a missing package.
 
+- [`test-correspondence`](rules/test-correspondence.md) now reads the Kotlin
+  folders `src/jvmMain/kotlin` and `src/jvmTest/kotlin`. A test under
+  `src/jvmTest/kotlin` beside its helper, such as `FakeClockTest.kt` with
+  `FakeClock.kt`, used to pass. The helper is now looked up in the mirrored
+  source folder, so the test can be reported. Move the helper to the same package
+  under `src/jvmMain/kotlin` or `src/commonMain/kotlin`, or allow the pair with a
+  `test-location` row for the test in the rule's `baselineFile`.
+- Wrong findings of `test-correspondence`,
+  [`csp-allowed-origins`](rules/csp-allowed-origins.md),
+  [`lint-rule-enforcement`](rules/lint-rule-enforcement.md) and
+  [`vitest-project-mapping`](rules/vitest-project-mapping.md) go away. Allow
+  entries, baseline rows and disable comments for them can be reported as stale:
+  delete them.
 - [`test-no-skips`](rules/test-no-skips.md) and
   [`test-no-duplicate-bodies`](rules/test-no-duplicate-bodies.md) now find Swift
   tests in a class that inherits `XCTestCase` through another class or a type

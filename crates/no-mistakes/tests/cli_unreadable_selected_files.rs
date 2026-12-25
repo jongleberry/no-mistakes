@@ -133,7 +133,7 @@ fn cli_and_node_check_report_unreadable_selected_files_through_unanalyzable() {
                     )
                 })
                 .collect();
-            actual_pairs.sort();
+            actual_pairs.sort_unstable();
             assert_eq!(actual_pairs, expected_pairs, "{config_name}");
         }
     }

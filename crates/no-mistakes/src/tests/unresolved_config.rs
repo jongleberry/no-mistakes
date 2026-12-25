@@ -1,5 +1,4 @@
-use super::prepared_plan::PreparedTestPlanRequest;
-use super::{PlanArgs, TestFramework, TestPlan, Warning};
+use super::{prepared_plan::PreparedTestPlanRequest, PlanArgs, TestFramework, TestPlan, Warning};
 use crate::config::v2::schema::UnresolvedTestConfig;
 use anyhow::Result;
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
@@ -14,6 +13,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::UnresolvedPlaywrightProjects => WARNING_TYPE,
         TsConfigDiagnosticKind::DotnetMsbuildFallback => "dotnet-msbuild-fallback",
         TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
+        TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
         TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
         TsConfigDiagnosticKind::UnreadableMarkdown => "unreadable-markdown",
     }

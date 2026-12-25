@@ -1,0 +1,2 @@
+// ÿş
+pub fn binary() {}

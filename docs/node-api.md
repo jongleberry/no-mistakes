@@ -42,6 +42,12 @@ An unreadable or malformed Go file appears in `diagnostics` with kind
 A process launch from a folder that cannot be read appears there with kind
 `unreadable-launch-folder` when it can change the answer.
 
+For configured Rust packages, the kind `unread-rust-include` names code that
+compiles a file whose path cannot be read, or a file that takes a name from the
+package that compiles it where the name cannot be followed. An edge can then be
+missing. See
+[Names that repeat](graph-edges.md#names-that-repeat).
+
 A Markdown page that cannot be read has unknown links. `dependencies()` and
 `dependents()` name it in `diagnostics` with kind `unreadable-markdown`, so a
 missing page link is not taken for a page without links. `testsPlan()`,

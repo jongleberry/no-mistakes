@@ -140,6 +140,8 @@ pub fn collect_and_filter_entries_prepared(
         shared.bounded_seed_diagnostics(args),
         &entries,
     );
+    let reached = (roots.as_slice(), entries.as_slice());
+    let native_gaps = native_gaps(args, shared, allowed.as_ref(), reached, direction)?;
     let unread_pages = markdown_traversal_diagnostics(
         shared,
         direction,
@@ -171,7 +173,7 @@ pub fn collect_and_filter_entries_prepared(
             )
         }));
     }
-    runtime_diagnostics.extend(go_traversal_diagnostics(shared, args, allowed.as_ref())?);
+    runtime_diagnostics.extend(native_gaps);
     runtime_diagnostics.extend(unread_pages);
     if allowed.as_ref().is_none_or(|kinds| kinds.contains(&EdgeKind::ProcessSpawn)) {
         let graph = report_graph(args, shared, allowed.as_ref())?;

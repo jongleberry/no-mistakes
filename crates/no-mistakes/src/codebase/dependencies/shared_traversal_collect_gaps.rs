@@ -1,95 +1,54 @@
-/// Name the Go files whose interface links the graph can lack.
-fn go_traversal_diagnostics(
-    shared: &SharedTraversalContext,
+/// The source that the Go and Rust edges of this report could not be read from.
+fn native_gaps(
     args: &TraverseArgs,
+    shared: &SharedTraversalContext,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,
+    (roots, reached): (&[NodeId], &[graph::NodeEntry]),
+    direction: Direction,
 ) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
-    if shared.config.tests.go.modules.is_empty()
-        || allowed.is_some_and(|kinds| !kinds.contains(&EdgeKind::GoImplements))
-    {
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind as Kind};
+    let wanted = |kind| allowed.is_none_or(|kinds| kinds.contains(&kind));
+    let tests = &shared.config.tests;
+    let go = !tests.go.modules.is_empty() && wanted(EdgeKind::GoImplements);
+    let rust = !tests.rust.packages.is_empty()
+        && wanted(EdgeKind::RustUse)
+        && roots.iter().filter_map(NodeId::as_file).any(is_rust);
+    if !go && !rust {
         return Ok(Vec::new());
     }
     let graph = report_graph(args, shared, allowed)?;
-    let mut gaps = graph
-        .parse_errors()
-        .filter(|(path, _)| path.extension().is_some_and(|ext| ext == "go"))
-        .collect::<Vec<_>>();
-    gaps.extend(
-        graph
-            .go
-            .interface_gaps
-            .iter()
-            .map(|(path, detail)| (path.as_path(), detail.as_str())),
-    );
-    gaps.sort_unstable();
-    Ok(gaps
-        .into_iter()
-        .map(|(path, detail)| {
-            file_diagnostic(
-                crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource,
-                path.to_path_buf(),
-                detail.to_owned(),
-            )
-        })
-        .collect())
-}
-
-/// Name the Markdown pages whose links this answer lacks. A dependency walk
-/// lacks the links of a page that it reached and would have followed. A
-/// dependents walk can lack any page: the unread one may link to the target.
-/// `entries` is the walk before the output filters, which can hide a page.
-fn markdown_traversal_diagnostics(
-    shared: &SharedTraversalContext,
-    direction: Direction,
-    depth: Option<usize>,
-    allowed: Option<&std::collections::HashSet<EdgeKind>>,
-    entrypoints: &[Entrypoint],
-    entries: &[graph::NodeEntry],
-) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
-    if allowed.is_some_and(|kinds| !kinds.contains(&EdgeKind::MarkdownLink)) {
-        return Vec::new();
+    let mut gaps = Vec::new();
+    if go {
+        let parse = graph.parse_errors();
+        let parse = parse.filter(|(path, _)| path.extension().is_some_and(|ext| ext == "go"));
+        gaps.extend(parse.map(|(path, detail)| (Kind::UnanalyzableGoSource, path, detail.into())));
+        let interfaces = graph.go.interface_gaps.iter();
+        gaps.extend(interfaces.map(|(path, detail)| {
+            (Kind::UnanalyzableGoSource, path.as_path(), detail.clone())
+        }));
     }
-    let sources = shared.dataset.sources_for(&shared.root);
-    let unread = match direction {
-        Direction::Dependents => graph::unread_markdown_pages(
-            shared.graph_files.all().iter().map(PathBuf::as_path),
-            &sources,
-        ),
-        Direction::Deps => graph::unread_markdown_pages(
-            entrypoints
-                .iter()
-                .map(|entrypoint| entrypoint.file.as_path())
-                .chain(
-                    entries
-                        .iter()
-                        .filter(|entry| depth.is_none_or(|limit| entry.depth < limit))
-                        .filter_map(|entry| entry.node.as_file()),
-                ),
-            &sources,
-        ),
-    };
-    unread
-        .into_iter()
-        .map(|(page, detail)| {
-            file_diagnostic(
-                crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableMarkdown,
-                page,
-                detail,
-            )
-        })
-        .collect()
-}
-
-fn file_diagnostic(
-    kind: crate::codebase::ts_resolver::TsConfigDiagnosticKind,
-    file: PathBuf,
-    detail: String,
-) -> crate::codebase::ts_resolver::TsConfigDiagnostic {
-    crate::codebase::ts_resolver::TsConfigDiagnostic {
+    if rust {
+        // A dependency starts at a file that this report reached, or at the file with
+        // the include. A dependent can be any file.
+        let nodes = roots.iter().chain(reached.iter().map(|entry| &entry.node));
+        let files: Vec<_> = nodes.filter_map(NodeId::as_file).collect();
+        let includes = graph.rust_test_facts().hidden_links().filter(|one| {
+            matches!(direction, Direction::Dependents) || files.iter().any(|at| one.concerns(at))
+        });
+        gaps.extend(includes.map(|one| (Kind::UnreadRustInclude, one.file.as_path(), one.message())));
+    }
+    gaps.sort_unstable();
+    gaps.dedup();
+    let gaps = gaps.into_iter().map(|(kind, path, detail)| TsConfigDiagnostic {
         kind,
         config: None,
-        file: Some(file),
+        file: Some(path.to_path_buf()),
         detail,
         candidates: Vec::new(),
-    }
+    });
+    Ok(gaps.collect())
+}
+
+fn is_rust(file: &Path) -> bool {
+    file.extension().is_some_and(|extension| extension == "rs")
 }

@@ -39,10 +39,7 @@ impl Bindings<'_> {
                 scope,
                 name,
                 at,
-                &mut super::super::flow::Seen {
-                    bindings: no_mistakes_ts_facts::fx::fx_set(),
-                    calls: no_mistakes_ts_facts::fx::fx_set(),
-                },
+                &mut super::super::flow::Seen::default(),
             )
     }
 

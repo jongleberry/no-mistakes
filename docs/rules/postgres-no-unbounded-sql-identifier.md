@@ -33,7 +33,8 @@ query(`SELECT id FROM users ORDER BY ${column}`);
 The same copy stays quiet when the code or the declared type closes what it can
 hold: a membership check, or a member declared as a number or a union of string
 literals, also when `null` or `undefined` is allowed too. A type that closes the member only through another type, such as
-`Partial<...>`, `Record<...>` or an array, is not read. A local that falls back
+`Partial<...>`, `Record<...>` or an array, is not read. Nor is a string `enum`
+or `keyof typeof X`. A local that falls back
 to a default is closed only when every value it ever holds is. A value outside an identifier position, such as a `LIMIT`, is a
 bind value when it comes from a parameter or a literal.
 

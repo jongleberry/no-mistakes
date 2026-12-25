@@ -40,12 +40,18 @@ fn postgres_identifier_issue_8839_check_json_snapshot() {
         262, 267,
     ]
     .map(|line| ("reported.ts", line));
-    let expected: Vec<_> = object_copies
+    let appending = [9, 89].map(|line| ("appending-functions-open.ts", line));
+    let key_types = [13, 17, 22, 26].map(|line| ("key-types-open.ts", line));
+    let self_types = [11, 16, 21].map(|line| ("self-types-open.ts", line));
+    let expected: Vec<_> = appending
         .into_iter()
+        .chain(key_types)
+        .chain(object_copies)
         .chain(open_objects)
         .chain(other_writes)
         .chain(open_patterns)
         .chain(reported)
+        .chain(self_types)
         .collect();
     assert_eq!(actual, expected);
     for category in ["warnings", "advisories"] {

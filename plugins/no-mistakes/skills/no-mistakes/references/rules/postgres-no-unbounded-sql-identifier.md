@@ -133,7 +133,8 @@ bounded when it is on every side. Inline object types, type aliases and
 module-level interfaces are read, imported ones too. A member is not closed when
 the type does not declare it itself (`extends`), when the interface is declared
 twice or has type parameters, when the type is `Readonly<...>`, `Pick<...>`, an
-intersection, a union of object types or a generic alias, when a `Partial<...>`,
+intersection, a union of object types or a generic alias, when the member is a
+string `enum` or `keyof typeof X`, when a `Partial<...>`,
 `Required<...>`, `Record<...>` or array type stands between the parameter and the
 member (`o.first` on a `Record`, `o[0]` on an array), when the member or the
 parameter is written, and when it is widened to `string`. A type read through a namespace

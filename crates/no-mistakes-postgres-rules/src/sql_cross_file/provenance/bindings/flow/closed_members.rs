@@ -8,6 +8,10 @@ use std::path::{Path, PathBuf};
 /// A type alias already followed with this many members left to read.
 type Visited = FxHashSet<(PathBuf, String, usize)>;
 
+/// `type A = A['x']` adds a member at each step and never ends. No real type
+/// reads this many members in a row.
+const MOST_MEMBERS: usize = 32;
+
 impl Bindings<'_> {
     /// Whether the member at `members` of a parameter is such a member.
     pub(super) fn closed_parameter_member(
@@ -80,6 +84,7 @@ impl Bindings<'_> {
             // `null` and `undefined` add one fixed text each, and a fallback
             // replaces them.
             ValueType::Nullable(inner) => self.closed_shape(file, inner, path, visited),
+            ValueType::Member(..) if path.len() >= MOST_MEMBERS => false,
             ValueType::Member(object, key) => {
                 let mut deeper = vec![key.as_str()];
                 deeper.extend_from_slice(path);

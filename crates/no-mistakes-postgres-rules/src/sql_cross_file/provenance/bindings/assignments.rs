@@ -105,8 +105,16 @@ impl Bindings<'_> {
         if !seen.bindings.insert(key.clone()) {
             return None;
         }
-        let unbounded = self.read_unbounded(file, value, path, seen);
+        let members = path.iter().map(ToString::to_string).collect();
+        let judged = (file.to_path_buf(), key.0, key.1.clone(), key.2, members);
+        let unbounded =
+            !seen.judged.contains(&judged) && self.read_unbounded(file, value, path, seen);
         seen.bindings.remove(&key);
+        // A write that a cycle cut short is kept too: the write that it met is still
+        // being judged, together with everything else that this one can hold.
+        if !unbounded {
+            seen.judged.insert(judged);
+        }
         Some(unbounded)
     }
 }

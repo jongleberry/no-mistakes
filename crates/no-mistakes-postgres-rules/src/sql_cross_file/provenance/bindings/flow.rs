@@ -2,19 +2,23 @@
 use super::Bindings;
 use no_mistakes_ts_facts::extract::ValueExpression;
 use no_mistakes_ts_facts::fx::FxHashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+/// A write of a name, by the end of its statement, and the member read from it.
+type JudgedWrite = (PathBuf, usize, String, u32, Vec<String>);
+
+#[derive(Default)]
 pub(super) struct Seen {
     pub(super) bindings: FxHashSet<(usize, String, u32)>,
     pub(super) calls: FxHashSet<(u32, u32, String)>,
+    /// Writes found to hold no open value. Without these, writes that read their
+    /// own name are judged in every order, which takes factorial time.
+    pub(super) judged: FxHashSet<JudgedWrite>,
 }
 
 impl Bindings<'_> {
     pub fn flows_unbounded(&self, file: &Path, scope: usize, name: &str, at: u32) -> bool {
-        let mut seen = Seen {
-            bindings: FxHashSet::default(),
-            calls: FxHashSet::default(),
-        };
+        let mut seen = Seen::default();
         if self.widened_finite_string_flow(file, scope, name, at, &mut seen) {
             return true;
         }
@@ -56,16 +60,7 @@ impl Bindings<'_> {
     pub fn plain_parameter(&self, file: &Path, scope: usize, name: &str) -> bool {
         self.scoped_parameters(file, scope, name)
             .iter()
-            .any(|parameter| {
-                !self.expr_unbounded(
-                    file,
-                    &parameter.default,
-                    &mut Seen {
-                        bindings: FxHashSet::default(),
-                        calls: FxHashSet::default(),
-                    },
-                )
-            })
+            .any(|parameter| !self.expr_unbounded(file, &parameter.default, &mut Seen::default()))
     }
 
     pub(super) fn expr_unbounded(

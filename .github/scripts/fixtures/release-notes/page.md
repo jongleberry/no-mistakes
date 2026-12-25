@@ -9,7 +9,11 @@ It exited 0 before. See the [rule](rules/widget-check.md) and the
 
 ## New options
 
-- `widget-check` takes a new `retries` option.
+- `widget-check` takes a new `retries` option:
+
+  ```yaml
+  retries: 2
+  ```
 
 ## Migration notes
 

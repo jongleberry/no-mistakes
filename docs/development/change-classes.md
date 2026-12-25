@@ -93,14 +93,34 @@ The orchestrator validates each release before publishing it:
    run:
 
    ```sh
-   node .github/scripts/release-notes.mts release v<version> > "$TMPDIR/release-notes.md"
+   notes="$(mktemp -d)"
+   node .github/scripts/release-notes.mts release v<version> "$notes/release-notes.md"
    ```
 
-   It prints the notes of the entries that the tag holds, with links to the tag,
-   and deletes their files. An entry added after the tag stays. An entry edited
-   after the tag stays too, and the command names it: move what is new into its
-   own file and delete the rest. Put the printed notes above the generated list
-   in the GitHub release, and open a pull request with the deletions.
+   It writes the notes of the entries that the tag holds, with links to the tag,
+   prints their size, and then deletes their files. An entry added after the tag
+   stays. An entry edited after the tag stays too, and the command names it: move
+   what is new into its own file and delete the rest.
+
+   GitHub refuses a release text over 125,000 characters, and one release can
+   have more notes than that. So attach the notes, and keep the text short:
+
+   ```sh
+   gh release upload v<version> "$notes/release-notes.md"
+   gh release view v<version> --json body --jq .body > "$notes/generated.md"
+   ```
+
+   Write `$notes/body.md` with, in this order: a short summary written by hand, a
+   link to
+   `https://github.com/jongleberry/no-mistakes/releases/download/v<version>/release-notes.md`,
+   the `Breaking` section of the notes, and all of `$notes/generated.md`, which is
+   the list that GitHub generated. If that is still over the limit, keep only the
+   titles under `Breaking`. Then replace the release text and open a pull request
+   with the deletions:
+
+   ```sh
+   gh release edit v<version> --notes-file "$notes/body.md"
+   ```
 
 Changes to `release.yml`, signing, npm provenance, or publish tokens need a
 maintainer. See [release stages](release.md) for what the workflow does.

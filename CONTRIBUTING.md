@@ -532,7 +532,9 @@ section: migration
 Write links as they resolve from the entry's folder. Use `###` or deeper for a
 title, because the page adds the section heading. In each section, entries
 without a title come first, so that none reads as part of another's. CI fails
-for an entry that breaks these rules. Check yours with:
+for an entry that breaks these rules, leaves a code fence open or defines a
+reference label that another entry defines, and for any line added to
+`docs/release-notes.md`. Check yours with:
 
 ```sh
 node --test .github/scripts/release-notes.test.mts

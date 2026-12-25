@@ -362,8 +362,20 @@ creates, where it recorded only the first.
 [Forbidden dependencies](rules/forbidden-dependencies.md) follows queue edges
 when `relationships` is omitted, so `check` can exit 1 where it exited 0. It now
 reports real dependencies that used to be missed: through the later queues of a
-file, through `addBulk(ids.map(...))`, and through a second processors module
-in one worker file.
+file, through a queue created in `export default`, through
+`addBulk(ids.map(...))`, and through a second processors module in one worker
+file, also when a call adds that module to a member of a registry, as in
+`Object.assign(registry.jobs, sms)`. It also reads a queue that is wrapped in
+`satisfies`, parentheses or `<T>`, which gave no queue edge before. For such a
+real dependency, remove it, or allow it with a reason: an `exceptions` entry of
+the rule, or `no-mistakes-disable-file forbidden-dependencies -- <reason>` in
+the file the finding starts from.
+
+`check` can also exit 0 where it exited 1, because a wrong link between a queue
+and a worker is gone. A queue created in `export default` was not recorded, so
+its producer counted for the other queues of the file and reached their workers.
+It now reaches its own worker only, and none when its name cannot be read, as in
+`createQueue(NAMES.emails)`.
 
 It can also report a module that the producer never runs. An import that does
 not show which queue it is, such as a `let` or a wrapped queue, counts for every
@@ -372,6 +384,18 @@ such as an imported one, counts for every processors module of its file. Import
 a `const` queue that the definition file exports,
 define the queues in separate files, or set `relationships` on the rule to a
 list without `queue`, such as `[import]`.
+
+A module that a call gets, or that the called function uses, also counts for a
+worker whose handler uses a member the call gets: after
+`startPolling(sms, context.redis)`, or `connectSms(context.redis)` where
+`connectSms` uses `sms`, a handler that uses `context.redis` is linked to `sms`.
+When `context` is not a `const` object literal, so is a handler that uses any
+member of it. This needs a handler that already shows a processors module of its
+own. Separate queue files do not change this. Put those workers in separate
+files, or leave `queue` out of `relationships`.
+
+A wrapped factory call that is passed to another call, as in
+`traced(createQueue("emails") as Queue)`, is still not read.
 
 The id of a job node changes in one case: two queues of one file both add and
 handle a job of the same name. Each queue then has its own job node. Its id
@@ -500,7 +524,8 @@ a config passed with `--tsconfig`, had no edge. The same applies to
 a check can report what was behind them and test plans can select more tests.
 Server routes mounted through such an import get their mount prefix.
 
-`files`, `include` and `exclude` of a shared base now start at the package too.
+`files`, `include` and `exclude` values with `${configDir}` in a shared base now
+start at the package too.
 A shared file can move from the root config to a package's config, and its
 aliases then name other files.
 
@@ -602,6 +627,55 @@ reviewed revision, temporarily set `baselineFile` to an unused path such as
 review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
+
+### `extends` packages give their path aliases
+
+`check`, `queues check`, `resolve-check` and `playwright check` can exit 1 where
+they exited 0. A `tsconfig.json` that extends an installed npm package now gets
+the package's `paths` and `baseUrl`:
+
+- with `--tsconfig`;
+- without it in `resolve-check`, `exports-of` (the target of a re-export), the
+  `server` commands, Playwright analysis with its selector wrappers, test
+  discovery, `tsconfig-alias-folder-mapping`, and the Postgres rules when
+  `importSpecifier` is an alias.
+
+So more imports resolve and more can be checked. The import graph, as in
+`dependencies`, already read such a package without `--tsconfig`. New there are a
+linked package, a package's `exports` map and a dot in the name
+(`expo/tsconfig.base`).
+
+`resolve-check` now judges imports through the package's aliases. When the package
+has `"@app/*": ["${configDir}/src/*"]` and `src/gone.ts` does not exist, an import
+of `@app/gone` was `external` and is now `MISSING`. The command then exits 1, and
+`resolveCheck()` and the `resolveCheckDependencies` report return
+`allResolve: false`. Restore the file or correct the import. A catch-all alias
+(`"*"`) in the package makes installed packages such as `react` `MISSING` too, as
+it already did in the project's own config. Write `paths` without it in the
+project; they replace the package's.
+
+With `--tsconfig` and in the analyses named above, an alias can also stop
+resolving, as in TypeScript. Most reports then leave the link out without a
+message. `resolve-check` shows the import: as `MISSING`, with exit 1, when an alias
+still matches it, and otherwise as `external`. `playwright check` can exit 1,
+because a selector that a test uses only through a lost wrapper counts as
+uncovered. Two things cause this:
+
+- **A later package replaces your `paths`.** In an `extends` array, a package
+  with `paths` replaces those of the entries before it. With
+  `["./local.json", "@acme/tsconfig"]`, the aliases of `local.json` are gone. Put
+  the config with your `paths` last. When you need both sets, write them together
+  in the project's own `paths`.
+- **A package's `baseUrl` moves your own `paths`.** Relative targets in the
+  project's `paths` now start at that `baseUrl`, which can be the package's
+  folder. Set `baseUrl` in the project, such as `"baseUrl": "."`.
+
+A config in a linked package is also read from the folder it really is in, as
+TypeScript does, so its relative values can name other files than before. Write
+them relative to that folder, or with `${configDir}`.
+
+When you upgrade: install the dependencies before the check, then fix what it
+reports.
 
 ### Some findings move to the line a comment can suppress
 
@@ -757,6 +831,18 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
+- [`test-no-skips`](rules/test-no-skips.md) and
+  [`test-no-duplicate-bodies`](rules/test-no-duplicate-bodies.md) now find Swift
+  tests in a class that inherits `XCTestCase` through another class or a type
+  alias, and in an `extension` of a test class. They used to read only
+  `class X: XCTestCase`, so `check` can go from exit 0 to exit 1. When the base
+  class is not in the files that the rule selects, an advisory names the class
+  and its base. Add the file to `include`, or disable the line with a reason if
+  the base is in another package. With `unanalyzable: report`, also at the top
+  level, that advisory is a finding and fails the check; `ignore` drops it. The
+  saved examples show both sides for
+  [skips](../test-cases/rules/test-no-skips/xctest-bases/Tests) and
+  [repeated bodies](../test-cases/rules/test-no-duplicate-bodies/xctest-bases/Tests).
 - [`postgres-redundant-index`](rules/postgres-redundant-index.md) now compares
   table, schema, column and index names the way PostgreSQL reads them: a
   quoted name as written, an unquoted name in lower case. Indexes on `Folded`
@@ -780,13 +866,18 @@ findings are held back. See the
   `unanalyzable: report` can now fail on the EXPLAIN rule; the JSON rule stays
   advisory. Set `unanalyzable: ignore` on either rule to turn them off. The
   EXPLAIN rule stays quiet when the known start is another statement, and the
-  JSON rule when it cannot write a column. Both rules now also check a
-  `{ text, values }` query like the same text passed plainly, so an identifier
-  or a plan in one can be a new finding. The saved
-  [EXPLAIN](../test-cases/rules/postgres-explain-write-rollback/fixture/unread/src/use.mts)
-  and
-  [JSON](../test-cases/rules/postgres-json-relation-ids/fixture/unread/src/use.mts)
-  examples show both sides.
+  JSON rule when the unread part cannot put JSON into a column. It takes the
+  column types from the schema catalog, so set `postgresCatalog.sqlInclude`
+  before you judge its advisories. Both rules judge each arm of a ternary, `||`
+  or `??`, and an arm that is not read counts as unknown. Both rules now also
+  check a `{ text, values }` query like the same text passed plainly, so an
+  identifier or a plan in one can be a new finding. The saved EXPLAIN
+  [examples](../test-cases/rules/postgres-explain-write-rollback/fixture/unread/src/use.mts)
+  show both sides, and the JSON examples have a file with
+  [advised](../test-cases/rules/postgres-json-relation-ids/fixture/unread-columns/src/advised.mts)
+  and one with
+  [quiet](../test-cases/rules/postgres-json-relation-ids/fixture/unread-columns/src/quiet.mts)
+  queries.
 - The EXPLAIN rule stops reporting a query or script that cannot be parsed when
   `explain` is only in a comment, a string or a name, such as the body of a
   function. A query with a `DO` block that may run an `EXPLAIN` is still
@@ -848,6 +939,19 @@ findings are held back. See the
   `resize.worker.ts` too, which emits it. Remove the reference, or allow the
   file under `exceptions`. The
   [saved example](../fixtures/test-plan/module-url-beside-source) has both files.
+- [`pnpm-release-age-policy`](rules/pnpm-release-age-policy.md) now compares
+  every npm Dependabot update entry that covers the repository root, including
+  an entry that uses `directories` with `/` or a root-matching glob. It also
+  reads `.github/dependabot.yaml` when `.github/dependabot.yml` is absent. A
+  repository using one of these forms can newly fail when any covering entry
+  leaves a registered package out of `cooldown.exclude`. YAML merge keys are
+  applied, so a cooldown supplied through `<<` no longer counts as empty. An
+  entry with `open-pull-requests-limit: 0` is not compared, because it turns
+  version updates off. Nor is one with `default-days: 0`, which delays nothing,
+  unless a `semver-*-days` value above 0 still delays some updates.
+  `cooldown.include` is read, so a registered package
+  that no `include` entry names is no longer reported when the entry uses
+  `include`.
 - [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
   now judges a `-p` written after a redirect, such as
   `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read
@@ -1407,6 +1511,33 @@ findings are held back. See the
   [object](../test-cases/rules/postgres-lock-reason/fixture/statement-above/src/object-arrow.ts)
   and the
   [casts](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/arguments-reported.mts).
+- Four PostgreSQL rules now report forms that they passed, so a repository that
+  already configures one can get new findings:
+  - [`postgres-required-predicates`](rules/postgres-required-predicates.md)
+    checks a textual `require` on `UPDATE` and `DELETE` too, and `table: posts`
+    matches `public.posts` and `posts` in any other schema. For an entry that
+    tests a column's null or boolean state, such as `col IS NULL` or
+    `col = false`, a write is a finding only when its statement never names the
+    column.
+  - [`postgres-require-query-annotation`](rules/postgres-require-query-annotation.md)
+    no longer exempts a batch that runs more than `BEGIN`, `COMMIT` and
+    `ROLLBACK`, and an empty first comment no longer borrows a later one. A
+    nested comment is now read whole, and a statement with a non-breaking space
+    before the comment, or with an unterminated nested comment, no longer counts
+    as annotated.
+  - [`postgres-duplicate-function-body`](rules/postgres-duplicate-function-body.md)
+    groups copies that differ only by the table of `INSERT INTO t (cols)` or by
+    a column word such as `name`.
+  - [`postgres-lock-inventory`](rules/postgres-lock-inventory.md) lists a gap
+    for an unrecognized use of a transaction in the function that opens it, such
+    as `new Repo(tx)` or `tx.execute(sql)`. Review each new entry, then record it
+    in the baseline or make the call static.
+    [`postgres-lock-reason`](rules/postgres-lock-reason.md) reports an advisory
+    at the same places, and
+    [`postgres-lock-written-rows-only`](rules/postgres-lock-written-rows-only.md)
+    can count them as unanalyzed. The
+    [saved example](../test-cases/rules/postgres-lock-inventory/fixture/opened-transaction-gaps/src/jobs.ts)
+    shows the forms.
 
 - [`test-no-retries`](rules/test-no-retries.md) now reads a Vitest `retry`
   written through `each`, `for`, `skipIf`, `runIf`, `extend`, `suite` or a local
@@ -1432,6 +1563,15 @@ findings are held back. See the
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
+- [`tsconfig-alias-folder-mapping`](rules/tsconfig-alias-folder-mapping.md) now
+  reports a package in `extends` that is not installed or cannot be loaded, when
+  no config that was read defines `paths`. A package without `paths`, such as
+  `@tsconfig/node20`, is reported too while it is not installed. Install the
+  dependencies before the check. If another config holds the `paths`, set the
+  rule's `tsconfig` option to it. Otherwise `options.unanalyzable` decides:
+  `advise` makes it an advisory and `ignore` omits it. The
+  [saved example](../test-cases/rules/tsconfig-alias-folder-mapping/fixture/package-missing)
+  shows a missing package.
 - [`postgres-catalog-counts`](rules/postgres-catalog-counts.md) no longer names
   SQL statements of a file whose count did not change, and no longer points at
   one. Counts and the format of `baselineFile` stay the same, but the message and

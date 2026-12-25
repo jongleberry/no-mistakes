@@ -168,6 +168,7 @@ fn incomplete_or_mismatched_singleton_helper_mirrors_stay_unknown() {
                 call_spans: &[pending.span],
                 pending_calls: &mut relative,
                 pending_spans: &BTreeMap::new(),
+                query_starts: &mut Default::default(),
                 fragments: &mut fragments,
                 fragment_variants: &mut variants,
             },

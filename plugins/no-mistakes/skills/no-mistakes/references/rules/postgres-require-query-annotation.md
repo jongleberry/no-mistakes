@@ -16,8 +16,10 @@ A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/confi
 
 Require a leading `/* name */` block comment on executed PostgreSQL SQL so
 slow-query logs and `EXPLAIN ANALYZE` can name the statement. Line comments
-(`-- name`) do not count. Complete literal `BEGIN`, `COMMIT`, and `ROLLBACK`
-commands are exempt at both effort levels.
+(`-- name`) do not count. A complete literal in which every statement is
+`BEGIN`, `COMMIT` or `ROLLBACK` is exempt at both effort levels. A batch that
+also runs another statement, such as `BEGIN; DELETE FROM jobs`, needs the
+annotation.
 
 With `importSpecifier: sqlx` and nonempty `executorNames`, awaited Rust
 `fetch_one`, `fetch_optional`, `fetch_all`, and `execute` calls use the same
@@ -248,7 +250,7 @@ need a stable operation name rather than an opaque SQL string.
 ## What it catches/requires
 
 Executed PostgreSQL SQL must begin with a non-empty block comment. At `max`,
-`BEGIN`, `COMMIT`, and `ROLLBACK` are exempt; line comments do not satisfy the contract.
+batches of only `BEGIN`, `COMMIT`, and `ROLLBACK` are exempt; line comments do not satisfy the contract.
 
 At `low`, an ordinary template can interpolate the annotation name when its
 literal text opens the first `/*` comment and a later literal part closes it

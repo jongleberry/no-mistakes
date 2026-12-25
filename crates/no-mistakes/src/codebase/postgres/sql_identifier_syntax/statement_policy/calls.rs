@@ -43,6 +43,7 @@ pub(super) fn empty(path: &Path) -> EmbeddedSqlFileFacts {
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: false,
         object_queries: Default::default(),
+        query_starts: Default::default(),
         ratchet_unproven: None,
         explain_write_rollback: Vec::new(),
     }

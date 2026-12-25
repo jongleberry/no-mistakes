@@ -1,22 +1,69 @@
-use super::shadowing::identifier_may_be_shadowed_or_reassigned;
+use super::values::FileValues;
+use oxc_ast::ast::{BindingPattern, Expression, FormalParameters, IdentifierReference};
 use oxc_ast_visit::Visit;
-use oxc_span::{GetSpan, Span};
+use oxc_span::Span;
 use oxc_syntax::scope::ScopeFlags;
 
-pub struct ScopedStaticIdentifierDefault {
-    pub(super) name: String,
-    pub(super) value: String,
-    pub(super) scope: Span,
+pub struct ScopedDefault {
+    name: String,
+    value: String,
+    binding_span: Span,
+}
+
+/// Static string defaults on function parameters, matched to references by
+/// `oxc_semantic` symbol identity so shadowing and reassignment are never missed.
+pub struct ScopedDefaults<'s, 'a> {
+    defaults: Vec<ScopedDefault>,
+    values: &'s FileValues<'a>,
+}
+
+impl<'s, 'a> ScopedDefaults<'s, 'a> {
+    pub fn collect(values: &'s FileValues<'a>) -> Self {
+        let mut visitor = ScopedDefaultVisitor {
+            defaults: Vec::new(),
+        };
+        visitor.visit_program(values.program);
+        Self {
+            defaults: visitor.defaults,
+            values,
+        }
+    }
+
+    pub fn resolve(&self, identifier: &IdentifierReference<'_>) -> Option<String> {
+        if !self
+            .defaults
+            .iter()
+            .any(|default| default.name == identifier.name.as_str())
+        {
+            return None;
+        }
+        let semantic = self.values.semantic();
+        let reference = identifier.reference_id.get()?;
+        let symbol = semantic.scoping().get_reference(reference).symbol_id()?;
+        let binding_span = semantic.scoping().symbol_span(symbol);
+        let default = self
+            .defaults
+            .iter()
+            .find(|default| default.binding_span == binding_span)?;
+        if semantic.scoping().symbol_declarations(symbol).count() > 1
+            || semantic
+                .symbol_references(symbol)
+                .any(|reference| reference.is_write())
+        {
+            return None;
+        }
+        Some(default.value.clone())
+    }
 }
 
 struct ScopedDefaultVisitor {
-    defaults: Vec<ScopedStaticIdentifierDefault>,
+    defaults: Vec<ScopedDefault>,
 }
 
-impl<'a> oxc_ast_visit::Visit<'a> for ScopedDefaultVisitor {
+impl<'a> Visit<'a> for ScopedDefaultVisitor {
     fn visit_function(&mut self, function: &oxc_ast::ast::Function<'a>, flags: ScopeFlags) {
-        if let Some(body) = &function.body {
-            self.collect_function_defaults(&function.params, body.span());
+        if function.body.is_some() {
+            self.collect_function_defaults(&function.params);
         }
         oxc_ast_visit::walk::walk_function(self, function, flags);
     }
@@ -25,113 +72,79 @@ impl<'a> oxc_ast_visit::Visit<'a> for ScopedDefaultVisitor {
         &mut self,
         arrow: &oxc_ast::ast::ArrowFunctionExpression<'a>,
     ) {
-        self.collect_function_defaults(&arrow.params, arrow.body.span());
+        self.collect_function_defaults(&arrow.params);
         oxc_ast_visit::walk::walk_arrow_function_expression(self, arrow);
     }
 }
 
 impl ScopedDefaultVisitor {
-    fn collect_function_defaults(
-        &mut self,
-        params: &oxc_ast::ast::FormalParameters<'_>,
-        scope: Span,
-    ) {
+    fn collect_function_defaults(&mut self, params: &FormalParameters<'_>) {
         for param in &params.items {
             collect_static_defaults_from_binding(
                 &param.pattern,
                 param.initializer.as_deref(),
-                scope,
                 &mut self.defaults,
             );
         }
     }
 }
 
-pub fn collect_scoped_static_identifier_defaults(
-    program: &oxc_ast::ast::Program<'_>,
-) -> Vec<ScopedStaticIdentifierDefault> {
-    let mut visitor = ScopedDefaultVisitor {
-        defaults: Vec::new(),
-    };
-    visitor.visit_program(program);
-    visitor.defaults
-}
-
-pub(super) fn collect_static_defaults_from_binding(
-    pattern: &oxc_ast::ast::BindingPattern<'_>,
-    initializer: Option<&oxc_ast::ast::Expression<'_>>,
-    scope: Span,
-    defaults: &mut Vec<ScopedStaticIdentifierDefault>,
+fn collect_static_defaults_from_binding(
+    pattern: &BindingPattern<'_>,
+    initializer: Option<&Expression<'_>>,
+    defaults: &mut Vec<ScopedDefault>,
 ) {
-    if let (Some(name), Some(value)) = (
-        binding_identifier_name(pattern),
-        initializer_string(initializer),
+    if let (Some((name, binding_span)), Some(value)) = (
+        binding_identifier(pattern),
+        initializer.and_then(expression_string),
     ) {
-        defaults.push(ScopedStaticIdentifierDefault { name, value, scope });
+        defaults.push(ScopedDefault {
+            name,
+            value,
+            binding_span,
+        });
     }
 
     match pattern {
-        oxc_ast::ast::BindingPattern::AssignmentPattern(assignment) => {
-            if let (Some(name), Some(value)) = (
-                binding_identifier_name(&assignment.left),
+        BindingPattern::AssignmentPattern(assignment) => {
+            if let (Some((name, binding_span)), Some(value)) = (
+                binding_identifier(&assignment.left),
                 expression_string(&assignment.right),
             ) {
-                defaults.push(ScopedStaticIdentifierDefault { name, value, scope });
+                defaults.push(ScopedDefault {
+                    name,
+                    value,
+                    binding_span,
+                });
             }
-            collect_static_defaults_from_binding(&assignment.left, None, scope, defaults);
+            collect_static_defaults_from_binding(&assignment.left, None, defaults);
         }
-        oxc_ast::ast::BindingPattern::ObjectPattern(object) => {
+        BindingPattern::ObjectPattern(object) => {
             for property in &object.properties {
-                collect_static_defaults_from_binding(&property.value, None, scope, defaults);
+                collect_static_defaults_from_binding(&property.value, None, defaults);
             }
         }
-        oxc_ast::ast::BindingPattern::ArrayPattern(array) => {
+        BindingPattern::ArrayPattern(array) => {
             for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
-                collect_static_defaults_from_binding(element, None, scope, defaults);
+                collect_static_defaults_from_binding(element, None, defaults);
             }
         }
-        oxc_ast::ast::BindingPattern::BindingIdentifier(_) => {}
+        BindingPattern::BindingIdentifier(_) => {}
     }
 }
 
-fn binding_identifier_name(pattern: &oxc_ast::ast::BindingPattern<'_>) -> Option<String> {
+fn binding_identifier(pattern: &BindingPattern<'_>) -> Option<(String, Span)> {
     match pattern {
-        oxc_ast::ast::BindingPattern::BindingIdentifier(identifier) => {
-            Some(identifier.name.to_string())
+        BindingPattern::BindingIdentifier(identifier) => {
+            Some((identifier.name.to_string(), identifier.span))
         }
         _ => None,
     }
 }
 
-fn initializer_string(initializer: Option<&oxc_ast::ast::Expression<'_>>) -> Option<String> {
-    initializer.and_then(expression_string)
-}
-
-fn expression_string(expression: &oxc_ast::ast::Expression<'_>) -> Option<String> {
+fn expression_string(expression: &Expression<'_>) -> Option<String> {
     match expression {
-        oxc_ast::ast::Expression::StringLiteral(literal) => {
-            Some(crate::ast::js_literal(literal).into_owned())
-        }
+        Expression::StringLiteral(literal) => Some(crate::ast::js_literal(literal).into_owned()),
         _ => None,
     }
-}
-
-pub fn scoped_static_default_for_identifier(
-    name: &str,
-    span: Span,
-    defaults: &[ScopedStaticIdentifierDefault],
-    source: &str,
-) -> Option<String> {
-    defaults
-        .iter()
-        .filter(|default| {
-            default.name == name
-                && default.scope.start <= span.start
-                && span.end <= default.scope.end
-        })
-        .filter(|default| {
-            !identifier_may_be_shadowed_or_reassigned(name, span, default.scope, source)
-        })
-        .min_by_key(|default| default.scope.end - default.scope.start)
-        .map(|default| default.value.clone())
 }

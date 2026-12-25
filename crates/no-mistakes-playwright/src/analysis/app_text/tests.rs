@@ -7,6 +7,7 @@ mod html_ids;
 mod labelledby;
 mod nested_label;
 mod semantics;
+mod shadowed_defaults;
 
 static SELECTOR_ATTRS: std::sync::LazyLock<Vec<String>> =
     std::sync::LazyLock::new(|| vec!["data-pw".to_string()]);

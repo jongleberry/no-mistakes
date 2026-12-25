@@ -130,7 +130,9 @@ fn member_key(semantic: &Semantic<'_>, reference: NodeId) -> Option<String> {
                 return literal_key(&member.expression);
             }
             AstKind::TSAsExpression(_)
+            | AstKind::TSSatisfiesExpression(_)
             | AstKind::TSNonNullExpression(_)
+            | AstKind::TSTypeAssertion(_)
             | AstKind::ParenthesizedExpression(_) => node = nodes.parent_id(node),
             _ => return None,
         }
@@ -140,13 +142,22 @@ fn member_key(semantic: &Semantic<'_>, reference: NodeId) -> Option<String> {
 fn writes_member(semantic: &Semantic<'_>, reference: NodeId) -> bool {
     let nodes = semantic.nodes();
     let mut node = reference;
+    let mut saw_member = false;
     loop {
         let span = nodes.kind(node).span();
         let is_object = match nodes.parent_kind(node) {
-            AstKind::StaticMemberExpression(member) => member.object.span() == span,
-            AstKind::ComputedMemberExpression(member) => member.object.span() == span,
+            AstKind::StaticMemberExpression(member) if member.object.span() == span => {
+                saw_member = true;
+                true
+            }
+            AstKind::ComputedMemberExpression(member) if member.object.span() == span => {
+                saw_member = true;
+                true
+            }
             AstKind::TSAsExpression(_)
+            | AstKind::TSSatisfiesExpression(_)
             | AstKind::TSNonNullExpression(_)
+            | AstKind::TSTypeAssertion(_)
             | AstKind::ParenthesizedExpression(_) => true,
             _ => false,
         };
@@ -156,7 +167,7 @@ fn writes_member(semantic: &Semantic<'_>, reference: NodeId) -> bool {
         node = nodes.parent_id(node);
     }
     let span = nodes.kind(node).span();
-    if node == reference {
+    if !saw_member {
         return matches!(
             nodes.parent_kind(node),
             AstKind::CallExpression(call)

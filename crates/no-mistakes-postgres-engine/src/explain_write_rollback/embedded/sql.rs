@@ -29,8 +29,9 @@ pub enum EmbeddedSqlExplainOutcome {
 
 /// Whether a query whose text starts with `known`, and then cannot be read, may
 /// be an `EXPLAIN`. Nothing known, or a value in the first position, may be one.
-/// A known start that is another statement is not.
-pub fn unread_may_explain(known: &str) -> bool {
+/// A known start that is another statement is not. `open` says that more text
+/// may follow what is known.
+pub fn unread_may_explain(known: &str, open: bool) -> bool {
     if explain_may_execute(known) {
         return true;
     }
@@ -46,13 +47,13 @@ pub fn unread_may_explain(known: &str) -> bool {
     if tokens.is_empty() {
         return true;
     }
-    // Each statement's start is its own. The text continues past its known end,
-    // so an empty last segment is a statement that was not read at all.
+    // Each statement's start is its own. An empty last segment is a statement
+    // that was not read at all only when the text may continue there.
     let mut segments = tokens.split(|token| **token == Token::SemiColon).peekable();
     let mut may = false;
     while let Some(segment) = segments.next() {
         if segment.is_empty() {
-            may |= segments.peek().is_none();
+            may |= open && segments.peek().is_none();
             continue;
         }
         may |= segment.first().is_some_and(|token| match token {

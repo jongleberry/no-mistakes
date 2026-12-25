@@ -1,10 +1,11 @@
-use super::super::super::tags::{interpolating_untrusted_tag, SqlTagNames};
+use super::super::super::tags::SqlTagNames;
 use super::super::super::unpublished_sql_text;
 use super::functions::provenance::RecoveredSql;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
 
 mod helpers;
+pub(super) use helpers::tagged_sql;
 use helpers::{append_argument, is_identifier};
 
 /// Resolves a fluent `.append()` chain (or `+` composition, or a call into
@@ -70,27 +71,6 @@ pub(super) fn resolve_expr(
         ),
         Expression::Identifier(ident) => idents(ident.name.as_str()),
         _ => None,
-    }
-}
-
-/// Recovers an already-selected template without a call-target lookup.
-pub(super) fn tagged_sql(
-    expr: &Expression<'_>,
-    is_shadowed: &mut impl FnMut(&str) -> bool,
-    imported_sql_tags: &SqlTagNames,
-) -> Option<String> {
-    if interpolating_untrusted_tag(expr, is_shadowed, imported_sql_tags) {
-        None
-    } else {
-        let sql = unpublished_sql_text(expr)?;
-        Some(match unwrap_ts_wrappers(expr) {
-            Expression::TaggedTemplateExpression(tagged)
-                if imported_sql_tags.parameterizes_all(&tagged.tag) =>
-            {
-                super::super::super::placeholders::parameterize_values(&sql)
-            }
-            _ => sql,
-        })
     }
 }
 

@@ -104,7 +104,7 @@ pub struct ImportedSite {
     /// Line of the call in the caller's file.
     pub line: u32,
     /// `Some(allow_fragment)` reads an exported constant instead of calling a helper.
-    /// The flag is true only for `.append`, which may take a tagged fragment.
+    /// The flag is true for a template hole or `.append`, which may take a tagged fragment.
     pub constant: Option<bool>,
 }
 

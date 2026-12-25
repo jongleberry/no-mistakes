@@ -5,10 +5,10 @@ use std::borrow::Cow;
 
 /// `root`, `root()`, or a property of either, such as `root.paging.filter`.
 pub(in crate::embedded) struct Read<'e, 'a> {
-    pub(super) root: &'e IdentifierReference<'a>,
-    pub(super) called: bool,
+    pub(in crate::embedded) root: &'e IdentifierReference<'a>,
+    pub(in crate::embedded) called: bool,
     /// The property names, last one first.
-    pub(super) path: Vec<Cow<'e, str>>,
+    pub(in crate::embedded) path: Vec<Cow<'e, str>>,
 }
 
 impl<'e, 'a> Read<'e, 'a> {

@@ -7,7 +7,7 @@ use oxc_ast::ast::{
 };
 #[path = "lexical/read.rs"]
 mod read;
-pub(super) use read::Read;
+pub(in crate::embedded) use read::Read;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) enum Binding {

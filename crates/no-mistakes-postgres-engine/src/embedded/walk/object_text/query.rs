@@ -91,7 +91,7 @@ impl ScopeVisitor<'_> {
             .map(|text| self.collect_call_fragments(call, &read, text))
             .unwrap_or_default();
         let starts = text
-            .map(|text| self.starts_of(&read, text, !fragments.is_empty()))
+            .map(|text| self.starts_of(&read, text, !fragments.is_empty(), Some(call.span.start)))
             .unwrap_or_default();
         QueryArm {
             call: read,

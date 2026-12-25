@@ -33,7 +33,7 @@ pub struct QueryArm {
 pub struct ObjectQuery {
     /// The arms of a choice, or the one query.
     pub arms: Vec<QueryArm>,
-    /// An arm is an object. Of a plain choice only the arms that are known are kept.
+    /// An arm is an object literal, or names an object declared elsewhere.
     pub object: bool,
     /// An arm names an object that is declared elsewhere.
     pub(super) named: bool,

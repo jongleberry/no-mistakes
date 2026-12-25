@@ -361,9 +361,10 @@ fn postgres_explain_write_rollback_unread_queries_check_json_snapshot() {
     // are compared in sorted order, so the choice and forwarding files come first.
     // One unread branch of a choice makes the query unread, however it is joined.
     // Every branch read completely, as in `readBranches`, stays quiet. In line 23
-    // the unread statement follows a known one. Line 31 of `forwarded.mts` is the
+    // the unread statement follows a known one. Line 46 is the text a hoisted
+    // rewrite can replace. Line 31 of `forwarded.mts` is the
     // write a same-named parameter in a sibling scope cannot discard.
-    let mut expected: Vec<_> = [7, 8, 9, 23]
+    let mut expected: Vec<_> = [7, 8, 9, 23, 46]
         .map(|line| ("src/choices.mts", line))
         .into();
     expected.push(("src/forwarded.mts", 31));

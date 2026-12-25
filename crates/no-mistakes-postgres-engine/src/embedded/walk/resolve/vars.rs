@@ -2,9 +2,9 @@ use super::super::super::EmbeddedSqlKind;
 use super::super::imported::constants::note_fragment_const;
 use super::compose::classify_init;
 use super::{BindingState, ScopeVisitor};
-use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
+use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{
-    BindingPattern, VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
+    BindingPattern, Expression, VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_span::GetSpan;
 
@@ -155,8 +155,15 @@ pub(super) fn record_declarator(
     if namespace_executor {
         visitor.namespace_proofs[scope_index].insert(init_name.to_string());
     }
-    if is_const {
+    if is_const
+        || matches!(
+            unwrap_ts_wrappers(init),
+            Expression::StringLiteral(_) | Expression::TemplateLiteral(_)
+        )
+    {
         visitor.note_text_start(scope_index, init_name, init);
+    }
+    if is_const {
         let ann = declarator.type_annotation.as_deref();
         visitor.note_const_object(ann, init, scope_index, init_name);
         // `list.map(pure).join('sep')` over a closed array is a closed string.

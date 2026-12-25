@@ -104,7 +104,12 @@ fn a_fragment_held_in_a_variable_reaches_an_imported_helper() {
     assert_marked(
         &root,
         ".no-mistakes.yml",
-        &["src/uses.mts", "src/plain-uses.mts", "src/same-file.mts"],
+        &[
+            "src/uses.mts",
+            "src/plain-uses.mts",
+            "src/same-file.mts",
+            "src/spread-uses.mts",
+        ],
     );
 }
 

@@ -1,7 +1,8 @@
 import { query, sql } from "@example/db";
-import { ACTIVE_LOCKED, MAX_PAGE_SIZE, PLAIN_TEXT, DAY_MS, STATUSES, LIMITS, Status, ENABLED, threshold, NEGATIVE_OFFSET } from "./constants.mts";
+import { ACTIVE_LOCKED, MAX_PAGE_SIZE, PAGE_SIZE, PLAIN_TEXT, DAY_MS, STATUSES, LIMITS, Status, ENABLED, threshold, NEGATIVE_OFFSET } from "./constants.mts";
 import { DAY_MS as BARREL_DAY_MS } from "./barrel.mts";
-import { PAGE_SIZE } from "@acme/limits";
+import * as limits from "./constants.mts";
+import { PAGE_SIZE as PACKAGE_PAGE_SIZE } from "@acme/limits";
 import { activeMembers, firstMembers } from "./helpers.mts";
 
 // A hole naming an imported constant may splice a fragment into the text.
@@ -23,8 +24,32 @@ export async function boundConstants() {
   await query(sql`SELECT id FROM members WHERE enabled = ${ENABLED}`); // CLEAN
   await query(sql`SELECT id FROM members WHERE score > ${threshold}`); // CLEAN
   await query(sql`SELECT id FROM members WHERE age_ms > ${BARREL_DAY_MS}`); // CLEAN
-  await query(sql`SELECT id FROM members LIMIT ${PAGE_SIZE}`); // CLEAN
+  await query(sql`SELECT id FROM members LIMIT ${PACKAGE_PAGE_SIZE}`); // CLEAN
   await query(sql`SELECT id FROM members WHERE score > ${NEGATIVE_OFFSET}`); // CLEAN
   await query(sql`SELECT id FROM members LIMIT ${LIMITS.missing}`); // CLEAN
   await query(firstMembers()); // CLEAN
+}
+
+// Ordinary imported values stay read in a loop, from a module constant, through
+// a namespace import and through a computed key. The twin without `FOR UPDATE`
+// is quiet beside each one.
+export async function ordinaryValues(ids: number[]) {
+  for (const id of ids) {
+    await query(sql`SELECT id FROM members WHERE id = ${id} LIMIT ${PAGE_SIZE} FOR UPDATE`); // LOCK
+    await query(sql`SELECT id FROM members WHERE id = ${id} LIMIT ${PAGE_SIZE}`); // CLEAN
+  }
+}
+
+const LIST = sql`SELECT id FROM members LIMIT ${MAX_PAGE_SIZE} FOR UPDATE`; // LOCK
+const LIST_QUIET = sql`SELECT id FROM members LIMIT ${MAX_PAGE_SIZE}`;
+
+export async function moduleConstant() {
+  await query(LIST);
+  await query(LIST_QUIET);
+  await query(sql`SELECT id FROM members LIMIT ${limits.PAGE_SIZE} FOR UPDATE`); // LOCK
+  await query(sql`SELECT id FROM members LIMIT ${limits.PAGE_SIZE}`); // CLEAN
+  await query(sql`SELECT id FROM members LIMIT ${limits["PAGE_SIZE"]} FOR UPDATE`); // LOCK
+  await query(sql`SELECT id FROM members LIMIT ${limits["PAGE_SIZE"]}`); // CLEAN
+  await query(sql`SELECT id FROM members LIMIT ${LIMITS["per-run"]} FOR UPDATE`); // LOCK
+  await query(sql`SELECT id FROM members LIMIT ${LIMITS["per-run"]}`); // CLEAN
 }

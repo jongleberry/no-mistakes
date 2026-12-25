@@ -767,8 +767,8 @@ findings are held back. See the
   (`postgres-explain-write-rollback`) and
   [JSON relation ids](rules/postgres-json-relation-ids.md)
   (`postgres-json-relation-ids`) read more of the queries they already judge,
-  so each can newly say that a query could not be read — an advisory by default,
-  or a finding with `unanalyzable: report`:
+  so each can newly say that a query could not be read — an advisory by default
+  (with `unanalyzable: report`, one that can fail the EXPLAIN rule):
   - A query chosen by `? :`, `??`, `||` or `&&` where any branch cannot be read,
     such as `query(flag ? "SELECT 1" : buildPlan(id))`. The read branches no
     longer stand for the unread ones. A choice whose branches are all read

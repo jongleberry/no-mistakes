@@ -8,8 +8,15 @@ use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan, Tokenizer};
 
 /// True for `INSERT`, `UPDATE`, `MERGE`, for `WITH`, `EXPLAIN` and `PREPARE`
-/// around one, and when a start is not known.
+/// around one, and when a start is not known. This compatibility form assumes
+/// that more text may follow.
 pub fn column_write_may_start(known: &str) -> bool {
+    column_write_may_start_open(known, true)
+}
+
+/// [`column_write_may_start`], with `open` saying whether more text may follow
+/// what is known.
+pub fn column_write_may_start_open(known: &str, open: bool) -> bool {
     let mut tokens = Vec::new();
     // An error later in the text keeps the tokens read before it.
     let _ =
@@ -26,10 +33,10 @@ pub fn column_write_may_start(known: &str) -> bool {
         .peekable();
     let mut may = false;
     while let Some(segment) = segments.next() {
-        // The text continues past its known end, so an empty last segment is a
-        // statement that was not read at all. An empty one before it is complete.
+        // An empty last segment is a statement that was not read at all only
+        // when the text may continue there. An empty one before it is complete.
         if segment.is_empty() {
-            may |= segments.peek().is_none();
+            may |= open && segments.peek().is_none();
             continue;
         }
         may |= statement_may_write(segment);

@@ -7,7 +7,8 @@ mod collect;
 mod lexical;
 pub(super) use collect::collect_fragment_bindings;
 pub(super) use lexical::FragmentBindings;
-use lexical::{may_be_replaced, read_in_place, Read};
+pub(in crate::embedded) use lexical::Read;
+use lexical::{may_be_replaced, read_in_place};
 
 /// Whether a trusted SQL tag's template interpolates another SQL fragment
 /// rather than a parameterized value. Such a template is spliced from
@@ -24,12 +25,6 @@ pub(super) fn interpolates_sql_fragment(
         .expressions
         .iter()
         .any(|expr| is_sql_fragment(expr, is_shadowed, tags))
-}
-
-/// Whether a template hole names an imported value, which a trusted tag would
-/// splice into the text if the export is a fragment constant.
-pub(in crate::embedded) fn is_imported_hole(expr: &Expression<'_>, tags: &SqlTagNames) -> bool {
-    tags.fragments.is_imported(expr)
 }
 
 /// Whether a call hands over an SQL fragment, itself or in an object or array.

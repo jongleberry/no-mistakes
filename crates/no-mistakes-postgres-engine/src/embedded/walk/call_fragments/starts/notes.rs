@@ -57,7 +57,7 @@ impl ScopeVisitor<'_> {
         if self.head_calls_only {
             return;
         }
-        if let Some(starts) = self.composed_start(init, DEPTH) {
+        if let Some(starts) = self.composed_start(init, DEPTH, None) {
             let key = (scope_index, name.to_string());
             self.query_starts.texts.insert(key, starts);
         }
@@ -75,11 +75,11 @@ impl ScopeVisitor<'_> {
             (Some(trace), Expression::StringLiteral(_) | Expression::TemplateLiteral(_)) => {
                 whole_starts(&trace.fragments, false)
             }
-            (Some(trace), _) => (self.composed_start(returned, DEPTH))
+            (Some(trace), _) => (self.composed_start(returned, DEPTH, None))
                 .or_else(|| whole_starts(&trace.fragments, true)),
             (None, Expression::NullLiteral(_)) => None,
             (None, _) if returned.is_undefined() => None,
-            (None, _) => Some(self.arm_start(returned, DEPTH)),
+            (None, _) => Some(self.arm_start(returned, DEPTH, None)),
         };
         let Some(starts) = starts else {
             return;
@@ -95,7 +95,7 @@ impl ScopeVisitor<'_> {
         argument: &Expression<'_>,
         pieces: bool,
     ) {
-        let starts = self.starts_of(recovered, argument, pieces);
+        let starts = self.starts_of(recovered, argument, pieces, Some(call.span.start));
         if !starts.is_empty() {
             let span = (call.span.start, call.span.end);
             self.query_starts.calls.insert(span, starts);
@@ -110,6 +110,7 @@ impl ScopeVisitor<'_> {
         recovered: &EmbeddedSqlCall,
         argument: &Expression<'_>,
         pieces: bool,
+        position: Option<u32>,
     ) -> Vec<QueryStart> {
         let read = !recovered.is_unanalyzable() && !call_has_sentinel(recovered);
         let known = pieces || recovered.sql_text.is_some() || !recovered.variants.is_empty();
@@ -123,7 +124,9 @@ impl ScopeVisitor<'_> {
         if self.head_calls_only || read || (known && one_text) {
             return Vec::new();
         }
-        let starts = self.composed_start(argument, DEPTH).unwrap_or_default();
+        let starts = self
+            .composed_start(argument, DEPTH, position)
+            .unwrap_or_default();
         (starts.into_iter())
             .map(|start| QueryStart {
                 sql: placeholders::publish_placeholders(start.sql),

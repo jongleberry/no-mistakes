@@ -88,10 +88,16 @@ pub trait Callees {
     fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee;
 
     /// Whether `name` is a scalar constant of the module, such as an imported
-    /// number or text. Only a name that is proven to be a fragment stays
-    /// unbound; anything the module does not export as one binds as a value.
-    /// The default keeps every free name unbound.
+    /// number or text. Only a proven scalar binds; a fragment, or a value the
+    /// module does not prove, stays unbound. The default keeps every free name
+    /// unbound.
     fn scalar_constant(&mut self, _name: &str) -> bool {
+        false
+    }
+
+    /// Whether `name.member` selects a scalar constant through a namespace
+    /// import. The default keeps every member unbound.
+    fn scalar_member_constant(&mut self, _name: &str, _member: &str) -> bool {
         false
     }
 }

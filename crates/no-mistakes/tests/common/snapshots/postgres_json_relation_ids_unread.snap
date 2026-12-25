@@ -102,6 +102,14 @@ assertion_line: 152
         },
         {
           "file": "src/choices.mts",
+          "line": 50,
+          "message": "src/choices.mts:50: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/choices.mts",
           "line": 7,
           "message": "src/choices.mts:7: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",

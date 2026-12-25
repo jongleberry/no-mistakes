@@ -41,9 +41,11 @@ nothing, so it also stays quiet when a part of the query is unknown.
 A query that cannot be read is said to be unread, so that a clean run does not
 hide a plan that was never checked. Each statement of it is judged by its own
 start, and each branch of a `? :`, `??`, `||` or `&&` is a start of its own: one
-branch that is read does not stand for one that is not. The query stays quiet
-when every known start is another statement, because most queries are not
-plans. A `{ text, values }`
+branch that is read does not stand for one that is not. In an item after the
+first of an array join, a `&&` left side is a guard, so only its right side is
+query text. A `;` that only ends a fully read statement starts no unread one
+when no more text can follow. The query stays quiet when every known start is
+another statement, because most queries are not plans. A `{ text, values }`
 query is checked like the same text passed plainly. A query that cannot be
 parsed is reported only when `EXPLAIN` can start one of its statements: the word
 in a comment, a string or a name is not a plan. A `DO` block runs its body, so a

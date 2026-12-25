@@ -59,8 +59,16 @@ pub(super) fn merge_property(
             options.include = Some(include.values);
         }
         Some("exclude") => {
-            let exclude = super::pattern_arrays::resolve_pattern_array(value, ctx, "exclude")?;
-            options.exclude_sources = super::pattern_arrays::sources::of_list(value, ctx)?;
+            use super::pattern_arrays::{resolve_pattern_array, sources, Patterns};
+            let exclude = match resolve_pattern_array(value, ctx, "exclude") {
+                // The other fields still apply, as for a spread of the same list.
+                Err(_) if sources::takes_changed_name(value, ctx) => Patterns {
+                    changed: true,
+                    ..Patterns::default()
+                },
+                exclude => exclude?,
+            };
+            options.exclude_sources = sources::of_list(value, ctx)?;
             options.unread_exclude = exclude.changed;
             options.exclude = Some(exclude.values);
         }

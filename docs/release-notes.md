@@ -384,12 +384,17 @@ With no change to the repository's configuration:
   any folder that no project matches. Rules do not report such a test as unmapped, and
   with an unread base they judge no test of the config.
 - `check` can list a config under `incomplete` when it spreads a config from a package
-  next to inline `projects`, because Vitest gives its `root` to an entry without one.
-  Set `root` in each entry, or after the spread.
+  next to inline `projects`, in the config or in its `test`, because Vitest resolves
+  the `root` of each entry against the `root` of the config. Write `root` after the
+  spread, or an absolute `root`, such as `__dirname`, in each entry. A relative
+  `root` in an entry, such as `'.'`, is not enough.
 - `check` can list a config under `incomplete` because a statement changes a list
   that its `exclude` uses, such as `excluded.push('src/private/**')`. Rules then
   report nothing for the tests of that project. Write the list once, with every
   pattern in it.
+- `check` can list a config under `incomplete` because its `include` uses a list that
+  another module exports and then changes, such as `included.push('checks/**')`. Write
+  that list once too.
 - `tests plan playwright` can select a test that a Vitest config with an unread `root`
   only possibly owns, when Playwright finds its tests by file name.
 

@@ -19,9 +19,15 @@ impl Unstable {
         effects::changed_by_module(program, ctx)
     }
 
-    /// The first value of a changed name proves nothing about the later one.
+    /// The first value of a changed name proves nothing about the later one. The name
+    /// counts as assigned again, which tells it from a name that is declared nowhere.
     pub(in super::super) fn forget(&self, ctx: &mut Ctx<'_, '_>) {
-        ctx.bindings.retain(|name, _| !self.contains(name));
+        for name in &self.names {
+            let declared = ctx.bindings.remove(name).is_some();
+            if declared && !ctx.functions.contains_key(name) {
+                ctx.reassigned.insert(name.clone());
+            }
+        }
     }
 
     pub(in super::super) fn contains(&self, name: &str) -> bool {

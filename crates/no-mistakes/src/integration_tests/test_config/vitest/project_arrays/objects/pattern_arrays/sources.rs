@@ -55,6 +55,14 @@ fn of_named(
     }))
 }
 
+/// Whether the list takes a name that a statement changes or assigns again, so that its
+/// value is unknown. A name that is declared nowhere stays an error.
+pub(in super::super) fn takes_changed_name(list: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+    let mut names = Names::default();
+    collect(list, ctx, &mut names);
+    !names.roots.is_disjoint(&ctx.reassigned)
+}
+
 /// Whether the module changes the list that it exports, through any name that holds it.
 pub(super) fn changed_in_module<'a>(
     program: &Program<'a>,

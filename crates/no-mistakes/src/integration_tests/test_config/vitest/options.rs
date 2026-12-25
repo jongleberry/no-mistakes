@@ -39,6 +39,8 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) hidden_fields: bool,
     /// An unread spread can hold a `root`, which moves every pattern.
     pub(in crate::integration_tests::test_config) hidden_root: bool,
+    /// The config around this project has such a spread, so it moves the project too.
+    pub(in crate::integration_tests::test_config) moved_root: bool,
     /// An unread spread can replace such a field that was read before it.
     pub(in crate::integration_tests::test_config) replaced_fields: bool,
     /// `include` spreads a list that was not read, so it can match more tests.
@@ -64,18 +66,23 @@ impl Options {
 
     /// Whether an unread spread can set `root`, or replace the one that was read.
     pub(in crate::integration_tests::test_config) fn can_hide_root(&self) -> bool {
-        self.hidden_root && (self.root.is_none() || self.replaced_fields)
+        self.moved_root || (self.hidden_root && (self.root.is_none() || self.replaced_fields))
     }
 
-    /// Whether a project of this config takes over a field that was not read. Vitest
-    /// gives the `root` of the config to an inline project without one.
+    /// Whether the unread `root` of the config around it can move this project. Vitest
+    /// resolves the `root` of an inline project against it, so only an absolute one stays.
+    pub(super) fn moves_with_config(&self) -> bool {
+        !self.root.as_ref().is_some_and(|root| root.is_absolute())
+    }
+
+    /// Whether a project of this config takes over a field that was not read.
     pub(in crate::integration_tests::test_config) fn passes_unread_to(
         &self,
         project: &Self,
     ) -> bool {
         !project.standalone_config
             && ((self.unread_include && project.include.is_none())
-                || ((self.unread_root || self.can_hide_root()) && project.root.is_none())
+                || ((self.unread_root || self.can_hide_root()) && project.moves_with_config())
                 || self.unread_exclude)
     }
 

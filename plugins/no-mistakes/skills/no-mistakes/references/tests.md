@@ -364,9 +364,12 @@ projects" with the config and line, and `check` lists the config under
   another parameter;
 - a spread or computed key that is not read and can set one of those fields. In
   `{ ...packageConfig, test: { ... } }` that field is `root`; a `root` written
-  after the spread settles it. Vitest gives this `root` to an inline entry of
-  `projects` without its own, so such an entry is reported too, unless it sets `root`;
-- an `include` list that spreads an unread list. `...configDefaults.include` from
+  after the spread settles it. Vitest resolves the `root` of an inline entry of
+  `projects` against this one, so such an entry is reported too, also with a relative
+  `root` such as `'.'`. Only an absolute `root` in the entry settles it: `__dirname`,
+  `import.meta.dirname` or `fileURLToPath(new URL('./', import.meta.url))`;
+- an `include` list that spreads an unread list, or that another module exports and
+  then changes. `...configDefaults.include` from
   `vitest/config` and spreads of local or imported static lists are read;
 - a `root` other than a literal, `__dirname`, or a path below the config's own
   folder built with `path.resolve`, `path.join` or
@@ -417,7 +420,10 @@ An `exclude` entry that is not
 read, such as a list from a package, only keeps the selection broader. An `exclude`
 list that a later statement changes, in the config or in the module that exports the list,
 is reported: `const excluded = ['a/**']; excluded.push('b/**')`. The plan
-does not apply that list, and rules judge no test of the project.
+does not apply that list, and rules judge no test of the project. It makes no
+difference whether the config spreads the list or names it, as in `exclude: excluded`.
+A call that is not known to leave the list alone, such as `excluded.forEach(...)` or
+`Object.freeze(excluded)`, counts as a change.
 A change is not seen when another module exports an object that holds the list, as in
 `export const shared = { exclude: [...excluded] }`.
 

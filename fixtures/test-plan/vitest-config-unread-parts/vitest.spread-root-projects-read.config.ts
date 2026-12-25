@@ -4,6 +4,6 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   ...shared,
   test: {
-    projects: [{ root: '.', test: { name: 'unit', include: ['src/**/*.test.ts'] } }],
+    projects: [{ root: __dirname, test: { name: 'unit', include: ['src/**/*.test.ts'] } }],
   },
 })

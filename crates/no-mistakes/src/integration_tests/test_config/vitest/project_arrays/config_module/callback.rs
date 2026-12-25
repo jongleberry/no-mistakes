@@ -124,6 +124,9 @@ fn read_return(
         functions.remove(name);
     }
     unstable.extend(scope.unstable.without(&locals));
+    let mut reassigned = ctx.reassigned.clone();
+    // A local is another list than the one of the module that changes.
+    reassigned.retain(|name| !(scope.unstable.contains(name) && locals.contains_key(name)));
     bindings.extend(locals);
     let mut scoped = Ctx {
         is_test_object: ctx.is_test_object,
@@ -141,7 +144,7 @@ fn read_return(
         seen: ctx.seen,
         local_seen: ctx.local_seen,
         object_seen: ctx.object_seen,
-        reassigned: ctx.reassigned.clone(),
+        reassigned,
     };
     if let Some(body) = body {
         unstable.extend(effects::changed_names(body, &scoped));

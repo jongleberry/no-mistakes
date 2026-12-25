@@ -36,7 +36,10 @@ fn query_hides_key(
     let needs_owners = query.items.iter().any(|item| {
         item.bare_pin_candidates.iter().any(|candidate| {
             candidate.unqualified_candidate
-                && candidate.sites.iter().any(|site| outer_sites.contains(site))
+                && candidate
+                    .sites
+                    .iter()
+                    .any(|site| outer_sites.contains(site))
         })
     });
     let owners = needs_owners.then(|| ownership::owners(&query.items, catalog));
@@ -44,13 +47,17 @@ fn query_hides_key(
         match &item.kind {
             SqlBoundItemKind::Table(name) => {
                 for candidate in &item.bare_pin_candidates {
-                    if !candidate.sites.iter().any(|site| outer_sites.contains(site)) {
+                    if !candidate
+                        .sites
+                        .iter()
+                        .any(|site| outer_sites.contains(site))
+                    {
                         continue;
                     }
                     if candidate.unqualified_candidate
-                        && owners
-                            .as_ref()
-                            .is_some_and(|owners| owners.get(&candidate.column) != Some(&item_index))
+                        && owners.as_ref().is_some_and(|owners| {
+                            owners.get(&candidate.column) != Some(&item_index)
+                        })
                     {
                         continue;
                     }
@@ -59,10 +66,10 @@ fn query_hides_key(
                     }
                 }
             }
-            SqlBoundItemKind::Query(nested) => {
-                if query_hides_key(nested, outer_sites, catalog, views) {
-                    return true;
-                }
+            SqlBoundItemKind::Query(nested)
+                if query_hides_key(nested, outer_sites, catalog, views) =>
+            {
+                return true;
             }
             _ => {}
         }

@@ -4,7 +4,9 @@ use super::implied::source_column;
 use super::view;
 use crate::bounded_statements::arrays::key_visible;
 use crate::bounded_statements::view_bounds::ViewBounds;
-use no_mistakes_postgres_engine::statements::{SqlBarePinCandidate, SqlBoundItem, SqlBoundItemKind};
+use no_mistakes_postgres_engine::statements::{
+    SqlBarePinCandidate, SqlBoundItem, SqlBoundItemKind,
+};
 use no_mistakes_postgres_engine::{CatalogTable, RelationKind, SchemaCatalog};
 use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::Expr;
@@ -76,14 +78,16 @@ pub(in super::super) fn candidate_fixes_key(
     let pinned = match &candidate.expression {
         None => Some(candidate.column.as_str()),
         Some(_) if !item.column_aliases.is_empty() => None,
-        Some(expression) => return matches_key(
-            item,
-            table,
-            &columns,
-            &expressions,
-            Some(expression),
-            stored_folded(expression, table).as_deref(),
-        ),
+        Some(expression) => {
+            return matches_key(
+                item,
+                table,
+                &columns,
+                &expressions,
+                Some(expression),
+                stored_folded(expression, table).as_deref(),
+            )
+        }
     };
     matches_key(item, table, &columns, &expressions, None, pinned)
 }

@@ -36,8 +36,10 @@ pub(in super::super) fn collect(
             right,
         }
         | Expr::IsNotDistinctFrom(left, right) => {
-            for (target, value) in [(left.as_ref(), right.as_ref()), (right.as_ref(), left.as_ref())]
-            {
+            for (target, value) in [
+                (left.as_ref(), right.as_ref()),
+                (right.as_ref(), left.as_ref()),
+            ] {
                 let mut sites = Vec::new();
                 collect_sites(value, positions, &mut sites);
                 if !sites.is_empty() {

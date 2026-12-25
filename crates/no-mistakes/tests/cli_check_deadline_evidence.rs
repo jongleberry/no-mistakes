@@ -34,3 +34,26 @@ fn cli_deadline_evidence_is_opt_in_and_preserves_ordinary_report() {
         .iter()
         .all(|runner| runner["status"] == "prepared"));
 }
+
+/// An unread `include` leaves one project, so its declared deadlines stay known.
+#[test]
+fn cli_deadline_evidence_keeps_the_deadlines_of_an_unread_vitest_config() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-config-owners");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--json", "--include-runner-config-deadlines"])
+        .args(["--config", "forms/include.yml", "--root"])
+        .arg(&root)
+        .output()
+        .unwrap();
+    let report = serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap();
+    let runners = report["runnerConfigDeadlines"].as_array().unwrap();
+    let vitest = runners
+        .iter()
+        .find(|runner| runner["framework"] == "vitest")
+        .unwrap();
+    let projects = vitest["configs"][0]["projects"].as_array().unwrap();
+    assert_eq!(projects.len(), 1, "{projects:#?}");
+    assert_eq!(projects[0]["case"]["milliseconds"], 10_000.0);
+    assert_eq!(projects[0]["hook"]["milliseconds"], 5_000.0);
+}

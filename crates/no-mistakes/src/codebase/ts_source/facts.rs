@@ -3,14 +3,13 @@ use crate::codebase::dependencies::extract::{
     UnreachableCallRange,
 };
 use crate::codebase::ts_http_calls::HttpCall;
-use crate::codebase::ts_process_spawn::SpawnEdge;
+use crate::codebase::ts_process_spawn::{LaunchGap, SpawnEdge};
 use crate::codebase::ts_resources::{ResourceCall, ResourceDiagnostic};
 use crate::codebase::ts_routes::refs::{RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef};
 use crate::codebase::ts_symbols::FileSymbols;
 #[doc(hidden)]
 pub use no_mistakes_ts_analysis::ancestry;
-use std::sync::atomic::AtomicU64;
-use std::sync::Arc;
+use std::sync::{atomic::AtomicU64, Arc};
 mod cache_types;
 pub(crate) mod literal_sets;
 pub(crate) mod sql_relations;
@@ -161,12 +160,12 @@ pub struct TsFileFacts {
     pub route_helper_refs: Vec<RouteHelperRef>,
     pub backend_routes: Vec<BackendRouteFact>,
     pub queue_usage: Option<queue_facts::usage::QueueUsage>,
-    pub queue_create_line: Option<u32>,
-    pub queue_name: Option<String>,
+    pub queue_definitions: Vec<crate::codebase::ts_queues::factory::QueueDefinition>,
     pub(crate) queue_project: Option<queue_facts::FileFacts>,
     pub http_calls: Vec<HttpCall>,
     pub(crate) project_http_calls: Vec<domain::ProjectHttpCall>,
     pub process_spawns: Vec<SpawnEdge>,
+    pub(crate) process_spawn_gaps: Vec<LaunchGap>,
     pub(crate) server_routes: Option<react_analysis::server::FileFacts>,
     pub react_components: Arc<Vec<react_analysis::component::ComponentFacts>>,
     pub effect_calls: Vec<EffectCallFact>,

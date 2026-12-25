@@ -12,7 +12,7 @@ use no_mistakes_rule_kernel::config::rules::RuleDef;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
-use no_mistakes_rule_kernel::source_access::unanalyzable_source;
+use no_mistakes_rule_kernel::source_access::{input_failure, unanalyzable_source};
 use rayon::prelude::*;
 use serde_yaml::Value;
 use std::path::{Path, PathBuf};
@@ -161,11 +161,12 @@ fn load_file(
             }) {
                 return Err(Box::new(finding));
             }
-            return Err(Box::new(unanalyzable_source(
+            return Err(Box::new(input_failure(
                 root,
                 path,
                 RULE_ID,
-                format_args!("source could not be read"),
+                "source could not be read",
+                "restore read access",
             )));
         }
     };

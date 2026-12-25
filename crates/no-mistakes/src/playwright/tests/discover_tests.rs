@@ -145,6 +145,7 @@ fn discover_test_files_walks_shared_project_test_dir_once() {
                 pattern_options: Default::default(),
                 base_url: Some("http://localhost:3000".to_string()),
                 test_id_attribute: Some("data-testid".to_string()),
+                unreadable_browser_settings: Vec::new(),
             },
             playwright_config::TestProject {
                 name: None,
@@ -157,6 +158,7 @@ fn discover_test_files_walks_shared_project_test_dir_once() {
                 pattern_options: Default::default(),
                 base_url: Some("http://localhost:4000".to_string()),
                 test_id_attribute: Some("data-pw".to_string()),
+                unreadable_browser_settings: Vec::new(),
             },
         ],
     };
@@ -202,6 +204,7 @@ fn discover_test_files_applies_yaml_exclude_before_project_matching() {
             pattern_options: Default::default(),
             base_url: None,
             test_id_attribute: Some("data-testid".to_string()),
+            unreadable_browser_settings: Vec::new(),
         }],
     };
 
@@ -245,6 +248,7 @@ fn discover_test_files_rejects_invalid_configured_globs() {
             pattern_options: Default::default(),
             base_url: None,
             test_id_attribute: Some("data-testid".to_string()),
+            unreadable_browser_settings: Vec::new(),
         }],
     };
 
@@ -274,6 +278,7 @@ fn discover_test_files_rejects_invalid_configured_globs() {
             pattern_options: Default::default(),
             base_url: None,
             test_id_attribute: Some("data-testid".to_string()),
+            unreadable_browser_settings: Vec::new(),
         }],
     };
     let settings = Settings {
@@ -315,6 +320,7 @@ fn build_project_discovery_rejects_invalid_project_globs() {
             pattern_options: Default::default(),
             base_url: None,
             test_id_attribute: Some("data-testid".to_string()),
+            unreadable_browser_settings: Vec::new(),
         }],
     };
     assert!(build_project_discovery(&root, &empty_settings(), &invalid_match).is_err());
@@ -332,6 +338,7 @@ fn build_project_discovery_rejects_invalid_project_globs() {
             pattern_options: Default::default(),
             base_url: None,
             test_id_attribute: Some("data-testid".to_string()),
+            unreadable_browser_settings: Vec::new(),
         }],
     };
     assert!(build_project_discovery(&root, &empty_settings(), &invalid_ignore).is_err());

@@ -2,6 +2,305 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "action_images": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/container-image-policy/configs/default.yml",
+          "import": "container-image-policy",
+          "line": 10,
+          "message": "stale container-image-policy allowedExpressions entry `${{ matrix.approved_image }}` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- \"${{ matrix.approved_image }}\"",
+          "target": "${{ matrix.approved_image }}"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/scan/action.yml",
+          "line": 4,
+          "message": ".github/actions/scan/action.yml:4: `image` image `aquasec/trivy:latest` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "image: docker://aquasec/trivy:latest",
+          "target": "aquasec/trivy:latest"
+        },
+        {
+          "file": ".github/actions/scan/action.yml",
+          "line": 4,
+          "message": ".github/actions/scan/action.yml:4: `image` image `aquasec/trivy:latest` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "image: docker://aquasec/trivy:latest",
+          "target": "aquasec/trivy:latest"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 10,
+          "message": ".github/workflows/buildx.yml:10: `driver-opts` image `moby/buildkit:latest` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: image=moby/buildkit:latest",
+          "target": "moby/buildkit:latest"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 10,
+          "message": ".github/workflows/buildx.yml:10: `driver-opts` image `moby/buildkit:latest` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: image=moby/buildkit:latest",
+          "target": "moby/buildkit:latest"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 13,
+          "message": ".github/workflows/buildx.yml:13: `driver-opts` image `docker.io/moby/buildkit:v0.20.0` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: |",
+          "target": "docker.io/moby/buildkit:v0.20.0"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 13,
+          "message": ".github/workflows/buildx.yml:13: `driver-opts` image `docker.io/moby/buildkit:v0.20.0` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: |",
+          "target": "docker.io/moby/buildkit:v0.20.0"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 15,
+          "message": ".github/workflows/buildx.yml:15: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 15,
+          "message": ".github/workflows/buildx.yml:15: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 19,
+          "message": ".github/workflows/buildx.yml:19: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1-rootless` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1-rootless"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 19,
+          "message": ".github/workflows/buildx.yml:19: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1-rootless` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1-rootless"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 25,
+          "message": ".github/workflows/buildx.yml:25: `driver` of `docker/setup-buildx-action` is `${{ inputs.driver }}`, outside `allowedExpressions`; cannot verify whether the default BuildKit image `moby/buildkit:buildx-stable-1` is pulled; name the image with `image=` in `driver-opts`.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver: ${{ inputs.driver }}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 28,
+          "message": ".github/workflows/buildx.yml:28: `driver-opts` image `${{ matrix.driver_opts }}` uses an expression outside `allowedExpressions`; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: ${{ matrix.driver_opts }}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 31,
+          "message": ".github/workflows/buildx.yml:31: `driver-opts` image `${{ env.BUILDKIT_IMAGE }}` uses an expression outside `allowedExpressions`; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: image=${{ env.BUILDKIT_IMAGE }}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 35,
+          "message": ".github/workflows/buildx.yml:35: `driver-opts` image `alpine:3.20` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: image=alpine:3.20",
+          "target": "alpine:3.20"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 35,
+          "message": ".github/workflows/buildx.yml:35: `driver-opts` image `alpine:3.20` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: image=alpine:3.20",
+          "target": "alpine:3.20"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 39,
+          "message": ".github/workflows/buildx.yml:39: `append` image `redis:7` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "append: |",
+          "target": "redis:7"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 39,
+          "message": ".github/workflows/buildx.yml:39: `append` image `redis:7` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "append: |",
+          "target": "redis:7"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 39,
+          "message": ".github/workflows/buildx.yml:39: `docker/setup-buildx-action` default BuildKit (appended node without `image=`) image `moby/buildkit:buildx-stable-1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "append: |",
+          "target": "moby/buildkit:buildx-stable-1"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 39,
+          "message": ".github/workflows/buildx.yml:39: `docker/setup-buildx-action` default BuildKit (appended node without `image=`) image `moby/buildkit:buildx-stable-1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "append: |",
+          "target": "moby/buildkit:buildx-stable-1"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 53,
+          "message": ".github/workflows/buildx.yml:53: `append` image `${{ env.BUILDER_NODES }}` uses an expression outside `allowedExpressions`; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "append: ${{ env.BUILDER_NODES }}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 56,
+          "message": ".github/workflows/buildx.yml:56: `driver-opts` image `postgres:18` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: &shared |",
+          "target": "postgres:18"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 56,
+          "message": ".github/workflows/buildx.yml:56: `driver-opts` image `postgres:18` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: &shared |",
+          "target": "postgres:18"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 61,
+          "message": ".github/workflows/buildx.yml:61: `driver-opts` image `postgres:18` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: *shared",
+          "target": "postgres:18"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 61,
+          "message": ".github/workflows/buildx.yml:61: `driver-opts` image `postgres:18` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: *shared",
+          "target": "postgres:18"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 64,
+          "message": ".github/workflows/buildx.yml:64: `driver-opts` image `redis:7` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: network=${{ env.NET }},image=redis:7",
+          "target": "redis:7"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 64,
+          "message": ".github/workflows/buildx.yml:64: `driver-opts` image `redis:7` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: network=${{ env.NET }},image=redis:7",
+          "target": "redis:7"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 67,
+          "message": ".github/workflows/buildx.yml:67: `driver-opts` image `${{ env.EXTRA_OPTS }}` uses an expression outside `allowedExpressions`; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: network=host,${{ env.EXTRA_OPTS }}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 7,
+          "message": ".github/workflows/buildx.yml:7: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 7,
+          "message": ".github/workflows/buildx.yml:7: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 70,
+          "message": ".github/workflows/buildx.yml:70: `driver-opts` image `${{ format('{0},}}', env.BUILDKIT_IMAGE) }}` uses an expression outside `allowedExpressions`; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: image=${{ format('{0},}}', env.BUILDKIT_IMAGE) }},network=host",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 75,
+          "message": ".github/workflows/buildx.yml:75: `driver` of `docker/setup-buildx-action` is `${{ inputs.driver }}`, outside `allowedExpressions`; cannot verify whether the default BuildKit image `moby/buildkit:buildx-stable-1` is pulled; name the image with `image=` in the `driver-opts` of the appended node.",
+          "rule": "container-image-policy",
+          "sourceLine": "append: |",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 86,
+          "message": ".github/workflows/buildx.yml:86: `append` image `${{ needs.plan.outputs.node }}` uses an expression outside `allowedExpressions`; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "append: |",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "container-image-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "action_images_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "advise": {
     "exitCode": 1,
     "report": {

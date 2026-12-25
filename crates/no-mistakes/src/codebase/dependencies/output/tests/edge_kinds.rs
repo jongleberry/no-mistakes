@@ -89,6 +89,7 @@ fn serialized_edge_kinds_are_documented() {
         EdgeKind::CiInvocation,
         EdgeKind::HttpCall,
         EdgeKind::ProcessSpawn,
+        EdgeKind::UnreadableLaunch,
         EdgeKind::AssetImport,
         EdgeKind::Resource,
         EdgeKind::ReactRender,
@@ -164,6 +165,7 @@ fn serialized_edge_kinds_are_documented() {
             | EdgeKind::CiInvocation
             | EdgeKind::HttpCall
             | EdgeKind::ProcessSpawn
+            | EdgeKind::UnreadableLaunch
             | EdgeKind::AssetImport
             | EdgeKind::Resource
             | EdgeKind::ReactRender

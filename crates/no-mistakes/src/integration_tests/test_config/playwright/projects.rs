@@ -49,8 +49,6 @@ impl ParsedPlaywrightConfig {
                 };
                 ConfigProject {
                     config: Some(config.to_string()),
-                    run_config: None,
-                    workspace: false,
                     policy_name: project.policy_name,
                     runner_project_arg: project.runner_project_arg,
                     scope,
@@ -67,9 +65,7 @@ impl ParsedPlaywrightConfig {
                     }),
                     declared_deadlines: project.deadlines,
                     matcher_warnings,
-                    vitest_concurrent: false,
-                    vitest_setup: Vec::new(),
-                    module_name_mapper: Vec::new(),
+                    ..Default::default()
                 }
             })
             .collect())

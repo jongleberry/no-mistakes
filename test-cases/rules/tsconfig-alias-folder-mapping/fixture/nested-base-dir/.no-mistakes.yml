@@ -1,0 +1,174 @@
+version: 2
+rules:
+  # baseDir is relative to web/ here, so the entry has to change.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.json
+      baseDir: .
+      mappings:
+        - { prefix: "@", root: "" }
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.src.json
+      baseDir: src
+      mappings: &api
+        - { prefix: "@api", root: api }
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.base-url.json
+      baseDir: src
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.inherited.json
+      baseDir: src
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.parent.json
+      baseDir: ..
+      mappings: *api
+  # Both api/ and web/api/ exist, so either the target or baseDir can be wrong.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.both-folders.json
+      baseDir: .
+      mappings: *api
+  # Neither generated/ nor web/generated/ exists, so either can be wrong.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.no-folder.json
+      baseDir: .
+      mappings:
+        - { prefix: "@generated", root: generated }
+  # The entry has to change, and so does the target of the second alias.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.one-wrong.json
+      baseDir: src
+      mappings: *api
+  # The target has to change: another baseDir does not make these right.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.both-wrong.json
+      baseDir: src
+      mappings: *api
+  # One mapping leads to both folders. Its second alias is right today, and an
+  # option that corrects the first one would break it.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.mixed.json
+      baseDir: .
+      mappings:
+        - { prefix: "@mail", root: mail }
+  # Only the folder web/web/src would match, and it does not exist.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.repository-path.json
+      baseDir: web/src
+      mappings: *api
+  # src/ exists only in web/ and lib/ only in the root. The first alias stays; the
+  # second leads nowhere, so its target changes. baseDir cannot serve both, so the
+  # first mapping gets a root.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.per-mapping.json
+      baseDir: .
+      mappings:
+        - { prefix: "@app", root: src }
+        - { prefix: "@lib", root: lib }
+  # lib/ exists and web/lib/ does not, so another baseDir is no way out.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.root-folder.json
+      baseDir: .
+      mappings:
+        - { prefix: "@lib", root: lib }
+  # baseDir is relative to baseUrl here: the code is in web/src/pages/.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.base-url-src.json
+      baseDir: .
+      mappings: &pages
+        - { prefix: "@pages", root: pages }
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: tsconfig.base-url-web.json
+      baseDir: src
+      mappings: *pages
+  # The second alias is right today, and baseDir: web would break it.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.bare-package.json
+      baseDir: .
+      mappings:
+        - { prefix: "@app", root: src }
+        - { prefix: "@shared", root: shared }
+  # The same with a baseDir that was relative to baseUrl.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.base-url-package.json
+      baseDir: .
+      mappings:
+        - { prefix: "@pages", root: pages }
+        - { prefix: "@shared", root: shared }
+  # Both folders exist only in web/, so one baseDir corrects the entry.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.both-move.json
+      baseDir: .
+      mappings:
+        - { prefix: "@app", root: src }
+        - { prefix: "@pages", root: src/pages }
+  # api/ and web/api/ exist, so the choice for @api must not bind @app.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.undecided.json
+      baseDir: .
+      mappings:
+        - { prefix: "@app", root: src }
+        - { prefix: "@api", root: api }
+  # No alias uses @lib yet, but its folder is in the root and stays there.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.unused-mapping.json
+      baseDir: .
+      mappings:
+        - { prefix: "@app", root: src }
+        - { prefix: "@lib", root: lib }
+  # The second alias matches the mapping but leads nowhere: src/pages/ exists
+  # only in web/, so the first alias stays.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.lost-alias.json
+      baseDir: src
+      mappings: *pages
+  # The mapping names a file, and only web/env.ts exists.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.file.json
+      baseDir: .
+      mappings:
+        - { prefix: "@env", root: env }

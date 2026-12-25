@@ -1,7 +1,10 @@
 use super::qualified_relation;
 use crate::schema::index_column_name;
 use crate::types::{SqlCreateIndexMetadata, SqlDropIndexMetadata, SqlIndexParam};
-use crate::{idents::object_name_identity, order_by_ascending};
+use crate::{
+    idents::{ident_key, object_name_identity},
+    order_by_ascending,
+};
 use sqlparser::ast::{ColumnOption, IndexColumn, IndexType, ObjectName, TableConstraint};
 
 pub(super) fn from_create_index(
@@ -19,11 +22,7 @@ pub(super) fn from_create_index(
         raw_name: index.name.as_ref().map(qualified_relation),
         leading_column,
         columns,
-        include_columns: index
-            .include
-            .iter()
-            .map(|ident| ident.value.clone())
-            .collect(),
+        include_columns: index.include.iter().map(ident_key).collect(),
         access_method: access_method(index.using.as_ref()),
         unique: index.unique,
         has_predicate: index.predicate.is_some(),
@@ -58,6 +57,8 @@ pub(super) fn from_drop(
 
 pub(super) fn covering_from_table(
     table: &sqlparser::ast::CreateTable,
+    line: usize,
+    source_order: usize,
 ) -> Vec<SqlCreateIndexMetadata> {
     let mut indexes = Vec::new();
     for column in &table.columns {
@@ -70,17 +71,29 @@ pub(super) fn covering_from_table(
         if unique_or_pk {
             indexes.push(covering_unique(
                 &table.name,
-                vec![named_param(&column.name.value)],
+                vec![named_param(&column.name)],
+                line,
+                source_order,
             ));
         }
     }
     for constraint in &table.constraints {
         match constraint {
             TableConstraint::Unique(unique) => {
-                indexes.push(covering_from_index_columns(&table.name, &unique.columns));
+                indexes.push(covering_from_index_columns(
+                    &table.name,
+                    &unique.columns,
+                    line,
+                    source_order,
+                ));
             }
             TableConstraint::PrimaryKey(primary) => {
-                indexes.push(covering_from_index_columns(&table.name, &primary.columns));
+                indexes.push(covering_from_index_columns(
+                    &table.name,
+                    &primary.columns,
+                    line,
+                    source_order,
+                ));
             }
             _ => {}
         }
@@ -91,25 +104,34 @@ pub(super) fn covering_from_table(
 pub(super) fn covering_from_index_columns(
     table: &ObjectName,
     columns: &[IndexColumn],
+    line: usize,
+    source_order: usize,
 ) -> SqlCreateIndexMetadata {
-    covering_unique(table, index_params(columns))
+    covering_unique(table, index_params(columns), line, source_order)
 }
 
-fn covering_unique(table: &ObjectName, columns: Vec<SqlIndexParam>) -> SqlCreateIndexMetadata {
+fn covering_unique(
+    table: &ObjectName,
+    columns: Vec<SqlIndexParam>,
+    line: usize,
+    source_order: usize,
+) -> SqlCreateIndexMetadata {
     SqlCreateIndexMetadata {
         table_name: qualified_relation(table),
         table_identity: Some(object_name_identity(table)),
         leading_column: columns.first().and_then(|column| column.name.clone()),
         columns,
         unique: true,
+        line,
+        source_order,
         ..Default::default()
     }
 }
 
-fn named_param(name: &str) -> SqlIndexParam {
+fn named_param(name: &sqlparser::ast::Ident) -> SqlIndexParam {
     SqlIndexParam {
-        name: Some(name.to_string()),
-        expression: name.to_string(),
+        name: Some(ident_key(name)),
+        expression: name.value.clone(),
         ..Default::default()
     }
 }

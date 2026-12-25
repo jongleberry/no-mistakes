@@ -92,6 +92,8 @@ fn a_binding_of_any_scope_shadows_a_route_helper_only_inside_it() {
             ("path", 98),
             ("site", 99),
             ("site", 110),
+            ("path", 117),
+            ("path", 121),
         ]
     );
 }

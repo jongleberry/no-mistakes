@@ -75,11 +75,9 @@ variables: release settings with thin LTO and 16 code generation units. The unop
 profile made the largest consumer's check exceed its step timeout, and the
 release profile's fat LTO did not finish in the build job's bound on a cold
 cache. Setting the profile on the build job ensures the dependency cache action
-(`consumer-check-v1`) hashes the same environment as the build, while
-`consumer-check-workspace-v1` caches `target/consumer-check` with
-`cargo-cache-inputs.mts` input-timestamp verification so unchanged workspace
-crates reuse thin-LTO artifacts across `main` pushes. Both caches are saved
-only by `main` pushes so manual dispatches never overwrite or evict `main`.
+(`consumer-check-v1`) hashes the same environment as the build. Workspace
+crates compile in every run; the [cache budget](ci-builds.md#cache-budget) says why.
+Only `main` pushes save the cache, so manual dispatches never overwrite or evict `main`.
 Because the profile lives in the workflow, not `Cargo.toml`, any
 `source_ref` builds with it. It checks every consumer in parallel, and reports
 one summary status. Each run logs the consumer commit it checked. Pushes to

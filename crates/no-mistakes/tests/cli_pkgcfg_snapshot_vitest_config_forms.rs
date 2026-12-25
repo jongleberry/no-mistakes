@@ -1,0 +1,57 @@
+use super::check_json_snapshot::assert_saved_fixture;
+use std::path::PathBuf;
+
+/// Check one runner config per file in `forms/`: a config is read, or it is `incomplete`.
+fn assert_forms(snapshot: &str, fixture: &str) {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan")
+        .join(fixture);
+    let mut configs = std::fs::read_dir(root.join("forms"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|extension| extension == "yml"))
+        .collect::<Vec<_>>();
+    configs.sort();
+    let forms = configs
+        .iter()
+        .map(|config| config.file_stem().unwrap().to_str().unwrap())
+        .collect::<Vec<_>>();
+    let cases = forms
+        .iter()
+        .zip(&configs)
+        .map(|(form, config)| (*form, root.clone(), config.clone()))
+        .collect::<Vec<_>>();
+    assert_saved_fixture(snapshot, &cases);
+}
+
+/// `vitest-project-mapping` and `test-no-unmocked-dynamic-imports` over every form.
+#[test]
+fn every_vitest_config_form_json_matches_snapshot() {
+    assert_forms("vitest_config_forms", "vitest-config-forms");
+}
+
+/// `vitest-project-mapping` over configs whose tests live below another `root`.
+#[test]
+fn every_vitest_config_root_json_matches_snapshot() {
+    assert_forms("vitest_config_roots", "vitest-config-roots");
+}
+
+/// Every rule that reads Vitest projects, over configs that can own more tests than
+/// were read. `include-read` is the readable twin of `include`.
+#[test]
+fn every_consumer_of_an_unread_vitest_config_json_matches_snapshot() {
+    assert_forms("vitest_config_owners", "vitest-config-owners");
+}
+
+/// Presets stay projects that are not proven. A field that selects no tests, such as
+/// `retry` or `env`, and Node's own names never make a config `incomplete`.
+#[test]
+fn every_ordinary_vitest_config_json_matches_snapshot() {
+    assert_forms("vitest_config_ordinary", "vitest-config-ordinary");
+}
+
+/// Packages whose config is read next to packages whose config is not.
+#[test]
+fn every_vitest_package_config_json_matches_snapshot() {
+    assert_forms("vitest_config_packages", "vitest-config-packages");
+}

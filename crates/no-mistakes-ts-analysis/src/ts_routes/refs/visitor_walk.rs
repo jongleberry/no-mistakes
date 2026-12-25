@@ -1,8 +1,16 @@
 impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
     fn visit_statement(&mut self, statement: &Statement<'a>) {
         register_router_bindings_from_statement(statement, &mut self.router);
-        register_helper_bindings_from_statement(statement, &mut self.helpers, self.local_helpers);
+        let nested = std::mem::replace(&mut self.nested, true);
+        let no_helpers = HashSet::new();
+        let own_declarations = if nested {
+            &no_helpers
+        } else {
+            self.local_helpers
+        };
+        register_helper_bindings_from_statement(statement, &mut self.helpers, own_declarations);
         walk::walk_statement(self, statement);
+        self.nested = nested;
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
@@ -98,7 +106,7 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
             this.hoist(&block.body);
             walk::walk_block_statement(this, block);
         });
-        collect_var_helper_bindings_for_scope(&block.body, &mut self.helpers, self.local_helpers);
+        collect_var_helper_bindings_for_scope(&block.body, &mut self.helpers);
     }
 
     fn visit_static_block(&mut self, block: &StaticBlock<'a>) {
@@ -138,11 +146,7 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
         self.scoped(|this| {
             for case in &switch.cases {
                 collect_scope_router_bindings(&case.consequent, &mut this.router);
-                collect_scope_helper_bindings(
-                    &case.consequent,
-                    &mut this.helpers,
-                    this.local_helpers,
-                );
+                collect_scope_helper_bindings(&case.consequent, &mut this.helpers);
             }
             this.visit_switch_cases(&switch.cases);
         });
@@ -157,7 +161,7 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
                     remove_shadowed_helper_var_bindings(
                         declaration,
                         &mut this.helpers,
-                        this.local_helpers,
+                        &HashSet::new(),
                     );
                 }
                 Some(init) => this.visit_for_statement_init(init),

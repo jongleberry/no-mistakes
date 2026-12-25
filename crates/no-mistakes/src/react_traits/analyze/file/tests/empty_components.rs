@@ -1,5 +1,5 @@
+use super::analyze_file;
 use super::*;
-use crate::react_traits::analyze::file::analyze_file;
 
 #[test]
 fn empty_component_proof_preserves_complete_file_analysis_and_skips_detail_work() {

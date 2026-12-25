@@ -42,10 +42,10 @@ pub(super) fn resolve_acquire_pool(
     if let Some(target) = st.pools.get(pool).cloned() {
         return Some(target);
     }
-    if st.is_no_pool(pool) {
-        return None;
+    let may_be_pool = st.imports_driver || !st.held.is_empty();
+    if may_be_pool && !st.is_no_pool(pool) {
+        sites.push(unproven_acquisition(lang, line, callee, st));
     }
-    sites.push(unproven_acquisition(lang, line, callee, st));
     None
 }
 

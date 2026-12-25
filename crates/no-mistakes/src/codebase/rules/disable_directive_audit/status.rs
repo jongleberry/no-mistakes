@@ -80,6 +80,14 @@ impl RuleStatus {
 
     pub(super) fn prepare(self, file: &str, item: &HostDirective) -> Option<PreparedComment> {
         let status = match item.misplaced {
+            // ESLint reads the whole list, so a name that the plugin also has works there.
+            Some(Misplacement::Listed) if is_eslint_plugin_rule(&item.rule) => return None,
+            // An unknown name is a typo first. Its place in a list matters less.
+            Some(Misplacement::Listed)
+                if matches!(self.effective, Some(DirectiveStatus::Unknown)) =>
+            {
+                DirectiveStatus::Unknown
+            }
             Some(reason) if self.report_placement => DirectiveStatus::IneffectivePlacement(reason),
             _ => self.effective?,
         };

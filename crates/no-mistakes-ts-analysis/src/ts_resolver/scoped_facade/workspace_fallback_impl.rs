@@ -93,4 +93,8 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
     fn matches_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool {
         self.inner.matches_paths_alias(specifier, importing_file)
     }
+
+    fn mapped_paths(&self, specifier: &str, importing_file: &Path) -> Vec<PathBuf> {
+        self.inner.mapped_paths(specifier, importing_file)
+    }
 }

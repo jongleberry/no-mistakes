@@ -83,6 +83,8 @@ no-mistakes dependencies src/main.mts --root /path/to/project --tsconfig tsconfi
 | `--json`                     | false                        | Shorthand for `--format json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `-j / --jobs <N>`            | all cores                    | Worker threads. `0` or omitted = all cores. Honors `RAYON_NUM_THREADS`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
+With `--symbols`, a namespace read as `ns.name` lists only that export, also in `<ns.Name></ns.Name>`, `extends ns.Name` and `typeof ns.name`. A file that only exports it again (`export { ns }`) lists none. One that is used whole, such as `const { a } = ns` or `f(ns)`, lists every export of the module, because the file may read any of them. The output does not mark such rows.
+
 Discovery is git-aware: tracked files plus untracked non-ignored files are considered, and `.gitignore`d files are skipped. `--relationship import` uses a lazy traversal that parses only reachable static imports. Invalid relationship values fail at argument parsing.
 
 ## Output
@@ -134,3 +136,11 @@ src/main.mts
 - Route/queue edges are only active when `.no-mistakes.yml` defines the relevant config
 - Patterns ending in `/` in `--filter` collapse results to that folder level
 - `#SYMBOL` syntax selects a callable for `--relationship call`; other relationships ignore it (use `dependents` for named-export impact)
+
+## Unreadable launch folders
+
+`diagnostics` holds `unreadable-launch-folder` for a process launch that names a
+file under a folder that is a variable, a computed value or an absolute path, as
+in `spawn("pnpm", ["-C", dir, "exec", "node", "server.mjs"])`. `file` is the
+launching file and `detail` gives the line and the names. It is also printed on
+stderr. It appears when the launching file is a root or in the result. Write the folder as a literal relative path to get the link.

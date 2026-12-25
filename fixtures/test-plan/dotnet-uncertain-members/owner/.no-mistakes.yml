@@ -1,0 +1,11 @@
+tests:
+  dotnet:
+    projects:
+      lib:
+        project: Lib/Lib.csproj
+      linked:
+        project: Linked/Linked.csproj
+      tests:
+        project: Tests/Tests.csproj
+      tools:
+        project: Tools/Tools.csproj

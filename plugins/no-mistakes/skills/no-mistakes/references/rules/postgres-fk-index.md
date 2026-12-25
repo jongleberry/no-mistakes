@@ -47,6 +47,29 @@ The files run in migration order, and the rule judges the schema they leave:
   statement gives one diagnostic, however many foreign keys it affects. An
   `allowedColumns` or `allowedTables` entry silences it; an allow directive
   silences only findings.
+- `EXECUTE format(...)` with a literal template is read as far as the template
+  goes. `ALTER INDEX %s RENAME TO %I`, `ALTER INDEX %I SET (...)`,
+  `ALTER INDEX %I ATTACH PARTITION %I` and `COMMENT ON INDEX %I IS %L` take no
+  index away, so every foreign key stays judged. The arguments can be any
+  expression, such as `name || '_v1'`. An `EXCLUDE` constraint on the table takes
+  no index away either, but a key that loses its last index on such a table is
+  reported under `options.unanalyzable`. `ALTER INDEX ... SET` still gives the
+  advisory that the statement itself could not be analyzed.
+  `DROP INDEX %I` may drop any index that exists by then, and `votes_%s` any whose
+  name starts with `votes_`: the keys that need one of them are reported at that
+  statement under `options.unanalyzable`.
+- The foreign keys stay undecided when the same `DO` block also has an `EXECUTE`
+  that cannot be read, because that one may drop an index. These are a text that
+  is joined with `||` outside the arguments of `format`, a column such as
+  `job.sql`, and a variable that gets its text in one arm of an `IF` or `CASE`, or
+  in more than one. Write an `EXECUTE` in each arm instead, with the template in it.
+- After such a rename, two later drops are reported in the same way: a drop of a
+  name that no migration created and the rename may have given, and
+  `DROP INDEX IF EXISTS` of an index that may have another name by then. A plain
+  `DROP INDEX` of a known name is a finding, because it fails when the index was
+  renamed. The exception is a name that the rename itself wrote as the new one:
+  that drop may mean either index. To avoid the doubt, write each rename as its
+  own `ALTER INDEX`. That also works for an index that no migration creates.
 - Statements that only undo a migration are left out of the order. These are the
   part of a file after `-- migrate:down`, `-- +goose Down`, `-- +migrate Down` or
   `-- Down Migration`; a file with `down`, `undo`, `revert` or `rollback` in its

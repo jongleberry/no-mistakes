@@ -54,6 +54,8 @@ substitution or backtick is judged when the publish word itself is literal;
 a substitution used as the publish value is not a finding. A heredoc body is
 not scanned, including when a space precedes the delimiter. A `docker run`
 after the terminator, or on the operator line after `|` or `&&`, is judged.
+A redirect (`2>&1`, `> file`, `&>file`, `<<< text`) and its target are not
+arguments, so a publish flag written after one is judged.
 A `run` value that
 is not a string is not a finding. A `-p` after the image is the container
 command, not a publish mapping. Flow-style

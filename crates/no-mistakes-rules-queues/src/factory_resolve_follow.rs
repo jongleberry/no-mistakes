@@ -82,6 +82,17 @@ pub(crate) fn lookup_queue_origin<R: ImportResolverFacade>(
     })
 }
 
+/// Whether an import holds a queue, with or without a file that declares it.
+pub(crate) fn names_a_queue<R: ImportResolverFacade>(
+    facts: &std::collections::HashMap<PathBuf, FileFacts>,
+    resolver: &R,
+    remapper: &dyn crate::PathRemapper,
+    path: &Path,
+    binding: &str,
+) -> bool {
+    lookup(facts, resolver, remapper, path, binding, Want::Queue).is_some()
+}
+
 #[path = "factory_resolve_follower.rs"]
 mod follower;
 use follower::Follow;

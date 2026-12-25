@@ -45,6 +45,7 @@ pub(super) fn runner_reserved_tests_from_visible(
     if reserved_projects.is_empty() {
         return BTreeSet::new();
     }
+    // A test that the other runner only possibly owns stays in this plan.
     let reserved_filters = reserved_projects
         .into_iter()
         .filter_map(|project| compile_project_filter(&project).ok())

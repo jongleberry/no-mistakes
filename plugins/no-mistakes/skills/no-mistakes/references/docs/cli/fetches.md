@@ -25,6 +25,13 @@ name is part of the file name: `./Button.client` is `Button.client.tsx`, never
 `Button.tsx`. An npm package, an alias with no target and `import type` are not
 followed.
 
+`.js`, `.mjs` and `.cjs` files may contain JSX. A page, or a module it reaches,
+can fail to be read or parsed. The report then lists it in `incompleteFiles`
+(`file`, `reason`, `message`) and the CLI adds a warning on stderr, because the
+calls behind that file are missing. The exit code stays 0. Fix the file before
+you conclude that a page makes no call. The field is left out when every file
+was read. When no requested target is found, the error also names these files.
+
 Key options: `--root`, `--config`, `--format` (default `human`), `--json`, and
 optional route or file targets.
 

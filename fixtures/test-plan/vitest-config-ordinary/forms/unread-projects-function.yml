@@ -1,0 +1,6 @@
+tests:
+  vitest:
+    configs: vitest.unread-projects-function.config.ts
+rules:
+  - rule: vitest-project-mapping
+    scope: repository

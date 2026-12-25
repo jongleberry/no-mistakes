@@ -274,7 +274,7 @@ fn playwright_baseline_and_narrowed_scope_shrink_graph_and_render_explain_invent
 }
 
 #[test]
-fn impacted_checks_generic_entrypoints_and_vitest_env_globs_stay_reachable() {
+fn impacted_checks_generic_entrypoints_stay_reachable_and_vitest_env_globs_apply() {
     let root = regressions_fixture();
     let root_str = root.to_str().unwrap();
 
@@ -310,14 +310,10 @@ fn impacted_checks_generic_entrypoints_and_vitest_env_globs_stay_reachable() {
         "--format",
         "json",
     ]);
+    // The environment's `./unit/**` exclude reads as `unit/**`.
     assert_eq!(
-        vitest_env["selected_tests"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|test| test["test_file"].as_str().unwrap())
-            .collect::<Vec<_>>(),
-        ["unit/value.test.ts"],
+        vitest_env["selected_tests"],
+        serde_json::json!([]),
         "{vitest_env:#}"
     );
 }
@@ -449,6 +445,11 @@ fn a_project_scope_follows_import_equals_and_module_urls_out_of_the_project() {
         ("shared/rates.ts", "app/src/total.test.ts"),
         ("workers/pixels.ts", "app/src/resize.test.ts"),
         ("workers/edges.ts", "app/src/crop.test.ts"),
+        ("workers/levels.ts", "app/src/mask.test.ts"),
+        // The first is imported by the built worker, the second by its source.
+        ("workers/baked.js", "app/src/blend.test.ts"),
+        ("workers/curve.ts", "app/src/blend.test.ts"),
+        ("packages/tint/src/hue.ts", "app/src/tint.test.ts"),
     ] {
         for (config, scope) in [
             (".no-mistakes.yml", "projects"),

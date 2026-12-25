@@ -1,0 +1,1 @@
+{ "compilerOptions": { "baseUrl": "./web", "paths": { "@pages/*": ["./src/pages/*"] } } }

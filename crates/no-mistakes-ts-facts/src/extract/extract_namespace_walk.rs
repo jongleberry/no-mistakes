@@ -78,9 +78,8 @@ fn visit_identifier_reference_with_namespaces(
     collector.note_namespace_value_use(identifier);
     let index = collector.symbol_references.len();
     collector.push_value_symbol_reference(identifier.name.to_string());
-    if collector.namespace.type_depth > 0 && collector.symbol_references.len() > index {
-        collector.erased_references.push(index);
-    }
+    collector.note_object_reference(index, identifier.span);
+    collector.note_erased_reference(index);
     walk::walk_identifier_reference(collector, identifier);
 }
 

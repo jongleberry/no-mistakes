@@ -1,5 +1,7 @@
 #[path = "cli_test_plan_vitest_barrel.rs"]
 mod cli_test_plan_vitest_barrel;
+#[path = "cli_test_plan_barrel_components.rs"]
+mod cli_test_plan_barrel_components;
 #[path = "cli_test_plan_changes.rs"]
 mod cli_test_plan_changes;
 #[path = "cli_test_plan_changes_fallbacks.rs"]
@@ -60,6 +62,8 @@ mod cli_test_plan_task_inputs;
 mod cli_test_plan_targeted_triggers;
 #[path = "cli_test_plan_unresolved_config.rs"]
 mod cli_test_plan_unresolved_config;
+#[path = "cli_test_plan_vitest_config_forms.rs"]
+mod cli_test_plan_vitest_config_forms;
 #[path = "cli_test_plan_vitest_factory.rs"]
 mod cli_test_plan_vitest_factory;
 #[path = "cli_test_plan_vitest_pattern_spreads.rs"]
@@ -76,6 +80,8 @@ mod cli_tests_impact_native;
 mod cli_dotnet_encoding;
 #[path = "cli_tests_impact_rendering.rs"]
 mod cli_tests_impact_rendering;
+#[path = "cli_symbol_dependency_kinds.rs"]
+mod cli_symbol_dependency_kinds;
 #[path = "cli_tests_impact_symbol.rs"]
 mod cli_tests_impact_symbol;
 #[path = "cli_tests_impact_symbol_extra.rs"]

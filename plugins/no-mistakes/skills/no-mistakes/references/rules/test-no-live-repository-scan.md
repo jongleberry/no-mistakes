@@ -399,7 +399,9 @@ retain the outer argument as context. When several modules in the test-root clos
 or several `setupFiles` entries do not resolve, the advisory names the first
 and the count of the rest. A Vitest config that cannot be read or does not
 match the selected tests is a different cause from an unresolved `setupFiles`
-entry. The fix tells the caller to pass an owned root. It does not
+entry. A config that is only partly read makes the check `incomplete`
+([Vitest config forms](../tests.md#vitest-config-forms)), unless every `vitest`
+root names projects from `tests.vitest.projects`. The fix tells the caller to pass an owned root. It does not
 ask a production helper to build the root itself. Otherwise
 enumerate with a path the helper builds itself from a fixture root, or suppress
 the helper.
@@ -1352,6 +1354,13 @@ rules:
 
 The common `include` and `exclude` filters narrow which files may carry a
 finding; they do not remove traversal roots.
+
+In C# (`language: csharp`), `Directory`, `DirectoryInfo` and `Path` mean the
+`System.IO` types also without a `using`. A type or `using` alias of that name in
+the file wins everywhere, and a property, field, parameter or local wins inside
+the type or block that declares it. A member inherited from a base class is not
+seen: write its use as `this.Directory`, or suppress the line. Swift files are
+read when they import `Foundation` or `XCTest`.
 
 ## Valid example
 

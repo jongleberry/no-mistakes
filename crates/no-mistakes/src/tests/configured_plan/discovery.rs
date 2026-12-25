@@ -4,6 +4,7 @@ use crate::tests::plan::relative_path;
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
+use no_mistakes_rule_kernel::paths::without_dot_slash;
 use std::collections::HashSet;
 use std::path::PathBuf;
 
@@ -36,7 +37,7 @@ pub(crate) fn compile_globset(patterns: &[String]) -> Result<Option<GlobSet>> {
     }
     let mut builder = GlobSetBuilder::new();
     for pattern in patterns {
-        builder.add(Glob::new(pattern)?);
+        builder.add(Glob::new(without_dot_slash(pattern))?);
     }
     Ok(Some(builder.build()?))
 }

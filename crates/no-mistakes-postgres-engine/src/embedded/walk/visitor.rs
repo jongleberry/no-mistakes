@@ -63,6 +63,7 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
     }
     fn visit_variable_declarator(&mut self, declaration: &ast::VariableDeclarator<'a>) {
         self.walk_variable_declarator_bindings(declaration);
+        self.bind_object_text(declaration, true);
         self.bind_domain_local(declaration);
         self.bind_domain_destructure(declaration);
         self.note_domain_taint(declaration);
@@ -88,6 +89,7 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
                 .joins
                 .insert((call.span.start, call.span.end), text);
         }
+        self.push_to_list(call);
         self.walk_closed_call(call);
     }
     fn visit_simple_assignment_target(&mut self, target: &ast::SimpleAssignmentTarget<'a>) {

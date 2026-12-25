@@ -1,0 +1,33 @@
+check: exit 0
+src/price.ts: fallback=true
+  --config vitest.env-dotenv.config.ts lib/money.test.ts
+  --config vitest.env-dotenv.config.ts packages/api/src/order.test.ts
+  --config vitest.env-dotenv.config.ts packages/icons/src/icon.test.ts
+  --config vitest.env-dotenv.config.ts packages/web/src/cart.test.ts
+  --config vitest.env-dotenv.config.ts src/price.test.ts
+  test-config-fallback vitest.env-dotenv.config.ts:10
+  vitest-setup-dynamic vitest.env-dotenv.config.ts:10
+lib/money.ts: fallback=true
+  --config vitest.env-dotenv.config.ts lib/money.test.ts
+  --config vitest.env-dotenv.config.ts packages/api/src/order.test.ts
+  --config vitest.env-dotenv.config.ts packages/icons/src/icon.test.ts
+  --config vitest.env-dotenv.config.ts packages/web/src/cart.test.ts
+  --config vitest.env-dotenv.config.ts src/price.test.ts
+  test-config-fallback vitest.env-dotenv.config.ts:10
+  vitest-setup-dynamic vitest.env-dotenv.config.ts:10
+packages/web/src/cart.ts: fallback=true
+  --config vitest.env-dotenv.config.ts lib/money.test.ts
+  --config vitest.env-dotenv.config.ts packages/api/src/order.test.ts
+  --config vitest.env-dotenv.config.ts packages/icons/src/icon.test.ts
+  --config vitest.env-dotenv.config.ts packages/web/src/cart.test.ts
+  --config vitest.env-dotenv.config.ts src/price.test.ts
+  test-config-fallback vitest.env-dotenv.config.ts:10
+  vitest-setup-dynamic vitest.env-dotenv.config.ts:10
+vitest.setup.ts: fallback=true
+  --config vitest.env-dotenv.config.ts lib/money.test.ts
+  --config vitest.env-dotenv.config.ts packages/api/src/order.test.ts
+  --config vitest.env-dotenv.config.ts packages/icons/src/icon.test.ts
+  --config vitest.env-dotenv.config.ts packages/web/src/cart.test.ts
+  --config vitest.env-dotenv.config.ts src/price.test.ts
+  test-config-fallback vitest.env-dotenv.config.ts:10
+  vitest-setup-dynamic vitest.env-dotenv.config.ts:10

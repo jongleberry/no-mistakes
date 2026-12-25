@@ -1,9 +1,16 @@
 //! Names that `cfg` leaves open. Every file one of them can lead to is used.
 use super::{Module, Resolver};
 
-/// A rival name as a path met it: the module, the name, the rest of the path and
-/// the alias steps left.
-pub(in super::super) type Expansion<'a> = (Module<'a>, String, Vec<String>, usize);
+/// A name can have rivals of both kinds. Following one must not skip the other.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(in super::super) enum Kind {
+    Import,
+    Module,
+}
+
+/// A rival name as a path met it: its kind, the module, the name, the rest of
+/// the path and the alias steps left.
+pub(in super::super) type Expansion<'a> = (Kind, Module<'a>, String, Vec<String>, usize);
 
 impl<'a> Resolver<'a, '_> {
     /// Conditional imports of one name leave its target open. Each one can be
@@ -15,7 +22,7 @@ impl<'a> Resolver<'a, '_> {
         suffix: &[String],
         aliases_left: usize,
     ) {
-        if !self.plan_mode || !self.expands(module, name, suffix, aliases_left) {
+        if !self.plan_mode || !self.expands(Kind::Import, module, name, suffix, aliases_left) {
             return;
         }
         for binding in self.modules.bindings_named(module, name) {
@@ -35,8 +42,8 @@ impl<'a> Resolver<'a, '_> {
         let Some((name, suffix)) = segments.split_first().filter(|_| self.plan_mode) else {
             return;
         };
-        let mut rivals = self.modules.rival_children(module, name).peekable();
-        if rivals.peek().is_none() || !self.expands(module, name, suffix, aliases_left) {
+        let rivals = self.modules.rival_children(module, name);
+        if rivals.is_empty() || !self.expands(Kind::Module, module, name, suffix, aliases_left) {
             return;
         }
         for rival in rivals {
@@ -49,12 +56,14 @@ impl<'a> Resolver<'a, '_> {
     /// the path is part of the key: the same name can be met again further in.
     fn expands(
         &self,
+        kind: Kind,
         module: &Module<'a>,
         name: &str,
         suffix: &[String],
         aliases_left: usize,
     ) -> bool {
         let key = (
+            kind,
             module.clone(),
             name.to_string(),
             suffix.to_vec(),

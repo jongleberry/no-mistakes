@@ -59,6 +59,24 @@ pub(super) fn collect(
         bindings,
         qualifier: None,
         picked: None,
+        is_type_reference: false,
+    });
+}
+
+/// Records `import("x").Name` written as a type.
+pub(super) fn type_reference(
+    value: &TSImportType<'_>,
+    picked: Option<Vec<String>>,
+    facts: &mut TypeScriptModuleFacts,
+) {
+    facts.imports.push(ModuleImport {
+        specifier: crate::ast::js_literal(&value.source).into_owned(),
+        type_only: true,
+        span: value.span.into(),
+        bindings: Vec::new(),
+        qualifier: qualifier_root(value),
+        picked,
+        is_type_reference: true,
     });
 }
 

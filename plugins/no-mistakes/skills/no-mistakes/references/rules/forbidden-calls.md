@@ -46,6 +46,9 @@ root. Catalog roots select runner-config projects and explicit
 projects' include paths (`testDir` and `testMatch` for Playwright).
 `vitest: true` or `playwright: true` includes that merged set, and a named
 list still errors for names present in neither source.
+A Vitest config that is not fully read makes the check `incomplete`
+([Vitest config forms](../tests.md#vitest-config-forms)), unless the root names
+only projects from `tests.vitest.projects`.
 
 Use a callback root to select the function passed at a zero-based argument
 position. The required `files` glob or list selects scheduling sites. An

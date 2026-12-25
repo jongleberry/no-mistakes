@@ -113,7 +113,9 @@ fn module_key(consumer: &str, pattern: &str) -> ResourceResolutionKey {
         function_scope: None,
         function_scope_id: None,
     };
-    resource_resolution_key(Path::new("/r"), Path::new(consumer), &call)
+    resource_resolution_key(Path::new("/r"), Path::new(consumer), &call, &|_, _| {
+        Vec::new()
+    })
 }
 
 /// Windows cannot check out `*` or `?`, so these names have no saved fixture.

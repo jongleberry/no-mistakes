@@ -7,8 +7,19 @@ selector extraction.
 
 Test and runner mappings reject unknown keys when any command loads the
 configuration. The loader also validates fixture registry and always-include
-globs, and the `include` and `exclude` globs of runner projects. Playwright route coverage sources require nonempty `include`, `routes`,
-and `helpers` lists and valid include globs, including sources declared per app.
+globs, and the `include` and `exclude` globs of runner projects. Playwright
+route coverage sources require nonempty `include`, `routes`, and `helpers` lists
+and valid include globs, including sources declared per app.
+
+A leading `./` is ignored, so `./tests/**` matches the same files as `tests/**`,
+in the globs of runner projects and `configs`, `testPlan` environments,
+`tests.impact.alwaysIncludeTests`, `tests.impact.registries`, route coverage
+sources, and the Playwright `testInclude`, `testExclude`, `selectorInclude` and
+`selectorExclude` lists. The same holds for `include` and `exclude` globs read
+from runner config files: a `vitest.config.ts` with
+`include: ["./src/**/*.test.ts"]` selects the tests under `src/`. A Playwright
+config's `testIgnore` is the exception: Playwright matches it as written, so
+`./slow.spec.ts` there ignores nothing. Write `slow.spec.ts`.
 
 For opt-in canonical route credit from registered Vitest integration tests, see
 [integration route coverage](integration-route-coverage.md).
@@ -658,7 +669,9 @@ Use `tests.swift.projects` when a package needs named include/exclude policies.
 Project aliases affect discovery, while runnable Swift filters remain SwiftPM
 test targets derived from the selected test file. A declared package matches
 when the project key equals that package, or when an include is that package
-or starts with its path followed by `/`. The longest match wins, so a key
+or starts with its path followed by `/`. A leading `./` on the include or the
+package is ignored, except for the package `.`, which a `./` include matches.
+The longest match wins, so a key
 equal to a shorter package still yields a longer package that the include
 reaches. A key that equals a declared package keeps that package even when
 every include lives outside it, and does not fall back to the first package.
@@ -769,3 +782,18 @@ and `package cart_test`, and the tests of the packages that import it.
 exported or not, between the files of one package. An unexported field or method reached as
 `value.name` adds no `go-ref` edge, so search for it with `rg` when you need the
 files that use it; the package's tests are still selected.
+
+A test can start a Go program without importing it, for example with
+`exec.Command("go", "run", "../cmd/server")`. So when the changed file is in
+`package main`, or a `package main` reaches it through imports, two kinds of tests
+do not narrow the plan: those of the file's own package and those in
+`package main` or `package main_test`. With no other test found, the plan adds
+the tests of every configured module that holds the file or such a program.
+`fallback_reason` names the programs. This includes a program with
+`//go:build ignore`; set `build` to leave it out. To keep a plan narrow, test the
+package from another package that imports it.
+
+One other test is enough to keep the plan narrow, and an end-to-end test is then
+not selected. Neither is one in a configured module that holds neither the file
+nor a program that uses it. Run such tests in a job of their own when every change
+must run them.

@@ -115,7 +115,7 @@ impl ImportResolver<'_> {
             // 1. TypeScript source (`.ts`/`.tsx`/`.mts`/`.cts`) — highest priority.
             // 2. Literal file — takes precedence over `.jsx` and declarations.
             // 3. `.jsx`/`.d.*` fallbacks — only when the literal file is absent.
-            // A `.jsx` specifier takes the literal file first, then `.tsx` and `.ts`.
+            // A `.jsx` specifier takes the literal file first, then `.tsx`, `.ts` and `.d.ts`.
             if let Some(source) =
                 Self::try_extensions(&base, emitted_source_candidates(extension), accepts)
             {

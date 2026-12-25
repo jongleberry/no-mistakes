@@ -1,0 +1,10 @@
+CREATE TABLE posts (id uuid PRIMARY KEY);
+CREATE TABLE comments (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id));
+CREATE INDEX comments_post_id_idx ON comments (post_id);
+CREATE TABLE visits (id uuid, post_id uuid) PARTITION BY HASH (id);
+CREATE TABLE visits_0 PARTITION OF visits FOR VALUES WITH (MODULUS 2, REMAINDER 0);
+ALTER TABLE visits_0 ADD FOREIGN KEY (post_id) REFERENCES posts (id);
+CREATE INDEX visits_0_post_id_idx ON visits_0 (post_id);
+CREATE TABLE visits_1 PARTITION OF visits FOR VALUES WITH (MODULUS 2, REMAINDER 1);
+ALTER TABLE visits_1 ADD FOREIGN KEY (post_id) REFERENCES posts (id);
+CREATE INDEX visits_1_post_id_idx ON visits_1 (post_id);

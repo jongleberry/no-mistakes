@@ -102,6 +102,7 @@ fn tests_impact_json_accepts_structured_symbol_entrypoint() {
             "dynamic-import-caller.test.mts",
             "excluded-private-caller.test.mts",
             "helper-export.test.mts",
+            "namespace-outer-barrel-caller.test.mts",
             "other.test.mts",
             "private-barrel-caller-with-export.test.mts",
             "private-caller-with-export.test.mts"

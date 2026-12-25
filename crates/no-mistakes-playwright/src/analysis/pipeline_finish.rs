@@ -4,6 +4,7 @@ use super::types::{
     UniqueSelectorPolicy,
 };
 use crate::{routes, selectors::AppSelector};
+use no_mistakes_ts_facts::unread::IncompleteFile;
 use std::{path::Path, sync::Arc};
 
 pub struct PlaywrightSetup {
@@ -19,7 +20,7 @@ pub fn finish_report(
     unique_selector_policy: UniqueSelectorPolicy,
     setup: PlaywrightSetup,
     test_analysis: TestFileAnalysis,
-    fetch_idx: FetchIndex,
+    (fetch_idx, incomplete_files): (FetchIndex, Vec<IncompleteFile>),
     build_coverage: impl FnOnce(CoverageInputs<'_>) -> CoverageReport,
 ) -> Analysis {
     let mut edges = test_analysis.edges;
@@ -69,6 +70,7 @@ pub fn finish_report(
     Analysis {
         coverage,
         edges: edge_report,
+        incomplete_files,
         unanalyzable_html_ids,
     }
 }

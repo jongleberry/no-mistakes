@@ -1,6 +1,7 @@
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use no_mistakes_rule_kernel::source_access::unanalyzable_source;
+use no_mistakes_rule_kernel::syntax::{has_syntax_error, SWIFT_PARSE_FAILURE};
 use std::path::Path;
 use tree_sitter::{Parser, Tree};
 
@@ -11,7 +12,7 @@ pub struct SwiftSyntaxError;
 
 impl std::fmt::Display for SwiftSyntaxError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("cannot parse Swift: syntax error in Swift source")
+        f.write_str(SWIFT_PARSE_FAILURE)
     }
 }
 
@@ -31,7 +32,7 @@ pub fn count_code_lines(source: &str) -> Result<usize, SwiftSyntaxError> {
         .expect("compatible Swift grammar");
     let Some(tree) = parser
         .parse(source, None)
-        .filter(|tree| !tree.root_node().has_error())
+        .filter(|tree| !has_syntax_error(tree.root_node()))
     else {
         return Err(SwiftSyntaxError);
     };

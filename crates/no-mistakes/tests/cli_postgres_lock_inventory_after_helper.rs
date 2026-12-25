@@ -146,3 +146,34 @@ fn query_after_helper_edges_keep_loop_renewals_and_flag_escapes() {
         "{reason:#?}"
     );
 }
+
+#[test]
+fn query_after_helper_nested_and_spread_options_keep_clean_quiet_and_opaque_gaps() {
+    let root = rules_path("postgres-lock-inventory", "fixture", "query-after-helper");
+    let expected = [
+        (
+            "src/nested_options.ts".to_owned(),
+            20,
+            "unanalyzable".to_owned(),
+        ),
+        (
+            "src/nested_options.ts".to_owned(),
+            42,
+            "unanalyzable".to_owned(),
+        ),
+    ];
+    let inv = check_report(&root, "nested-options.yml");
+    assert_eq!(finding_tuples(&inv["rules"]), expected, "{inv:#?}");
+    assert!(inv["advisories"].as_array().unwrap().is_empty(), "{inv:#?}");
+
+    let reason = check_report(&root, "nested-options-lock-reason.yml");
+    assert!(
+        reason["rules"].as_array().unwrap().is_empty(),
+        "{reason:#?}"
+    );
+    assert_eq!(
+        finding_tuples(&reason["advisories"]),
+        expected,
+        "{reason:#?}"
+    );
+}

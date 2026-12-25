@@ -34,9 +34,7 @@ pub(super) fn note_inventory_object(
     let mut entries: Vec<(super::Captured, String)> = Vec::new();
     for prop in &object.properties {
         match prop {
-            ObjectPropertyKind::SpreadProperty(_) => {
-                entries.clear();
-            }
+            ObjectPropertyKind::SpreadProperty(_) => return,
             ObjectPropertyKind::ObjectProperty(prop) => {
                 let Some(key) = prop
                     .key

@@ -1090,8 +1090,13 @@ Review each new finding: fix it, or suppress it with a reason.
     a column word such as `name`.
   - [`postgres-lock-inventory`](rules/postgres-lock-inventory.md) lists a gap
     for an unrecognized use of a transaction in the function that opens it, such
-    as `new Repo(tx)` or `tx.execute(sql)`. Review each new entry, then record it
-    in the baseline or make the call static.
+    as `new Repo(tx)`, `tx.execute(sql)`, or `work(tx)` where `work` is a
+    callback that cannot be followed. Such a gap fails `check` until you make the
+    call static or, with `baselineUnanalyzed: true`, record it: run
+    `no-mistakes postgres lock-inventory`, review the entry under
+    `unanalyzedAdded`, and add a line with its `file`, `key` and `reason` to the
+    baseline file. `--write-baseline` does not add entries to a baseline that
+    exists.
     [`postgres-lock-reason`](rules/postgres-lock-reason.md) reports an advisory
     at the same places, and
     [`postgres-lock-written-rows-only`](rules/postgres-lock-written-rows-only.md)

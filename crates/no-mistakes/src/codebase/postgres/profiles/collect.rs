@@ -95,7 +95,9 @@ pub(super) fn embedded_profile(
         profile = profile.with_sql_literal_helpers(&options.sql_literal_helpers);
     }
     if matches!(rule_id, "postgres-lock-inventory" | "postgres-lock-reason") {
-        profile = profile.with_exact_constant_origins();
+        profile = profile
+            .with_library_functions(&options.library_functions)
+            .with_exact_constant_origins();
         profile.preserve_sql_receiver_identity = true;
     }
     if rule_id == "postgres-sql-statement-policy" && options.report_raw_sql_literals {

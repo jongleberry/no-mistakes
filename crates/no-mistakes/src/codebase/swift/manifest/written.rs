@@ -168,11 +168,22 @@ pub(super) fn call_arguments<'t, 's>(
 }
 
 pub(super) fn labeled_values<'t, 's>(list: Node<'t>, source: &'s str) -> Vec<(&'s str, Node<'t>)> {
+    let arguments = argument_values(list, source).into_iter();
+    arguments
+        .filter_map(|(label, value)| Some((label?, value)))
+        .collect()
+}
+
+/// Every argument, also one without a label.
+pub(super) fn argument_values<'t, 's>(
+    list: Node<'t>,
+    source: &'s str,
+) -> Vec<(Option<&'s str>, Node<'t>)> {
     let mut cursor = list.walk();
     let arguments = list.named_children(&mut cursor).filter_map(|argument| {
-        let label = argument.child_by_field_name("name")?;
+        let label = argument.child_by_field_name("name");
         let value = argument.child_by_field_name("value")?;
-        Some((&source[label.byte_range()], value))
+        Some((label.map(|label| &source[label.byte_range()]), value))
     });
     arguments.collect()
 }

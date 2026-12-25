@@ -1,12 +1,16 @@
 use super::super::super::simple_callee_name;
 use super::plain_call;
 use super::{
-    FiniteIdentifierGuard, GuardCall, GuardKind, GuardSubject, ImportCollector, SetMethod,
-    ValueExpression,
+    BranchGuard, FiniteIdentifierGuard, GuardCall, GuardKind, GuardPlace, GuardSubject,
+    ImportCollector, ValueExpression,
 };
 use oxc_ast::ast::{Argument, Expression, Statement};
 use oxc_span::GetSpan;
 
+#[path = "closed_identifier_branch_guards.rs"]
+mod branches;
+#[path = "closed_identifier_interruptions.rs"]
+mod interruptions;
 #[path = "closed_identifier_guard_reference.rs"]
 mod reference;
 #[path = "closed_identifier_guard_subject.rs"]
@@ -28,34 +32,6 @@ impl ImportCollector {
     }
 
     fn record_identifier_guard(&mut self, statement: &Statement<'_>, until: u32) {
-        reference::closed_set_guards(statement, |call| {
-            let Expression::StaticMemberExpression(member) =
-                crate::syntax_helpers::unwrap_ts_wrappers(&call.callee)
-            else {
-                return;
-            };
-            if let Some(collection) = reference::identifier_name(&member.object) {
-                let Some(captured) = self.finite_guard_calls.get(&call.span.start) else {
-                    return;
-                };
-                let method = if member.property.name == "has" {
-                    SetMethod::Has
-                } else {
-                    SetMethod::Includes
-                };
-                self.push_call_guard(
-                    call,
-                    0,
-                    statement.span().end,
-                    until,
-                    GuardKind::ClosedSet {
-                        collection,
-                        method,
-                        scope: captured.collection_scope,
-                    },
-                );
-            }
-        });
         self.note_assertion_guard(statement, until);
         super::metadata::note_guard(self, statement, until);
         match statement {
@@ -114,11 +90,17 @@ impl ImportCollector {
             {
                 continue;
             }
-            self.push_call_guard(
-                call,
-                argument,
+            let place = GuardPlace {
+                context: self.current_function_id(),
+                checked: call.span.end,
+                skipped: (from, from),
                 from,
                 until,
+            };
+            self.push_call_guard(
+                call.span.start,
+                argument,
+                place,
                 GuardKind::Assertion {
                     callee: callee.clone(),
                     argument,

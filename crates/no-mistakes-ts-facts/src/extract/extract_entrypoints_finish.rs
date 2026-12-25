@@ -1,6 +1,7 @@
 fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) -> ImportFacts {
     collector.finish_promise_init_facts(program);
     collector.record_finite_identifier_guards(&program.body, u32::MAX);
+    collector.record_branch_identifier_guards();
     collector.finalize_metadata_sources(program);
     collector.materialize_aggregate_aliases();
     collector.materialize_deferred_simple_aliases();
@@ -8,6 +9,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
     collector.finish_foreign_receiver_writes();
     collector.finish_bounded_value_flow();
     collector.finish_bounded_per_item_calls();
+    collector.finish_identifier_locals();
     collector.callback_arguments.sort_unstable();
     collector.uncalled_closures.sort_unstable();
     collector.uncalled_closures.dedup();

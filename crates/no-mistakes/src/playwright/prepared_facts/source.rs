@@ -40,7 +40,7 @@ pub(super) fn collect(
             .entry(source_plan.settings_key.clone())
             .or_insert_with(Vec::new)
             .extend(
-                crate::playwright::analysis::app_text::extract_app_text_targets_from_program(
+                crate::playwright::analysis::app_text::extract_app_text_targets_from_values(
                     root,
                     path,
                     source,
@@ -51,7 +51,7 @@ pub(super) fn collect(
                             .component_selector_attributes,
                         html_ids: source_plan.settings.html_ids,
                     },
-                    program,
+                    &values,
                 ),
             );
     }

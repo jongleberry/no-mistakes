@@ -22,6 +22,8 @@ mod pins;
 mod predicate;
 mod query;
 mod returning;
+mod row_preserving;
+pub use row_preserving::expression_keeps_rows;
 mod scalar_limit;
 mod scalar_scope;
 mod table;

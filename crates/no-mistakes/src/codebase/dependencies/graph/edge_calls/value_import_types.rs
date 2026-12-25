@@ -4,7 +4,7 @@ fn project_identifier_type_imports(
     ts: &crate::codebase::ts_source::facts::TsFileFacts,
     edges: &mut Vec<Edge>,
 ) {
-    use crate::codebase::dependencies::extract::{ImportedBindingKind, ValueType};
+    use crate::codebase::dependencies::extract::ImportedBindingKind;
 
     if ts.imported_bindings.is_empty() {
         return;
@@ -18,24 +18,7 @@ fn project_identifier_type_imports(
             .or_insert(Some(binding));
     }
     let mut targets = fx_map();
-    let mut demands = fx_map();
-    let shapes = flow
-        .type_shapes
-        .values()
-        .chain(
-            flow.parameters
-                .iter()
-                .filter_map(|param| param.type_reference.as_ref()),
-        )
-        .chain(flow.widened_string_assertions.values().flatten());
-    for shape in shapes {
-        let (name, role) = match shape {
-            ValueType::Element(name) => (name.as_str(), 1u8),
-            ValueType::Reference(name) => (name.as_str(), 2u8),
-            _ => continue,
-        };
-        *demands.entry(name).or_insert(0) |= role;
-    }
+    let demands = type_demands(flow);
     for (name, role) in demands {
         if role == 3 {
             continue;
@@ -104,6 +87,7 @@ impl ValueImportProjection<'_, '_> {
         let mut exports = flow
             .type_exports
             .iter()
+            .chain(&flow.identifiers.interface_exports)
             .filter(|export| export.exported == public);
         let export = exports.next()?;
         if exports.next().is_some() {
@@ -113,7 +97,9 @@ impl ValueImportProjection<'_, '_> {
             let target = self.type_module_target(file, specifier)?;
             return self.type_export(&target, &export.local, seen);
         }
-        if flow.type_shapes.contains_key(&export.local) {
+        if flow.type_shapes.contains_key(&export.local)
+            || flow.identifiers.interfaces.contains_key(&export.local)
+        {
             return Some((file.to_path_buf(), export.local.clone()));
         }
         let mut imports = facts
@@ -126,5 +112,76 @@ impl ValueImportProjection<'_, '_> {
         }
         let target = self.type_module_target(file, &binding.specifier)?;
         self.type_export(&target, &binding.imported, seen)
+    }
+}
+
+/// The imported type names the module's annotations need, each with its role:
+/// 1 for `(typeof NAME)[number]`, 2 for a type name, 3 for both.
+fn type_demands(
+    flow: &crate::codebase::dependencies::extract::ValueFlowFacts,
+) -> std::collections::BTreeMap<&str, u8> {
+    let shapes = flow
+        .type_shapes
+        .values()
+        .chain(
+            flow.parameters
+                .iter()
+                .filter_map(|param| param.type_reference.as_ref()),
+        )
+        .chain(flow.widened_string_assertions.values().flatten());
+    let mut demands = std::collections::BTreeMap::new();
+    for shape in shapes.clone() {
+        demand(shape, &mut demands);
+    }
+    // A name a member of an annotation needs never changes what the
+    // annotation itself asked for.
+    let mut members = std::collections::BTreeMap::new();
+    let patterns = flow.identifiers.pattern_types.values().flat_map(|names| names.values());
+    // A destructured name is itself a member of the pattern's annotation.
+    for shape in patterns.clone() {
+        demand(shape, &mut members);
+    }
+    for shape in shapes
+        .chain(flow.identifiers.interfaces.values())
+        .chain(patterns)
+    {
+        member_demands(shape, &mut members);
+    }
+    for (name, role) in members {
+        demands.entry(name).or_insert(role);
+    }
+    demands
+}
+
+fn demand<'a>(
+    shape: &'a crate::codebase::dependencies::extract::ValueType,
+    demands: &mut std::collections::BTreeMap<&'a str, u8>,
+) {
+    use crate::codebase::dependencies::extract::ValueType;
+
+    let (name, role) = match shape {
+        ValueType::Element(name) => (name, 1u8),
+        ValueType::Reference(name) => (name, 2u8),
+        _ => return,
+    };
+    *demands.entry(name.as_str()).or_insert(0) |= role;
+}
+
+/// The demands below the top of a shape: object members, `Type['key']` and the
+/// type that is joined with `null` or `undefined`.
+fn member_demands<'a>(
+    shape: &'a crate::codebase::dependencies::extract::ValueType,
+    demands: &mut std::collections::BTreeMap<&'a str, u8>,
+) {
+    use crate::codebase::dependencies::extract::ValueType;
+
+    let members: Vec<_> = match shape {
+        ValueType::Object(members) => members.values().collect(),
+        ValueType::Member(object, _) | ValueType::Nullable(object) => vec![object.as_ref()],
+        _ => return,
+    };
+    for member in members {
+        demand(member, demands);
+        member_demands(member, demands);
     }
 }

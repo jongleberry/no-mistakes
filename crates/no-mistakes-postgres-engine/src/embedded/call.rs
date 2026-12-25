@@ -1,79 +1,12 @@
 use super::{EmbeddedSqlSourcePosition, SqlByteOrigins};
-use std::collections::BTreeSet;
+pub mod forms_limit;
+mod receiver_evidence;
+mod rust_sql;
 mod variants;
+pub use receiver_evidence::EmbeddedSqlReceiverEvidence;
+pub use rust_sql::RustSqlExecution;
 pub use variants::MAX_FROZEN_OBJECT_SQL_VARIANTS;
 pub use variants::{EmbeddedSqlVariant, MAX_EMBEDDED_SQL_VARIANTS};
-
-/// Factory and type names observed on an unproven receiver.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct EmbeddedSqlReceiverEvidence {
-    pub factory_names: BTreeSet<String>,
-    pub type_names: BTreeSet<String>,
-    #[doc(hidden)]
-    pub has_opaque_provenance: bool,
-    #[doc(hidden)]
-    pub has_factory_or_constructor_provenance: bool,
-}
-
-impl EmbeddedSqlReceiverEvidence {
-    pub fn factory(name: &str) -> Self {
-        let mut evidence = Self::default();
-        evidence.insert_factory(name);
-        evidence
-    }
-
-    pub fn constructor_type(name: &str) -> Self {
-        let mut evidence = Self::annotated_type(name);
-        evidence.has_factory_or_constructor_provenance = true;
-        evidence
-    }
-
-    pub fn annotated_type(name: &str) -> Self {
-        let mut evidence = Self::default();
-        evidence.insert_type(name);
-        evidence
-    }
-
-    pub fn insert_factory(&mut self, name: &str) {
-        self.has_factory_or_constructor_provenance = true;
-        if !name.is_empty() {
-            self.factory_names.insert(name.to_owned());
-        }
-    }
-
-    pub fn insert_type(&mut self, name: &str) {
-        if !name.is_empty() {
-            self.type_names.insert(name.to_owned());
-        }
-    }
-
-    pub fn mark_opaque(&mut self) {
-        self.has_opaque_provenance = true;
-    }
-
-    pub fn merge(&mut self, other: Self) {
-        self.factory_names.extend(other.factory_names);
-        self.type_names.extend(other.type_names);
-        self.has_opaque_provenance |= other.has_opaque_provenance;
-        self.has_factory_or_constructor_provenance |= other.has_factory_or_constructor_provenance;
-    }
-
-    pub fn matches(&self, factory_names: &[String], type_names: &[String]) -> bool {
-        self.factory_names
-            .iter()
-            .any(|name| factory_names.iter().any(|factory| factory == name))
-            || self
-                .type_names
-                .iter()
-                .any(|name| type_names.iter().any(|ty| ty == name))
-    }
-
-    pub fn retains_candidate(&self, factory_names: &[String], type_names: &[String]) -> bool {
-        self.has_opaque_provenance
-            || !self.has_factory_or_constructor_provenance
-            || self.matches(factory_names, type_names)
-    }
-}
 
 /// One executor call site and its recovered SQL text. For `Dynamic` calls,
 /// `sql_text` keeps identifier placeholders or the prefix before an unresolved fragment.
@@ -152,32 +85,10 @@ pub struct EmbeddedSqlCall {
     /// SQL line and column of each generated interpolation marker, before any user-authored
     /// identifier with the same spelling can be confused for it.
     pub recovered_placeholder_positions: Vec<(u32, u32)>,
-}
-
-/// One execution of a Rust SQLx query site with its rendered SQL text and the
-/// unbounded sources of its generated identifier placeholders. Every execution
-/// of a site keeps its own record; read only by the unbounded-identifier rule.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct RustSqlExecution {
-    pub line: u32,
-    #[doc(hidden)]
-    pub execution_range: (u32, u32),
-    /// The resolved SQLx function behind this execution. `None` is a QueryBuilder
-    /// execution: it has no SQLx function name, so `executorNames` cannot select
-    /// or exclude it and it stays selected for every profile.
-    pub callee: Option<String>,
-    pub sql_text: String,
-    #[doc(hidden)]
-    pub dynamic: bool,
-    pub identifier_origins: Vec<EmbeddedSqlIdentifierOrigin>,
-    /// SQL line and column of each generated interpolation marker, before any user-authored
-    /// identifier with the same spelling can be confused for it.
-    pub recovered_placeholder_positions: Vec<(u32, u32)>,
-    /// Why checking this execution is incomplete, when it is: the composition
-    /// overflowed the alternative limit, or the rendered text does not parse
-    /// although an unbounded identifier origin is present. A proven unbounded
-    /// origin ends as a finding or as this entry, never as silence.
-    pub incomplete: Option<String>,
+    /// The composition of this call's forms hit the alternative limit, so the
+    /// call is unresolved because there are too many forms, not because the
+    /// SQL is necessarily dynamic.
+    pub forms_limit_exceeded: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

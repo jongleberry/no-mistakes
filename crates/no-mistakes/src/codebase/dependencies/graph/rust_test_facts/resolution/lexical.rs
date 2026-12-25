@@ -84,6 +84,10 @@ impl<'a> Resolver<'a, '_> {
                 local.and_then(|(module, suffix)| self.resolve_in(module, suffix, aliases_left)),
             );
         }
+        // The name can also be a crate, so the path still looks there.
+        if self.includes(&current, head) {
+            self.pass_beside(&current, segments, aliases_left, false);
+        }
         ControlFlow::Continue(())
     }
 }

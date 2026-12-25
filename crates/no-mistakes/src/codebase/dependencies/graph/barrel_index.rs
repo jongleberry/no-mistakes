@@ -1,8 +1,7 @@
 use super::{DepGraph, EdgeKind, FileNode, NodeId};
 use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 
-/// Summarizes pure barrel re-export edges in a [`DepGraph`] built with
-/// `symbol_import_selectors: true`.
+/// Summarizes barrel re-export edges in a [`DepGraph`].
 pub struct BarrelReexportIndex {
     reexports: FxHashMap<(FileNode, FileNode), Vec<NodeId>>,
     target_reexporters: FxHashMap<FileNode, Vec<NodeId>>,
@@ -12,7 +11,8 @@ pub struct BarrelReexportIndex {
     unknown_edges: FxHashSet<(FileNode, FileNode)>,
     side_effect_imports: FxHashSet<(FileNode, FileNode)>,
     star_relay_edges: FxHashSet<(FileNode, FileNode)>,
-    pure_barrel_files: Option<FxHashSet<FileNode>>,
+    mixed_reexports: FxHashSet<(FileNode, FileNode)>,
+    pub(super) pure_barrel_files: Option<FxHashSet<FileNode>>,
     has_http_owners: bool,
 }
 
@@ -24,7 +24,14 @@ impl BarrelReexportIndex {
         let mut symbol_intermediate_barrels: FxHashMap<NodeId, Vec<FileNode>> = fx_map();
         let mut non_barrel_edges: FxHashSet<(FileNode, FileNode)> = fx_set();
         let mut unknown_edges: FxHashSet<(FileNode, FileNode)> = fx_set();
+        let mut mixed_reexports: FxHashSet<(FileNode, FileNode)> = fx_set();
         let mut has_http_owners = false;
+        let mut push_symbol = |barrel: &FileNode, symbol: &NodeId| {
+            barrel_symbols
+                .entry(barrel.clone())
+                .or_default()
+                .push(symbol.clone());
+        };
 
         let pure_barrel_files = graph.pure_barrel_files().cloned();
         let is_pure_barrel = |file: &FileNode| {
@@ -42,6 +49,10 @@ impl BarrelReexportIndex {
                     ) = (from, to)
                     {
                         if !is_pure_barrel(barrel) {
+                            if kind == EdgeKind::SymbolReexport {
+                                mixed_reexports.insert((barrel.clone(), target.clone()));
+                                push_symbol(barrel, from);
+                            }
                             continue;
                         }
                         let key = (barrel.clone(), target.clone());
@@ -50,10 +61,7 @@ impl BarrelReexportIndex {
                             .entry(target.clone())
                             .or_default()
                             .push(from.clone());
-                        barrel_symbols
-                            .entry(barrel.clone())
-                            .or_default()
-                            .push(from.clone());
+                        push_symbol(barrel, from);
                     }
                 }
                 EdgeKind::SymbolImport | EdgeKind::SymbolTypeImport => {
@@ -68,10 +76,7 @@ impl BarrelReexportIndex {
                     // the exported function that makes the call.
                     if let NodeId::Symbol { file, .. } = from {
                         has_http_owners = true;
-                        barrel_symbols
-                            .entry(file.clone())
-                            .or_default()
-                            .push(from.clone());
+                        push_symbol(file, from);
                     }
                 }
                 EdgeKind::SymbolImportUnknown => {
@@ -83,6 +88,7 @@ impl BarrelReexportIndex {
                 _ => {}
             }
         }
+        drop(push_symbol);
 
         for pair in graph.unknown_symbol_targets() {
             non_barrel_edges.insert(pair.clone());
@@ -124,13 +130,12 @@ impl BarrelReexportIndex {
             unknown_edges,
             side_effect_imports: graph.side_effect_imports().clone(),
             star_relay_edges: graph.star_reexport_relays().clone(),
+            mixed_reexports,
             pure_barrel_files,
             has_http_owners,
         }
     }
 
-    /// True when no traversal needs narrowing: no pure barrel re-exports and
-    /// no export-level `HttpCall` owners.
     pub fn is_empty(&self) -> bool {
         self.reexports.is_empty() && !self.has_http_owners
     }
@@ -152,6 +157,7 @@ impl BarrelReexportIndex {
         self.non_barrel_edges.contains(&key)
             || self.reexports.contains_key(&key)
             || self.star_relay_edges.contains(&key)
+            || self.mixed_reexports.contains(&key)
     }
 
     pub fn has_unknown_import(&self, importer: &FileNode, target: &FileNode) -> bool {

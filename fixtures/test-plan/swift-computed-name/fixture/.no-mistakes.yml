@@ -1,0 +1,11 @@
+tests:
+  swift:
+    packages:
+      - shop
+test_plan:
+  swift:
+    environments:
+      pre-push:
+        groups:
+          - type: dependencies
+          - type: sample

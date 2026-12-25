@@ -142,4 +142,4 @@ rules:
 
 ## Invalid UTF-8
 
-The `workspaces` line number is taken from a lossy decode, so a stray byte does not hide that line. Package manifests are still parsed as strict JSON, so an invalid UTF-8 `package.json` in or below a configured root is reported as one that cannot be parsed.
+The `workspaces` line number is taken from a lossy decode, so a stray byte does not hide that line. Package manifests are still parsed as strict JSON, so an invalid UTF-8 `package.json` in or below a reported root is reported as one that cannot be parsed. `include`, `exclude` and `projects` can leave a root out.

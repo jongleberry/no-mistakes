@@ -151,7 +151,7 @@ fn workspace_filter_checks_only_supplied_files() {
             &root.join(rel),
             rel,
             &["env-wrapper/package.json".into()],
-            &mut findings,
+            (&mut findings, &|_| None),
             filter,
         )
         .unwrap();

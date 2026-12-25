@@ -181,6 +181,7 @@ fn github_annotations_cover_every_finding_family() {
         file: "a.tsx".into(),
         rule: "react-rule".into(),
         detail: detail.map(str::to_owned),
+        fetch: None,
     };
     let mut results = check_runner::empty_results([None]);
     results.react = vec![violation(Some("why")), violation(None)];

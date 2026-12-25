@@ -1,0 +1,1 @@
+{ "name": "site-admin", "dependencies": { "@shared/ui": "workspace:*" }, }

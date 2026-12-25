@@ -9,6 +9,17 @@ use sqlparser::ast::{
 };
 
 pub fn visible_key(catalog: &SchemaCatalog, name: &str) -> Option<Vec<String>> {
+    visible_key_inner(catalog, name, true).map(|key| key.visible)
+}
+
+/// The base relation, its primary key, and the view's names for these columns, in one order.
+pub(super) struct ViewKey {
+    pub(super) base: String,
+    pub(super) physical: Vec<String>,
+    pub(super) visible: Vec<String>,
+}
+
+pub(super) fn view_key(catalog: &SchemaCatalog, name: &str) -> Option<ViewKey> {
     visible_key_inner(catalog, name, true)
 }
 
@@ -22,7 +33,7 @@ fn visible_key_inner(
     catalog: &SchemaCatalog,
     name: &str,
     reject_inheritance_parents: bool,
-) -> Option<Vec<String>> {
+) -> Option<ViewKey> {
     let query = catalog.view_query(name)?;
     if query.with.is_some()
         || query.limit_clause.is_some()
@@ -37,16 +48,21 @@ fn visible_key_inner(
     if !one_relation(select) {
         return None;
     }
-    let (base_quals, primary_key, bare_columns) =
+    let (base, base_quals, physical, bare_columns) =
         base_key(select, catalog, reject_inheritance_parents)?;
-    projected(select, &base_quals, &primary_key, bare_columns)
+    let visible = projected(select, &base_quals, &physical, bare_columns)?;
+    Some(ViewKey {
+        base,
+        physical,
+        visible,
+    })
 }
 
 fn base_key(
     select: &Select,
     catalog: &SchemaCatalog,
     reject_inheritance_parents: bool,
-) -> Option<(Vec<String>, Vec<String>, bool)> {
+) -> Option<(String, Vec<String>, Vec<String>, bool)> {
     let from = select.from.first()?;
     let (base_name, base_quals) = plain_table(&from.relation)?;
     if catalog.view_relation(&base_name).is_some()
@@ -66,7 +82,7 @@ fn base_key(
     {
         return None;
     }
-    Some((base_quals, primary_key, from.joins.is_empty()))
+    Some((base_name, base_quals, primary_key, from.joins.is_empty()))
 }
 
 fn one_relation(select: &Select) -> bool {

@@ -69,6 +69,17 @@ pub(crate) fn for_plan(
             line: None,
         });
     }
+    warnings.extend(
+        graph
+            .browser_setting_warnings()
+            .iter()
+            .map(|warning| Warning {
+                r#type: "playwright-browser-setting-unreadable".into(),
+                message: warning.message(root),
+                file: relative_path(root, &warning.config_file),
+                line: Some(warning.config_line),
+            }),
+    );
     Ok(warnings)
 }
 

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "provenance": {
+    "checkout_revision": "0000000000000000000000000000000000000000",
+    "source_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+    "scope_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "plan": {
+    "changed_files": [],
+    "selected_tests": [],
+    "warnings": [],
+    "fallback_triggered": false,
+    "fallback_reason": null
+  },
+  "changed_files": ["src/lonely.ts"],
+  "changed_symbols": []
+}

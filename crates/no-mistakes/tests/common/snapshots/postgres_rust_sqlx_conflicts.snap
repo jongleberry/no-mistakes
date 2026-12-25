@@ -110,7 +110,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/input.rs",
           "line": 8,
-          "message": "src/input.rs:8: executed INSERT SQL is not statically recoverable",
+          "message": "src/input.rs:8: executed INSERT SQL is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "custom!(fetch => sqlx::query(\"SELECT 1\").execute(db));",
           "target": "insert"

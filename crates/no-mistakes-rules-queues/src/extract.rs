@@ -131,12 +131,10 @@ fn extract_queue_facts<'a>(
         single_flight: Default::default(),
         namespace_imports: HashMap::new(),
         processor_spans: index.processor_spans,
-        dispatch_dynamic_workers: HashSet::new(),
-        dispatch_jobs: HashMap::new(),
+        workers: Default::default(),
         dispatch_scopes: HashSet::new(),
         function_stack: Vec::new(),
         top_level_callables: 0,
-        worker_stack: Vec::new(),
         worker_rate_limit: Default::default(),
         shared_rate_limit: super::extract_visitor::RateLimitState::new(
             scoping.is_some() && needs_rate_limit_scoping(source),
@@ -144,6 +142,7 @@ fn extract_queue_facts<'a>(
     };
     super::number_scope::seed_program(&mut visitor, program);
     visitor.visit_program(program);
+    visitor.workers.settle(&mut visitor.facts);
     visitor.bind_class_fields();
     super::single_flight::finish(&mut visitor);
     if !visitor.non_queue_declarations.is_empty() {

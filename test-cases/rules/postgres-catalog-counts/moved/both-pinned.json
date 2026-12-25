@@ -1,0 +1,13 @@
+{
+  "sqlVerdicts": [
+    {"file": "queries/middle.sql", "span": [114, 151], "rule": "postgres-catalog-counts", "subcheck": "sql-counts",
+     "status": "abstain", "advisory": true,
+     "residualReasons": ["executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely"]},
+    {"file": "queries/report.sql", "span": [0, 37], "rule": "postgres-catalog-counts", "subcheck": "sql-counts",
+     "status": "abstain", "advisory": true,
+     "residualReasons": ["executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely"]},
+    {"file": "queries/report.sql", "span": [62, 98], "rule": "postgres-catalog-counts", "subcheck": "sql-counts",
+     "status": "abstain", "advisory": true,
+     "residualReasons": ["executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely"]}
+  ]
+}

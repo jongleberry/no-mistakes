@@ -50,11 +50,12 @@ pub(super) fn note_enqueue<'a>(
         job: job.clone(),
         job_import,
         raw_job,
-        worker_index: visitor.worker_stack.last().copied(),
+        worker_index: None,
         ordering_key: None,
         self_dedup: false,
         priority,
     });
+    visitor.workers.own_producers(recorded..recorded + 1);
     crate::job_options::note_argument_options(visitor, binding.clone(), &job, call, options);
     if let Some(index) = options {
         crate::single_flight::note_ordering_key(visitor, call, index, recorded);
@@ -119,12 +120,15 @@ pub(super) fn note_worker(
     visitor
         .worker_rate_limit
         .note_worker_span(call.span.start, index);
+    visitor.workers.record(call.span.start, index);
     if let Some(arg) = call.arguments.get(processor_index) {
         if crate::extract_job_id::is_imported_callee(visitor, &call.callee) {
             visitor.note_rate_limit_processor(arg, index, true);
         }
         let span = arg.span();
-        visitor.processor_spans.push((span.start, span.end, index));
+        visitor
+            .processor_spans
+            .push((span.start, span.end, call.span.start));
     }
 }
 

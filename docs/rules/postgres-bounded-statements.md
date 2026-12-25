@@ -26,6 +26,17 @@ With migration-only evidence, the rule still checks unrelated relations when
 replay proves the dependencies of a conditional index drop. The scoped warning
 identifies each omitted relation and its available migration locations.
 
+A lookup by a list of lower-case names is as safe as one by a list of ids when each
+name can match one row. The rule accepts `LOWER(handle) = ANY($1)` when a unique
+index holds `lower(handle)`, or when `handle` is a unique `text` or `varchar` column
+and a `CHECK` keeps it in lower case. It still reports the query when a partial index needs a condition that
+the query does not state, or when another `OR` arm tests a column that is not unique.
+The query inside a list gets the same judgment: it is accepted when the outer row fixes
+a key of its table, because it then reads one row for each outer row.
+The [bounded lookups](../../test-cases/rules/postgres-bounded-statements/issue-9081/fixture/lookups.sql)
+and [open queries](../../test-cases/rules/postgres-bounded-statements/issue-9081/fixture/open.sql)
+show both sides.
+
 When a configured catalog file is missing, matching migrations can still
 prove a primary key lookup is bounded. A lookup on a column without a unique key can
 still produce a finding. The report names the missing file in a warning.

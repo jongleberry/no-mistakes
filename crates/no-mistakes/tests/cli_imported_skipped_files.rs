@@ -215,7 +215,10 @@ fn file_inside_build_folder_counts_omitted_tracked_sibling_import() {
     );
     assert!(off.status.success());
     let stderr = String::from_utf8_lossy(&off.stderr);
-    assert!(stderr.contains("filesystem.followBuildOutput: true"), "{stderr}");
+    assert!(
+        stderr.contains("filesystem.followBuildOutput: true"),
+        "{stderr}"
+    );
     let off_json: serde_json::Value = serde_json::from_slice(&off.stdout).unwrap();
     assert_eq!(off_json["files"], serde_json::json!([]));
     assert_eq!(
@@ -278,7 +281,10 @@ fn missing_and_gitignored_build_output_targets_are_not_counted() {
         .filter_map(|item| item["path"].as_str())
         .collect();
     assert!(paths.is_empty(), "{paths:?}");
-    assert_eq!(json["diagnostics"][0]["kind"], "build-output-imports-skipped");
+    assert_eq!(
+        json["diagnostics"][0]["kind"],
+        "build-output-imports-skipped"
+    );
     let detail = json["diagnostics"][0]["detail"].as_str().unwrap();
     assert!(detail.starts_with("4 imports "), "{detail}");
 }

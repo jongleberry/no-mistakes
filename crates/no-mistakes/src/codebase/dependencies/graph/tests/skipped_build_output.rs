@@ -56,8 +56,10 @@ fn absolute_specifiers_count_only_tracked_extension_and_index_targets() {
     };
 
     let count_for = |specs: &[&str]| {
-        let mut facts = TsFileFacts::default();
-        facts.imports = specs.iter().map(|s| import_spec(s)).collect();
+        let facts = TsFileFacts {
+            imports: specs.iter().map(|s| import_spec(s)).collect(),
+            ..Default::default()
+        };
         graph_files.count_omitted_build_output_imports([importer.as_path()], &probe, |_, visit| {
             visit(&facts);
         })

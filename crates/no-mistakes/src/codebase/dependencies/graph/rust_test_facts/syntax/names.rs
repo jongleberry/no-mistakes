@@ -1,5 +1,5 @@
 //! What a module declares and which globs it imports.
-//! The ordinary graph resolves names with these. Cargo plans do not read them.
+//! The ordinary graph and Cargo plans resolve names with these.
 use super::{Parsed, ScopedPath};
 use syn::ext::IdentExt;
 use syn::{Item, Visibility};

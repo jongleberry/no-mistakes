@@ -1,4 +1,4 @@
-# Playwright remains unreferenced by the dynamic-import rule and stays scoped.
+# A Playwright change affects the Playwright plan alone.
 projects:
   database-resources: { root: . }
   union-resources: { root: . }

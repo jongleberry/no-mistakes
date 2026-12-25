@@ -1,0 +1,8 @@
+# The root config can name tests of a project below it.
+version: 2
+projects:
+  app:
+    root: src
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [app]

@@ -37,16 +37,13 @@ pub(super) fn policy(config: &NoMistakesConfig) -> Result<Policy> {
         }
         unanalyzable = stricter(unanalyzable, resolved.unanalyzable);
     }
-    if !saw || !low {
+    if !saw {
         return Ok(Policy {
             low: false,
             unanalyzable: Unanalyzable::Report,
         });
     }
-    Ok(Policy {
-        low: true,
-        unanalyzable,
-    })
+    Ok(Policy { low, unanalyzable })
 }
 
 fn stricter(left: Unanalyzable, right: Unanalyzable) -> Unanalyzable {

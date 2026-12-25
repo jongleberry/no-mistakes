@@ -18,6 +18,8 @@ mod current_database;
 mod ddl_compat_lifecycle;
 #[path = "bounded_statements/ddl_search_path.rs"]
 mod ddl_search_path;
+#[path = "bounded_statements/derived_pins.rs"]
+mod derived_pins;
 #[path = "bounded_statements/domain_rows.rs"]
 mod domain_rows;
 #[path = "bounded_statements/domain_rows_alias.rs"]

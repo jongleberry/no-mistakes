@@ -35,6 +35,7 @@ pub enum ExportEnd {
 pub struct FollowedExport {
     pub end: Option<ExportEnd>,
     pub seen: Vec<String>,
+    pub unread: Vec<PathBuf>,
 }
 
 /// `Stable` is an enqueue string: a blocked export stops the walk, and an
@@ -60,11 +61,13 @@ pub fn follow_export<R: ImportResolverFacade>(
         stable: kind == FollowKind::Stable,
         visited: HashSet::new(),
         seen: BTreeSet::new(),
+        unread: BTreeSet::new(),
     };
     let end = walk.resolve(path, export);
     FollowedExport {
         end,
         seen: walk.seen.into_iter().collect(),
+        unread: walk.unread.into_iter().collect(),
     }
 }
 
@@ -82,6 +85,7 @@ struct Walk<'a, R> {
     stable: bool,
     visited: HashSet<(PathBuf, String)>,
     seen: BTreeSet<String>,
+    unread: BTreeSet<PathBuf>,
 }
 
 impl<R: ImportResolverFacade> Walk<'_, R> {
@@ -130,6 +134,7 @@ impl<R: ImportResolverFacade> Walk<'_, R> {
 
     fn stars(&mut self, path: &Path, export: &str, specifiers: &[String]) -> Option<ExportEnd> {
         let mut matched = None;
+        let mut no_facts = Vec::new();
         for specifier in specifiers {
             let base = self.visited.clone();
             let origin = self.follow(path, specifier, export);
@@ -137,13 +142,23 @@ impl<R: ImportResolverFacade> Walk<'_, R> {
             let Some(origin) = origin else {
                 continue;
             };
-            if matched.as_ref().is_some_and(|previous| previous != &origin) {
-                return None;
+            match origin {
+                ExportEnd::NoFacts { file } => no_facts.push(file),
+                ExportEnd::Origin(origin) => {
+                    if matched.as_ref().is_some_and(|previous| previous != &origin) {
+                        return None;
+                    }
+                    self.visited.extend(branch);
+                    matched = Some(origin);
+                }
             }
-            self.visited.extend(branch);
-            matched = Some(origin);
         }
-        matched
+        if let Some(origin) = matched {
+            return no_facts.is_empty().then_some(ExportEnd::Origin(origin));
+        }
+        let first = no_facts.first()?.clone();
+        self.unread.extend(no_facts);
+        Some(ExportEnd::NoFacts { file: first })
     }
 }
 

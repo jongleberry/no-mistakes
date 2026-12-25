@@ -100,6 +100,55 @@ fn queue_lexical_and_flow_check_json_snapshot() {
     assert_eq!(missing, [("flow.ts", "left"), ("flow.ts", "paint-child")]);
 }
 
+fn check_json(name: &str) -> (Option<i32>, serde_json::Value) {
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "--lock-timeout",
+            "0",
+            "--jobs",
+            "1",
+            "check",
+            "--root",
+            hop(name).to_str().unwrap(),
+            "--format",
+            "json",
+        ])
+        .output()
+        .expect("check command");
+    let json = serde_json::from_slice(&output.stdout).expect("check json");
+    (output.status.code(), json)
+}
+
+#[test]
+fn inline_default_barrel_stays_unresolved_without_false_findings() {
+    let (code, check) = check_json("inline-default-barrel");
+    assert_eq!(code, Some(0), "{check}");
+    assert_eq!(check["queues"], serde_json::json!([]), "{check}");
+
+    let queues = queues_json("inline-default-barrel", "check");
+    let rows = queues.as_array().unwrap();
+    assert!(
+        rows.iter().all(|row| !matches!(
+            row["kind"].as_str(),
+            Some("missing-job-option" | "unmatched-producer")
+        )),
+        "{queues}"
+    );
+}
+
+#[test]
+fn namespace_member_export_keeps_queue_origin_for_missing_options() {
+    let (code, check) = check_json("namespace-member-reexport");
+    assert_eq!(code, Some(1), "{check}");
+    let rows = check["queues"].as_array().unwrap();
+    let finding = rows
+        .iter()
+        .find(|row| row["kind"] == "missing-job-option" && row["job"] == "ship")
+        .unwrap_or_else(|| panic!("missing ship finding: {check}"));
+    assert_eq!(finding["file"], "src/use.ts", "{check}");
+    assert_eq!(finding["queueFile"], "src/warehouse.ts", "{check}");
+}
+
 #[test]
 fn queue_required_options_resolved_receiver_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

@@ -381,3 +381,38 @@ fn queue_policies_follow_the_namespace_that_the_enqueue_names_check_json_snapsho
     let shipping = ("missing-job-option", "src/shipping.ts");
     assert_eq!(findings(unrelated), [ORDERS, shipping], "{unrelated}");
 }
+
+#[test]
+fn queue_policies_stay_incomplete_when_two_star_exports_are_unread() {
+    let fixture = root("two-broken-stars").canonicalize().unwrap();
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "--lock-timeout",
+            "0",
+            "--jobs",
+            "1",
+            "check",
+            "--root",
+            fixture.to_str().unwrap(),
+            "--format",
+            "json",
+        ])
+        .output()
+        .expect("check command");
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    let body: Value = serde_json::from_slice(&output.stdout).expect("check json");
+    let report = serde_json::json!({ "report": body });
+    let prefix = format!("{}/", fixture.display());
+    let mut files: Vec<&str> = incomplete(&report)
+        .into_iter()
+        .map(|file| file.strip_prefix(&prefix).unwrap_or(file))
+        .collect();
+    files.sort_unstable();
+    assert_eq!(files, ["src/one.ts", "src/two.ts"], "{body}");
+    assert_eq!(warned(&report, "No link to a queue"), 0, "{body}");
+}

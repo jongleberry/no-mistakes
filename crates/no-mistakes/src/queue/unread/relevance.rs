@@ -100,7 +100,7 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
             .flat_map(|(path, file)| {
                 queue_references(file)
                     .into_iter()
-                    .filter_map(|name| self.unread_origin(path, file, name, unread))
+                    .flat_map(|name| self.unread_origin(path, file, name, unread))
             })
             .collect()
     }
@@ -113,9 +113,13 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
         file: &FileFacts,
         name: &str,
         unread: &BTreeSet<PathBuf>,
-    ) -> Option<PathBuf> {
-        let (specifier, imported) = import_source(file, name)?;
-        let target = self.resolve(&specifier, path)?;
+    ) -> Vec<PathBuf> {
+        let Some((specifier, imported)) = import_source(file, name) else {
+            return Vec::new();
+        };
+        let Some(target) = self.resolve(&specifier, path) else {
+            return Vec::new();
+        };
         let followed = no_mistakes_rules_queues::follow_export(
             self.facts,
             self.resolver,
@@ -125,13 +129,18 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
             no_mistakes_rules_queues::FollowKind::Value,
         );
         match followed.end {
-            Some(no_mistakes_rules_queues::ExportEnd::NoFacts { file })
-                if unread.contains(&file) =>
-            {
-                Some(file)
+            Some(no_mistakes_rules_queues::ExportEnd::NoFacts { file }) => {
+                let files = if followed.unread.is_empty() {
+                    vec![file]
+                } else {
+                    followed.unread
+                };
+                files
+                    .into_iter()
+                    .filter(|file| unread.contains(file))
+                    .collect()
             }
-            Some(no_mistakes_rules_queues::ExportEnd::Origin(_)) => None,
-            _ => None,
+            Some(no_mistakes_rules_queues::ExportEnd::Origin(_)) | None => Vec::new(),
         }
     }
 }

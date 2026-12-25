@@ -68,7 +68,7 @@ pub(crate) fn lookup_export<R: ImportResolverFacade>(
     want: Want<'_>,
 ) -> Option<String> {
     let origin = origin_of(facts, resolver, remapper, path, specifier, imported, want)?;
-    read_origin(facts, &origin, want)
+    read_origin(facts, &origin, want, imported == BOUND_DEFAULT)
 }
 
 pub(crate) struct QueueOrigin {
@@ -149,12 +149,13 @@ fn read_origin(
     facts: &HashMap<PathBuf, FileFacts>,
     origin: &ExportOrigin,
     want: Want<'_>,
+    allow_bound_default: bool,
 ) -> Option<String> {
     let file = facts.get(&origin.file)?;
     export::direct_export(file, &origin.export, want)
         .or_else(|| binding_queue_name(file, &origin.binding, want))
         .or_else(|| {
-            (origin.export == "default")
+            (allow_bound_default && origin.export == "default")
                 .then(|| export::direct_export(file, BOUND_DEFAULT, want))
                 .flatten()
         })

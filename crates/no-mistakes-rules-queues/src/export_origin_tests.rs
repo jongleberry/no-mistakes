@@ -142,3 +142,64 @@ fn an_explicit_stable_export_does_not_read_a_star() {
     let followed = follow(&facts, "/shop.ts", "job", FollowKind::Stable);
     assert_eq!(followed.end, None);
 }
+
+#[test]
+fn exported_const_holding_namespace_member_follows_its_reexport() {
+    let mut shop = FileFacts::default();
+    shop.exported_values.insert("parcels".into());
+    shop.string_imports.insert(
+        "all.parcels".into(),
+        ("./warehouse".into(), "parcels".into()),
+    );
+    shop.reexports
+        .push(("parcels".into(), "all.parcels".into()));
+    let mut warehouse = FileFacts::default();
+    warehouse.exported_values.insert("parcels".into());
+    let facts = HashMap::from([
+        (PathBuf::from("/shop.ts"), shop),
+        (PathBuf::from("/warehouse.ts"), warehouse),
+    ]);
+    let followed = follow(&facts, "/shop.ts", "parcels", FollowKind::Value);
+    assert_eq!(
+        followed.end,
+        Some(ExportEnd::Origin(ExportOrigin {
+            file: PathBuf::from("/warehouse.ts"),
+            binding: "parcels".into(),
+            export: "parcels".into(),
+        }))
+    );
+}
+
+#[test]
+fn two_star_exports_to_unread_files_report_both_unread_paths() {
+    let mut shop = FileFacts::default();
+    shop.star_exports.push("./one".into());
+    shop.star_exports.push("./two".into());
+    let facts = HashMap::from([(PathBuf::from("/shop.ts"), shop)]);
+    let edges = [
+        ("/shop.ts", "./one", "/one.ts"),
+        ("/shop.ts", "./two", "/two.ts"),
+    ];
+    let map = edges
+        .into_iter()
+        .map(|(f, s, t)| ((PathBuf::from(f), s.to_string()), PathBuf::from(t)))
+        .collect();
+    let followed = follow_export(
+        &facts,
+        &MapResolver(map),
+        &Identity,
+        Path::new("/shop.ts"),
+        "parcels",
+        FollowKind::Value,
+    );
+    assert_eq!(
+        followed.end,
+        Some(ExportEnd::NoFacts {
+            file: PathBuf::from("/one.ts"),
+        })
+    );
+    assert_eq!(
+        followed.unread,
+        vec![PathBuf::from("/one.ts"), PathBuf::from("/two.ts")]
+    );
+}

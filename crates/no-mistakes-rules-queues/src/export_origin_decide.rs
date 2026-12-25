@@ -10,6 +10,15 @@ pub(super) fn decide(file: &FileFacts, export: &str, stable: bool) -> Step {
         if let Some((specifier, imported)) = imported_binding(file, local) {
             return Step::Follow(specifier.to_string(), imported.to_string());
         }
+        if let Some((_, bound)) = file
+            .reexports
+            .iter()
+            .find(|(exported, _)| exported == export)
+        {
+            if let Some((specifier, imported)) = imported_binding(file, bound) {
+                return Step::Follow(specifier.to_string(), imported.to_string());
+            }
+        }
         return Step::Origin {
             binding: export.to_string(),
             export: export.to_string(),

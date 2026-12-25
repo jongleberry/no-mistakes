@@ -8,7 +8,6 @@ pub(super) fn mark(pins: &mut [(usize, SqlBoundPin)]) {
             && pin.qualified_reads.is_empty()
             && !pin.null_safe
             && !pin.unqualified_candidate
-            && pin.expression.is_none()
             && pin.alternative.is_none();
     }
 }

@@ -62,6 +62,7 @@ pub(super) fn bound(table: &Table, scope: &Scope, at: (usize, usize)) -> SqlBoun
     SqlBoundQuery {
         input_mode: Default::default(),
         outputs: Vec::new(),
+        item_columns: true,
         capped: false,
         items,
         group_constant: false,

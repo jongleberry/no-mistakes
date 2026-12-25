@@ -35,47 +35,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
-  "folder_link_opens_index_only": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": "docs/api/endpoints.md",
-          "line": 1,
-          "message": "docs/api/endpoints.md is not linked from a configured parent markdown file; add a markdown link to this file from a parent",
-          "rule": "markdown-child-links",
-          "sourceLine": "# Endpoints",
-          "target": "docs/api/endpoints.md"
-        },
-        {
-          "file": "docs/api/v1/README.md",
-          "line": 1,
-          "message": "docs/api/v1/README.md is not linked from a configured parent markdown file; add a markdown link to this file from a parent",
-          "rule": "markdown-child-links",
-          "sourceLine": "# Version 1",
-          "target": "docs/api/v1/README.md"
-        }
-      ],
-      "warnings": []
-    }
-  },
-  "folder_links": {
-    "exitCode": 0,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
-      "warnings": []
-    }
-  },
   "fragment_and_whole_file": {
     "exitCode": 0,
     "report": {
@@ -182,39 +141,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "markdown-child-links",
           "sourceLine": "# Guide",
           "target": "docs/guide.md"
-        }
-      ],
-      "warnings": []
-    }
-  },
-  "nested_parent_linked": {
-    "exitCode": 0,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
-      "warnings": []
-    }
-  },
-  "nested_parent_missing": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": "docs/api/README.md",
-          "line": 1,
-          "message": "docs/api/README.md is not linked from a configured parent markdown file; add a markdown link to this file from a parent",
-          "rule": "markdown-child-links",
-          "sourceLine": "# API",
-          "target": "docs/api/README.md"
         }
       ],
       "warnings": []

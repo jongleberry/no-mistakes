@@ -8,3 +8,6 @@ file does not state.
 `helpers.yml` and `helpers-stale.yml` do the same for a literal inside a helper of
 the same file that only returns its argument. `helpers-unknown.yml` reads
 helpers whose result the file does not state, and a file type that is not read.
+
+`missing.yml` names a declaration that does not exist. That is an empty set, so
+only the entry with `minSize` is a finding.

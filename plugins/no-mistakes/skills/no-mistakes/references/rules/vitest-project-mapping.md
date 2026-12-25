@@ -59,12 +59,6 @@ normalization; matching none or several projects is a finding. A script file
 under `__tests__/` without a test name (`.test.` or `.spec.`) can be a helper: it
 is a finding only when several projects match it.
 
-Without any Vitest project, every selected test is a finding. Without
-`tests.vitest.configs`, only a `vitest.config.*` at the repository root is read.
-When a `vite.config.*`, or a `vitest.config.*` in another folder, sits above a
-selected test and no project was found, the check is `incomplete` instead: list
-that file in `tests.vitest.configs`, or declare `tests.vitest.projects`.
-
 ## Options and defaults
 
 `testExtensions` defaults to supported Vitest test extensions. Set

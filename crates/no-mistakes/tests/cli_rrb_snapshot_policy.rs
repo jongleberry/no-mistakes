@@ -380,6 +380,7 @@ fn finite_set_consistency_forms_json_matches_snapshot() {
             rule("helpers_unknown", dir, "helpers-unknown.yml"),
             rule("unknown", dir, "unknown.yml"),
             rule("unknown_advise", dir, "unknown-advise.yml"),
+            rule("missing", dir, "missing.yml"),
         ],
     );
 }

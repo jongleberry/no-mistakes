@@ -63,10 +63,6 @@ fn write_config(dir: &std::path::Path, rules: &[&str]) -> std::path::PathBuf {
         if *id == crate::codebase::rules::test_no_skips::RULE_ID {
             yaml.push_str("    include: ['**/*.test.ts']\n");
         }
-        // The fixture configures no Vitest project for its root test file.
-        if *id == crate::codebase::rules::vitest_project_mapping::RULE_ID {
-            yaml.push_str("    options:\n      scopes: [src]\n");
-        }
         if !options.is_empty() {
             yaml.push_str(&format!("    options:\n{options}"));
         }

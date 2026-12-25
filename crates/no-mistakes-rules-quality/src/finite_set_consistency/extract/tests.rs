@@ -172,6 +172,7 @@ END $$;
 #[test]
 fn an_unclosed_sql_enum_proves_no_label() {
     assert!(extract_sql_enum("CREATE TYPE status AS ENUM ('open'", "status").is_empty());
+    assert!(extract_sql_enum("CREATE TYPE other AS ENUM ('a')", "missing").is_empty());
 }
 
 #[test]

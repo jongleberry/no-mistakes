@@ -282,12 +282,16 @@ Only TypeScript and JavaScript files are read. A set in another file, such as
 Anything the declaration does not spell out is unanalyzable, at its own line,
 and follows `options.unanalyzable`: an identifier, including an imported one, a
 spread, a computed key, a getter for `property`, any other call, a conditional,
-`${}` in a template, a type reference inside a union, an open part such as
-`(string & {})`, or a declaration that does not exist. The
+`${}` in a template, a type reference inside a union, or an open part such as
+`(string & {})`. The
 comparisons and `minSize` of that set are then skipped, so half of an inventory
 never looks like a mismatch. To fix it, write the values out in the
 declaration, or point `target` at the declaration that lists them. A spread
 before `property` in the same entry is fine, because `property` overrides it.
+
+A declaration that does not exist is an empty set, so set `minSize: 1` to fail
+when it is renamed. For `ts-literal-union` and `ts-const-object-values` it is
+unanalyzable instead.
 
 `sql-enum` reads `CREATE TYPE <target> AS ENUM (...)`. The name may be quoted
 and may have a schema on either side: `status`, `"Status"` and

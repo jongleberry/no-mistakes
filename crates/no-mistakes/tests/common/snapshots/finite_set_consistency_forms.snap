@@ -281,6 +281,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/ui.ts",
+          "line": 1,
+          "message": "finite set 'required' extracted 0 values but minSize is 1",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const STATUS = [\"open\", \"closed\"] as const;"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "unknown": {
     "exitCode": 1,
     "report": {
@@ -301,10 +321,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/unknown.ts",
           "line": 1,
-          "message": "`MISSING` is unanalyzable: declaration not found. Provide a const array that lists its string literals.",
+          "message": "ui contains `closed` but MISSING does not",
           "rule": "finite-set-consistency",
           "sourceLine": "import { ARCHIVED, DEFAULTS, MORE, type Extra } from \"./shared\";",
-          "target": "MISSING"
+          "target": "closed"
+        },
+        {
+          "file": "src/unknown.ts",
+          "line": 1,
+          "message": "ui contains `open` but MISSING does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import { ARCHIVED, DEFAULTS, MORE, type Extra } from \"./shared\";",
+          "target": "open"
         },
         {
           "file": "src/unknown.ts",

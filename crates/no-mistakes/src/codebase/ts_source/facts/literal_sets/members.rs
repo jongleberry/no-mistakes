@@ -85,6 +85,8 @@ pub(super) fn from_initializer(
                 );
             }
         }
+        // `declare const NAME: Type` lists nothing, like a missing declaration.
+        (_, None) if !target.module_level_only() => {}
         _ => {
             set.unsupported.insert(set.line);
         }

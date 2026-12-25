@@ -22,7 +22,7 @@ struct Collector<'t, 's> {
 
 /// A module-level declaration wins, exported or not. Only a kind that also
 /// reads namespaces and functions falls back to the first one found there.
-fn collect(program: &Program<'_>, targets: &Targets) -> Sets {
+pub(crate) fn collect(program: &Program<'_>, targets: &Targets) -> Sets {
     let mut collector = Collector {
         source: program.source_text,
         targets: targets.iter().collect(),

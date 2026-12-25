@@ -52,7 +52,7 @@ comparisons:
     assert!(
         findings[0]
             .message
-            .contains("`MissingRouteName` is unanalyzable: declaration not found"),
+            .contains("finite set 'missingUnion' extracted 0 values but minSize is 1"),
         "{findings:?}"
     );
 }

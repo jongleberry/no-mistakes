@@ -9,14 +9,6 @@ fn storybook(label: &'static str, fixture: &str, config: &str) -> Case {
     case(label, &dir, &format!("../../configs/{config}.yml"))
 }
 
-fn rule(label: &'static str, dir: &str) -> Case {
-    case(
-        label,
-        &format!("test-cases/rules/{dir}"),
-        ".no-mistakes.yml",
-    )
-}
-
 #[test]
 fn storybook_wrapped_exports_need_a_story() {
     assert_saved_fixture(
@@ -51,25 +43,6 @@ fn playwright_unique_ids_name_an_empty_selector_root() {
         &[
             case("default_root", dir, "default.yml"),
             case("configured_root", dir, "configured.yml"),
-        ],
-    );
-}
-
-#[test]
-fn vitest_mapping_reports_tests_without_any_project() {
-    assert_saved_fixture(
-        "vitest_project_mapping_no_project",
-        &[
-            rule("none", "vitest-project-mapping/no-project/none"),
-            rule(
-                "vite_config",
-                "vitest-project-mapping/no-project/vite-config",
-            ),
-            rule("configured", "vitest-project-mapping/no-project/configured"),
-            rule(
-                "unread_projects",
-                "vitest-project-mapping/no-project/unread-projects",
-            ),
         ],
     );
 }

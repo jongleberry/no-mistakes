@@ -39,7 +39,10 @@ pub(super) fn extract(
         return 1;
     }
     let Some(set) = file.set else {
-        report(1, "declaration not found");
+        // For the other kinds this is an empty set, which `minSize` can reject.
+        if key.module_level_only() {
+            report(1, "declaration not found");
+        }
         return 1;
     };
     for line in &set.unsupported {

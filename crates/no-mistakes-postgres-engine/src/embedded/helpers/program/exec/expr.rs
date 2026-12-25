@@ -49,7 +49,7 @@ impl Machine<'_> {
                 self.eval_eq(left, right, *strict, *negate, path)
             }
             Expr::Add(left, right) => self.eval_add(left, right, path),
-            Expr::Opaque => return None,
+            Expr::Method(..) | Expr::Opaque => return None,
         }?;
         (!crate::embedded::forms_limit::over(forks.len(), MAX_EMBEDDED_SQL_VARIANTS))
             .then_some(forks)

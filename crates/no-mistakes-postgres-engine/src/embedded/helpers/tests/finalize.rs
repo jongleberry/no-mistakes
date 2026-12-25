@@ -35,6 +35,7 @@ fn fragment_site() -> crate::embedded::helpers::ImportedSite {
         value_used: true,
         line: 1,
         constant: Some(true),
+        given: Vec::new(),
     }
 }
 

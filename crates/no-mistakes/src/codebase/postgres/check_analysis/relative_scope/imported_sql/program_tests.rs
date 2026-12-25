@@ -106,6 +106,7 @@ fn missing_modules_and_void_programs_fail_closed() {
         value_used: true,
         line: 1,
         constant: None,
+        given: Vec::new(),
     };
     assert!(shared.fill(0, &options, &path, &site).is_none());
     let repeated = sql("SELECT 1");

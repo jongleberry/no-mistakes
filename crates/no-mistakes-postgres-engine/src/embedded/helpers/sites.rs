@@ -1,4 +1,5 @@
-use super::summary::ImportedSite;
+use super::summary::{ImportedSite, SiteArg, SiteKind};
+use super::{sentinel, GivenStep};
 
 /// Imported-helper calls seen during one walk. A call expression can be
 /// recovered more than once (provenance, composition, alternatives), so each
@@ -7,6 +8,8 @@ use super::summary::ImportedSite;
 pub struct Sites {
     list: Vec<ImportedSite>,
     starts: Vec<u32>,
+    /// The site of the same helper call before any other call got its statement.
+    origins: Vec<usize>,
 }
 
 impl Sites {
@@ -16,15 +19,86 @@ impl Sites {
             .iter()
             .zip(&self.starts)
             .position(|(known, at)| *at == start && *known == site);
-        existing.unwrap_or_else(|| {
-            self.list.push(site);
-            self.starts.push(start);
-            self.list.len() - 1
+        existing.unwrap_or_else(|| self.push(start, site))
+    }
+
+    /// The statement that `text` holds before any call got it, and what the
+    /// calls after that did. Two texts of one statement have the same first part.
+    pub(crate) fn split(&self, text: &str) -> (String, Vec<GivenStep>) {
+        let mut holes = sentinel::find_all(text);
+        if let ([(_, index)], true) = (holes.as_slice(), sentinel::is_bare(text)) {
+            let root = sentinel::encode(self.origins[*index]);
+            return (root, self.list[*index].given.clone());
+        }
+        let (mut end, mut steps) = (text.len(), Vec::new());
+        while let Some((range, index)) = holes.pop() {
+            let site = &self.list[index];
+            if range.end != end || !matches!(site.kind, SiteKind::Given(_)) {
+                break;
+            }
+            steps.splice(0..0, site.given.iter().cloned());
+            end = range.start;
+        }
+        (text[..end].to_string(), steps)
+    }
+
+    /// The opposite of [`Self::split`]. The text recorded for an earlier executor
+    /// keeps its own site, which does not have the later steps.
+    pub(crate) fn after(&mut self, root: &str, steps: Vec<GivenStep>) -> String {
+        let first = steps.iter().find_map(GivenStep::first);
+        let Some((at, line)) = first.map(|call| (call.span.0, call.line)) else {
+            return root.to_string();
+        };
+        let Some((_, index)) = sentinel::find_all(root).into_iter().next() else {
+            return root.to_string();
+        };
+        // A lone hole may still be a string, which no call can change.
+        if sentinel::is_bare(root) {
+            let mut site = self.list[index].clone();
+            site.given = steps;
+            let changed = self.intern(self.starts[index], site);
+            self.origins[changed] = index;
+            return sentinel::encode(changed);
+        }
+        let site = ImportedSite {
+            local: String::new(),
+            member: None,
+            kind: SiteKind::Given(index),
+            args: vec![SiteArg::Builder],
+            value_used: false,
+            line,
+            constant: None,
+            given: steps,
+        };
+        format!("{root}{}", sentinel::encode(self.intern(at, site)))
+    }
+
+    /// Source offset of the first helper call in `text`.
+    pub(crate) fn made_at(&self, text: &str) -> u32 {
+        let first = sentinel::find_all(text).into_iter().next();
+        first.map_or(0, |(_, index)| self.starts[index])
+    }
+
+    /// The site, when it is a helper call that can return a statement.
+    pub(crate) fn returns_statement(&self, index: usize) -> bool {
+        self.list.get(index).is_some_and(|site| {
+            site.kind == SiteKind::Sql && site.member.is_none() && site.constant.is_none()
         })
+    }
+
+    fn push(&mut self, start: u32, site: ImportedSite) -> usize {
+        self.list.push(site);
+        self.starts.push(start);
+        self.origins.push(self.list.len() - 1);
+        self.list.len() - 1
     }
 
     pub(crate) fn source_offset(&self, index: usize) -> Option<u32> {
         self.starts.get(index).copied()
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.list.is_empty()
     }
 
     pub(crate) fn into_list(self) -> Vec<ImportedSite> {

@@ -110,6 +110,16 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         self.shared.failures.extend(previous);
         outcomes.map_or_else(|| program.failure(), Callee::Done)
     }
+    fn keeps_builders(&mut self, name: &str) -> bool {
+        let Some((origin, local)) = self.shared.find(&self.file, name, None) else {
+            return false;
+        };
+        embedded(self.shared, self.options, &origin).is_some_and(|facts| {
+            let program = facts.exported_programs.get(&local);
+            facts.silent_functions.contains(&local)
+                || program.is_some_and(|program| program.keeps_builders())
+        })
+    }
 }
 
 pub(super) fn helper_program<R>(
@@ -122,7 +132,7 @@ pub(super) fn helper_program<R>(
     facts.exported_programs.get(local).cloned()
 }
 
-fn embedded<'a, R>(
+pub(super) fn embedded<'a, R>(
     shared: &Shared<'a, R>,
     options: &EmbeddedSqlOptions,
     origin: &Path,

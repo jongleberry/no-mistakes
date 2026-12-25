@@ -92,6 +92,8 @@ pub struct Param {
     /// Annotated as the `SQLStatement` type: the only parameter that may
     /// receive a caller's builder.
     pub builder: bool,
+    /// Annotated as a string, number or boolean, so it cannot hold a builder.
+    pub scalar: bool,
     pub default: Option<Expr>,
     /// The names an object pattern binds; `name` is then empty.
     pub fields: Option<Vec<Field>>,
@@ -106,6 +108,8 @@ pub struct Field {
     /// `SQLStatement | string`, or its default builds SQL or is a call. An
     /// unknown value of it is never read as a bound scalar.
     pub builder: bool,
+    /// Like [`Param::scalar`].
+    pub scalar: bool,
     pub default: Option<Expr>,
 }
 
@@ -176,6 +180,9 @@ pub enum Expr {
     Add(Box<Expr>, Box<Expr>),
     Append(Box<Expr>, Box<Expr>, Mark),
     Call(String, Vec<Expr>, u32),
+    /// `name.method(args)` or `name.member.method(args)`. It is not run: this
+    /// only says what the call gets.
+    Method(String, Vec<Expr>),
     /// `receiver.join('sep')`: constant text when the walk proved it, or a
     /// list this helper formats.
     Join(Mark, u32, Option<Box<Columns>>),

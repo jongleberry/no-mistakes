@@ -122,6 +122,8 @@ pub(crate) fn collect_calls<'a>(
         caught_try: None,
         loop_depth: 0,
         execution_loop: None,
+        innermost_loop: None,
+        break_ends_loop: false,
         function_scopes: Vec::new(),
         var_scopes: Vec::new(),
         functions,
@@ -147,6 +149,7 @@ pub(crate) fn collect_calls<'a>(
         composed_builders: Vec::new(),
         arrays: super::super::local_arrays::LocalArrays::collect(program, source, head_calls_only),
         site_groups: Default::default(),
+        statement_holders: Default::default(),
     };
     visitor.visit_program(program);
     finish::finish(visitor)

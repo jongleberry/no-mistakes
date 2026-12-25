@@ -73,7 +73,7 @@ fn insert(
     lowered.join_only = !known && lowered.returns_join();
     if known || lowered.join_only {
         programs.insert(name.to_string(), std::sync::Arc::new(lowered));
-    } else if lowered.is_silent() {
+    } else if lowered.keeps_builders() {
         silent.insert(name.to_string());
     }
 }
@@ -162,6 +162,14 @@ impl crate::embedded::helpers::program::exec::Callees for SameFile<'_> {
         let outcomes = run(&program, args, None, self, strict);
         self.depth -= 1;
         outcomes.map_or_else(|| program.failure(), Callee::Done)
+    }
+
+    fn keeps_builders(&mut self, name: &str) -> bool {
+        self.silent.contains(name)
+            || self
+                .programs
+                .get(name)
+                .is_some_and(|program| program.keeps_builders())
     }
 }
 

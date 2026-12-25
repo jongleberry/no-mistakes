@@ -127,6 +127,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) imported_value_origins: HashMap<String, (String, String)>,
     pub(crate) member_query_proof: MemberQueryProof,
     pub(super) builder_aliases: crate::fx::FxHashMap<String, Vec<String>>,
+    /// Objects and arrays that hold a statement a helper returned.
+    pub(super) statement_holders: crate::fx::FxHashMap<(u32, String), Vec<String>>,
     pub(super) argument_effects: Vec<super::executor_arguments::ArgumentEffect>,
     pub(super) argument_frames: usize,
     pub(super) builder_reference_exemptions: Vec<u32>,
@@ -171,6 +173,9 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) caught_try: Option<(u32, usize)>,
     pub(crate) loop_depth: usize,
     pub(super) execution_loop: Option<u32>,
+    pub(super) innermost_loop: Option<u32>,
+    /// A `break` here ends a loop, not a `switch`.
+    pub(super) break_ends_loop: bool,
     pub(crate) function_scopes: Vec<usize>,
     pub(crate) var_scopes: Vec<usize>,
     pub(crate) functions: resolve::LocalFunctions,

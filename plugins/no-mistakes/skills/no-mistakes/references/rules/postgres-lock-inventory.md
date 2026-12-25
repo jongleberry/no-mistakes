@@ -195,8 +195,8 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   calls anything: compute that default inside the helper's body;
 - the helper calls a function only for its effect, that call cannot be followed (its
   object has a spread, for example), and the function may change SQL. It may when it
-  appends, uses an SQL tag or calls anything, or when its body is not known: list the
-  properties, or make that call outside the helper if it does not change SQL;
+  appends, uses an SQL tag or calls anything but `console`, or when its body is not
+  known: list the properties, or pass it `statement.text`;
 - the query needs such a helper, and a `trustedSqlTags` tag other than
   `sql-template-strings` interpolates a value that is not known, which may be a
   fragment: keep the baseline entry;
@@ -208,14 +208,22 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   fragment inside the helper. A `const` of a number, text or boolean in the same file
   is read as a value, so declare an imported page size there.
 
-A helper, imported or in the same file, with plain parameters and given no fragment
-may call a function that cannot be followed, such as a logger. The query is still
-read, unless that call is given a statement or fragment whose text is part of the
-query, in an object with a spread for example: it may append to it. PostgreSQL rules
-that report unresolved SQL then report the query, also when it takes no lock. Leave
-the statement out of the object, or make the call outside the helper if it does not
-change the statement: a call there that appends to a helper's result can still hide
-a lock.
+A call may be given the statement that a helper returned, inside a helper or beside
+the query (`const s = orderById(id); log(s); await query(s);`). The call is
+followed when its body can be read: a lock that it appends is listed, also when
+only one branch makes the call. `console.*` changes nothing, and neither does a
+function in the repository that only reads the statement, or that passes only
+`statement.text`, `statement.values` or a string, number or boolean to a function
+or logger of its module (`logger.debug(statement.text)`). Any other call may append
+to the statement, so PostgreSQL rules that report unresolved SQL report the query,
+also when it takes no lock. This includes a function from a package, a method such
+as `logger.info({ statement })`, an object with a property or a spread, and a call
+that appends in a callback or in a loop that starts after the statement was made.
+Make the call beside the query and pass it `statement.text`, or make it after the
+query. A helper itself is only read past such a call when the call gets plain
+values, as in `log(id)`. A statement that is written beside the query itself
+(``const s = sql`…`; ``) is stricter: any call that gets it, also `console.log(s)`,
+leaves the query unresolved.
 
 ## Options and defaults
 

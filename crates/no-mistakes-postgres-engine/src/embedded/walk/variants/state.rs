@@ -30,6 +30,7 @@ impl ScopeVisitor<'_> {
         if self.head_calls_only {
             return;
         }
+        self.note_statement_holder(declaration);
         // Stored typed-helper results alias a mutable caller builder. Its
         // current SQL cannot become a snapshot for a later execution.
         let variants = if declaration
@@ -57,6 +58,7 @@ impl ScopeVisitor<'_> {
                 (listed, variants_limit || listed_limit)
             };
             self.set_variants(id.name.as_str(), variants, variants_limit);
+            self.share_given_text(id.name.as_str(), declaration.init.as_ref());
         }
     }
     pub(in crate::embedded::walk) fn assigned_variants(

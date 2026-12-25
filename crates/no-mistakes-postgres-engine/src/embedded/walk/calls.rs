@@ -1,8 +1,10 @@
-use super::variants::Recovered;
 use super::{resolve, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{CallExpression, Expression, ExpressionStatement};
 use oxc_span::GetSpan;
+
+mod chain;
+pub(super) use chain::chain;
 
 impl<'a> ScopeVisitor<'a> {
     /// Remembers a call that is a whole expression statement, whose value is discarded.
@@ -42,6 +44,7 @@ impl<'a> ScopeVisitor<'a> {
         } else {
             self.call_builder_effect(call)
         };
+        let given = self.given_calls(call, statement_append.as_ref().map(|(name, _)| name));
         let append_effect = match (&statement_append, &links) {
             (Some((name, _)), _) => self.hole_append_effect(name),
             (None, Some(chain)) => self.append_alias_effect(chain.links[0]),
@@ -126,72 +129,11 @@ impl<'a> ScopeVisitor<'a> {
         state.helper_ended_transactions.extend(ended_transactions);
         state.helper_ended_transactions.extend(direct_ended);
         self.apply_call_builder_effect(helper_effect);
+        self.apply_given_calls(given);
         self.apply_append_alias_effect(append_effect);
         // An unknown helper can replace a module namespace's `.query` export.
         if self.proven_lock_helper(call).is_none() {
             self.revoke_lock_helper_arguments(call, helpers);
-        }
-    }
-}
-
-// A fluent statement `q.append(a).append(b)` mutates the tracked builder `q`
-// once per link, in source order. The outermost call applies every link and
-// marks the inner calls so the walk, which visits them next, does not apply
-// them a second time.
-pub(super) struct Chain<'a> {
-    pub(super) root: String,
-    /// Innermost link first.
-    pub(super) links: Vec<&'a CallExpression<'a>>,
-}
-
-/// The links of `call` when it is `ident.append(..).append(..)…` with at
-/// least two links. A single link is the ordinary direct append.
-pub(super) fn chain<'a>(call: &'a CallExpression<'a>) -> Option<Chain<'a>> {
-    let mut links = Vec::new();
-    let mut current = call;
-    let root = loop {
-        let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&current.callee) else {
-            return None;
-        };
-        if member.property.name != "append" || member.optional || current.optional {
-            return None;
-        }
-        links.push(current);
-        match unwrap_ts_wrappers(&member.object) {
-            Expression::Identifier(id) => break id.name.to_string(),
-            Expression::CallExpression(inner) => current = inner,
-            _ => return None,
-        }
-    };
-    links.reverse();
-    (links.len() >= 2).then_some(Chain { root, links })
-}
-
-impl ScopeVisitor<'_> {
-    /// Marks every link but the outermost as applied by the outer call.
-    pub(super) fn consume_inner_links(&mut self, chain: &Chain<'_>) {
-        for link in &chain.links[..chain.links.len() - 1] {
-            self.consumed_links.insert(link.span.start);
-        }
-    }
-
-    /// The alternatives of the root after each link, in order.
-    pub(super) fn chain_variants(&self, chain: &Chain<'_>) -> Option<Vec<Recovered>> {
-        let binding = self.lookup(&chain.root)?;
-        if binding.variants_limit {
-            crate::embedded::forms_limit::note();
-        }
-        let mut current = binding.variants;
-        for link in &chain.links {
-            current = current.and_then(|prefix| self.append_step(&chain.root, prefix, link));
-        }
-        current
-    }
-
-    /// Applies each link's text to the root's recovered SQL.
-    pub(super) fn apply_chain(&mut self, chain: &Chain<'_>) {
-        for link in &chain.links {
-            resolve::apply_append_to(self, &chain.root, link);
         }
     }
 }

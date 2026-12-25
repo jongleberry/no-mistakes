@@ -11,7 +11,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "queues",
           "file": "src/queues.ts",
-          "message": "failed to parse src/queues.ts: parsing src/queues.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 57, end: 58 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 52, end: 53 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:29: syntax error: Expected `,` or `]` but found `;` (Opened here: 2:24)"
         }
       ],
       "integration": [],

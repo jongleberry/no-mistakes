@@ -1,3 +1,5 @@
+<!-- cspell:ignore psycopg -->
+
 # `postgres-no-offset`
 
 ## Why and when

@@ -43,6 +43,8 @@ impl Unit {
 pub(super) struct Units {
     pub(super) texts: Vec<Unit>,
     pub(super) composed: HashSet<u32>,
+    /// Start offsets of calls whose first argument is a trusted SQL fragment.
+    pub(super) trusted_arg_calls: HashSet<u32>,
 }
 
 /// What a composed `.append` chain adds: relations at their source lines, and
@@ -90,6 +92,19 @@ pub(super) fn collect<'a>(
             },
             AstKind::CallExpression(call) => {
                 bindings.appended(call, source, &mut units, unresolved);
+                let trusted_first_arg = call
+                    .arguments
+                    .first()
+                    .and_then(|arg| arg.as_expression())
+                    .is_some_and(|expr| {
+                        !matches!(
+                            no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr),
+                            ast::Expression::StringLiteral(lit) if lit.value.is_empty()
+                        ) && bindings.is_fragment(expr, 0)
+                    });
+                if trusted_first_arg {
+                    units.trusted_arg_calls.insert(call.span.start);
+                }
             }
             _ => {}
         }

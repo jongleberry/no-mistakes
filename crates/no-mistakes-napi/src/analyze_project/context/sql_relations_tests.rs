@@ -147,5 +147,11 @@ fn a_report_without_a_tag_is_rejected_before_any_file_is_read() {
         .err()
         .unwrap();
 
-    assert_eq!(error.to_string(), "sqlTags must contain at least one tag");
+    assert_eq!(
+        error.to_string(),
+        "at least one of sqlTags or importSpecifier is required"
+    );
 }
+
+#[path = "sql_relations_tests/executors.rs"]
+mod executors;

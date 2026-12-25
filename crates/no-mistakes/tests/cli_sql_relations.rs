@@ -159,7 +159,192 @@ fn a_request_without_a_usable_tag_or_relation_fails() {
             "a.b.c",
         ],
         &["src/matching.ts", "--sql-tag", "db#sql", "--relation", ""],
+        &["src/matching.ts", "--executor-name", "runSql"],
+        &["src/matching.ts", "--extra-executor-name", "runSql"],
+        &["src/matching.ts", "--exclude-executor-name", "read"],
+        &["src/matching.ts", "--executor-factory-name", "getClient"],
+        &["src/matching.ts", "--executor-type-name", "DbClient"],
+        &["src/matching.ts", "--import-specifier", "   "],
+        &[
+            "src/matching.ts",
+            "--import-specifier",
+            "@example/db",
+            "--executor-name",
+            "runSql",
+            "--extra-executor-name",
+            "otherSql",
+        ],
     ] {
         assert!(!run(args).status.success(), "{args:?}");
     }
+}
+
+fn executors_root() -> PathBuf {
+    no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/sql-relations/executors-fixture"),
+    )
+}
+
+fn run_executors(args: &[&str]) -> serde_json::Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .current_dir(executors_root())
+        .args(["sql-relations", "--root", "."])
+        .args(args)
+        .arg("--json")
+        .output()
+        .expect("no-mistakes should run");
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+#[test]
+fn named_executors_read_direct_aliased_scoped_and_unread_forms() {
+    let found = run_executors(&[
+        "src/direct.ts",
+        "src/same-name-other.ts",
+        "src/aliases-and-namespaces.ts",
+        "src/scoped.ts",
+        "src/unread.ts",
+        "--import-specifier",
+        "@example/db",
+        "--executor-factory-name",
+        "getClient",
+        "--executor-type-name",
+        "DbClient",
+    ]);
+    assert_eq!(
+        rows(&found, "relations", &["file", "line", "relation", "access"]),
+        [
+            "src/aliases-and-namespaces.ts 6 items read",
+            "src/aliases-and-namespaces.ts 7 orders read",
+            "src/direct.ts 4 items read",
+            "src/direct.ts 7 orders read",
+            "src/direct.ts 8 accounts read",
+            "src/direct.ts 10 items write",
+            "src/direct.ts 13 events read",
+            "src/direct.ts 15 items read",
+            "src/direct.ts 15 orders read",
+            "src/direct.ts 16 audit_log read",
+            "src/direct.ts 17 items read",
+            "src/direct.ts 19 items read",
+            "src/same-name-other.ts 21 real_items read",
+            "src/scoped.ts 6 items read",
+            "src/scoped.ts 12 orders write",
+            "src/unread.ts 14 items read",
+        ],
+        "{found:#?}"
+    );
+    assert_eq!(
+        rows(&found, "qualifiers", &["file", "line", "qualifier"]),
+        ["src/direct.ts 17 extra"],
+        "{found:#?}"
+    );
+    assert_eq!(
+        rows(&found, "unresolved", &["file", "line", "reason"]),
+        [
+            "src/direct.ts 11 unread-argument",
+            "src/direct.ts 18 unread-statement",
+            "src/direct.ts 19 unparsed-template",
+            "src/unread.ts 12 unread-argument",
+            "src/unread.ts 13 unread-argument",
+            "src/unread.ts 14 unread-argument",
+            "src/unread.ts 15 unread-argument",
+            "src/unread.ts 16 unread-argument",
+            "src/unread.ts 17 unread-argument",
+            "src/unread.ts 20 unread-argument",
+            "src/unread.ts 22 unread-argument",
+        ],
+        "{found:#?}"
+    );
+}
+
+#[test]
+fn executor_selection_flags_replace_extend_and_exclude_names() {
+    let replaced = run_executors(&[
+        "src/selection.ts",
+        "--import-specifier",
+        "@example/db",
+        "--executor-name",
+        "runCustom",
+    ]);
+    assert_eq!(
+        rows(&replaced, "relations", &["line", "relation", "access"]),
+        ["6 events read"]
+    );
+
+    let extended = run_executors(&[
+        "src/selection.ts",
+        "--import-specifier",
+        "@example/db",
+        "--extra-executor-name",
+        "runCustom",
+    ]);
+    assert_eq!(
+        rows(&extended, "relations", &["line", "relation", "access"]),
+        ["4 items read", "5 orders read", "6 events read"]
+    );
+
+    let excluded = run_executors(&[
+        "src/selection.ts",
+        "--import-specifier",
+        "@example/db",
+        "--exclude-executor-name",
+        "read",
+    ]);
+    assert_eq!(
+        rows(&excluded, "relations", &["line", "relation", "access"]),
+        ["4 items read"]
+    );
+}
+
+#[test]
+fn executors_combine_with_sql_tags_without_duplicate_unread_rows() {
+    let combined = run_executors(&[
+        "src/with-tags.ts",
+        "--sql-tag",
+        "@example/db#sql",
+        "--import-specifier",
+        "@example/db",
+    ]);
+    assert_eq!(
+        rows(&combined, "relations", &["line", "relation", "access"]),
+        [
+            "5 items read",
+            "7 orders read",
+            "8 ghost_untrusted read",
+            "9 accounts read",
+        ],
+        "{combined:#?}"
+    );
+    assert_eq!(
+        rows(&combined, "unresolved", &["line", "reason"]),
+        ["6 dynamic-relation", "8 unread-argument"],
+        "{combined:#?}"
+    );
+
+    let executors_only = run_executors(&[
+        "src/with-tags.ts",
+        "--import-specifier",
+        "@example/db",
+    ]);
+    assert_eq!(
+        rows(&executors_only, "relations", &["line", "relation", "access"]),
+        [
+            "5 items read",
+            "7 orders read",
+            "8 ghost_untrusted read",
+            "11 accounts read",
+        ],
+        "{executors_only:#?}"
+    );
+    assert_eq!(
+        rows(&executors_only, "unresolved", &["line", "reason"]),
+        [
+            "5 unread-argument",
+            "6 unread-argument",
+            "8 unread-argument",
+            "11 unread-argument",
+        ],
+        "{executors_only:#?}"
+    );
 }

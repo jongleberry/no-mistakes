@@ -8,7 +8,9 @@ boundary that names alone cannot enforce.
 ## What it catches
 
 It rejects a configured extension under a matching scope unless the exact path
-is allowlisted; TypeScript declaration files are exempt. Scope paths collapse
+is allowlisted; TypeScript declaration files are exempt. A configured extension
+with more than one dot, such as `.test.js`, matches the end of the file name.
+Scope paths collapse
 `./`, empty segments, and in-repo `..`, so `./src` is `src`. A leading `/` is
 repository-relative (`/src` is `src`). A scope that leaves the repository,
 such as `../outside`, is one finding on the config file at line 1

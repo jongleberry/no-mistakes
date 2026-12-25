@@ -70,8 +70,8 @@ Node API: `deadExports(options)`.
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, `computed-import`, `unresolved-glob`, or
-`incomplete-cjs-exports`), and a `message`. The
+`computed-created-require`, `computed-import`, `unresolved-glob`,
+`incomplete-cjs-exports`, or `unread-include`), and a `message`. The
 list covers the prepared
 TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.
@@ -101,3 +101,17 @@ qualified name, so a short class name can be dead while `App.Greeter` is
 referenced. The command exits non-zero when any checked name is dead. It does
 not guess references the extractor did not record. There is no `--config`
 flag; the command reads the `.no-mistakes.yml` at `--root`.
+
+A Rust result has `uncertain: true` when no use is known, but a package compiles
+a file that cannot be told, and a file that it could be, or a module below that
+one, contains the name. The same goes for
+a file of another package that takes the name from the crate root, when a macro
+writes the re-export there or the compiling package is not listed. The field is
+left out otherwise. An uncertain name does not count in `anyDead`, does not change the
+exit code, and is not in `--format paths`. A name with a known use can have more
+of them in such a file: the report is then partial too, and `importerCount` can be
+too low. `incompleteFiles` names the code with
+the reason `unread-include`: check by hand which file it compiles or which
+declaration it uses, or write the path as a literal and the re-export outside the
+macro. See
+[Names that repeat](../graph-edges.md#names-that-repeat).

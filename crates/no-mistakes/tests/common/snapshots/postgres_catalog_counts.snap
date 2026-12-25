@@ -115,10 +115,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "retired-shape.json",
-          "line": 1,
+          "line": 3,
           "message": "Baseline shape retiredShape is no longer configured. Restore the shape or remove its baseline entry.",
           "rule": "postgres-catalog-counts",
-          "sourceLine": "{",
+          "sourceLine": "\"retiredShape\": [\"work\"]",
           "target": "retiredShape"
         }
       ],

@@ -19,7 +19,10 @@ their documented simple-basename behavior.
 Config loading rejects unknown keys in `bannedBasenames` entries.
 
 Entry-level `scope` and `extensions` override the corresponding rule-wide
-options. Omitted entry fields inherit the rule-wide values. An explicit empty
+options. Omitted entry fields inherit the rule-wide values. When neither the
+entry nor the rule sets `extensions`, the entry matches its `name` with any
+single extension or none: `middleware` matches `middleware.ts` and `middleware`,
+not `middleware.config.ts`. An explicit empty
 extension list matches no simple basenames; `pattern` retains precedence over
 extension filtering. Entry scopes match a directory boundary, so `web` does not
 select `web-other`.
@@ -77,9 +80,10 @@ rules:
 A project `scope` such as `web` is optional. The examples below use repository
 scope so the banned basename is judged wherever it appears.
 
-By default a basename matches only `<name>.<ext>` where `<ext>` is one of
-`extensions`. The last dot is the extension boundary, so `middleware.ts` matches
-`middleware` but `middleware.config.ts` does not.
+When `extensions` is set, a basename matches by default only `<name>.<ext>`
+where `<ext>` is one of them. Without a list it matches the bare `<name>` and
+`<name>` with any single extension. The last dot is the extension boundary, so
+`middleware.ts` matches `middleware` but `middleware.config.ts` does not.
 
 ## Multi-part suffixes (`matchCompoundExtensions`)
 

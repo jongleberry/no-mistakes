@@ -11,26 +11,32 @@ use std::path::{Path, PathBuf};
 
 mod input_failures;
 
+/// The queue code of the files that are not TypeScript or JavaScript.
+#[derive(Default)]
+pub(super) struct LanguageSites {
+    pub(super) producers: Vec<InternalProducer>,
+    pub(super) workers: Vec<InternalWorker>,
+    /// Files that could not be read. Their failures are recorded already.
+    pub(super) failures: Vec<(PathBuf, String)>,
+}
+
 pub(super) fn language_queue_sites(
     root: &Path,
     session: &crate::codebase::analysis_session::AnalysisSession,
     config: &NoMistakesConfig,
     cli_filter: Option<&GlobSet>,
-) -> anyhow::Result<(Vec<InternalProducer>, Vec<InternalWorker>)> {
+) -> anyhow::Result<LanguageSites> {
     let lang = lang_config_from_v2(config);
     let globs = queue_globs_from_v2(config);
     if lang_config_is_empty(&lang) && globs.enqueues.is_empty() && globs.workers.is_empty() {
-        return Ok((Vec::new(), Vec::new()));
+        return Ok(LanguageSites::default());
     }
     let dataset = session.dataset(root);
     let all_files = dataset.paths_for(root);
     let sources = dataset.sources_for(root);
     let selected_inputs = input_failures::selected_inputs(root, &all_files, &lang, &globs);
-    crate::queue::outcomes::record_source_failures(
-        session,
-        selected_inputs.clone(),
-        input_failures::read_failures(&selected_inputs, &sources),
-    )?;
+    let failures = input_failures::read_failures(&selected_inputs, &sources);
+    crate::queue::outcomes::record_source_failures(session, selected_inputs, failures.clone())?;
     let mut producers = Vec::new();
     let mut workers = Vec::new();
     if !lang_config_is_empty(&lang) {
@@ -52,7 +58,11 @@ pub(super) fn language_queue_sites(
             &mut workers,
         );
     }
-    Ok((producers, workers))
+    Ok(LanguageSites {
+        producers,
+        workers,
+        failures,
+    })
 }
 
 fn extend_file(

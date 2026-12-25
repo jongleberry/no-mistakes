@@ -396,3 +396,28 @@ fn legacy_symbol_facts_keep_the_extension_based_query_facts() {
     // The symbols report still reads the historical parse.
     assert!(facts.legacy_symbols.is_some());
 }
+
+#[test]
+fn mdx_records_empty_boundary_facts_for_combined_storybook_plan() {
+    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/require-storybook-stories/fixture/mdx-story/stories/card.mdx",
+    );
+    let root = file.ancestors().nth(2).unwrap();
+    let facts = collect_file_facts(
+        root,
+        &file,
+        &CheckFactPlan {
+            storybook: true,
+            server_route_client_boundary: true,
+            ..Default::default()
+        },
+        None,
+    )
+    .unwrap();
+
+    assert!(facts.storybook.is_some());
+    assert_eq!(
+        facts.server_route_client_boundary,
+        Some(crate::codebase::rules::server_route_client_boundary::FileFacts::default())
+    );
+}

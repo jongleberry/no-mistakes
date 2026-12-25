@@ -1,8 +1,9 @@
-use super::demand_vec::DemandVec;
-use super::{TsFactPlan, TsFileFacts};
+use super::call_demand_injected::{collect_injected_calls, InjectedCallFact};
+use super::{demand_vec::DemandVec, TsFactPlan, TsFileFacts};
 use crate::codebase::dependencies::extract::{
     CallTargetIdentity, CallableId, FunctionCall, ImportKind, ImportedBindingKind, InvocationKind,
 };
+use crate::codebase::dependencies::graph::compute_file_import_reachability;
 use crate::fx::FxHashSet;
 use std::collections::HashSet;
 
@@ -40,7 +41,7 @@ pub(crate) struct ImportReachability {
 pub(crate) struct CallDemandState {
     pub(crate) vitest_import_calls: Vec<VitestImportCallFact>,
     pub(crate) vitest_import_calls_collected: bool,
-    pub(crate) injected_calls: Vec<super::call_demand_injected::InjectedCallFact>,
+    pub(crate) injected_calls: Vec<InjectedCallFact>,
     pub(crate) injected_calls_collected: bool,
     pub(crate) import_reachability: Option<Box<ImportReachability>>,
 }
@@ -58,6 +59,10 @@ impl TsFileFacts {
         self.function_calls.is_present()
     }
 
+    pub(crate) fn has_symbol_references(&self) -> bool {
+        self.symbol_references.is_present()
+    }
+
     pub(crate) fn raw_function_calls(&self) -> &[FunctionCall] {
         self.function_calls.raw_slice()
     }
@@ -67,18 +72,21 @@ impl TsFileFacts {
             self.call_demand.vitest_import_calls = collect_vitest_import_calls(self);
             self.call_demand.vitest_import_calls_collected = true;
         }
+        if !plan.function_calls && injected_require {
+            self.call_demand.injected_calls = collect_injected_calls(self);
+            self.call_demand.injected_calls_collected = true;
+        }
+        if !plan.function_calls || !plan.symbol_references {
+            self.call_demand.import_reachability = precompute_import_reachability(self, plan);
+        }
         if !plan.function_calls {
-            if injected_require {
-                self.call_demand.injected_calls =
-                    super::call_demand_injected::collect_injected_calls(self);
-                self.call_demand.injected_calls_collected = true;
-            }
-            let reachability = precompute_import_reachability(self, plan);
-            self.call_demand.import_reachability = reachability;
             self.function_calls = DemandVec::omitted();
         }
         if !plan.symbol_references {
             self.symbol_references = DemandVec::omitted();
+            self.erased_references.clear();
+            self.receiver_dispatch.objects.clear();
+            self.receiver_dispatch.super_access.clear();
         }
     }
 }
@@ -120,14 +128,10 @@ pub(crate) fn classify_vitest_receiver_ref<'a>(
     let (head, member) = receiver
         .split_once('.')
         .map_or((receiver, None), |(head, member)| (head, Some(member)));
-    let binding = if call.callee_binding_scope.is_none() {
-        facts
-            .imported_bindings
-            .iter()
-            .find(|binding| !binding.is_type_only && binding.local == head)
-    } else {
-        None
-    };
+    let binding = facts
+        .imported_bindings
+        .iter()
+        .find(|b| call.callee_binding_scope.is_none() && !b.is_type_only && b.local == head);
     if let Some(binding) = binding {
         if binding.specifier == "vitest" {
             let direct = match member {
@@ -182,12 +186,10 @@ fn precompute_import_reachability(
     if !has_scoped_import && !has_scoped_eval_import && !has_resources {
         return None;
     }
-    Some(Box::new(
-        crate::codebase::dependencies::graph::compute_file_import_reachability(
-            facts,
-            has_scoped_import,
-            has_scoped_eval_import || has_resources,
-            has_resources,
-        ),
-    ))
+    Some(Box::new(compute_file_import_reachability(
+        facts,
+        has_scoped_import,
+        has_scoped_eval_import || has_resources,
+        has_resources,
+    )))
 }

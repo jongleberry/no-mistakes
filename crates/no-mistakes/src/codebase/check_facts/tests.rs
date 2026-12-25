@@ -171,8 +171,9 @@ fn collect_check_facts_records_parse_error_details() {
 
 #[test]
 fn collect_check_facts_imports_include_reachability_metadata() {
-    let root = fixture_path("");
-    let file = fixture_path("src/everything.tsx");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/abstract-base-import-reachability");
+    let file = root.join("index.ts");
     let facts = collect_check_facts(
         &root,
         vec![file.clone()],
@@ -182,20 +183,23 @@ fn collect_check_facts_imports_include_reachability_metadata() {
         },
     );
     let file_facts = facts.ts.get(&file).expect("file facts are retained");
-
-    assert!(file_facts
+    let scope_id = file_facts
         .ts
         .imports
         .iter()
-        .any(|import| import.specifier == "./widget"));
-    assert!(
-        !file_facts.ts.has_function_calls(),
-        "import-only facts should omit raw function calls"
-    );
-    assert!(
-        file_facts.ts.call_demand.vitest_import_calls_collected,
-        "import-only facts should precompute vitest import call reachability"
-    );
+        .find(|import| import.specifier == "./dep")
+        .and_then(|import| import.function_scope_id)
+        .expect("require('./dep') inside Leaf::load has a function scope id");
+    assert!(!file_facts.ts.has_function_calls());
+    assert!(!file_facts.ts.has_symbol_references());
+    let reach = file_facts
+        .ts
+        .call_demand
+        .import_reachability
+        .as_deref()
+        .expect("import reachability should be precomputed");
+    assert!(reach.dependency.contains(&scope_id));
+    assert!(reach.evaluation.contains(&scope_id));
 }
 
 #[test]
@@ -411,31 +415,6 @@ fn collect_check_facts_parses_once_for_overlapping_fact_categories() {
     assert!(file_facts.nextjs_caching.is_some());
     assert!(file_facts.dynamic_imports.is_some());
     assert!(file_facts.source.is_some());
-}
-
-#[test]
-fn mdx_records_empty_boundary_facts_for_combined_storybook_plan() {
-    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../test-cases/rules/require-storybook-stories/fixture/mdx-story/stories/card.mdx",
-    );
-    let root = file.ancestors().nth(2).unwrap();
-    let facts = collect_file_facts(
-        root,
-        &file,
-        &CheckFactPlan {
-            storybook: true,
-            server_route_client_boundary: true,
-            ..Default::default()
-        },
-        None,
-    )
-    .unwrap();
-
-    assert!(facts.storybook.is_some());
-    assert_eq!(
-        facts.server_route_client_boundary,
-        Some(crate::codebase::rules::server_route_client_boundary::FileFacts::default())
-    );
 }
 
 #[test]

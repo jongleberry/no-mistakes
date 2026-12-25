@@ -45,7 +45,7 @@ fn reachable_function_scopes(
     if let Some(precomputed) = &facts.call_demand.import_reachability {
         return precomputed.dependency.clone();
     }
-    if !facts.has_function_calls() {
+    if !facts.has_function_calls() || !facts.has_symbol_references() {
         return HashSet::new();
     }
     compute_reachable_function_scopes(facts, facts.function_calls())

@@ -17,7 +17,7 @@ fn import_scopes(
             ImportRoots::Resource => precomputed.resource.clone(),
         };
     }
-    if !facts.has_function_calls() {
+    if !facts.has_function_calls() || !facts.has_symbol_references() {
         return HashSet::new();
     }
     import_scopes_from_calls(facts, facts.function_calls(), roots)

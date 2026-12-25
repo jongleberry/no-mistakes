@@ -12,6 +12,8 @@ where
     ///
     /// Deduplicates against existing forward ordinal slices using dense integer
     /// node IDs and rebuilds CSR offset/ordinal arrays once for the batch.
+    /// The rebuild leaves every node's slice in ordinal order; callers that need
+    /// sorted adjacency must sort again afterwards.
     pub(crate) fn extend_edges_preserving_ordinals(
         &mut self,
         edges: impl IntoIterator<Item = CanonicalEdge<Node, Kind>>,

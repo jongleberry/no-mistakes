@@ -20,7 +20,10 @@ pub(crate) fn extract_import_facts_with_forwarders(
     let skip = plan.needs_value_flow() && context.value_flow_exclude.contains(path);
     let demands = ExtractDemands {
         resources: plan.resources,
-        symbol_references: plan.symbol_references || plan.needs_value_flow(),
+        symbol_references: plan.symbol_references
+            || plan.imports
+            || plan.resources
+            || plan.needs_value_flow(),
         injected_require: context.injected_require,
         per_item_calls: plan.per_item_calls,
         query_chunk_proofs: plan.query_chunk_proofs,

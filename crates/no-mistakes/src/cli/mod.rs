@@ -10,7 +10,8 @@ pub use incomplete::warn_incomplete_files;
 pub use json_write::json_value;
 pub use json_write::{json_pretty, json_string, print_json, yaml_string};
 pub use output_format::{resolve_format, Format};
-pub use root_arguments::with_root_relative_spellings;
+pub(crate) use root_arguments::checked_spellings;
+pub use root_arguments::{checked_root_relative_spellings, with_root_relative_spellings};
 pub use traversal::{edge_view, TraversableEdge};
 pub(crate) use traversal::{
     prepared_edge_view, prepared_related_view, project_relationship_edge, related_edge_view,

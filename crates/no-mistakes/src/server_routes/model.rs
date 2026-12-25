@@ -28,6 +28,18 @@ pub struct ProjectReport {
 }
 
 impl ProjectReport {
+    pub fn resolve_roots(
+        &self,
+        root: &std::path::Path,
+        arguments: &[String],
+    ) -> anyhow::Result<Vec<String>> {
+        crate::cli::checked_spellings(root, arguments, false, true, |name| {
+            self.routes
+                .iter()
+                .any(|route| route.route == name || route.file == name)
+        })
+    }
+
     /// The routes whose file or route is one of `names`; every route without names.
     pub fn routes_named(&self, names: &[String]) -> Vec<&crate::server_routes::types::ServerRoute> {
         self.routes

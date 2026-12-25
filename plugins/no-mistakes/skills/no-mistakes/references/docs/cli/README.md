@@ -59,6 +59,7 @@ an error or a warning instead:
 | --- | --- |
 | `--root` that is not a directory, for any command | `invalid --root: …`, exit 2 |
 | A file for `dependents`, `dependencies`, `related`, `flow` or `import-usages` | `not a file: scr/b.ts`, exit 2 (or a warning for an earlier Git deletion in list commands; see below) |
+| A file for `queues edges`, `queues related`, `server routes`, `server edges`, `server related`, or Node `serverContracts` (`files`/`roots`) | `not a file: scr/b.ts`, exit 2 (known queue nodes and `/`-prefixed route filters outside `--root` stay accepted) |
 | `FILE#NAME` for `dependents`, `dependencies --symbols`, `related` or `flow`, when `FILE` does not export `NAME` | ``src/b.ts exports no `nope` ``, exit 2 |
 | A changed file for `ci impact`, `impacted-checks` or `tests plan` | a warning that names the file, exit 0 |
 
@@ -105,8 +106,8 @@ an error or a warning instead:
   local function or class name (such as `src/b.ts#Button`).
 - The Node API functions reject or warn in the same cases. Their root error
   starts with `invalid root: `.
-- `tests impact` and the queue, server, React, Swift and Playwright commands
-  check only `--root`. Check their file arguments yourself.
+- `tests impact` and the React, Swift and Playwright commands check only
+  `--root`. Check their file arguments yourself.
 
 ## Exit-code contract
 

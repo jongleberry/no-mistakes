@@ -17,7 +17,9 @@ normalized route as a request that supplies it.
 This check is intentionally conservative. It only reports statically visible
 route refs and statically visible query param reads such as `req.query.foo`,
 destructuring from `req.query`, Hono `c.req.query("foo")`, and direct
-`URLSearchParams(...).get("foo")` reads. When a `fetch()` call's HTTP method
+`URLSearchParams(...).get("foo")` reads. A statically known HTTP method
+matches an exact-method route first and falls back to a matching `all` route.
+When a `fetch()` call's HTTP method
 cannot be determined statically, a query parameter missing from every route
 matching that path is still reported in `mismatches` unless a matching `all`
 route is present, in which case missing parameters go to `unjudged`; any

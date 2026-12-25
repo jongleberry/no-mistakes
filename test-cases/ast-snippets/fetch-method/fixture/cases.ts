@@ -111,3 +111,47 @@ export function shadowedUndefined(undefined: RequestInit) {
 export function shadowedRequest(Request: new (u: string, i?: RequestInit) => unknown) {
   fetch(new Request("/api/shadowed-req", { method: "POST" }) as unknown as string);
 }
+
+const NS_METHOD = "DELETE";
+namespace api {
+  const NS_METHOD = "POST";
+  fetch("/api/ns-shadow", { method: NS_METHOD });
+}
+export function afterNamespace() {
+  fetch("/api/ns-outer", { method: NS_METHOD });
+}
+
+declare function buildInput(): unknown;
+
+export function exerciseRequestInputs(
+  req: Request,
+  reqInfo: RequestInfo,
+  urlObj: URL,
+  urlStr: string,
+) {
+  let letReq = new Request("/api/req-let", { method: "POST" });
+  fetch(letReq);
+  fetch(letReq, { method: "PUT" });
+  var varReq = new Request("/api/req-var", { method: "POST" });
+  fetch(varReq);
+  const cloneSource = new Request("/api/req-clone-src", { method: "POST" });
+  fetch(cloneSource.clone());
+  fetch(cloneSource.clone(), { method: "PATCH" });
+  fetch(req);
+  fetch(req, { headers: {} });
+  fetch(req, { method: "DELETE" });
+  fetch(reqInfo);
+  fetch(urlObj);
+  fetch(urlStr);
+  fetch(new URL("/api/url-obj", location.origin));
+  fetch(buildInput() as Request);
+  fetch(buildInput() as Request, { method: "PUT" });
+}
+
+export function shadowedTypeRequest() {
+  type Request = string;
+  const fn = (req: Request) => {
+    fetch(req);
+  };
+  return fn;
+}

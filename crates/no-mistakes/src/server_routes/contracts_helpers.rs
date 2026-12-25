@@ -100,11 +100,24 @@ fn matching_route<'a>(
     route_path: &str,
     method: Option<&str>,
 ) -> Option<&'a ServerRoute> {
-    patterns.iter().find_map(|(route, pattern)| {
-        (method.is_none_or(|method| route.method.eq_ignore_ascii_case(method))
-            && matcher::matches(route_path, pattern))
-        .then_some(*route)
-    })
+    match method {
+        Some(method) => patterns
+            .iter()
+            .find_map(|(route, pattern)| {
+                (route.method.eq_ignore_ascii_case(method) && matcher::matches(route_path, pattern))
+                    .then_some(*route)
+            })
+            .or_else(|| {
+                patterns.iter().find_map(|(route, pattern)| {
+                    (route.method.eq_ignore_ascii_case("all")
+                        && matcher::matches(route_path, pattern))
+                    .then_some(*route)
+                })
+            }),
+        None => patterns
+            .iter()
+            .find_map(|(route, pattern)| matcher::matches(route_path, pattern).then_some(*route)),
+    }
 }
 
 fn matching_routes<'a>(

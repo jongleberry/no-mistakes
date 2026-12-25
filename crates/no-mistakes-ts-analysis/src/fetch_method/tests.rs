@@ -58,6 +58,8 @@ const EXPECTED_CASES: &[(&str, Option<&str>)] = &[
     ("/api/mutated-opts", None),
     ("/api/mutated-by-member-opts", None),
     ("/api/shadow-undef", None),
+    ("/api/ns-shadow", Some("POST")),
+    ("/api/ns-outer", Some("DELETE")),
 ];
 
 fn fixture_source(name: &str) -> String {
@@ -102,9 +104,15 @@ fn ts_routes_matches_full_fetch_method_matrix() {
     let refs = extract_route_refs(&source, "cases.ts");
     let actual: Vec<(&str, Option<&str>)> = refs
         .iter()
+        .filter(|r| r.pattern != "/api/url-obj")
         .map(|r| (r.pattern.as_str(), r.method.as_deref()))
         .collect();
     assert_eq!(actual, EXPECTED_CASES);
+    let url_obj = refs
+        .iter()
+        .find(|r| r.pattern == "/api/url-obj")
+        .expect("url-obj route ref");
+    assert_eq!(url_obj.method.as_deref(), Some("GET"));
 }
 
 #[test]
@@ -148,6 +156,48 @@ fn fetch_visitor_matches_full_fetch_method_matrix() {
             .iter()
             .any(|f| f.path == "/api/shadowed-req"),
         "shadowed Request must not resolve /api/shadowed-req"
+    );
+
+    // Untraceable Request inputs report unknown unless init sets method;
+    // URL strings, URL objects, and shadowed `type Request = string` stay GET.
+    let req_inputs: Vec<(&str, &str)> = visitor
+        .fetches
+        .iter()
+        .filter(|f| {
+            matches!(
+                f.raw_path.as_str(),
+                "letReq"
+                    | "varReq"
+                    | "cloneSource.clone()"
+                    | "req"
+                    | "reqInfo"
+                    | "urlObj"
+                    | "urlStr"
+                    | "new URL(\"/api/url-obj\", location.origin)"
+                    | "buildInput() as Request"
+            )
+        })
+        .map(|f| (f.raw_path.as_str(), f.method.as_str()))
+        .collect();
+    assert_eq!(
+        req_inputs,
+        vec![
+            ("letReq", "unknown"),
+            ("letReq", "PUT"),
+            ("varReq", "unknown"),
+            ("cloneSource.clone()", "unknown"),
+            ("cloneSource.clone()", "PATCH"),
+            ("req", "unknown"),
+            ("req", "unknown"),
+            ("req", "DELETE"),
+            ("reqInfo", "unknown"),
+            ("urlObj", "GET"),
+            ("urlStr", "GET"),
+            ("new URL(\"/api/url-obj\", location.origin)", "GET"),
+            ("buildInput() as Request", "unknown"),
+            ("buildInput() as Request", "PUT"),
+            ("req", "GET"),
+        ]
     );
 }
 
@@ -241,5 +291,71 @@ fn fetch_method_covers_request_urls_and_scopes() {
             .iter()
             .any(|f| f.path == "/api/shadowed-url"),
         "shadowed URL must not resolve /api/shadowed-url"
+    );
+}
+
+#[test]
+fn preflight_skips_scope_build_for_literal_only_fetches() {
+    let literal_cases = [
+        "fetch('/api/a')",
+        "fetch('/api/a', { method: 'POST' })",
+        "fetch('/api/a', { headers: { accept: 'application/json' } })",
+        "fetch('/api/a', null)",
+        "fetch('/api/a', void 0)",
+        "const x = 1; console.log(x);",
+    ];
+    for source in literal_cases {
+        let allocator = Allocator::default();
+        let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+        assert!(
+            !preflight::program_needs_fetch_scope(&parsed.program),
+            "expected preflight false for: {source}"
+        );
+    }
+    let scope_cases = [
+        "const VERB = 'POST'; fetch('/api/a', { method: VERB })",
+        "fetch('/api/a', opts)",
+        "fetch('/api/a', { ...opts })",
+        "fetch(new Request('/api/a', { method: 'POST' }))",
+        "fetch(req)",
+        "fetch('/api/a', undefined)",
+        "fetch('/api/a', { method: flag ? 'POST' : 'PUT' })",
+    ];
+    for source in scope_cases {
+        let allocator = Allocator::default();
+        let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+        assert!(
+            preflight::program_needs_fetch_scope(&parsed.program),
+            "expected preflight true for: {source}"
+        );
+    }
+}
+
+#[test]
+fn env_reuses_caller_scoping_for_lazy_and_built_modes() {
+    let source = "const VERB = 'patch'; fetch('/api/x', { method: VERB });";
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    let semantic = oxc_semantic::SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(&parsed.program);
+    let semantic = &semantic.semantic;
+    let oxc_ast::ast::Statement::ExpressionStatement(stmt) = &parsed.program.body[1] else {
+        panic!("expected expression statement");
+    };
+    let oxc_ast::ast::Expression::CallExpression(call) = &stmt.expression else {
+        panic!("expected call expression");
+    };
+    let lazy_env =
+        FetchMethodEnv::from_program_with_semantic(&parsed.program, source, Some(semantic));
+    let built_env =
+        FetchMethodEnv::from_built_program_with_semantic(&parsed.program, source, Some(semantic));
+    assert_eq!(
+        extract_fetch_method(&call.arguments, &lazy_env).as_deref(),
+        Some("PATCH")
+    );
+    assert_eq!(
+        extract_fetch_method(&call.arguments, &built_env).as_deref(),
+        Some("PATCH")
     );
 }

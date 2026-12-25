@@ -75,8 +75,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     });
     let is_pure_reexport_module = plan.symbols && is_pure_reexport_program(program);
     let domain = if plan.has_domain_facts() || plan.call_sites {
-        let scoping = semantic.map(|built| built.semantic.scoping());
-        let queue_waits = (record_waits, scoping);
+        let queue_waits = (record_waits, semantic.map(|built| &built.semantic));
         domain::collect_domain_facts(program, path, source, plan, context, queue_waits)
     } else {
         domain::DomainFacts::default()

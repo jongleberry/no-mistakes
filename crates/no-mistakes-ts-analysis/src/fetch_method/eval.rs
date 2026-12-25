@@ -2,15 +2,17 @@ use super::env::ConstValue;
 use super::eval_values::{
     eval_method_value, eval_property_key, is_global_request_new, KeyMatch, MAX_DEPTH,
 };
+use super::request_type::{is_clone_call, unwrap_input_tracking_request};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    Argument, Expression, LogicalOperator, NewExpression, ObjectExpression, ObjectPropertyKind,
-    UnaryOperator,
+    Argument, ChainElement, Expression, IdentifierReference, LogicalOperator, NewExpression,
+    ObjectExpression, ObjectPropertyKind, UnaryOperator,
 };
 
 pub(super) trait BindingLookup {
-    fn is_bound(&mut self, span_start: u32) -> bool;
-    fn resolve_const(&mut self, span_start: u32) -> Option<ConstValue>;
+    fn is_bound(&mut self, ident: &IdentifierReference<'_>) -> bool;
+    fn resolve_const(&mut self, ident: &IdentifierReference<'_>) -> Option<ConstValue>;
+    fn is_possible_request(&mut self, ident: &IdentifierReference<'_>) -> bool;
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -59,20 +61,34 @@ fn base_method_from_input(
     if depth >= MAX_DEPTH {
         return None;
     }
-    match unwrap_ts_wrappers(expr) {
+    let (inner, wrapped_as_request) = unwrap_input_tracking_request(expr, lookup);
+    match inner {
         Expression::NewExpression(new_expr) if is_global_request_new(new_expr, lookup) => {
             eval_request_new_method(new_expr, lookup, depth + 1)
         }
-        Expression::Identifier(id) => match lookup.resolve_const(id.span.start) {
+        Expression::Identifier(id) => match lookup.resolve_const(id) {
             Some(ConstValue::Request { method, .. }) => method,
+            _ if wrapped_as_request || lookup.is_possible_request(id) => None,
             _ => Some("GET".to_string()),
         },
+        Expression::CallExpression(call) if is_clone_call(call) => None,
+        Expression::ChainExpression(chain) if matches!(&chain.expression, ChainElement::CallExpression(call) if is_clone_call(call)) => {
+            None
+        }
         Expression::ConditionalExpression(cond) => {
             let left = base_method_from_input(&cond.consequent, lookup, depth + 1)?;
             let right = base_method_from_input(&cond.alternate, lookup, depth + 1)?;
             (left == right).then_some(left)
         }
-        _ => Some("GET".to_string()),
+        Expression::LogicalExpression(logical) => match logical.operator {
+            LogicalOperator::And => base_method_from_input(&logical.right, lookup, depth + 1),
+            LogicalOperator::Or | LogicalOperator::Coalesce => {
+                let left = base_method_from_input(&logical.left, lookup, depth + 1)?;
+                let right = base_method_from_input(&logical.right, lookup, depth + 1)?;
+                (left == right).then_some(left)
+            }
+        },
+        _ => (!wrapped_as_request).then(|| "GET".to_string()),
     }
 }
 
@@ -109,10 +125,10 @@ pub(super) fn eval_init_expr(
         Expression::NullLiteral(_) => InitMethod::NoMethod,
         Expression::UnaryExpression(u) if u.operator == UnaryOperator::Void => InitMethod::NoMethod,
         Expression::Identifier(id) => {
-            if id.name == "undefined" && !lookup.is_bound(id.span.start) {
+            if id.name == "undefined" && !lookup.is_bound(id) {
                 return InitMethod::NoMethod;
             }
-            match lookup.resolve_const(id.span.start) {
+            match lookup.resolve_const(id) {
                 Some(ConstValue::Options(method)) => method,
                 _ => InitMethod::Unknown,
             }

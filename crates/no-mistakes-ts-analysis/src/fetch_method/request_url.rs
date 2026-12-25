@@ -37,7 +37,7 @@ fn local_origin_url(
     let Expression::Identifier(callee) = unwrap_ts_wrappers(&url_new.callee) else {
         return None;
     };
-    if callee.name != "URL" || lookup.is_bound(callee.span.start) {
+    if callee.name != "URL" || lookup.is_bound(callee) {
         return None;
     }
     let base = unwrap_ts_wrappers(url_new.arguments.get(1)?.as_expression()?);
@@ -48,10 +48,10 @@ fn local_origin_url(
         return None;
     }
     let local_base = match unwrap_ts_wrappers(&base_member.object) {
-        Expression::Identifier(id) => id.name == "location" && !lookup.is_bound(id.span.start),
+        Expression::Identifier(id) => id.name == "location" && !lookup.is_bound(id),
         Expression::StaticMemberExpression(m) if m.property.name == "location" => {
             matches!(unwrap_ts_wrappers(&m.object), Expression::Identifier(id)
-                if id.name == "window" && !lookup.is_bound(id.span.start))
+                if id.name == "window" && !lookup.is_bound(id))
         }
         _ => false,
     };

@@ -1,5 +1,6 @@
 use super::env::ConstValue;
 use super::eval::{join_init_methods, BindingLookup, InitMethod};
+use super::request_type::is_global_root_name;
 use no_mistakes_ts_facts::ast::{
     js_literal, member_property_name, property_key_name, template_quasi_text,
 };
@@ -55,7 +56,7 @@ pub(super) fn eval_method_value(
         return InitMethod::ExplicitUndefined;
     }
     if let Expression::Identifier(id) = unwrapped {
-        if id.name == "undefined" && !lookup.is_bound(id.span.start) {
+        if id.name == "undefined" && !lookup.is_bound(id) {
             return InitMethod::ExplicitUndefined;
         }
     }
@@ -80,7 +81,7 @@ pub(super) fn eval_static_string(
     match unwrap_ts_wrappers(expr) {
         Expression::StringLiteral(s) => Some(js_literal(s).into_owned()),
         Expression::TemplateLiteral(t) => eval_template_string(t, lookup, depth + 1),
-        Expression::Identifier(id) => match lookup.resolve_const(id.span.start) {
+        Expression::Identifier(id) => match lookup.resolve_const(id) {
             Some(ConstValue::String(s)) => Some(s),
             _ => None,
         },
@@ -118,12 +119,12 @@ pub(super) fn is_global_request_new(
     lookup: &mut dyn BindingLookup,
 ) -> bool {
     match unwrap_ts_wrappers(&new_expr.callee) {
-        Expression::Identifier(id) => id.name == "Request" && !lookup.is_bound(id.span.start),
+        Expression::Identifier(id) => id.name == "Request" && !lookup.is_bound(id),
         other => other.as_member_expression().is_some_and(|member| {
             member_property_name(member).as_deref() == Some("Request")
                 && matches!(unwrap_ts_wrappers(member.object()), Expression::Identifier(root)
-                    if matches!(root.name.as_str(), "globalThis" | "window" | "self" | "global")
-                        && !lookup.is_bound(root.span.start))
+                    if is_global_root_name(root.name.as_str())
+                        && !lookup.is_bound(root))
         }),
     }
 }

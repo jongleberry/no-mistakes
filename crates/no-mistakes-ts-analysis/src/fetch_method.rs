@@ -2,32 +2,37 @@
 
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Argument, Expression, Program};
+use oxc_semantic::Semantic;
 use oxc_span::Span;
 use std::cell::OnceCell;
 
 mod env;
 mod eval;
 mod eval_values;
+mod memo_eval;
+mod preflight;
+mod request_type;
 mod request_url;
-mod scope_decls;
-mod scope_walk;
-mod scope_walk_stmts;
+mod semantic_collect;
 
 #[cfg(test)]
 mod tests;
 
-use env::{ConstValue, ScopeIndex};
-use eval::BindingLookup;
+use env::{ConstValue, EnvLookup, ScopeIndex};
 
-/// Cached lexical scope facts for one parsed TypeScript/JavaScript program.
+/// Cached `oxc_semantic` scope facts for one parsed TypeScript/JavaScript program.
 ///
-/// The scope index is built lazily on the first `fetch()` argument that needs
-/// identifier or `new Request()` resolution, so files without `fetch()` or with
-/// only literal `fetch('/api/x', { method: 'POST' })` calls pay no extra walk.
+/// `from_program` and `from_program_with_semantic` build the index lazily on the
+/// first lookup that needs scope resolution, reusing the caller's `Semantic` when
+/// one is supplied. `from_built_program` and `from_built_program_with_semantic`
+/// skip files without `fetch` (or `\u`/`\x` escapes), then check
+/// [`preflight::program_needs_fetch_scope`] and build the index up front only
+/// when a `fetch()` call needs scope or `new Request()` resolution.
 #[derive(Default)]
 pub struct FetchMethodEnv<'p, 'a> {
     program: Option<&'p Program<'a>>,
     source: &'p str,
+    semantic: Option<&'p Semantic<'a>>,
     built: OnceCell<ScopeIndex>,
 }
 
@@ -36,14 +41,24 @@ impl<'p, 'a> FetchMethodEnv<'p, 'a> {
         Self {
             program: None,
             source: "",
+            semantic: None,
             built: OnceCell::new(),
         }
     }
 
     pub const fn from_program(program: &'p Program<'a>, source: &'p str) -> Self {
+        Self::from_program_with_semantic(program, source, None)
+    }
+
+    pub const fn from_program_with_semantic(
+        program: &'p Program<'a>,
+        source: &'p str,
+        semantic: Option<&'p Semantic<'a>>,
+    ) -> Self {
         Self {
             program: Some(program),
             source,
+            semantic,
             built: OnceCell::new(),
         }
     }
@@ -52,13 +67,24 @@ impl<'p, 'a> FetchMethodEnv<'p, 'a> {
         program: &Program<'_>,
         source: &str,
     ) -> FetchMethodEnv<'static, 'static> {
+        Self::from_built_program_with_semantic(program, source, None)
+    }
+
+    pub fn from_built_program_with_semantic(
+        program: &Program<'_>,
+        source: &str,
+        semantic: Option<&Semantic<'_>>,
+    ) -> FetchMethodEnv<'static, 'static> {
         let built = OnceCell::new();
-        if source.contains("fetch") || source.contains("\\u") || source.contains("\\x") {
-            let _ = built.set(ScopeIndex::build(program, source));
+        if (source.contains("fetch") || source.contains("\\u") || source.contains("\\x"))
+            && preflight::program_needs_fetch_scope(program)
+        {
+            let _ = built.set(ScopeIndex::build(program, source, semantic));
         }
         FetchMethodEnv {
             program: None,
             source: "",
+            semantic: None,
             built,
         }
     }
@@ -70,24 +96,8 @@ impl<'p, 'a> FetchMethodEnv<'p, 'a> {
         let program = self.program?;
         Some(
             self.built
-                .get_or_init(|| ScopeIndex::build(program, self.source)),
+                .get_or_init(|| ScopeIndex::build(program, self.source, self.semantic)),
         )
-    }
-}
-
-struct EnvLookup<'e, 'p, 'a> {
-    env: &'e FetchMethodEnv<'p, 'a>,
-}
-
-impl BindingLookup for EnvLookup<'_, '_, '_> {
-    fn is_bound(&mut self, span_start: u32) -> bool {
-        self.env
-            .scope_index()
-            .is_some_and(|index| index.is_bound(span_start))
-    }
-
-    fn resolve_const(&mut self, span_start: u32) -> Option<ConstValue> {
-        self.env.scope_index()?.const_value(span_start).cloned()
     }
 }
 
@@ -122,8 +132,7 @@ pub fn extract_fetch_method<'a>(
     arguments: &[Argument<'a>],
     env: &FetchMethodEnv<'_, 'a>,
 ) -> Option<String> {
-    let mut lookup = EnvLookup { env };
-    eval::eval_fetch_args_method(arguments, &mut lookup, 0)
+    eval::eval_fetch_args_method(arguments, &mut EnvLookup(env), 0)
 }
 
 /// Unwrap an inline or `const`-bound global `new Request(...)` input argument.
@@ -133,11 +142,9 @@ pub fn resolve_fetch_input<'a>(
     env: &FetchMethodEnv<'_, 'a>,
 ) -> Option<ResolvedFetchInput<'a>> {
     let mut current = arguments.first()?;
-    let mut lookup = EnvLookup { env };
+    let mut lookup = EnvLookup(env);
     for _ in 0..8 {
-        let Some(expr) = current.as_expression() else {
-            return Some(ResolvedFetchInput::Argument(current));
-        };
+        let expr = current.as_expression()?;
         match unwrap_ts_wrappers(expr) {
             Expression::NewExpression(new_expr)
                 if eval_values::is_global_request_new(new_expr, &mut lookup) =>
@@ -152,7 +159,7 @@ pub fn resolve_fetch_input<'a>(
             }
             Expression::Identifier(ident) => {
                 if let Some(ConstValue::Request { url, .. }) =
-                    lookup.resolve_const(ident.span.start)
+                    eval::BindingLookup::resolve_const(&mut lookup, ident)
                 {
                     return Some(ResolvedFetchInput::ConstRequest {
                         url,

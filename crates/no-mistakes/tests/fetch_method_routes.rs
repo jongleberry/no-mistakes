@@ -148,3 +148,38 @@ fn server_contracts_puts_catchall_unknown_method_params_in_unjudged() {
     assert_eq!(unjudged[1]["queryParams"], serde_json::json!(["sort"]));
     assert_eq!(unjudged[1]["reason"], "unknown-fetch-method");
 }
+
+#[test]
+fn server_contracts_checks_known_methods_against_all_routes() {
+    let root = fixture_root().parent().unwrap().join("all-route");
+    let json = run_json(&[
+        "server",
+        "contracts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    let refs = json["clientRefs"].as_array().unwrap();
+    assert_eq!(refs.len(), 4, "expected four client refs: {json}");
+    assert_eq!(refs[0]["matchedRoute"], "/api/items");
+    assert_eq!(refs[1]["matchedRoute"], "/api/items");
+    assert_eq!(refs[2]["matchedRoute"], "/api/items");
+    assert_eq!(refs[3]["matchedRoute"], "/api/exact");
+
+    let mismatches = json["mismatches"].as_array().unwrap();
+    assert_eq!(mismatches.len(), 3, "expected three mismatches: {json}");
+    assert_eq!(mismatches[0]["missingParams"], serde_json::json!(["bogus"]));
+    assert_eq!(
+        mismatches[1]["missingParams"],
+        serde_json::json!(["literalBad"])
+    );
+    assert_eq!(
+        mismatches[2]["missingParams"],
+        serde_json::json!(["tplBad"])
+    );
+    assert!(
+        json.get("unjudged").is_none() || json["unjudged"] == serde_json::json!([]),
+        "known methods should not produce unjudged entries: {json}"
+    );
+}

@@ -25,19 +25,15 @@ pub(super) fn collect_fused_domain_calls<'a>(
     plan: TsFactPlan,
     http_prefixes: &[&str],
     scoping: Option<&oxc_semantic::Scoping>,
+    fetch_env: &FetchMethodEnv<'a, 'a>,
 ) -> FusedDomainCalls {
     if !plan.http_calls && !plan.trpc_calls && !plan.call_sites {
         return FusedDomainCalls::default();
     }
-    let fetch_env = if plan.http_calls {
-        FetchMethodEnv::from_program(program, source)
-    } else {
-        FetchMethodEnv::empty()
-    };
     let mut visitor = DomainCallVisitor {
         source,
         http_prefixes,
-        fetch_env: &fetch_env,
+        fetch_env,
         http_ok: plan.http_calls,
         collect_http: plan.http_calls,
         scoping,

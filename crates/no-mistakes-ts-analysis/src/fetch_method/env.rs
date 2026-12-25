@@ -1,28 +1,11 @@
-use super::eval::{eval_init_expr, eval_request_new_method, BindingLookup, InitMethod};
-use super::eval_values::{eval_static_string, is_global_request_new, MAX_DEPTH};
-use super::request_url::extract_const_request_url;
-use super::scope_walk::ScopeWalker;
-use super::ConstRequestUrl;
+use super::eval::{BindingLookup, InitMethod};
+use super::memo_eval::MemoEval;
+use super::semantic_collect::CollectedFacts;
+use super::{ConstRequestUrl, FetchMethodEnv};
 use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, Program, VariableDeclarator};
-use oxc_ast_visit::{walk, Visit};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(super) struct ConstId(pub(super) u32);
-
-pub(super) struct ConstDecl {
-    pub(super) decl_span: u32,
-    pub(super) exported: bool,
-    pub(super) ref_count: u32,
-    pub(super) safe_ref_count: u32,
-}
-
-impl ConstDecl {
-    fn unescaped_object(&self) -> bool {
-        !self.exported && self.ref_count > 0 && self.ref_count == self.safe_ref_count
-    }
-}
+use oxc_ast::ast::{IdentifierReference, Program};
+use oxc_semantic::{Semantic, SemanticBuilder};
+use oxc_syntax::reference::ReferenceId;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum ConstValue {
@@ -36,139 +19,113 @@ pub(crate) enum ConstValue {
 
 #[derive(Default)]
 pub(super) struct ScopeIndex {
-    bound_spans: FxHashSet<u32>,
-    const_values: FxHashMap<u32, ConstValue>,
+    bound_globals: FxHashSet<ReferenceId>,
+    const_symbols: Vec<ConstValue>,
+    ref_to_const: FxHashMap<ReferenceId, u32>,
+    possible_request_refs: FxHashSet<ReferenceId>,
 }
 
 impl ScopeIndex {
-    pub(super) fn build(program: &Program<'_>, source: &str) -> Self {
-        let walked = ScopeWalker::collect(program);
-        let mut const_values = fx_map();
-        if !walked.const_refs.is_empty() {
-            let mut decl_by_span = fx_map();
-            for (idx, decl) in walked.const_decls.iter().enumerate() {
-                decl_by_span.insert(decl.decl_span, ConstId(idx as u32));
+    pub(super) fn build(
+        program: &Program<'_>,
+        source: &str,
+        caller_semantic: Option<&Semantic<'_>>,
+    ) -> Self {
+        let built;
+        let semantic = match caller_semantic {
+            Some(semantic) => semantic,
+            None => {
+                built = SemanticBuilder::new().with_build_nodes(true).build(program);
+                &built.semantic
             }
-            let mut values = vec![None; walked.const_decls.len()];
-            for _ in 0..MAX_DEPTH {
-                let mut pass = ConstEvalPass {
-                    source,
-                    bound_spans: &walked.bound_spans,
-                    const_refs: &walked.const_refs,
-                    const_decls: &walked.const_decls,
-                    decl_by_span: &decl_by_span,
-                    values: &mut values,
-                    changed: false,
-                };
-                pass.visit_program(program);
-                if !pass.changed {
-                    break;
-                }
+        };
+        let scoping = semantic.scoping();
+        let collected = CollectedFacts::collect(program, scoping);
+        let mut bound_globals = fx_set();
+        for sym in scoping.symbol_ids() {
+            if is_tracked_global(scoping.symbol_name(sym)) {
+                bound_globals.extend(scoping.get_resolved_reference_ids(sym).iter().copied());
             }
-            for (&span, &id) in &walked.const_refs {
-                if let Some(value) = &values[id.0 as usize] {
-                    const_values.insert(span, value.clone());
+        }
+        let mut possible_request_refs = fx_set();
+        for &sym in &collected.possible_request_symbols {
+            possible_request_refs.extend(scoping.get_resolved_reference_ids(sym).iter().copied());
+        }
+        let mut evaluator = MemoEval::new(source, semantic, &collected);
+        let mut const_symbols = Vec::new();
+        let mut ref_to_const = fx_map();
+        for sym in scoping.symbol_ids() {
+            let refs = scoping.get_resolved_reference_ids(sym);
+            if refs.is_empty() || evaluator.const_decl_info(sym).is_none() {
+                continue;
+            }
+            if let Some(value) = evaluator.eval_symbol(sym) {
+                let idx = const_symbols.len() as u32;
+                const_symbols.push(value);
+                for &ref_id in refs {
+                    ref_to_const.insert(ref_id, idx);
                 }
             }
         }
         Self {
-            bound_spans: walked.bound_spans,
-            const_values,
+            bound_globals,
+            const_symbols,
+            ref_to_const,
+            possible_request_refs,
         }
     }
 
-    pub(super) fn is_bound(&self, span_start: u32) -> bool {
-        self.bound_spans.contains(&span_start)
+    pub(super) fn is_bound(&self, ref_id: ReferenceId) -> bool {
+        self.bound_globals.contains(&ref_id)
     }
 
-    pub(super) fn const_value(&self, span_start: u32) -> Option<&ConstValue> {
-        self.const_values.get(&span_start)
+    pub(super) fn const_value(&self, ref_id: ReferenceId) -> Option<&ConstValue> {
+        let &idx = self.ref_to_const.get(&ref_id)?;
+        self.const_symbols.get(idx as usize)
+    }
+
+    pub(super) fn is_possible_request(&self, ref_id: ReferenceId) -> bool {
+        self.possible_request_refs.contains(&ref_id)
     }
 }
 
-struct ConstEvalPass<'r> {
-    source: &'r str,
-    bound_spans: &'r FxHashSet<u32>,
-    const_refs: &'r FxHashMap<u32, ConstId>,
-    const_decls: &'r [ConstDecl],
-    decl_by_span: &'r FxHashMap<u32, ConstId>,
-    values: &'r mut [Option<ConstValue>],
-    changed: bool,
+fn is_tracked_global(name: &str) -> bool {
+    matches!(
+        name,
+        "undefined"
+            | "Request"
+            | "RequestInfo"
+            | "URL"
+            | "location"
+            | "window"
+            | "self"
+            | "global"
+            | "globalThis"
+    )
 }
 
-impl<'a> Visit<'a> for ConstEvalPass<'_> {
-    fn visit_variable_declarator(&mut self, declarator: &VariableDeclarator<'a>) {
-        if let (Some(&id), Some(init)) = (
-            self.decl_by_span.get(&declarator.span.start),
-            &declarator.init,
-        ) {
-            let idx = id.0 as usize;
-            if self.values[idx].is_none() {
-                let unescaped = self.const_decls[idx].unescaped_object();
-                let mut lookup = SnapshotLookup {
-                    bound_spans: self.bound_spans,
-                    const_refs: self.const_refs,
-                    values: self.values,
-                };
-                if let Some(val) = evaluate_decl(init, self.source, unescaped, &mut lookup) {
-                    self.values[idx] = Some(val);
-                    self.changed = true;
-                }
-            }
-        }
-        walk::walk_variable_declarator(self, declarator);
-    }
-}
+pub(super) struct EnvLookup<'e, 'p, 'a>(pub(super) &'e FetchMethodEnv<'p, 'a>);
 
-fn evaluate_decl(
-    init: &Expression<'_>,
-    source: &str,
-    unescaped: bool,
-    lookup: &mut dyn BindingLookup,
-) -> Option<ConstValue> {
-    if let Some(text) = eval_static_string(init, lookup, 0) {
-        return Some(ConstValue::String(text));
-    }
-    let unwrapped = unwrap_ts_wrappers(init);
-    if let Expression::NewExpression(new_expr) = unwrapped {
-        if is_global_request_new(new_expr, lookup) {
-            if !unescaped {
-                return Some(ConstValue::Request {
-                    url: None,
-                    method: None,
-                });
-            }
-            let url = extract_const_request_url(new_expr, source, lookup);
-            let method = eval_request_new_method(new_expr, lookup, 0);
-            return Some(ConstValue::Request { url, method });
-        }
-    }
-    if !unescaped {
-        return None;
-    }
-    match eval_init_expr(unwrapped, lookup, 0) {
-        InitMethod::Unknown => None,
-        known_or_absent => Some(ConstValue::Options(known_or_absent)),
-    }
-}
-
-struct SnapshotLookup<'r> {
-    bound_spans: &'r FxHashSet<u32>,
-    const_refs: &'r FxHashMap<u32, ConstId>,
-    values: &'r [Option<ConstValue>],
-}
-
-impl BindingLookup for SnapshotLookup<'_> {
-    fn is_bound(&mut self, span_start: u32) -> bool {
-        self.bound_spans.contains(&span_start)
+impl BindingLookup for EnvLookup<'_, '_, '_> {
+    fn is_bound(&mut self, ident: &IdentifierReference<'_>) -> bool {
+        let Some(index) = self.0.scope_index() else {
+            return false;
+        };
+        ident.reference_id.get().is_some_and(|r| index.is_bound(r))
     }
 
-    fn resolve_const(&mut self, span_start: u32) -> Option<ConstValue> {
-        let id = *self.const_refs.get(&span_start)?;
-        self.values[id.0 as usize].clone()
+    fn resolve_const(&mut self, ident: &IdentifierReference<'_>) -> Option<ConstValue> {
+        let index = self.0.scope_index()?;
+        index.const_value(ident.reference_id.get()?).cloned()
     }
-}
 
-pub(super) fn empty_set() -> FxHashSet<u32> {
-    fx_set()
+    fn is_possible_request(&mut self, ident: &IdentifierReference<'_>) -> bool {
+        let Some(index) = self.0.scope_index() else {
+            return false;
+        };
+        ident
+            .reference_id
+            .get()
+            .is_some_and(|r| index.is_possible_request(r))
+    }
 }

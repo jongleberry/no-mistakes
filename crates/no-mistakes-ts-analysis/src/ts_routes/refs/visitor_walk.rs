@@ -19,7 +19,7 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
             self.source,
             self.file,
             &self.router,
-            &self.fetch_env,
+            self.fetch_env,
             &mut self.route_refs,
         );
         if !self.summarized {

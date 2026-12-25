@@ -9,9 +9,10 @@ pub use crate::fetch::visitor_state::{FetchScope, FetchVisitor};
 
 impl<'a> Visit<'a> for FetchVisitor<'a> {
     fn visit_program(&mut self, program: &oxc_ast::ast::Program<'a>) {
-        if !self.helpers_only {
+        if !self.helpers_only && !self.fetch_env_initialized {
             self.fetch_env =
                 crate::fetch_method::FetchMethodEnv::from_built_program(program, self.source);
+            self.fetch_env_initialized = true;
         }
         walk::walk_program(self, program);
     }

@@ -207,11 +207,6 @@
       "max": 25
     },
     {
-      "file": "crates/no-mistakes/src/codebase/rules/no_sparse_checkout.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/no_test_git_sha.rs#6c67939cf49f1555:6c67939cf49f1555",
-      "max": 23
-    },
-    {
       "file": "crates/no-mistakes/src/codebase/rules/package_json_registry_only/effort.rs",
       "symbol": "crates/no-mistakes/src/codebase/rules/pnpm_overrides_ban/effort.rs#96b8108c1440caef:e5350121d9d981c7",
       "max": 26

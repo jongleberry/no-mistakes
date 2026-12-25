@@ -45,6 +45,7 @@ include!("shared_traversal_graph_shared.rs");
 include!("shared_traversal_collect.rs");
 include!("shared_traversal_collect_diagnostics.rs");
 include!("shared_traversal_collect_gaps.rs");
+include!("shared_traversal_collect_markdown.rs");
 include!("shared_traversal_collect_launch.rs");
 include!("shared_traversal_collect_swift.rs");
 include!("shared_traversal_collect_build_output.rs");

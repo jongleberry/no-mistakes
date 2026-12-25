@@ -158,7 +158,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "no-cross-package-relative-imports",
           "file": "packages/app/src/gaps/broken.mts",
-          "message": "Unanalyzable source: parsing packages/app/src/gaps/broken.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 24, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "Unanalyzable source: 2:1: syntax error: Expected `}` but found `EOF`"
         }
       ],
       "integration": [],

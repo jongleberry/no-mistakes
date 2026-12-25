@@ -6,8 +6,12 @@ impl PreparedTestProjects {
     ) -> Vec<crate::codebase::dependencies::graph::VitestSetupProject> {
         [TestRunner::Vitest, TestRunner::Bun, TestRunner::Jest]
             .into_iter()
-            .flat_map(|runner| self.prepared_projects(runner).into_iter().flatten().map(move |project| (runner, project)))
-            .filter_map(|(runner, project)| {
+            .flat_map(|runner| {
+                let projects = self.prepared_projects(runner).unwrap_or_default();
+                let any_folder = self.any_folder_tests(projects);
+                projects.iter().zip(any_folder).map(move |(project, tests)| (runner, project, tests))
+            })
+            .filter_map(|(runner, project, any_folder_tests)| {
                 let filter = compile_candidate_filter(project).ok()?;
                 let mut setups = project
                     .vitest_setup
@@ -59,7 +63,7 @@ impl PreparedTestProjects {
                                 &self.root,
                                 path,
                             );
-                            filter.is_match(&relative)
+                            filter.is_match(&relative) || any_folder_tests.contains(*path)
                         })
                         .cloned()
                         .collect();
@@ -69,11 +73,31 @@ impl PreparedTestProjects {
                         scope: project.scope.clone(),
                         filter,
                         tests,
+                        any_folder_tests,
                         setups,
                         module_name_mapper: project.module_name_mapper.clone(),
                     })
                 }).flatten()
             })
             .collect()
+    }
+
+    /// For each project, the tests that it only can own because its `root` was not read.
+    fn any_folder_tests(&self, projects: &[ConfigProject]) -> Vec<BTreeSet<PathBuf>> {
+        let owners = any_folder::owners(&self.root, &self.discovery_files, projects, || {
+            let playwright = self.projects_if_prepared(TestRunner::Playwright);
+            reserved::certain_tests(
+                &self.root,
+                &self.discovery_files,
+                playwright.unwrap_or_default(),
+            )
+        });
+        let mut tests = vec![BTreeSet::new(); projects.len()];
+        for (path, indexes) in owners.unwrap_or_default() {
+            for index in indexes {
+                tests[index].insert(path.clone());
+            }
+        }
+        tests
     }
 }

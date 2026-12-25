@@ -35,6 +35,7 @@ impl SqlText {
                     sql_column: 1,
                     source_line: mark.line,
                     source_path: Some(file.to_path_buf()),
+                    inserted: false,
                 }],
             },
             binds: vec![(0, 2)],

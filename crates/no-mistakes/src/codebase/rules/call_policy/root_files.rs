@@ -17,6 +17,7 @@ pub(super) fn reject_parse_error(
     let Some(error) = graph.parse_error(path) else {
         return Ok(());
     };
+    let error = no_mistakes_ts_facts::syntax_error::unlocated(error).unwrap_or(error);
     bail!(
         "{rule}: configured root `{}` failed to parse: {error}",
         relative_slash_path(root, path)

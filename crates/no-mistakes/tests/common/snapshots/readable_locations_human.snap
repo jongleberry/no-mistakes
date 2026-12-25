@@ -1,0 +1,12 @@
+---
+source: crates/no-mistakes/tests/cli_readable_output.rs
+---
+blocking findings (4):
+github-actions-docker-host-ports .github/workflows/ci.yml:10 job `database` step 1 pins host port `5432` in `5432:5432`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.
+postgres-explain-write-rollback benchmarks/orders.sql:1:1 EXPLAIN ANALYZE executes UPDATE with autocommit enabled. Run this write plan inside a transaction ending with ROLLBACK, or remove ANALYZE to inspect the plan without executing the write.
+rust-no-inline-allows src/lib.rs:1 inline #[allow(dead_code)] attribute - fix the warning or move test-only code to a sibling test module
+structured-config-policy config/app.yml:1 required config key `["runtime", "mode"]` is missing
+Rules skill for these findings: github-actions-rules — load it if you have it; otherwise run: no-mistakes skill github-actions-rules
+Rules skill for these findings: postgresql-rules — load it if you have it; otherwise run: no-mistakes skill postgresql-rules
+Rules skill for these findings: rust-rules — load it if you have it; otherwise run: no-mistakes skill rust-rules
+check failed: 4 blocking findings, 0 advisories

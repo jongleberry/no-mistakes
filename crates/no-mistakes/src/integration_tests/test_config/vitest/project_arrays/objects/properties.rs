@@ -51,15 +51,27 @@ pub(super) fn merge_property(
             }
         }
         Some("include") => {
-            let include = super::pattern_arrays::resolve_pattern_array(value, ctx, "include")?;
+            use super::pattern_arrays::{resolve_pattern_array, sources};
+            let include = resolve_pattern_array(value, ctx, "include")?;
             if include.values.is_empty() && !include.unread_spread {
                 anyhow::bail!("expected string literal or string array for include");
             }
-            options.unread_include = include.unread_spread;
+            options.unread_include = include.unread_spread || include.changed;
+            options.include_sources = vec![sources::of_include(value, ctx)];
             options.include = Some(include.values);
         }
         Some("exclude") => {
-            let exclude = super::pattern_arrays::resolve_pattern_array(value, ctx, "exclude")?;
+            use super::pattern_arrays::{resolve_pattern_array, sources, Patterns};
+            let exclude = match resolve_pattern_array(value, ctx, "exclude") {
+                // The other fields still apply, as for a spread of the same list.
+                Err(_) if sources::takes_changed_name(value, ctx) => Patterns {
+                    changed: true,
+                    ..Patterns::default()
+                },
+                exclude => exclude?,
+            };
+            options.exclude_sources = sources::of_list(value, ctx)?;
+            options.unread_exclude = exclude.changed;
             options.exclude = Some(exclude.values);
         }
         Some("setupFiles") if !nested_test => {

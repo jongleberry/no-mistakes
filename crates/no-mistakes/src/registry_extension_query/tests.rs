@@ -143,7 +143,9 @@ fn missing_file_errors() {
 #[test]
 fn unparseable_file_errors() {
     let err = run(&fixture(), Path::new("unparseable.ts")).unwrap_err();
-    assert!(err.to_string().contains("failed to parse"));
+    let error = err.to_string();
+    assert!(error.starts_with("unparseable.ts:"), "{error}");
+    assert!(error.contains(": syntax error: "), "{error}");
 }
 
 #[test]

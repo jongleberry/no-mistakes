@@ -1,4 +1,5 @@
-use super::{fingerprint, whole_file, BaselineSite};
+use super::{fingerprint, whole_file, BaselineSite, CheckFactMap, SqlFingerprints};
+use std::path::Path;
 
 pub(super) fn normalized_target<'a>(
     rule: &str,
@@ -46,13 +47,35 @@ pub(super) struct SiteInput<'a> {
     pub(super) line: Option<usize>,
     pub(super) source: &'a str,
     pub(super) message: &'a str,
+    pub(super) legacy_message: Option<&'a str>,
     pub(super) target: Option<&'a str>,
     pub(super) import: Option<&'a str>,
     pub(super) exemption: Option<String>,
     pub(super) sql: Option<(String, Vec<String>)>,
 }
 
-pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
+pub(super) fn site_with_sql(
+    root: &Path,
+    facts: &CheckFactMap,
+    sql: &mut SqlFingerprints,
+    raw_file: &str,
+    input: SiteInput<'_>,
+    span: Option<(u32, u32)>,
+) -> BaselineSite {
+    let key = (input.rule, raw_file, input.line.unwrap_or(0), input.message);
+    let (legacy_message, sql_digest) = if input.line.is_some() {
+        sql.take_with_legacy(root, facts, key, (input.target, input.import), span)
+    } else {
+        (None, None)
+    };
+    site(SiteInput {
+        legacy_message: legacy_message.as_deref(),
+        sql: sql_digest,
+        ..input
+    })
+}
+
+pub(super) fn site(mut input: SiteInput<'_>) -> BaselineSite {
     let source = if input.rule == crate::codebase::rules::no_empty_or_comments_only_files::RULE_ID {
         ""
     } else {
@@ -70,8 +93,11 @@ pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
     };
     let target = normalized_target(input.rule, target, import);
     let import = import.unwrap_or("");
-    let (fp, legacy_fingerprints) = match input.sql {
-        Some((fp, legacy)) => (fp, legacy),
+    let (fp, legacy_fingerprints) = match input.sql.take() {
+        Some((fp, mut legacy)) => {
+            push_legacy_message(&mut legacy, &input, &text);
+            (fp, legacy)
+        }
         None => {
             let mut legacy = Vec::new();
             let mut identity = text.as_str();
@@ -89,6 +115,7 @@ pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
                 &text,
                 input.message,
             ));
+            push_legacy_message(&mut legacy, &input, &text);
             let current = fingerprint([scope, identity, target.as_ref(), import]);
             (current, legacy)
         }
@@ -103,5 +130,14 @@ pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
         legacy_fingerprints,
         exemption: input.exemption,
         message: Some(input.message.to_owned()),
+    }
+}
+
+fn push_legacy_message(legacy: &mut Vec<String>, input: &SiteInput<'_>, text: &str) {
+    if let Some(old) = input.legacy_message {
+        let fp = super::legacy::non_sql_fingerprint(input.rule, &input.file, input.line, text, old);
+        if !legacy.contains(&fp) {
+            legacy.push(fp);
+        }
     }
 }

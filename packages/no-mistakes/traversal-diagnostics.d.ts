@@ -10,6 +10,7 @@ export type TsConfigDiagnosticKind =
   | "dotnet-msbuild-fallback"
   | "swift-manifest-incomplete"
   | "swift-xcode-incomplete"
+  | "unreadable-markdown"
   | "build-output-imports-skipped";
 
 export interface TsConfigDiagnostic {

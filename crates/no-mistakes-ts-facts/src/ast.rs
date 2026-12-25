@@ -153,11 +153,13 @@ pub fn with_program<T>(
     if let Some(cache) = current_request_parse_cache() {
         return cache
             .with_program(path, Arc::from(source), analyze)
-            .map_err(|detail| anyhow::anyhow!("failed to parse {}: {detail}", path.display()));
+            .map_err(|error| {
+                anyhow::anyhow!(crate::syntax_error::located(path.display(), &error))
+            });
     }
     ParsedProgramCache::default()
         .with_program(path, Arc::from(source), analyze)
-        .map_err(|detail| anyhow::anyhow!("failed to parse {}: {detail}", path.display()))
+        .map_err(|error| anyhow::anyhow!(crate::syntax_error::located(path.display(), &error)))
 }
 
 /// Parse strictly, reporting physical parser invocations through `on_parse`.
@@ -170,7 +172,7 @@ pub fn with_program_observed<T>(
     let cache = current_request_parse_cache().unwrap_or_default();
     cache
         .with_program_observed(path, source, on_parse, analyze)
-        .map_err(|detail| anyhow::anyhow!("failed to parse {}: {detail}", path.display()))
+        .map_err(|error| anyhow::anyhow!(crate::syntax_error::located(path.display(), &error)))
 }
 
 /// Recovered parse that additionally reports whether the parser panicked.
@@ -186,7 +188,7 @@ pub fn with_recovered_program_status_observed<T>(
     let cache = current_request_parse_cache().unwrap_or_default();
     cache
         .with_recovered_program_status_observed(path, source, on_parse, analyze)
-        .map_err(|detail| anyhow::anyhow!("failed to parse {}: {detail}", path.display()))
+        .map_err(|error| anyhow::anyhow!(crate::syntax_error::located(path.display(), &error)))
 }
 
 mod compatibility;

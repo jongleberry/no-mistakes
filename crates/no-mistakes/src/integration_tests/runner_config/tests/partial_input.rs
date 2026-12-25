@@ -73,7 +73,7 @@ fn prepared_runner_records_cached_parse_errors_as_project_results() {
         .as_ref()
         .unwrap_err()
         .to_string()
-        .contains("failed to parse"));
+        .contains("syntax error: "));
     assert!(prepared
         .parse_error(&root.join("unprepared.mts"), "ignored".to_string())
         .is_none());

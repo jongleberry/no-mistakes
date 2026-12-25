@@ -53,6 +53,7 @@ pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFi
         retry: None,
         tails: Default::default(),
         rebound: rebound::in_module(&module.body),
+        last_writes: rebound::last_writes(&module.body),
     };
     walker.collect_module_scope(&module.body);
     walker.collect_only = false;
@@ -77,6 +78,8 @@ pub(super) struct Walker<'a> {
     retry: Option<retry::Proof>,
     tails: std::collections::HashMap<u32, crate::native_retry::Path>,
     rebound: HashSet<String>,
+    /// Where the function or module being walked last binds a name.
+    last_writes: rebound::LastWrites,
 }
 
 impl Walker<'_> {

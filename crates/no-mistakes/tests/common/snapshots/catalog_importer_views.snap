@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/run.ts",
           "line": 12,
-          "message": "src/run.ts:12: postgres-catalog-counts application #0 has unresolved SQL for sql-counts: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely",
+          "message": "src/run.ts:12: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely",
           "rule": "postgres-catalog-counts",
           "sourceLine": "query(statement);",
           "target": "sql-counts"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/run.ts",
           "line": 12,
-          "message": "src/run.ts:12: postgres-catalog-counts application #0 has unresolved SQL for sql-counts: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely",
+          "message": "src/run.ts:12: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely",
           "rule": "postgres-catalog-counts",
           "sourceLine": "query(statement);",
           "target": "sql-counts"

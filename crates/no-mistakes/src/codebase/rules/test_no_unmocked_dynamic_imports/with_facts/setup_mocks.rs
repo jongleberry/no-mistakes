@@ -45,7 +45,10 @@ fn from_group(files: &[PathBuf], request: &Request<'_>) -> Result<HashSet<PathBu
             anyhow::bail!("missing shared facts for {}", setup.display());
         };
         if let Some(error) = &file_facts.parse_error {
-            anyhow::bail!("failed to parse {}: {error}", setup.display());
+            anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
+                setup.display(),
+                error
+            ));
         }
         let Some(facts) = file_facts.dynamic_imports.as_ref() else {
             anyhow::bail!("missing dynamic import facts for {}", setup.display());

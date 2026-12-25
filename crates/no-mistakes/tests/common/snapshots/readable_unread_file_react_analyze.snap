@@ -1,0 +1,21 @@
+---
+source: crates/no-mistakes/tests/cli_readable_output.rs
+---
+exit 0
+app/child/page.tsx#default
+  hasState: false
+  hasProps: false
+  passesProps: false
+  usesMemo: false
+  usesContextProvider: false
+  usesSuspense: false
+  hasFetch: false
+  environment: unknown
+  children:
+    ui/Broken.tsx#Broken
+  dependencies:
+    ui/Broken.tsx
+  inheritedFromChildren:
+    hasFetch: false
+
+warning: ui/Broken.tsx:2:22: this file could not be read, so its components, and what others inherit from them, are missing: syntax error: Expected corresponding JSX closing tag for 'h1'. (Opened here: 2:11)

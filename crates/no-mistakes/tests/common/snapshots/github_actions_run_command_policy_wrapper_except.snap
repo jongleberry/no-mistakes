@@ -251,5 +251,210 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "workspace-script": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 12,
+          "message": ".github/actions/probe/action.yml:12: composite step 1 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/ci/other.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash \"$GITHUB_WORKSPACE/ci/other.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 13,
+          "message": ".github/actions/probe/action.yml:13: composite step 1 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/ci/bounded.sh/extra\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash \"$GITHUB_WORKSPACE/ci/bounded.sh/extra\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 14,
+          "message": ".github/actions/probe/action.yml:14: composite step 1 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/ci/bounded.sh.bak\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash \"$GITHUB_WORKSPACE/ci/bounded.sh.bak\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 15,
+          "message": ".github/actions/probe/action.yml:15: composite step 1 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/ci/sub/bounded.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash \"$GITHUB_WORKSPACE/ci/sub/bounded.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 16,
+          "message": ".github/actions/probe/action.yml:16: composite step 1 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/ci/../ci/bounded.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash \"$GITHUB_WORKSPACE/ci/../ci/bounded.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 17,
+          "message": ".github/actions/probe/action.yml:17: composite step 1 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/../escape.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash \"$GITHUB_WORKSPACE/../escape.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 18,
+          "message": ".github/actions/probe/action.yml:18: composite step 1 runs `bash` outside `timeout`: its subcommand `$GITHUB_WORKSPACE/ci/bounded.sh` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash $GITHUB_WORKSPACE/ci/bounded.sh",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 19,
+          "message": ".github/actions/probe/action.yml:19: composite step 1 runs `bash` outside `timeout`: its subcommand `${GITHUB_WORKSPACE}/ci/braced.sh` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash ${GITHUB_WORKSPACE}/ci/braced.sh",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 20,
+          "message": ".github/actions/probe/action.yml:20: composite step 1 runs `bash` outside `timeout`: its subcommand `$GITHUB_ACTION_PATH/ci/local.sh` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash $GITHUB_ACTION_PATH/ci/local.sh",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 21,
+          "message": ".github/actions/probe/action.yml:21: composite step 1 runs `bash` outside `timeout`: its subcommand `\"${GITHUB_WORKSPACE}/ci/bounded.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash \"${GITHUB_WORKSPACE}/ci/bounded.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 22,
+          "message": ".github/actions/probe/action.yml:22: composite step 1 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/ci/braced.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash \"$GITHUB_WORKSPACE/ci/braced.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 23,
+          "message": ".github/actions/probe/action.yml:23: composite step 1 runs `bash` outside `timeout`: its subcommand `\"$CUSTOM_DIR/ci/bounded.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash \"$CUSTOM_DIR/ci/bounded.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 24,
+          "message": ".github/actions/probe/action.yml:24: composite step 1 runs `bash` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash '$GITHUB_WORKSPACE/ci/bounded.sh'",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 28,
+          "message": ".github/actions/probe/action.yml:28: composite step 2 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/ci/bounded.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: bash \"$GITHUB_WORKSPACE/ci/bounded.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 32,
+          "message": ".github/actions/probe/action.yml:32: composite step 3 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_ACTION_PATH/ci/local.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: bash \"$GITHUB_ACTION_PATH/ci/local.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 36,
+          "message": ".github/actions/probe/action.yml:36: composite step 4 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/ci/bounded.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash \"$GITHUB_WORKSPACE/ci/bounded.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 40,
+          "message": ".github/actions/probe/action.yml:40: composite step 5 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_ACTION_PATH/ci/local.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash \"$GITHUB_ACTION_PATH/ci/local.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 17,
+          "message": ".github/workflows/ci.yml:17: job `job-env-assigns-workspace` step 1 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/ci/bounded.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: bash \"$GITHUB_WORKSPACE/ci/bounded.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 23,
+          "message": ".github/workflows/ci.yml:23: job `step-env-assigns-workspace` step 1 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/ci/bounded.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: bash \"$GITHUB_WORKSPACE/ci/bounded.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 29,
+          "message": ".github/workflows/ci.yml:29: job `script-assigns-forms` step 1 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/ci/bounded.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash \"$GITHUB_WORKSPACE/ci/bounded.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 32,
+          "message": ".github/workflows/ci.yml:32: job `script-assigns-forms` step 2 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/ci/bounded.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash \"$GITHUB_WORKSPACE/ci/bounded.sh\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 34,
+          "message": ".github/workflows/ci.yml:34: job `script-assigns-forms` step 3 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/ci/bounded.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: GITHUB_WORKSPACE=/runner/override bash -c 'bash \"$GITHUB_WORKSPACE/ci/bounded.sh\"'",
+          "target": "bash"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 35,
+          "message": ".github/workflows/ci.yml:35: job `script-assigns-forms` step 4 runs `bash` outside `timeout`: its subcommand `\"$GITHUB_WORKSPACE/ci/bounded.sh\"` is only known at run time, so `except` cannot match it. Run it under `timeout`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: env GITHUB_WORKSPACE=/runner/override bash -c 'bash \"$GITHUB_WORKSPACE/ci/bounded.sh\"'",
+          "target": "bash"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

@@ -355,9 +355,12 @@ fn v2_rule_applications_require_rule_id() {
 fn rule_def_options_deserialized() {
     let cfg = load_v2_config(&fixture("multi-project"), None).unwrap();
     let rule = cfg.rule_applications("http-route-static-paths")[0];
+    assert_eq!(rule.message, None);
     assert_eq!(
-        rule.message.as_deref(),
-        Some("Route paths must be static literals")
+        cfg.rule_applications("nextjs-no-caching")[0]
+            .message
+            .as_deref(),
+        Some("Require a declared caching policy")
     );
     assert!(rule.enabled);
 

@@ -60,7 +60,7 @@ fn review_followups_and_custom_message_preserve_findings() {
     assert_eq!(custom.findings.len(), 5);
     assert!(custom.findings.iter().all(|finding| finding
         .message
-        .ends_with("replace this with a lookup table")));
+        .starts_with("replace this with a lookup table: schema.json: column:")));
 }
 
 #[test]

@@ -195,6 +195,7 @@ impl SharedCheckContext {
             );
             results.finish_baseline(Some(baseline), coverage)?;
         }
+        results.apply_entry_messages(&self.root, config)?;
         Ok(results)
     }
 }

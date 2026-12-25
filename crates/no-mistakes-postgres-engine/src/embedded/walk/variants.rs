@@ -12,7 +12,7 @@ mod effects;
 pub(super) mod escape_effects;
 mod expression;
 mod given_calls;
-pub(in crate::embedded::walk) use given_calls::GivenTexts;
+pub(in crate::embedded::walk) use given_calls::{BreakTarget, GivenTexts, TryLeaving};
 mod guarded;
 mod helper;
 mod helper_alias;
@@ -148,6 +148,7 @@ impl Recovered {
             append_sites: self.append_sites,
             first_append_offset,
             variants_truncated: self.variants_truncated,
+            poisoned_member: false,
             closed_domain: self.closed_domain,
             type_annotation: self.type_annotation,
         }

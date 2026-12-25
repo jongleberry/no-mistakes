@@ -4,6 +4,7 @@ use super::unresolved::deferral;
 use super::RULE_ID;
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, SchemaCatalog};
 use no_mistakes_postgres_sql::decoded_parts;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -155,8 +156,7 @@ fn apply_message<'a>(compiled: &Compiled, findings: impl Iterator<Item = &'a mut
         return;
     };
     for finding in findings {
-        let target = finding.target.as_deref().unwrap_or_default();
-        finding.message = format!("{}: {target}: {message}", finding.file);
+        finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
     }
 }
 

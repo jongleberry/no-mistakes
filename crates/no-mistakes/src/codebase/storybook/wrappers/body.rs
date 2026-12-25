@@ -1,9 +1,9 @@
 //! The declarations and returned values that belong to one function body.
 use super::shape::Value;
+use crate::fx::FxHashMap;
 use oxc_ast::ast::{BindingPattern, Declaration, Expression, Statement, VariableDeclaration};
-use std::collections::HashMap;
 
-pub(super) type Values<'b, 'a> = HashMap<&'b str, Value<'b, 'a>>;
+pub(super) type Values<'b, 'a> = FxHashMap<&'b str, Value<'b, 'a>>;
 
 #[derive(Default)]
 pub(super) struct Body<'b, 'a> {

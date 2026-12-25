@@ -407,3 +407,18 @@ fn conditional_export_trust_check_json_snapshot() {
     assert!(files("control").contains(&"kit/standard.mts"), "{reports}");
     assert!(!files("control").contains(&"kit/bun.mts"), "{reports}");
 }
+
+#[test]
+fn postgres_bounded_statements_scalar_subquery_key_snapshot() {
+    let root = check_json_snapshot::rules_path(
+        "postgres-bounded-statements",
+        "fixture",
+        "scalar-subquery-key",
+    );
+    let config = root.join(".no-mistakes.yml");
+    let cases = [("scalar_subquery_key", root, config)];
+    check_json_snapshot::assert_saved_fixture(
+        "postgres_bounded_statements_scalar_subquery_key",
+        &cases,
+    );
+}

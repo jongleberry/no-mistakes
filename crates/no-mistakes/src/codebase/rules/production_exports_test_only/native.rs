@@ -92,13 +92,10 @@ pub(super) fn native_finding(
         rule: RULE_ID.to_owned(),
         file: relative_slash_path(ctx.root, file),
         line: line.max(1),
-        message: ctx.application.message.as_ref().map_or_else(
-            || {
+        message: ctx.application.with_message(
                 format!(
                     "production export `{name}` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code"
-                )
-            },
-            |message| format!("{message}: `{name}`"),
+                ),
         ),
         import: None,
         target: Some(name.to_owned()),

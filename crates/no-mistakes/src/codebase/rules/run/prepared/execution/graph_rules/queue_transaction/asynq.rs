@@ -59,10 +59,7 @@ pub(super) fn collect(
                         rule: RULE_ID.into(),
                         file: relative_slash_path(request.root, &path),
                         line,
-                        message: rule
-                            .message
-                            .as_ref()
-                            .map_or_else(|| body.clone(), |prefix| format!("{prefix}: {body}")),
+                        message: rule.with_message(body.clone()),
                         import: Some(method.into()),
                         target: task.map(str::to_owned),
                         causes: Vec::new(),

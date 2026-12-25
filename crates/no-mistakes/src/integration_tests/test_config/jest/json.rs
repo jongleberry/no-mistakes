@@ -62,6 +62,7 @@ fn parse_json_matchers(object: &Map<String, Value>, options: &mut JestRawOptions
             serde_json::from_value(root_dir.clone()).map_err(Into::into),
             path,
         );
+        options.set_unread("rootDir", options.root_dir.is_none().then_some((path, 1)));
     }
     if let Some(roots) = object.get("roots") {
         options.roots = recover(json_string_array(roots, "roots"), path);
@@ -69,9 +70,17 @@ fn parse_json_matchers(object: &Map<String, Value>, options: &mut JestRawOptions
     if let Some(test_match) = object.get("testMatch") {
         options.test_match = recover(json_string_array(test_match, "testMatch"), path);
         options.test_match_has_dynamic = options.test_match.is_none();
+        options.set_unread(
+            "testMatch",
+            options.test_match.is_none().then_some((path, 1)),
+        );
     }
     if let Some(test_regex) = object.get("testRegex") {
         options.test_regex = recover(json_string_or_array(test_regex, "testRegex"), path);
+        options.set_unread(
+            "testRegex",
+            options.test_regex.is_none().then_some((path, 1)),
+        );
     }
     if let Some(ignore) = object.get("testPathIgnorePatterns") {
         options.test_path_ignore_patterns =

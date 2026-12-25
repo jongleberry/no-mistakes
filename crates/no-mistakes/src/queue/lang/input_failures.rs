@@ -1,3 +1,4 @@
+use crate::codebase::lang_frontends::source_text::read_frontend_source;
 use crate::codebase::lang_frontends::{
     configured_roots, matching_cluster, LangFrontendConfig, QueueGlobMatchers,
 };
@@ -46,7 +47,7 @@ pub(super) fn read_failures(
     selected
         .iter()
         .filter_map(|path| {
-            sources.read_path(path).err().map(|error| {
+            read_frontend_source(path, sources).err().map(|error| {
                 (
                     path.clone(),
                     format!("failed to read {}: {error}", path.display()),

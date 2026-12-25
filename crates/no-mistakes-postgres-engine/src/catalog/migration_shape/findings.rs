@@ -9,9 +9,11 @@ impl SchemaCatalog {
         self.locations.shape.objects.get(object)
     }
 
+    /// `custom` is the configured text, which may already stand in front of `path`.
     pub fn locate_shape_findings(
         &self,
         findings: &mut Vec<RuleFinding>,
+        custom: &str,
         path: &str,
         matches: impl Fn(&str) -> bool,
     ) {
@@ -29,8 +31,12 @@ impl SchemaCatalog {
             if !matches(&origin.file) {
                 return false;
             }
-            if let Some(message) = finding.message.strip_prefix(path) {
-                finding.message = format!("{}{message}", origin.file);
+            let (custom, generated) = match finding.message.strip_prefix(custom) {
+                Some(generated) => (custom, generated),
+                None => ("", finding.message.as_str()),
+            };
+            if let Some(message) = generated.strip_prefix(path) {
+                finding.message = format!("{custom}{}{message}", origin.file);
             }
             finding.file.clone_from(&origin.file);
             finding.line = origin.line;

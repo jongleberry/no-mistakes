@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use super::inventory::PreparedInventory;
 use super::{locations, malformed, Options, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;
@@ -94,12 +95,12 @@ pub fn diagnostics_prepared(
         }
         if let Some(message) = &rule.message {
             for mut finding in output.findings.split_off(first_finding) {
-                finding.message.clone_from(message);
+                finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
                 with_custom_message.push(finding);
             }
         }
     }
-    // Two entries can have the same message too.
+    // Two entries with the same message and generated text still collapse into one finding.
     no_mistakes_rule_kernel::finding::join_targets(&mut with_custom_message);
     output.findings.append(&mut with_custom_message);
     if let Some(policy) = reusable {

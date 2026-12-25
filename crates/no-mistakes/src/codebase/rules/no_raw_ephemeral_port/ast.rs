@@ -6,11 +6,10 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::SemanticBuilder;
-use oxc_span::SourceType;
 use std::path::Path;
 
 pub(super) fn scan_lines_checked(path: &Path, source: &str) -> (Vec<usize>, bool) {
-    let Ok(source_type) = SourceType::from_path(path) else {
+    let Ok(source_type) = crate::ast::source_type(path) else {
         return (Vec::new(), false);
     };
     let allocator = Allocator::default();

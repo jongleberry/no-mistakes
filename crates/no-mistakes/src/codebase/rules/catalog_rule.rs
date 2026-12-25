@@ -75,7 +75,10 @@ pub(super) fn locate_shape_findings(
                     .and_then(|object| catalog.migration_object_location(object))
                     .is_none_or(|origin| filter.is_match(Path::new(&origin.file)))
         });
-        catalog.locate_shape_findings(&mut findings, path, |file| filter.is_match(Path::new(file)));
+        let custom = rule.with_message(String::new());
+        catalog.locate_shape_findings(&mut findings, &custom, path, |file| {
+            filter.is_match(Path::new(file))
+        });
     }
     Ok(findings)
 }

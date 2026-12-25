@@ -8,7 +8,7 @@ mod rule_targets;
 pub(super) fn test_filter(root: &Path, config: &NoMistakesConfig) -> Result<TestFilter> {
     let targets = super::rule_targets::prepare(root, config, None)?;
     let files = config_files(root, config);
-    super::filter::rule_filter(root, &files, None, &targets, Vec::new())
+    super::filter::rule_filter(root, &files, None, &targets, Vec::new(), true)
 }
 
 fn apply_rule_to_projects(config: &mut NoMistakesConfig, projects: &[&str]) {

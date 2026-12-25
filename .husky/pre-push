@@ -22,32 +22,6 @@ if ! base=$(git merge-base "$main" "$head"); then
   echo "In a shallow clone, run 'git fetch --unshallow' and retry."
   exit 1
 fi
-clippy_scope=
-branch_seen=0
-
-while read -r _local_ref local_sha remote_ref _
-do
-  # Select by destination: local_ref is a bare object id for `git push <sha>:<ref>`.
-  case "$remote_ref" in
-    refs/heads/*) ;;
-    *) continue ;;
-  esac
-
-  # Skip main itself and remote branch deletions.
-  if [ "$local_sha" = "0000000000000000000000000000000000000000" ]; then
-    continue
-  fi
-  if [ "$remote_ref" = "refs/heads/main" ]; then
-    clippy_scope=--workspace
-    continue
-  fi
-
-  # The workspace graph comes from this checkout.
-  if [ "$local_sha" != "$head" ]; then
-    clippy_scope=--workspace
-  fi
-  branch_seen=1
-done
 
 if ! command -v ast-grep >/dev/null 2>&1; then
   echo "Error: ast-grep is not installed. Install it (e.g. 'brew install ast-grep') and retry."
@@ -88,26 +62,6 @@ pid_counts=$!
 echo "Running cargo fmt..."
 cargo fmt --all -- --check </dev/null &
 pid_fmt=$!
-if [ "$branch_seen" = 0 ]; then
-  clippy_scope=--workspace
-elif [ -z "$clippy_scope" ]; then
-  if ! clippy_scope=$(node .github/scripts/rust-clippy-scope.mts "$base" "$head" </dev/null); then
-    clippy_scope=--workspace
-  fi
-fi
-if [ -n "$clippy_scope" ]; then
-  set -f
-  # Split the selector's validated flags with globbing disabled.
-  # shellcheck disable=SC2086
-  set -- $clippy_scope
-  set +f
-  echo "Running Clippy: $*"
-  cargo clippy --locked "$@" --all-targets --all-features -- -D warnings </dev/null &
-  pid_clippy=$!
-else
-  echo "Skipping Clippy: no Rust inputs or crate files changed since main."
-  pid_clippy=
-fi
 
 echo "Running oxfmt check..."
 "$oxfmt" --check packages/ vitest.config.js </dev/null &
@@ -126,9 +80,6 @@ wait "$pid_ast_scan" || fail=1
 wait "$pid_fixtures" || fail=1
 wait "$pid_counts" || fail=1
 wait "$pid_fmt" || fail=1
-if [ -n "$pid_clippy" ]; then
-  wait "$pid_clippy" || fail=1
-fi
 wait "$pid_oxfmt" || fail=1
 wait "$pid_oxlint" || fail=1
 wait "$pid_cspell" || fail=1

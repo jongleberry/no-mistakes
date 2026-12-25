@@ -31,7 +31,7 @@ pub(in crate::bounded_statements) fn bound(
         .enumerate()
         .map(|(index, item)| {
             keys::prepare(
-                item,
+                items,
                 index,
                 (&owners, None, None),
                 &item.pins.iter().map(|_| None).collect::<Vec<_>>(),

@@ -118,8 +118,8 @@ the call starts. A row from a `--callee` with a module also has `from`.
 | `unsupported-file` | Not a TS or JS source file. |
 | `missing-facts` | The file was requested but not analyzed. |
 
-A `.js` file that contains JSX is not read: it is listed in `incompleteFiles` with
-`parse-error`. Give the file the `.jsx` or `.tsx` extension.
+`.js`, `.mjs` and `.cjs` files may contain JSX. In a TypeScript file it needs the
+`.tsx` extension.
 
 A `.d.ts` file has no runtime calls. The command exits 0 either way, so check
 `partial` and each row's `reason` before treating the list as complete.

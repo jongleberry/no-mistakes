@@ -166,8 +166,8 @@ and the default message names them as compact ranges:
 }
 ```
 
-A custom `message` precedes the breakdown for a multi-file pool and replaces
-the default text for a single file. Both modes keep `uncoveredLines`.
+A custom `message` is shown before the breakdown for a multi-file pool and
+before the default text for a single file. Both modes keep `uncoveredLines`.
 Use `check --format github` to turn each finding into a GitHub Actions
 annotation on its file and first uncovered line
 (docs).

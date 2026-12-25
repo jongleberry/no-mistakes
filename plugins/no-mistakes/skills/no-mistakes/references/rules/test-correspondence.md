@@ -243,8 +243,8 @@ omitted when the finding has no target):
 }
 ```
 
-Each `check` id belongs to one standard message (a custom `message` replaces the
-text but not the id):
+Each `check` id belongs to one standard message (a custom `message` is shown
+before the text and does not change the id):
 
 | `check` | Standard message |
 | --- | --- |

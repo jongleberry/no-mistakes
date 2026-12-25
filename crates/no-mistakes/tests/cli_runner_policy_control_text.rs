@@ -98,10 +98,8 @@ fn text_neutralizes_workflow_markers_without_changing_json() {
         assert_eq!(output.status.code(), Some(1), "{stdout}");
         if format == "json" {
             let report: serde_json::Value = serde_json::from_str(&stdout).unwrap();
-            assert_eq!(
-                report["rules"][0]["message"],
-                "first ::notice inert\nsecond ##[notice] inert"
-            );
+            let message = report["rules"][0]["message"].as_str().unwrap();
+            assert!(message.starts_with("first ::notice inert\nsecond ##[notice] inert: "));
         } else {
             let expected = if format == "md" {
                 r"first \:\:notice inert\\nsecond \\u{23}\#\[notice\] inert"
@@ -160,5 +158,8 @@ fn markdown_renders_message_markup_as_literal_text() {
     assert!(text.contains(message), "{text}");
     let json = run("json");
     let report: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
-    assert_eq!(report["rules"][0]["message"], message);
+    assert!(report["rules"][0]["message"]
+        .as_str()
+        .unwrap()
+        .starts_with(&format!("{message}: ")));
 }

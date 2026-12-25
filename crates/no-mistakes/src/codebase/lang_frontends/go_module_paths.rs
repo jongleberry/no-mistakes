@@ -1,22 +1,30 @@
 //! The import path of a Go file's package.
 use super::super::facts::LangFactMap;
+use super::super::source_text::{read_manifest, SourceLanguage};
 use crate::codebase::ts_source::SourceStore;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 /// The module that the `go.mod` in `folder` names: `None` without that file,
 /// and `Some(None)` when it cannot be read or names no module.
-fn read_go_module(folder: &Path, sources: &SourceStore) -> Option<Option<String>> {
+fn read_go_module(
+    folder: &Path,
+    sources: &SourceStore,
+    unread: &mut Vec<PathBuf>,
+) -> Option<Option<String>> {
     let manifest = crate::config::resolve(folder, Path::new("go.mod"));
-    match sources.read_path(&manifest) {
-        Ok(source) => Some(source.lines().find_map(|line| {
-            line.strip_prefix("module ")
-                .map(|value| value.split("//").next().unwrap_or(value).trim())
-                .map(|value| value.trim_matches('"').to_string())
-        })),
-        Err(error) if error.kind() == ErrorKind::NotFound => None,
-        Err(_) => Some(None),
+    match read_manifest(manifest, SourceLanguage::Go, sources) {
+        Ok(source) => source.map(|source| {
+            source.lines().find_map(|line| {
+                line.strip_prefix("module ")
+                    .map(|value| value.split("//").next().unwrap_or(value).trim())
+                    .map(|value| value.trim_matches('"').to_string())
+            })
+        }),
+        Err(path) => {
+            unread.push(path);
+            Some(None)
+        }
     }
 }
 
@@ -27,11 +35,12 @@ pub(super) fn folder_import_path(
     folder: &Path,
     repository: &Path,
     sources: &SourceStore,
+    unread: &mut Vec<PathBuf>,
 ) -> Option<String> {
     let (above, module) = folder
         .ancestors()
         .take_while(|above| above.starts_with(repository))
-        .find_map(|above| Some((above, read_go_module(above, sources)?)))?;
+        .find_map(|above| Some((above, read_go_module(above, sources, unread)?)))?;
     let module = module?;
     let below = folder.strip_prefix(above).ok()?;
     let below = no_mistakes_invocation::RepoPath::slash_os_display(below);

@@ -230,7 +230,7 @@ fn an_invalid_request_is_an_error_before_any_file_is_read() {
 }
 
 #[test]
-fn jsx_needs_the_jsx_extension() {
+fn jsx_in_js_gives_the_calls_of_its_jsx_twin() {
     let text = stdout(&run(&[
         "src/markup.js",
         "src/markup-twin.jsx",
@@ -242,12 +242,14 @@ fn jsx_needs_the_jsx_extension() {
     ]));
     let report: serde_json::Value = serde_json::from_str(&text).expect("json");
 
-    assert_eq!(report["partial"], true);
-    assert_eq!(report["incompleteFiles"][0]["file"], "src/markup.js");
-    assert_eq!(report["incompleteFiles"][0]["reason"], "parse-error");
-    assert_eq!(report["incompleteFiles"].as_array().unwrap().len(), 1);
-    assert_eq!(report["calls"].as_array().unwrap().len(), 1, "{report:#}");
-    assert_eq!(report["calls"][0]["file"], "src/markup-twin.jsx");
+    assert_eq!(report["partial"], false, "{report:#}");
+    let files: Vec<_> = report["calls"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|call| &call["file"])
+        .collect();
+    assert_eq!(files, ["src/markup-twin.jsx", "src/markup.js"]);
 }
 
 #[test]

@@ -56,6 +56,7 @@ impl ImportCollector {
                     .into(),
                 )
             }
+            Expression::ChainExpression(chain) => self.chain_element_value(&chain.expression),
             Expression::StaticMemberExpression(member) => ValueExpression::Member(
                 std::sync::Arc::new(self.value_expression(&member.object)),
                 member.property.name.to_string(),
@@ -103,6 +104,33 @@ impl ImportCollector {
                     context: self.current_function_id(),
                 }
             }),
+        }
+    }
+
+    /// A chain reads the same member or call as its written form; the
+    /// `undefined` a short-circuit can add is one fixed text and never decides
+    /// openness, so no separate union is modeled here.
+    fn chain_element_value(&self, element: &oxc_ast::ast::ChainElement<'_>) -> ValueExpression {
+        use oxc_ast::ast::ChainElement;
+        match element {
+            ChainElement::StaticMemberExpression(member) => ValueExpression::Member(
+                std::sync::Arc::new(self.value_expression(&member.object)),
+                member.property.name.to_string(),
+            ),
+            ChainElement::ComputedMemberExpression(member) => write_targets::static_key(
+                &member.expression,
+            )
+            .map_or(ValueExpression::Unknown, |key| {
+                ValueExpression::Member(
+                    std::sync::Arc::new(self.value_expression(&member.object)),
+                    key,
+                )
+            }),
+            ChainElement::CallExpression(call) => self
+                .object_assign_result(call)
+                .unwrap_or(ValueExpression::Call(call.span.start, call.span.end)),
+            ChainElement::TSNonNullExpression(inner) => self.value_expression(&inner.expression),
+            _ => ValueExpression::Unknown,
         }
     }
 

@@ -16,9 +16,11 @@ string literals, no-substitution template literals, same-file constants, or
 imported string constants. A queue object may be aliased
 (`export const adminImports = background`), re-exported
 (`export { queue as alias } from "./queues"` or `export * from "./queues"`),
-or used as a member of a namespace import: passed to a wrapper
-(`queues.email`), or called directly (`queues.email.add("send", {})`, also
-`queues["email"]`). A producer whose job does
+or used as a member of a namespace import. A wrapper's queue argument is read
+like the receiver of a direct call: `queues.email` or `queues["email"]` passed
+to an enqueue wrapper, and `queues.email.add("send", {})` or
+`queues["email"].add("send", {})` called directly. A parameter or local variable
+named `queues` hides the import. A producer whose job does
 not resolve abstains: [`queues check`](../cli/queues-check.md) does not report
 that queue's handlers as dead.
 
@@ -299,8 +301,7 @@ reports every finding that [File scope](#file-scope) keeps.
 
 `check` keeps the findings of the files that parse when another file does not:
 
-- JSX in `.js`, `.mjs` and `.cjs` files is read. `queues check` does not read
-  such a file yet.
+- JSX in `.js`, `.mjs` and `.cjs` files is read, by `queues check` too.
 - With producer or worker globs, every other file that does not parse is listed
   in `incomplete`, and `check` exits 1. So is a queue file in another language
   that cannot be read from disk.

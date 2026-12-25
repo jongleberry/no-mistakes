@@ -80,6 +80,7 @@ fn invalid_only_and_exhaustive_variants_have_distinct_verdicts() {
             append_sites: Vec::new(),
             first_append_offset: None,
             variants_truncated: false,
+            poisoned_member: false,
             closed_domain: true,
             type_annotation: false,
         })

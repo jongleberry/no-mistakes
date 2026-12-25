@@ -30,13 +30,28 @@ const column = options.sort;
 query(`SELECT id FROM users ORDER BY ${column}`);
 ```
 
-The same copy stays quiet when the code or the declared type closes what it can
-hold: a membership check, or a member declared as a number or a union of string
-literals, also when `null` or `undefined` is allowed too. A type that closes the member only through another type, such as
-`Partial<...>`, `Record<...>` or an array, is not read. Nor is a string `enum`,
-`keyof typeof X` or a class. A local that falls back
+An optional chain is read as the same member; the `undefined` it can add is one
+fixed text. A member of an object spread copy is read from each spread that can
+supply it, unless a later property of the literal decides that key.
+
+The same value stays quiet when the code or the declared type closes what it
+can hold: a membership check (including through `?.`), or a member or parameter
+declared as a number, a union of string literals, a string `enum`,
+`keyof typeof X` (on an unannotated `const` object with no widening `as` cast;
+`satisfies` and builtin `Object.freeze(...)` without explicit type arguments are accepted),
+`(typeof X)[keyof typeof X]` (on an unannotated `const` object initialized with
+`as const` string literals and no widening `as` cast on the object or its
+property values; `satisfies` and builtin `Object.freeze(... as const)` without
+explicit type arguments are accepted), or `(typeof LIST)[number]`,
+also when `null` or `undefined` is allowed, defaulted to a closed value
+(including a string `enum` member such as `Sort.Name`), or read
+through `Partial<...>`, `Readonly<...>`, `Required<...>`, `Pick<...>`, or
+interface `extends`. A `Record<...>`, array, class, intersection, union of
+object types, or generic alias is not read as closed. A `number` or `bigint`
+parameter stays bounded regardless of its default. A local that falls back
 to a default is closed only when every value it ever holds is. A value outside an identifier position, such as a `LIMIT`, is a
-bind value when it comes from a parameter or a literal.
+bind value when it comes from a parameter or a literal, including through a
+spread copy or object literal.
 
 Destructured query rows and `for (const row of result.rows)` are checked when
 their source resolves to a configured SQL executor. This includes array

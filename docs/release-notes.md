@@ -120,6 +120,9 @@ The same plan follows a named re-export by that name only. A module that
 re-exports `createCategory` and does not bind that name no longer pulls in a
 page that imports a different export. The page stays selected when the module
 binds the name, runs code while it loads, or re-exports with `export *`.
+A spec that reaches that re-export is still a path to the change, so the plan
+does not warn `playwright-backend-unreachable` while selecting it. An unread
+`goto` that can open the page still warns `playwright-navigation-unresolved`.
 
 A type-only `import("./client").VoteChoice` is that type's link. A runtime
 route reached through another export of the client no longer selects the

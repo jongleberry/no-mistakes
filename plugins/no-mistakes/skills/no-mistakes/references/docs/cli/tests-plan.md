@@ -952,7 +952,10 @@ that receives a name, or a nested call, stays on the whole module. A named
 re-export through a module that does not bind that name, and does not run code
 while it loads, carries only that name. A page that imports another export of
 the module drops out. Binding the name, a load-time side effect, or `export *`
-keeps the whole module. A type-only `import("./client").Name` names that type
+keeps the whole module. A spec that reaches that re-export is still a path to
+the change, so the plan does not warn `playwright-backend-unreachable` while
+selecting it. An unread `goto` that can open the page still warns
+`playwright-navigation-unresolved`. A type-only `import("./client").Name` names that type
 and is not a runtime dependency of another export. A runtime `import()` of the
 same module still selects its page. A type reference with no proved name stays
 on the whole module.

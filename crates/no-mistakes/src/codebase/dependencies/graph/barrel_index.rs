@@ -11,7 +11,6 @@ pub struct BarrelReexportIndex {
     unknown_edges: FxHashSet<(FileNode, FileNode)>,
     side_effect_imports: FxHashSet<(FileNode, FileNode)>,
     star_relay_edges: FxHashSet<(FileNode, FileNode)>,
-    /// Value re-exports from a module that is not a pure barrel.
     mixed_reexports: FxHashSet<(FileNode, FileNode)>,
     pure_barrel_files: Option<FxHashSet<FileNode>>,
     has_http_owners: bool,
@@ -27,6 +26,12 @@ impl BarrelReexportIndex {
         let mut unknown_edges: FxHashSet<(FileNode, FileNode)> = fx_set();
         let mut mixed_reexports: FxHashSet<(FileNode, FileNode)> = fx_set();
         let mut has_http_owners = false;
+        let mut push_symbol = |barrel: &FileNode, symbol: &NodeId| {
+            barrel_symbols
+                .entry(barrel.clone())
+                .or_default()
+                .push(symbol.clone());
+        };
 
         let pure_barrel_files = graph.pure_barrel_files().cloned();
         let is_pure_barrel = |file: &FileNode| {
@@ -46,6 +51,7 @@ impl BarrelReexportIndex {
                         if !is_pure_barrel(barrel) {
                             if edge.kind == EdgeKind::SymbolReexport {
                                 mixed_reexports.insert((barrel.clone(), target.clone()));
+                                push_symbol(barrel, &edge.from);
                             }
                             continue;
                         }
@@ -55,10 +61,7 @@ impl BarrelReexportIndex {
                             .entry(target.clone())
                             .or_default()
                             .push(edge.from.clone());
-                        barrel_symbols
-                            .entry(barrel.clone())
-                            .or_default()
-                            .push(edge.from.clone());
+                        push_symbol(barrel, &edge.from);
                     }
                 }
                 EdgeKind::SymbolImport | EdgeKind::SymbolTypeImport => {
@@ -71,10 +74,7 @@ impl BarrelReexportIndex {
                 EdgeKind::HttpCall => {
                     if let NodeId::Symbol { file, .. } = &edge.from {
                         has_http_owners = true;
-                        barrel_symbols
-                            .entry(file.clone())
-                            .or_default()
-                            .push(edge.from.clone());
+                        push_symbol(file, &edge.from);
                     }
                 }
                 EdgeKind::SymbolImportUnknown => {
@@ -86,6 +86,7 @@ impl BarrelReexportIndex {
                 _ => {}
             }
         }
+        drop(push_symbol);
 
         for pair in graph.unknown_symbol_targets() {
             non_barrel_edges.insert(pair.clone());
@@ -133,7 +134,6 @@ impl BarrelReexportIndex {
         }
     }
 
-    /// True when no pure-barrel re-exports and no export-level `HttpCall` owners exist.
     pub fn is_empty(&self) -> bool {
         self.reexports.is_empty() && !self.has_http_owners
     }

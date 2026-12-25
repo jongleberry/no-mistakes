@@ -129,6 +129,8 @@ mod cli_fetches2;
 mod cli_gitignore_tsconfig;
 #[path = "cli_test_plan_export_name_forms.rs"]
 mod cli_test_plan_export_name_forms;
+#[path = "cli_test_plan_export_name_relay_warnings.rs"]
+mod cli_test_plan_export_name_relay_warnings;
 #[path = "cli_test_plan_playwright_barrel_edge_cases.rs"]
 mod cli_test_plan_playwright_barrel_edge_cases;
 #[path = "cli_test_plan_playwright_http_export_precision.rs"]

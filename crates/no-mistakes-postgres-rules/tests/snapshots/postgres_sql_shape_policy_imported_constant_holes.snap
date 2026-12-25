@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 156
 ---
 {
   "imported_constant_holes": {
@@ -26,6 +25,14 @@ assertion_line: 156
           "message": "src/uses.mts:11: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "await query(sql`SELECT id FROM members WHERE ${ACTIVE_LOCKED}`); // GAP",
+          "target": "not-in-subquery"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 123,
+          "message": "src/uses.mts:123: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(sql` FOR UPDATE`); // LOCK",
           "target": "not-in-subquery"
         },
         {

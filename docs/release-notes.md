@@ -893,12 +893,12 @@ findings are held back. See the
   [what to do with such a file](../plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md#swift-files-that-cannot-be-parsed).
 - [Unmocked dynamic imports](rules/test-no-unmocked-dynamic-imports.md) now
   reports a Jest `testMatch` or `testRegex` that is not a literal pattern or a
-  list of literal patterns, so a check that passes today can fail at the default
-  `unanalyzable: report`. An entry with `projects` reads a config when its
-  `rootDir`, or without one its folder, is inside a project root or contains
+  list of literal patterns, or that is assigned (`config.testMatch = [...]`), so a
+  check that passes today can fail at the default `unanalyzable: report`. An
+  entry with `projects` reads a config when its `rootDir`, or without one its folder, is inside a project root or contains
   one, and also when `rootDir` cannot be read. An entry with `include` reports
-  only a config that names setup files. Write the patterns as a literal list, or
-  set `unanalyzable: advise`. The
+  only a config that names setup files. Write the patterns as a literal list in
+  the config object, or set `unanalyzable: advise`. The
   [saved example](../test-cases/rules/test-no-unmocked-dynamic-imports/fixture/computed-matcher)
   holds a computed matcher.
 - [Forbidden dependencies](rules/forbidden-dependencies.md) in a batched
@@ -1606,6 +1606,11 @@ findings are held back. See the
   that emits it: a change to either one selects the tests.
   `dependencies`, `dependents` and `tests impact` show the same files on
   `resource` edges.
+- With `globalConfigFallback: true`, two edits to the no-mistakes config no longer
+  select the full suite: one to a `test-no-unmocked-dynamic-imports` entry, and one
+  to a project that only this rule names. The rule chooses which tests `check`
+  reads, not which tests a runner runs. An edit to `tests.vitest` or
+  `tests.playwright` still selects the full suite of its own framework.
 
 ## Migration notes
 

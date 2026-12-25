@@ -9,18 +9,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "for-update-ternary.test.ts",
           "line": 9,
-          "message": "for-update-ternary.test.ts:9: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
+          "message": "for-update-ternary.test.ts:9: SQL append variants truncated at the per-site exploration bound (cap or loop iterations); explored variants were still checked",
+          "rule": "postgres-require-query-annotation",
           "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
-          "target": "unanalyzable"
+          "target": "sql-composition"
         },
         {
           "file": "for-update-ternary.test.ts",
           "line": 9,
-          "message": "for-update-ternary.test.ts:9: postgres-require-query-annotation application #0 has unresolved SQL for sql-composition: SQL append variants truncated at the per-site exploration bound (cap or loop iterations); explored variants were still checked",
-          "rule": "postgres-require-query-annotation",
+          "message": "for-update-ternary.test.ts:9: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
           "sourceLine": "await query(all ? 'SELECT 1' : `SELECT id FROM accounts WHERE id = 'x' ${PAGE.tail} FOR UPDATE`)",
-          "target": "sql-composition"
+          "target": "unanalyzable"
         }
       ],
       "codebase": [],

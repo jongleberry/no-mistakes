@@ -1,9 +1,0 @@
-projects:
-  jobs:
-    type: server
-    root: jobs
-    queues:
-      enqueues: ["src/**"]
-      workers:
-        - "workers/**"
-        - "legacy/[*.ts"

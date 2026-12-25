@@ -155,22 +155,6 @@ is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
 
-### Invalid queue globs and broken configurations stop queue commands
-
-- A glob in `projects.<name>.queues.enqueues` or `workers` that does not
-  compile, such as `tasks/[*.py`, is now a configuration error. Every command
-  that loads the configuration exits 2 and names the file, line and option.
-  The glob used to be dropped, so the queue report looked clean although the
-  glob selected nothing.
-- `queues check`, `queues edges` and `queues related` now exit 2 on any error in
-  the configuration file they discover. They used to ignore the whole file and
-  report without its globs, factories and policies. `queueCheck()`, `queues()`,
-  `queueEdges()` and `queueRelated()` reject in the same case.
-
-When you upgrade: correct the option that the error names. The
-[saved examples](../test-cases/queue-ast-hop/invalid-glob-python/fixture) hold
-an invalid glob and its correction.
-
 ### `tsconfig-alias-folder-mapping` reads `baseDir` from the repository root
 
 The rule now compares the folder that a `paths` target names, not its text. An

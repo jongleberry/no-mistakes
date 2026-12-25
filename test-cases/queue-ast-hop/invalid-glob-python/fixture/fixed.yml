@@ -1,7 +1,0 @@
-projects:
-  jobs:
-    type: server
-    root: jobs
-    queues:
-      enqueues: ["api/*.py"]
-      workers: ["tasks/**/*.py"]

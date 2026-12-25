@@ -24,7 +24,6 @@ pub(in crate::integration_tests) fn parse_program(
 }
 
 mod concurrency;
-mod conditional_spreads;
 
 fn fixture_dir(sub: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(

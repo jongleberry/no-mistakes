@@ -143,8 +143,10 @@ export async function publishOrder(id: string) {
 ```
 
 When `transactionEndHelpers` declares that `finalize` commits or rolls back the
-transaction passed to it before its promise resolves, the awaited helper call
-ends the hold:
+transaction passed to it on every returning path before its promise resolves,
+the awaited helper call ends that transaction hold. Calls that are not awaited,
+conditional calls, and calls passed a different or shadowed transaction keep the
+held transaction live:
 
 ```ts
 import { beginTransaction } from "./db";
@@ -238,12 +240,30 @@ on the other. `rollbackOnDispose` and `clientProperty` are accepted so one
 configuration serves the CLI rules, and do not change this rule. Default `[]`.
 
 `transactionEndHelpers` is an optional array of entries with `module`,
-`export`, and optional `transactionArgument` (default `0`) naming imported
-functions that commit or roll back the transaction at that argument before the
-returned promise resolves. Only an awaited call ends the hold; a call whose
-promise is not awaited does not. The rule does not read the helper body, so the
-entry is a declaration that every return path ends that transaction. Default
-`[]`.
+`export`, and optional `transactionArgument` (0-based argument index, default
+`0`) naming imported functions that commit or roll back the transaction at that
+argument before the returned promise resolves.
+
+- `module` matches an exact module specifier or relative path using the same
+  rules as `transactionFactories`.
+- `export` matches the exported name (or `"default"`), covering named, aliased,
+  default, and namespace imports.
+- Only an awaited call ends the hold; calls that are not awaited
+  (`finalize(tx)`, `void finalize(tx)`, stored promises,
+  `finalize(tx).then(...)`, `await Promise.all([finalize(tx)])`) do not.
+- Calling the helper with another transaction, a shadowed binding, an optional
+  call (`finalize?.(tx)`), or a spread argument at or before
+  `transactionArgument` leaves the held transaction open.
+- Calling the helper on only one branch leaves the hold live on the other
+  branch.
+- Do not list a helper that commits or rolls back on only some paths: this
+  single-file rule does not read the helper's file, so listing a helper
+  declares that every returning path ends that transaction.
+- Applies to transaction handles from `transactionFactories` and
+  `transactionHelpers` callbacks (straight-line `pool.connect()` and
+  `checkoutHelpers` checkouts already skip imported helper calls).
+
+Default `[]`.
 
 `transactionHelpers` is an optional array of call names whose callback holds a
 client. The callback's first parameter is that client. Default `[]`, so

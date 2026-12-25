@@ -143,8 +143,10 @@ export async function publishOrder(id: string) {
 ```
 
 When `transactionEndHelpers` declares that `finalize` commits or rolls back the
-transaction passed to it before its promise resolves, the awaited helper call
-ends the hold:
+transaction passed to it on every returning path before its promise resolves,
+the awaited helper call ends that transaction hold. Calls that are not awaited,
+conditional calls, and calls passed a different or shadowed transaction keep the
+held transaction live:
 
 ```ts
 import { beginTransaction } from "./db";

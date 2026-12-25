@@ -1,6 +1,7 @@
 "use strict";
 
 const path = require("node:path");
+const { resolveRuntimeVariable } = require("./async-target-bindings");
 const { importBinding, propName, unwrap } = require("./postgres-held-client-straight-facts");
 
 const SCRIPT_EXTENSIONS = /\.(?:[cm]?[tj]sx?)$/;
@@ -55,4 +56,20 @@ function matchConfiguredCallee(call, entries, imports, context) {
   );
 }
 
-module.exports = { matchConfiguredCallee };
+function bindingVariable(node, context) {
+  const id = unwrap(node);
+  return id?.type === "Identifier" && context ? resolveRuntimeVariable(id, context) : null;
+}
+
+function holdsForIdentifier(holds, node, context) {
+  const id = unwrap(node);
+  if (id?.type !== "Identifier") return [];
+  const variable = context ? resolveRuntimeVariable(id, context) : null;
+  if (variable) return holds.filter((hold) => hold.variable === variable);
+  const matched = holds.filter((hold) => hold.name === id.name && !hold.variable);
+  if (!matched.length) return [];
+  const scopeId = matched[matched.length - 1].scopeId ?? 0;
+  return matched.filter((hold) => (hold.scopeId ?? 0) === scopeId);
+}
+
+module.exports = { bindingVariable, holdsForIdentifier, matchConfiguredCallee };

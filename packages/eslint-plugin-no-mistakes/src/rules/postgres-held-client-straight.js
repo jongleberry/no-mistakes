@@ -1,5 +1,6 @@
 "use strict";
 
+const { bindingVariable } = require("./postgres-held-client-configured-callee");
 const {
   collectImports,
   collectLocals,
@@ -43,8 +44,9 @@ function straightHits(ast, env, external, context) {
     scanTxCallback(tx, pools) {
       if (ctx.scannedFns.has(tx.fn)) return;
       ctx.scannedFns.add(tx.fn);
+      const variable = bindingVariable(tx.clientParam, ctx.context);
       scanFunction(tx.fn, pools, ctx, [
-        { name: tx.clientName, pool: tx.pool, id: ctx.nextId(), isTx: true },
+        { name: tx.clientName, pool: tx.pool, id: ctx.nextId(), isTx: true, variable },
       ]);
     },
   };
@@ -163,25 +165,18 @@ function scanFunction(fn, pools, ctx, initialHolds) {
   scanList(list, visiblePools, ctx, initialHolds);
 }
 
+const FN_TYPES = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
+
 function scanClass(node, pools, ctx) {
   for (const item of node.body?.body ?? []) {
-    if (
-      item.value?.type === "FunctionExpression" ||
-      item.value?.type === "ArrowFunctionExpression"
-    ) {
-      scanFunction(item.value, pools, ctx, []);
-    }
+    if (FN_TYPES.has(item.value?.type)) scanFunction(item.value, pools, ctx, []);
   }
 }
 
 function scanNested(node, pools, ctx) {
   const visit = (value) => {
     if (!value || typeof value !== "object") return;
-    if (
-      value.type === "FunctionDeclaration" ||
-      value.type === "FunctionExpression" ||
-      value.type === "ArrowFunctionExpression"
-    ) {
+    if (FN_TYPES.has(value.type)) {
       if (!ctx.scannedFns.has(value)) scanFunction(value, pools, ctx, []);
       return;
     }

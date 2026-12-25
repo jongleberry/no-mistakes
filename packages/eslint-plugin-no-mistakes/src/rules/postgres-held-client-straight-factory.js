@@ -1,13 +1,15 @@
 "use strict";
 
 const {
-  holdByName,
   identName,
   importBinding,
   propName,
   unwrap,
 } = require("./postgres-held-client-straight-facts");
-const { matchConfiguredCallee } = require("./postgres-held-client-configured-callee");
+const {
+  holdsForIdentifier,
+  matchConfiguredCallee,
+} = require("./postgres-held-client-configured-callee");
 
 function matchFactoryCall(init, imports, env, context) {
   if (!env.transactionFactories?.length) return null;
@@ -51,27 +53,26 @@ function isSymbolProp(member, symName) {
 
 const PROMISE_CHAIN_METHODS = new Set(["then", "catch", "finally"]);
 
-function directEndIds(call, holds, awaited) {
+function directEndIds(call, holds, awaited, ctx) {
   const callee = unwrap(call.callee);
   if (callee?.type !== "MemberExpression" || callee.optional) return null;
-  const receiver = identName(callee.object);
-  if (!receiver) return null;
+  const matched = holdsForIdentifier(holds, callee.object, ctx?.context);
+  if (!matched.length) return null;
   const ids = new Set();
   const member = propName(callee);
   if (member === "release") {
-    const hold = holdByName(holds, receiver);
-    if (hold) ids.add(hold.id);
+    for (const hold of matched) ids.add(hold.id);
     return ids.size ? ids : null;
   }
   if (isSymbolProp(callee, "dispose") || (awaited && isSymbolProp(callee, "asyncDispose"))) {
-    for (const hold of holds) {
-      if (hold.name === receiver && hold.factory) ids.add(hold.id);
+    for (const hold of matched) {
+      if (hold.factory) ids.add(hold.id);
     }
     return ids.size ? ids : null;
   }
   if (awaited && member) {
-    for (const hold of holds) {
-      if (hold.name === receiver && hold.factory?.endMethods?.has(member)) ids.add(hold.id);
+    for (const hold of matched) {
+      if (hold.factory?.endMethods?.has(member)) ids.add(hold.id);
     }
     return ids.size ? ids : null;
   }
@@ -87,10 +88,17 @@ function endHelperIds(call, holds, awaited, ctx) {
     ctx.context,
   );
   if (!entry) return null;
-  const argument = call.arguments?.[entry.transactionArgument ?? 0];
-  const hold = holdByName(holds, identName(argument));
-  if (!hold || !(hold.factory || hold.isTx)) return null;
-  return new Set([hold.id]);
+  const argIndex = entry.transactionArgument ?? 0;
+  const callArgs = call.arguments ?? [];
+  if (argIndex >= callArgs.length) return null;
+  for (let index = 0; index <= argIndex; index += 1) {
+    if (callArgs[index]?.type === "SpreadElement") return null;
+  }
+  const ids = new Set();
+  for (const hold of holdsForIdentifier(holds, callArgs[argIndex], ctx.context)) {
+    if (hold.factory || hold.isTx) ids.add(hold.id);
+  }
+  return ids.size ? ids : null;
 }
 
 function matchingEndIds(node, holds, ctx) {
@@ -103,7 +111,8 @@ function matchingEndIds(node, holds, ctx) {
   let current = outerCall;
   while (current && current.type === "CallExpression" && !current.optional) {
     args.push(...(current.arguments ?? []));
-    const ids = directEndIds(current, holds, awaited) ?? endHelperIds(current, holds, awaited, ctx);
+    const ids =
+      directEndIds(current, holds, awaited, ctx) ?? endHelperIds(current, holds, awaited, ctx);
     if (ids) return { ids, call: outerCall, args };
     if (!awaited) return null;
     const callee = unwrap(current.callee);
@@ -138,13 +147,13 @@ function matchTransactionHelperCall(call, localPools, env) {
   }
   if (!fn) return null;
   const firstParam = fn.params?.[0];
-  const clientName =
+  const clientParam =
     firstParam?.type === "Identifier"
-      ? firstParam.name
+      ? firstParam
       : firstParam?.type === "AssignmentPattern" && firstParam.left?.type === "Identifier"
-        ? firstParam.left.name
-        : "tx";
-  return { fn, pool, clientName };
+        ? firstParam.left
+        : null;
+  return { fn, pool, clientName: clientParam ? clientParam.name : "tx", clientParam };
 }
 
 function unionFactoryHolds(left, right) {

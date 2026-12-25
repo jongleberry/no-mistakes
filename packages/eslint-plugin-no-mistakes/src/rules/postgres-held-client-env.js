@@ -53,7 +53,9 @@ function endHelperList(values) {
       module: mod,
       export: exp,
       transactionArgument:
-        typeof entry.transactionArgument === "number" ? entry.transactionArgument : 0,
+        Number.isInteger(entry.transactionArgument) && entry.transactionArgument >= 0
+          ? entry.transactionArgument
+          : 0,
     });
   }
   return helpers;

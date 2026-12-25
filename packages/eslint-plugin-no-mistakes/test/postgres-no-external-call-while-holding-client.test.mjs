@@ -37,6 +37,12 @@ const endHelperOptions = [
     transactionEndHelpers: [{ module: "./finalize", export: "finalize" }],
   },
 ];
+const endHelperWithCallbackOptions = [
+  {
+    ...endHelperOptions[0],
+    transactionHelpers: ["runWithTransaction"],
+  },
+];
 const endHelperIndexOptions = [
   {
     ...endHelperBaseOptions[0],
@@ -131,6 +137,11 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("factory-issue-8472.ts"),
       externalCase("factory-imported-end-helper.ts", endHelperOptions),
       externalCase("factory-imported-end-helper-index.ts", endHelperIndexOptions),
+      externalCase(
+        "factory-imported-end-helper-partial-path-clean.ts",
+        endHelperWithCallbackOptions,
+      ),
+      externalCase("factory-imported-end-helper-other-tx-clean.ts", endHelperOptions),
     ],
     invalid: [
       externalCase("straight-fetch.js"),
@@ -153,6 +164,10 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("checkout-helper-imported-pool.ts", factoryOptions),
       externalCase("factory-imported-end-helper.ts", endHelperBaseOptions),
       externalCase("factory-imported-end-helper-unawaited.ts", endHelperOptions),
+      externalCase("factory-imported-end-helper-unawaited-forms.ts", endHelperOptions),
+      externalCase("factory-imported-end-helper-partial-path.ts", endHelperOptions),
+      externalCase("factory-imported-end-helper-other-tx.ts", endHelperOptions),
+      externalCase("factory-imported-end-helper-index-mismatch.ts", endHelperIndexOptions),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(
@@ -192,6 +207,13 @@ it("validates external-call options", () => {
       ],
     }),
   ).toThrow(/must be >= 0|should be >= 0/);
+  expect(() =>
+    messages(code, rule, {
+      transactionEndHelpers: [
+        { module: "./finalize", export: "finalize", transactionArgument: 1.5 },
+      ],
+    }),
+  ).toThrow(/integer/i);
   expect(() =>
     messages(code, rule, {
       transactionEndHelpers: [{ module: "./finalize", export: "finalize", transactionArgument: 1 }],

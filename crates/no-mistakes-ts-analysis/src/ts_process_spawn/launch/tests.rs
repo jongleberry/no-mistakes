@@ -155,7 +155,7 @@ fn the_commands_inside_a_substitution_are_still_read() {
     let is_file = |_: &str| false;
     for command in [
         "echo $(node x.mjs --flag)",
-        "echo \"$(cd app && node x.mjs)\"",
+        "echo \"$(true && node x.mjs)\"",
         "out=`node x.mjs --flag`; echo $out",
         "echo $(printf ')' && node x.mjs)",
         "echo $( (cd app); node x.mjs )",

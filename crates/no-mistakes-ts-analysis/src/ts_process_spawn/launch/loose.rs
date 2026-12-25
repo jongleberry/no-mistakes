@@ -2,14 +2,14 @@
 
 use super::super::resolve::looks_like_file_path;
 use super::super::runtime::{basename, runtime, Runtime};
-use super::flag::{is_force, loose_flag, Flag};
+use super::flag::{consume_flag, is_force};
 use super::folder::Folder;
 use super::head::{after_runner, is_runner, program, runner_prefix};
 use super::words::update_quote;
 use super::{Element, Launch};
 
 /// The files run by a shell command string. Any program may name the script,
-/// so only the flags of a package runner or a known runtime are interpreted.
+/// so only the flags of a package runner, wrapper or known runtime are interpreted.
 pub(in super::super) fn shell_launch(
     elements: Vec<Element>,
     is_file: &dyn Fn(&str) -> bool,
@@ -40,7 +40,8 @@ pub(super) fn loose_launch(
     let mut done = Launch::default();
     let mut launch = Launch::default();
     let (mut index, mut after_flag, mut installing) = (0, false, false);
-    let (mut quote, mut saw_cd, mut command_start, mut skip_dir_args) = (None, false, true, false);
+    let (mut quote, mut saw_cd, mut pending_cd, mut in_subshell) = (None, false, false, false);
+    let (mut command_start, mut skip_dir_args) = (true, false);
     while let Some(element) = elements.get(index) {
         index += 1;
         let word = match element {
@@ -49,10 +50,13 @@ pub(super) fn loose_launch(
             Element::Operator => {
                 done.add(finish_command(launch, &outer, saw_cd));
                 launch = Launch::default();
+                saw_cd |= pending_cd;
                 let (skip, next_outer) = runner_prefix(&elements[index..], is_file);
                 index += skip;
                 (outer, after_flag, installing, quote) = (next_outer, false, false, None);
-                (command_start, skip_dir_args, current) = (true, false, None);
+                (pending_cd, in_subshell, command_start, skip_dir_args) =
+                    (false, false, true, false);
+                current = None;
                 continue;
             }
             Element::Unknown if after_flag => {
@@ -64,9 +68,12 @@ pub(super) fn loose_launch(
         let quoted = quote.is_some();
         update_quote(&mut quote, word);
         if starts_dir_change(word, &mut command_start) {
-            (saw_cd, skip_dir_args) = (true, true);
+            (pending_cd, in_subshell, skip_dir_args) = (true, word.starts_with('('), true);
         }
         if skip_dir_args {
+            if in_subshell && word.ends_with(')') {
+                pending_cd = false;
+            }
             continue;
         }
         if current.is_some_and(|runtime| is_force(runtime, installing, word)) {
@@ -129,25 +136,6 @@ pub(super) fn loose_launch(
     done
 }
 
-fn consume_flag(
-    current: Option<Runtime>,
-    word: &str,
-    next: Option<&Element>,
-    launch: &mut Launch,
-    index: &mut usize,
-    after_flag: &mut bool,
-) -> bool {
-    let flags_of = current.filter(|runtime| *runtime != Runtime::Shell);
-    let flag = loose_flag(flags_of, word, next, launch);
-    *after_flag = flag == Flag::Unknown;
-    match flag {
-        Flag::Stop => return false,
-        Flag::SkipValue if !matches!(next, Some(Element::Operator)) => *index += 1,
-        Flag::SkipValue | Flag::Unknown | Flag::Read => {}
-    }
-    true
-}
-
 fn mid_command_runner(
     elements: &[Element],
     word_index: usize,
@@ -159,10 +147,11 @@ fn mid_command_runner(
     let Some(Element::Word(word)) = eligible.then(|| elements.get(word_index)).flatten() else {
         return None;
     };
-    let (name, last) = program(elements, word_index, word);
-    let candidate = outer.path(&folder.path(word));
-    (is_runner(name) && !(looks_like_file_path(word) && is_file(&candidate)))
-        .then(|| after_runner(name, elements, last + 1))
+    let clean = word.trim_start_matches('(');
+    let (name, last) = program(elements, word_index, clean);
+    let candidate = outer.path(&folder.path(clean));
+    (is_runner(name) && !(looks_like_file_path(clean) && is_file(&candidate)))
+        .then(|| after_runner(name, elements, last + 1, true))
 }
 
 /// Whether `word` starts a `cd` or `pushd` command, looking past shell
@@ -185,9 +174,9 @@ fn starts_dir_change(word: &str, command_start: &mut bool) -> bool {
     matches!(trimmed, "cd" | "pushd")
 }
 
-/// A folder flag after `cd` or `pushd` cannot be resolved without following it.
+/// A later command after `cd` or `pushd` cannot be resolved from the starting folder.
 fn finish_command(mut launch: Launch, outer: &Folder, saw_cd: bool) -> Launch {
-    if saw_cd && (!matches!(outer, Folder::Same) || !matches!(launch.folder, Folder::Same)) {
+    if saw_cd {
         launch.folder = Folder::Unreadable;
     }
     launch.moved(outer)

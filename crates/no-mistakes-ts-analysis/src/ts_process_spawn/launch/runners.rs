@@ -1,6 +1,7 @@
 //! Package runners and ordinary command wrappers that forward to another program.
 
-use super::super::runtime::basename;
+use super::super::runtime::{basename, runtime};
+use super::flag::{is_nice_adjustment, is_timeout_duration};
 use super::folder::{folder_flag, Folder};
 use super::words::skip_quoted_tail;
 use super::Element;
@@ -107,8 +108,14 @@ pub(super) fn is_runner(name: &str) -> bool {
 }
 
 /// Skips a package runner's or wrapper's own flags and verbs, and reads its
-/// folder flag. The last folder flag of one program counts.
-pub(super) fn after_runner(name: &str, elements: &[Element], mut index: usize) -> (usize, Folder) {
+/// folder flag. The last folder flag of one program counts. `shell_quoted` is
+/// true only for words split from a command string.
+pub(super) fn after_runner(
+    name: &str,
+    elements: &[Element],
+    mut index: usize,
+    shell_quoted: bool,
+) -> (usize, Folder) {
     let mut folder = Folder::Same;
     while let Some(Element::Word(word)) = elements.get(index) {
         let word = word.as_str();
@@ -116,7 +123,9 @@ pub(super) fn after_runner(name: &str, elements: &[Element], mut index: usize) -
             index += 1;
             break;
         }
-        if let Some(named) = folder_flag(name, word, elements.get(index + 1)) {
+        let moved = folder_flag(name, word, elements.get(index + 1));
+        let is_folder = moved.is_some();
+        if let Some(named) = moved {
             folder = named;
         }
         let verb = match name {
@@ -135,15 +144,24 @@ pub(super) fn after_runner(name: &str, elements: &[Element], mut index: usize) -
                 ("dotenv", "-c" | "--cascade") => {
                     matches!(next, Some(Element::Word(w)) if !w.starts_with('-'))
                 }
+                ("dotenv" | "nice" | "time" | "timeout" | "env", _) if !is_folder => {
+                    !matches!(next, None | Some(Element::Operator)) && !is_program_word(next)
+                }
                 _ => !matches!(next, None | Some(Element::Operator)),
             };
             index = match (skip_value, next) {
-                (true, Some(Element::Word(val))) => skip_quoted_tail(elements, index + 2, val),
+                (true, Some(Element::Word(val))) if shell_quoted => {
+                    skip_quoted_tail(elements, index + 2, val)
+                }
                 (true, _) => index + 2,
                 (false, _) => index + 1,
             };
         } else if matches!(name, "env" | "cross-env") && word.contains('=') {
-            index = skip_quoted_tail(elements, index + 1, word);
+            index = if shell_quoted {
+                skip_quoted_tail(elements, index + 1, word)
+            } else {
+                index + 1
+            };
         } else if word.starts_with('-') || verb {
             index += 1;
         } else {
@@ -156,33 +174,9 @@ pub(super) fn after_runner(name: &str, elements: &[Element], mut index: usize) -
     (index, folder)
 }
 
-fn is_timeout_duration(element: Option<&Element>) -> bool {
-    match element {
-        Some(Element::Unknown) => true,
-        Some(Element::Word(word)) => {
-            let bytes = word.trim_matches(['"', '\'']).as_bytes();
-            bytes
-                .first()
-                .is_some_and(|b| b.is_ascii_digit() || *b == b'$')
-                || (bytes.first() == Some(&b'.') && bytes.get(1).is_some_and(u8::is_ascii_digit))
-        }
-        _ => false,
-    }
-}
-
-fn is_nice_adjustment(element: Option<&Element>) -> bool {
-    match element {
-        Some(Element::Unknown) => true,
-        Some(Element::Word(word)) => {
-            let bytes = word.trim_matches(['"', '\'']).as_bytes();
-            bytes
-                .first()
-                .is_some_and(|b| b.is_ascii_digit() || *b == b'$')
-                || (matches!(bytes.first(), Some(b'+' | b'-'))
-                    && bytes
-                        .get(1)
-                        .is_some_and(|b| b.is_ascii_digit() || *b == b'$'))
-        }
-        _ => false,
-    }
+fn is_program_word(element: Option<&Element>) -> bool {
+    matches!(
+        element,
+        Some(Element::Word(word)) if runtime(word).is_some() || is_runner(basename(word))
+    )
 }

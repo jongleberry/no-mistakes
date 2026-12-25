@@ -7,6 +7,8 @@ mod flag;
 mod folder;
 mod head;
 mod loose;
+#[cfg(test)]
+mod parity_tests;
 mod runners;
 #[cfg(test)]
 mod tests;
@@ -63,7 +65,10 @@ pub(super) fn argv_launch(
     let (head, folder, at) = head(elements, is_file);
     let is_file = |token: &str| is_file(&folder.path(token));
     // Where an unknown program may stand in front of the runtime.
-    let wrapped = || wrapped_launch(elements, at.max(1), unreadable, &is_file);
+    let wrapped = || {
+        wrapped_launch(elements, at.max(1), unreadable, &is_file)
+            .filter(|launch| launch.script.is_some() || !launch.unreadable.is_empty())
+    };
     let launch = match head {
         Head::Runtime(runtime, name, start) => {
             runtime_launch(&elements[start..], runtime, name, unreadable, &is_file)
@@ -72,14 +77,16 @@ pub(super) fn argv_launch(
             .filter(|_| !is_file(script))
             .unwrap_or_else(|| Launch::script(Some(script.to_string()))),
         Head::Unreadable(start) if unreadable == Unreadable::KeepLink => {
-            wrapped_launch(elements, start, unreadable, &is_file).unwrap_or_else(|| {
-                loose_launch(
-                    &elements[start..],
-                    Some(Runtime::Node),
-                    Folder::Same,
-                    &is_file,
-                )
-            })
+            wrapped_launch(elements, start, unreadable, &is_file)
+                .filter(|launch| launch.script.is_some() || !launch.unreadable.is_empty())
+                .unwrap_or_else(|| {
+                    loose_launch(
+                        &elements[start..],
+                        Some(Runtime::Node),
+                        Folder::Same,
+                        &is_file,
+                    )
+                })
         }
         Head::Nothing => wrapped().unwrap_or_default(),
         Head::Unreadable(_) => Launch::default(),

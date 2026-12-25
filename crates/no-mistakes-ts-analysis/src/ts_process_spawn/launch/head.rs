@@ -47,7 +47,7 @@ pub(super) fn head<'a>(
             return (head, folder, index);
         }
         behind_runner = true;
-        let (next, own) = after_runner(name, elements, last + 1);
+        let (next, own) = after_runner(name, elements, last + 1, false);
         (index, folder) = (next, folder.then(own));
     }
     (Head::Nothing, folder, index)
@@ -69,11 +69,12 @@ pub(super) fn runner_prefix(
         }
     }
     while let Some(Element::Word(word)) = elements.get(index) {
-        let (name, last) = program(elements, index, word);
-        if !is_runner(name) || (looks_like_file_path(word) && is_file(&folder.path(word))) {
+        let clean = word.trim_start_matches('(');
+        let (name, last) = program(elements, index, clean);
+        if !is_runner(name) || (looks_like_file_path(clean) && is_file(&folder.path(clean))) {
             break;
         }
-        let (next, own) = after_runner(name, elements, last + 1);
+        let (next, own) = after_runner(name, elements, last + 1, true);
         (index, folder) = (next, folder.then(own));
     }
     (index, folder)
@@ -90,27 +91,39 @@ pub(super) fn wrapped_launch(
     if unreadable != Unreadable::KeepLink {
         return None;
     }
+    let mut after_flag = false;
     for (index, element) in elements.iter().enumerate().skip(from) {
         let Element::Word(word) = element else {
+            after_flag = false;
             continue;
         };
+        if word.starts_with('-') {
+            after_flag = !word.contains('=') && word != "--";
+            continue;
+        }
         // A runner that changes the folder is read as a whole.
-        let moves = after_runner(basename(word), elements, index + 1).1;
+        let moves = after_runner(basename(word), elements, index + 1, false).1;
         if !matches!(moves, Folder::Same) && runtime(word).is_none() {
             return Some(argv_launch(&elements[index..], unreadable, is_file));
         }
         if let Some(found) = runtime(word) {
-            return Some(runtime_launch(
+            let launch = runtime_launch(
                 &elements[index + 1..],
                 found,
                 basename(word),
                 unreadable,
                 is_file,
-            ));
+            );
+            if launch.script.is_some() || !launch.unreadable.is_empty() {
+                return Some(launch);
+            }
+            after_flag = false;
+            continue;
         }
-        if looks_like_file_path(word) {
+        if !after_flag && looks_like_file_path(word) {
             return None;
         }
+        after_flag = false;
     }
     None
 }

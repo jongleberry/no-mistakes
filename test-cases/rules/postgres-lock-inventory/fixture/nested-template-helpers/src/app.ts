@@ -60,6 +60,19 @@ function lockClause(mode: string) {
   return `FOR ${mode}`;
 }
 
+function lockedTable(table: string) {
+  return `id FROM ${table} FOR UPDATE`;
+}
+
+// `$` immediately before `${...}` must never drop a nested lock clause.
+function dollarInnerLock(table: string) {
+  return `SELECT $${lockedTable(table)}`;
+}
+
+function dollarParamBeforeLock(table: string, n: string, mode: string) {
+  return `SELECT id FROM ${table} WHERE id = $${n} ${lockClause(mode)}`;
+}
+
 function tableLock(table: string, mode: string) {
   return `SELECT id FROM ${table} ${lockClause(mode)}`;
 }
@@ -205,4 +218,9 @@ export async function runUnreadableTwins() {
   await read(
     sql`SELECT `.append(newlineLiteral("art")).append(sql` FROM articles art`),
   );
+}
+
+export async function runDollarPrefixForms() {
+  await read(dollarInnerLock("articles"));
+  await read(dollarParamBeforeLock("articles", "1", "UPDATE"));
 }

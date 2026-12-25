@@ -104,13 +104,16 @@ pub(crate) fn summarize(
     let sql = unpublished_sql_text(returned)?;
     let base = RecoveredSql::literal(returned, source, sql);
     if holes.iter().all(|hole| matches!(hole, Hole::Param(_))) {
-        let slots = holes
+        let slots: Vec<usize> = holes
             .into_iter()
             .map(|hole| match hole {
                 Hole::Param(slot) => slot,
                 _ => unreachable!(),
             })
             .collect();
+        if placeholder_ranges(&base.sql).len() != slots.len() {
+            return None;
+        }
         return Some(TemplateHelper {
             sql: base,
             slots,

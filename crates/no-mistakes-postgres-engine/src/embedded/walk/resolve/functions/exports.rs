@@ -30,13 +30,13 @@ pub(super) fn template_helpers(
             order.push(name);
         }
     }
-    let mut memo: FxHashMap<&str, Option<TemplateHelper>> = FxHashMap::default();
+    let mut memo: FxHashMap<&str, Option<(TemplateHelper, u8)>> = FxHashMap::default();
     let mut visiting = Vec::new();
     for name in order {
         resolve_template(name, &candidates, source, &mut memo, &mut visiting);
     }
     memo.into_iter()
-        .filter_map(|(name, helper)| Some((name.to_string(), helper?)))
+        .filter_map(|(name, entry)| Some((name.to_string(), entry?.0)))
         .collect()
 }
 
@@ -44,20 +44,26 @@ fn resolve_template<'a>(
     name: &str,
     candidates: &FxHashMap<&'a str, (&'a FormalParameters<'a>, &'a Expression<'a>)>,
     source: &str,
-    memo: &mut FxHashMap<&'a str, Option<TemplateHelper>>,
+    memo: &mut FxHashMap<&'a str, Option<(TemplateHelper, u8)>>,
     visiting: &mut Vec<&'a str>,
-) -> Option<TemplateHelper> {
+) -> Option<(TemplateHelper, u8)> {
     if let Some(cached) = memo.get(name) {
-        return cached.clone();
+        let (helper, height) = cached.as_ref()?;
+        return (visiting.len() + usize::from(*height) < usize::from(MAX_RESOLVE_DEPTH))
+            .then(|| (helper.clone(), *height));
     }
     let (&key, &(params, returned)) = candidates.get_key_value(name)?;
-    if visiting.contains(&key) || visiting.len() >= MAX_RESOLVE_DEPTH as usize {
+    if visiting.contains(&key) || visiting.len() >= usize::from(MAX_RESOLVE_DEPTH) {
         return None;
     }
     visiting.push(key);
+    let mut height = 0u8;
     let result = template::summarize(params, returned, source, &mut |callee| {
-        resolve_template(callee, candidates, source, memo, visiting)
-    });
+        let (helper, child_height) = resolve_template(callee, candidates, source, memo, visiting)?;
+        height = height.max(child_height.saturating_add(1));
+        Some(helper)
+    })
+    .map(|helper| (helper, height));
     visiting.pop();
     if result.is_some() || visiting.is_empty() {
         memo.insert(key, result.clone());

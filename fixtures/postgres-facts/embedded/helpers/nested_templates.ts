@@ -88,3 +88,43 @@ export function dup16(x: string): string { return `${dup8(x)} ${dup8(x)}`; }
 export function dup32(x: string): string { return `${dup16(x)} ${dup16(x)}`; }
 export function dup64(x: string): string { return `${dup32(x)} ${dup32(x)}`; }
 export function dup128(x: string): string { return `${dup64(x)} ${dup64(x)}`; }
+
+// `$` immediately before `${...}` renders as positional digits, not a placeholder.
+export function lockClause(mode: string): string {
+  return `FOR ${mode}`;
+}
+
+export function dollarDirect(a: string, b: string): string {
+  return `SELECT $${a} ${b}`;
+}
+
+export function dollarInner(alias: string): string {
+  return `SELECT $${digestExpr(alias)}`;
+}
+
+export function dollarBeforeLock(table: string, n: string, mode: string): string {
+  return `SELECT id FROM ${table} WHERE id = $${n} ${lockClause(mode)}`;
+}
+
+// Depth chains past MAX_RESOLVE_DEPTH (8) in both declaration orders.
+export function leaf0(x: string): string { return `${x}`; }
+export function leaf1(x: string): string { return `${leaf0(x)}`; }
+export function leaf2(x: string): string { return `${leaf1(x)}`; }
+export function leaf3(x: string): string { return `${leaf2(x)}`; }
+export function leaf4(x: string): string { return `${leaf3(x)}`; }
+export function leaf5(x: string): string { return `${leaf4(x)}`; }
+export function leaf6(x: string): string { return `${leaf5(x)}`; }
+export function leaf7(x: string): string { return `${leaf6(x)}`; }
+export function leaf8(x: string): string { return `${leaf7(x)}`; }
+export function leaf9(x: string): string { return `${leaf8(x)}`; }
+
+export function root9(x: string): string { return `${root8(x)}`; }
+export function root8(x: string): string { return `${root7(x)}`; }
+export function root7(x: string): string { return `${root6(x)}`; }
+export function root6(x: string): string { return `${root5(x)}`; }
+export function root5(x: string): string { return `${root4(x)}`; }
+export function root4(x: string): string { return `${root3(x)}`; }
+export function root3(x: string): string { return `${root2(x)}`; }
+export function root2(x: string): string { return `${root1(x)}`; }
+export function root1(x: string): string { return `${root0(x)}`; }
+export function root0(x: string): string { return `${x}`; }

@@ -236,10 +236,20 @@ fn nested_template_helpers_expand_and_reject_unreadable_forms() {
         "cycleB",
         "selfCycle",
         "dup128",
+        "dollarDirect",
+        "dollarInner",
+        "dollarBeforeLock",
+        "leaf8",
+        "leaf9",
+        "root8",
+        "root9",
     ] {
         assert!(
             !matches!(summary(&facts, name), Some(HelperSummary::Template(_))),
             "{name} must not summarize as a template"
         );
+    }
+    for name in ["leaf7", "root7"] {
+        assert_eq!(fill(name, &["art"]).as_deref(), Some("art"), "{name}");
     }
 }

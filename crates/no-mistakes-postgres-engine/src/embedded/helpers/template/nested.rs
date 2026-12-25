@@ -18,6 +18,9 @@ impl TemplateHelper {
             return None;
         }
         let markers = placeholder_ranges(&self.sql.sql);
+        if markers.len() != self.slots.len() {
+            return None;
+        }
         let (pieces, origins) = split(&self.sql, &markers);
         let mut parts = Vec::with_capacity(pieces.len() * 2);
         let mut out_slots = Vec::new();
@@ -53,6 +56,9 @@ pub(super) fn assemble_expanded(
     parameters: usize,
 ) -> Option<TemplateHelper> {
     let markers = placeholder_ranges(&base.sql);
+    if markers.len() != holes.len() {
+        return None;
+    }
     let (pieces, origins) = split(base, &markers);
     let mut parts = Vec::with_capacity(pieces.len() * 2);
     let mut slots = Vec::new();

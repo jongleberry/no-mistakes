@@ -258,15 +258,17 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   value, with or without `--`) or in a later command after a shell operator
   (when no earlier command already names a path-like argument other than `cd`
   or `pushd`) is applied to the files that follow it, and reported as
-  `unreadable-launch-folder` when the folder cannot be read. On a flat command
-  line (no `(`, `$(`, or backtick; a lone `)` in a string does not count),
-  `cd` and `pushd` are not followed; a later command that launches a script (a
-  known runtime, a script extension, or a directly run path, including behind
-  `exec`, `nohup`, `sudo`, or `{ ...; }`) is reported as
-  `unreadable-launch-folder`, while non-script arguments (`cd web && eslint .`,
+  `unreadable-launch-folder` when the folder cannot be read. `cd` and `pushd`
+  are not followed (inside a `(...)` group they count until the matching `)`
+  closes the group); a later command that launches a script (a known runtime, a
+  script extension, or a directly run relative path, including behind `exec`,
+  `nohup`, `sudo` without flags, or `{ ...; }`) is reported as
+  `unreadable-launch-folder`, while absolute paths (such as `/usr/bin/docker`)
+  and non-script arguments (`cd web && eslint .`,
   `cd web && eslint --ext .ts .`, `cd web && rm -rf ./dist`,
-  `cd web && cat package.json`) stay silent. Command lines with `(`, `$(`, or a
-  backtick do not track `cd` or `pushd`.
+  `cd web && cat package.json`) stay silent. `sudo` with flags (such as
+  `sudo -E ./start`) is not read, and `$(...)` / backtick substitutions are
+  read separately without an outer `cd`.
 - A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
 
 No edge: a script that is not a literal, inline code (`-e`, `-p`, Python `-c`),

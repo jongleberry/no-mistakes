@@ -36,13 +36,16 @@ fn shell_launches_handle_flat_cd_and_keep_nested_and_wrapped_scripts() {
         ),
         (
             "(cd web && (npx tsc) && node server.mjs)",
-            Script("server.mjs"),
+            Unread("server.mjs"),
         ),
         (
             "(cd web && export V=$(date) && node server.mjs)",
-            Script("server.mjs"),
+            Unread("server.mjs"),
         ),
-        ("(cd app && node server.mjs)", Script("server.mjs")),
+        ("(cd app && node server.mjs)", Unread("server.mjs")),
+        ("(cd app && node server.mjs --port 3)", Unread("server.mjs")),
+        ("( cd app && node server.mjs )", Unread("server.mjs")),
+        ("(node server.mjs)", Script("server.mjs")),
         ("cd app && echo $(node server.mjs)", Script("server.mjs")),
         (
             "echo \":)\" && cd app && node server.mjs",
@@ -53,11 +56,21 @@ fn shell_launches_handle_flat_cd_and_keep_nested_and_wrapped_scripts() {
         ("cd web && eslint --ext .js,.jsx .", Silent),
         ("cd web && rm -rf ./dist", Silent),
         ("cd web && cat package.json", Silent),
+        ("cd infra && sudo /usr/bin/docker compose up -d", Silent),
         ("cd web && ./start", Unread("./start")),
         ("cd app && exec ./start", Unread("./start")),
         ("cd app && nohup ./start", Unread("./start")),
         ("cd app && sudo ./start", Unread("./start")),
         ("cd app && { ./start; }", Unread("./start")),
+        ("cd app && exec /sbin/tini -- node c.mjs", Unread("c.mjs")),
+        (
+            "cd app && sudo /usr/bin/install -d /data && node i.mjs",
+            Unread("i.mjs"),
+        ),
+        (
+            "cd app && sudo mkdir -p ./data && node k.mjs",
+            Unread("k.mjs"),
+        ),
         (
             "xvfb-run pnpm -C app exec node server.mjs",
             Script("app/server.mjs"),
@@ -76,6 +89,30 @@ fn shell_launches_handle_flat_cd_and_keep_nested_and_wrapped_scripts() {
         &is_file,
     );
     assert!(loaded(&preload).contains("./register.cjs"));
+
+    for (command, expected) in [
+        (
+            "cd app && sudo ./setup && node a.mjs",
+            &["./setup", "a.mjs"][..],
+        ),
+        (
+            "cd app && { ./prepare && node b.mjs; }",
+            &["./prepare", "b.mjs"][..],
+        ),
+        (
+            "cd app && nohup ./daemon & node h.mjs",
+            &["./daemon", "h.mjs"][..],
+        ),
+        (
+            "cd app && exec ./node_modules/.bin/dotenvx run -- node server.mjs",
+            &["./node_modules/.bin/dotenvx", "server.mjs"][..],
+        ),
+        ("cd app && ./setup && node f.mjs", &["./setup", "f.mjs"][..]),
+    ] {
+        let actual = shell_launch(ShellWords::of(command), &is_file);
+        assert_eq!(actual.script, None, "{command}");
+        assert_eq!(actual.unreadable, expected, "{command}");
+    }
 }
 
 #[test]

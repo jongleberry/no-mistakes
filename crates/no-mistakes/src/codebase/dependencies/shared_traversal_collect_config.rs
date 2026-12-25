@@ -1,0 +1,36 @@
+/// The gaps in the edge kinds of this request that its configuration causes.
+fn configuration_diagnostics(
+    shared: &SharedTraversalContext,
+    plan: graph::GraphBuildPlan,
+) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+    let mut diagnostics = Vec::new();
+    if plan.needs_dotnet_facts() {
+        diagnostics.extend(dotnet_traversal_diagnostics(shared));
+    }
+    if plan.queues {
+        diagnostics.extend(queue_glob_diagnostics(shared));
+    }
+    diagnostics
+}
+
+fn queue_glob_diagnostics(
+    shared: &SharedTraversalContext,
+) -> impl Iterator<Item = crate::codebase::ts_resolver::TsConfigDiagnostic> {
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+    use crate::queue::globs::{unmatched_globs, UNMATCHED_GLOB_EFFECT};
+
+    unmatched_globs(
+        &shared.root,
+        &shared.config,
+        &shared.dataset.sources_for(&shared.root),
+        &shared.dataset.paths_for(&shared.root),
+    )
+    .into_iter()
+    .map(|glob| {
+        TsConfigDiagnostic::config(
+            TsConfigDiagnosticKind::EmptyQueueGlob,
+            &glob.file,
+            format!("{}. {UNMATCHED_GLOB_EFFECT}", glob.message),
+        )
+    })
+}

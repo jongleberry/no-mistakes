@@ -16,7 +16,7 @@ async function copiedBare(options: Options, query: TransactionQuery) {
 }
 async function copiedUnread(options: Options, query: TransactionQuery) {
   const next = { ...options, query }
-  await unreadLeaf(next) // reported
+  await unreadLeaf(next) // reported at caller
 }
 
 async function orEmpty(options: Options) {
@@ -29,7 +29,7 @@ async function orEmptyBare(options: Options) {
   await bareLeaf(next)
 }
 async function orEmptyUnread(options: Options) {
-  await unreadLeaf(options ?? {}) // reported
+  await unreadLeaf(options ?? {}) // reported at caller
 }
 
 async function withClient(query: TransactionQuery) {
@@ -39,7 +39,7 @@ async function withClientBare(query: TransactionQuery) {
   await bareLeaf({ query, client: query.client })
 }
 async function withClientUnread(query: TransactionQuery) {
-  await unreadLeaf({ query, client: query.client }) // reported
+  await unreadLeaf({ query, client: query.client }) // reported at caller
 }
 
 async function changed(options: Options, query: TransactionQuery) {

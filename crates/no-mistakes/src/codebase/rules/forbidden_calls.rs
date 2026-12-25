@@ -3,6 +3,7 @@
 mod arguments;
 pub(in crate::codebase::rules) mod config;
 mod findings;
+mod policy;
 mod selection;
 mod text;
 

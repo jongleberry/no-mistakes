@@ -26,7 +26,9 @@ pub(super) fn queue_cycles(
         let Some(worker) = workers_by_index.get(&(producer.site.file.as_path(), index)) else {
             continue;
         };
-        if test_scope.is_match(root, &worker.site.file) {
+        if test_scope.is_match(root, &worker.site.file)
+            || !crate::file_scope::worker_in_scope(root, worker, test_scope)
+        {
             continue;
         }
         let Some(source) = &worker.queue else {

@@ -126,9 +126,8 @@ fn a_module_that_every_build_has_hides_a_glob_import() {
 }
 
 #[test]
-fn many_glob_imports_of_each_other_are_searched_once() {
-    // Twelve modules each bring in every name of the crate. Asking the globs
-    // again for each module on the way would multiply at every step.
+fn many_glob_imports_of_each_other_select_their_users() {
+    // Twelve modules each bring in every name of the crate.
     for source in ["touchpad/limits", "limits_windows"] {
         assert_eq!(glob_users(source), ["app/tests/limits.rs"], "{source}");
     }

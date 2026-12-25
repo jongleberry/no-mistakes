@@ -84,6 +84,7 @@ pub(crate) fn run(args: QueuesArgs) -> Result<ExitCode> {
                     &args.common.filters,
                 )
             })?;
+            render::print_unmatched_globs_stderr(&report);
             let depth = root_scoped_edge_depth(files, args.common.depth);
             let edges = report.edge_view(&with_root_relative_spellings(&root, files), depth);
             render::print_edges(&edges, format)?;
@@ -97,6 +98,7 @@ pub(crate) fn run(args: QueuesArgs) -> Result<ExitCode> {
                     &args.common.filters,
                 )
             })?;
+            render::print_unmatched_globs_stderr(&report);
             let edges = report.related(
                 &with_root_relative_spellings(&root, files),
                 (*direction).into(),

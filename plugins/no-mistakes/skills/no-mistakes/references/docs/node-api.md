@@ -336,7 +336,12 @@ the SDK, a malformed imported MSBuild file such as `Directory.Build.props` once
 with `(affects ...)`) in `file` and the failure reason in `detail`. If the SDK
 is missing, one entry lists valid projects evaluated statically in `detail` and
 has a null `file`. Static edges from readable projects remain available and the
-CLI exit code is unchanged. `testsPlan()`, `testsImpact()`, and
+CLI exit code is unchanged. An `empty-queue-glob` entry, also in the `warnings` of
+`testsPlan()` and `testsImpact()`, names a `projects.<name>.queues` glob that
+matches no file: correct it, because queue edges can be missing or too many.
+In one `analyzeProject()` batch, `dependents` follows these globs and `testsPlan`
+does not, so a plan can hold a test that `dependents` does not list.
+`testsPlan()`, `testsImpact()`, and
 `impactedChecks()` surface the same `dotnet-msbuild-fallback` entries in
 `warnings`. `testsTargets()` includes them in `warnings` and resolves when all
 requested files belong to loaded .NET projects, and rejects naming the unowned

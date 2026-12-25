@@ -89,7 +89,7 @@ pub(super) fn impacted_skills(signals: &SkillSignals<'_>) -> Vec<ImpactedChecksS
         let queues = &project.queues;
         Some(prefix_project_globs(
             project.root.as_deref(),
-            &[queues.enqueues.clone(), queues.workers.clone()].concat(),
+            &[queues.enqueue_globs(), queues.worker_globs()].concat(),
         ))
     });
     add("queue-rules", &mut changed().filter(|file| queues(file)));

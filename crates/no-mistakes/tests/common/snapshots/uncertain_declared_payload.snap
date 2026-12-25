@@ -1,0 +1,109 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "schemas.json",
+          "line": 1,
+          "message": "contract `unsupported keyword`: unproven producer: $: unsupported keyword `maxLength` for `string`",
+          "rule": "declared-payload-compatibility",
+          "sourceLine": "{",
+          "target": "unsupported keyword"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schemas.json",
+          "line": 1,
+          "message": "contract `control incompatible`: incompatible with schemas.json/text: $: producer type `integer` is not accepted by `string`",
+          "rule": "declared-payload-compatibility",
+          "sourceLine": "{",
+          "target": "control incompatible"
+        },
+        {
+          "file": "schemas.json",
+          "line": 1,
+          "message": "contract `control invalid declaration behind unsupported one`: unproven consumer: $[\"name\"]: `type` is not a JSON Schema type",
+          "rule": "declared-payload-compatibility",
+          "sourceLine": "{",
+          "target": "control invalid declaration behind unsupported one"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schemas.json",
+          "line": 1,
+          "message": "contract `control incompatible`: incompatible with schemas.json/text: $: producer type `integer` is not accepted by `string`",
+          "rule": "declared-payload-compatibility",
+          "sourceLine": "{",
+          "target": "control incompatible"
+        },
+        {
+          "file": "schemas.json",
+          "line": 1,
+          "message": "contract `control invalid declaration behind unsupported one`: unproven consumer: $[\"name\"]: `type` is not a JSON Schema type",
+          "rule": "declared-payload-compatibility",
+          "sourceLine": "{",
+          "target": "control invalid declaration behind unsupported one"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schemas.json",
+          "line": 1,
+          "message": "contract `control incompatible`: incompatible with schemas.json/text: $: producer type `integer` is not accepted by `string`",
+          "rule": "declared-payload-compatibility",
+          "sourceLine": "{",
+          "target": "control incompatible"
+        },
+        {
+          "file": "schemas.json",
+          "line": 1,
+          "message": "contract `control invalid declaration behind unsupported one`: unproven consumer: $[\"name\"]: `type` is not a JSON Schema type",
+          "rule": "declared-payload-compatibility",
+          "sourceLine": "{",
+          "target": "control invalid declaration behind unsupported one"
+        },
+        {
+          "file": "schemas.json",
+          "line": 1,
+          "message": "contract `unsupported keyword`: unproven producer: $: unsupported keyword `maxLength` for `string`",
+          "rule": "declared-payload-compatibility",
+          "sourceLine": "{",
+          "target": "unsupported keyword"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

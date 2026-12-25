@@ -129,7 +129,7 @@ pub(super) fn findings_and_diagnostics(
                         file: relative_string(root, path),
                         line: site.line,
                         message: UNRESOLVED_RECEIVER_MESSAGE.to_string(),
-                        kind: DiagnosticKind::AnalysisNote,
+                        kind: DiagnosticKind::PolicyNote,
                     });
                 }
                 continue;

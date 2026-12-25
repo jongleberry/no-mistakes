@@ -382,7 +382,7 @@ fn routine_reasons_stay_local_and_configured_helpers_keep_a_gap() {
     );
 }
 
-// Regression coverage for #8945: SQL picking between constant texts through
+// SQL picking between constant texts through
 // helper calls resolves into one form per combination, a lock present in only
 // one form is still found, and a statement whose forms exceed the analysis
 // bound stays unresolved with a gap reason naming the limit.

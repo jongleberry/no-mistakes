@@ -10,6 +10,8 @@ export type TsConfigDiagnosticKind =
   | "dotnet-msbuild-fallback"
   | "swift-manifest-incomplete"
   | "swift-xcode-incomplete"
+  /** A `projects.<name>.queues` glob selects no file. `config` names its file. */
+  | "empty-queue-glob"
   | "unreadable-markdown"
   | "build-output-imports-skipped";
 

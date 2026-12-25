@@ -1590,6 +1590,8 @@ findings are held back. See the
   depend on such a page and add an `unreadable-markdown` warning, because the
   page could link to a changed file. With `--format paths` or `commands` the
   warning is on stderr. Repair the page to narrow the plan again.
+  `tests impact --format commands` exits 2 when a test is selected, because its
+  plan has no run targets. Such a test can now be the only selected one.
 - [`forbidden-dependencies`](rules/forbidden-dependencies.md) no longer calls an
   exception unused when the rule follows `md` links and reached such a page. Where
   `baselineRatchet` holds a row for that advisory, the row is stale and `check`

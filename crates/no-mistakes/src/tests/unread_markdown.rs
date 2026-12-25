@@ -2,10 +2,10 @@ use super::plan::{
     impact_reason_label, path_confidence, relative_path, slash_node_name, PathParents,
     ReachableTestPaths,
 };
-use super::{via_details_from_edges, ImpactReason, SelectedTest, Warning};
+use super::{via_details_from_edges, ImpactReason, SelectedTest, TestPlan, Warning};
 use no_mistakes::codebase::dependencies::graph::{unread_markdown_pages, DepGraph, NodeId};
 use no_mistakes::codebase::ts_source::SourceStore;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub(crate) const WARNING_TYPE: &str = "unreadable-markdown";
@@ -83,4 +83,15 @@ pub(crate) fn unread_page_tests(
         }
     }
     (selected.into_values().collect(), warnings)
+}
+
+/// Pages that a plan names as the `changed_file` of a reason although nobody
+/// changed them.
+pub(crate) fn unchanged_pages(plan: &TestPlan) -> HashSet<&str> {
+    plan.warnings
+        .iter()
+        .filter(|warning| warning.r#type == WARNING_TYPE)
+        .map(|warning| warning.file.as_str())
+        .filter(|page| !plan.changed_files.iter().any(|changed| changed == page))
+        .collect()
 }

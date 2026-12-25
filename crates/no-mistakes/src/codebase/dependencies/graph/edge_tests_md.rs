@@ -96,7 +96,7 @@ fn collect_md_edges(
     md_files
         .into_par_iter()
         .flat_map_iter(|path| {
-            // `unread_markdown_pages` names the page to the query that needs its links.
+            // `unread_markdown_pages` names the page to dependency queries and test plans; `flow` does not.
             // ast-grep-ignore: no-discarded-source-read
             let Ok(source) =
                 crate::codebase::ts_source::SourceStore::read_any_encoding(sources, &path)

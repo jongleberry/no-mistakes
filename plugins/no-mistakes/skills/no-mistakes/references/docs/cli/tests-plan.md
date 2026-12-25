@@ -658,7 +658,8 @@ read, so its links are unknown and could lead to a changed file. Every test that
 depends on the page is selected, with the page as `changed_file` in the reason. Fix
 the page (restore it, make it readable, or save it as UTF-8) to narrow the
 selection again. A changed file that only such a page could account for stays in
-`unaccounted_changed_files`.
+`unaccounted_changed_files`. `--format commands` and `--format paths` print the
+warning on `stderr`.
 
 For `dotnet-msbuild-fallback` in `warnings`, fix the read, XML or first MSBuild
 error shown for the project or imported MSBuild file in `file`, or restore the

@@ -433,30 +433,46 @@ fn cargo_plans_and_explanations_reach_a_test_through_an_unread_page() {
 
 /// Paths and commands have no `warnings` field, so stderr says why more tests run.
 #[test]
-fn plain_output_names_the_unread_page_on_stderr() {
-    let fixture = gitignore_fixture::materialize_saved(
-        "../../test-cases/codebase-analysis/markdown-unread/fixture",
-    );
-    for args in [
-        &["tests", "plan", "vitest", "--changed-file", "docs/setup.md", "--format", "paths"][..],
-        &["tests", "plan", "vitest", "--changed-file", "docs/setup.md", "--format", "commands"],
-        &["impacted-checks", "docs/setup.md", "--format", "paths"],
-    ] {
+fn plain_output_names_the_gap_on_stderr() {
+    let run = |fixture: &str, args: &str| {
+        let fixture = gitignore_fixture::materialize_saved(fixture);
         let output = Command::new(bin())
-            .args(args)
+            .args(args.split(' '))
             .arg("--root")
             .arg(fixture.path())
             .output()
             .unwrap();
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(output.status.success(), "{args:?}: {stderr}");
-        assert!(
-            stderr.contains("warning: docs/broken.md: cannot read this Markdown page"),
-            "{args:?}: {stderr}"
-        );
-        assert!(
-            String::from_utf8_lossy(&output.stdout).contains("src/broken.test.ts"),
-            "{args:?}: {output:?}"
-        );
+        (
+            output.status.code(),
+            String::from_utf8(output.stdout).unwrap(),
+            String::from_utf8(output.stderr).unwrap(),
+        )
+    };
+    let page = "../../test-cases/codebase-analysis/markdown-unread/fixture";
+    let warning = "warning: docs/broken.md: cannot read this Markdown page";
+    for args in [
+        "tests plan vitest --changed-file docs/setup.md --format paths",
+        "tests plan vitest --changed-file docs/setup.md --format commands",
+        "tests impact docs/setup.md --format paths",
+        "impacted-checks docs/setup.md --format paths",
+    ] {
+        let (code, stdout, stderr) = run(page, args);
+        assert_eq!(code, Some(0), "{args}: {stderr}");
+        assert!(stderr.contains(warning), "{args}: {stderr}");
+        assert!(stdout.contains("src/broken.test.ts"), "{args}: {stdout}");
     }
+
+    // This plan has no run targets, so the format fails after the warning.
+    let (code, _, stderr) = run(page, "tests impact docs/setup.md --format commands");
+    assert_eq!(code, Some(2), "{stderr}");
+    assert!(stderr.contains(warning), "{stderr}");
+    assert!(stderr.contains("framework execution targets"), "{stderr}");
+
+    let (code, stdout, stderr) = run(
+        "../../fixtures/unreadable-launch-plan",
+        "tests plan --changed-file launched.mjs --format paths",
+    );
+    assert_eq!(code, Some(0), "{stderr}");
+    assert!(stderr.contains("guessed for this test plan"), "{stderr}");
+    assert!(stdout.contains("direct.test.ts"), "{stdout}");
 }

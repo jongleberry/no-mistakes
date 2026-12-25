@@ -90,12 +90,14 @@ fn dependencies_acceptance_basic_cli_behaviors() {
     assert_success(&paths);
     assert!(stdout(&paths).lines().any(|line| line == "b.mts"));
 
+    let isolated = crate::saved_fixture::materialize_path(&root);
+    let isolated_arg = isolated.path().to_string_lossy();
     let missing = run_in(
-        &root,
+        isolated.path(),
         &[
             "dependencies",
             "--root",
-            root_arg.as_ref(),
+            isolated_arg.as_ref(),
             "--format",
             "json",
             "nonexistent_xyz.mts",
@@ -224,12 +226,14 @@ fn dependents_acceptance_basic_cli_behaviors() {
         vec!["src/mid.mts", "src/top.mts"]
     );
 
+    let isolated = crate::saved_fixture::materialize_path(&root);
+    let isolated_arg = isolated.path().to_string_lossy();
     let missing = run_in(
-        &root,
+        isolated.path(),
         &[
             "dependents",
             "--root",
-            root_arg.as_ref(),
+            isolated_arg.as_ref(),
             "--format",
             "json",
             "nonexistent_xyz_97.mts",

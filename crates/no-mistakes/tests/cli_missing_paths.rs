@@ -328,6 +328,10 @@ fn a_shallow_or_unreadable_repo_warns_neutrally_and_answers_for_the_rest() {
         let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
             .current_dir(root)
             .env("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1")
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", root.join(".no-gitconfig"))
+            .env_remove("GIT_CONFIG_PARAMETERS")
+            .env_remove("GIT_CONFIG_COUNT")
             .args(["dependents", "src/b.ts", target, "--json"])
             .output()
             .unwrap();
@@ -336,13 +340,16 @@ fn a_shallow_or_unreadable_repo_warns_neutrally_and_answers_for_the_rest() {
         assert!(body["files"]
             .as_array()
             .is_some_and(|files| files.iter().any(|f| f["path"] == "src/a.ts")));
-        assert!(body["diagnostics"].as_array().is_some_and(|items| {
-            items.iter().any(|item| {
-                item["kind"] == "deleted-entrypoint"
-                    && item["file"] == target
-                    && item["detail"] == UNKNOWN
-            })
-        }));
+        assert!(
+            body["diagnostics"].as_array().is_some_and(|items| {
+                items.iter().any(|item| {
+                    item["kind"] == "deleted-entrypoint"
+                        && item["file"] == target
+                        && item["detail"] == UNKNOWN
+                })
+            }),
+            "{target}: {body}"
+        );
         assert!(String::from_utf8(output.stderr)
             .unwrap()
             .contains(&format!("warning: {target}: {UNKNOWN}")));

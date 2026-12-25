@@ -1,19 +1,20 @@
 //! Go declarations. A new variable hides an outer one with the same name.
-use super::state::State;
+use super::pool_target::PoolTarget;
+use super::state::{ParamKey, State};
 use super::summary_state::SummaryState;
 use std::collections::BTreeMap;
 
-pub(super) fn eval_hide(binding: &str, outer: Option<&str>, keeps_fields: bool, st: &mut State) {
+pub(super) fn eval_hide(binding: &str, outer: Option<&str>, keeps_pools: bool, st: &mut State) {
     let inherits = outer.filter(|_| st.imports_driver);
     let mut pools = renamed(&st.pools, inherits, binding);
     // A connection is no pool either, so a call on the variable that hides it stays quiet.
     let non_pools = st.non_pools.iter().chain(st.handles.keys());
-    let mut non_pools: Vec<_> = non_pools
+    let non_pools: Vec<_> = non_pools
         .filter_map(|name| Some(format!("{binding}{}", part_of(name, outer?)?)))
         .collect();
-    if !keeps_fields {
-        pools.retain(|(name, _)| name == binding);
-        non_pools.retain(|name| name == binding);
+    if !keeps_pools {
+        let unproven = |(name, pool): (String, PoolTarget)| (name, pool.unproven());
+        pools = pools.into_iter().map(unproven).collect();
     }
     st.clear_binding(binding);
     st.pools.retain(|name, _| !is_field(name, binding));
@@ -39,29 +40,25 @@ pub(super) fn eval_declare(binding: &str, source: &str, st: &mut State) {
 pub(super) fn summarize_hide(
     binding: &str,
     outer: Option<&str>,
-    keeps_fields: bool,
+    keeps_pools: bool,
     st: &mut SummaryState,
 ) {
     let inherits = outer.filter(|_| st.imports_driver);
     let mut aliases = renamed(&st.aliases, inherits, binding);
-    let mut hidden = renamed(&st.hidden, inherits, binding);
-    if !keeps_fields {
-        let (own, fields) = aliases.into_iter().partition(|(name, _)| name == binding);
-        aliases = own;
-        hidden.extend::<Vec<_>>(fields);
+    if !keeps_pools {
+        for (_, keys) in &mut aliases {
+            *keys = keys.iter().map(ParamKey::unproven).collect();
+        }
     }
     st.clear_binding(binding);
     st.aliases.retain(|name, _| !is_field(name, binding));
-    st.hidden.retain(|name, _| !is_field(name, binding));
     st.aliases.extend(aliases);
-    st.hidden.extend(hidden);
 }
 
 pub(super) fn summarize_declare(binding: &str, source: &str, st: &mut SummaryState) {
     let aliases = fields(&st.aliases, source, binding);
     if !aliases.is_empty() {
         st.aliases.retain(|name, _| !is_field(name, binding));
-        st.hidden.retain(|name, _| !is_field(name, binding));
         st.aliases.extend(aliases);
     }
 }

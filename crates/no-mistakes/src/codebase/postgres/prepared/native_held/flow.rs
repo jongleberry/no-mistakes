@@ -21,7 +21,6 @@ mod raised;
 mod scoped;
 mod state;
 mod summary;
-mod summary_calls;
 mod summary_state;
 mod try_stmt;
 use calls::{dedup_sites, record_pool_conflict};
@@ -109,8 +108,8 @@ impl Engine for Direct<'_> {
             StmtIr::Hide {
                 binding,
                 outer,
-                keeps_fields,
-            } => declare::eval_hide(binding, outer.as_deref(), *keeps_fields, st),
+                keeps_pools,
+            } => declare::eval_hide(binding, outer.as_deref(), *keeps_pools, st),
             StmtIr::Declare {
                 binding,
                 source: Some(source),

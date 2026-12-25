@@ -529,17 +529,17 @@ new variable no value to read. A file that uses a driver then reads it like the
 one it hides, because a second checkout from it should not be missed. In other
 files its type is unknown. `pool := pick()` and `pool := pools[0]` give it a value
 whose type the rule does not follow, so its type is unknown in every file. In a
-file that uses a driver, a checkout from it is reported as unproven. The second
-name of `_, pool := open()` and the variable of `switch pool := value.(type)` or
-`case pool := <-pools` are read like the one they hide there, so that a function
-which takes one connection from them stays quiet.
+file that uses a driver, a checkout from it is reported as unproven.
 
-The same holds for fields. A range variable and a declaration without a value keep
-what is known of the fields of the one they hide, in a file that uses a driver. A
-value of unknown type takes that away: after `s := pick()`, `s.pool` is not the
-pool of the outer `s`, and a checkout from it is reported as unproven. So is a
-call to a function of the same file that runs a query on such an `s.pool`, while
-the connection held there comes from the pool of the outer `s`.
+In such a file, a range variable and a declaration without a value also keep what
+is known of the fields of the one they hide. A value of unknown type makes that a
+guess: after `s := pick()`, `s.pool` may be the pool of the outer `s` or another
+one. The rule then reports what it would report for the outer pool, but as
+unproven and not as a second connection. This covers a query, a checkout, and a
+call to a function that gets `s.pool` or uses it. One checkout from `s.pool` stays
+quiet while nothing else is held. The second name of `_, pool := open()` and the
+variable of `switch pool := value.(type)` or `case pool := <-pools` are read in
+the same way.
 
 So a real pool stays quiet when a file without a driver reaches it in a way
 that shows no pool type:

@@ -3,14 +3,12 @@ use super::super::go::is_request;
 use super::super::model::CallIr;
 use super::package_io::PackageIo;
 use super::state::ParamKey;
-use super::summary_calls::extend_unique;
+use super::summary_state::extend_unique;
 use std::collections::BTreeSet;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct HelperSummary {
     pub(super) pool_params: BTreeSet<ParamKey>,
-    /// Those that a query may use through a variable of unknown value.
-    pub(super) unproven_pools: BTreeSet<ParamKey>,
     pub(super) internal_pool_pairs: BTreeSet<(ParamKey, ParamKey)>,
     /// The modules of the Go requests, which are judged by what the helper does first.
     pub(super) request_modules: Vec<String>,
@@ -31,7 +29,6 @@ impl HelperSummary {
 
     pub(super) fn merge_from(&mut self, other: Self) {
         self.pool_params.extend(other.pool_params);
-        self.unproven_pools.extend(other.unproven_pools);
         self.internal_pool_pairs.extend(other.internal_pool_pairs);
         extend_unique(&mut self.request_modules, &other.request_modules);
         extend_unique(&mut self.other_modules, &other.other_modules);

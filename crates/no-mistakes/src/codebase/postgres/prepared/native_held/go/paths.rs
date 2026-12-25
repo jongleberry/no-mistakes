@@ -116,7 +116,7 @@ pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
                 out.push(StmtIr::Hide {
                     binding: source.clone(),
                     outer: None,
-                    keeps_fields: false,
+                    keeps_pools: false,
                 });
                 let declares = new.contains(&name);
                 let binding = if declares {

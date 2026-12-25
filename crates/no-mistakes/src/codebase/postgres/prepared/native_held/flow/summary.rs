@@ -5,8 +5,7 @@ use super::declare::{summarize_declare, summarize_hide};
 use super::exits::{merge_opt_state, release_scoped};
 use super::package_io::PackageIo;
 use super::state::{HandleTarget, HelperSummary, ParamKey};
-use super::summary_calls::{record_keys, summarize_call, summarize_query};
-use super::summary_state::SummaryState;
+use super::summary_state::{record_keys, summarize_call, SummaryState};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn summarize_helpers(
@@ -95,8 +94,8 @@ impl Engine for Summary<'_> {
             StmtIr::Hide {
                 binding,
                 outer,
-                keeps_fields,
-            } => summarize_hide(binding, outer.as_deref(), *keeps_fields, st),
+                keeps_pools,
+            } => summarize_hide(binding, outer.as_deref(), *keeps_pools, st),
             StmtIr::Declare {
                 binding,
                 source: Some(source),
@@ -127,7 +126,11 @@ impl Engine for Summary<'_> {
                     }
                 }
             }
-            StmtIr::PoolQuery { pool, .. } => summarize_query(pool, st, self.out),
+            StmtIr::PoolQuery { pool, .. } => {
+                if let Some(keys) = st.aliases.get(pool) {
+                    record_keys(keys, &st.held_keys(), self.out);
+                }
+            }
             StmtIr::Release {
                 handle,
                 pool,

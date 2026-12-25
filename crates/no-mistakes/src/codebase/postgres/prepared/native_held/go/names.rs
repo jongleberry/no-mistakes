@@ -12,18 +12,13 @@ type Body = Rc<[StmtIr]>;
 type Names = BTreeMap<String, String>;
 
 /// Starts the declaration of `name` at `node`, and returns the name of the new variable.
-/// `keeps_fields` is for a declaration that assigns no value, such as a `range` variable.
-pub(super) fn hide(
-    name: &str,
-    node: Node<'_>,
-    keeps_fields: bool,
-    out: &mut Vec<StmtIr>,
-) -> String {
+/// `keeps_pools` is for a `range` variable and a declaration without a value.
+pub(super) fn hide(name: &str, node: Node<'_>, keeps_pools: bool, out: &mut Vec<StmtIr>) -> String {
     let binding = format!("{name}{SCOPED}{}", node.start_byte());
     out.push(StmtIr::Hide {
         binding: binding.clone(),
         outer: Some(name.to_owned()),
-        keeps_fields,
+        keeps_pools,
     });
     binding
 }
@@ -32,11 +27,11 @@ pub(super) fn hide(
 pub(super) fn hide_all(
     names: impl IntoIterator<Item = String>,
     node: Node<'_>,
-    keeps_fields: bool,
+    keeps_pools: bool,
     out: &mut Vec<StmtIr>,
 ) {
     for name in names {
-        let binding = hide(&name, node, keeps_fields, out);
+        let binding = hide(&name, node, keeps_pools, out);
         out.push(StmtIr::Declare {
             binding,
             source: None,

@@ -1,6 +1,6 @@
 //! Go `defer` and `go` statement lowering.
 use super::super::model::{BindingKind, StmtIr};
-use super::decls::push_fields;
+use super::decls::{clear_fields, push_fields};
 use super::exprs::{extract_expr_effects, lower_call};
 use super::names::hide;
 use super::paths::{call_arg_names, lower_arg_effects};
@@ -70,6 +70,7 @@ fn bind_literal_params(literal: Node<'_>, call: Node<'_>, ctx: &GoCtx<'_>, out: 
             },
         });
         // The declared type shows the fields. Known fields of the argument then replace them.
+        clear_fields(&binding, ty, ctx, out);
         push_fields(&binding, ty, ctx, out);
         out.push(StmtIr::Declare {
             binding,

@@ -51,7 +51,7 @@ pub(super) fn extract_var_decl(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<St
                     out.push(StmtIr::Hide {
                         binding: name.clone(),
                         outer: None,
-                        keeps_fields: false,
+                        keeps_pools: false,
                     });
                     name
                 } else {
@@ -108,7 +108,7 @@ pub(super) fn declare_param(name: &str, ty: &str, ctx: &GoCtx<'_>, out: &mut Vec
     out.push(StmtIr::Hide {
         binding: binding.clone(),
         outer: None,
-        keeps_fields: false,
+        keeps_pools: false,
     });
     if ctx.classify_type(ty) == BindingKind::NonPool {
         out.push(StmtIr::NonPool { binding });
@@ -116,13 +116,23 @@ pub(super) fn declare_param(name: &str, ty: &str, ctx: &GoCtx<'_>, out: &mut Vec
     push_fields(name, ty, ctx, out);
 }
 
-pub(super) fn push_fields(var_name: &str, ty: &str, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
+/// Forgets what the hidden variable had in the fields that the type `ty` declares.
+pub(super) fn clear_fields(var_name: &str, ty: &str, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
+    for (field, _) in struct_fields(ty, ctx) {
+        let binding = format!("{var_name}.{field}");
+        out.push(StmtIr::Clobber { binding });
+    }
+}
+
+fn struct_fields<'a>(ty: &str, ctx: &'a GoCtx<'_>) -> &'a [(String, BindingKind)] {
     let base = without_type_args(ty.trim().trim_start_matches('*'));
     let own = ctx.structs.get(base);
-    let Some(fields) = own.or_else(|| ctx.package_structs.get(base)) else {
-        return;
-    };
-    for (field, kind) in fields {
+    let fields = own.or_else(|| ctx.package_structs.get(base));
+    fields.map_or(&[], Vec::as_slice)
+}
+
+pub(super) fn push_fields(var_name: &str, ty: &str, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
+    for (field, kind) in struct_fields(ty, ctx) {
         let binding = format!("{var_name}.{field}");
         match kind {
             BindingKind::Pool => out.push(StmtIr::OpaquePool { binding }),

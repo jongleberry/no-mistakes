@@ -1,8 +1,10 @@
 //! Checkout- and scope-aware state lattice for same-file helper summaries.
+use super::super::model::CallIr;
+use super::calls::resolve_call_arg;
 use super::control::FlowState;
 use super::deferrals::{join_deferrals, Deferrals};
 use super::exits::join_handles;
-use super::state::{HandleTarget, ParamKey};
+use super::state::{HandleTarget, HelperSummary, ParamKey};
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -20,9 +22,6 @@ pub(super) struct SummaryCheckout {
 pub(super) struct SummaryState {
     pub(super) imports_driver: bool,
     pub(super) aliases: AliasMap,
-    /// The pools in the fields of a hidden variable, under the name of the new one, whose value is
-    /// unknown.
-    pub(super) hidden: AliasMap,
     pub(super) handles: BTreeMap<String, HandleTarget>,
     pub(super) held: BTreeMap<usize, SummaryCheckout>,
     pub(super) deferred: Deferrals,
@@ -49,20 +48,15 @@ impl SummaryState {
 
     pub(super) fn clear_binding(&mut self, name: &str) {
         self.aliases.remove(name);
-        self.hidden.remove(name);
         self.handles.remove(name);
     }
 
     pub(super) fn copy_binding(&mut self, binding: &str, source: &str) {
         let keys = self.aliases.get(source).cloned();
-        let hidden = self.hidden.get(source).cloned();
         let handle = self.handles.get(source).copied();
         self.clear_binding(binding);
         if let Some(k) = keys {
             self.aliases.insert(binding.to_owned(), k);
-        }
-        if let Some(k) = hidden {
-            self.hidden.insert(binding.to_owned(), k);
         }
         if let Some(h) = handle {
             self.handles.insert(binding.to_owned(), h);
@@ -117,9 +111,6 @@ impl SummaryState {
         for (k, v) in b.aliases {
             a.aliases.entry(k).or_default().extend(v);
         }
-        for (k, v) in b.hidden {
-            a.hidden.entry(k).or_default().extend(v);
-        }
         a
     }
 }
@@ -141,5 +132,67 @@ impl FlowState for SummaryState {
 
     fn deferred_mut(&mut self) -> &mut Deferrals {
         &mut self.deferred
+    }
+}
+
+pub(super) fn record_keys(
+    keys: &BTreeSet<ParamKey>,
+    held: &BTreeSet<ParamKey>,
+    out: &mut HelperSummary,
+) {
+    for key in keys {
+        out.pool_params.insert(key.clone());
+        for h in held {
+            out.internal_pool_pairs.insert((h.clone(), key.clone()));
+        }
+    }
+}
+
+pub(super) fn summarize_call(
+    call: &CallIr,
+    st: &SummaryState,
+    known: &BTreeMap<String, HelperSummary>,
+    out: &mut HelperSummary,
+) {
+    out.note_external(call);
+    let Some(name) = &call.local_name else {
+        return;
+    };
+    let Some(callee) = known.get(name) else {
+        if call.external_modules.is_empty() {
+            let passes_pool = call
+                .passed_names()
+                .any(|name| st.aliases.contains_key(name));
+            out.has_unresolved |= passes_pool || !st.deferred.running;
+        }
+        return;
+    };
+    let held = st.held_keys();
+    let passed = |key: &ParamKey| -> BTreeSet<ParamKey> {
+        let keys = resolve_call_arg(call, key).and_then(|arg| st.aliases.get(arg));
+        let keys = keys.into_iter().flatten();
+        keys.map(|found| found.passed_as(key)).collect()
+    };
+    for key in &callee.pool_params {
+        record_keys(&passed(key), &held, out);
+    }
+    for (k1, k2) in &callee.internal_pool_pairs {
+        for p1 in passed(k1) {
+            let pairs = passed(k2).into_iter().map(|p2| (p1.clone(), p2));
+            out.internal_pool_pairs.extend(pairs);
+        }
+    }
+    extend_unique(&mut out.request_modules, &callee.request_modules);
+    extend_unique(&mut out.other_modules, &callee.other_modules);
+    out.package_io
+        .extend(callee.package_io.clone().for_callers(&st.deferred));
+    out.has_unresolved |= callee.has_unresolved;
+}
+
+pub(super) fn extend_unique(dst: &mut Vec<String>, items: &[String]) {
+    for item in items {
+        if !dst.contains(item) {
+            dst.push(item.clone());
+        }
     }
 }

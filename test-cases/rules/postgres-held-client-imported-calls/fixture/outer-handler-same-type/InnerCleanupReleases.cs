@@ -2,7 +2,7 @@ using Npgsql;
 
 namespace Orders;
 
-// Code that nothing can judge, then cleanup that releases: the outer handler holds nothing.
+// Cleanup around code that nothing can judge. The outer handler holds nothing unless marked reported.
 public class InnerCleanupReleases
 {
     public async Task HandlerThenFinally(NpgsqlDataSource pool, ILogger log)

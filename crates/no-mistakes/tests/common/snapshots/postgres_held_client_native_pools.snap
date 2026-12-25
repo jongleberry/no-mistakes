@@ -2569,6 +2569,69 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "held-pool-query"
         },
         {
+          "file": "driver/pools.go",
+          "import": "pool.Acquire",
+          "line": 19,
+          "message": "Could not prove pool identity for `pool.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/pools.go",
+          "import": "pool.Acquire",
+          "line": 28,
+          "message": "Could not prove pool identity for `pool.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/pools.go",
+          "import": "pool.Acquire",
+          "line": 36,
+          "message": "Could not prove pool identity for `pool.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/pools.go",
+          "import": "pool.Acquire",
+          "line": 47,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "acquireNew",
+          "line": 161,
+          "message": "Could not prove pool identity for `acquireNew` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "acquireNew(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "copyNew",
+          "line": 162,
+          "message": "Could not prove pool identity for `copyNew` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "copyNew(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "deferNew",
+          "line": 163,
+          "message": "Could not prove pool identity for `deferNew` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "deferNew(ctx)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "driver/valued.go",
           "import": "flush",
           "line": 118,
@@ -2579,27 +2642,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "driver/valued.go",
-          "import": "s.pool.Acquire",
-          "line": 26,
-          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "import": "log",
+          "line": 168,
+          "message": "Could not resolve imported helper `log` while holding a pgxpool connection",
           "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
+          "sourceLine": "log(app.pool)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "passNew",
+          "line": 160,
+          "message": "Could not prove pool identity for `passNew` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "passNew(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "passTwice",
+          "line": 164,
+          "message": "Could not prove pool identity for `passTwice` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "passTwice(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "query",
+          "line": 167,
+          "message": "Could not prove pool identity for `query` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "query(ctx, app.pool)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "queryNew",
+          "line": 159,
+          "message": "Could not prove pool identity for `queryNew` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "queryNew(ctx)",
           "target": "unanalyzable"
         },
         {
           "file": "driver/valued.go",
           "import": "s.pool.Acquire",
           "line": 27,
-          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "driver/valued.go",
-          "import": "s.pool.Acquire",
-          "line": 35,
-          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "message": "Could not prove pool identity for `s.pool.Acquire` while holding a pgxpool connection",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = s.pool.Acquire(ctx)",
           "target": "unanalyzable"
@@ -2608,16 +2698,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "driver/valued.go",
           "import": "s.pool.Acquire",
           "line": 36,
-          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "driver/valued.go",
-          "import": "s.pool.Acquire",
-          "line": 43,
-          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "message": "Could not prove pool identity for `s.pool.Acquire` while holding a pgxpool connection",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = s.pool.Acquire(ctx)",
           "target": "unanalyzable"
@@ -2626,16 +2707,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "driver/valued.go",
           "import": "s.pool.Acquire",
           "line": 44,
-          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "driver/valued.go",
-          "import": "s.pool.Acquire",
-          "line": 52,
-          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "message": "Could not prove pool identity for `s.pool.Acquire` while holding a pgxpool connection",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = s.pool.Acquire(ctx)",
           "target": "unanalyzable"
@@ -2644,16 +2716,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "driver/valued.go",
           "import": "s.pool.Acquire",
           "line": 53,
-          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "_, _ = s.pool.Acquire(ctx)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "driver/valued.go",
-          "import": "s.pool.Acquire",
-          "line": 60,
-          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "message": "Could not prove pool identity for `s.pool.Acquire` while holding a pgxpool connection",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = s.pool.Acquire(ctx)",
           "target": "unanalyzable"
@@ -2662,7 +2725,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "driver/valued.go",
           "import": "s.pool.Acquire",
           "line": 61,
-          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "message": "Could not prove pool identity for `s.pool.Acquire` while holding a pgxpool connection",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = s.pool.Acquire(ctx)",
           "target": "unanalyzable"
@@ -2720,24 +2783,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_, _ = s.pool.Exec(ctx, \"SELECT 1\")",
           "target": "held-pool-query"
-        },
-        {
-          "file": "driver/valued.go",
-          "import": "touchApp",
-          "line": 136,
-          "message": "Could not prove pool identity for `touchApp` while holding a pgxpool connection",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "touchApp(ctx, true)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "driver/valued.go",
-          "import": "touchTwoDeep",
-          "line": 137,
-          "message": "Could not prove pool identity for `touchTwoDeep` while holding a pgxpool connection",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "touchTwoDeep(ctx)",
-          "target": "unanalyzable"
         },
         {
           "file": "hidden/gates.go",

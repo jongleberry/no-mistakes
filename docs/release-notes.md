@@ -1722,6 +1722,18 @@ findings are held back. See the
   `check` that passed then exits 1. Delete the comment. The
   [saved example](../test-cases/rules/production-dependency-declarations/filtered-suppression)
   has one.
+- [`package-json-nested-workspace-coverage`](rules/package-json-nested-workspace-coverage.md)
+  now applies `include` and `exclude`, which it ignored before. Findings go away
+  for a root `package.json` that the filters of the entry or of its project leave
+  out, or that is outside the entry's `projects`, and a `check` can exit 0 where
+  it exited 1. To keep such a finding, change the filter or add the project. A
+  manifest that is left out is still read, so the other roots keep their
+  findings. One that cannot be read or parsed is reported below every reported
+  root, also when `include` names only the root. `exclude` and `projects` still
+  leave it out, and an unreadable manifest of a root that is not reported is no
+  longer reported. The
+  [saved example](../test-cases/rules/package-json-nested-workspace-coverage/filters)
+  has one root for each side.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
   Python, C# and Swift: a handler no longer reports a connection that was
   checked out before its `try` or `do` when every error of the body left it

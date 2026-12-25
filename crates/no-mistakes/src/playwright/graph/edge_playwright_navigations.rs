@@ -52,7 +52,7 @@ impl NavigationModules for Navigations<'_> {
         }
         let (session, sources) = self.lowering?;
         sources.get_or_lower_playwright_navigation(path, || {
-            let source = sources.read_source_path(path).ok()?;
+            let source = no_mistakes_rule_kernel::source_access::reread_source(sources, path)?;
             let lowered = crate::perf_trace::trace("playwright.navigation_lower", || {
                 session
                     .with_recovered_program_status(

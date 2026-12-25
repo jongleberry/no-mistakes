@@ -125,9 +125,7 @@ impl<'a> SharedModules<'a> {
         {
             return cached.clone();
         }
-        let Some(_guard) = CycleGuard::enter_star_export(path) else {
-            return None;
-        };
+        let _guard = CycleGuard::enter_star_export(path)?;
         let index = StarExportIndex::build(self, path, facts);
         let mut guard = self.star_exports.write().expect("star_exports lock");
         guard

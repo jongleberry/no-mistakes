@@ -9,12 +9,12 @@ fn saved(name: &str) -> PathBuf {
     )
 }
 
-fn unloaded(name: &str) -> Vec<(String, bool)> {
+fn unloaded(name: &str) -> Vec<(String, UnloadedBaseReason)> {
     let (_, _, unloaded) =
         load_tsconfig_with_path_locations(&saved(name).join("tsconfig.json")).unwrap();
     unloaded
         .into_iter()
-        .map(|package| (package.specifier, package.installed))
+        .map(|base| (base.specifier, base.reason))
         .collect()
 }
 
@@ -161,18 +161,38 @@ fn automatic_configs_read_a_linked_package_where_it_is() {
 
 #[test]
 fn a_package_that_is_not_read_is_named_only_without_other_paths() {
-    let absent = ("@acme/absent".to_string(), false);
+    let absent = ("@acme/absent".to_string(), UnloadedBaseReason::PackageNotInstalled);
     assert_eq!(unloaded("missing-in-base"), [absent.clone(), absent]);
     assert_eq!(
         unloaded("missing-file"),
-        [("@acme/tsconfig/absent.json".to_string(), true)]
+        [(
+            "@acme/tsconfig/absent.json".to_string(),
+            UnloadedBaseReason::PackageUnreadable,
+        )]
     );
     // Neither the `exports` map nor the package's files give this config.
     assert_eq!(
         unloaded("exports-unlisted"),
-        [("@acme/tsconfig/other".to_string(), true)]
+        [(
+            "@acme/tsconfig/other".to_string(),
+            UnloadedBaseReason::PackageUnreadable,
+        )]
     );
     // The chain leads back to the entry config, so the package cannot be used.
-    assert_eq!(unloaded("cycle"), [("@acme/tsconfig".to_string(), true)]);
+    assert_eq!(
+        unloaded("cycle"),
+        [(
+            "@acme/tsconfig".to_string(),
+            UnloadedBaseReason::PackageUnreadable,
+        )]
+    );
     assert!(unloaded("missing-own-paths").is_empty());
+    assert_eq!(
+        unloaded("config-dir-extends"),
+        [(
+            "${configDir}/base.json".to_string(),
+            UnloadedBaseReason::ConfigDirExtends,
+        )]
+    );
+    assert!(unloaded("config-dir-own-paths").is_empty());
 }

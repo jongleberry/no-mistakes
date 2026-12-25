@@ -53,27 +53,32 @@ impl ImportResolver<'_> {
             .collect()
     }
 
-    pub(super) fn mapped_prefix_paths(&self, prefix: &str) -> Vec<PathBuf> {
+    pub(super) fn mapped_prefix_paths(&self, prefix: &str) -> Vec<Vec<(PathBuf, bool)>> {
         let config = self.tsconfig();
         let anchor = config.base_url.as_ref().unwrap_or(&config.paths_dir);
         let mut results = Vec::new();
         for (alias, replacements) in &config.paths {
-            match alias.split_once('*') {
-                None if alias.starts_with(prefix) => {
-                    for path in replacements {
-                        results.push(normalize_path(&anchor.join(path)));
-                    }
-                }
+            let entry: Vec<(PathBuf, bool)> = match alias.split_once('*') {
+                None if alias.starts_with(prefix) => replacements
+                    .iter()
+                    .map(|path| (normalize_path(&anchor.join(path)), path.ends_with('/')))
+                    .collect(),
                 Some((before, after))
                     if before.starts_with(prefix)
                         && (before.len() > prefix.len() || !after.is_empty()) =>
                 {
-                    for path in replacements {
-                        let target = path.split_once('*').map_or(path.as_str(), |(b, _)| b);
-                        results.push(normalize_path(&anchor.join(target)));
-                    }
+                    replacements
+                        .iter()
+                        .map(|path| {
+                            let target = path.split_once('*').map_or(path.as_str(), |(b, _)| b);
+                            (normalize_path(&anchor.join(target)), target.ends_with('/'))
+                        })
+                        .collect()
                 }
-                _ => {}
+                _ => Vec::new(),
+            };
+            if !entry.is_empty() {
+                results.push(entry);
             }
         }
         results
@@ -88,7 +93,11 @@ impl ScopedImportResolver<'_> {
         self.resolver_for(importer).mapped_paths(specifier)
     }
 
-    pub(super) fn mapped_prefix_paths(&self, prefix: &str, importer: &Path) -> Vec<PathBuf> {
+    pub(super) fn mapped_prefix_paths(
+        &self,
+        prefix: &str,
+        importer: &Path,
+    ) -> Vec<Vec<(PathBuf, bool)>> {
         if let Some(resolver) = self.fixed_resolver_for(importer) {
             return resolver.mapped_prefix_paths(prefix);
         }

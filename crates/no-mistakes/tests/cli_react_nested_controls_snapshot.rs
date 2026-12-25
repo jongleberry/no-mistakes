@@ -188,6 +188,36 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "issue-9237/require-condition", "check.yml"),
             ),
             (
+                "issue_9267_exact_only_imports",
+                rules_path(RULE, "issue-9267/exact-only-imports", "."),
+                rules_path(RULE, "issue-9267/exact-only-imports", "check.yml"),
+            ),
+            (
+                "issue_9267_narrower_package_wildcards",
+                rules_path(RULE, "issue-9267/narrower-package-wildcards", "."),
+                rules_path(RULE, "issue-9267/narrower-package-wildcards", "check.yml"),
+            ),
+            (
+                "issue_9267_catchall_rooted_prefix",
+                rules_path(RULE, "issue-9267/catchall-rooted-prefix", "."),
+                rules_path(RULE, "issue-9267/catchall-rooted-prefix", "check.yml"),
+            ),
+            (
+                "issue_9267_narrower_alias_dir_boundary",
+                rules_path(RULE, "issue-9267/narrower-alias-dir-boundary", "."),
+                rules_path(RULE, "issue-9267/narrower-alias-dir-boundary", "check.yml"),
+            ),
+            (
+                "issue_9267_unbuilt_exact_alias",
+                rules_path(RULE, "issue-9267/unbuilt-exact-alias", "."),
+                rules_path(RULE, "issue-9267/unbuilt-exact-alias", "check.yml"),
+            ),
+            (
+                "issue_9267_unbuilt_exact_alias_clean",
+                rules_path(RULE, "issue-9267/unbuilt-exact-alias-clean", "."),
+                rules_path(RULE, "issue-9267/unbuilt-exact-alias-clean", "check.yml"),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),

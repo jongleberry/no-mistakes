@@ -89,8 +89,13 @@ pub trait ImportResolverFacade: Sync {
         Vec::new()
     }
 
-    /// Exact and narrower wildcard tsconfig `paths` entries whose alias prefix starts with `prefix`.
-    fn mapped_prefix_paths(&self, _prefix: &str, _importing_file: &Path) -> Vec<PathBuf> {
+    /// Exact and narrower wildcard tsconfig `paths` entries whose alias prefix starts with
+    /// `prefix`, grouped per alias entry with `is_dir` preserving trailing slashes.
+    fn mapped_prefix_paths(
+        &self,
+        _prefix: &str,
+        _importing_file: &Path,
+    ) -> Vec<Vec<(PathBuf, bool)>> {
         Vec::new()
     }
 }
@@ -139,7 +144,11 @@ impl ImportResolverFacade for ImportResolver<'_> {
         ImportResolver::mapped_paths(self, specifier)
     }
 
-    fn mapped_prefix_paths(&self, prefix: &str, _importing_file: &Path) -> Vec<PathBuf> {
+    fn mapped_prefix_paths(
+        &self,
+        prefix: &str,
+        _importing_file: &Path,
+    ) -> Vec<Vec<(PathBuf, bool)>> {
         ImportResolver::mapped_prefix_paths(self, prefix)
     }
 }

@@ -98,7 +98,11 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
         self.inner.mapped_paths(specifier, importing_file)
     }
 
-    fn mapped_prefix_paths(&self, prefix: &str, importing_file: &Path) -> Vec<PathBuf> {
+    fn mapped_prefix_paths(
+        &self,
+        prefix: &str,
+        importing_file: &Path,
+    ) -> Vec<Vec<(PathBuf, bool)>> {
         self.inner.mapped_prefix_paths(prefix, importing_file)
     }
 }

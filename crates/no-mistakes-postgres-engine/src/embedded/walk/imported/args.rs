@@ -11,7 +11,7 @@ use crate::embedded::helpers::{sentinel, FragmentArg, LiteralArg, SiteArg};
 use crate::embedded::EmbeddedSqlKind;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BinaryOperator, CallExpression, Expression, ObjectPropertyKind, PropertyKey};
+use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
 
 /// Every argument must be a value the projection can reason about; at most one
 /// may be a caller's builder. The second value is the argument whose text the
@@ -172,4 +172,3 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         _ => return None,
     })
 }
-

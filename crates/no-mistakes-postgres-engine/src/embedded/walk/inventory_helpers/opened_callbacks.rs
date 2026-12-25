@@ -117,25 +117,8 @@ impl ScopeVisitor<'_> {
             self.source[callee_span.start as usize..callee_span.end as usize].to_owned();
         super::super::resolve::push_confirmed_at(self, call, callee_name, 0);
         let owner = self.enclosing_transaction(span.0);
-        let Some(recorded) = self.calls.last_mut() else {
-            return;
-        };
-        if recorded.transaction_id.is_none() {
-            recorded.transaction_id = owner;
-        }
-        if recorded.is_unanalyzable() {
-            if let Some(first) = self.inventory_helpers.repeated.get(&span).copied() {
-                if let Some(pos) = self.call_spans.iter().position(|s| *s == first) {
-                    let prev = &self.calls[pos];
-                    let (sql_text, kind, variants) =
-                        (prev.sql_text.clone(), prev.kind, prev.variants.clone());
-                    let recorded = self.calls.last_mut().expect("pushed call");
-                    recorded.sql_text = sql_text;
-                    recorded.kind = kind;
-                    recorded.variants = variants;
-                }
-            }
-        }
+        let recorded = self.calls.last_mut().expect("pushed call");
+        recorded.transaction_id = recorded.transaction_id.or(owner);
     }
 
     pub(in crate::embedded::walk) fn record_opened_destructured_tag(

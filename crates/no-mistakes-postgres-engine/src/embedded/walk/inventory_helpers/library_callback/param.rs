@@ -10,11 +10,7 @@ use oxc_ast::ast::{BindingPattern, CallExpression, Expression};
 use oxc_ast_visit::Visit;
 
 pub(super) fn is_destructured_param(pattern: &BindingPattern<'_>) -> bool {
-    match pattern {
-        BindingPattern::ObjectPattern(_) => true,
-        BindingPattern::AssignmentPattern(assign) => is_destructured_param(&assign.left),
-        _ => false,
-    }
+    matches!(pattern, BindingPattern::ObjectPattern(_))
 }
 
 pub(super) fn is_non_callback_value(expr: &Expression<'_>) -> bool {
@@ -26,12 +22,12 @@ pub(super) fn is_non_callback_value(expr: &Expression<'_>) -> bool {
 }
 
 pub(super) fn visit_args_quiet<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
-    for arg in &call.arguments {
-        if let Some(expr) = arg.as_expression() {
-            walker.visit_quiet(expr);
-        } else {
-            walker.visit_argument(arg);
-        }
+    for expr in call
+        .arguments
+        .iter()
+        .filter_map(oxc_ast::ast::Argument::as_expression)
+    {
+        walker.visit_quiet(expr);
     }
 }
 
@@ -70,9 +66,9 @@ pub(super) fn inline_executors(
                     Value::Other => {}
                 }
             }
-            Property::Keyed(None, Value::Executor { binding, .. }) => out.push(binding.clone()),
-            Property::Spread(Some(binding)) => out.push(binding.clone()),
-            Property::Keyed(None, _) | Property::Spread(None) => {}
+            Property::Keyed(None, Value::Executor { binding, .. })
+            | Property::Spread(Some(binding)) => out.push(binding.clone()),
+            _ => {}
         }
     }
     out
@@ -81,7 +77,6 @@ pub(super) fn inline_executors(
 pub(super) fn can_bind_param(pattern: &BindingPattern<'_>) -> bool {
     match pattern {
         BindingPattern::BindingIdentifier(_) => true,
-        BindingPattern::AssignmentPattern(assign) => can_bind_param(&assign.left),
         BindingPattern::ObjectPattern(obj) => {
             obj.properties.iter().all(|prop| {
                 !prop.key.is_computed()
@@ -98,7 +93,7 @@ pub(super) fn can_bind_param(pattern: &BindingPattern<'_>) -> bool {
                 .as_ref()
                 .is_none_or(|rest| matches!(&rest.argument, BindingPattern::BindingIdentifier(_)))
         }
-        BindingPattern::ArrayPattern(_) => false,
+        _ => false,
     }
 }
 
@@ -107,22 +102,16 @@ pub(super) fn bind_callback_param<'a>(
     pattern: &BindingPattern<'a>,
     binding: TrackedBinding,
 ) {
-    match pattern {
-        BindingPattern::BindingIdentifier(id) => {
-            walker.bind_in_scope(
-                id.name.to_string(),
-                ScopeBinding::Tracked(TrackedBinding {
-                    callable_only: false,
-                    ..binding
-                }),
-            );
-        }
-        BindingPattern::AssignmentPattern(assign) => {
-            walker.visit_expression(&assign.right);
-            bind_callback_param(walker, &assign.left, binding);
-        }
-        BindingPattern::ObjectPattern(obj) => bind_object_param(walker, obj, binding),
-        BindingPattern::ArrayPattern(_) => {}
+    if let BindingPattern::BindingIdentifier(id) = pattern {
+        walker.bind_in_scope(
+            id.name.to_string(),
+            ScopeBinding::Tracked(TrackedBinding {
+                callable_only: false,
+                ..binding
+            }),
+        );
+    } else if let BindingPattern::ObjectPattern(obj) = pattern {
+        bind_object_param(walker, obj, binding);
     }
 }
 
@@ -133,35 +122,34 @@ fn bind_object_param<'a>(
 ) {
     let mut excluded = Vec::new();
     for prop in &obj.properties {
-        let Some(key) = prop
+        if let Some(key) = prop
             .key
             .static_name()
             .filter(|_| !prop.key.is_computed())
             .and_then(|name| name.as_str().map(str::to_owned))
-        else {
-            continue;
-        };
-        excluded.push(key.clone());
-        let value = match &prop.value {
-            BindingPattern::AssignmentPattern(assign) => {
-                walker.visit_expression(&assign.right);
-                &assign.left
+        {
+            excluded.push(key.clone());
+            let value = match &prop.value {
+                BindingPattern::AssignmentPattern(assign) => {
+                    walker.visit_expression(&assign.right);
+                    &assign.left
+                }
+                other => other,
+            };
+            if let BindingPattern::BindingIdentifier(id) = value {
+                let (origin, callable_only) = binding.origin.member(&key, false).unwrap_or((
+                    ExecutorOrigin::ParamUnmodeled(binding.origin.param_index(), Some(key)),
+                    false,
+                ));
+                walker.bind_in_scope(
+                    id.name.to_string(),
+                    ScopeBinding::Tracked(TrackedBinding {
+                        origin,
+                        callable_only,
+                        gap: binding.gap,
+                    }),
+                );
             }
-            other => other,
-        };
-        if let BindingPattern::BindingIdentifier(id) = value {
-            let (origin, callable_only) = binding.origin.member(&key, false).unwrap_or((
-                ExecutorOrigin::ParamUnmodeled(binding.origin.param_index(), Some(key)),
-                false,
-            ));
-            walker.bind_in_scope(
-                id.name.to_string(),
-                ScopeBinding::Tracked(TrackedBinding {
-                    origin,
-                    callable_only,
-                    gap: binding.gap,
-                }),
-            );
         }
     }
     if let Some(rest) = &obj.rest {

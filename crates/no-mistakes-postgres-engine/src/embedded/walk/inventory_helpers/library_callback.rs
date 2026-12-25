@@ -57,27 +57,23 @@ fn mark_unfollowed<'a>(
     walker: &mut BodyWalker<'a, '_>,
     call: &CallExpression<'a>,
     arg: &Expression<'a>,
-    query: Query,
+    many: Option<Vec<super::body::TrackedBinding>>,
     copies: Vec<super::body::TrackedBinding>,
     mark_inline: bool,
 ) {
-    match query {
-        Query::Many(bindings) => {
-            for binding in bindings {
+    if let Some(bindings) = many {
+        for binding in bindings {
+            walker.mark_unresolved(binding, call.span);
+        }
+    } else {
+        for binding in copies {
+            walker.mark_unresolved(binding, call.span);
+        }
+        if mark_inline {
+            for binding in inline_executors(walker, arg) {
                 walker.mark_unresolved(binding, call.span);
             }
         }
-        Query::Missing => {
-            for binding in copies {
-                walker.mark_unresolved(binding, call.span);
-            }
-            if mark_inline {
-                for binding in inline_executors(walker, arg) {
-                    walker.mark_unresolved(binding, call.span);
-                }
-            }
-        }
-        Query::One(_) => {}
     }
     visit_args_quiet(walker, call);
 }
@@ -141,7 +137,8 @@ fn try_inline_callback<'a>(
             }
             walker.pop_scope();
         }
-        other => mark_unfollowed(walker, call, arg, other, copies, false),
+        Query::Many(bindings) => mark_unfollowed(walker, call, arg, Some(bindings), copies, false),
+        Query::Missing => mark_unfollowed(walker, call, arg, None, copies, false),
     }
     true
 }
@@ -173,7 +170,8 @@ fn try_named_callback<'a>(
                 walker.visit_quiet(cb_expr);
             }
         }
-        other => mark_unfollowed(walker, call, arg, other, copies, true),
+        Query::Many(bindings) => mark_unfollowed(walker, call, arg, Some(bindings), copies, true),
+        Query::Missing => mark_unfollowed(walker, call, arg, None, copies, true),
     }
 }
 
@@ -183,10 +181,11 @@ pub(super) fn mark_unread_opener<'a>(walker: &mut BodyWalker<'a, '_>, call: &Cal
             .as_expression()
             .map(unwrap_ts_wrappers)
             .is_some_and(is_non_callback_value);
-    for arg in &call.arguments {
-        let Some(expr) = arg.as_expression() else {
-            continue;
-        };
+    for expr in call
+        .arguments
+        .iter()
+        .filter_map(oxc_ast::ast::Argument::as_expression)
+    {
         let built = built(walker, expr).cloned();
         for (_, binding) in built.iter().flat_map(Built::executors) {
             walker.mark_unresolved(binding.clone(), call.span);

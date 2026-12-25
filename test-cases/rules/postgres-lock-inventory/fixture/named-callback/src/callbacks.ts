@@ -14,6 +14,7 @@ import {
 
 declare function buildSql(id: string): string;
 declare function getCallback(): any;
+declare const fallback: any;
 
 function afterCommit() {
   note("done");
@@ -226,4 +227,92 @@ export async function onCommitQuiet(id: string) {
   await using tx = await beginTransaction();
   onCommit({ query: tx }, () => note(id));
   onCommit({ query: tx }, afterCommit);
+}
+
+export async function destructuredTaggedTemplate() {
+  await using tx = await beginTransaction();
+  await beginTransaction({ query: tx }, async ({ query }: any) => {
+    await query`SELECT id FROM items FOR UPDATE`;
+  });
+}
+
+export async function destructuredTaggedTemplateClean() {
+  await using tx = await beginTransaction();
+  await beginTransaction({ query: tx }, async ({ query }: any) => {
+    await query`SELECT id FROM items`;
+  });
+}
+
+export async function destructuredFunctionExpr() {
+  await using tx = await beginTransaction();
+  await beginTransaction({ query: tx }, async function ({ query }: any) {
+    await query("SELECT id FROM items FOR UPDATE");
+  });
+}
+
+export async function destructuredFunctionExprClean() {
+  await using tx = await beginTransaction();
+  await beginTransaction({ query: tx }, async function ({ query }: any) {
+    await query("SELECT id FROM items");
+  });
+}
+
+export async function destructuredDefaultsAndRest() {
+  await using tx = await beginTransaction();
+  await beginTransaction(
+    { query: tx },
+    async ({ query = fallback, ...rest }: any = {}, extra = 1, ...more: any[]) => {
+      await query("SELECT id FROM items FOR UPDATE");
+      void rest;
+      void extra;
+      void more;
+    },
+  );
+}
+
+export async function destructuredDefaultsAndRestClean() {
+  await using tx = await beginTransaction();
+  await beginTransaction(
+    { query: tx },
+    async ({ query = fallback, ...rest }: any = {}, extra = 1, ...more: any[]) => {
+      await query("SELECT id FROM items");
+      void rest;
+      void extra;
+      void more;
+    },
+  );
+}
+
+export async function destructuredRestQuery() {
+  await using tx = await beginTransaction();
+  await beginTransaction({ query: tx }, async ({ label, ...rest }: any) => {
+    await rest.query("SELECT id FROM items FOR UPDATE");
+    void label;
+  });
+}
+
+export async function destructuredRestQueryClean() {
+  await using tx = await beginTransaction();
+  await beginTransaction({ query: tx }, async ({ label, ...rest }: any) => {
+    await rest.query("SELECT id FROM items");
+    void label;
+  });
+}
+
+export async function destructuredRestOnlyParam() {
+  await using tx = await beginTransaction();
+  await beginTransaction({ query: tx }, async (...args: any[]) => {
+    void args;
+  });
+}
+
+export async function byNameUnreadableSpread(cb: any) {
+  await using tx = await beginTransaction();
+  const settings = { query: tx };
+  await beginTransaction({ ...settings }, cb);
+}
+
+export async function byNameUnreadableRepeatedKey(cb: any) {
+  await using tx = await beginTransaction();
+  await beginTransaction({ query: tx, query: tx }, cb);
 }

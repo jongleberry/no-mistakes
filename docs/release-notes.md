@@ -1209,6 +1209,16 @@ findings are held back. See the
 
 ## Migration notes
 
+- [`rust-max-lines-per-file`](rules/rust-max-lines-per-file.md) now counts one
+  line less for a Rust file that starts with a `#!` shebang line or a UTF-8 byte
+  order mark before a comment, a `#!` line, or a blank first line (`#![...]`
+  inner attributes still count). A file that was one line over its limit no
+  longer triggers a finding. Where the rule uses `baselineRatchet`, the row for
+  such a finding becomes stale and `check` exits 1 until `--write-baseline`
+  prunes it; a `no-mistakes-disable-file` comment for such a file becomes unused
+  and makes `check` exit 1 under `reportUnusedDisableDirectives: report`. The
+  [saved example](../test-cases/rules/rust-max-lines-per-file/fixture/line-counts/shebang_and_bom.rs)
+  shows a file with both a byte order mark and a `#!` line.
 - `dead-exports` now counts `import()` and whole-module `require()`, so it can
   exit 0 where it exited 1, and `exports-of` lists more importers.
 - `dead-exports`, `exports-of`, `importers` and `call-sites` now report

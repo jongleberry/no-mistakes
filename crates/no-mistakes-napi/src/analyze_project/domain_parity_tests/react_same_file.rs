@@ -3,7 +3,21 @@
 
 #[test]
 fn react_reports_follow_components_of_the_same_file_both_ways() {
-    let options = json!({ "targets": ["app/**/page.tsx"], "assertNoFetch": true });
+    // Every page but `unread`, which has a test of its own below.
+    let targets = [
+        "alias",
+        "chain",
+        "clean",
+        "collision",
+        "default-name",
+        "dynamic",
+        "element",
+        "helper",
+        "lazy",
+        "wrapped",
+    ]
+    .map(|page| format!("app/{page}/page.tsx"));
+    let options = json!({ "targets": targets, "assertNoFetch": true });
     let findings = same_both_ways(
         "react-same-file-child",
         "reactCheck",
@@ -43,4 +57,19 @@ fn react_reports_follow_components_of_the_same_file_both_ways() {
         .find(|component| component["file"] == "app/collision/page.tsx" && component["name"] == "default")
         .unwrap();
     assert_eq!(collision["children"][0]["name"], "Header (local)");
+}
+
+#[test]
+fn react_check_rejects_an_unread_file_below_a_child_that_is_not_exported() {
+    let root = category_fixture("nextjs-fetches", "react-same-file-child");
+    let call = crate::react_check_json_impl as Call;
+    let mut options = json!({ "targets": ["app/unread/page.tsx"], "assertNoFetch": true });
+    let alone = separate(call, &root, &options).unwrap_err().reason.clone();
+    assert!(alone.contains("ui/Broken.tsx"), "{alone}");
+    let batch = batched(&root, "reactCheck", &options).unwrap_err().reason.clone();
+    assert_eq!(batch, alone);
+
+    options["includeDiagnostics"] = json!(true);
+    let report = same_both_ways("react-same-file-child", "reactCheck", call, options);
+    assert_eq!(unread(&report), ["ui/Broken.tsx"]);
 }

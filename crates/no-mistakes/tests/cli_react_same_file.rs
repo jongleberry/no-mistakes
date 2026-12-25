@@ -63,6 +63,7 @@ fn an_unused_component_and_a_rebound_name_are_not_followed() {
 
 #[test]
 fn an_unread_file_below_a_child_that_is_not_exported_is_named() {
-    let (_, _, stderr) = check("unread");
+    let (code, _, stderr) = check("unread");
+    assert_eq!(code, Some(2), "{stderr}");
     assert!(stderr.contains("warning: ui/Broken.tsx: "), "{stderr}");
 }

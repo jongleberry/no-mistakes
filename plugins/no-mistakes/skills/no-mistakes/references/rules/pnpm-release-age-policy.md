@@ -10,6 +10,12 @@ Empty options report nothing. Any one of `permanentPackages`,
 comparison. With `scopedPrefixes` alone, the registry is empty, so each listed
 release-age exclusion is also reported as unregistered.
 
+`scopedPrefixes` reports every active package under a prefix that is missing
+from `permanentPackages`. It skips a name that only has `workspace:`, `link:`
+or `file:` sources, in manifests and lockfile, since pnpm and Bun never download
+it. One registry spec or lockfile version puts the name back. Such a name may
+still be registered: it counts as present.
+
 ```yaml
 rules:
   - rule: pnpm-release-age-policy

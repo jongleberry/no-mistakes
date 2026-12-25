@@ -1,6 +1,8 @@
 use super::policy::CooldownEntry;
 use super::{ClassifiedFinding, Path, PathBuf, Result, RULE_ID};
 use crate::codebase::ts_source::SourceStore;
+use no_mistakes_lockfile::lockfile::ResolutionKind;
+use no_mistakes_rules_quality::pnpm_release_age_policy::{is_local_spec, lock_key_origin};
 use serde_json::Value as Json;
 use serde_yaml::Value as Yaml;
 use std::collections::HashSet;
@@ -46,11 +48,36 @@ pub(super) fn cooldown(
     ))
 }
 
+/// Where manifests and the lockfile get each name from. A name with one
+/// registry source is downloaded, whatever else declares it.
+#[derive(Default)]
+pub(super) struct Origins {
+    local: HashSet<String>,
+    registry: HashSet<String>,
+}
+
+impl Origins {
+    fn record(&mut self, name: &str, local: bool) {
+        let names = if local {
+            &mut self.local
+        } else {
+            &mut self.registry
+        };
+        names.insert(name.to_string());
+    }
+
+    pub(super) fn never_downloaded(mut self) -> HashSet<String> {
+        self.local.retain(|name| !self.registry.contains(name));
+        self.local
+    }
+}
+
 pub(super) fn active_names(
     root: &Path,
     files: &[PathBuf],
     sources: &SourceStore,
     findings: &mut Vec<ClassifiedFinding>,
+    origins: &mut Origins,
 ) -> HashSet<String> {
     let mut names = HashSet::new();
     for path in files {
@@ -70,7 +97,10 @@ pub(super) fn active_names(
             let Some(deps) = json.get(field).and_then(Json::as_object) else {
                 continue;
             };
-            names.extend(deps.keys().cloned());
+            for (name, spec) in deps {
+                origins.record(name, spec.as_str().is_some_and(is_local_spec));
+                names.insert(name.clone());
+            }
         }
     }
     names
@@ -79,6 +109,7 @@ pub(super) fn active_names(
 pub(super) fn lockfile_keys(
     sources: &SourceStore,
     path: &Path,
+    origins: &mut Origins,
 ) -> Result<Option<Vec<String>>, String> {
     let source = match sources.read_path(path) {
         Ok(source) => source,
@@ -89,12 +120,17 @@ pub(super) fn lockfile_keys(
     crate::codebase::lockfile::pnpm::validate_env_prefix(&docs).map_err(|_| {
         "pnpm lockfile has a non-env document before the project lockfile".to_string()
     })?;
-    Ok(crate::codebase::lockfile::pnpm::package_key_strings(&docs))
+    let keys = crate::codebase::lockfile::pnpm::package_key_strings(&docs);
+    for (name, local) in keys.iter().flatten().filter_map(|key| lock_key_origin(key)) {
+        origins.record(name, local);
+    }
+    Ok(keys)
 }
 
 pub(super) fn bun_lockfile_keys(
     sources: &SourceStore,
     path: &Path,
+    origins: &mut Origins,
 ) -> Result<Vec<String>, String> {
     let source = match sources.read_path(path) {
         Ok(source) => source,
@@ -104,6 +140,11 @@ pub(super) fn bun_lockfile_keys(
         .map_err(|_| "bun lockfile could not be parsed".to_string())?;
     Ok(packages
         .into_iter()
-        .map(|pkg| format!("{}@{}", pkg.name, pkg.version))
+        .map(|pkg| {
+            // A workspace entry can carry the member's own version number.
+            let local = pkg.kind == ResolutionKind::Workspace || is_local_spec(&pkg.version);
+            origins.record(&pkg.name, local);
+            format!("{}@{}", pkg.name, pkg.version)
+        })
         .collect())
 }

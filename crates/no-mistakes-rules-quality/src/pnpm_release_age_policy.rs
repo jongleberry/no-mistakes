@@ -1,5 +1,6 @@
 use serde::Deserialize;
 mod lockfile;
+pub use lockfile::{is_local_spec, lock_key_origin};
 pub mod policy;
 pub const RULE_ID: &str = "pnpm-release-age-policy";
 

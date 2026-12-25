@@ -1,0 +1,11 @@
+{
+  "name": "@acme/web",
+  "dependencies": {
+    "@acme/ui": "workspace:*",
+    "@acme/tools": "link:../../packages/tools",
+    "@acme/local": "file:../../packages/local",
+    "@acme/mixed": "workspace:*",
+    "@acme/registry": "^1.0.0",
+    "@acme/registered": "workspace:*"
+  }
+}

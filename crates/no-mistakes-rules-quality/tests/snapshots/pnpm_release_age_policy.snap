@@ -496,6 +496,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "local_dependencies": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "pnpm-lock.yaml",
+          "line": 1,
+          "message": "pnpm-lock.yaml: \"@acme/mixed\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "lockfileVersion: '9.0'",
+          "target": "@acme/mixed"
+        },
+        {
+          "file": "pnpm-lock.yaml",
+          "line": 1,
+          "message": "pnpm-lock.yaml: \"@acme/registry\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "lockfileVersion: '9.0'",
+          "target": "@acme/registry"
+        },
+        {
+          "file": "pnpm-lock.yaml",
+          "line": 1,
+          "message": "pnpm-lock.yaml: \"@acme/transitive\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "lockfileVersion: '9.0'",
+          "target": "@acme/transitive"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "malformed_workspace": {
     "exitCode": 1,
     "report": {

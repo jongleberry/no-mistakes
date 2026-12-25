@@ -49,6 +49,11 @@ fn pnpm_release_age_policy_json_matches_snapshot() {
             "scoped-only.yml",
         ),
         case(
+            "local_dependencies",
+            "local-dependencies",
+            "scoped-registered.yml",
+        ),
+        case(
             "malformed_workspace",
             "malformed-workspace",
             "registered.yml",
@@ -154,6 +159,11 @@ fn pnpm_release_age_policy_bunfig_matches_snapshot() {
             "bunfig-registered.yml",
         ),
         case("fail", "bunfig-fail", "bunfig-registered.yml"),
+        case(
+            "local_dependencies",
+            "bunfig-local-dependencies",
+            "bunfig-scoped-only.yml",
+        ),
         case(
             "invalid_toml",
             "bunfig-invalid-toml",

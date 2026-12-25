@@ -122,6 +122,7 @@ pub(super) fn graph(
     opts: &Options,
     active_names: &HashSet<&str>,
     permanent: &HashSet<&str>,
+    never_downloaded: &HashSet<String>,
     complete: bool,
 ) {
     if !opts.scoped_prefixes.is_empty() {
@@ -131,6 +132,7 @@ pub(super) fn graph(
                 .iter()
                 .any(|prefix| name.starts_with(prefix))
                 && !permanent.contains(name)
+                && !never_downloaded.contains(*name)
             {
                 push(
                     issues,

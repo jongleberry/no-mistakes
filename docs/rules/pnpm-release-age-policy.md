@@ -41,6 +41,12 @@ exceptions must identify a package version, reason, and removal date. A local
 root workspace file and the included file both claim the setting, the check
 reports the conflict and skips the policy comparison for that list.
 
+Every active package under a `scopedPrefixes` prefix must be in
+`permanentPackages`, because first-party releases are the ones that should not
+wait. A `workspace:`, `link:` or `file:` dependency is never downloaded, so it
+needs no entry. A name that any manifest or lockfile entry takes from a
+registry still does.
+
 ### Package-name patterns
 
 The registry, pnpm `minimumReleaseAgeExclude`, and Dependabot npm

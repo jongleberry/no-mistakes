@@ -12,12 +12,14 @@ struct Outcome {
 pub(super) fn apply_call(objects: &LiteralObjects, call: &mut EmbeddedSqlCall) {
     call.bound_value_origins
         .retain(|(_, _, identity)| !objects.stable_members.poisoned(*identity));
-    let mut poisoned = apply_optional(
+    let poisoned_self = apply_optional(
         objects,
         &mut call.sql_text,
         &mut call.sql_source_positions,
         &mut call.recovered_placeholder_positions,
     );
+    call.poisoned_member |= poisoned_self;
+    let mut poisoned = poisoned_self;
     for variant in &mut call.variants {
         poisoned |= apply_variant(objects, variant);
     }
@@ -60,6 +62,7 @@ pub(super) fn apply_variant(objects: &LiteralObjects, variant: &mut EmbeddedSqlV
     variant.sql_source_positions.clear();
     variant.recovered_placeholder_positions = outcome.placeholders;
     variant.variants_truncated |= outcome.poisoned;
+    variant.poisoned_member |= outcome.poisoned;
     outcome.poisoned
 }
 

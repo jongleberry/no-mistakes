@@ -145,6 +145,7 @@ impl Recovered {
             append_sites: self.append_sites,
             first_append_offset,
             variants_truncated: self.variants_truncated,
+            poisoned_member: false,
             closed_domain: self.closed_domain,
             type_annotation: self.type_annotation,
         }

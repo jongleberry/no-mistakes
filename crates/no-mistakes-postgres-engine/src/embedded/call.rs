@@ -81,6 +81,9 @@ impl EmbeddedSqlReceiverEvidence {
 pub struct EmbeddedSqlCall {
     /// Concrete alternatives for a recoverable Dynamic call; empty for legacy calls.
     pub variants: Vec<EmbeddedSqlVariant>,
+    /// An interpolation read a member of a local const object that is mutated elsewhere.
+    #[doc(hidden)]
+    pub poisoned_member: bool,
     #[doc(hidden)]
     pub deferred_template: Option<Box<super::walk::Template>>,
     #[doc(hidden)]

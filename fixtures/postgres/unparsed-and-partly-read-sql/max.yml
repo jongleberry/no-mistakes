@@ -7,6 +7,7 @@ rules:
     options:
       importSpecifier: "@example/db"
       executorNames: [query]
+      trustedSqlTags: [{ module: "@example/sql", name: customSql }]
       unanalyzableSql: fail
   - rule: postgres-no-test-state-mutation
     scope: repository
@@ -15,6 +16,7 @@ rules:
       importSpecifier: "@example/db"
       executorNames: [query]
       testGlobs: [queries.test.ts]
+      trustedSqlTags: [{ module: "@example/sql", name: customSql }]
       unanalyzableSql: fail
   - rule: postgres-no-transformed-uuid-predicates
     scope: repository
@@ -23,6 +25,7 @@ rules:
       importSpecifier: "@example/db"
       executorNames: [query]
       schemaCatalogPath: schema.json
+      trustedSqlTags: [{ module: "@example/sql", name: customSql }]
       unanalyzableSql: fail
   - rule: postgres-sql-statement-policy
     scope: repository
@@ -31,4 +34,5 @@ rules:
       importSpecifier: "@example/db"
       executorNames: [query]
       bannedStatements: [TRUNCATE]
+      trustedSqlTags: [{ module: "@example/sql", name: customSql }]
       unanalyzableSql: fail

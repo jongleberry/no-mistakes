@@ -27,6 +27,9 @@ pub struct EmbeddedSqlVariant {
     /// Feasible outcomes remain beyond a site cap, sampled loop, or opaque interpolation.
     #[doc(hidden)]
     pub variants_truncated: bool,
+    /// An interpolation read a member of a local const object that is mutated elsewhere.
+    #[doc(hidden)]
+    pub poisoned_member: bool,
     #[doc(hidden)]
     pub closed_domain: bool,
     /// Filled from a parameter type annotation, not a runtime value.
@@ -56,6 +59,7 @@ impl EmbeddedSqlVariant {
             .zip(value.first_append_offset)
             .map(|(left, right)| left.max(right));
         values[index].variants_truncated |= value.variants_truncated;
+        values[index].poisoned_member |= value.poisoned_member;
         values[index].closed_domain &= value.closed_domain;
         values[index].type_annotation |= value.type_annotation;
         for site in value.append_sites {
@@ -172,6 +176,7 @@ impl EmbeddedSqlCall {
                                 .recovered_placeholder_positions
                                 .clone(),
                             variants: vec![variant.clone()],
+                            poisoned_member: variant.poisoned_member,
                             deferred_template: None,
                             identifier_members: self
                                 .identifier_members

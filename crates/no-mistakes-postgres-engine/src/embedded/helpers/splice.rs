@@ -182,6 +182,7 @@ fn publish_variant(joined: RecoveredSql, append_sites: Vec<u32>) -> EmbeddedSqlV
         append_sites,
         first_append_offset: None,
         variants_truncated: false,
+        poisoned_member: false,
         closed_domain: false,
         type_annotation: false,
     }

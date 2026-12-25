@@ -45,12 +45,14 @@ pub(crate) fn warnings(
     sources: &SourceStore,
     reported: &[Warning],
 ) -> Vec<Warning> {
-    language_warnings(
-        root,
-        framework.and_then(planned_language),
-        sources,
-        reported,
-    )
+    let planned = match framework {
+        None => None,
+        Some(framework) => match planned_language(framework) {
+            Some(language) => Some(language),
+            None => return Vec::new(),
+        },
+    };
+    language_warnings(root, planned, sources, reported)
 }
 
 fn planned_language(framework: TestFramework) -> Option<SourceLanguage> {

@@ -62,3 +62,26 @@ fn compile_globs_handles_empty_and_valid_patterns() {
     assert!(set.is_match("web/queues/producer.ts"));
     assert!(!set.is_match("python/worker.py"));
 }
+
+#[test]
+fn warnings_filters_non_language_frameworks_and_keeps_all_for_none() {
+    use crate::codebase::lang_frontends::source_text::read_or_record;
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::path::PathBuf;
+    use std::sync::Arc;
+
+    let root = PathBuf::from("/nonexistent-unread-sources-root");
+    let go_file = root.join("go/routes/latin1.go");
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(std::slice::from_ref(
+        &go_file,
+    ))));
+    assert!(read_or_record(&go_file, SourceLanguage::Go, &sources).is_none());
+
+    assert!(super::super::warnings(&root, Some(TestFramework::Vitest), &sources, &[]).is_empty());
+    let all = super::super::warnings(&root, None, &sources, &[]);
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].file, "go/routes/latin1.go");
+    let go = super::super::warnings(&root, Some(TestFramework::Go), &sources, &[]);
+    assert_eq!(go.len(), 1);
+    assert_eq!(go[0].file, "go/routes/latin1.go");
+}

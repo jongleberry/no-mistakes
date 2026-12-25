@@ -1,10 +1,11 @@
 impl PreparedGraphConfig {
     /// True when HTTP or route-consistency edges let TS/JS code read routes
-    /// defined by a configured backend language (Go, Rust, .NET, or Swift).
+    /// defined by a configured backend language.
     pub(crate) fn ts_reads_native_routes(&self) -> bool {
         self.options.as_ref().is_some_and(|options| {
             (http_facts_configured(options) || route_ref_facts_configured(options))
-                && (has_native_http_routes(options) || !options.go_modules.is_empty())
+                && (has_native_http_routes(options)
+                    || !config_is_empty(&lang_config_from_options(options)))
         })
     }
 

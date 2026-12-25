@@ -177,6 +177,7 @@ code 2.
 | `commands[].message` | Omitted | Optional policy explanation appended to findings from this entry. |
 | `requireWrapper.command` | Unset | Command that every external command must run under, such as `timeout`. |
 | `requireWrapper.except` | `[]` | Commands that may run without it, each a token list matched like `commands[].command`. |
+| `requireWrapper.maxPerStep` | Unset (no limit) | Most wrapped commands one `run` step may start one after another. A whole number of at least 1; anything else is an options error. |
 | `include` | `[]` | Optional repo-relative globs narrowing the checked workflow and action files. |
 | `shellFiles` | `[]` | Optional repo-relative globs selecting standalone shell scripts to check with the same command policies. |
 | `unanalyzable` | Repository setting, then `advise` | Controls diagnostics for inputs the rule cannot analyze (`advise`, `report`, or `ignore`). |
@@ -226,6 +227,7 @@ rules:
       requireWrapper:
         command: timeout
         except: [[echo], [du]]
+        maxPerStep: 1 # optional
 ```
 
 It works alone or beside `commands`, on the same files (`include`,
@@ -276,6 +278,43 @@ other command covers what that command starts, such as `find -exec`.
 The rule reads every `run` step as Bash, whatever its `shell`, except for `\`
 before a quote (above). Suppress or
 narrow past steps written for PowerShell, Python or another language.
+
+### `maxPerStep`
+
+The rule goes through the step once and keeps the fewest and the most wrapped
+commands that ran in turn before each command. A step over the limit gives one
+result, on the first command over it:
+
+- A **finding** when even the fewest is over the limit.
+- An `unanalyzable` diagnostic when only the most is, shown as "1 or 2" below. Set
+  `options.unanalyzable: ignore` to drop these.
+
+It does not read conditions, so an optional command may or may not have run.
+
+| Script | Count |
+| --- | --- |
+| `timeout 5 a; timeout 5 b`, also with a newline, `&&` or `\|\|` | 2. The second side of `\|\|` runs after the first one timed out |
+| `if timeout 5 a; then timeout 5 b; else timeout 5 c; fi` | 2: the condition and one branch |
+| `if [ -z "$X" ]; then timeout 5 a; exit; fi; timeout 5 b` | 1. `exit`, `return`, `break`, `continue` and `exec x` end a path. `exit` in `( )`, `$( )` or a pipe ends only that subshell |
+| `case` arms | The largest arm. After `;&` the next arm may run too, and after `;;&` any later arm |
+| `[ -n "$X" ] && timeout 5 a; timeout 5 b`, also with `if` or `cd x && …` | 1 or 2: `a` is optional |
+| `timeout 5 a & timeout 5 b & wait` | 1. They run at the same time. A command after `wait` adds 1 |
+| `timeout 5 a & wait "$!"; timeout 5 b` | 1 or 2: `wait` with an argument is not followed |
+| `timeout 5 a \| timeout 5 b`, `timeout 5 a <(timeout 5 b)` | 1. They run at the same time |
+| `timeout 5 a "$(timeout 5 b)"`, also in a here-document | 2. The substitution runs first |
+| `for x in a "$B" {1..3}; do timeout 5 a; done` | 5: one for each item. A quoted variable is one item, a range counts up to 1000 |
+| `for x in *.txt`, `$LIST`, `"$@"`, `{a,b}` or `${{ … }}`; `while`, `until`, `select`, `for (( ))`; `xargs timeout 5 a` | Any number: 1 is certain, more is possible |
+| `[ "$X" = a ] && timeout 5 a; [ "$X" = b ] && timeout 5 b` | 1 or 2: conditions may exclude each other. The same in one list, `… \|\| [ "$X" = b ] && timeout 5 b` |
+| `for i in 1 2 3; do if timeout 5 a; then break; fi; done`, also with `timeout 5 a && break` | 3: the command can fail in every round |
+| `f() { timeout 5 a; }; f; f` | 2: a function counts where it is called, and not at all when it is not. One that calls itself has any number. Two with the same name give a diagnostic at most |
+| `bash -c 'timeout 5 a; timeout 5 b'` | 2 |
+| `trap 'timeout 5 a' EXIT` | Adds 1. It only may add 1 for another signal, a second `trap`, a `trap` in a loop or function, or a script with `&` or `exec x` |
+| `timeout 60 bash -c '…'`, `timeout 9 timeout 5 a` | 1, whatever the script holds |
+
+A branch that can never run still counts, such as `[ "$X" = b ]` inside
+`[ "$X" = a ]`. A script that does not parse is not counted. Commands in `except`
+do not count. Scripts that `shellFiles` selects are not steps, so they have no
+limit.
 
 ### With `commands`
 
@@ -380,6 +419,15 @@ For `requireWrapper`, start the command with the wrapper, or add it to
 # .github/workflows/ci.yml
 steps:
   - run: timeout 600 make build | timeout 60 tee build.log
+```
+
+For `maxPerStep`, also for its diagnostic, put the commands under one wrapper, or in
+a step each:
+
+```yaml
+# .github/workflows/ci.yml
+steps:
+  - run: timeout 60 bash -c './fetch.sh && ./build.sh'
 ```
 
 ## Suppression

@@ -190,4 +190,12 @@ fn workspace_opaque_shell_operand_option_forms_are_unknown_or_scanned() {
         workspace_check("bash -o pipefail -c 'docker run -v $PWD:/work image'"),
         (1, 0)
     );
+    assert_eq!(
+        workspace_check("command -v docker run -v $PWD:/work image"),
+        (0, 0)
+    );
+    assert_eq!(
+        workspace_check("sudo --unknown-flag pw $DOCKER run -v $PWD:/work image"),
+        (0, 1)
+    );
 }

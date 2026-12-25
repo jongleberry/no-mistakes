@@ -59,10 +59,14 @@ fn report_cli_build_arg(
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     let arg_name = valid_build_arg_name(spec);
+    let bare = !spec.contains('=');
+    if bare && !arg_name.is_empty() && !variables.forwards(&arg_name) {
+        return;
+    }
     let (hit, _) = evaluate_secret_value(spec, &arg_name, ctx.options);
     let msg = if let Some(secret_name) = hit {
         cli_build_arg_message(ctx.rel, line, subcommand, &arg_name, secret_name.as_deref())
-    } else if !spec.contains('=') && !arg_name.is_empty() && variables.forwards(&arg_name) {
+    } else if bare && !arg_name.is_empty() {
         let source = format!("${arg_name}");
         cli_variable_message(ctx.rel, line, subcommand, &arg_name, &source, &arg_name)
     } else if let Some(name) = variables.secret_in(word) {

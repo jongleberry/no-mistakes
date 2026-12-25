@@ -1,0 +1,20 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      REGISTRY_KEY: ${{ secrets.REGISTRY_KEY }}
+    steps:
+      - run: env TOKEN=$NPM_TOKEN docker build --build-arg TOKEN .
+      - run: env -a name docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: env --argv0 name docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: env -i TOKEN=$NPM_TOKEN docker build --build-arg TOKEN .
+      - run: env -u NPM_TOKEN NPM_TOKEN=$REGISTRY_KEY docker build --build-arg NPM_TOKEN .
+      - run: sudo --prompt pw docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: sudo TOKEN=$NPM_TOKEN docker build --build-arg TOKEN .
+      - run: nohup docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: exec -a name docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: time -o timing.log docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: env --unknown-flag docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: env -S "docker build --build-arg TOKEN=$NPM_TOKEN ."

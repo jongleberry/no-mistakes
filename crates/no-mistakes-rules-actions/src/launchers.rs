@@ -2,6 +2,7 @@
 
 mod folder;
 mod narrow;
+pub(crate) mod wrappers;
 
 pub(crate) use narrow::{nice, timeout};
 

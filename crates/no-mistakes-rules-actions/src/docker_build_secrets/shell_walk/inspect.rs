@@ -1,10 +1,13 @@
 //! What one command does: change directory, build an image or run a script.
 
-use super::super::shell_args::{docker_build_args, skip_wrappers, unquote};
+use super::super::shell_args::{docker_build_args, unquote};
 use super::super::shell_docker::scan_docker_build_args;
 use super::super::shell_invoke::{handle_shell_invocation, parse_cd_target, DirState, Site};
-use super::variables::ShellVariables;
+use super::variables::{self, ShellVariables};
 use super::{constants, ShellWalker};
+use crate::launchers::wrappers::{
+    env_split_string, read_wrappers, UnreadWrapper, WrapperOutcome, WrapperWord,
+};
 use tree_sitter::Node;
 
 impl<'t> ShellWalker<'_, '_, 't> {
@@ -32,7 +35,34 @@ impl<'t> ShellWalker<'_, '_, 't> {
             *dir = DirState::Unknown;
             return;
         }
-        let (words, cmd_dir) = skip_wrappers(&words, dir.clone());
+        let wrapper_words: Vec<_> = words
+            .iter()
+            .zip(&nodes)
+            .map(|(&(text, _), word_node)| WrapperWord {
+                text,
+                dynamic: !variables::is_literal(*word_node, text),
+            })
+            .collect();
+        let wrapped = match read_wrappers(&wrapper_words) {
+            WrapperOutcome::NoCommand => return,
+            WrapperOutcome::Unread(unread) => {
+                if unread_may_hide_build_or_script(&words, &wrapper_words, &unread) {
+                    let line = self.ctx.base_line + words[unread.token_index].1;
+                    let reason = format!(
+                        "cannot read `{}` wrapper option `{}`",
+                        unread.wrapper, unread.token
+                    );
+                    self.ctx.report_unresolved(line, &reason, self.diagnostics);
+                }
+                return;
+            }
+            WrapperOutcome::Command(wrapped) => wrapped,
+        };
+        let mut cmd_dir = dir.clone();
+        for folder in &wrapped.folders {
+            cmd_dir = cmd_dir.step(folder);
+        }
+        let words = &words[wrapped.command_index..];
         let Some(&(cmd, cmd_row)) = words.first() else {
             return;
         };
@@ -44,6 +74,8 @@ impl<'t> ShellWalker<'_, '_, 't> {
                     command: node,
                     env: self.ctx.env,
                     options: self.ctx.options,
+                    env_effects: &wrapped.env_effects,
+                    command_nodes: &nodes,
                 };
                 let args_nodes = &nodes[nodes.len() - args.len()..];
                 scan_docker_build_args(
@@ -75,4 +107,49 @@ impl<'t> ShellWalker<'_, '_, 't> {
             );
         }
     }
+}
+
+fn unread_may_hide_build_or_script(
+    words: &[(&str, usize)],
+    wrapper_words: &[WrapperWord<'_>],
+    unread: &UnreadWrapper<'_>,
+) -> bool {
+    if unread.wrapper == "env" && env_split_string(unread.token).is_some() {
+        return true;
+    }
+    let start = if wrapper_words[unread.token_index].dynamic {
+        unread.token_index
+    } else {
+        unread.token_index + 1
+    };
+    words[start..]
+        .iter()
+        .zip(&wrapper_words[start..])
+        .any(|(&(raw, _), w)| {
+            let text = unquote(raw);
+            let base = text.rsplit('/').next().unwrap_or(text);
+            w.dynamic
+                || text.starts_with("./")
+                || text.ends_with(".sh")
+                || text == "."
+                || matches!(
+                    base,
+                    "docker"
+                        | "bash"
+                        | "sh"
+                        | "zsh"
+                        | "dash"
+                        | "ash"
+                        | "ksh"
+                        | "source"
+                        | "env"
+                        | "sudo"
+                        | "nohup"
+                        | "exec"
+                        | "time"
+                        | "command"
+                        | "builtin"
+                        | "noglob"
+                )
+        })
 }

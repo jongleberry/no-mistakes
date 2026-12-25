@@ -253,6 +253,55 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "shebang-env-options": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scripts/env-chdir-argv0",
+          "line": 1,
+          "message": "scripts/env-chdir-argv0: shellcheck analysis is incomplete: ShellCheck executable was not found; install shellcheck and make it available on PATH. This check requires ShellCheck to validate selected shell scripts.",
+          "rule": "shellcheck-runner",
+          "sourceLine": "#!/usr/bin/env -C /tmp -a mysh bash",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/env-split-options",
+          "line": 1,
+          "message": "scripts/env-split-options: shellcheck analysis is incomplete: ShellCheck executable was not found; install shellcheck and make it available on PATH. This check requires ShellCheck to validate selected shell scripts.",
+          "rule": "shellcheck-runner",
+          "sourceLine": "#!/usr/bin/env --split-string=-i /bin/bash -e",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "shellcheck-runner"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shebang-env-options-clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "shebang-forms": {
     "exitCode": 1,
     "report": {

@@ -862,6 +862,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "shebang_forms": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "env-options-bash",
+          "line": 2,
+          "message": "env-options-bash:2: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.email \"bot@example.invalid\""
+        },
+        {
+          "file": "env-split-bash",
+          "line": 2,
+          "message": "env-split-bash:2: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name \"Synthetic Bot\""
+        },
+        {
+          "file": "usr-bin-bash",
+          "line": 2,
+          "message": "usr-bin-bash:2: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name \"Synthetic Bot\""
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shebang_forms_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "shell_commands": {
     "exitCode": 1,
     "report": {

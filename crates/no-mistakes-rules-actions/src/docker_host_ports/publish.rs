@@ -8,48 +8,77 @@ pub(super) struct Hit {
     pub(super) line: usize,
 }
 
+pub(super) struct UnanalyzableHit {
+    pub(super) token: String,
+    pub(super) detail: String,
+    pub(super) line: usize,
+}
+
 pub(super) mod lead;
 pub(super) mod wrappers;
 
 pub(super) fn publish_hits(script: &str) -> Vec<Hit> {
-    let mut hits = Vec::new();
+    publish_scan(script).0
+}
+
+pub(super) fn publish_scan(script: &str) -> (Vec<Hit>, Vec<UnanalyzableHit>) {
+    let (mut hits, mut unknown) = (Vec::new(), Vec::new());
     for command in commands(script) {
         if command.dynamic {
             continue;
         }
-        hits.extend(command_hits(&command.words));
+        let (cmd_hits, cmd_unknown) = command_hits(&command.words);
+        hits.extend(cmd_hits);
+        unknown.extend(cmd_unknown);
     }
-    hits
+    (hits, unknown)
 }
 
-fn command_hits(words: &[Word]) -> Vec<Hit> {
-    let index = lead::skip_prefix(words);
+fn command_hits(words: &[Word]) -> (Vec<Hit>, Vec<UnanalyzableHit>) {
+    let index = match lead::skip_prefix(words) {
+        lead::PrefixResult::NoCommand => return (Vec::new(), Vec::new()),
+        lead::PrefixResult::Unread {
+            wrapper,
+            token,
+            line,
+            token_index,
+        } if lead::unread_hides_target(words, token_index, wrapper, token, false) => {
+            let detail = format!(
+                "uses unread `{wrapper}` wrapper option `{token}`, so published host ports cannot be checked. Write literal wrapper options or invoke Docker directly."
+            );
+            return (
+                Vec::new(),
+                vec![UnanalyzableHit {
+                    token: token.to_owned(),
+                    detail,
+                    line,
+                }],
+            );
+        }
+        lead::PrefixResult::Unread { .. } => return (Vec::new(), Vec::new()),
+        lead::PrefixResult::Command(index) => index,
+    };
     if let Some(operand) = wrappers::shell_operand(words, index) {
         let base = operand.line.saturating_sub(1);
-        return publish_hits(&operand.text)
-            .into_iter()
-            .map(|mut hit| {
-                hit.line += base;
-                hit
-            })
-            .collect();
+        let (mut hits, mut unknown) = publish_scan(&operand.text);
+        hits.iter_mut().for_each(|h| h.line += base);
+        unknown.iter_mut().for_each(|u| u.line += base);
+        return (hits, unknown);
     }
-    docker_hits(words).unwrap_or_default()
+    (docker_hits(words, index).unwrap_or_default(), Vec::new())
 }
 
-fn docker_hits(words: &[Word]) -> Option<Vec<Hit>> {
-    let mut index = lead::skip_prefix(words);
+fn docker_hits(words: &[Word], mut index: usize) -> Option<Vec<Hit>> {
     let engine = basename(lead::command_text(words.get(index)?.text.as_str()));
     if !matches!(engine, "docker" | "podman" | "nerdctl") {
         return Some(Vec::new());
     }
-    index += 1;
-    index = lead::skip_globals(words, index);
-    if words.get(index).map(|word| word.text.as_str()) == Some("container") {
+    index = lead::skip_globals(words, index + 1);
+    if words.get(index).map(|w| w.text.as_str()) == Some("container") {
         index += 1;
     }
     if !matches!(
-        words.get(index).map(|word| word.text.as_str()),
+        words.get(index).map(|w| w.text.as_str()),
         Some("run" | "create")
     ) {
         return Some(Vec::new());
@@ -61,29 +90,30 @@ fn docker_hits(words: &[Word]) -> Option<Vec<Hit>> {
         if word.dynamic || word.text == "--" || !word.text.starts_with('-') {
             break;
         }
-        if let Some(cluster) = word
-            .text
-            .strip_prefix('-')
-            .filter(|text| !text.starts_with('-'))
-        {
-            let Some(taken) = take_short(cluster, words, index) else {
-                break;
+        let taken =
+            if let Some(cluster) = word.text.strip_prefix('-').filter(|t| !t.starts_with('-')) {
+                let Some(t) = take_short(cluster, words, index) else {
+                    break;
+                };
+                t
+            } else {
+                let Some(t) = take_long(word, words, index) else {
+                    if word.text.contains('=') {
+                        index += 1;
+                        continue;
+                    }
+                    break;
+                };
+                t
             };
-            if let Some(spec) = taken.publish {
-                note(&mut hits, spec, taken.line);
-            }
-            index += taken.words;
-            continue;
-        }
-        let Some(taken) = take_long(word, words, index) else {
-            if word.text.contains('=') {
-                index += 1;
-                continue;
-            }
-            break;
-        };
         if let Some(spec) = taken.publish {
-            note(&mut hits, spec, taken.line);
+            if let Verdict::Literal(host) = classify(&spec) {
+                hits.push(Hit {
+                    spec,
+                    host,
+                    line: taken.line,
+                });
+            }
         }
         index += taken.words;
     }
@@ -96,45 +126,28 @@ struct Taken {
     line: usize,
 }
 
-fn note(hits: &mut Vec<Hit>, spec: String, line: usize) {
-    if let Verdict::Literal(host) = classify(&spec) {
-        hits.push(Hit { spec, host, line });
-    }
-}
-
 fn take_short(cluster: &str, words: &[Word], index: usize) -> Option<Taken> {
     let chars: Vec<char> = cluster.chars().collect();
-    let mut pos = 0;
-    while pos < chars.len() {
-        let kind = short_kind(chars[pos])?;
-        pos += 1;
-        if !kind {
+    for (pos, &ch) in chars.iter().enumerate() {
+        if !short_kind(ch)? {
             continue;
         }
-        let rest: String = chars[pos..].iter().collect();
+        let rest: String = chars[pos + 1..].iter().collect();
         if rest.is_empty() {
             let next = words.get(index + 1)?;
-            if next.dynamic {
-                return Some(Taken {
-                    words: 2,
-                    publish: None,
-                    line: next.line,
-                });
-            }
-            return Some(publish_taken(
-                chars[pos - 1] == 'p',
-                2,
-                next.text.clone(),
-                next.line,
-            ));
+            let publish = (!next.dynamic && ch == 'p').then(|| next.text.clone());
+            return Some(Taken {
+                words: 2,
+                publish,
+                line: next.line,
+            });
         }
         let spec = rest.strip_prefix('=').unwrap_or(&rest);
-        return Some(publish_taken(
-            chars[pos - 1] == 'p',
-            1,
-            spec.to_string(),
-            words[index].line,
-        ));
+        return Some(Taken {
+            words: 1,
+            publish: (ch == 'p').then(|| spec.to_owned()),
+            line: words[index].line,
+        });
     }
     Some(Taken {
         words: 1,
@@ -147,39 +160,26 @@ fn take_long(word: &Word, words: &[Word], index: usize) -> Option<Taken> {
     let body = word.text.strip_prefix("--")?;
     let (name, inline) = body
         .split_once('=')
-        .map(|(name, value)| (name, Some(value)))
-        .unwrap_or((body, None));
-    let takes_value = long_arg(name)?;
-    if !takes_value {
-        if inline.is_some() {
-            return None;
-        }
-        return Some(Taken {
+        .map_or((body, None), |(n, v)| (n, Some(v)));
+    if !long_arg(name)? {
+        return inline.is_none().then_some(Taken {
             words: 1,
             publish: None,
             line: 0,
         });
     }
-    let (spec, line, words_used) = if let Some(value) = inline {
-        (value.to_string(), word.line, 1)
-    } else {
-        let next = words.get(index + 1)?;
-        if next.dynamic {
-            return Some(Taken {
-                words: 2,
-                publish: None,
-                line: next.line,
-            });
-        }
-        (next.text.clone(), next.line, 2)
-    };
-    Some(publish_taken(name == "publish", words_used, spec, line))
-}
-
-fn publish_taken(publish: bool, words: usize, spec: String, line: usize) -> Taken {
-    Taken {
-        words,
-        publish: publish.then_some(spec),
-        line,
+    if let Some(value) = inline {
+        return Some(Taken {
+            words: 1,
+            publish: (name == "publish").then(|| value.to_owned()),
+            line: word.line,
+        });
     }
+    let next = words.get(index + 1)?;
+    let publish = (!next.dynamic && name == "publish").then(|| next.text.clone());
+    Some(Taken {
+        words: 2,
+        publish,
+        line: next.line,
+    })
 }

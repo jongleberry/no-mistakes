@@ -107,7 +107,29 @@ fn compact_github_expressions(script: &str) -> String {
 }
 
 fn command_hits(words: &[Word], custom_working_dir: bool) -> Vec<WorkspaceHit> {
-    let index = lead::skip_prefix(words);
+    let index = match lead::skip_prefix(words) {
+        lead::PrefixResult::NoCommand => return Vec::new(),
+        lead::PrefixResult::Unread {
+            wrapper,
+            token,
+            line,
+            token_index,
+        } => {
+            if !lead::unread_hides_target(words, token_index, wrapper, token, false)
+                && lead::unread_hides_target(words, token_index, wrapper, token, true)
+            {
+                return vec![WorkspaceHit::unknown(
+                    line,
+                    token,
+                    format!(
+                        "uses unread `{wrapper}` wrapper option `{token}`, so a Docker workspace bind mount cannot be ruled out. Write literal wrapper options or invoke Docker directly."
+                    ),
+                )];
+            }
+            return Vec::new();
+        }
+        lead::PrefixResult::Command(index) => index,
+    };
     if let Some((line, token)) = opaque_shell_operand(words, index) {
         return vec![WorkspaceHit::unknown(
             line,
@@ -125,11 +147,10 @@ fn command_hits(words: &[Word], custom_working_dir: bool) -> Vec<WorkspaceHit> {
             })
             .collect();
     }
-    docker_hits(words).unwrap_or_default()
+    docker_hits(words, index).unwrap_or_default()
 }
 
-fn docker_hits(words: &[Word]) -> Option<Vec<WorkspaceHit>> {
-    let mut index = lead::skip_prefix(words);
+fn docker_hits(words: &[Word], mut index: usize) -> Option<Vec<WorkspaceHit>> {
     let command = words.get(index)?;
     if dynamic_word(command) {
         return Some(vec![WorkspaceHit::unknown(

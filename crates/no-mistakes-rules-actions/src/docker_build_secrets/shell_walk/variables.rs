@@ -18,6 +18,8 @@ pub(in super::super) struct ShellVariables<'a, 't> {
     pub(in super::super) command: Node<'t>,
     pub(in super::super) env: &'a EnvBindings,
     pub(in super::super) options: &'a CompiledOptions,
+    pub(in super::super) env_effects: &'a [crate::launchers::wrappers::EnvEffect],
+    pub(in super::super) command_nodes: &'a [Node<'t>],
 }
 
 /// Every `name=value` of a script, in source order. A prefix such as
@@ -106,10 +108,14 @@ impl ShellVariables<'_, '_> {
     }
 }
 
-fn is_literal(value: Node<'_>, text: &str) -> bool {
+pub(super) fn is_literal(value: Node<'_>, text: &str) -> bool {
     let computed = matches!(
         value.kind(),
-        "simple_expansion" | "expansion" | "command_substitution" | "arithmetic_expansion"
+        "simple_expansion"
+            | "expansion"
+            | "command_substitution"
+            | "process_substitution"
+            | "arithmetic_expansion"
     );
     !computed
         && !text.contains("${{")

@@ -57,6 +57,16 @@ fn github_actions_docker_host_ports_json_matches_snapshot() {
                 rules_path(RULE, "fixture", "workspace-mount-source"),
                 rules_path(RULE, "configs", "workspace-user.yml"),
             ),
+            (
+                "wrappers",
+                rules_path(RULE, "fixture", "wrappers"),
+                rules_path(RULE, "fixture/wrappers", ".no-mistakes.yml"),
+            ),
+            (
+                "wrappers-clean",
+                rules_path(RULE, "fixture", "wrappers-clean"),
+                rules_path(RULE, "fixture/wrappers-clean", ".no-mistakes.yml"),
+            ),
         ],
     );
 }

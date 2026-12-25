@@ -123,6 +123,16 @@ fn no_git_identity_mutation_json_matches_snapshot() {
                 empty.clone(),
             ),
             (
+                "shebang_forms",
+                rules_path(RULE, "fixture", "shebang-forms"),
+                empty.clone(),
+            ),
+            (
+                "shebang_forms_clean",
+                rules_path(RULE, "fixture", "shebang-forms-clean"),
+                empty.clone(),
+            ),
+            (
                 "target_roots",
                 rules_path(RULE, "fixture/cases", "target-roots"),
                 empty.clone(),

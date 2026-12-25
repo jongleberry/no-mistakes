@@ -29,7 +29,7 @@ fn namespace_uses<'a>(
     facts: &dyn TsFactLookup,
 ) -> Vec<NamespaceUse<'a>> {
     let mut objects = file.receiver_dispatch.objects.iter().copied().peekable();
-    let references = file.symbol_references.iter().enumerate();
+    let references = file.symbol_references().iter().enumerate();
     let mut uses: Vec<_> = references
         .filter_map(|(index, reference)| {
             let no_use = objects.next_if_eq(&index).is_some();

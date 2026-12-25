@@ -45,6 +45,7 @@ words:
   - ONBUILD
   - buildx
   - unstub
+  - unjudged
   - opendir
   - opendirSync
   - UNLOGGED

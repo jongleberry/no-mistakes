@@ -3,6 +3,7 @@ pub mod bound_comments;
 pub mod call_sites;
 pub use no_mistakes_ts_facts::comment_parser;
 pub mod fetch;
+pub mod fetch_method;
 #[doc(hidden)]
 pub mod fx {
     pub use no_mistakes_ts_facts::fx::*;

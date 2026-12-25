@@ -62,7 +62,7 @@ export const exportedBelow = async (url: string) => {
   await fetch(url);
 };
 
-// A `let` below its caller was followed before the `const` forms were.
+// A `let` below its caller is followed too.
 export async function checkoutLetBelow(url: string) {
   const client = await pool.connect();
   await letBelow(url);

@@ -108,10 +108,10 @@ anchors and aliases under YAML 1.2. Use an alias for a whole mapping or
 write explicit keys in workflows that GitHub runs.
 
 When `forbidReusableWorkflowConcurrency` is `true`, every malformed-workflow
-diagnostic is reported as a check failure, even for a file that is not a
-`workflow_call` workflow. A file that cannot be parsed cannot be shown to be
-non-reusable, so this over-inclusion is intended: it favors recall over a
-missed reusable workflow. Repair the YAML, or exclude the file from
+diagnostic is reported, even for a file that is not a `workflow_call` workflow:
+a file that cannot be parsed cannot be shown to be non-reusable. The report
+fails the check by default; an explicit `unanalyzable` of `advise` or `ignore`
+lowers or drops it. Repair the YAML, or exclude the file from
 `ci.workflowDirs`, to clear it. A file with more than one YAML document is
 malformed in this sense, so its concurrency is not read.
 

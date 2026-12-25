@@ -18,6 +18,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::DeletedEntrypoint => "deleted-entrypoint",
         TsConfigDiagnosticKind::SwiftManifestIncomplete => "swift-manifest-incomplete",
         TsConfigDiagnosticKind::SwiftXcodeIncomplete => "swift-xcode-incomplete",
+        TsConfigDiagnosticKind::EmptyQueueGlob => super::queue_globs::WARNING_TYPE,
         TsConfigDiagnosticKind::UnreadableMarkdown => "unreadable-markdown",
     }
 }

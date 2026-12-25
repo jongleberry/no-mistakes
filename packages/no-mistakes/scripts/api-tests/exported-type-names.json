@@ -656,6 +656,7 @@
   "SelectedTestKind",
   "ServerContractClientRef",
   "ServerContractMismatch",
+  "ServerContractUnjudged",
   "ServerContractsOptions",
   "ServerContractsReport",
   "ServerRoute",

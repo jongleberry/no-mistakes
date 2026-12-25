@@ -12,7 +12,7 @@ pub(super) fn has_spread(args: &[Argument<'_>]) -> bool {
     args.iter().any(|a| matches!(a, Argument::SpreadElement(_)))
 }
 
-/// Lowers `const/let { a, b: c = def } = path` into property `Stmt::Let`s.
+/// Lowers `const/let { a, b: c = def } = path` into one `Stmt::Destructure`, or `Stmt::Opaque`.
 pub(super) fn object_destructure(
     scope: &mut Scope<'_, '_>,
     pattern: &ObjectPattern<'_>,

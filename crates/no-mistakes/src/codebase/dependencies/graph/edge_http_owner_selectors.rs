@@ -10,10 +10,9 @@ fn merge_http_owner_selectors(
     facts: Option<&dyn TsFactLookup>,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    maps: (&mut EdgeMap, &mut EdgeMap),
+    forward: &mut EdgeMap,
     selector_import_sites: &mut SelectorImportSites,
 ) {
-    let (forward, reverse) = maps;
     if !edge_inputs.plan.barrel_reexport_selectors || edge_inputs.plan.symbol_import_selectors {
         return;
     }
@@ -36,12 +35,12 @@ fn merge_http_owner_selectors(
             facts,
             resolver,
             workspace,
-            reverse,
+            forward,
             (&linked, pure),
         )
     };
     selector_import_sites.extend(sites);
-    merge_edges(forward, reverse, edges);
+    merge_edges(forward, edges);
 }
 
 fn collect_http_owner_consumers(
@@ -49,7 +48,7 @@ fn collect_http_owner_consumers(
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    reverse: &EdgeMap,
+    forward: &EdgeMap,
     (linked, pure_barrels): (&FxHashSet<&Path>, Option<&FxHashSet<FileNode>>),
 ) -> (Vec<Edge>, SelectorImportSites) {
     // Relay by name only outside the Vitest runtime. A Vitest plan keeps the
@@ -64,7 +63,7 @@ fn collect_http_owner_consumers(
         facts,
         resolver,
         workspace,
-        reverse,
+        forward,
         (linked, pure_barrels),
         mode,
     );
@@ -95,7 +94,7 @@ fn collect_http_owner_consumers(
         facts,
         resolver,
         workspace,
-        reverse,
+        forward,
         (&relay_set, pure_barrels),
         NamedReexport::KeepFile,
     );
@@ -109,7 +108,7 @@ fn named_importer_edges(
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    reverse: &EdgeMap,
+    forward: &EdgeMap,
     (targets, pure_barrels): (&FxHashSet<&Path>, Option<&FxHashSet<FileNode>>),
     mode: NamedReexport,
 ) -> (Vec<Edge>, SelectorImportSites) {
@@ -128,15 +127,19 @@ fn named_importer_edges(
         }
     }
     let mut importer_paths: Vec<&Path> = Vec::new();
-    for path in targets {
-        let node = NodeId::file_in(interner, path);
-        for (neighbor, _) in reverse.get(&node).into_iter().flatten() {
-            if let NodeId::File(importer) = neighbor {
-                // Pure barrels already relay export names to their importers.
-                if !pure_barrels.is_some_and(|pure| pure.contains(importer)) {
-                    importer_paths.push(importer.as_ref());
-                }
-            }
+    for (from, edge_targets) in forward {
+        let NodeId::File(importer) = from else {
+            continue;
+        };
+        // Pure barrels already relay export names to their importers.
+        if pure_barrels.is_some_and(|pure| pure.contains(importer)) {
+            continue;
+        }
+        if edge_targets
+            .iter()
+            .any(|(to, _)| matches!(to, NodeId::File(target) if targets.contains(target.as_ref())))
+        {
+            importer_paths.push(importer.as_ref());
         }
     }
     importer_paths.sort();

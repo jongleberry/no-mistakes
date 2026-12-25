@@ -1,5 +1,6 @@
 pub(crate) mod analysis_hooks;
-mod globs;
+pub(crate) mod file_scope;
+pub(crate) mod globs;
 mod graph;
 mod graph_related;
 mod lang;

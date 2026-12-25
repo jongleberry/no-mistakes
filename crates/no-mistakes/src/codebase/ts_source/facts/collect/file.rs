@@ -34,7 +34,7 @@ pub(super) fn facts_from_collection_result(result: anyhow::Result<TsFileFacts>) 
     }
 }
 
-pub(super) fn collect_file_facts_with_sources_and_session(
+pub(in crate::codebase::ts_source::facts) fn collect_file_facts_with_sources_and_session(
     session: &crate::codebase::analysis_session::AnalysisSession,
     path: &Path,
     plan: TsFactPlan,

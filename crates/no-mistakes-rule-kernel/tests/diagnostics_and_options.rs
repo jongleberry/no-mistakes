@@ -152,6 +152,18 @@ fn file_diagnostics_routes_unanalyzable_policy_and_preserves_allow_audit() {
 }
 
 #[test]
+fn the_stricter_unanalyzable_policy_wins_in_either_order() {
+    use Unanalyzable::{Advise, Error, Ignore, Report};
+    let ordered = [Ignore, Advise, Error, Report];
+    for (low, weaker) in ordered.into_iter().enumerate() {
+        for stronger in ordered.into_iter().skip(low) {
+            assert_eq!(weaker.stricter(stronger), stronger);
+            assert_eq!(stronger.stricter(weaker), stronger);
+        }
+    }
+}
+
+#[test]
 fn rule_ids_run_and_contexts_behave_deterministically() {
     let candidates = ["postgres-no-offset", "postgres-fk-index", "complexity"];
     assert_eq!(

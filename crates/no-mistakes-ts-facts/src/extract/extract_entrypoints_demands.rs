@@ -1,6 +1,7 @@
 #[derive(Debug, Clone, Default)]
 pub struct ExtractDemands {
     pub resources: bool,
+    pub symbol_references: bool,
     pub injected_require: bool,
     pub per_item_calls: bool,
     pub query_chunk_proofs: bool,
@@ -54,6 +55,7 @@ pub fn extract_import_facts_from_program_with_source_and_demands(
         source,
         ExtractDemands {
             resources: collect_resource_roots,
+            symbol_references: true,
             per_item_calls: collect_per_item_calls,
             query_chunk_proofs: collect_per_item_calls,
             value_flow: collect_value_flow,
@@ -86,6 +88,7 @@ fn extract_import_facts_with_rhs_probe(
         source,
         ExtractDemands {
             resources: collect_resource_roots,
+            symbol_references: true,
             per_item_calls: collect_per_item_calls,
             query_chunk_proofs: collect_per_item_calls,
             value_flow: collect_value_flow,

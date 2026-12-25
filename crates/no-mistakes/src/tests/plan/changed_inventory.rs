@@ -36,6 +36,7 @@ pub(crate) fn generate_plan_with_prepared(
         plan.inventory = Some(prepared.plan_inventory());
         append_unique_warnings(&mut plan.warnings, prepared.inventory_warnings());
         append_unique_warnings(&mut plan.warnings, &prepared.collected.unknown_files);
+        append_unique_warnings(&mut plan.warnings, &prepared.queue_glob_warnings());
     });
     if let (None, Some(input)) = (
         args.framework,

@@ -2,8 +2,14 @@ fn reachable_callback_argument_scopes(
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
     reachable: &std::collections::HashSet<crate::codebase::dependencies::extract::CallableId>,
 ) -> crate::fx::FxHashSet<crate::codebase::dependencies::extract::CallableId> {
+    if let Some(precomputed) = &facts.call_demand.import_reachability {
+        return precomputed.callback_argument_scopes.clone();
+    }
+    if !facts.has_function_calls() {
+        return crate::fx::fx_set();
+    }
     facts
-        .function_calls
+        .function_calls()
         .iter()
         .filter(|call| {
             call.is_callback
@@ -124,8 +130,8 @@ fn import_file_pass(
                 literal_require_export: false,
                 graph_edges: 0,
                 dependency_eligible: import_scope_is_reachable(
-                    call.site.caller.as_deref(),
-                    call.site.caller_id,
+                    call.caller,
+                    call.caller_id,
                     facts,
                     reachable,
                 ),

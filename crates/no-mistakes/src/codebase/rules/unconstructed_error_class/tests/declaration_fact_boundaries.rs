@@ -46,7 +46,7 @@ fn deferred_local_declarations_and_mixed_callback_facts_keep_one_class_base() {
         .find(|class| class.name == "Derived")
         .unwrap()
         .id;
-    assert!(file.function_calls.iter().any(|call| call.is_callback
+    assert!(file.function_calls().iter().any(|call| call.is_callback
         && call.invocation == InvocationKind::Callback
         && call.callee == "Plain"));
     // This is a prepared-fact compatibility boundary, not a claim that the
@@ -56,6 +56,7 @@ fn deferred_local_declarations_and_mixed_callback_facts_keep_one_class_base() {
         .get_mut(&source)
         .unwrap()
         .function_calls
+        .as_mut_vec()
         .iter_mut()
         .find(|call| call.invocation == InvocationKind::Callback && call.callee == "Plain")
         .unwrap();

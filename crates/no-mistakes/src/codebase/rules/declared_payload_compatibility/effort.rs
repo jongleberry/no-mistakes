@@ -28,25 +28,22 @@ pub fn diagnostics_with_files_and_sources(
                 .par_iter()
                 .map(|contract| {
                     let mut output = AnalysisDiagnostics::default();
-                    let result = if policy.effort == Effort::Low {
-                        match low::check(root, contract, &allowed, sources, &documents) {
-                            Ok(low::Outcome::Proven) => Ok(()),
-                            Ok(low::Outcome::Unanalyzable { file, reason }) => {
-                                output.unanalyzable(
-                                    policy.unanalyzable,
-                                    finding(root, rule, contract, &file, reason, &allowed, sources),
-                                );
-                                Ok(())
-                            }
-                            Err(error) => Err(error),
-                        }
+                    let check = if policy.effort == Effort::Low {
+                        low::check
                     } else {
-                        check_contract(root, contract, &allowed, sources, &documents)
+                        check_contract
                     };
-                    if let Err((file, reason)) = result {
-                        output.findings.push(finding(
+                    match check(root, contract, &allowed, sources, &documents) {
+                        Ok(low::Outcome::Proven) => {}
+                        Ok(low::Outcome::Unanalyzable { file, reason }) => {
+                            output.unanalyzable(
+                                policy.unanalyzable,
+                                finding(root, rule, contract, &file, reason, &allowed, sources),
+                            );
+                        }
+                        Err((file, reason)) => output.findings.push(finding(
                             root, rule, contract, &file, reason, &allowed, sources,
-                        ));
+                        )),
                     }
                     output
                 })

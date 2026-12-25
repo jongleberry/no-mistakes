@@ -48,8 +48,51 @@ fn collect_import_edges(
             );
         }
     }
-    project_injected_paths(&mut pass, parsed_imports, resolver, workspace, graph_files, interner);
+    project_injected_paths(
+        &mut pass,
+        parsed_imports,
+        resolver,
+        workspace,
+        graph_files,
+        interner,
+    );
     pass
+}
+
+fn project_injected_paths(
+    pass: &mut ImportPass,
+    parsed: &ParsedImports<'_>,
+    resolver: &dyn ImportResolution,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    files: &GraphFiles,
+    interner: &PathInterner,
+) {
+    let edges = injected_dependencies(
+        parsed
+            .iter()
+            .map(|(path, facts, _)| (path.as_path(), *facts)),
+        |path, source, kind| match pass.targets.get(path)?.get_for_kind(source, kind)? {
+            ImportTarget::File(file) => Some(file.clone()),
+            _ => None,
+        },
+        |path, source| {
+            let classification =
+                resolver.classify_import(source, path, workspace, files, ImportKind::Require);
+            classification
+                .resolver_path()
+                .or_else(|| classification.workspace_path())
+                .and_then(|target| files.visible_path(target))
+                .map(Path::to_owned)
+        },
+    );
+    for (path, target) in edges {
+        pass.edges.push((
+            NodeId::file_in(interner, &path),
+            NodeId::file_in(interner, &target),
+            EdgeKind::Require,
+        ));
+        pass.targets.entry(path).or_default().injected.push(target);
+    }
 }
 
 include!("edge_import_pass.rs");

@@ -32,8 +32,7 @@ impl ExportLookup<'_> {
         while let Some((key, finish)) = pending.pop() {
             let targets = || {
                 relationships
-                    .forward()
-                    .get(key)
+                    .forward_neighbors(key)
                     .into_iter()
                     .flat_map(|neighbors| neighbors.iter().map(|(target, _)| target))
             };
@@ -129,7 +128,7 @@ impl ExportLookup<'_> {
                 continue;
             }
             result.push(key.clone());
-            if let Some(neighbors) = relationships.forward().get(&key) {
+            if let Some(neighbors) = relationships.forward_neighbors(&key) {
                 for (target, _) in neighbors {
                     stack.push(target.clone());
                 }

@@ -81,8 +81,8 @@ keeps wildcard coverage, including when the processor also has literal branches.
 An imported module with multiple callables stays wildcard when the processor
 callable cannot be selected statically. Only a direct imported processor argument
 contributes imported names; namespace references inside an inline processor do
-not narrow that processor. The `enqueues` and `workers` globs scope the files
-that participate in a project. `factories.enqueueAndWait` lists the exact names
+not narrow that processor. The `enqueues` and `workers` globs select the
+[files that take part](#file-scope). `factories.enqueueAndWait` lists the exact names
 of functions that enqueue a job and wait for its result, such as
 `submitForResult(...)`. The list defaults to empty. Exact wrappers use the
 same member, static computed member, import alias, immutable local alias,
@@ -114,8 +114,11 @@ A project root matches only that directory:
 `cluster` gives producers and workers a shared
 queue namespace. Two factories with the same callee and different argument
 indexes are a configuration error.
-Empty lists disable that side of the relationship. A non-empty glob that
-matches no file is reported by [`queues check`](../cli/queues-check.md). Files
+An empty list switches its side off, except for the
+[policies that need no globs](#policies-that-need-no-globs), see
+[File scope](#file-scope). A
+non-empty glob that matches no file is reported by `check` and
+[`queues check`](../cli/queues-check.md). Files
 of any language count, `--filter` has no effect on this finding, and a glob that
 matches only built-in skipped directories counts as non-empty.
 A producer whose queue and job both failed to resolve is listed on every
@@ -123,6 +126,76 @@ unmatched worker, so that finding can be broader than the handler's own queue.
 Language test/graph frontends likewise
 require explicit `tests.<language>` package or module roots; no repository-wide
 queue scan is enabled by default.
+
+## File scope
+
+`projects.<name>.queues.enqueues` selects producer files and `workers` selects
+worker files. Each glob is relative to its project's `root`. For TypeScript and
+JavaScript, the globs of all projects form one set per side:
+
+| `enqueues` (or `workers`) | Producer (or worker) files that take part |
+| --- | --- |
+| No project sets the key | Every file. Nothing is narrowed. |
+| At least one project sets the key | Files that match a glob of any project. A project without the key adds no files. |
+| A glob of any project matches no file | Every file. Nothing is narrowed, so a typo hides no finding, edge or test, also next to correct globs. |
+| No glob matches a TypeScript or JavaScript file | Every file. Nothing is narrowed. |
+| Every list that is set is `[]` | None. The side is off. Only the [policies that need no globs](#policies-that-need-no-globs) still judge every file. |
+
+- A finding is reported only at a file in scope of its side, that is, the file
+  that the finding names.
+  `unmatched-producer`, `invalid-job-id`, `debounce-ttl`,
+  `scheduler-template-option`, `missing-job-option`, `unbounded-job-retention`,
+  `mixed-priority`, `job-state-as-record` and `single-flight-ordering` follow
+  `enqueues`. `unmatched-worker`, `unmatched-worker-unresolved-producers`,
+  `shared-queue-rate-limit`, `worker-rate-limit-per-process`,
+  `self-dedup-enqueue` and `queue-cycle` follow `workers`: the last two judge
+  what a processor enqueues, so its file does not need to be in `enqueues`.
+  `enqueue-and-wait` and `enqueue-and-wait-declaration` follow `waitScopes`
+  instead.
+- `unbounded-job-retention` and `debounce-ttl` also judge the
+  `defaultJobOptions` of a queue definition. Add the file with the
+  `new Queue(...)` call to `enqueues` to keep them there.
+- `worker-rate-limit-per-process` names the file of the `.rateLimit()` call. Add
+  a processor file outside `workers` to `workers` when it makes that call.
+- A worker file that also enqueues jobs needs to be in `enqueues` too.
+  Otherwise its queue edges (job chains) and its producer findings such as
+  `debounce-ttl` disappear. With the configuration below, `"workers/**"` in
+  `enqueues` keeps them for the processors.
+- Matching reads every file. A producer in scope whose worker is outside
+  `workers` is not `unmatched-producer`, and a worker in scope whose producer is
+  outside `enqueues` is not `unmatched-worker`. When one side is off, the other
+  side is never reported as unmatched.
+- A queue edge needs its producer file in `enqueues` and its worker file in
+  `workers`. `queues edges`, `queues related`, and the `queue` edges that
+  `dependencies` and `dependents` read all apply this.
+- Test selection does not. `tests plan`, `tests impact` and the tests that
+  `impacted-checks` selects follow every queue edge between TypeScript and
+  JavaScript files, so a changed worker also selects the test of a script outside
+  `enqueues` that adds its job. A test can therefore be selected although
+  `dependents` does not list it.
+- A glob that matches no file of any language is usually a typo. `check` and
+  `queues check` report it as `empty-glob`. `queues edges` and `queues related`
+  warn on stderr. `dependencies` and `dependents` add an `empty-queue-glob` entry
+  to `diagnostics`, and `tests plan` and `tests impact` add one to `warnings`.
+- The producers and workers that the `queues` report lists are the ones in
+  scope.
+- A glob that does not compile narrows nothing on its side.
+- `queues.includeTests` only lifts the exclusion of test files. A test file
+  must still match the globs.
+
+```yaml
+projects:
+  app:
+    type: server
+    root: .
+    queues:
+      enqueues: ["producers/**", "workers/**"]
+      workers: ["workers/**"]
+```
+
+To narrow only one side, set only that key. Other languages and Kafka topics
+match their globs as before: without a glob for a side, that side has no
+language-specific sites.
 
 ## Configured enqueue selectors and returned callables
 
@@ -214,9 +287,12 @@ configuration without it. None of them has a direct factory argument.
 `requiredJobOptions`, `requiredJobOptionsByQueue`, `singleFlight`,
 `unboundedJobRetention`, or `jobStateAsRecord`. An empty list, or `false`,
 leaves a policy off. Without `projects.<name>.queues.enqueues` or `workers`,
-`check` reports only these policies. Producer and worker matching and the
-remaining queue findings need one of those globs. `queues check` always reports
-every finding.
+`check` reports only these policies. When [File scope](#file-scope) narrows
+`enqueues`, it narrows them too, so add for example the admin or cron file that
+`jobStateAsRecord` should judge. An empty list (`enqueues: []`) does not switch them off; remove the
+policy's own key for that. Producer and worker matching and the
+remaining queue findings need one of those globs. `queues check` needs none, and
+reports every finding that [File scope](#file-scope) keeps.
 
 `check` keeps the findings of the files that parse when another file does not:
 

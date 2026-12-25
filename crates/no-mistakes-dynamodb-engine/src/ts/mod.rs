@@ -31,6 +31,7 @@ mod scope;
 mod send;
 mod top_consts;
 mod try_flow;
+mod value_writes;
 mod visit;
 mod visit_calls;
 mod wrapper_calls;

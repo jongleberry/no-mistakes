@@ -1,0 +1,7 @@
+rules:
+  - rule: production-dependency-declarations
+    scope: repository
+    include: ["packages/lib/**"]
+    exclude: ["packages/lib/src/slug.mts"]
+    options:
+      workspaceRoots: [packages]

@@ -38,14 +38,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 8,
           "message": "forbidden workflow-level concurrency on a reusable workflow. Declare concurrency on the caller or on individual jobs.",
           "rule": "workflow-topology-policy",
-          "sourceLine": "concurrency: nested-on-build"
+          "sourceLine": "concurrency: nested-on-build",
+          "target": "forbidden workflow-level concurrency on a reusable workflow"
         },
         {
           "file": ".github/workflows/nested-merge.yml",
           "line": 1,
           "message": "forbidden workflow-level concurrency on a reusable workflow. Declare concurrency on the caller or on individual jobs.",
           "rule": "workflow-topology-policy",
-          "sourceLine": "name: Reusable with nested merge"
+          "sourceLine": "name: Reusable with nested merge",
+          "target": "forbidden workflow-level concurrency on a reusable workflow"
         }
       ],
       "skills": [

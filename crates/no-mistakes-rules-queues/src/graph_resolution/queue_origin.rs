@@ -92,6 +92,7 @@ pub(crate) fn may_be_queue<R: ImportResolverFacade>(
         let origin = &facts[&origin];
         let named = origin.queue_declarations.get(&declaration);
         if origin.unnamed_factory_queues.contains_key(&declaration)
+            || origin.class_fields.unresolved.contains(&declaration)
             || matches!(
                 named,
                 Some(LocalQueue::Known(_) | LocalQueue::ImportedName(_))

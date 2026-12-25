@@ -1,0 +1,26 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "accounts": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 }
+      }
+    },
+    "events": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "kind": { "dataType": "text", "ordinalPosition": 2 },
+        "account_id": { "dataType": "uuid", "ordinalPosition": 3 },
+        "payload": { "dataType": "jsonb", "ordinalPosition": 4 }
+      },
+      "foreignKeys": {
+        "events_account_fkey": {
+          "columns": ["account_id"],
+          "referencedTable": "accounts",
+          "referencedColumns": ["id"]
+        }
+      }
+    }
+  }
+}

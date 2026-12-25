@@ -29,12 +29,7 @@ pub(crate) fn resolve_job_option_sites<R: ImportResolverFacade>(
     resolver: &R,
     remapper: &dyn crate::PathRemapper,
 ) {
-    let mut declaring_files = HashMap::<&str, BTreeSet<&PathBuf>>::new();
-    for (path, file) in facts.iter() {
-        for name in crate::factory_resolve::defined_queue_names(file) {
-            declaring_files.entry(name).or_default().insert(path);
-        }
-    }
+    let declaring_files = crate::factory_resolve::declaring_files(facts.iter());
     let ctx = SiteResolveCtx {
         declaring_files,
         facts,

@@ -76,24 +76,30 @@ fn pass5a_public_wrappers_create_one_request_snapshot() {
         1
     );
     assert!(!queue_wrapper.contains("VisiblePathSnapshot::new"));
+    let react_run = include_str!("../../../react_traits/pipeline/run.rs");
+    let react_check = include_str!("../../../react_traits/pipeline/check.rs");
+    // These only forward to the function that owns the request.
+    for (source, wrapper, owner) in [
+        (
+            react_run,
+            "pub fn run_analyze(",
+            "run_analyze_with_tsconfig(",
+        ),
+        (react_check, "pub fn run_check(", "run_check_with_tsconfig("),
+    ] {
+        let body = function_body(source, wrapper);
+        assert_eq!(body.matches(owner).count(), 1, "{wrapper} calls {owner}");
+        assert!(!body.contains("VisiblePathSnapshot::new"), "{wrapper}");
+    }
     let cases = [
         (queue, "pub fn analyze_project_with_config("),
-        (
-            include_str!("../../../react_traits/pipeline/run.rs"),
-            "pub fn run_analyze(",
-        ),
+        (react_run, "pub fn run_analyze_with_tsconfig("),
         (
             include_str!("../../../react_traits/pipeline/usages.rs"),
-            "pub fn run_usages(",
+            "pub fn run_usages_with_tsconfig(",
         ),
-        (
-            include_str!("../../../react_traits/pipeline/check.rs"),
-            "pub fn run_check(",
-        ),
-        (
-            include_str!("../../../react_traits/pipeline/check.rs"),
-            "pub fn check_enabled(",
-        ),
+        (react_check, "pub fn run_check_with_tsconfig("),
+        (react_check, "pub fn check_enabled("),
         (include_str!("../../../ci.rs"), "pub fn impact_report("),
         (include_str!("../../../ci.rs"), "pub fn env_report("),
         (
@@ -176,7 +182,7 @@ fn pass5a_session_owned_queries_do_not_restart_discovery_or_source_reads() {
     }
     let fetch_facts = include_str!("../../../fetch/file_facts.rs");
     assert!(fetch_facts.contains(".read_source(&abs_path)"));
-    assert!(fetch_facts.contains(".with_program"));
+    assert!(fetch_facts.contains("session.read_program("));
     assert!(!fetch_facts.contains("std::fs::read_to_string"));
 }
 

@@ -4,7 +4,7 @@ use crate::tests::{
     ImpactReason, PlanArgs, ResourceCallSite, SelectedTest, TestPlan, Warning, WarningKey,
 };
 use anyhow::Result;
-use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
+use no_mistakes::codebase::dependencies::graph::{queue_job_label, DepGraph, EdgeKind, NodeId};
 use no_mistakes::codebase::rules::path_filter::GlobMatcher;
 use no_mistakes::codebase::test_filter::TestFileFilter;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -80,7 +80,7 @@ fn generate_plan_with_prepared_inner(
                     root, prepared, graph, &seed_files, None,
                 );
             let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
-            let mut warnings = prepared.tsconfig_warnings();
+            let mut warnings = prepared.tsconfig_warnings(None);
             warnings.extend_from_slice(&json_assets.warnings);
             let mut warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
 
@@ -191,6 +191,7 @@ fn generate_plan_with_prepared_inner(
 }
 
 include!("plan_bfs.rs");
+include!("plan_node_names.rs");
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 include!("plan_resources_tests.rs");
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

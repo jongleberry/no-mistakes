@@ -72,6 +72,72 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dynamic_index_rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/003_add_again.sql",
+          "line": 3,
+          "message": "ALTER TABLE ADD CONSTRAINT votes_weight_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE votes ADD CONSTRAINT votes_weight_check CHECK (weight > 1) NOT VALID;",
+          "target": "votes.votes_weight_check"
+        },
+        {
+          "file": "migrations/003_add_again.sql",
+          "line": 5,
+          "message": "ALTER TABLE ADD CONSTRAINT bookings_seats_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE bookings ADD CONSTRAINT bookings_seats_check CHECK (seats > 1) NOT VALID;",
+          "target": "bookings.bookings_seats_check"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_index_unread": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_add_again.sql",
+          "line": 2,
+          "message": "cannot prove after this statement that `votes.votes_weight_check` is validated; run a VALIDATE CONSTRAINT after it unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE votes ADD CONSTRAINT votes_weight_check CHECK (weight > 1) NOT VALID;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "history_change_excluded": {
     "exitCode": 1,
     "report": {
@@ -684,6 +750,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "rollback_validate": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002_checks.sql",
+          "line": 3,
+          "message": "ALTER TABLE ADD CONSTRAINT posts_title_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE posts ADD CONSTRAINT posts_title_check CHECK (length(title) > 2) NOT VALID;",
+          "target": "posts.posts_title_check"
+        },
+        {
+          "file": "migrations/002_checks.sql",
+          "line": 8,
+          "message": "ALTER TABLE ADD CONSTRAINT archived_posts_title_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE archived_posts ADD CONSTRAINT archived_posts_title_check CHECK (title <> '') NOT VALID;",
+          "target": "archived_posts.archived_posts_title_check"
+        },
+        {
+          "file": "migrations/004_notes.up.sql",
+          "line": 2,
+          "message": "ALTER TABLE ADD CONSTRAINT notes_body_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE notes ADD CONSTRAINT notes_body_check CHECK (length(body) > 2) NOT VALID;",
+          "target": "notes.notes_body_check"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "same_date": {
     "exitCode": 1,
     "report": {
@@ -758,6 +869,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-constraint-validate",
           "sourceLine": "ALTER TABLE comments ADD CONSTRAINT comments_post_fk FOREIGN KEY (post_id) REFERENCES posts (id) NOT VALID;",
           "target": "comments.comments_post_fk"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "undeclared_index_rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002_add_again.sql",
+          "line": 2,
+          "message": "ALTER TABLE ADD CONSTRAINT votes_weight_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE votes ADD CONSTRAINT votes_weight_check CHECK (weight > 1) NOT VALID;",
+          "target": "votes.votes_weight_check"
         }
       ],
       "skills": [

@@ -31,7 +31,6 @@ fn symbol_runtime_owner_edges_cover_http_process_and_skips() {
         target_identity: CallTargetIdentity::Unknown,
         callee_binding_scope: None,
         static_arg: arg.map(str::to_string),
-        static_cwd: None,
     };
     let mut calls_by_caller = HashMap::new();
     calls_by_caller.insert(
@@ -47,14 +46,22 @@ fn symbol_runtime_owner_edges_cover_http_process_and_skips() {
         ],
     );
     let http_route_defs = vec![(route.clone(), "/api/users".to_string())];
-    let process_spawns = vec![SpawnEdge {
-        spawner: path.clone(),
-        entry: target.clone(),
-    }];
+    // The second edge belongs to a launch outside this caller's calls.
+    let process_spawns = vec![
+        SpawnEdge {
+            spawner: path.clone(),
+            entry: target.clone(),
+            offset: Some(0),
+        },
+        SpawnEdge {
+            spawner: path.clone(),
+            entry: route.clone(),
+            offset: Some(99),
+        },
+    ];
     let mut edges = Vec::new();
     collect_symbol_runtime_owner_file_edges(
         SymbolRuntimeEdgeInputs {
-            root: &root,
             path: &path,
             caller_exports: &["run".to_string()],
             caller: "run",
@@ -78,12 +85,19 @@ fn symbol_runtime_owner_edges_cover_http_process_and_skips() {
             .any(|(_, _, kind)| *kind == EdgeKind::ProcessSpawn),
         "{edges:#?}"
     );
+    assert_eq!(
+        edges
+            .iter()
+            .filter(|(_, _, kind)| *kind == EdgeKind::ProcessSpawn)
+            .count(),
+        1,
+        "{edges:#?}"
+    );
 
     let empty_calls = HashMap::new();
     let mut skipped = Vec::new();
     collect_symbol_runtime_owner_file_edges(
         SymbolRuntimeEdgeInputs {
-            root: &root,
             path: &path,
             caller_exports: &["run".to_string()],
             caller: "missing",
@@ -99,7 +113,6 @@ fn symbol_runtime_owner_edges_cover_http_process_and_skips() {
 
     collect_symbol_runtime_owner_file_edges(
         SymbolRuntimeEdgeInputs {
-            root: &root,
             path: &path,
             caller_exports: &["run".to_string()],
             caller: "run",

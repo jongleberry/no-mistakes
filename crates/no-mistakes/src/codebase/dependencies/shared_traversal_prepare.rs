@@ -4,7 +4,13 @@ pub struct SnapshotTraversalPreparation {
     pub session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
     pub include_check_plan: bool,
     pub needs_reverse_graph: bool,
+    pub covering_ownership: bool,
     pub framework_plan: crate::codebase::testing_analysis::plan::FrameworkPreparationPlan,
+}
+
+struct TraversalGraphOptions {
+    needs_reverse_graph: bool,
+    covering_ownership: bool,
 }
 
 struct TraversalPreparationContext {
@@ -13,6 +19,7 @@ struct TraversalPreparationContext {
     session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
     include_check_plan: bool,
     needs_reverse_graph: bool,
+    covering_ownership: bool,
     framework_plan: crate::codebase::testing_analysis::plan::FrameworkPreparationPlan,
 }
 
@@ -33,7 +40,10 @@ impl SharedTraversalContext {
             build_plan,
             session,
             framework_plan,
-            false,
+            TraversalGraphOptions {
+                needs_reverse_graph: false,
+                covering_ownership: false,
+            },
         )
     }
 
@@ -54,7 +64,10 @@ impl SharedTraversalContext {
             build_plan,
             session,
             framework_plan,
-            matches!(direction, Direction::Dependents),
+            TraversalGraphOptions {
+                needs_reverse_graph: matches!(direction, Direction::Dependents),
+                covering_ownership: true,
+            },
         )
     }
 
@@ -65,9 +78,13 @@ impl SharedTraversalContext {
         build_plan: graph::GraphBuildPlan,
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
         framework_plan: crate::codebase::testing_analysis::plan::FrameworkPreparationPlan,
-        needs_reverse_graph: bool,
+        graph_options: TraversalGraphOptions,
     ) -> Result<Self> {
         let dataset = session.dataset(&root);
+        let TraversalGraphOptions {
+            needs_reverse_graph,
+            covering_ownership,
+        } = graph_options;
         Self::prepare_with_dataset_session_and_framework_plan(
             root,
             tsconfig_path,
@@ -79,6 +96,7 @@ impl SharedTraversalContext {
                 config: None,
                 include_check_plan: false,
                 needs_reverse_graph,
+                covering_ownership,
                 framework_plan,
             },
         )
@@ -97,6 +115,7 @@ impl SharedTraversalContext {
             session,
             include_check_plan,
             needs_reverse_graph,
+            covering_ownership,
             framework_plan,
         } = preparation;
         session.insert_visible_paths(&root, visible_paths);
@@ -112,6 +131,7 @@ impl SharedTraversalContext {
                 config,
                 include_check_plan,
                 needs_reverse_graph,
+                covering_ownership,
                 framework_plan,
             },
         )

@@ -1,0 +1,4 @@
+version: 2
+tests:
+  go:
+    modules: [services/orders, services/users, services/api, app, local]

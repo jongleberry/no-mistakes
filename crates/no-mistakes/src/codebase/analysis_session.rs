@@ -3,8 +3,7 @@ use crate::codebase::ts_resolver::{
 };
 use crate::codebase::ts_source::{FileInventory, SourceStore, VisiblePathSnapshot};
 use crate::diagnostics::InvocationObserver;
-use dashmap::mapref::entry::Entry;
-use dashmap::DashMap;
+use dashmap::{mapref::entry::Entry, DashMap};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
@@ -15,17 +14,18 @@ pub mod class_ancestry;
 mod fact_discovery;
 mod intern;
 mod io;
+mod javascript_directives;
 mod lang_facts;
 pub(crate) mod package_mode;
-mod parsing;
+pub(crate) mod parsing;
 mod registry_extension;
 mod resolver;
 mod visible;
+use crate::codebase::ts_resolver::declarations::{DeclarationResults, ProjectionKey};
 pub(crate) use changed_lines::ChangedLinesKey;
-pub use intern::PathInterner;
-pub use io::SourceReadError;
 use registry_extension::{RegistryExtensionCell, RegistryExtensionKey};
 pub(crate) use visible::PreparedVisible;
+pub use {intern::PathInterner, io::SourceReadError};
 
 #[doc(hidden)]
 pub struct AnalysisSession {
@@ -47,13 +47,12 @@ pub struct AnalysisResources {
     lang_facts: lang_facts::LangFactsCache,
     class_ancestry_projections:
         DashMap<class_ancestry::ProjectionKey, Arc<OnceLock<Arc<class_ancestry::ClassAncestry>>>>,
-    pub(super) declaration_resolutions: DashMap<
-        crate::codebase::ts_resolver::declarations::ProjectionKey,
-        Arc<crate::codebase::ts_resolver::declarations::DeclarationResults>,
-    >,
+    pub(super) declaration_resolutions: DashMap<ProjectionKey, Arc<DeclarationResults>>,
     class_declaration_facts:
         DashMap<PathBuf, Arc<OnceLock<Arc<crate::codebase::ts_source::facts::TsFileFacts>>>>,
     changed_lines: changed_lines::ChangedLinesCache,
+    javascript_directives: javascript_directives::Cache,
+    jsx_reads: parsing::unread::JsxReads,
 }
 
 type AnalysisDataset = crate::codebase::analysis_dataset::AnalysisDataset;
@@ -90,6 +89,8 @@ impl AnalysisSession {
                 class_declaration_facts: DashMap::new(),
                 declaration_resolutions: DashMap::new(),
                 changed_lines: DashMap::new(),
+                javascript_directives: DashMap::new(),
+                jsx_reads: DashMap::new(),
             }),
         })
     }

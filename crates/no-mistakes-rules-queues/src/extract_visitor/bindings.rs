@@ -1,7 +1,10 @@
+#[path = "queue_value.rs"]
+mod queue_value;
+use queue_value::Bound;
+
 use super::QueueVisitor;
 use crate::extract_helpers::{binding_name, literal_expr, static_string};
 use crate::extract_job_id;
-use crate::extract_model::{LocalQueue, QueueLibrary};
 use no_mistakes_ts_facts::ast::js_literal;
 use oxc_ast::ast::{Argument, Expression, VariableDeclarator};
 use oxc_ast_visit::walk;
@@ -53,84 +56,16 @@ impl<'a> QueueVisitor<'a> {
         {
             self.non_queue_declarations.insert(declaration);
         }
-        if let Some(Expression::NewExpression(new_expr)) = &decl.init {
-            if self.is_queue_constructor(&new_expr.callee) {
-                if let Expression::Identifier(id) = new_expr.callee.get_inner_expression() {
-                    let library = self
-                        .facts
-                        .imports
-                        .iter()
-                        .find(|import| {
-                            import.local == id.name.as_str()
-                                && matches!(import.imported.as_str(), "Queue" | "TestQueue")
-                        })
-                        .and_then(|import| QueueLibrary::source(&import.source));
-                    if let Some(library) = library {
-                        self.facts
-                            .queue_declaration_libraries
-                            .insert(declaration, library);
-                    }
-                }
-                let (queue_name, queue_import) = new_expr
-                    .arguments
-                    .first()
-                    .map(|arg| self.resolve_queue_name_arg(arg))
-                    .unwrap_or((None, None));
-                if let Some(queue_name) = queue_name {
-                    self.note_queue_declaration(&name, declaration, LocalQueue::Known(queue_name));
-                    if extract_job_id::is_imported_callee(self, &new_expr.callee) {
-                        extract_job_id::note_queue_binding(self, &decl.id);
-                    }
-                } else if let Some(imported) = queue_import {
-                    self.note_queue_declaration(
-                        &name,
-                        declaration,
-                        LocalQueue::ImportedName(imported),
-                    );
-                    if extract_job_id::is_imported_callee(self, &new_expr.callee) {
-                        extract_job_id::note_queue_binding(self, &decl.id);
-                    }
-                } else {
-                    self.note_module_queue(&name, declaration);
-                }
-                super::super::job_options::note_constructed_defaults(self, declaration, new_expr);
-            } else if self.is_flow_constructor(&new_expr.callee) {
-                self.flow_bindings.insert(declaration);
-                if extract_job_id::is_imported_callee(self, &new_expr.callee) {
-                    extract_job_id::note_flow_binding(self, &decl.id);
+        if let Some(init) = &decl.init {
+            if let Expression::NewExpression(new_expr) = init {
+                if self.is_queue_constructor(&new_expr.callee) {
+                    self.fields.claimed.insert(new_expr.span.start);
                 }
             }
-        }
-        if let Some(Expression::CallExpression(call_expr)) = &decl.init {
-            if super::super::extract_factory::note_queue_binding(
-                self,
-                &name,
-                call_expr,
-                declaration,
-            ) && extract_job_id::is_imported_callee(self, &call_expr.callee)
-            {
-                extract_job_id::note_queue_binding(self, &decl.id);
-            }
-        }
-        if let Some(Expression::Identifier(id)) = &decl.init {
-            if let Some(queue) = self.local_queue(id.name.as_str(), id.span.start) {
-                let library = self
-                    .lexical_binding(id.name.as_str(), id.span.start)
-                    .and_then(|binding| {
-                        self.facts
-                            .queue_declaration_libraries
-                            .get(&binding.resolve_at)
-                            .copied()
-                    });
-                if let Some(library) = library {
-                    self.facts
-                        .queue_declaration_libraries
-                        .insert(declaration, library);
-                }
-                self.note_queue_declaration(&name, declaration, queue);
-                if extract_job_id::queue_identifier(self, id) {
-                    extract_job_id::note_queue_binding(self, &decl.id);
-                }
+            match self.bind_queue_value(&name, declaration, init) {
+                Bound::Queue => extract_job_id::note_queue_binding(self, &decl.id),
+                Bound::Flow => extract_job_id::note_flow_binding(self, &decl.id),
+                Bound::None => {}
             }
         }
         super::super::extract_worker_rate_limit::note_variable(self, decl);

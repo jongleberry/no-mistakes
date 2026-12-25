@@ -1,4 +1,4 @@
-use super::super::extract_model::{JobOptionEvidence, JobOptionSite};
+use super::super::extract_model::{JobOptionEvidence, JobOptionSite, ProducerBinding};
 use super::super::extract_visitor::QueueVisitor;
 use super::super::source::line_number;
 use super::walk::read;
@@ -27,12 +27,11 @@ pub(super) fn evidence_at(
 pub(super) fn push_site(
     visitor: &mut QueueVisitor<'_>,
     start: u32,
-    binding: Option<String>,
+    binding: Option<ProducerBinding>,
     queue_name: Option<String>,
     job: Option<String>,
     evidence: JobOptionEvidence,
 ) {
-    let binding = binding.map(|name| visitor.producer_binding(&name, start));
     visitor.facts.job_option_sites.push(JobOptionSite {
         line: line_number(visitor.source, start),
         binding,

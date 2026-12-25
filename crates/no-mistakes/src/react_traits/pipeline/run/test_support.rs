@@ -10,7 +10,10 @@ pub(super) fn run_analyze_inner(
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
     let visible_paths = snapshot.paths_for(&root);
-    run_analyze_inner_from_visible(&root, file_config, targets, depth, &visible_paths, None)
+    let session = AnalysisSession::disabled();
+    let request = (&*session, None, None);
+    run_analyze_inner_from_visible(&root, file_config, targets, depth, &visible_paths, request)
+        .map(|reported| reported.items)
 }
 
 pub(super) fn aggregate_children(
@@ -27,7 +30,12 @@ pub(super) fn aggregate_children(
             components,
         )
     }));
-    aggregate_children_inner(facts, file_cache, &root, None, None, visited)
+    // The cached children may sit outside `root`.
+    let visible_files = crate::codebase::ts_source::discover_visible_paths(&root)
+        .into_iter()
+        .chain(file_cache.keys().cloned())
+        .collect();
+    aggregate_children_from_visible(facts, file_cache, &root, &visible_files, visited)
 }
 
 pub(super) fn aggregate_children_from_visible(
@@ -37,5 +45,16 @@ pub(super) fn aggregate_children_from_visible(
     visible_files: &crate::fx::PathSet,
     visited: &mut HashSet<String>,
 ) -> AggregatedFacts {
-    aggregate_children_inner(facts, file_cache, root, Some(visible_files), None, visited)
+    let paths: Vec<PathBuf> = visible_files.iter().cloned().collect();
+    let session = AnalysisSession::disabled();
+    let imports = ImportSources::from_visible(root, &paths, &session, None).unwrap();
+    let lookup = imports.lookup(&session);
+    let inputs = ChildInputs {
+        visible_files,
+        sources: None,
+        lookup: &lookup,
+        session: &session,
+        unread: &RefCell::default(),
+    };
+    aggregate_children_inner(facts, file_cache, root, &inputs, visited)
 }

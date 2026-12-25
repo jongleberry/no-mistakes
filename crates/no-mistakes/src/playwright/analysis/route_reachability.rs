@@ -1,6 +1,8 @@
 use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use crate::playwright::config;
-use crate::playwright::fsutil::{build_globset, walk_files_from_snapshot, VisiblePathSnapshot};
+use crate::playwright::fsutil::{
+    build_config_globset, walk_files_from_snapshot, VisiblePathSnapshot,
+};
 use crate::playwright::routes;
 use anyhow::Result;
 use rayon::prelude::*;
@@ -19,8 +21,8 @@ pub(crate) fn collect_route_source_files_from_visible(
     settings: &config::Settings,
     snapshot: &VisiblePathSnapshot,
 ) -> Result<RouteSourceFiles> {
-    let include = build_globset(&settings.selector_include)?;
-    let exclude = build_globset(&settings.selector_exclude)?;
+    let include = build_config_globset(&settings.selector_include)?;
+    let exclude = build_config_globset(&settings.selector_exclude)?;
     let include_all = settings.selector_include.is_empty();
     let normalized_root = crate::codebase::ts_resolver::normalize_path(root);
     let visible_files = snapshot

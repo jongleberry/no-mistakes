@@ -64,7 +64,7 @@ fn scoped_symbol_aliases_remap_real_targets_to_the_symlink_namespace() {
             None,
         );
     let facts = collect_ts_facts(graph_files.indexable(), TsFactPlan::imports_and_symbols());
-    let edges = collect_symbol_edges(
+    let (edges, _) = collect_symbol_edges(
         &root,
         SymbolGraphFiles {
             indexable: graph_files.indexable(),
@@ -110,7 +110,7 @@ fn scoped_symbol_reexports_and_function_imports_stay_in_the_symlink_namespace() 
             None,
         );
     let facts = collect_ts_facts(graph_files.indexable(), TsFactPlan::imports_and_symbols());
-    let edges = collect_symbol_edges(
+    let (edges, _) = collect_symbol_edges(
         &root,
         SymbolGraphFiles {
             indexable: graph_files.indexable(),
@@ -160,7 +160,7 @@ fn scoped_symbol_aliases_skip_real_targets_outside_the_visible_namespace() {
     let resolver = crate::codebase::ts_resolver::ScopedImportResolver::unbounded(&catalog);
     let graph_files = GraphFiles::from_files(vec![client.clone()]);
     let facts = collect_ts_facts(graph_files.indexable(), TsFactPlan::imports_and_symbols());
-    let edges = collect_symbol_edges(
+    let (edges, _) = collect_symbol_edges(
         &root,
         SymbolGraphFiles {
             indexable: graph_files.indexable(),

@@ -46,6 +46,74 @@ array literal, or a primitive/function literal) is ignored and never produces a
 configured enqueue wrappers whose queue does not resolve, and imported names
 (including an imported `Set`) still emit `dynamic or unresolved queue producer`.
 
+### Queues held in a class field
+
+Every queue check reads `this.<field>` and `this.#field` inside the class that
+holds the field, also through `?.`, `!`, and `as`.
+
+- **Resolved:** the field gets its value in one place, its initializer or one
+  `=` assignment in the constructor, and that value is what a `const` could
+  hold: `new Queue(...)`, a configured queue factory call, or an identifier for
+  a local or imported queue, including a default import (`emailQueue`, when the
+  module says `export default <name>` or `export { <name> as default }`; for an
+  inline `export default new Queue(...)` calls warn as unresolved) and a
+  member of a namespace import (`queues.orders`). `new FlowProducer()` works
+  the same way. A `const`
+  copy (`const queue = this.queue`) is the field. A `let` copy is not followed.
+  Neither is a field that takes a `let` variable.
+  A static field is read the
+  same way inside static members.
+- **Warns:** the field is a queue but its source is unknown. Either its type is
+  `Queue` or `TestQueue` from a queue package (also with `null` or
+  `undefined`), such as a constructor parameter or `@InjectQueue`, or one of
+  several assignments constructs a queue. Calls on it emit the unresolved
+  producer and receiver warnings. Assign the queue once to resolve it.
+- **Ignored:** any other field, such as a `Set` or a repository, and `this`
+  inside a nested `function`.
+
+Not followed: fields inherited from a base class, getters, and a
+queue reached from outside its class (`service.queue.add()`, `Holder.queue.add()`).
+Also not followed: `this.queue.name`, destructuring (`const { queue } = this`),
+and a queue that is a property of an imported object (`import { queues }`,
+then `queues.orders`).
+`no-mistakes dependents` and `tests plan` do not yet follow a queue that a class
+field holds (`this.queue.add()`) or a worker class.
+
+**Workers of a field-only queue.** A queue is field-only when a class field (or
+a flow producer held in one) declares it and no variable, or other producer the
+checks read, names it. A worker on such a queue with a job that has no producer
+gets neither `unmatched-worker` nor `unmatched-worker-unresolved-producers`.
+It gets one `unmatched-worker was not judged because only a class field declares
+this queue` diagnostic instead, which `queues check --include-diagnostics`
+prints. Do not delete such a worker on the strength of a clean check.
+
+**Worker classes.** Two class forms declare a worker, held queues or not:
+
+- `class X extends Worker` with `super("name", processor)` in its constructor,
+  where `Worker` comes from `bullmq` or `glide-mq` (also through a namespace
+  import).
+- `@Processor("name")` or `@Processor({ name: "name" })` from `@nestjs/bullmq`
+  (also renamed or through a namespace import). Job names come from the class's
+  own `process` method. Without one, the worker handles every job.
+
+A job name that the processor does not dispatch is still `unmatched-producer`.
+A processor that passes the job object on, as in `this.handle(job)` or
+`super.process(job)`, handles every job. `self-dedup-enqueue` and `queue-cycle`
+read these processors like inline ones.
+
+A class worker whose name is not readable (a constructor parameter, no
+constructor, an expression) withholds `unmatched-producer` for jobs enqueued
+through a class field, with a diagnostic that names the worker. A class worker
+is never judged as `unmatched-worker` or
+`unmatched-worker-unresolved-producers`, because injected queues are not read.
+`queues check --include-diagnostics` says so. Not read: a `super(...)` that is
+part of a larger expression, a `process` inherited from a base class, and a
+class that extends another class that extends `Worker`.
+
+The `defaultJobOptions` of a queue are checked wherever it is constructed, also
+in an object literal, an `export default`, or an argument. Such a queue has no
+name a producer can reach it by, so its defaults never apply to a producer.
+
 Use this before finishing queue edits so every configured enqueue/worker path is
 connected. `check` is empty when the graph is consistent. For explicitly configured enqueue wrappers, object-argument selectors,
 fixed-queue job definitions, and `optionsOnReturnedCall` feed these same
@@ -62,8 +130,8 @@ Findings use these
 | `kind` | Meaning |
 | --- | --- |
 | `unmatched-producer` | A production job is enqueued and no production worker handles it. Files matched by configured `tests.*` scopes are excluded by default; see [Producer and worker matching](#producer-and-worker-matching). |
-| `unmatched-worker` | A production worker handles a job that no production producer enqueues. Files matched by configured `tests.*` scopes are excluded by default; see [Producer and worker matching](#producer-and-worker-matching). |
-| `unmatched-worker-unresolved-producers` | A producer for this handler did not resolve, so the handler is not known to be dead. The message names those producer lines. A producer with neither a resolved queue nor a resolved job is listed on every unmatched worker. |
+| `unmatched-worker` | A production worker handles a job that no production producer enqueues. Files matched by configured `tests.*` scopes are excluded by default; see [Producer and worker matching](#producer-and-worker-matching). Not judged for a [field-only queue](#queues-held-in-a-class-field). |
+| `unmatched-worker-unresolved-producers` | A producer for this handler did not resolve, so the handler is not known to be dead. The message names those producer lines. A producer with neither a resolved queue nor a resolved job is listed on every unmatched worker. Not reported for a [field-only queue](#queues-held-in-a-class-field). |
 | `self-dedup-enqueue` | A processor enqueues its own job on its own queue with `deduplication.id` or `jobId` taken from the active job. The job binding is a parameter named `job`, or otherwise the processor's first parameter: `task.id` / `task.deduplicationId`, or a destructured `{ name, id }`. A nested callback is not that binding unless one of its parameters is named `job`. A local function or `const` callback passed by name is tied to its configured worker even when declared earlier. A copied `const id = task.id` or `const id = task.deduplicationId` remains a job token within its lexical scope, as does a destructured `const { id } = task` or `const { deduplicationId } = task`. A defaulted binding such as `const { deduplicationId: dedup = "fallback" } = task` is not a token. Unrelated values and shadowed parameters do not. A configured enqueue factory does the same check on its `options` argument. The queue drops that add while the job is active. Publish a new id, or enqueue a different job. The same job name on a different queue is not a finding. If the worker queue or the target queue does not resolve, the check abstains and emits a diagnostic. |
 | `enqueue-and-wait` | Waiting on a job result holds a worker or request slot. Return control instead of blocking on the result. The check covers calls to `addAndWait`, `waitUntilFinished`, and explicitly configured wrappers. |
 | `shared-queue-rate-limit` | A processor throws a queue package's `RateLimitError` (including renamed, namespace, or local barrel re-export imports and `Worker.RateLimitError()`) or calls `.rateLimit()` / `["rateLimit"]()` on its worker for a queue whose producers enqueue more than one job name. That limit stalls every job on the queue. Move that job kind to its own queue, or use per-group rate limits. One known job name is not a finding. A producer on that queue with no resolved job name, a worker queue that does not resolve, or a `RateLimitError` throw that cannot be traced to a queue package or a local non-queue declaration abstains with a diagnostic instead of a finding. A local processor shared by multiple worker instances is checked for each queue; a helper outside a worker processor or a `.rateLimit()` call on an unrelated receiver is not a finding. See [Shared queue rate limit](#shared-queue-rate-limit). |
@@ -278,10 +346,12 @@ local barrel re-exports (named re-exports, `export *`, namespace re-exports,
 default exports, and `const` aliases). A direct or literal computed `rateLimit`
 call must resolve to the associated worker. A configured worker factory can
 also pass a parameter typed as an imported `Worker` or `TestWorker`. A local
-processor shared by multiple worker instances is checked for each queue. Calls
-on a different receiver, such as an API client that exposes its own `rateLimit`
-method, and throws of a proven local non-queue `RateLimitError` declaration do
-not trigger this finding. A `RateLimitError` throw on a multi-job, unknown-job,
+processor shared by multiple worker instances is checked for each queue. The
+`process` method of a NestJS `@Processor` class is a processor too, but
+`this.worker.rateLimit()` in it is not followed. Calls on a different receiver,
+such as an API client that exposes its own `rateLimit` method, and throws of a
+proven local non-queue `RateLimitError` declaration do not trigger this
+finding. A `RateLimitError` throw on a multi-job, unknown-job,
 or unresolved queue that cannot be traced to a queue package or a local
 non-queue declaration (such as an unresolvable import, an external non-queue
 package, or an opaque expression) abstains with a warning diagnostic instead of

@@ -40,7 +40,7 @@ pub fn check_subdir(
                 line: 1,
                 message: format!("{rel}: missing required file: {required}"),
                 import: None,
-                target: None,
+                target: Some(required.clone()),
             });
         }
     }
@@ -57,7 +57,7 @@ pub fn check_subdir(
                 line: 1,
                 message: format!("{rel}: missing required file: {group_str}"),
                 import: None,
-                target: None,
+                target: Some(group_str),
             });
         }
     }

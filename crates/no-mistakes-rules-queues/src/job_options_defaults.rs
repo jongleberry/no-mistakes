@@ -1,13 +1,9 @@
-use super::super::extract_model::{
-    FileFacts, JobOptionEvidence, JobOptionSite, LocalQueue, ProducerBinding, QueueDefaultOptions,
-};
+use super::super::extract_model::{JobOptionEvidence, ProducerBinding, QueueDefaultOptions};
 use super::super::extract_visitor::QueueVisitor;
 use super::super::source::line_number;
 use super::site::{evidence_at, push_site};
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::GetSpan;
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
 
 #[path = "job_options_default_read.rs"]
 mod read;
@@ -46,24 +42,44 @@ pub(crate) fn note_constructed_defaults<'a>(
     declaration: u32,
     new_expr: &oxc_ast::ast::NewExpression<'a>,
 ) {
+    let recorded = constructed(visitor, declaration, new_expr);
+    visitor.facts.queue_defaults.push(recorded);
+}
+
+/// Defaults of a queue that no variable or field owns. No declaration has the
+/// offset of a `new` expression as its id.
+pub(crate) fn note_unbound_defaults<'a>(
+    visitor: &mut QueueVisitor<'a>,
+    new_expr: &oxc_ast::ast::NewExpression<'a>,
+) {
+    let recorded = constructed(visitor, new_expr.span().start, new_expr);
+    visitor.facts.class_fields.unbound_defaults.push(recorded);
+}
+
+fn constructed<'a>(
+    visitor: &mut QueueVisitor<'a>,
+    declaration: u32,
+    new_expr: &oxc_ast::ast::NewExpression<'a>,
+) -> QueueDefaultOptions {
     let line = line_number(visitor.source, new_expr.span().start);
-    let mut recorded = blank(
-        declaration,
-        line,
-        new_expr
-            .arguments
-            .first()
-            .and_then(|arg| visitor.literal_arg(arg)),
-    );
+    let queue_name = new_expr.arguments.first().and_then(|arg| {
+        // A field is bound after the walk, so its name is read in its own scope.
+        if declaration & crate::class_fields::FIELD_ID != 0 {
+            visitor.declared_queue_name(arg, declaration).0
+        } else {
+            visitor.literal_arg(arg)
+        }
+    });
+    let mut recorded = blank(declaration, line, queue_name);
     if let Some(arg) = new_expr.arguments.get(1) {
         note_options_argument(visitor, arg, line, &mut recorded);
     }
-    visitor.facts.queue_defaults.push(recorded);
+    recorded
 }
 
 pub(crate) fn note_argument_options(
     visitor: &mut QueueVisitor<'_>,
-    binding: &str,
+    binding: ProducerBinding,
     job: &Option<String>,
     call: &CallExpression<'_>,
     index: Option<usize>,
@@ -71,7 +87,7 @@ pub(crate) fn note_argument_options(
     push_site(
         visitor,
         call.span().start,
-        Some(binding.to_string()),
+        Some(binding),
         None,
         job.clone(),
         index.map_or_else(JobOptionEvidence::default, |index| {
@@ -108,93 +124,5 @@ fn note_options_argument<'a>(
     if !matches!(expr.get_inner_expression(), Expression::StringLiteral(_)) {
         recorded.evidence = read::queue_defaults(expr, &visitor.object_bindings);
         crate::extract_debounce::check_queue_options(visitor, expr, line);
-    }
-}
-
-enum IndexedDefaults {
-    Single(JobOptionEvidence),
-    Ambiguous,
-}
-
-pub(super) struct DefaultsIndex {
-    by_file_queue: HashMap<(PathBuf, String), IndexedDefaults>,
-    by_declaration: HashMap<(PathBuf, u32), JobOptionEvidence>,
-    /// Defaults of constructed queues whose name did not resolve.
-    unnamed: HashMap<(PathBuf, u32), JobOptionEvidence>,
-    /// The same for configured factories, which retention does not judge.
-    unnamed_factories: HashMap<(PathBuf, u32), JobOptionEvidence>,
-}
-
-impl DefaultsIndex {
-    pub(super) fn has_unresolved_queue(&self, path: &Path, site: &JobOptionSite) -> bool {
-        matches!(site.binding, Some(ProducerBinding::Local(declaration))
-            if self.unnamed.contains_key(&(path.to_path_buf(), declaration)))
-    }
-
-    /// The defaults of the unnamed queue behind the site's receiver. `None`
-    /// when the receiver is not known to be a queue, or its name is known.
-    pub(super) fn unnamed_queue(&self, site: &JobOptionSite) -> Option<&JobOptionEvidence> {
-        let declared = site.unnamed_queue.as_ref()?;
-        let constructed = self.unnamed.get(declared);
-        constructed.or_else(|| self.unnamed_factories.get(declared))
-    }
-
-    pub(super) fn lookup_evidence(
-        &self,
-        site: &JobOptionSite,
-    ) -> Option<Result<&JobOptionEvidence, ()>> {
-        let file = site.queue_file.as_ref()?;
-        if let Some(declaration) = site.declaration {
-            if let Some(evidence) = self.by_declaration.get(&(file.clone(), declaration)) {
-                return Some(Ok(evidence));
-            }
-        }
-        let name = site.queue_name.as_ref()?;
-        match self.by_file_queue.get(&(file.clone(), name.clone()))? {
-            IndexedDefaults::Single(evidence) => Some(Ok(evidence)),
-            IndexedDefaults::Ambiguous => Some(Err(())),
-        }
-    }
-}
-
-pub(super) fn resolved_default_queue_name(
-    file: &FileFacts,
-    defaults: &super::super::extract_model::QueueDefaultOptions,
-) -> Option<String> {
-    defaults.queue_name.clone().or_else(|| {
-        let LocalQueue::Known(name) = file.queue_declarations.get(&defaults.declaration)? else {
-            return None;
-        };
-        Some(name.clone())
-    })
-}
-
-pub(super) fn index_defaults(facts: &HashMap<PathBuf, FileFacts>) -> DefaultsIndex {
-    let mut by_file_queue: HashMap<(PathBuf, String), IndexedDefaults> = HashMap::new();
-    let mut by_declaration: HashMap<(PathBuf, u32), JobOptionEvidence> = HashMap::new();
-    let mut unnamed: HashMap<(PathBuf, u32), JobOptionEvidence> = HashMap::new();
-    let mut unnamed_factories: HashMap<(PathBuf, u32), JobOptionEvidence> = HashMap::new();
-    for (path, file) in facts {
-        for (declaration, evidence) in &file.unnamed_factory_queues {
-            unnamed_factories.insert((path.clone(), *declaration), evidence.clone());
-        }
-        for defaults in &file.queue_defaults {
-            let declared = (path.clone(), defaults.declaration);
-            let Some(name) = resolved_default_queue_name(file, defaults) else {
-                unnamed.insert(declared, defaults.evidence.clone());
-                continue;
-            };
-            by_declaration.insert(declared, defaults.evidence.clone());
-            by_file_queue
-                .entry((path.clone(), name))
-                .and_modify(|existing| *existing = IndexedDefaults::Ambiguous)
-                .or_insert_with(|| IndexedDefaults::Single(defaults.evidence.clone()));
-        }
-    }
-    DefaultsIndex {
-        by_file_queue,
-        by_declaration,
-        unnamed,
-        unnamed_factories,
     }
 }

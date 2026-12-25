@@ -1,6 +1,6 @@
 use super::extract_job_id::referenced_symbol;
 use super::extract_model::wrapper::{Name, Queue, Target, WrapperSite};
-use super::extract_model::JobOptionSite;
+use super::extract_model::{JobOptionSite, ProducerBinding};
 use super::extract_visitor::QueueVisitor;
 use super::source::line_number;
 use no_mistakes_rule_kernel::config::queues::EnqueueFactory;
@@ -58,7 +58,13 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &'a CallExpres
     let priority = options::priority(visitor, &layers);
     let (dedup, checks, dedup_abstained) = options::dedup(visitor, &layers, line);
     if dedup_abstained {
-        visitor.facts.debounce_ttl_abstentions.push(line);
+        let binding = match &target.queue {
+            Queue::Binding(binding) => binding.clone(),
+            _ => ProducerBinding::Unknown,
+        };
+        visitor.hold_imported_notes(&binding, |visitor| {
+            visitor.facts.debounce_ttl_abstentions.push(line);
+        });
     }
     let wrapper = visitor.facts.enqueue_wrappers.len();
     let job_id = options::effective_property(visitor, &layers, "jobId").expr();

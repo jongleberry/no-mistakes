@@ -113,6 +113,23 @@ fn github_actions_run_command_policy_require_wrapper_json_matches_snapshot() {
 }
 
 #[test]
+fn github_actions_run_command_policy_wrapper_except_json_matches_snapshot() {
+    let own = |name: &str| {
+        let root = rules_path(RULE, "fixture", name);
+        (root.clone(), root.join(".no-mistakes.yml"))
+    };
+    let (gaps, gaps_config) = own("require-wrapper-gaps");
+    let (paths, paths_config) = own("require-wrapper-variable-path");
+    assert_saved_fixture(
+        "github_actions_run_command_policy_wrapper_except",
+        &[
+            ("issue", gaps, gaps_config),
+            ("variable-path", paths, paths_config),
+        ],
+    );
+}
+
+#[test]
 fn github_actions_run_command_policy_wrapper_commands_json_matches_snapshot() {
     let fixture = |name: &str| rules_path(RULE, "fixture", name);
     let own = |name: &str| (fixture(name), fixture(name).join(".no-mistakes.yml"));

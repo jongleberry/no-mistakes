@@ -465,11 +465,20 @@ provide only a changed filename, or whose historical configuration cannot be
 reconstructed and parsed, conservatively retain the configured global fallback.
 
 For TypeScript and JavaScript workspaces, omitting `--tsconfig` resolves each
-import with the config that owns its importing file among the discovered
-configs; otherwise the root tsconfig. A shared project change can
-therefore select tests from every workspace that actually imports it, even when
-their path aliases conflict. Supplying `--tsconfig <FILE>` forces one config for
-the whole plan and is intended as a debugging or compatibility override.
+import with the nearest valid visible config whose `files`, `include`, and
+`exclude` cover its importing file, walking upward through ancestor configs.
+Project-referenced configs can also own files their project covers. Every valid
+git-visible `tsconfig.json` participates. A `jsconfig.json` participates when no
+visible `tsconfig.json` shares its directory, project references add their
+configs. When no config covers a file, the nearest valid ancestor config is
+used. A folder with several configs has its own rule, and the plan warns with
+`tsconfig-ambiguous-ownership` when it leaves a file without a config; see
+[Folders with several configs](../../monorepo-resolution.md#folders-with-several-configs).
+A shared project change can therefore select tests from every workspace that actually
+imports it, even when their path aliases conflict. Supplying `--tsconfig <FILE>`
+forces one config for the whole plan and is intended as a debugging or
+compatibility override.
+
 
 A native test target can contain helpers alongside runnable tests. JSON marks
 a selected helper with `kind: "support"`. Use each selected file's
@@ -556,8 +565,11 @@ the test files that `include` matches.
 When the folder holds a `.feature` file and no file of the project has a step
 definition, for example because the steps live in a referenced library, a change
 to any `.cs` file of the project, or of a project it references directly or
-through others, selects the whole project. An edit to an ordinary test class of
-such a project runs the whole project too.
+through others, selects the whole project. So does a package change in the
+project file, `Directory.Packages.props` or `packages.lock.json` when the plan
+has a [baseline](#dependency-baselines), even when the folder holds no `.cs`
+file. An edit to an ordinary test class of such a project runs the whole project
+too.
 
 Without explicit includes, .NET discovery keeps every compile member of
 the configured test project, including linked helpers. A direct edit to a
@@ -567,6 +579,29 @@ the plan combines the owners reached by each change. A direct edit or a
 reason that cannot be attributed to a project keeps every discovered owner.
 Adding a recognized test method never removes a sibling file from discovery.
 Explicit includes and exclusions still control the configured scope.
+
+A plan works before `dotnet restore`. Test packages set `IsTestProject` in their
+build files, so MSBuild can report it empty. An explicit value is kept. An empty
+one makes a test project in these cases:
+
+- Before a restore, the project references `TUnit`, `MSTest`,
+  `Microsoft.Testing.Platform` or a package below it,
+  `Microsoft.NET.Test.Sdk`, or xUnit (`xunit` or `xunit.*`).
+- After a restore, for a project with several target frameworks, it references
+  `TUnit` or `MSTest`. No other package counts here.
+- In both cases, `EnableMSTestRunner`, `EnableNUnitRunner`,
+  `UseMicrosoftTestingPlatformRunner` or `TestingPlatformDotnetTestSupport` is
+  `true`, and either the project file itself sets it, or the project references
+  a package named in the first case, `NUnit`, `NUnit3TestAdapter` or
+  `MSTest.TestFramework`. A property that only `Directory.Build.props` or
+  another import sets does not make a test project without such a package.
+
+Mark any other test project `test: true`, such as one whose only test package is
+`NUnit`.
+
+A project with several target frameworks takes its default files from the
+project file, because MSBuild lists none until one framework is chosen.
+
 When MSBuild is unavailable, static discovery collects top-level properties
 before compile items, so a later property group wins. A property assigned
 inside a `Target` does not replace that value. Includes and removals then
@@ -606,6 +641,13 @@ An unconditional removal after an import still takes effect. A later
 include can restore the file. A removal in a build target, a conditional
 branch or a disabled import cannot prove that the file is absent. Successful
 MSBuild evaluation remains authoritative, including an empty compile list.
+A project with several target frameworks is the exception: MSBuild lists none
+of its default files, so the files that the project file gives are added.
+`EnableDefaultCompileItems=false` set only in an imported file such as
+`Directory.Build.props` is not seen there. A file that MSBuild listed stays a
+definite member. An added file under an unknown condition is a speculative
+member or removal, as without the SDK, except that the project keeps its own
+references to it.
 Wildcards (`*`, `?` and `**`) ignore case on
 Windows. Brackets in filenames remain literal.
 Changes to a referenced project’s C# sources reach tests through direct and
@@ -854,7 +896,7 @@ Static imports, top-level `await import()` and top-level `require()` can
 run initializers as soon as a barrel loads. This applies to local files
 and workspace packages. A TypeScript alias can point to a shim while
 Vitest loads the workspace entry. The planner retains both paths.
-This includes imported assets such as JSON and tracked filesystem reads
+This includes imported assets such as JSON and filesystem reads
 that feed module initialization. Immediately invoked functions can also
 load dependencies during evaluation, including through `.call` and `.apply`.
 A lazy loader selects callers of that loader. A field import runs on
@@ -928,6 +970,26 @@ directory. A plan can still return sampled specs alongside this warning.
 `playwright-http-helper-skipped` identifies a configured helper call whose URL
 could not be linked statically. It includes the call's file, line, and reason
 even when another spec reaches the changed backend through a static call.
+
+`playwright-navigation-unresolved` identifies a `goto` call that a discovered spec
+reaches, directly or through a page object, fixture or helper, with a URL that
+static code does not define, or defines only in part. The plan reports it only when
+a page the call can open uses a changed file and the plan does not select the spec.
+The message names up to three specs. Fix the call, or run the named specs too:
+
+- Pass a root-relative path (`/settings`) as a string literal, a `const`, a member
+  of a route object, or the result of a function that returns one. Do not start a
+  template with an unknown part (`${base}/users`).
+- An unknown segment (`/settings/${tab}`) links the spec to a dynamic page such as
+  `/settings/[tab]`. A static page such as `/settings/billing` gives the warning
+  instead, because `tab` can be `billing`. Pass each static path as a literal.
+- Write a relative path such as `./settings` as a root-relative one.
+- Keep route constants in the repository. The graph does not read `node_modules`.
+- Set a constant where it is declared. A URL that `Object.assign` or `declare const`
+  provides has no value in static code.
+
+The same warning without a `line` names a page object, fixture or helper that does
+not parse. Fix its syntax error.
 
 `playwright-app-binding-ambiguous` means the repository has multiple Next.js apps
 and a discovered Playwright project needs an
@@ -1052,7 +1114,8 @@ tests:
 - **Module-level selection:** `tests plan cargo` walks `Cargo.toml` target entrypoints, `mod`/`#[path]` declarations, `use`/`crate::` imports, `include!()` fragments, and static `fixtures/` or `test-cases/` references (`include_str!`, `include_bytes!`, `CARGO_MANIFEST_DIR`, saved-fixture helpers).
 - **Filterset merging:** Selected test modules under the same Cargo target are merged into one command per target with `-E 'test(/^(?:mod_a|mod_b)::/)'` for `nextest` (or `-- mod_a:: mod_b::` for `cargo-test`). Harness container roots (such as `tests/suite.rs` that declare `#[path]` submodules with no direct tests) stay excluded from sibling reverse-edge selection unless edited directly or included by a fallback.
 - **Fail-closed fallbacks (`fallback_triggered: true`):** Changes or parse failures in root `Cargo.toml` or `Cargo.lock` expand to all configured packages unfiltered; member `Cargo.toml`, `build.rs`/`package.build`, `#[macro_export]`, or `proc-macro = true` crates expand to the owning crate plus its transitive workspace dependents unfiltered; local `macro_rules!`, dynamic `include!`, unparseable `.rs` files, unmatched `test-cases/`/`fixtures/` files, and untraced `.rs` files expand to their owning crate unfiltered (or full workspace if unowned).
-- **Unit tests are not proof:** a changed source file's own `#[cfg(test)]` tests never count as tracing it. In a package with a selectable `--test` target, neither do other `--lib` or `--bin` tests of that package. Such a file widens to its package. A file that a binary uses also widens when that package has integration tests and none was traced, because they can run the binary without naming the file. A binary of another package adds that package's integration tests instead. A changed integration test or test-only module is its own proof. `fallback_reason` says which case applied.
+- **Unit tests are not proof:** a changed source file's own `#[cfg(test)]` tests never count as tracing it. In a package with a selectable `--test` target, neither do other `--lib` or `--bin` tests of that package. Such a file widens to its package. A file that a binary uses also widens when that package has integration tests and none was traced, because they can run the binary without naming the file. A binary of another package adds that package's integration tests instead. A changed integration test or test-only module is its own proof when it holds a test. A test-only file without one, or one that replaces a module of a library or binary in tests, proves neither itself nor the file that declares it, so a filter that matches no test is never the whole plan. That holds for a replacing file with a test of its own too, also when an integration test mounts it with `#[path]`. A function counts as a possible test when an attribute could make it one: `#[rstest]` and `#[cfg_attr(unix, test)]` could, `#[rustfmt::skip]`, `#[cfg_attr(unix, allow(dead_code))]` and `#[cfg_attr(coverage_nightly, coverage(off))]` could not. A file that a library or binary also builds is source even when a test mounts it with `#[path]`, and the mounting test counts like a unit test. That includes every file a conditional module can stand for: same-name `mod` declarations with different `#[path]` files, and each literal `#[cfg_attr(…, path = "…")]`. A module or `include!` that only `cfg(test)` compiles, also inside an `impl` or `trait` method, is not part of the build. `fallback_reason` says which case applied.
+- **Conditional modules:** a path through a module with several files, such as `engine::clock` with a default file and a `cfg_attr` path, links to each of them, also from other packages. A plan is as narrow as before when the default file changes, the one read when no `cfg_attr` applies. A change to another of the files, such as one that only `cfg(test)` takes, or to any file of a module declared twice, selects the same users and also widens to its package. When one of two same-name modules is written inline, the separate file is the default one, and a change to the file that holds the inline module selects the users of both. A module can also be declared again in a file that the first one takes in with `include!`, directly or through another `include!`. The declaration outside the included file is then the default one, and a change to the other source selects the same users and widens to its package. Imports of the same name, also several under different `cfg`s, are followed as well when the included module is two includes deep or written inline.
 - **Re-exports:** a path through `use` or `pub use` (renamed, grouped, glob, conditional or from another workspace package) links the test to each file holding one of them, so changing the re-exporting file selects it. These added links only add tests. A file reached only through them still widens to its package.
 - **Unchanged uncertain files:** after any change, an unchanged file with an unresolved fixture read, an include Cargo cannot resolve, a macro call it cannot judge, or (for a test module or helper) a parse failure still selects the tests of its package and dependents. `fallback_reason` names the file, the condition and the line; a shadowed macro or a missing include may have no line. To stop the widening, rewrite that place statically: read saved files through a literal `fixtures/` or `test-cases/` path, and replace the opaque macro or include with ordinary code.
 - **Uncertain files in unlisted packages:** when the package that owns such a file (changed or not) is not in `tests.rust.packages`, only its listed transitive dependents are selected, and nothing when it has none, since only those can use its library. The configured suite is selected when a `[patch]`, `[replace]` or `.cargo/config` (`paths`, `patch`) override can hide dependents, when the file is an untraced `.rs` file under `test-cases/` or `fixtures/`, or when the file is itself changed and its package, or a package that depends on it, has a binary (`[[bin]]`, `src/main.rs` or an automatic `src/bin` file), which a test of any package can start. `fallback_reason` names the owning crate. To have that package's own tests planned, add it to `tests.rust.packages`.

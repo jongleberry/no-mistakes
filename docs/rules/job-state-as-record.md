@@ -28,13 +28,15 @@ such as `Set.add` are ignored. Because findings are advisory, `queues check`
 still exits `0` when only advisory findings are present, and aggregate
 `no-mistakes check` reports them under `advisories`.
 
+Queues kept in class fields count too. An injected queue gives the unresolved
+receiver diagnostic.
+
 ## Valid example
 
 ```ts
-export async function enqueuePendingOrders(
-  db: Database,
-  ordersQueue: Queue,
-) {
+const ordersQueue = new Queue("orders");
+
+export async function enqueuePendingOrders(db: Database) {
   for (const row of await pendingOrders(db, 100)) {
     await ordersQueue.add("create", { id: row.id });
   }
@@ -44,7 +46,9 @@ export async function enqueuePendingOrders(
 ## Counterexample
 
 ```ts
-export async function retryOrder(ordersQueue: Queue, id: string) {
+const ordersQueue = new Queue("orders");
+
+export async function retryOrder(id: string) {
   const job = await ordersQueue.getJob(id);
   if ((await job?.getState()) === "failed") {
     await job.retry();

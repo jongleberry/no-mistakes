@@ -53,7 +53,7 @@ pub struct GraphBuildPlan {
     pub http: bool,
     pub process: bool,
     pub assets: bool,
-    /// Runtime filesystem resource reads and static glob calls in TS/JS.
+    /// File reads, static globs, and module and worker URLs in TS/JS.
     pub resources: bool,
     pub react: bool,
     pub symbols: bool,
@@ -149,6 +149,7 @@ impl GraphBuildPlan {
                 || allowed.contains(&EdgeKind::DynamicImport)
                 || allowed.contains(&EdgeKind::ConditionalDynamicImport)
                 || allowed.contains(&EdgeKind::Require)
+                || allowed.contains(&EdgeKind::ConditionalRequire)
                 || allowed.contains(&EdgeKind::RequireResolve),
             route_imports: allowed.contains(&EdgeKind::RouteImport),
             workspace: allowed.contains(&EdgeKind::WorkspaceImport)

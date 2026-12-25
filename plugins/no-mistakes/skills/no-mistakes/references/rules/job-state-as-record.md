@@ -33,6 +33,14 @@ Non-queue objects such as `Set.add` are ignored. Because findings are advisory, 
 still exits `0` when only advisory findings are present, and aggregate
 `no-mistakes check` reports them under `advisories`.
 
+## Queues held in a class field
+
+`this.<field>.getJob(...)` and the job listings are judged like a `const` queue
+when the field is assigned once, in the initializer or the constructor. A field
+typed `Queue` with no known source abstains with the unresolved receiver
+diagnostic. See
+[class field queues](../docs/cli/queues-check.md#queues-held-in-a-class-field).
+
 ## Options and defaults
 
 `queues.jobStateAsRecord` is opt-in and disabled by default (`false` or
@@ -70,10 +78,9 @@ See [queue configuration](../docs/configuration/queues.md#test-file-scope).
 ## Valid example
 
 ```ts
-export async function enqueuePendingOrders(
-  db: Database,
-  ordersQueue: Queue,
-) {
+const ordersQueue = new Queue("orders");
+
+export async function enqueuePendingOrders(db: Database) {
   for (const row of await pendingOrders(db, 100)) {
     await ordersQueue.add("create", { id: row.id });
   }
@@ -83,7 +90,9 @@ export async function enqueuePendingOrders(
 ## Counterexample
 
 ```ts
-export async function retryOrder(ordersQueue: Queue, id: string) {
+const ordersQueue = new Queue("orders");
+
+export async function retryOrder(id: string) {
   const job = await ordersQueue.getJob(id);
   if ((await job?.getState()) === "failed") {
     await job.retry();

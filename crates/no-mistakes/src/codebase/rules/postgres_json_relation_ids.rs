@@ -3,10 +3,11 @@ use crate::codebase::postgres::statements::SqlFactSite;
 use crate::codebase::postgres::AllowList;
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::config::v2::NoMistakesConfig;
+use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_postgres_rules::json_relation_ids::{
-    bind_allow_list, json_finding, scan_fingerprints, suppress_allowed, CompiledOptions,
+    bind_allow_list, json_finding, scan_fingerprints, suppress_allowed, unread_findings,
+    written_statements, CompiledOptions,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
@@ -73,6 +74,18 @@ pub(crate) fn check_with_files_sources_and_facts(
                 compiled.allow.clone(),
                 &audit.usage,
             )?;
+            let unread = config.effective_rule_analysis(rule)?.unanalyzable;
+            if compiled.id_key_pattern.is_some() && unread != Unanalyzable::Ignore {
+                for path in &files {
+                    let rel = relative_slash_path(root, path);
+                    // SQL files and Rust sources have no TypeScript call to report.
+                    if crate::codebase::dependencies::extract::is_indexable(Path::new(&rel)) {
+                        let embedded = facts.embedded_sql(path, &compiled.embedded)?;
+                        findings.extend(unread_findings(&rel, embedded));
+                    }
+                }
+                findings.sort();
+            }
             findings.extend(audit.finish(
                 |index| {
                     bound_allow.column_selector_is_ambiguous(index)
@@ -112,10 +125,18 @@ fn scan(
                 }
                 Err(error) => return Err(error),
             };
-            selected.push((path, rel, statements));
+            let written = if crate::codebase::dependencies::extract::is_indexable(Path::new(&rel)) {
+                written_statements(facts.embedded_sql(path, &opts.embedded)?)
+            } else {
+                Vec::new()
+            };
+            selected.push((path, rel, statements, written));
         }
     }
-    let statement_slices: Vec<_> = selected.iter().map(|(_, _, stmts)| *stmts).collect();
+    let statement_slices: Vec<_> = selected
+        .iter()
+        .flat_map(|(_, _, statements, written)| [*statements, written.as_slice()])
+        .collect();
     let allow = bind_allow_list(allow, catalog, &statement_slices);
     let allowed = |table: &str, column: &str| suppress_allowed(&allow, usage, table, column);
     let mut findings = PostgresFindings::default();
@@ -130,11 +151,11 @@ fn scan(
     // Literal JSON documents give every key the same SQL token origin. Keep
     // separate key identities while still deduplicating repeated branch variants.
     let mut dedup = BTreeMap::new();
-    for (path, rel, statements) in selected {
+    for (path, rel, statements, written) in &selected {
         let source = sources.read_source_path(path)?;
-        for statement in statements {
+        for statement in statements.iter().chain(written) {
             for (index, write) in statement.json_writes.iter().enumerate() {
-                if let Some(finding) = json_finding(&rel, opts, catalog, write, &allowed) {
+                if let Some(finding) = json_finding(rel, opts, catalog, write, &allowed) {
                     dedup
                         .entry(&write.key)
                         .or_insert_with(|| VariantFindingDedup::for_root(root, sources))

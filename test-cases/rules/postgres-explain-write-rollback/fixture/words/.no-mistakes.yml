@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      include: ["src/**/*.mts"]
+      sqlInclude: ["plans/*.sql"]
+      importSpecifier: "@example/db"
+      executorNames: [write]

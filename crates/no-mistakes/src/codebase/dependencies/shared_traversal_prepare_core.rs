@@ -12,6 +12,7 @@ impl SharedTraversalContext {
             config,
             include_check_plan,
             needs_reverse_graph,
+            covering_ownership,
             mut framework_plan,
         } = preparation;
         session.record_work("analysis.requests", 1);
@@ -37,12 +38,12 @@ impl SharedTraversalContext {
             &[],
             &root_visible_paths,
         );
-        // Keep tracked runtime inputs that source discovery intentionally
+        // Keep visible runtime inputs that source discovery intentionally
         // skips (for example `fixtures/schema.sql`). They are not added to
         // the parse/import universe, only to resource-edge resolution.
         let graph_resource_candidates = dataset
             .visible_paths()
-            .tracked_paths_for(&root)
+            .paths_for(&root)
             .as_ref()
             .clone();
         let graph_files =
@@ -84,9 +85,10 @@ impl SharedTraversalContext {
                 graph_files: &graph_files,
                 collect_graph_facts: build_plan
                     .collect_eager_graph_facts(include_check_plan, needs_reverse_graph),
+                covering_ownership,
                 framework_plan: &framework_plan,
             })?;
-        let tsconfig_build_diagnostics = tsconfig_catalog.diagnostics();
+        let tsconfig_build_diagnostics = tsconfig_catalog.request_diagnostics();
         let test_filter = crate::codebase::testing_analysis::test_filter::TestFileFilter::from_prepared_projects(
             &root,
             &config,
@@ -132,9 +134,10 @@ impl SharedTraversalContext {
             lazy_import_graph: None,
             bounded_lazy_import_graphs: HashMap::new(),
             bounded_seed_diagnostics: HashMap::new(),
+            graph_ambiguities: std::sync::OnceLock::new(),
             candidate_inventory_applied: false,
             escape_universe: None,
-            graph_cache: SharedBuildCache::default(),
+            graph_cache: std::sync::Arc::new(SharedBuildCache::default()),
             symbol_index_cache: SharedBuildCache::default(),
             import_resolution_cache: Default::default(),
             traversal_results: std::sync::Mutex::new(HashMap::new()),

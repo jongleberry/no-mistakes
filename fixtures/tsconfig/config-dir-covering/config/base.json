@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "paths": { "@x/*": ["${configDir}/src/*"] } },
+  "include": ["${configDir}/src"]
+}

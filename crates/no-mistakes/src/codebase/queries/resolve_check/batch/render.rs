@@ -24,6 +24,7 @@ impl Report for BatchResolveCheckReport {
                         writeln!(w, "- ok: `{}` → `{target}`", row.specifier)?;
                     }
                     (Status::Unresolved, _) => writeln!(w, "- **MISSING:** `{}`", row.specifier)?,
+                    (Status::Unknown, _) => writeln!(w, "- unknown: `{}`", row.specifier)?,
                     _ => writeln!(w, "- external: `{}`", row.specifier)?,
                 }
             }

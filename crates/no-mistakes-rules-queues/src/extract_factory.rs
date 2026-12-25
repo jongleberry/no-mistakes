@@ -49,7 +49,7 @@ pub(super) fn note_queue_binding<'a>(
     let Some(arg) = call.arguments.get(index) else {
         return false;
     };
-    let (queue_name, queue_import) = visitor.resolve_queue_name_arg(arg);
+    let (queue_name, queue_import) = visitor.declared_queue_name(arg, declaration);
     if let Some(queue_name) = queue_name.clone() {
         visitor.note_queue_declaration(name, declaration, LocalQueue::Known(queue_name));
     } else if let Some(imported) = queue_import {

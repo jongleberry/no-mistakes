@@ -1,4 +1,5 @@
 mod discovery;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use super::analysis_policy::AnalysisDiagnostics;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
@@ -41,7 +42,7 @@ pub fn diagnostics_prepared(
         if let Some(prefix) = rule.message.as_deref() {
             for f in &mut app_diag.findings {
                 if f.rule == RULE_ID {
-                    f.message = format!("{prefix}: {}", f.message);
+                    f.message = with_message(Some(prefix), std::mem::take(&mut f.message));
                 }
             }
         }

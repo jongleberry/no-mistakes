@@ -104,7 +104,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.sql",
           "line": 8,
-          "message": "edges.sql: table:empty_key: use a real key",
+          "message": "use a real key: edges.sql: table:empty_key: (shape empty) table has no primary key",
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE TABLE empty_key (",
           "target": "table:empty_key"

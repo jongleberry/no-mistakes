@@ -1,0 +1,15 @@
+on: push
+jobs:
+  ports:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo --prompt pw docker run -p 127.0.0.1::5432 postgres
+      - run: env -a name docker run -p 0:5432 postgres
+      - run: nohup -- docker run -p 5432 postgres
+      - run: exec -a name docker run -p $PORT:5432 postgres
+      - run: time -p docker run -p ::5432 postgres
+      - run: command -v docker run -p 5432:5432 postgres
+      - run: sudo --unknown-flag pw echo ok
+      - run: exec "$BIN" "$@"
+      - run: sudo "$TOOL" install
+      - run: sudo --stdin docker run -p 127.0.0.1::5432 postgres

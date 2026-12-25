@@ -1,0 +1,1 @@
+{ "rootDir": "..", "testMatch": ["<rootDir>/tests/**/*.check.mts"] }

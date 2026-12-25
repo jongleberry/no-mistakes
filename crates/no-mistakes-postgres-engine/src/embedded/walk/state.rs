@@ -169,8 +169,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) control_depth: usize,
     pub(super) caught_effect_depth: usize,
     pub(super) caught_try: Option<(u32, usize)>,
-    pub(super) try_leaving_given:
-        Vec<Vec<(super::variants::GivenTexts, super::variants::GivenExits)>>,
+    pub(super) try_leaving_given: Vec<super::variants::TryLeaving>,
+    pub(super) break_targets: Vec<super::variants::BreakTarget>,
     pub(crate) loop_depth: usize,
     pub(super) execution_loop: Option<u32>,
     pub(super) innermost_loop: Option<u32>,

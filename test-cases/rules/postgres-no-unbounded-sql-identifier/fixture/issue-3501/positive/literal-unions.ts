@@ -46,3 +46,11 @@ export function readonlyValue(kind: Kind) {
   const table = ({ value: kind } as const).value;
   return query(`SELECT 1 FROM ${table}_accounts`);
 }
+
+export function optionalInline(kind?: 'orders' | 'refunds') {
+  return query(`SELECT 1 FROM ${kind}_accounts`);
+}
+
+export function optionalAlias(kind?: Kind) {
+  return query(`SELECT 1 FROM ${kind}_accounts`);
+}

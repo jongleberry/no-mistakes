@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use super::{Options, RuleFinding, RULE_ID};
 use crate::config::source_locations::{ConfigLocations, ConfigPath};
 use globset::GlobSet;
@@ -127,11 +128,7 @@ impl Update<'_> {
                 break 1;
             }
         });
-        let prefix = self
-            .message
-            .map(|message| format!("{message} "))
-            .unwrap_or_default();
-        let message = format!("{prefix}{}: {fix}.", self.label);
+        let message = with_message(self.message, format!("{}: {fix}.", self.label));
         RuleFinding {
             causes: Vec::new(),
             uncovered_lines: Vec::new(),

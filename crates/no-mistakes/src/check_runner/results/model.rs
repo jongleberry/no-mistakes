@@ -5,6 +5,8 @@ use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
 use std::time::Duration;
 
+mod messages;
+
 pub struct FinalizeInput<'a> {
     pub root: &'a std::path::Path,
     pub graph_plan: Option<no_mistakes::codebase::dependencies::graph::GraphBuildPlan>,

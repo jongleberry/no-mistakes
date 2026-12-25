@@ -1,0 +1,16 @@
+rules:
+  - rule: assert-no-fetch
+    scope: repository
+    message: Never shown
+  - rule: route-consistency
+    scope: repository
+    message: Never shown
+  - rule: queue-dashboard-reachability
+    scope: repository
+    message: Never shown
+  - rule: http-route-static-paths
+    scope: repository
+    message: Never shown
+  - rule: http-call-static-paths
+    scope: repository
+    message: Never shown

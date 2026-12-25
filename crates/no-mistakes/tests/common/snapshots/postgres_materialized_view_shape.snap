@@ -623,7 +623,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "advised.json",
           "line": 1,
-          "message": "Review the advised view advised.json: materialized-view:bad_advised: has 0 additional indexes, needs at least 1; add read indexes for ranking queries",
+          "message": "Review the advised view: advised.json: materialized-view:bad_advised: has 0 additional indexes, needs at least 1; add read indexes for ranking queries",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_advised"
@@ -631,7 +631,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "advised.json",
           "line": 1,
-          "message": "Review the advised view advised.json: materialized-view:bad_advised: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
+          "message": "Review the advised view: advised.json: materialized-view:bad_advised: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_advised"
@@ -639,7 +639,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "advised.json",
           "line": 1,
-          "message": "Review the advised view advised.json: materialized-view:bad_advised: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "Review the advised view: advised.json: materialized-view:bad_advised: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_advised"
@@ -1618,7 +1618,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "advised.json",
           "line": 1,
-          "message": "Review the advised view advised.json: materialized-view:bad_advised: has 0 additional indexes, needs at least 1; add read indexes for ranking queries",
+          "message": "Review the advised view: advised.json: materialized-view:bad_advised: has 0 additional indexes, needs at least 1; add read indexes for ranking queries",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_advised"
@@ -1626,7 +1626,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "advised.json",
           "line": 1,
-          "message": "Review the advised view advised.json: materialized-view:bad_advised: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
+          "message": "Review the advised view: advised.json: materialized-view:bad_advised: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_advised"
@@ -1634,7 +1634,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "advised.json",
           "line": 1,
-          "message": "Review the advised view advised.json: materialized-view:bad_advised: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "Review the advised view: advised.json: materialized-view:bad_advised: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_advised"

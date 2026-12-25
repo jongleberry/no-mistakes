@@ -52,7 +52,9 @@ pub(super) fn keys_for(
                         evaluation.bounded && super::super::scalar_output::single(query, catalog)
                     })
                     .map(|_| Vec::new()),
-                SqlPinSource::StoredArray(_) | SqlPinSource::ReadQuery(_) => None,
+                SqlPinSource::StoredArray(_)
+                | SqlPinSource::ReadQuery(_)
+                | SqlPinSource::BareOuter { .. } => None,
             }
         })
         .collect();

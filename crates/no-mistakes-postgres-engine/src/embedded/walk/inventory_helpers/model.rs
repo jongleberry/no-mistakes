@@ -71,6 +71,8 @@ pub enum HelperCallee {
     Imported(String, String),
     Name(String),
     Member(String, String),
+    /// No helper: SQL at this place of the calling file itself.
+    Statement((u32, u32)),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -98,10 +98,11 @@ fn imply_base_constants(items: &mut [SqlBoundItem]) {
 
 /// Item indexes belong to this statement. Only a self-contained source can cross the join.
 fn portable(pin: &SqlBoundPin) -> bool {
-    matches!(
-        pin.source,
-        SqlPinSource::Value | SqlPinSource::Query(_) | SqlPinSource::ArrayQuery(_)
-    )
+    match &pin.source {
+        SqlPinSource::Value | SqlPinSource::Query(_) | SqlPinSource::ArrayQuery(_) => true,
+        SqlPinSource::BareOuter { items, .. } => items.is_empty(),
+        _ => false,
+    }
 }
 
 /// `None` skips the copy. `Some` is the alternative the copied pin belongs to.

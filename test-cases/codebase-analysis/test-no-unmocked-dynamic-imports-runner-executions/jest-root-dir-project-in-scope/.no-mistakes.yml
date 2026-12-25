@@ -1,0 +1,10 @@
+version: 2
+tests:
+  jest:
+    configs: ["web/jest.config.cjs", "api/jest.config.cjs"]
+projects:
+  web:
+    root: web
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [web]

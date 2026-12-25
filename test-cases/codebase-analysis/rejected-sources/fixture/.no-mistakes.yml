@@ -1,0 +1,13 @@
+tests:
+  go:
+    modules: [go]
+  rust:
+    packages: [rust]
+  elixir:
+    apps: [elixir]
+  python:
+    packages: [python]
+  java:
+    packages: [java]
+  dart:
+    packages: [dart]

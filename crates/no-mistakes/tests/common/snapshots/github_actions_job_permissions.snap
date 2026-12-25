@@ -225,7 +225,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/mixed.yml",
           "line": 2,
-          "message": "Move the write scope to the job that needs it.",
+          "message": "Move the write scope to the job that needs it. .github/workflows/mixed.yml:2: cannot determine job permissions (workflow permissions are not fully static). Use literal permission values and a mapping of jobs so inherited write access can be checked.",
           "rule": "github-actions-job-permissions",
           "sourceLine": "permissions:",
           "target": "unanalyzable"
@@ -239,7 +239,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/mixed.yml",
           "line": 6,
-          "message": "Move the write scope to the job that needs it.",
+          "message": "Move the write scope to the job that needs it. .github/workflows/mixed.yml:6: job `build` inherits workflow-level write permissions (id-token: write) without its own permissions. Move the write scopes to jobs that need them or declare explicit job permissions; inherited write access also flows to reusable workflows.",
           "rule": "github-actions-job-permissions",
           "sourceLine": "build:",
           "target": "build"

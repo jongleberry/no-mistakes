@@ -47,6 +47,8 @@ pub struct Program {
     pub join_only: bool,
     /// Not a SQL helper; kept only for call-site `keeps_builders_with` checks.
     pub read_only: bool,
+    /// Lowered from a top-level function: a name that it does not bind is no local of its caller.
+    pub top_level: bool,
 }
 
 pub type Lists = crate::fx::FxHashMap<String, Vec<String>>;
@@ -64,6 +66,7 @@ impl Program {
             lists: Default::default(),
             join_only: false,
             read_only: false,
+            top_level: false,
         }
     }
 

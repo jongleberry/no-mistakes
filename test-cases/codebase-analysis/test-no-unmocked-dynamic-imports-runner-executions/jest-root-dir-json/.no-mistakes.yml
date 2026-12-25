@@ -1,0 +1,7 @@
+version: 2
+tests:
+  jest:
+    configs: ["config/jest.config.json", "config/jest-broken.config.json"]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

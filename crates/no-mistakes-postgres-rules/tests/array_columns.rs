@@ -71,7 +71,7 @@ fn flags_array_columns_multidimensional_spaced_and_custom_message_cases() {
             "fail",
             config_path("custom-message.yml"),
             "column:orders.tag_names",
-            "schema.json: column:orders.tag_names: store the values in a child table",
+            "store the values in a child table: schema.json: column:orders.tag_names: ",
         ),
         (
             "orders-tag-names",

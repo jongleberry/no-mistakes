@@ -40,6 +40,9 @@ pub(super) fn finite_array(
         })
         .collect::<Option<Vec<_>>>()?;
     let mut merged_sources = merge(sources);
+    if matches!(merged_sources.source, SqlPinSource::BareOuter { .. }) {
+        return None;
+    }
     // A CTE or bind leaf is equality with that value. A base-table leaf keeps the catalog
     // array proof, and a nested constructor is still ARRAY[ARRAY[col]], not ARRAY[col].
     if elements.len() == 1

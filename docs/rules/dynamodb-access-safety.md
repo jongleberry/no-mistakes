@@ -190,12 +190,17 @@ elsewhere, such as a variable, a parameter or a function result. Only a value
 that is provably absent is ignored, so a parameter counts even when a caller may
 leave it out. In TypeScript and Python, a variable that starts empty also counts
 in a nested function when it is assigned after that function: the function may
-run later.
+run later. In TypeScript the same holds for an emptied `input.FilterExpression`
+that another function or the next round of a loop sets. Assigning only `undefined`,
+`null` or `None` again does not count.
 
 Not every way of adding a filter on a condition is followed. These are not
 reported: a TypeScript `...(f && { FilterExpression: f })` or
 `if (f) input.FilterExpression = f`, a conditional spread of another field next
-to the filter, and a Rust `match` or `if let ... else` used as a value.
+to the filter, and a Rust `match` or `if let ... else` used as a value. A Python
+generator expression counts as code that runs later, but not where a call or a
+`for` loop takes it directly, as in `list(... for key in keys)`: it runs at once
+there in most code.
 
 On TypeScript reads, inspecting or logging a continuation key still leaves
 the items unpaginated. A returned continuation key or a cursor carried into

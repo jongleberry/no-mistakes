@@ -29,7 +29,7 @@ pub enum StaticExpr {
     Undefined,
     /// A literal `null`. Only an optional `FilterExpression` reads it as absent.
     Null,
-    /// Declared without a value, but another function writes the binding.
+    /// Empty where it was read last, but a write that runs at another time can follow.
     WrittenElsewhere,
     Dynamic,
 }

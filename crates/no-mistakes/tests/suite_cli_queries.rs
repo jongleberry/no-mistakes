@@ -175,6 +175,8 @@ mod cli_workspace_tsconfig_nested;
 mod cli_workspace_tsconfig_uncovered;
 #[path = "cli_wrapped_folder_flag.rs"]
 mod cli_wrapped_folder_flag;
+#[path = "fetch_method_routes.rs"]
+mod fetch_method_routes;
 
 include!("cli_queries_test_plans.rs");
 

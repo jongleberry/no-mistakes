@@ -26,6 +26,17 @@ pub(crate) fn note_factory_defaults<'a>(
     visitor.facts.queue_defaults.push(recorded);
 }
 
+pub(crate) fn note_unnamed_factory(
+    visitor: &mut QueueVisitor<'_>,
+    declaration: u32,
+    name_index: usize,
+    call: &CallExpression<'_>,
+) {
+    let evidence = read::factory_defaults(call, name_index, &visitor.object_bindings);
+    let queues = &mut visitor.facts.unnamed_factory_queues;
+    queues.insert(declaration, evidence);
+}
+
 pub(crate) fn note_constructed_defaults<'a>(
     visitor: &mut QueueVisitor<'a>,
     declaration: u32,

@@ -565,6 +565,23 @@ findings are held back. See the
   index compared as if it were written at the start of the file, so the earlier
   drop removed it and the finding was lost; a passing check can now exit 1. A
   `DROP TABLE` after the create still removes it.
+- `no-mistakes check` now warns when `queues.requiredJobOptions`,
+  `queues.requiredJobOptionsByQueue` or `queues.jobStateAsRecord` could not
+  judge a call on a queue, also without producer or worker globs. A clean run
+  used to hide these calls. The warnings name the file and line and do not
+  change the exit code. The
+  [saved examples](../fixtures/check/queue-not-judged) show each reason. The two
+  job-option policies still say nothing about a queue that cannot be traced to
+  its `new Queue(...)` or factory, such as a function parameter.
+- `queues.requiredJobOptions` now applies to a queue whose name is not known,
+  such as `new Queue(process.env.QUEUE_NAME!)`. `no-mistakes check` and
+  `queues check` used to skip its calls. They can now report
+  `missing-job-option` and exit 1 after an upgrade, without a change in the
+  project. This needs a project without `requiredJobOptionsByQueue`; with it,
+  `check` warns instead. The
+  [saved example](../fixtures/check/queue-unnamed-required-options/enqueue.ts)
+  shows calls that are reported and calls that pass. Set the missing options in
+  the call or in the queue's `defaultJobOptions`.
 - [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
   (`postgres-explain-write-rollback`) and
   [JSON relation ids](rules/postgres-json-relation-ids.md)

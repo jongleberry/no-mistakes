@@ -25,7 +25,13 @@ the retention and listing abstentions described below to stderr by default. The
 standalone flag
 prints all queue diagnostics to stderr in every format, including human and
 paths, so topology notes are available without altering those stdout streams.
-Aggregate `check` includes these warnings in JSON `warnings` too.
+Aggregate `check` includes these warnings in JSON `warnings` too. It also warns
+when [required job options](#required-job-options) or
+[`jobStateAsRecord`](#queue-job-state-as-record-of-work) could not judge a call
+on a queue, which `queues check` prints only with `--include-diagnostics`. Each
+section says which calls get no warning. Pass a literal options
+object or a resolvable queue to have the call judged, or suppress the warning
+with `// no-mistakes-disable-next-line queues-check: <reason>`.
 Diagnostics leave the exit status unchanged.
 
 Without producer or worker globs, aggregate `check` reports only
@@ -306,21 +312,31 @@ child in a cyclic flow and can still report findings on children it already
 reached.
 A spread before the options argument makes the check abstain on that call.
 
-Direct calls to `.add`, `.addBulk`, and `.upsertJobScheduler` require a resolved
-queue receiver. When multiple constructions share a queue name, the check uses
+Direct calls to `.add`, `.addBulk`, and `.upsertJobScheduler` require a receiver
+that is a queue: `new Queue(...)` or a configured queue factory, in the same
+file or imported. The name of that queue may be unknown, as in
+`new Queue(process.env.QUEUE_NAME!)`. `queues.requiredJobOptions` alone applies
+to every queue, so such a call is judged with the queue's own
+`defaultJobOptions`. With `queues.requiredJobOptionsByQueue`, it is not judged
+unless it sets every key that any queue requires. A receiver that cannot be
+traced to its construction, such as a function parameter (`queue: Queue`), is
+not judged, and no warning names it: check those calls by hand, or enqueue
+through the constructed queue. When multiple constructions share a queue name, the check uses
 a resolved definition's defaults if that file has one construction of the
 queue. Calls that identify a queue only by name, such as flow nodes, abstain
 if multiple constructions could supply the defaults. Explicit options can
 still satisfy every required key.
 
-An unknown spread, call, or computed key makes the check abstain. With
-`--include-diagnostics`, the queue report includes the reason, such as
+An unknown spread, call, or computed key makes the check abstain. Aggregate
+`check` warns with the file, line, and reason. With
+`--include-diagnostics`, the queue report includes the same reason, such as
 `job options were not judged because the options object is not statically
 known`. The diagnostic can also identify unknown `defaultJobOptions` or an
 unresolved queue name. The queue-name warning is emitted only when a
 per-queue override is configured, because that override might exempt the
-queue. A call that already sets every required key is not abstained when
-`defaultJobOptions` itself is open.
+queue. `check` does not warn about a call that sets every required key itself
+or through a known `defaultJobOptions`, also when another part of its options
+is unknown, as in `{ ...options, attempts: 3 }`.
 
 ## Shared queue rate limit
 
@@ -474,9 +490,14 @@ for two patterns on resolved queue bindings:
   including when the binding has a default.
 
 Unresolved queue receivers abstain with a diagnostic (`job-state-as-record was
-not judged because the queue receiver did not resolve`) and non-queue action
-objects (such as `Set.add`) are ignored. Because the finding is advisory,
-`queues check` still exits `0` when only advisory findings are present, and
+not judged because the queue receiver did not resolve`). Aggregate `check`
+prints it as a warning only when something says that the receiver may be a
+queue: the file, or the file that declares an imported receiver, imports a queue
+package, or a configured queue factory returns the receiver. Other clients have
+a `getJob()` too, so a receiver without such a sign, for example a function
+parameter in a file without a queue import, is listed only by
+`queues check --include-diagnostics`. Non-queue action objects (such as
+`Set.add`) are ignored. Because the finding is advisory, `queues check` still exits `0` when only advisory findings are present, and
 aggregate `no-mistakes check` reports it under `advisories`.
 
 ```ts

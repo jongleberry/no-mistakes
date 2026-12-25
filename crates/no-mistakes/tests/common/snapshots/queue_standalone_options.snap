@@ -58,7 +58,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "queues-check: src/maintenance.ts:26 single-flight-ordering was not judged for `src/storage/index.ts#purge` because its defining export did not resolve"
+        "queues-check: src/maintenance.ts:26 single-flight-ordering was not judged for `src/storage/index.ts#purge` because its defining export did not resolve",
+        "queues-check: src/orders.ts:14 job options were not judged because the options object is not statically known"
       ]
     }
   },
@@ -206,7 +207,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await ordersQueue.add(\"backfill\", { id });"
         }
       ],
-      "warnings": []
+      "warnings": [
+        "queues-check: src/orders.ts:14 job options were not judged because the options object is not statically known"
+      ]
     }
   },
   "required-by-queue": {
@@ -268,7 +271,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await ordersQueue.add(\"backfill\", { id });"
         }
       ],
-      "warnings": []
+      "warnings": [
+        "queues-check: src/orders.ts:14 job options were not judged because the options object is not statically known"
+      ]
     }
   },
   "single-flight": {
@@ -416,6 +421,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
+        "queues-check: src/orders.ts:14 job options were not judged because the options object is not statically known",
         "queues-check: src/orders.ts:14 unbounded-job-retention was not judged for call options because a required retention value is not statically known"
       ]
     }

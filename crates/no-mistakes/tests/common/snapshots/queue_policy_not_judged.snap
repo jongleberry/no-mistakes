@@ -1,0 +1,137 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "job-options": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 17
+          },
+          "domain": "queues",
+          "file": "enqueue.ts",
+          "line": 18,
+          "reason": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceFile": "enqueue.ts",
+          "sourceLine": "await mail.add(\"suppressed\", {}, passedOptions);"
+        }
+      ],
+      "warnings": [
+        "queues-check: enqueue.ts:10 job options were not judged because the options object is not statically known",
+        "queues-check: enqueue.ts:11 job options were not judged because defaultJobOptions is not statically known",
+        "queues-check: enqueue.ts:13 job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions"
+      ]
+    }
+  },
+  "job-options-no-globs": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 17
+          },
+          "domain": "queues",
+          "file": "enqueue.ts",
+          "line": 18,
+          "reason": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceFile": "enqueue.ts",
+          "sourceLine": "await mail.add(\"suppressed\", {}, passedOptions);"
+        }
+      ],
+      "warnings": [
+        "queues-check: enqueue.ts:10 job options were not judged because the options object is not statically known",
+        "queues-check: enqueue.ts:11 job options were not judged because defaultJobOptions is not statically known",
+        "queues-check: enqueue.ts:13 job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions"
+      ]
+    }
+  },
+  "job-state": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": [
+        "queues-check: factory.ts:7 job-state-as-record was not judged because the queue receiver did not resolve",
+        "queues-check: imported.ts:6 job-state-as-record was not judged because the queue receiver did not resolve",
+        "queues-check: retry.ts:5 job-state-as-record was not judged because the queue receiver did not resolve"
+      ]
+    }
+  },
+  "job-state-no-globs": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": [
+        "queues-check: factory.ts:7 job-state-as-record was not judged because the queue receiver did not resolve",
+        "queues-check: imported.ts:6 job-state-as-record was not judged because the queue receiver did not resolve",
+        "queues-check: retry.ts:5 job-state-as-record was not judged because the queue receiver did not resolve"
+      ]
+    }
+  },
+  "queue-name": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": [
+        "queues-check: enqueue.ts:8 job options were not judged because the queue name did not resolve",
+        "queues-check: unnamed.ts:10 job options were not judged because the queue name did not resolve",
+        "queues-check: unnamed.ts:11 job options were not judged because the queue name did not resolve",
+        "queues-check: unnamed.ts:9 job options were not judged because the queue name did not resolve"
+      ]
+    }
+  },
+  "queue-name-no-globs": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": [
+        "queues-check: enqueue.ts:8 job options were not judged because the queue name did not resolve",
+        "queues-check: unnamed.ts:10 job options were not judged because the queue name did not resolve",
+        "queues-check: unnamed.ts:11 job options were not judged because the queue name did not resolve",
+        "queues-check: unnamed.ts:9 job options were not judged because the queue name did not resolve"
+      ]
+    }
+  }
+}

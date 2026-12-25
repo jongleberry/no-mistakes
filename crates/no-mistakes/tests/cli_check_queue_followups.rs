@@ -84,8 +84,10 @@ fn queue_required_options_resolved_receiver_check_json_snapshot() {
         report["warnings"],
         serde_json::json!([
             r#"queues-check: enqueue.ts:11 mixed-priority was not judged for queue "shared" because the flow queue has multiple definition files"#,
+            "queues-check: enqueue.ts:15 job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
             r#"queues-check: enqueue.ts:15 mixed-priority was not judged for queue "shared" because the flow queue has multiple definition files"#,
             r#"queues-check: enqueue.ts:16 mixed-priority was not judged for queue "shared" because the flow queue has multiple definition files"#,
+            "queues-check: enqueue.ts:17 job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
         ])
     );
 

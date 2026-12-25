@@ -448,6 +448,9 @@ mod cli_check_queue_standalone_policies;
 #[path = "cli_check_queue_followups.rs"]
 mod cli_check_queue_followups;
 
+#[path = "cli_check_queue_not_judged.rs"]
+mod cli_check_queue_not_judged;
+
 #[path = "cli_check_queue_priority.rs"]
 mod cli_check_queue_priority;
 

@@ -155,6 +155,21 @@ fn queue_shared_test_scope_respects_include_tests_in_prepared_reports() {
 }
 
 #[test]
+fn queue_policy_not_judged_warnings_match_in_prepared_reports() {
+    let fixtures =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-not-judged");
+    for (directory, expected) in [("job-options", 3), ("queue-name", 4), ("job-state", 3)] {
+        let root = fixtures.join(directory);
+        let standalone = standalone_check_result(&root);
+        let prepared = analyze_project_check_result(&root);
+        let warnings = standalone["warnings"].as_array().unwrap();
+        assert_eq!(warnings.len(), expected, "{directory}: {standalone}");
+        assert_eq!(prepared["warnings"], standalone["warnings"], "{directory}");
+        assert_eq!(standalone["queues"], json!([]), "{directory}");
+    }
+}
+
+#[test]
 fn queue_policies_run_without_globs_in_both_check_reports() {
     let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check");
     for (directory, kinds, advisories) in [

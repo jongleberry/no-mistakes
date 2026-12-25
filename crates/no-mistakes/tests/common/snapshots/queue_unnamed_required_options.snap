@@ -1,0 +1,62 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 152
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "class-fields.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 12,
+          "message": "job options missing attempts",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await this.queue.add(\"missing\", { id });"
+        },
+        {
+          "file": "enqueue.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 11,
+          "message": "job options missing attempts",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await local.add(\"missing\", { id });"
+        },
+        {
+          "file": "enqueue.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 12,
+          "message": "job options missing attempts",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await shared.add(\"missing\", { id });"
+        },
+        {
+          "file": "factory.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 7,
+          "message": "job options missing attempts",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await plain.add(\"missing\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: enqueue.ts:14 job options were not judged because the options object is not statically known",
+        "queues-check: enqueue.ts:15 job options were not judged because defaultJobOptions is not statically known"
+      ]
+    }
+  }
+}

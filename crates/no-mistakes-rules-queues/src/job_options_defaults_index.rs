@@ -15,16 +15,27 @@ type ByQueue = HashMap<(PathBuf, String), IndexedDefaults>;
 pub(super) struct DefaultsIndex {
     by_file_queue: ByQueue,
     by_declaration: HashMap<(PathBuf, u32), JobOptionEvidence>,
-    unresolved_declarations: HashMap<PathBuf, HashSet<u32>>,
+    /// Defaults of constructed queues whose name did not resolve.
+    unnamed: HashMap<(PathBuf, u32), JobOptionEvidence>,
+    /// The same for configured factories, which retention does not judge.
+    unnamed_factories: HashMap<(PathBuf, u32), JobOptionEvidence>,
+    /// Class fields known to be queues without a resolved construction.
+    unresolved_fields: HashSet<(PathBuf, u32)>,
 }
 
 impl DefaultsIndex {
     pub(super) fn has_unresolved_queue(&self, path: &Path, site: &JobOptionSite) -> bool {
         matches!(site.binding, Some(ProducerBinding::Local(declaration))
-            if self
-                .unresolved_declarations
-                .get(path)
-                .is_some_and(|declarations| declarations.contains(&declaration)))
+            if self.unnamed.contains_key(&(path.to_path_buf(), declaration))
+                || self.unresolved_fields.contains(&(path.to_path_buf(), declaration)))
+    }
+
+    /// The defaults of the unnamed queue behind the site's receiver. `None`
+    /// when the receiver is not known to be a queue, or its name is known.
+    pub(super) fn unnamed_queue(&self, site: &JobOptionSite) -> Option<&JobOptionEvidence> {
+        let declared = site.unnamed_queue.as_ref()?;
+        let constructed = self.unnamed.get(declared);
+        constructed.or_else(|| self.unnamed_factories.get(declared))
     }
 
     pub(super) fn lookup_evidence(
@@ -61,26 +72,23 @@ pub(super) fn index_defaults(facts: &HashMap<PathBuf, FileFacts>) -> DefaultsInd
     let mut by_file_queue = ByQueue::new();
     let mut by_file_field_queue = ByQueue::new();
     let mut by_declaration: HashMap<(PathBuf, u32), JobOptionEvidence> = HashMap::new();
-    let mut unresolved_declarations: HashMap<PathBuf, HashSet<u32>> = HashMap::new();
+    let mut unnamed: HashMap<(PathBuf, u32), JobOptionEvidence> = HashMap::new();
+    let mut unnamed_factories: HashMap<(PathBuf, u32), JobOptionEvidence> = HashMap::new();
+    let mut unresolved_fields: HashSet<(PathBuf, u32)> = HashSet::new();
     for (path, file) in facts {
-        if !file.class_fields.unresolved.is_empty() {
-            unresolved_declarations
-                .entry(path.clone())
-                .or_default()
-                .extend(&file.class_fields.unresolved);
+        for &declaration in &file.class_fields.unresolved {
+            unresolved_fields.insert((path.clone(), declaration));
+        }
+        for (declaration, evidence) in &file.unnamed_factory_queues {
+            unnamed_factories.insert((path.clone(), *declaration), evidence.clone());
         }
         for defaults in &file.queue_defaults {
+            let declared = (path.clone(), defaults.declaration);
             let Some(name) = resolved_default_queue_name(file, defaults) else {
-                unresolved_declarations
-                    .entry(path.clone())
-                    .or_default()
-                    .insert(defaults.declaration);
+                unnamed.insert(declared, defaults.evidence.clone());
                 continue;
             };
-            by_declaration.insert(
-                (path.clone(), defaults.declaration),
-                defaults.evidence.clone(),
-            );
+            by_declaration.insert(declared, defaults.evidence.clone());
             let by_name = if defaults.declaration & FIELD_ID == 0 {
                 &mut by_file_queue
             } else {
@@ -99,6 +107,8 @@ pub(super) fn index_defaults(facts: &HashMap<PathBuf, FileFacts>) -> DefaultsInd
     DefaultsIndex {
         by_file_queue,
         by_declaration,
-        unresolved_declarations,
+        unnamed,
+        unnamed_factories,
+        unresolved_fields,
     }
 }

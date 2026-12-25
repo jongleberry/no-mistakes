@@ -44,8 +44,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": [
         "queues-check: enqueue.ts:11 mixed-priority was not judged for queue \"shared\" because the flow queue has multiple definition files",
+        "queues-check: enqueue.ts:15 job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
         "queues-check: enqueue.ts:15 mixed-priority was not judged for queue \"shared\" because the flow queue has multiple definition files",
-        "queues-check: enqueue.ts:16 mixed-priority was not judged for queue \"shared\" because the flow queue has multiple definition files"
+        "queues-check: enqueue.ts:16 mixed-priority was not judged for queue \"shared\" because the flow queue has multiple definition files",
+        "queues-check: enqueue.ts:17 job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions"
       ]
     }
   }

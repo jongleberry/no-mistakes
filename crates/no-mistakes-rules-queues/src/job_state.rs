@@ -1,7 +1,7 @@
 use crate::extract_model::FileFacts;
 pub(crate) use crate::extract_model::{JobStatePattern, JobStateSite};
 use crate::graph_model::{CheckFinding, CheckSeverity};
-use crate::graph_resolution::{local_queues, resolved_binding};
+use crate::graph_resolution::{local_queues, may_be_queue, resolved_binding};
 use crate::source::relative_string;
 use crate::types::{Diagnostic, DiagnosticKind, Severity};
 use no_mistakes_rule_kernel::config::queues::QueuesTopLevelConfig;
@@ -64,7 +64,8 @@ pub(crate) fn resolve_sites<R: ImportResolverFacade>(
                 &site.binding,
                 definitions,
             ) else {
-                unresolved.push((path.clone(), index));
+                let evidence = may_be_queue(facts, resolver, remapper, path, &site.binding);
+                unresolved.push((path.clone(), index, evidence));
                 continue;
             };
             if let Some(action) = &site.action_binding {
@@ -85,12 +86,13 @@ pub(crate) fn resolve_sites<R: ImportResolverFacade>(
         site.queue_file = Some(queue.queue_file);
         site.queue_name = Some(queue.queue_name);
     }
-    for (path, index) in unresolved {
+    for (path, index, evidence) in unresolved {
         let site = &mut facts
             .get_mut(&path)
             .expect("unresolved path came from facts")
             .job_state_sites[index];
         site.unresolved_receiver = true;
+        site.queue_evidence = evidence;
     }
 }
 
@@ -129,7 +131,13 @@ pub(super) fn findings_and_diagnostics(
                         file: relative_string(root, path),
                         line: site.line,
                         message: UNRESOLVED_RECEIVER_MESSAGE.to_string(),
-                        kind: DiagnosticKind::AnalysisNote,
+                        // Any object can have a `getJob()`. `check` warns only
+                        // when something says that this one is a queue.
+                        kind: if site.queue_evidence {
+                            DiagnosticKind::PolicyNote
+                        } else {
+                            DiagnosticKind::AnalysisNote
+                        },
                     });
                 }
                 continue;

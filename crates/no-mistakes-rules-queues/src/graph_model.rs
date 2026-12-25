@@ -50,39 +50,11 @@ const STANDALONE_POLICIES: [&str; 4] = [
     "unbounded-job-retention",
 ];
 
-impl Diagnostic {
-    pub fn is_standalone_policy(&self) -> bool {
-        self.kind == DiagnosticKind::PolicyAbstention
-    }
-}
-
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CheckReport<'a> {
     pub findings: &'a [CheckFinding],
     pub diagnostics: &'a [Diagnostic],
-}
-
-pub fn format_diagnostic(diagnostic: &Diagnostic) -> String {
-    format!(
-        "{}: {}:{} {}",
-        diagnostic.severity, diagnostic.file, diagnostic.line, diagnostic.message
-    )
-}
-
-pub fn is_check_warning(diagnostic: &Diagnostic) -> bool {
-    diagnostic.is_standalone_policy()
-        || matches!(
-            diagnostic.kind,
-            DiagnosticKind::WorkerRateLimitUnresolved | DiagnosticKind::CheckAbstention
-        )
-}
-
-pub fn format_aggregate_warning(diagnostic: &Diagnostic) -> String {
-    format!(
-        "queues-check: {}:{} {}",
-        diagnostic.file, diagnostic.line, diagnostic.message
-    )
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -129,6 +101,12 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
                         facts.debounce_ttl_abstentions.iter().map(|&line| {
                             (line, DEBOUNCE_TTL_ABSTENTION, DiagnosticKind::AnalysisNote)
                         }),
+                    )
+                    .chain(
+                        facts
+                            .policy_notes
+                            .iter()
+                            .map(|&(line, message)| (line, message, DiagnosticKind::PolicyNote)),
                     )
                     .map(|(line, message, kind)| Diagnostic {
                         kind,

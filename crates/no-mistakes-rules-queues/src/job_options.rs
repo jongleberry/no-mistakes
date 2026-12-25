@@ -28,6 +28,7 @@ mod walk;
 
 pub(crate) use defaults::{
     note_argument_options, note_constructed_defaults, note_factory_defaults, note_unbound_defaults,
+    note_unnamed_factory,
 };
 pub(crate) use judge::judge_into_facts;
 pub(crate) use note::note_call;

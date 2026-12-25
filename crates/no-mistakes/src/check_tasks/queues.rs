@@ -5,7 +5,9 @@ use no_mistakes::codebase::rules::allow_audit::QueueAuditResult;
 use no_mistakes::codebase::rules::{suppress_domain_findings_with_sources, SuppressionTarget};
 use no_mistakes::codebase::ts_source::SourceStore;
 use no_mistakes::config::v2::NoMistakesConfig;
-use no_mistakes::queue::{format_aggregate_warning, is_check_warning, CheckFinding, Diagnostic};
+use no_mistakes::queue::{
+    format_aggregate_warning, is_aggregate_warning, CheckFinding, Diagnostic,
+};
 
 pub fn run_queue_check(
     root: &std::path::Path,
@@ -32,12 +34,12 @@ pub fn run_queue_check(
                     )?;
                 if !queue_topology_configured(config) {
                     report.check.retain(CheckFinding::is_standalone_policy);
-                    report.diagnostics.retain(Diagnostic::is_standalone_policy);
+                    report.diagnostics.retain(Diagnostic::needs_no_globs);
                 }
                 let mut warnings = report
                     .diagnostics
                     .into_iter()
-                    .filter(is_check_warning)
+                    .filter(is_aggregate_warning)
                     .collect();
                 let suppressed = suppress_domain_findings_with_sources(
                     root,

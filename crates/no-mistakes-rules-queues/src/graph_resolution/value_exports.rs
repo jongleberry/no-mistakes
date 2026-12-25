@@ -129,7 +129,7 @@ impl<R: ImportResolverFacade> OriginResolver<'_, R> {
     }
 }
 
-fn imported_binding<'a>(file: &'a FileFacts, local: &str) -> Option<(&'a str, &'a str)> {
+pub(super) fn imported_binding<'a>(file: &'a FileFacts, local: &str) -> Option<(&'a str, &'a str)> {
     if let Some((specifier, imported)) = file.string_imports.get(local) {
         return Some((specifier.as_str(), imported.as_str()));
     }

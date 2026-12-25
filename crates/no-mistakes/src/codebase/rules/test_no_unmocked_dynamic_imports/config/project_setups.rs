@@ -52,6 +52,7 @@ pub(in super::super) fn explicit_project_setup_data(
             explicit_project: true,
             runner: super::discovery::Runner::Vitest,
             project_name: Some(name.clone()),
+            unproven: false,
         });
     }
     Ok(data)

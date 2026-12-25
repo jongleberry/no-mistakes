@@ -29,5 +29,24 @@ fn collect_resource_edges(
     candidates: &[PathBuf],
     interner: &PathInterner,
 ) -> (Vec<Edge>, ResourceEdgeDetails, Vec<ResourceGraphDiagnostic>) {
-    collect_timed_resource_edges(root, files, facts, candidates, interner, false).0
+    let config = TsConfig {
+        dir: root.to_path_buf(),
+        paths: Vec::new(),
+        paths_dir: root.to_path_buf(),
+        base_url: None,
+    };
+    let workspace = Default::default();
+    let module_urls = |importer: &Path, call: &ResourceCall| {
+        module_url_candidates(call, importer, &ImportResolver::new(&config), &workspace)
+    };
+    collect_timed_resource_edges(
+        root,
+        files,
+        facts,
+        candidates,
+        interner,
+        false,
+        &module_urls,
+    )
+    .0
 }

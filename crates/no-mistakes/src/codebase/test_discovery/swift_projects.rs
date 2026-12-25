@@ -91,8 +91,6 @@ fn from_packages(
                     .map(|target| {
                         let project = ConfigProject {
                             config: Some(package_slash.to_string()),
-                            run_config: None,
-                            workspace: false,
                             policy_name: Some(target.name.clone()),
                             runner_project_arg: Some(target.name.clone()),
                             scope: target
@@ -108,12 +106,7 @@ fn from_packages(
                                 })
                                 .collect(),
                             exclude: super::filters::swift_exclusions(root, target),
-                            directory_fallback: None,
-                            declared_deadlines: Default::default(),
-                            matcher_warnings: Vec::new(),
-                            vitest_concurrent: false,
-                            vitest_setup: Vec::new(),
-                            module_name_mapper: Vec::new(),
+                            ..Default::default()
                         };
                         (target, project)
                     })
@@ -124,19 +117,11 @@ fn from_packages(
         if package_projects.is_empty() && *explicit {
             projects.push(ConfigProject {
                 config: Some(package_slash.to_string()),
-                run_config: None,
-                workspace: false,
                 policy_name: Some(package_slash.to_string()),
                 runner_project_arg: None,
                 scope: Some(package_slash.to_string()),
                 include: vec![format!("{package_slash}/Tests/**/*.swift")],
-                exclude: Vec::new(),
-                directory_fallback: None,
-                declared_deadlines: Default::default(),
-                matcher_warnings: Vec::new(),
-                vitest_concurrent: false,
-                vitest_setup: Vec::new(),
-                module_name_mapper: Vec::new(),
+                ..Default::default()
             });
         } else {
             projects.extend(package_projects);
@@ -186,19 +171,12 @@ fn configured_swift_project(
     }
     Some(ConfigProject {
         config: swift_package_for_policy(project_name, policy, packages),
-        run_config: None,
-        workspace: false,
         policy_name: Some(project_name.to_string()),
         runner_project_arg: None,
         scope: None,
         include: prefix_globs(root, root, &policy.include),
         exclude: prefix_globs(root, root, &policy.exclude),
-        directory_fallback: None,
-        declared_deadlines: Default::default(),
-        matcher_warnings: Vec::new(),
-        vitest_concurrent: false,
-        vitest_setup: Vec::new(),
-        module_name_mapper: Vec::new(),
+        ..Default::default()
     })
 }
 

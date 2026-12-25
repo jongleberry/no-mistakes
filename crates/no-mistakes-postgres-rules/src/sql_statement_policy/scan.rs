@@ -1,6 +1,8 @@
 use super::{clauses::clause_finding, CompiledOptions, RULE_ID};
 use no_mistakes_postgres_engine::{
-    statements::SqlFactSite, SqlSchemaFileFacts, SqlSettingUse, SqlStatementFileFacts,
+    rule_options::{unparsed_sql, unrecoverable_sql},
+    statements::SqlFactSite,
+    SqlSchemaFileFacts, SqlSettingUse, SqlStatementFileFacts,
 };
 use no_mistakes_postgres_sql::migration::TRANSACTION_CONTROL_KINDS;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -57,7 +59,7 @@ pub fn statement_findings(
     if file.parse_failed && opts.fail_unanalyzable {
         findings.extend(
             file.parse_failure_sites()
-                .map(|(site, line)| (site, unanalyzable(rel, line))),
+                .map(|(site, line)| (site, unparsed(rel, line))),
         );
     }
     for (index, setting) in file.setting_uses.iter().enumerate() {
@@ -105,16 +107,36 @@ fn statement_message(file: &str, line: usize, kind: &str, embedded: bool) -> Str
     }
 }
 
+/// A call whose SQL text is unknown.
 pub fn unanalyzable(file: &str, line: usize) -> RuleFinding {
+    unknown(
+        file,
+        line,
+        unrecoverable_sql(&format!(
+            "{file}:{line}: executed SQL is not statically recoverable for statement policy"
+        )),
+    )
+}
+
+/// Executed SQL whose text is known but does not parse.
+fn unparsed(file: &str, line: usize) -> RuleFinding {
+    unknown(
+        file,
+        line,
+        unparsed_sql(&format!(
+            "{file}:{line}: executed SQL could not be parsed for statement policy"
+        )),
+    )
+}
+
+fn unknown(file: &str, line: usize, message: String) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
         rule: RULE_ID.into(),
         file: file.into(),
         line,
-        message: format!(
-            "{file}:{line}: executed SQL is not statically recoverable for statement policy"
-        ),
+        message,
         import: None,
         target: Some("unanalyzable-sql".into()),
     }

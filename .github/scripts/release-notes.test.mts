@@ -19,7 +19,7 @@ test("docs/release-notes.md holds no entries of its own", () => {
   assert.doesNotMatch(page, /^##/mu, "add a file under docs/release-notes/ instead");
 });
 
-test("the page groups entries by section, in issue order, with links that work there", () => {
+test("the page groups entries by section, untitled first, in issue order, with links", () => {
   assert.equal(
     unreleasedPage(join(fixtures, "valid")),
     readFileSync(join(fixtures, "page.md"), "utf8"),

@@ -85,10 +85,15 @@ function readEntryFiles(root) {
   return readdirSync(dir).map((name) => [name, readFileSync(join(dir, name), "utf8")]);
 }
 
+// An entry without a title would read as part of the titled one above it.
+const hasTitle = (entry) => Number(entry.body.startsWith("###"));
+
 function buildPage(title, entries, target) {
   const blocks = [`# ${title}`];
   for (const [id, heading] of SECTIONS) {
-    const inSection = entries.filter((entry) => entry.section === id);
+    const inSection = entries
+      .filter((entry) => entry.section === id)
+      .sort((left, right) => hasTitle(left) - hasTitle(right));
     if (inSection.length === 0) continue;
     blocks.push(`## ${heading}`, ...inSection.map((entry) => relink(entry.body, target)));
   }

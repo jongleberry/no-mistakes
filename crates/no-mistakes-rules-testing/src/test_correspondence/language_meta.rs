@@ -44,8 +44,16 @@ impl Language {
             Self::Kotlin => FrontendLayout {
                 extensions: &["kt"],
                 patterns: &["*Test.kt", "*Tests.kt"],
-                directories: &["src/test/kotlin", "src/commonTest/kotlin"],
-                sources: &["src/main/kotlin", "src/commonMain/kotlin"],
+                directories: &[
+                    "src/test/kotlin",
+                    "src/commonTest/kotlin",
+                    "src/jvmTest/kotlin",
+                ],
+                sources: &[
+                    "src/main/kotlin",
+                    "src/commonMain/kotlin",
+                    "src/jvmMain/kotlin",
+                ],
             },
             Self::Elixir => FrontendLayout {
                 extensions: &["ex", "exs"],

@@ -66,7 +66,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "rust/app/src/uncovered.rs",
           "line": 1,
-          "message": "rust/app/src/uncovered.rs: source has no corresponding test",
+          "message": "rust/app/src/uncovered.rs: source has no corresponding test; add one, for example rust/app/src/uncovered_tests.rs",
           "rule": "test-correspondence",
           "sourceLine": "pub const VALUE: u8 = 1;"
         },
@@ -161,7 +161,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "rust/other/src/lib.rs",
           "line": 1,
-          "message": "rust/other/src/lib.rs: source has no corresponding test",
+          "message": "rust/other/src/lib.rs: source has no corresponding test; add one, for example rust/other/src/lib_tests.rs",
           "rule": "test-correspondence",
           "sourceLine": "pub const VALUE: u8 = 1;"
         },
@@ -197,7 +197,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "ts/app/src/uncovered.ts",
           "line": 1,
-          "message": "ts/app/src/uncovered.ts: source has no corresponding test",
+          "message": "ts/app/src/uncovered.ts: source has no corresponding test; add one, for example ts/app/src/uncovered.test.ts",
           "rule": "test-correspondence",
           "sourceLine": "export const uncovered = 1;"
         },
@@ -212,7 +212,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "ts/other/foreign.ts",
           "line": 1,
-          "message": "ts/other/foreign.ts: source has no corresponding test",
+          "message": "ts/other/foreign.ts: source has no corresponding test; add one, for example ts/other/foreign.test.ts",
           "rule": "test-correspondence",
           "sourceLine": "export const foreign = 1;"
         }

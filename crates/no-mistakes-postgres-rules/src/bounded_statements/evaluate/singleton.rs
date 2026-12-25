@@ -1,7 +1,7 @@
 //! One-row columns: unique-key rows, direct column equalities, and validated foreign keys.
 mod foreign;
 
-use super::keys::Keys;
+use super::keys::{table_pinned_columns, Keys};
 use super::propagation;
 use no_mistakes_postgres_engine::statements::{
     SqlBoundItemKind, SqlBoundPin, SqlBoundQuery, SqlPinSource,
@@ -17,7 +17,7 @@ pub(super) fn finish(
     keys: &[Keys],
     bounded: &mut [bool],
 ) {
-    let mut columns = single_columns(query);
+    let mut columns = single_columns(query, catalog);
     for _ in 0..STEPS {
         let before_bounded = bounded.to_vec();
         let before_columns = columns.clone();
@@ -32,15 +32,16 @@ pub(super) fn finish(
     }
 }
 
-fn single_columns(query: &SqlBoundQuery) -> Vec<BTreeSet<String>> {
+fn single_columns(query: &SqlBoundQuery, catalog: &SchemaCatalog) -> Vec<BTreeSet<String>> {
     query
         .items
         .iter()
         .map(|item| {
             item.pins
                 .iter()
-                .filter(|pin| pin.single_value && unconditional(pin))
-                .map(|pin| pin.column.clone())
+                .zip(table_pinned_columns(item, catalog))
+                .filter(|(pin, _)| pin.single_value && one_value(pin))
+                .filter_map(|(_, column)| column)
                 .collect()
         })
         .collect()
@@ -109,8 +110,11 @@ pub(super) fn physical_pinned(
 }
 
 pub(super) fn unconditional(pin: &SqlBoundPin) -> bool {
+    pin.expression.is_none() && one_value(pin)
+}
+
+fn one_value(pin: &SqlBoundPin) -> bool {
     pin.alternative.is_none()
-        && pin.expression.is_none()
         && !pin.null_safe
         && !pin.unqualified_candidate
         && pin.reads.is_empty()

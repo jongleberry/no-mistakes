@@ -1,6 +1,6 @@
 use super::super::identifier_arg;
 use crate::extract_helpers::{literal_or_import, processor_specifier};
-use crate::extract_model::{EnqueuePriority, ProducerSite, WorkerSite};
+use crate::extract_model::{EnqueuePriority, ProducerBinding, ProducerSite, WorkerSite};
 use crate::extract_visitor::QueueVisitor;
 use crate::source::line_number;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
@@ -16,7 +16,7 @@ pub(super) fn note_enqueue<'a>(
     let Some(binding) = call
         .arguments
         .get(queue_index)
-        .and_then(|arg| queue_binding(visitor, arg))
+        .and_then(|arg| queue_binding(visitor, arg, call.span.start))
     else {
         visitor.facts.diagnostics.push((
             line_number(visitor.source, call.span.start),
@@ -43,24 +43,26 @@ pub(super) fn note_enqueue<'a>(
         ),
         None => EnqueuePriority::Unprioritized,
     };
-    let producer_binding = visitor.producer_binding(&binding, call.span.start);
     visitor.facts.producers.push(ProducerSite {
         file: visitor.path.to_path_buf(),
         line: line_number(visitor.source, call.span.start),
-        binding: producer_binding,
+        binding: binding.clone(),
         job: job.clone(),
         job_import,
         raw_job,
-        worker_index: visitor.worker_stack.last().copied(),
+        worker_index: None,
         ordering_key: None,
         self_dedup: false,
         priority,
     });
-    crate::job_options::note_argument_options(visitor, &binding, &job, call, options);
+    visitor.workers.own_producers(recorded..recorded + 1);
+    crate::job_options::note_argument_options(visitor, binding.clone(), &job, call, options);
     if let Some(index) = options {
         crate::single_flight::note_ordering_key(visitor, call, index, recorded);
         if let Some(expr) = call.arguments.get(index).and_then(Argument::as_expression) {
-            super::super::dedup::note_dedup_argument(visitor, call, expr, job, recorded);
+            visitor.hold_imported_notes(&binding, |visitor| {
+                super::super::dedup::note_dedup_argument(visitor, call, expr, job, recorded);
+            });
         }
     }
 }
@@ -112,23 +114,34 @@ pub(super) fn note_worker(
         processor_file: None,
         sweep_calls: Vec::new(),
         wildcard: true,
+        class_worker: false,
     });
     let index = visitor.facts.workers.len() - 1;
     visitor
         .worker_rate_limit
         .note_worker_span(call.span.start, index);
+    visitor.workers.record(call.span.start, index);
     if let Some(arg) = call.arguments.get(processor_index) {
         if crate::extract_job_id::is_imported_callee(visitor, &call.callee) {
             visitor.note_rate_limit_processor(arg, index, true);
         }
         let span = arg.span();
-        visitor.processor_spans.push((span.start, span.end, index));
+        visitor
+            .processor_spans
+            .push((span.start, span.end, call.span.start));
     }
 }
 
-fn queue_binding(visitor: &mut QueueVisitor<'_>, arg: &Argument<'_>) -> Option<String> {
+fn queue_binding(
+    visitor: &mut QueueVisitor<'_>,
+    arg: &Argument<'_>,
+    at: u32,
+) -> Option<ProducerBinding> {
     if let Some(name) = identifier_arg(arg) {
-        return Some(name);
+        return Some(visitor.producer_binding(&name, at));
+    }
+    if let Some(field) = visitor.field_binding(arg.as_expression()?) {
+        return Some(field);
     }
     let Expression::StaticMemberExpression(member) = arg.as_expression()? else {
         return None;
@@ -143,7 +156,7 @@ fn queue_binding(visitor: &mut QueueVisitor<'_>, arg: &Argument<'_>) -> Option<S
         binding.clone(),
         (specifier.clone(), member_name.to_string()),
     );
-    Some(binding)
+    Some(visitor.producer_binding(&binding, at))
 }
 
 fn processor_binding(

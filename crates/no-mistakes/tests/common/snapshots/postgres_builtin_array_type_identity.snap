@@ -129,11 +129,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "migrations/05_brackets.sql",
-          "line": 3,
-          "message": "migrations/05_brackets.sql: column:public.samples.ids: allow entry column:public.samples.ids cannot excuse a uuid[] column",
+          "file": "brackets.yml",
+          "line": 10,
+          "message": "allow entry column:public.samples.plain cannot excuse a uuid[] column; remove the entry",
           "rule": "postgres-array-columns",
-          "sourceLine": "ids pg_catalog._uuid[],",
+          "sourceLine": "- {object: 'column:public.samples.plain', reason: Legacy references}",
+          "target": "column:public.samples.plain"
+        },
+        {
+          "file": "brackets.yml",
+          "line": 11,
+          "message": "allow entry column:public.samples.converted cannot excuse a uuid[] column; remove the entry",
+          "rule": "postgres-array-columns",
+          "sourceLine": "- {object: 'column:public.samples.converted', reason: Legacy references}",
+          "target": "column:public.samples.converted"
+        },
+        {
+          "file": "brackets.yml",
+          "line": 9,
+          "message": "allow entry column:public.samples.ids cannot excuse a uuid[] column; remove the entry",
+          "rule": "postgres-array-columns",
+          "sourceLine": "- {object: 'column:public.samples.ids', reason: Legacy references}",
           "target": "column:public.samples.ids"
         },
         {
@@ -147,26 +163,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/05_brackets.sql",
           "line": 4,
-          "message": "migrations/05_brackets.sql: column:public.samples.plain: allow entry column:public.samples.plain cannot excuse a uuid[] column",
-          "rule": "postgres-array-columns",
-          "sourceLine": "plain uuid[],",
-          "target": "column:public.samples.plain"
-        },
-        {
-          "file": "migrations/05_brackets.sql",
-          "line": 4,
           "message": "migrations/05_brackets.sql: column:public.samples.plain: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
           "rule": "postgres-array-columns",
           "sourceLine": "plain uuid[],",
           "target": "column:public.samples.plain"
-        },
-        {
-          "file": "migrations/05_brackets.sql",
-          "line": 5,
-          "message": "migrations/05_brackets.sql: column:public.samples.converted: allow entry column:public.samples.converted cannot excuse a uuid[] column",
-          "rule": "postgres-array-columns",
-          "sourceLine": "converted integer[],",
-          "target": "column:public.samples.converted"
         },
         {
           "file": "migrations/05_brackets.sql",
@@ -198,12 +198,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "migrations/05_brackets.sql",
-          "line": 3,
-          "message": "migrations/05_brackets.sql: column:public.samples.ids: allow entry column:public.samples.ids cannot excuse a uuid[] column",
+          "file": "brackets-catalog.yml",
+          "line": 10,
+          "message": "allow entry column:public.samples.ids cannot excuse a uuid[] column; remove the entry",
           "rule": "postgres-array-columns",
-          "sourceLine": "ids pg_catalog._uuid[],",
+          "sourceLine": "- {object: 'column:public.samples.ids', reason: Legacy references}",
           "target": "column:public.samples.ids"
+        },
+        {
+          "file": "brackets-catalog.yml",
+          "line": 11,
+          "message": "allow entry column:public.samples.plain cannot excuse a uuid[] column; remove the entry",
+          "rule": "postgres-array-columns",
+          "sourceLine": "- {object: 'column:public.samples.plain', reason: Legacy references}",
+          "target": "column:public.samples.plain"
+        },
+        {
+          "file": "brackets-catalog.yml",
+          "line": 12,
+          "message": "allow entry column:public.samples.converted cannot excuse a uuid[] column; remove the entry",
+          "rule": "postgres-array-columns",
+          "sourceLine": "- {object: 'column:public.samples.converted', reason: Legacy references}",
+          "target": "column:public.samples.converted"
         },
         {
           "file": "migrations/05_brackets.sql",
@@ -216,26 +232,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/05_brackets.sql",
           "line": 4,
-          "message": "migrations/05_brackets.sql: column:public.samples.plain: allow entry column:public.samples.plain cannot excuse a uuid[] column",
-          "rule": "postgres-array-columns",
-          "sourceLine": "plain uuid[],",
-          "target": "column:public.samples.plain"
-        },
-        {
-          "file": "migrations/05_brackets.sql",
-          "line": 4,
           "message": "migrations/05_brackets.sql: column:public.samples.plain: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
           "rule": "postgres-array-columns",
           "sourceLine": "plain uuid[],",
           "target": "column:public.samples.plain"
-        },
-        {
-          "file": "migrations/05_brackets.sql",
-          "line": 5,
-          "message": "migrations/05_brackets.sql: column:public.samples.converted: allow entry column:public.samples.converted cannot excuse a uuid[] column",
-          "rule": "postgres-array-columns",
-          "sourceLine": "converted integer[],",
-          "target": "column:public.samples.converted"
         },
         {
           "file": "migrations/05_brackets.sql",

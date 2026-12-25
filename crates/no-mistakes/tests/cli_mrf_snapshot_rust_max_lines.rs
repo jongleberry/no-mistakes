@@ -99,6 +99,16 @@ fn rust_max_lines_per_file_json_matches_snapshot() {
             "line-counts",
             "line-count-lifetime-string-at.yml",
         ),
+        (
+            "line_count_c_raw_string",
+            "line-counts",
+            "line-count-c-raw-string.yml",
+        ),
+        (
+            "line_count_shebang_and_bom",
+            "line-counts",
+            "line-count-shebang-and-bom.yml",
+        ),
     ]
     .map(|(label, fixture, config)| {
         (

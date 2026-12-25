@@ -23,9 +23,10 @@ not crowd production modules.
 ## What it catches/requires
 
 Non-test Rust files must stay within `srcMax`; test files must stay within
-`testMax`. Blank lines and comment-only lines (including documentation and
-nested block comments) are ignored. Whitespace between comments on the same
-line is ignored too. A line containing both code and comments counts once.
+`testMax`. Blank lines, a leading `#!` shebang line, and comment-only lines
+(including documentation and nested block comments) are ignored; a leading UTF-8
+byte order mark is stripped before counting, while `#![...]` inner attributes
+still count. Whitespace between comments on the same line is ignored too. A line containing both code and comments counts once.
 String and raw-string literal body lines containing text count even when they
 contain comment markers; entirely blank lines are skipped, including inside literals.
 

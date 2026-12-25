@@ -1,0 +1,15 @@
+---
+source: crates/no-mistakes/tests/cli_check_queue_worker_declarations.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "findings": [],
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "file": "src/class-after-processor.ts",
+      "line": 15,
+      "message": "unmatched-worker was not judged because this worker is a class, and queues injected into its producers are not read"
+    }
+  ]
+}

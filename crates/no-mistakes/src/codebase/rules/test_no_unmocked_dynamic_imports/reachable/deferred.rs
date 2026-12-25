@@ -56,7 +56,7 @@ impl reachable::Host for Adapter<'_> {
     }
     fn selected(&self, file: &Path) -> bool {
         crate::codebase::dependencies::extract::is_indexable(file)
-            && !is_under_skipped_dir(self.ctx.root, self.ctx.config, file)
+            && !is_under_skipped_dir(&self.ctx, file)
     }
     fn with_imports(
         &self,

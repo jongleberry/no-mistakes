@@ -1,5 +1,6 @@
 use super::AllowedMigration as RuleAllowedMigration;
 use no_mistakes_postgres_engine::PostgresSchemaOptions;
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 
@@ -28,6 +29,7 @@ pub struct CompiledOptions {
     pub schema: PostgresSchemaOptions,
     pub allowed_migrations: Vec<RuleAllowedMigration>,
     pub missing: Vec<RuleFinding>,
+    pub config: ConfigEntries,
 }
 
 pub fn compile_options(opts: &Options) -> CompiledOptions {
@@ -51,6 +53,7 @@ pub fn compile_options(opts: &Options) -> CompiledOptions {
             })
             .collect(),
         missing: Vec::new(),
+        config: ConfigEntries::default(),
     }
 }
 

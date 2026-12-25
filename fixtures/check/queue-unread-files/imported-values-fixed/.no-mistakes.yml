@@ -1,0 +1,12 @@
+queues:
+  factories:
+    enqueue:
+      - callee: makeEnqueue
+        queue: 0
+        job: 1
+        optionsOnReturnedCall: 1
+  requiredJobOptions: [attempts]
+  singleFlight:
+    "@shop/cleanup": [sweepCarts, sweepFiles, sweepSessions, sweepTenants]
+    "./legacy/sweeps": [sweepUploads]
+    "./sweep-default": [default]

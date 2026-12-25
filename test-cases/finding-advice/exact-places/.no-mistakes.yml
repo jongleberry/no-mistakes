@@ -1,0 +1,59 @@
+version: 2
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      include: [src/db/*.ts]
+      importSpecifier: '@example/db'
+      executorNames: [query]
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      include: [src/db/*.ts]
+      importSpecifier: '@example/db'
+      executorNames: [query]
+      bannedShapes: [correlated-exists-set-operation]
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      baselineFile: counts.json
+      shapes:
+        - { name: tables, select: { kind: tables } }
+  - rule: github-actions-no-required-pr-path-filters
+    scope: repository
+    options: { workflows: [.github/workflows/tagged.yml] }
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: [config/app.yml]
+          valueAssertions:
+            - { key: runtime.mode, kind: equals-file, file: config/base.yml }
+            - { key: 'services.[].image', kind: equals-file, file: config/base.yml }
+            - { key: runtime.level, kind: equals-file, file: config/base.yml }
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ['src/domain/**']
+      forbiddenModules: ['node:fs']
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options:
+      temporaryGroups:
+        - selectors:
+            - left-pad@1.3.0
+            - left-pad@1.2.0
+          reason: both were needed for the upgrade
+          eligibleForRemovalAt: '2027-01-02T03:04:05Z'
+  - rule: crap
+    scope: repository
+    include: ['src/domain/**']
+    options:
+      max: 30
+      lcovFiles: [coverage.lcov]
+      scope:
+        kind: file
+        paths:
+          - src/domain/files.ts
+          - src/domain/gone.ts

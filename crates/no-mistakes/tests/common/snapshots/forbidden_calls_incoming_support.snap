@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/provider.mts",
           "import": "client.get",
           "line": 1,
-          "message": "forbidden call (application #1): module export `@vendor/valkey#primary.get`",
+          "message": "forbidden call (application #1): module export `@vendor/valkey#primary.get`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function factory() { return ({ client }) => client.get(); }",
           "target": "module export `@vendor/valkey#primary.get`"

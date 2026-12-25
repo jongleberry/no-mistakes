@@ -103,13 +103,9 @@ impl ScopeVisitor<'_> {
 fn gap_span(effect: &InventoryEffect) -> Option<(u32, u32)> {
     match effect {
         InventoryEffect::Unresolved { origin, call_span }
-        | InventoryEffect::MemberRead { origin, call_span }
-        | InventoryEffect::UnreadUse {
-            origin,
-            call_span,
-            value: true,
-            ..
-        } => property(origin).is_none_or(runs_sql).then_some(*call_span),
+        | InventoryEffect::MemberRead { origin, call_span } => {
+            property(origin).is_none_or(runs_sql).then_some(*call_span)
+        }
         InventoryEffect::ForwardCall {
             origin, call_span, ..
         } => property(origin).is_some_and(runs_sql).then_some(*call_span),

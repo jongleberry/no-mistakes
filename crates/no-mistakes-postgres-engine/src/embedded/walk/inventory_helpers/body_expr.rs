@@ -60,6 +60,11 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
     fn visit_return_statement(&mut self, stmt: &oxc_ast::ast::ReturnStatement<'a>) {
         if let Some(expr) = &stmt.argument {
             self.record_returned(expr);
+            if !self.ctx.opened.is_empty() {
+                if let Some(built) = super::library_built::built(self, expr).cloned() {
+                    self.mark_built_unresolved(&built, expr.span());
+                }
+            }
             self.visit_quiet(expr);
         }
     }

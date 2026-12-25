@@ -153,6 +153,41 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "issue-9237/exact-alias-and-scope", "check.yml"),
             ),
             (
+                "issue_9237_imports_redirect",
+                rules_path(RULE, "issue-9237/imports-redirect", "."),
+                rules_path(RULE, "issue-9237/imports-redirect", "check.yml"),
+            ),
+            (
+                "issue_9237_root_package_prefix",
+                rules_path(RULE, "issue-9237/root-package-prefix", "."),
+                rules_path(RULE, "issue-9237/root-package-prefix", "check.yml"),
+            ),
+            (
+                "issue_9237_bare_scope_prefix",
+                rules_path(RULE, "issue-9237/bare-scope-prefix", "."),
+                rules_path(RULE, "issue-9237/bare-scope-prefix", "check.yml"),
+            ),
+            (
+                "issue_9237_exact_and_unbuilt_wildcard",
+                rules_path(RULE, "issue-9237/exact-and-unbuilt-wildcard", "."),
+                rules_path(RULE, "issue-9237/exact-and-unbuilt-wildcard", "check.yml"),
+            ),
+            (
+                "issue_9237_exact_and_unbuilt_paths",
+                rules_path(RULE, "issue-9237/exact-and-unbuilt-paths", "."),
+                rules_path(RULE, "issue-9237/exact-and-unbuilt-paths", "check.yml"),
+            ),
+            (
+                "issue_9237_narrower_paths_alias",
+                rules_path(RULE, "issue-9237/narrower-paths-alias", "."),
+                rules_path(RULE, "issue-9237/narrower-paths-alias", "check.yml"),
+            ),
+            (
+                "issue_9237_require_condition",
+                rules_path(RULE, "issue-9237/require-condition", "."),
+                rules_path(RULE, "issue-9237/require-condition", "check.yml"),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),

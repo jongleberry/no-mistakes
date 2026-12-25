@@ -175,6 +175,50 @@ fn napi_matches_cli_for_issue_9237_cases() {
                 "packages/ui/src/action-button.tsx",
             ],
         ),
+        (
+            "imports-redirect",
+            vec![
+                "app/src/local/local-button.tsx",
+                "packages/built/src/button.tsx",
+                "packages/compiled/src/compiled-button.tsx",
+                "packages/ui/src/action-button.tsx",
+            ],
+        ),
+        (
+            "root-package-prefix",
+            vec!["packages/ui/src/action-button.tsx"],
+        ),
+        ("bare-scope-prefix", vec!["src/action-button.tsx"]),
+        (
+            "exact-and-unbuilt-wildcard",
+            vec![
+                "packages/ui/src/button.tsx",
+                "packages/ui/src/card-button.tsx",
+            ],
+        ),
+        (
+            "exact-and-unbuilt-paths",
+            vec![
+                "packages/ds/src/button.tsx",
+                "packages/ds/src/card-button.tsx",
+            ],
+        ),
+        (
+            "narrower-paths-alias",
+            vec![
+                "packages/acme-forms/widget-button.tsx",
+                "packages/design/forms/submit-button.tsx",
+                "packages/ui/src/action-button.tsx",
+            ],
+        ),
+        (
+            "require-condition",
+            vec![
+                "packages/both/src/cjs/cjs-button.tsx",
+                "packages/both/src/esm/esm-button.tsx",
+                "packages/ui/src/cjs/cjs-button.tsx",
+            ],
+        ),
         ("quiet-loads", vec![]),
     ] {
         let mut options = json!({

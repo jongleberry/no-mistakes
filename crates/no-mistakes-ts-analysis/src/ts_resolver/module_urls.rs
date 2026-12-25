@@ -56,13 +56,27 @@ impl ImportResolver<'_> {
     pub(super) fn mapped_prefix_paths(&self, prefix: &str) -> Vec<PathBuf> {
         let config = self.tsconfig();
         let anchor = config.base_url.as_ref().unwrap_or(&config.paths_dir);
-        config
-            .paths
-            .iter()
-            .filter(|(alias, _)| !alias.contains('*') && alias.starts_with(prefix))
-            .flat_map(|(_, replacements)| replacements.iter().map(|path| anchor.join(path)))
-            .map(|path| normalize_path(&path))
-            .collect()
+        let mut results = Vec::new();
+        for (alias, replacements) in &config.paths {
+            match alias.split_once('*') {
+                None if alias.starts_with(prefix) => {
+                    for path in replacements {
+                        results.push(normalize_path(&anchor.join(path)));
+                    }
+                }
+                Some((before, after))
+                    if before.starts_with(prefix)
+                        && (before.len() > prefix.len() || !after.is_empty()) =>
+                {
+                    for path in replacements {
+                        let target = path.split_once('*').map_or(path.as_str(), |(b, _)| b);
+                        results.push(normalize_path(&anchor.join(target)));
+                    }
+                }
+                _ => {}
+            }
+        }
+        results
     }
 }
 

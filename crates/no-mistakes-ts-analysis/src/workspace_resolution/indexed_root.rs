@@ -22,6 +22,27 @@ impl IndexedWorkspaceMap {
         })
     }
 
+    pub fn target_package_for_specifier(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+        load: WorkspaceLoadKind,
+        conditions: &[String],
+    ) -> Option<&WorkspacePackage> {
+        if specifier.starts_with('#') {
+            let package = self.nearest_package(importing_file)?;
+            let target = package.import_target(specifier, load, conditions)?;
+            if target.starts_with("./") {
+                return Some(package);
+            }
+            let (name, _) = package_name_and_subpath(&target)?;
+            return self
+                .package_by_name(&name)
+                .or_else(|| self.self_referencing_package(&name, Some(importing_file)));
+        }
+        self.package_for_specifier(specifier, importing_file)
+    }
+
     pub fn recognizes_specifier_from(&self, specifier: &str, importing_file: &Path) -> bool {
         self.package_for_specifier(specifier, importing_file)
             .is_some()
@@ -33,13 +54,13 @@ impl IndexedWorkspaceMap {
         }
         self.packages
             .iter()
-            .chain(self.root_package.iter())
             .filter(|package| !package.name.is_empty() && package.name.starts_with(prefix))
             .collect()
     }
 
     pub fn has_declared_dependency_with_prefix(&self, prefix: &str, from: &Path) -> bool {
         !prefix.is_empty()
+            && (!prefix.starts_with('@') || prefix.contains('/'))
             && from.ancestors().skip(1).any(|directory| {
                 self.manifest_dependency_names(&directory.join("package.json"))
                     .is_some_and(|names| names.iter().any(|name| name.starts_with(prefix)))

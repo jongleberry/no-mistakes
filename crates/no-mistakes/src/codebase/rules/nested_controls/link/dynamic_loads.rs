@@ -67,28 +67,30 @@ impl Link<'_> {
                     Some(TemplatePrefixTarget::Prefixes {
                         prefixes,
                         package_dir,
-                        fallback_if_empty,
+                        fallback_all,
                     }) => {
-                        let mut matched = false;
-                        for module_path in self.facts.ts.keys() {
-                            if module_path == path {
-                                continue;
+                        if *fallback_all {
+                            self.escape_all_other_modules(path, found, unresolved_names);
+                        } else {
+                            let mut matched = false;
+                            for module_path in self.facts.ts.keys() {
+                                if module_path == path {
+                                    continue;
+                                }
+                                let slash = normalized_slash_path(module_path);
+                                if prefixes.iter().any(|p| slash.starts_with(p.as_str())) {
+                                    self.module(module_path, found, unresolved_names);
+                                    matched = true;
+                                }
                             }
-                            let slash = normalized_slash_path(module_path);
-                            if prefixes.iter().any(|p| slash.starts_with(p.as_str())) {
-                                self.module(module_path, found, unresolved_names);
-                                matched = true;
-                            }
-                        }
-                        if !matched {
-                            if let Some(dir) = package_dir {
-                                for module_path in self.facts.ts.keys() {
-                                    if module_path != path && module_path.starts_with(dir) {
-                                        self.module(module_path, found, unresolved_names);
+                            if !matched {
+                                if let Some(dir) = package_dir {
+                                    for module_path in self.facts.ts.keys() {
+                                        if module_path != path && module_path.starts_with(dir) {
+                                            self.module(module_path, found, unresolved_names);
+                                        }
                                     }
                                 }
-                            } else if *fallback_if_empty {
-                                self.escape_all_other_modules(path, found, unresolved_names);
                             }
                         }
                     }

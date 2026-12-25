@@ -15,7 +15,7 @@ pub(crate) enum TemplatePrefixTarget {
     Prefixes {
         prefixes: Vec<String>,
         package_dir: Option<PathBuf>,
-        fallback_if_empty: bool,
+        fallback_all: bool,
     },
     /// Not declared in `package.json`, workspace manifests, or tsconfig `paths`.
     Undeclared,
@@ -26,10 +26,30 @@ pub(crate) fn record_template_prefix_target(
     prefix: String,
     target: TemplatePrefixTarget,
 ) {
-    match map.get_mut(&prefix) {
-        Some(slot @ TemplatePrefixTarget::External) => *slot = target,
-        Some(_) => {}
-        None => {
+    match (map.get_mut(&prefix), target) {
+        (Some(slot @ TemplatePrefixTarget::External), target) => *slot = target,
+        (
+            Some(TemplatePrefixTarget::Prefixes {
+                prefixes,
+                package_dir,
+                fallback_all,
+            }),
+            TemplatePrefixTarget::Prefixes {
+                prefixes: extra_prefixes,
+                package_dir: extra_dir,
+                fallback_all: extra_fallback,
+            },
+        ) => {
+            prefixes.extend(extra_prefixes);
+            prefixes.sort();
+            prefixes.dedup();
+            if package_dir.is_none() {
+                *package_dir = extra_dir;
+            }
+            *fallback_all |= extra_fallback;
+        }
+        (Some(_), _) => {}
+        (None, target) => {
             map.insert(prefix, target);
         }
     }

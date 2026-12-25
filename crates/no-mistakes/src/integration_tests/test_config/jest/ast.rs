@@ -10,6 +10,7 @@ use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod assignments;
 mod display;
 mod setup;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
@@ -33,7 +34,10 @@ pub(super) fn parse_program_options(
         crate::integration_tests::runner_config::record_unresolved_jest_config(path, 1);
         return Ok(JestRawOptions::default());
     };
-    parse_object_options(root_object, &bindings, source, &scope)
+    let mut options = parse_object_options(root_object, &bindings, source, &scope)?;
+    let names = assignments::exported_names(program, &bindings);
+    assignments::apply(program, &names, &bindings, source, &scope, &mut options)?;
+    Ok(options)
 }
 
 fn parse_object_options(
@@ -80,7 +84,8 @@ fn apply_object_properties(
                     let line = line_number(source, spread.span().start) as u32;
                     record_unresolved_jest_config(scope.path, line);
                     options.test_match_has_dynamic = true;
-                    setup::unknown(options, source, &spread.argument, scope.path, line);
+                    let unread = setup::unread(None, source, &spread.argument, scope.path, line);
+                    setup::add(options, unread);
                 }
             }
             ObjectPropertyKind::ObjectProperty(prop) => {

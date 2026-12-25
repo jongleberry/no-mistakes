@@ -34,6 +34,9 @@ impl WorkspaceInputs for SourceStore {
     fn line(&self, path: &Path) -> usize {
         super::workspace::line(path, self)
     }
+    fn entry_line(&self, path: &Path, entry: &str) -> usize {
+        super::workspace::entry_line(path, entry, self)
+    }
     fn matching_dependencies(
         &self,
         manifest: &Manifest,

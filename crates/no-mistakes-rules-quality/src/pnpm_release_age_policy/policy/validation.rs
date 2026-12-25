@@ -1,50 +1,50 @@
 use super::{push, FileKind, Issue};
 use crate::pnpm_release_age_policy::{Options, TemporaryGroup};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
-pub(super) fn temporary_selectors(opts: &Options, issues: &mut Vec<Issue>) -> HashSet<String> {
-    let mut temporary = HashSet::new();
+pub(super) fn temporary_selectors(
+    opts: &Options,
+    issues: &mut Vec<Issue>,
+) -> HashMap<String, FileKind> {
+    let mut temporary = HashMap::new();
     let mut seen = HashSet::new();
-    for selector in &opts.temporary_selectors {
-        record_selector(&mut seen, issues, selector);
-        temporary.insert(selector.to_string());
+    for (index, selector) in opts.temporary_selectors.iter().enumerate() {
+        let at = FileKind::Config("temporarySelectors", index);
+        record_selector(&mut seen, issues, at, selector);
+        temporary.entry(selector.to_string()).or_insert(at);
     }
-    for group in &opts.temporary_groups {
-        let valid = valid_group(group, issues);
+    for (index, group) in opts.temporary_groups.iter().enumerate() {
+        let at = FileKind::Config("temporaryGroups", index);
+        let valid = valid_group(group, at, issues);
         for selector in &group.selectors {
-            record_selector(&mut seen, issues, selector);
+            record_selector(&mut seen, issues, at, selector);
             if valid {
-                temporary.insert(selector.to_string());
+                temporary.entry(selector.to_string()).or_insert(at);
             }
         }
     }
     temporary
 }
 
-fn valid_group(group: &TemporaryGroup, issues: &mut Vec<Issue>) -> bool {
+fn valid_group(group: &TemporaryGroup, at: FileKind, issues: &mut Vec<Issue>) -> bool {
     let mut valid = true;
     if group.selectors.is_empty() {
         push(
             issues,
-            FileKind::Workspace,
+            at,
             "temporaryGroups",
             "selectors must contain at least one exact package@version selector",
         );
         valid = false;
     }
     if group.reason.trim().is_empty() {
-        push(
-            issues,
-            FileKind::Workspace,
-            "temporaryGroups",
-            "reason must be non-empty",
-        );
+        push(issues, at, "temporaryGroups", "reason must be non-empty");
         valid = false;
     }
     if !is_canonical_timestamp(&group.eligible_for_removal_at) {
         push(
             issues,
-            FileKind::Workspace,
+            at,
             "temporaryGroups",
             "eligibleForRemovalAt must be canonical YYYY-MM-DDTHH:mm:ssZ",
         );
@@ -54,7 +54,7 @@ fn valid_group(group: &TemporaryGroup, issues: &mut Vec<Issue>) -> bool {
         if !is_exact_selector(selector) {
             push(
                 issues,
-                FileKind::Workspace,
+                at,
                 selector,
                 "must be an exact package@version selector",
             );
@@ -64,11 +64,16 @@ fn valid_group(group: &TemporaryGroup, issues: &mut Vec<Issue>) -> bool {
     valid
 }
 
-fn record_selector(seen: &mut HashSet<String>, issues: &mut Vec<Issue>, selector: &str) {
+fn record_selector(
+    seen: &mut HashSet<String>,
+    issues: &mut Vec<Issue>,
+    at: FileKind,
+    selector: &str,
+) {
     if !seen.insert(selector.to_string()) {
         push(
             issues,
-            FileKind::Workspace,
+            at,
             selector,
             "duplicates another temporary selector",
         );

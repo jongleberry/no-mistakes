@@ -225,7 +225,7 @@ not a PostgreSQL validity verdict.
 Inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
 
 - Inputs this rule cannot prove: executor calls whose SQL has no complete recovered alternative or exceeds the 16-alternative cap (for example `query(buildSql(filters))` with an unrecoverable helper), and SQL, embedded or in a `sqlInclude` file, that fails to parse. They follow `options.unanalyzable`:
-  - `report` (default): fails as a finding, e.g. `executed SQL is not statically recoverable for generated column predicates` or `SQL could not be analyzed for generated column predicates`.
+  - `report` (default): fails as a finding, e.g. `executed SQL is not statically recoverable for generated column predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore` or `SQL could not be analyzed for generated column predicates`.
   - `advise`: a non-failing advisory with the same reason.
   - `ignore`: omitted.
 
@@ -376,7 +376,7 @@ rules:
 - file: .no-mistakes.yml
   import: public.samples.magnitude
   line: 9
-  message: 'stale postgres-generated-column-predicates extraGeneratedColumns entry: public.samples.magnitude'
+  message: 'stale postgres-generated-column-predicates extraGeneratedColumns entry: public.samples.magnitude; the catalog already lists the column as generated, so remove the entry'
   rule: postgres-generated-column-predicates
   target: magnitude
 - file: db/filter.sql

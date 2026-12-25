@@ -20,18 +20,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "public.inventory.inventory_present_idx"
         },
         {
-          "file": "public.empty_observed.removed_idx",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: public.empty_observed.removed_idx",
+          "file": "index-drift.yml",
+          "line": 12,
+          "message": "stale postgres-redundant-index allowedIndexes entry: public.inventory.\"removed.idx\"; nothing needs it, so remove the entry",
           "rule": "postgres-redundant-index",
-          "target": "public.empty_observed.removed_idx"
+          "sourceLine": "- 'public.inventory.\"removed.idx\"'",
+          "target": "public.inventory.\"removed.idx\""
         },
         {
-          "file": "public.inventory.\"removed.idx\"",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: public.inventory.\"removed.idx\"",
+          "file": "index-drift.yml",
+          "line": 13,
+          "message": "stale postgres-redundant-index allowedIndexes entry: public.empty_observed.removed_idx; nothing needs it, so remove the entry",
           "rule": "postgres-redundant-index",
-          "target": "public.inventory.\"removed.idx\""
+          "sourceLine": "- public.empty_observed.removed_idx",
+          "target": "public.empty_observed.removed_idx"
         }
       ],
       "skills": [
@@ -139,18 +141,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "public.inventory.inventory_present_idx"
         },
         {
-          "file": "public.empty_observed.removed_idx",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: public.empty_observed.removed_idx",
+          "file": "skip-index-drift.yml",
+          "line": 13,
+          "message": "stale postgres-redundant-index allowedIndexes entry: public.inventory.\"removed.idx\"; nothing needs it, so remove the entry",
           "rule": "postgres-redundant-index",
-          "target": "public.empty_observed.removed_idx"
+          "sourceLine": "- 'public.inventory.\"removed.idx\"'",
+          "target": "public.inventory.\"removed.idx\""
         },
         {
-          "file": "public.inventory.\"removed.idx\"",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: public.inventory.\"removed.idx\"",
+          "file": "skip-index-drift.yml",
+          "line": 14,
+          "message": "stale postgres-redundant-index allowedIndexes entry: public.empty_observed.removed_idx; nothing needs it, so remove the entry",
           "rule": "postgres-redundant-index",
-          "target": "public.inventory.\"removed.idx\""
+          "sourceLine": "- public.empty_observed.removed_idx",
+          "target": "public.empty_observed.removed_idx"
         }
       ],
       "skills": [

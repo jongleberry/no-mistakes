@@ -33,7 +33,9 @@ to their effective project root.
 
 For staged rollout, `baselineFile` may name a tracked JSON object mapping each
 current violation to exact `{ "tables": N, "mermaid": N }` counts. Any count
-change, resolved/deleted path, malformed JSON, or new violation fails.
+change, resolved/deleted path, malformed JSON, or new violation fails. A stale
+finding is on the entry in the baseline file. A `no-mistakes-disable-file`
+directive in the named document also hides its stale entry.
 
 ## Valid example
 
@@ -69,13 +71,13 @@ one-table budget.
 ```md
 # Title
 
-| a | b |
+| a   | b   |
 | --- | --- |
-| 1 | 2 |
+| 1   | 2   |
 
-| c | d |
+| c   | d   |
 | --- | --- |
-| 3 | 4 |
+| 3   | 4   |
 ```
 
 ## Fix

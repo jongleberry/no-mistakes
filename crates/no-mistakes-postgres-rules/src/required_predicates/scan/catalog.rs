@@ -4,6 +4,7 @@ use no_mistakes_postgres_engine::{
     catalog_finding, AllowList, CatalogObjectRef, PartitionKey, PartitionKeyElement,
     PartitionStrategy, RelationKind, SchemaCatalog, SqlRelationPredicateFact,
 };
+use no_mistakes_rule_kernel::config_entries::stale_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
@@ -60,24 +61,23 @@ pub fn catalog_findings(
     findings.extend(
         AllowList::compile(RULE_ID, opts.allow.clone())
             .expect("allow entries were validated")
-            .apply(path, expressions),
+            .with_config_entries(opts.config.clone())
+            .apply(expressions),
     );
     // Qualified and unqualified membership is indexed once, without cloning the catalog per exemption.
     let names: BTreeSet<_> = tables
         .iter()
         .flat_map(|table| [table.name.as_str(), unqualified(&table.name)])
         .collect();
-    for entry in &opts.partition_key_exemptions {
+    for (index, entry) in opts.partition_key_exemptions.iter().enumerate() {
         if !names.contains(entry.table.as_str()) {
-            findings.push(catalog_finding(
-                RULE_ID,
-                path,
-                &CatalogObjectRef::Table(entry.table.clone()),
-                &format!(
-                    "stale {RULE_ID} partitionKeyExemptions entry: {}",
-                    entry.table
-                ),
-            ));
+            let option = "partitionKeyExemptions";
+            let message = stale_message(RULE_ID, option, &entry.table);
+            let target = CatalogObjectRef::Table(entry.table.clone()).to_string();
+            findings.push(
+                opts.config
+                    .finding(RULE_ID, (option, index), message, target),
+            );
         }
     }
     findings

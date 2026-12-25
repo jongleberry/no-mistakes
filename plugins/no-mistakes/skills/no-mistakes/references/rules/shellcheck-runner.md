@@ -146,7 +146,8 @@ Inputs this rule can't prove are never treated as clean; they follow `options.un
 Use a ShellCheck-specific inline directive only when the code is intentional;
 use `no-mistakes-disable-file shellcheck-runner` when the script is generated
 and cannot be edited. Both findings and advisories honor this directive.
-The runner reports file-level diagnostics at line 1; line-based no-mistakes
+The runner reports one finding for each script, at line 1. Its message lists the
+line, code and text of every ShellCheck problem; line-based no-mistakes
 directives apply to that reported line, not the original ShellCheck location.
 
 ## Related rules

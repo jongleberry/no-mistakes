@@ -62,7 +62,9 @@ Identical messages on the same file and line collapse.
 
 Patterns run only on the intersection of the rule's existing file scope and the
 entry globs. Literal `bannedSubstrings` and `requiredFiles` behavior is
-unchanged. Substring findings stay on line 1.
+unchanged. A `bannedSubstrings` finding stays on line 1 and its message names
+the line of the first match. The config file that declares the list is not
+checked against it.
 
 ```yaml
 rules:

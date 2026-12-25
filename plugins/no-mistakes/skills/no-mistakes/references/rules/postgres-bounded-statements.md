@@ -295,7 +295,7 @@ defaults to `[select, update, delete]`; an empty list, an unknown kind or a dupl
 a configuration error. `allow` defaults to `[]`: each entry is `{object, reason}`
 with an object such as `table:currencies` or `view:public.small_codes`. An empty reason, an object that is not a
 catalog ref, or a duplicate is a configuration error, and an entry that suppresses
-nothing is reported as stale at the catalog path. An entry whose every covered
+nothing is reported as stale at its line in the config file. An entry whose every covered
 statement the domain proof accepts on its own is reported once, on that allow
 entry in the rules file. The catalog's name for the table is the object ref.
 
@@ -1130,7 +1130,7 @@ Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`,
 Inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
 
 - Inputs this rule cannot prove: executor calls whose SQL has no complete recovered alternative or exceeds the 16-alternative cap (for example `query(buildSql(filters))` with an unrecoverable helper), and SQL, embedded or in a `sqlInclude` file, that fails to parse. They follow `options.unanalyzable`:
-  - `report` (default): fails as a finding, e.g. `executed SQL is not statically recoverable for bounded statements` or `SQL could not be analyzed for bounded statements`.
+  - `report` (default): fails as a finding, e.g. `executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore` or `SQL could not be analyzed for bounded statements`.
   - `advise`: a non-failing advisory with the same reason.
   - `ignore`: omitted.
 
@@ -1200,8 +1200,8 @@ that statement-start directive.
 
 See [related behavior](postgres-bounded-statements-related.md) and [continued cases](postgres-bounded-statements-related-more.md).
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
+A stale allow entry is reported at its own line in the config file, with the
+severity of the rule. Remove the entry to clear the finding. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 

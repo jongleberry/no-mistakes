@@ -27,7 +27,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -61,7 +61,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -83,7 +83,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -105,7 +105,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -127,7 +127,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -149,7 +149,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -171,7 +171,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -193,7 +193,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -215,7 +215,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/factory.mts",
           "import": "forbidden",
           "line": 4,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "vi.mock('./analysis.mts', () => { forbidden(); return { analyze: () => null } })",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -249,7 +249,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/function-factory.mts",
           "import": "forbidden",
           "line": 4,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "vi.mock('./analysis.mts', () => { forbidden(); return { analyze: () => null } })",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -283,7 +283,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -305,7 +305,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -327,7 +327,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -349,7 +349,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -371,7 +371,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/initializer-module.mts",
           "import": "forbidden",
           "line": 3,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "forbidden()",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -393,7 +393,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/initializer-helper.mts",
           "import": "forbidden",
           "line": 3,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "forbidden()",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -451,7 +451,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -473,7 +473,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/__mocks__/analysis.mts",
           "import": "manualForbidden",
           "line": 4,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#manualForbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#manualForbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { manualForbidden() }",
           "target": "repository function `src/forbidden.mts#manualForbidden`"
@@ -482,7 +482,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "realForbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#realForbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#realForbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { realForbidden() }",
           "target": "repository function `src/forbidden.mts#realForbidden`"
@@ -491,7 +491,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/manual-init.mts",
           "import": "manualInitializerForbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#manualInitializerForbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#manualInitializerForbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "manualInitializerForbidden()",
           "target": "repository function `src/forbidden.mts#manualInitializerForbidden`"
@@ -513,7 +513,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/factory.mts",
           "import": "forbidden",
           "line": 4,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "vi.mock('./analysis.mts', () => { forbidden(); return { analyze: () => null } })",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -547,7 +547,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -569,7 +569,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -591,7 +591,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -613,7 +613,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -635,7 +635,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -669,7 +669,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/registration-reachable.mts",
           "import": "forbidden",
           "line": 4,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "vi.doMock('./analysis.mts', () => { forbidden(); return { analyze: () => null } })",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -691,7 +691,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/registration-hoisted.mts",
           "import": "forbidden",
           "line": 5,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "vi.mock('./analysis.mts', () => { forbidden(); return { analyze: () => null } })",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -713,7 +713,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/registration-hoisted.mts",
           "import": "forbidden",
           "line": 5,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "vi.mock('./analysis.mts', () => { forbidden(); return { analyze: () => null } })",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -735,7 +735,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/registration-reachable.mts",
           "import": "forbidden",
           "line": 4,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "vi.doMock('./analysis.mts', () => { forbidden(); return { analyze: () => null } })",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -757,7 +757,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/registration-reachable.mts",
           "import": "forbidden",
           "line": 4,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "vi.doMock('./analysis.mts', () => { forbidden(); return { analyze: () => null } })",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -803,7 +803,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -825,7 +825,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -847,7 +847,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/self.mts",
           "import": "forbidden",
           "line": 4,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "forbidden()",
           "target": "repository function `src/forbidden.mts#forbidden`"
@@ -869,7 +869,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/analysis.mts",
           "import": "forbidden",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`",
+          "message": "forbidden call (application #1): repository function `src/forbidden.mts#forbidden`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function analyze() { forbidden() }",
           "target": "repository function `src/forbidden.mts#forbidden`"

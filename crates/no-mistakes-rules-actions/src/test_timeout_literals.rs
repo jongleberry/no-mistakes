@@ -1,5 +1,6 @@
+use no_mistakes_rule_kernel::config_entries::{entry_indexes, ConfigEntries};
 use serde::Deserialize;
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 pub mod scan;
 pub use scan::check_source;
@@ -27,16 +28,20 @@ pub struct AllowEntry {
 }
 
 pub struct CompiledOptions {
-    pub allow: BTreeSet<String>,
+    /// Each `file#text` key with its index in `allow`.
+    pub allow: BTreeMap<String, usize>,
+    pub config: ConfigEntries,
 }
 
 #[must_use]
 pub fn compile_allow(allow: &[AllowEntry]) -> CompiledOptions {
+    let keys: Vec<_> = allow
+        .iter()
+        .map(|entry| format!("{}#{}", entry.file.trim(), entry.text.trim()))
+        .collect();
     CompiledOptions {
-        allow: allow
-            .iter()
-            .map(|entry| format!("{}#{}", entry.file.trim(), entry.text.trim()))
-            .collect(),
+        allow: entry_indexes(&keys),
+        config: ConfigEntries::default(),
     }
 }
 

@@ -109,8 +109,9 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         )
     };
     incomplete |= catalog_sources.failed();
-    let mut findings = Vec::new();
-    findings.append(&mut namespace_findings);
+    let in_scope = |file: &str| rule_filter.is_match(&crate::config::resolve(root, file.as_ref()));
+    namespace_findings.retain(|finding| in_scope(&finding.file));
+    let mut findings = namespace_findings;
     findings.extend(super::allow::missing_findings(
         root,
         project_root,
@@ -126,7 +127,10 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         project_root,
         &opts,
         &suppression_filtered_component_keys,
-        &allow_files,
+        (
+            &super::allow::config_entries(root, config, sources, rule),
+            &in_scope,
+        ),
         shared,
         Some((&scope, &selected_sources, &catalog_sources)),
     ));
@@ -177,10 +181,6 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         }
         findings.push(super::super::effort::missing(component));
     }
-    findings.retain(|finding| {
-        finding.rule == crate::codebase::rules::allow_audit::RULE_ID
-            || rule_filter.is_match(&crate::config::resolve(root, finding.file.as_ref()))
-    });
     let mut diagnostics = AnalysisDiagnostics {
         findings,
         ..Default::default()

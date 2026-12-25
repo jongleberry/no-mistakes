@@ -101,8 +101,8 @@ guard's own test fixture, not as a substitute for `allow`.
 safe, declarative fence language; [`shellcheck-runner`](shellcheck-runner.md)
 checks real shell files.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
+A stale `allow` entry is reported at its line in the config file; remove the
+entry there. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 

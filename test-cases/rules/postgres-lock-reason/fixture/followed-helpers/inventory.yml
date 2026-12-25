@@ -6,3 +6,7 @@ rules:
       importSpecifier: '@app/db'
       executorFactoryNames: [beginTransaction, transaction]
       executorTypeNames: [TransactionQuery]
+      libraryFunctions:
+        - { name: cursorRows, statementArgument: 0 }
+        - { name: namedRows, statementArgument: 1 }
+        - { name: advisoryLock }

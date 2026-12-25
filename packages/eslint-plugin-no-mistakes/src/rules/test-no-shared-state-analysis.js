@@ -62,7 +62,11 @@ function isResetAssignment(node, isMutableInitializer) {
 }
 
 function walkSharedMutations(node, handlers) {
-  if (isFunctionNode(node) && !isCalledFunction(node, handlers.context)) return;
+  const isSkipped =
+    isFunctionNode(node) &&
+    !isCalledFunction(node, handlers.context) &&
+    !handlers.entersFunction?.(node);
+  if (isSkipped) return;
   if (node.type === "AssignmentExpression") {
     handlers.onAssignment(node);
   } else if (node.type === "UpdateExpression") {
@@ -70,7 +74,14 @@ function walkSharedMutations(node, handlers) {
   } else if (node.type === "CallExpression") {
     handlers.onCall(node);
   }
-  for (const child of childNodes(node)) walkSharedMutations(child, handlers);
+  const walkChildren = () => {
+    for (const child of childNodes(node)) walkSharedMutations(child, handlers);
+  };
+  if (node.type === "CallExpression" && handlers.aroundCall) {
+    handlers.aroundCall(node, walkChildren);
+  } else {
+    walkChildren();
+  }
 }
 
 function defaultVitestReceiver(node, context, seen = new Set()) {
@@ -135,16 +146,20 @@ function createRegistryReports(
   suppressed = () => false,
   resets,
 ) {
-  const pending = [];
+  // Each changed node, with every registration of the test that holds it.
+  const pending = new Map();
+
+  function isCovered({ node, name, path, segments, suiteKey, concurrent }) {
+    // Concurrent tests share the value that the last hook call assigned.
+    return cleanupTracker.has(path, suiteKey)
+      ? concurrent || !resets.hidesSharedValue(name, node)
+      : !concurrent && resets.covers(name, segments, node);
+  }
 
   return {
     flush() {
-      for (const { node, name, path, segments, suiteKey, concurrent } of pending) {
-        // Concurrent tests share the value that the last hook call assigned.
-        const covered = cleanupTracker.has(path, suiteKey)
-          ? concurrent || !resets.hidesSharedValue(name, node)
-          : !concurrent && resets.covers(name, segments, node);
-        if (!covered && !suppressed(node)) {
+      for (const [node, uses] of pending) {
+        if (!uses.every(isCovered) && !suppressed(node)) {
           context.report({ node, messageId: "shared" });
         }
       }
@@ -161,7 +176,9 @@ function createRegistryReports(
       ) {
         const suiteKey = cleanupTracker.currentSuiteKey();
         const concurrent = cleanupTracker.isConcurrent();
-        pending.push({ node, name, path, segments, suiteKey, concurrent });
+        const uses = pending.get(node) ?? [];
+        pending.set(node, uses);
+        uses.push({ node, name, path, segments, suiteKey, concurrent });
       }
     },
   };

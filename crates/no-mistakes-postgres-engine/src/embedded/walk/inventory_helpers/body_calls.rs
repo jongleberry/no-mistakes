@@ -6,6 +6,7 @@ use super::model::{ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_ast_visit::Visit;
+use oxc_span::GetSpan;
 
 pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
     if call.arguments.is_empty() {
@@ -74,6 +75,11 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
             }
             continue;
         };
+        let span = expr.span();
+        if walker.ctx.value_uses.contains(&(span.start, span.end)) {
+            walker.visit_quiet(expr);
+            continue;
+        }
         if let Expression::Identifier(id) = unwrap_ts_wrappers(expr) {
             if matches!(
                 walker.lookup_binding(id.name.as_str()),
@@ -82,18 +88,7 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
             ) {
                 continue;
             }
-            if let Some(super::body::ScopeBinding::Options(fields)) =
-                walker.lookup_binding(id.name.as_str()).cloned()
-            {
-                for (key, binding) in fields {
-                    walker.helper.effects.push(InventoryEffect::ForwardCall {
-                        origin: binding.origin,
-                        call_span: (call.span.start, call.span.end),
-                        callee: callee.clone(),
-                        target_slot: ExecutorSlot::OptionProperty(index, key),
-                        passthrough_options: false,
-                    });
-                }
+            if super::body_options::forward_built(walker, expr, index, call, &callee) {
                 continue;
             }
         }

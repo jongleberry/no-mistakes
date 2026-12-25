@@ -249,7 +249,7 @@ fn folded_table_column_schema_and_drop_names_follow_postgres_naming() {
         "{findings:#?}"
     );
 
-    // DROP INDEX and DROP TABLE fold the same way, so every index is gone.
+    // DROP INDEX and DROP TABLE fold the same way, so no redundant pair is left.
     let (root, facts) = load_scenario_dir("folded-drop-names");
     let refs: Vec<_> = facts.iter().collect();
     assert!(

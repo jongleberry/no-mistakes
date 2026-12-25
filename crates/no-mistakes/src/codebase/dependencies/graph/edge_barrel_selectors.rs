@@ -50,6 +50,12 @@ fn merge_barrel_reexport_selectors(
         );
     } else {
         selector_import_sites.inert_modules = Some(inert_modules(edge_inputs, facts));
+        // No pure barrel leaves this None, and the index reads None as every
+        // file being pure. An empty set means none of them are. Vitest still
+        // stops on None, so this stays on the Playwright branch.
+        if selector_import_sites.pure_barrel_files.is_none() {
+            selector_import_sites.pure_barrel_files = Some(fx_set());
+        }
     }
 }
 
@@ -162,6 +168,8 @@ fn collect_barrel_reexport_selectors(
                 file_facts,
                 &pure_barrel_set,
                 &barrel_exports,
+                NamedReexport::KeepFile,
+                false,
             ))
         })
         .collect();

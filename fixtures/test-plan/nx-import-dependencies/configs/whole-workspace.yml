@@ -1,0 +1,7 @@
+checks:
+  commands:
+    - name: whole-workspace
+      command: ["echo", "whole-workspace"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: whole-workspace }

@@ -1,0 +1,6 @@
+rules:
+  - rule: csp-allowed-origins
+    scope: repository
+    include: [src/page.tsx, src/constants/names.ts]
+    options:
+      cspFiles: [src/constants/exported-with-name.ts]

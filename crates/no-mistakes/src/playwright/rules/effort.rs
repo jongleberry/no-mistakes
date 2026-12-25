@@ -30,6 +30,7 @@ pub(super) fn coverage_policy(config: &NoMistakesConfig) -> Result<RuleEffortPol
 fn rule_effort_policy(config: &NoMistakesConfig, rule_id: &str) -> Result<RuleEffortPolicy> {
     let mut saw = false;
     let mut low = true;
+    // The strictest policy of the rule's applications.
     let mut unanalyzable = Unanalyzable::Ignore;
     for rule in config
         .rules
@@ -43,14 +44,8 @@ fn rule_effort_policy(config: &NoMistakesConfig, rule_id: &str) -> Result<RuleEf
         }
         unanalyzable = stricter(unanalyzable, resolved.unanalyzable);
     }
-    if !saw || !low {
-        return Ok(RuleEffortPolicy {
-            low: false,
-            unanalyzable: Unanalyzable::Report,
-        });
-    }
     Ok(RuleEffortPolicy {
-        low: true,
+        low: saw && low,
         unanalyzable,
     })
 }

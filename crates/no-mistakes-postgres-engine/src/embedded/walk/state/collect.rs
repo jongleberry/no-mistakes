@@ -99,6 +99,7 @@ pub(crate) fn collect_calls<'a>(
         executor_invoked_refs: Default::default(),
         calls: Vec::new(),
         object_queries: BTreeMap::new(),
+        query_starts: Default::default(),
         call_spans: Vec::new(),
         imported_names,
         constant_namespaces,

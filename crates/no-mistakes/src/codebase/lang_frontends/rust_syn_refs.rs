@@ -26,8 +26,10 @@ pub(super) fn collect_references(
         path: String::new(),
         method_calls: BTreeSet::new(),
         words: TypeWords::default(),
+        renames: BTreeMap::new(),
     };
     visitor.visit_file(file);
+    members.renames = visitor.renames;
     let mut references: Vec<_> = visitor.references.into_iter().collect();
     references.sort_unstable();
     let modules = path_modules(&visitor.paths, module);
@@ -46,6 +48,8 @@ struct RefVisitor<'a> {
     /// Names called on a value, whose type the path alone does not say.
     method_calls: BTreeSet<String>,
     words: TypeWords,
+    /// What each `use … as` renames a name to.
+    renames: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl RefVisitor<'_> {
@@ -106,7 +110,11 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
     fn visit_use_tree(&mut self, node: &'ast UseTree) {
         match node {
             UseTree::Name(name) => self.record_ident(&name.ident),
-            UseTree::Rename(rename) => self.record_ident(&rename.ident),
+            UseTree::Rename(rename) => {
+                self.record_ident(&rename.ident);
+                let names = self.renames.entry(rename.ident.to_string()).or_default();
+                names.insert(rename.rename.to_string());
+            }
             UseTree::Path(path) => {
                 self.record_ident(&path.ident);
                 self.visit_use_tree(&path.tree);

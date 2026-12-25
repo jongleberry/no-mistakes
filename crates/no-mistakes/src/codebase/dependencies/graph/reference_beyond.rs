@@ -27,7 +27,7 @@ fn links_beyond_modules(facts: &LangFactMap, file: &LangFileFacts) -> BTreeSet<P
             });
             if named_module {
                 by_module.insert(target.clone());
-            } else if written.links(facts, file, other, &imports, reference) {
+            } else if written.links(other, &imports, reference) {
                 beyond.insert(target.clone());
             }
         }

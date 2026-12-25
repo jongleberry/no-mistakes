@@ -66,9 +66,9 @@ fn file_name_gaps(kind: EdgeKind, facts: &LangFactMap, file: &LangFileFacts) -> 
             if !reaches_package(kind, facts, &packages, other) {
                 continue;
             }
-            if written.links(facts, file, other, &imports, reference) {
+            if written.links(other, &imports, reference) {
                 linked.insert(target);
-            } else if undecided(facts, file, other, &imports, reference) {
+            } else if undecided(&written, other, &imports, reference) {
                 open.entry(target).or_insert(reference);
             }
         }
@@ -105,8 +105,7 @@ fn rust_name_is_open(
     compiling_packages(kind, facts, file, &[])
         .is_some_and(|packages| reaches_package(kind, facts, &packages, target))
         && undecided(
-            facts,
-            file,
+            &Written::new(facts, file),
             target,
             &ReferenceImports::for_kind(kind, file, facts),
             name,
@@ -125,12 +124,12 @@ fn declared_across(facts: &LangFactMap, file: &LangFileFacts, name: &str) -> boo
 
 /// A match by module name alone would have linked these, and nothing rules it out.
 fn undecided(
-    facts: &LangFactMap,
-    file: &LangFileFacts,
+    written: &Written<'_>,
     target: &LangFileFacts,
     imports: &ReferenceImports<'_>,
     reference: &str,
 ) -> bool {
+    let (facts, file) = (written.facts, written.file);
     let Some(module) = target.module.as_deref() else {
         return false;
     };
@@ -143,15 +142,14 @@ fn undecided(
         return true;
     }
     // Only a member of an `impl` can be called on a value or through a type.
-    let is_member = facts.rust_members.get(&target.path).is_some_and(|members| {
-        members.impl_members.iter().any(|(member, _)| member == reference)
-    });
+    let members = facts.rust_members.get(&target.path);
+    let is_member = members.is_some_and(|members| members.impl_members.contains_key(reference));
     // A type that this package declares is not the one in the other package.
-    let foreign_owner = |owner: &str| {
-        !file.declarations.iter().any(|item| item == owner)
-            && !declares_in(facts, file, &file.package, owner)
+    let foreign_owner = |owner: Owner<'_>| {
+        !declares(facts, file, owner.name)
+            && !declares_in(facts, file, &file.package, owner.name)
     };
     is_member
         && (source.is_some_and(|members| members.method_calls.contains(reference))
-            || named_owners(facts, file, target, reference).any(foreign_owner))
+            || written.named_owners(target, reference).any(foreign_owner))
 }

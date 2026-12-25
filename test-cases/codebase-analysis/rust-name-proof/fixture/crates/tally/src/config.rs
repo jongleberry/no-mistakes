@@ -5,6 +5,10 @@ impl Ledger {
         7
     }
 
+    pub fn total<T: From<u8>>(&self) -> T {
+        T::from(7)
+    }
+
     pub fn blank() -> u32 {
         0
     }

@@ -166,7 +166,8 @@ impl super::OrdinaryWorkspace {
     }
 }
 
-/// Every name under which the manifest depends on a local package.
+/// Each name under which the manifest depends on one other local package. A name
+/// that could be several local packages is left out.
 pub(super) fn local_dep_names(
     resolution: &super::WorkspaceResolution,
     dir: &std::path::Path,

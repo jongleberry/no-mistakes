@@ -102,6 +102,7 @@ pub(super) fn findings<F: Fn(&Path) -> Vec<NodeEntry>>(
         if !seen.insert(gap.target.clone()) {
             continue;
         }
+        queue.extend(walk.gaps.get(gap.target.as_path()).into_iter().flatten().copied());
         let target = NodeEntry {
             node: NodeId::file(gap.target.clone()),
             depth: 1,

@@ -109,9 +109,7 @@ impl ReferenceEmitter<'_> {
                         imports.matches_reference(module, reference, by_name)
                     });
                 let reachable = match matched {
-                    NameMatch::Reached => {
-                        written.links(self.targets.facts, file, other, &imports, reference)
-                    }
+                    NameMatch::Reached => written.links(other, &imports, reference),
                     _ => stem_visible,
                 };
                 if self.allowed(file, other, reference, reachable) {

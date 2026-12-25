@@ -10,6 +10,7 @@ fn a_repeated_rust_name_is_copied_only_once() {
         path: String::new(),
         method_calls: std::collections::BTreeSet::new(),
         words: Default::default(),
+        renames: Default::default(),
     };
     let [keyword, module, name] = ["crate", "shape", "Shape"].map(|name| {
         let span = proc_macro2::Span::call_site();

@@ -1,15 +1,17 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use syn::{ImplItem, Item, Type, Visibility};
 
-/// Each `pub` member of an inherent `impl`, with the name of the type. Another
+type Members = BTreeMap<String, BTreeSet<String>>;
+
+/// Each `pub` member of an inherent `impl`, with the names of its types. Another
 /// crate can reach no other member.
-pub(super) fn impl_members(items: &[Item]) -> BTreeSet<(String, String)> {
-    let mut members = BTreeSet::new();
+pub(super) fn impl_members(items: &[Item]) -> Members {
+    let mut members = Members::new();
     collect(items, &mut members);
     members
 }
 
-fn collect(items: &[Item], out: &mut BTreeSet<(String, String)>) {
+fn collect(items: &[Item], out: &mut Members) {
     for item in items {
         match item {
             Item::Mod(module) => {
@@ -32,7 +34,8 @@ fn collect(items: &[Item], out: &mut BTreeSet<(String, String)>) {
                         _ => continue,
                     };
                     if matches!(visibility, Visibility::Public(_)) {
-                        out.insert((name.to_string(), owner.ident.to_string()));
+                        let types = out.entry(name.to_string()).or_default();
+                        types.insert(owner.ident.to_string());
                     }
                 }
             }

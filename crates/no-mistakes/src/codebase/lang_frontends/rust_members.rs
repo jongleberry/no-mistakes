@@ -6,8 +6,10 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct RustMembers {
     pub method_calls: BTreeSet<String>,
-    /// `(member, type)` pairs.
-    pub impl_members: BTreeSet<(String, String)>,
+    /// The types that declare each member.
+    pub impl_members: BTreeMap<String, BTreeSet<String>>,
+    /// For each name, what a `use … as` renames it to, anywhere in the file.
+    pub renames: BTreeMap<String, BTreeSet<String>>,
     /// Every dotted path written, also inside macros.
     pub paths: BTreeSet<String>,
     /// `Type.member` where the type is written as another word, such as `Self`.

@@ -85,7 +85,7 @@ fn reference_target_allowed(
         NameMatch::Reached => {
             written()
                 || lost()
-                || Written::new(facts, file).links(facts, file, target, &imports, reference)
+                || Written::new(facts, file).links(target, &imports, reference)
         }
         NameMatch::Never => written(),
     }

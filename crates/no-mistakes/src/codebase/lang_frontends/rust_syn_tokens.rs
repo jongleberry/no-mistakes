@@ -1,5 +1,6 @@
 use super::{format_captures, RefVisitor};
-use proc_macro2::{TokenStream, TokenTree};
+use proc_macro2::{Delimiter, TokenStream, TokenTree};
+use syn::parse::{ParseStream, Parser};
 
 /// The names and paths inside a macro or an attribute.
 impl RefVisitor<'_> {
@@ -11,7 +12,7 @@ impl RefVisitor<'_> {
                 TokenTree::Ident(ident) => {
                     let after_dot = idx.checked_sub(1).and_then(|i| trees.get(i));
                     if matches!(after_dot, Some(TokenTree::Punct(dot)) if dot.as_char() == '.')
-                        && matches!(trees.get(idx + 1), Some(TokenTree::Group(_)))
+                        && is_called(&trees[idx + 1..])
                     {
                         self.method_calls.insert(ident.to_string());
                     }
@@ -55,6 +56,25 @@ impl RefVisitor<'_> {
             self.capture_lines.entry(candidate).or_insert(capture_line);
         }
     }
+}
+
+/// What follows `.name` calls it: `(…)`, also after `::<…>`.
+fn is_called(rest: &[TokenTree]) -> bool {
+    match rest.first() {
+        Some(TokenTree::Group(group)) => group.delimiter() == Delimiter::Parenthesis,
+        Some(colon) if is_colon(colon) => {
+            let rest: TokenStream = rest.iter().cloned().collect();
+            turbofish_call.parse2(rest).unwrap_or(false)
+        }
+        _ => false,
+    }
+}
+
+fn turbofish_call(input: ParseStream<'_>) -> syn::Result<bool> {
+    input.parse::<syn::AngleBracketedGenericArguments>()?;
+    let called = input.peek(syn::token::Paren);
+    input.parse::<TokenStream>()?;
+    Ok(called)
 }
 
 fn is_colon(tree: &TokenTree) -> bool {

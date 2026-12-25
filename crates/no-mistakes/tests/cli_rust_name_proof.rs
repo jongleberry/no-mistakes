@@ -64,6 +64,9 @@ fn a_method_on_a_type_that_is_not_written_is_reported_as_unknown() {
     assert_eq!(unsure, ["crates/tally/src/config.rs"]);
     // The same value, with no method called on it.
     assert!(kiosk("quiet.rs").1.is_empty());
+    // A turbofish call inside a macro is a call, and an indexed field is not.
+    assert_eq!(kiosk("counted.rs").1, ["crates/tally/src/config.rs"]);
+    assert!(kiosk("indexed.rs").1.is_empty());
 }
 
 #[test]
@@ -99,10 +102,11 @@ fn a_method_call_does_not_reach_what_no_method_call_can() {
 
 #[test]
 fn a_path_into_a_dependency_that_leads_nowhere_is_reported() {
-    // Inside `println!`, and through a renamed re-export.
-    for file in ["show.rs", "shelf.rs"] {
-        assert_eq!(kiosk(file).1, ["crates/tally/src/config.rs"], "{file}");
-    }
+    // Inside `println!`.
+    assert_eq!(kiosk("show.rs").1, ["crates/tally/src/config.rs"]);
+    // A renamed re-export of the dependency is followed to the `impl`.
+    let config = "crates/tally/src/config.rs".to_string();
+    assert!(kiosk("shelf.rs").0.contains(&config));
     // The same name on a path that stays in this crate.
     assert!(kiosk("local.rs").1.is_empty());
     let root = fixture("rust-name-proof");
@@ -138,9 +142,13 @@ fn an_impl_is_linked_only_where_the_member_is_written_on_its_type() {
     // `Vec::new` beside a `&Ledger`.
     assert_eq!(kiosk("list.rs"), (vec![ledger.to_string()], Vec::new()));
     let config = "crates/tally/src/config.rs";
-    for file in ["open.rs", "alias.rs"] {
+    for file in ["open.rs", "alias.rs", "inner.rs"] {
         assert_eq!(kiosk(file).0, [config, ledger], "{file}");
     }
+    // Renamed by a `use … as` in a file that is imported.
+    let shim = "crates/kiosk/src/shim.rs";
+    let local = "crates/kiosk/src/config.rs";
+    assert_eq!(kiosk("booked.rs").0, [local, shim, config, ledger]);
     // The type written as `<Ledger>`, as a `type` alias and as `Self`.
     for file in ["qualified.rs", "renamed.rs", "own.rs"] {
         assert_eq!(kiosk(file).0, [config, ledger], "{file}");
@@ -149,7 +157,9 @@ fn an_impl_is_linked_only_where_the_member_is_written_on_its_type() {
     assert_eq!(kiosk("other.rs").0, [ledger]);
     // `paths.rs` has an `Options` of its own, which `pick.rs` does not import.
     let paths = "crates/tally/src/paths.rs".to_string();
-    assert!(!kiosk("pick.rs").0.contains(&paths));
+    let picked = kiosk("pick.rs").0;
+    assert!(!picked.contains(&paths));
+    assert!(picked.contains(&"crates/tally/src/rules.rs".to_string()));
     assert_eq!(kiosk("take.rs").0, [paths]);
 }
 
@@ -174,6 +184,7 @@ fn a_rule_reports_an_unknown_link_as_unanalyzable() {
         ["crates/kiosk/src/run.rs"]
     );
     assert_eq!(rules.len(), 2, "{found}");
+    insta::assert_snapshot!("unknown_link_findings", pretty(&found["rules"]));
 
     let advised = forbidden("forbidden-advise.yml");
     assert!(advised["rules"].as_array().unwrap().is_empty(), "{advised}");
@@ -187,6 +198,17 @@ fn a_rule_reports_an_unknown_link_as_unanalyzable() {
         "{excepted}"
     );
     assert!(!excepted["advisories"].to_string().contains("allow"));
+}
+
+fn pretty(value: &serde_json::Value) -> String {
+    serde_json::to_string_pretty(value).unwrap()
+}
+
+#[test]
+fn a_rule_follows_one_unknown_name_to_the_next() {
+    // `open.rs` may call `tally`'s `limit`, which may call `vault`'s `seal`.
+    let found = report(&fixture("rust-name-chain"), &["check"]);
+    insta::assert_snapshot!("chained_unknown_names", pretty(&found["rules"]));
 }
 
 #[test]

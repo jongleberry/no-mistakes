@@ -20,9 +20,9 @@ fn reached_before_filters(direction: Direction, entries: &[graph::NodeEntry]) ->
     }
 }
 
-/// The launches with an unreadable folder that can change this answer: for
-/// dependencies, those of a file in it; for dependents, those that could start
-/// a file in it, also one the report's filters leave out.
+/// The unreadable launches and undecided Rust names that can change this answer.
+/// A launch counts for dependencies when a file in the answer starts it, and for
+/// dependents when it could start one, also one the report's filters leave out.
 fn launch_folder_diagnostics(
     graph: &graph::DepGraph,
     direction: Direction,

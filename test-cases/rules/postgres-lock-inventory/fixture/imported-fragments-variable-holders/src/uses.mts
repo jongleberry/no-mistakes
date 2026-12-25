@@ -16,3 +16,10 @@ export async function holders(options: { filter: SQLStatement }) {
   await query(filtered({ filter: sql`fourth FOR UPDATE` })); // LOCK
   await query(filtered({ filter: list[0] })); // GAP
 }
+
+// A fragment that arrives through a spread element of an array variable is
+// just as unknown as one written as an element: the use is unresolved.
+export async function spreadArrays(on: boolean) {
+  const parts = [...(on ? [sql`spread FOR UPDATE`] : [])];
+  await query(filtered({ filter: parts[0] })); // GAP
+}

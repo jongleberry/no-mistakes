@@ -16,6 +16,8 @@ declare const input: { ids: string[]; limit?: number; id: string };
 export async function plainValues() {
   const ids = [...new Set(input.ids)];
   await query(byIds(ids)); // CLEAN
+  const conditional = [...(input.limit ? [input.id] : [])];
+  await query(byIds(conditional)); // CLEAN
   const page = { limit: input.limit ?? 50 };
   await query(countMembers(page)); // CLEAN
   await query(listMembers(page)); // CLEAN

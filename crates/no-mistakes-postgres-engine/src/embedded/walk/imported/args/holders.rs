@@ -22,7 +22,7 @@ use crate::embedded::walk::const_literals::Holder;
 use crate::embedded::walk::resolve::compose::tag_shadowed;
 use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, ObjectPropertyKind, PropertyKey};
+use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind, PropertyKey};
 
 /// The holder entry for a `const` object or array initializer, when something
 /// in the value looks like a fragment. Plain values stay unrecorded, so an
@@ -75,6 +75,13 @@ pub(in crate::embedded::walk) fn const_holder(
                     }
                     _ => {
                         open = true;
+                        // A computed key may overwrite a property written before
+                        // it, so it takes the spread marker with its value, the
+                        // same way an object spread does.
+                        props.push((
+                            SPREAD.to_string(),
+                            held(visitor, &property.value).unwrap_or(SiteArg::Scalar),
+                        ));
                         continue;
                     }
                 };
@@ -100,6 +107,13 @@ pub(in crate::embedded::walk) fn const_holder(
             let mut fragment_shaped = false;
             let mut open = false;
             for element in &array.elements {
+                if let ArrayExpressionElement::SpreadElement(spread) = element {
+                    if shaped(&spread.argument) {
+                        fragment_shaped = true;
+                    }
+                    open = true;
+                    continue;
+                }
                 match element.as_expression() {
                     Some(item) => {
                         if shaped(item) {

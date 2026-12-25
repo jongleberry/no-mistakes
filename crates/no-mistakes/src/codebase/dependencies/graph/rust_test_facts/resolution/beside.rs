@@ -105,8 +105,7 @@ impl<'a> Resolver<'a, '_> {
             return;
         };
         let supplied = globs.then(|| self.supplied(module, name)).flatten();
-        let imported = self.modules.binding(module, name).is_some()
-            || !self.modules.included_imports(module, name).is_empty();
+        let imported = self.modules.binding(module, name).is_some() || self.includes(module, name);
         if !imported && supplied.is_none() {
             return;
         }

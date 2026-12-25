@@ -6,6 +6,13 @@ pub mod paths_posix;
 mod posix;
 include!("included.rs");
 
+// The included import comes out through a glob, in a file without `include!`.
+pub mod hub;
+pub mod sensors;
+
+// The included import is used by its bare name.
+pub mod storage;
+
 #[cfg(windows)]
 #[path = "files_windows.rs"]
 pub mod files;

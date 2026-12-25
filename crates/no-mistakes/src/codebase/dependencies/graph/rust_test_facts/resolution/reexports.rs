@@ -44,7 +44,7 @@ impl<'a> Resolver<'a, '_> {
         aliases_left: usize,
     ) -> Option<Module<'a>> {
         let suffix = &segments[1..];
-        if !self.modules.included_imports(&module, name).is_empty() {
+        if self.includes(&module, name) {
             self.pass_beside(&module, segments, aliases_left, true);
         }
         if let Some(binding) = self.modules.binding(&module, name) {
@@ -136,7 +136,7 @@ impl<'a> Resolver<'a, '_> {
             let mut sources = self.targets.borrow_mut().split_off(known);
             sources.extend(source);
             for source in sources.into_iter().filter(|source| source != module) {
-                let supplied = if self.holds(&source, name) {
+                let supplied = if self.holds(&source, name) || self.includes(&source, name) {
                     let target = self.resolve_in(source, segments, left);
                     self.targets.borrow_mut().extend(target);
                     true
@@ -157,6 +157,12 @@ impl<'a> Resolver<'a, '_> {
         self.modules.child(module, name).is_some()
             || self.modules.binding(module, name).is_some()
             || self.declares(module, name)
+    }
+
+    /// Whether a file that `module` includes imports `name`. That import can be
+    /// for another build, so it only adds to where a path looks.
+    pub(super) fn includes(&self, module: &Module<'a>, name: &str) -> bool {
+        !self.modules.included_imports(module, name).is_empty()
     }
 
     fn declares(&self, module: &Module<'a>, name: &str) -> bool {

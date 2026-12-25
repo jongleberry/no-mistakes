@@ -1345,7 +1345,9 @@ import-beside-module engine/tests/other.rs
   --manifest-path engine/Cargo.toml -p engine --test other
 included-import-beside-module Cargo.toml
   --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test disk
   --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test light
   --manifest-path app/Cargo.toml -p app --test paths
   --manifest-path app/Cargo.toml -p app --test timers
   --manifest-path app/Cargo.toml -p app --test volume
@@ -1353,22 +1355,30 @@ included-import-beside-module Cargo.toml
   reason: `Cargo.toml` affects Cargo workspace dependencies
 included-import-beside-module app/Cargo.toml
   --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test disk
   --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test light
   --manifest-path app/Cargo.toml -p app --test paths
   --manifest-path app/Cargo.toml -p app --test timers
   --manifest-path app/Cargo.toml -p app --test volume
   reason: `app/Cargo.toml` manifest changed
 included-import-beside-module app/src/lib.rs
   --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test disk
   --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test light
   --manifest-path app/Cargo.toml -p app --test paths
   --manifest-path app/Cargo.toml -p app --test timers
   --manifest-path app/Cargo.toml -p app --test volume
   reason: `app/src/lib.rs` did not trace to any specific Cargo test
 included-import-beside-module app/tests/clock.rs
   --manifest-path app/Cargo.toml -p app --test clock
+included-import-beside-module app/tests/disk.rs
+  --manifest-path app/Cargo.toml -p app --test disk
 included-import-beside-module app/tests/files.rs
   --manifest-path app/Cargo.toml -p app --test files
+included-import-beside-module app/tests/light.rs
+  --manifest-path app/Cargo.toml -p app --test light
 included-import-beside-module app/tests/paths.rs
   --manifest-path app/Cargo.toml -p app --test paths
 included-import-beside-module app/tests/timers.rs
@@ -1377,7 +1387,9 @@ included-import-beside-module app/tests/volume.rs
   --manifest-path app/Cargo.toml -p app --test volume
 included-import-beside-module engine/Cargo.toml
   --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test disk
   --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test light
   --manifest-path app/Cargo.toml -p app --test paths
   --manifest-path app/Cargo.toml -p app --test timers
   --manifest-path app/Cargo.toml -p app --test volume
@@ -1393,6 +1405,10 @@ included-import-beside-module engine/src/files_posix.rs
   reason: `engine/src/files_posix.rs` did not trace to any specific Cargo test
 included-import-beside-module engine/src/files_windows.rs
   --manifest-path app/Cargo.toml -p app --test files
+included-import-beside-module engine/src/hub.rs
+  --manifest-path app/Cargo.toml -p app --test light
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/hub.rs` did not trace to any specific Cargo test
 included-import-beside-module engine/src/included.rs
   --manifest-path app/Cargo.toml -p app --test clock
   --manifest-path app/Cargo.toml -p app --test files
@@ -1426,6 +1442,26 @@ included-import-beside-module engine/src/posix/volume.rs
   --manifest-path app/Cargo.toml -p app --test volume
   --manifest-path engine/Cargo.toml -p engine --test other
   reason: `engine/src/posix/volume.rs` did not trace to any specific Cargo test
+included-import-beside-module engine/src/sensors.rs
+  --manifest-path app/Cargo.toml -p app --test light
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/sensors.rs` did not trace to any specific Cargo test
+included-import-beside-module engine/src/sensors/light_posix.rs
+  --manifest-path app/Cargo.toml -p app --test light
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/sensors/light_posix.rs` did not trace to any specific Cargo test
+included-import-beside-module engine/src/sensors_included.rs
+  --manifest-path app/Cargo.toml -p app --test light
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/sensors_included.rs` did not trace to any specific Cargo test
+included-import-beside-module engine/src/storage.rs
+  --manifest-path app/Cargo.toml -p app --test disk
+included-import-beside-module engine/src/storage/disk_posix.rs
+  --manifest-path app/Cargo.toml -p app --test disk
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/storage/disk_posix.rs` did not trace to any specific Cargo test
+included-import-beside-module engine/src/storage_included.rs
+  --manifest-path app/Cargo.toml -p app --test disk
 included-import-beside-module engine/src/timers_windows.rs
   --manifest-path app/Cargo.toml -p app --test timers
 included-import-beside-module engine/tests/other.rs

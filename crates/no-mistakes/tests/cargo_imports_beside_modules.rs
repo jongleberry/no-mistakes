@@ -146,6 +146,20 @@ fn an_included_glob_needs_no_module_beside_it() {
 }
 
 #[test]
+fn an_included_import_is_followed_through_a_glob() {
+    for source in ["sensors/light_posix", "sensors_included", "sensors", "hub"] {
+        let tests = users_in("included-import-beside-module", source);
+        assert_eq!(tests, ["app/tests/light.rs"], "{source}");
+    }
+}
+
+#[test]
+fn an_included_import_is_followed_by_its_bare_name() {
+    let tests = users_in("included-import-beside-module", "storage/disk_posix");
+    assert_eq!(tests, ["app/tests/disk.rs"]);
+}
+
+#[test]
 fn a_test_that_only_a_glob_reaches_leaves_no_other_test_out() {
     const CLI: &str = "app/tests/cli.rs";
     const COLORS: &str = "app/tests/colors.rs";

@@ -108,7 +108,7 @@ impl<'a> Resolver<'a, '_> {
             // A build can lack what this module holds, and take the name from
             // a glob in it.
             let open = !holds || self.supplies(&current, name);
-            if holds {
+            if holds || (next > 0 && self.includes(&current, name)) {
                 pending.push(next);
                 found.holders.push(current.clone());
             }
@@ -158,8 +158,12 @@ impl<'a> Resolver<'a, '_> {
             let known = self.targets.borrow().len();
             for holder in &supplied.holders {
                 self.searched.borrow_mut().clear();
-                let target = self.resolve_from(holder.clone(), segments, left, true);
-                self.targets.borrow_mut().extend(target);
+                if self.holds(holder, name) {
+                    let target = self.resolve_from(holder.clone(), segments, left, true);
+                    self.targets.borrow_mut().extend(target);
+                } else {
+                    self.pass_beside(holder, segments, left, false);
+                }
             }
             if self.targets.borrow().len() > known {
                 let mut through = self.through.borrow_mut();

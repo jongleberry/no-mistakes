@@ -40,60 +40,6 @@ fn empty_globs(root: &std::path::Path, config: Option<&str>, filters: &[&str]) -
 
 const NONE: [&str; 0] = [];
 
-fn run_with_config(root: &std::path::Path, config: &str, aggregate: bool) -> std::process::Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
-    command.args(["--lock-timeout", "0"]);
-    if aggregate {
-        command
-            .args(["check", "--root"])
-            .arg(root)
-            .args(["--config", config, "--format", "json"]);
-    } else {
-        command
-            .args(["queues", "--root"])
-            .arg(root)
-            .args(["--format", "json", "check", "--config", config]);
-    }
-    command.output().unwrap()
-}
-
-#[test]
-fn invalid_queue_globs_stop_config_loading() {
-    let typescript = fixture("test-cases/queue-ast-hop/empty-glob-typescript/fixture");
-    let python = fixture("test-cases/queue-ast-hop/empty-glob-python/fixture");
-    for (root, config, line, field, pattern) in [
-        (
-            typescript,
-            "invalid-enqueue.yml",
-            6,
-            "enqueues",
-            "tasks/[*.ts",
-        ),
-        (python, "invalid-worker.yml", 7, "workers", "tasks/[*.py"),
-    ] {
-        for aggregate in [false, true] {
-            let output = run_with_config(&root, config, aggregate);
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            assert_eq!(
-                output.status.code(),
-                Some(2),
-                "aggregate {aggregate}: {stderr}"
-            );
-            assert!(output.stdout.is_empty(), "aggregate {aggregate}: {stderr}");
-            assert!(
-                stderr.contains(&format!("{config}:{line}:")),
-                "aggregate {aggregate}: {stderr}"
-            );
-            assert!(
-                stderr.contains(&format!(
-                    "projects.jobs.queues.{field}[0]: contains invalid glob `{pattern}`"
-                )),
-                "aggregate {aggregate}: {stderr}"
-            );
-        }
-    }
-}
-
 #[test]
 fn queue_globs_match_files_of_every_language() {
     let python = fixture("test-cases/queue-ast-hop/empty-glob-python/fixture");

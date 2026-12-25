@@ -32,17 +32,16 @@ pub(crate) fn resolve_factory_defaults<R: ImportResolverFacade>(
                 None => None,
             };
             if let Some(evidence) = merged {
-                let body_only =
-                    body.is_some_and(|body| !body.evidence.open && body.passthrough.is_none());
-                updates.push((path.clone(), call.declaration, evidence, body_only));
+                let settled = body.map(|body| body.settled.clone());
+                updates.push((path.clone(), call.declaration, evidence, settled));
             }
         }
     }
-    for (path, declaration, evidence, body_only) in updates {
+    for (path, declaration, evidence, settled) in updates {
         if let Some(file) = facts.get_mut(&path) {
             file.factory_defaults.resolved.insert(declaration, evidence);
-            if body_only {
-                file.factory_defaults.body_only.insert(declaration);
+            if let Some(settled) = settled {
+                file.factory_defaults.settled.insert(declaration, settled);
             }
         }
     }

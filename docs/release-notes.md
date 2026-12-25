@@ -192,69 +192,10 @@ error names the file, the line and the entry.
 - **An invalid glob in `tests.dotnet.projects`**: `include` and `exclude` of
   each project are checked. Before, the project was dropped without a message.
   Correct the glob.
-- **An invalid glob in `projects.<name>.queues.enqueues` or
-  `projects.<name>.queues.workers`**: the entry is checked when the
-  configuration loads. Before, the glob was dropped without a message while
-  the remaining queue globs still ran, so the queue report looked clean
-  although the glob selected nothing. Correct the glob.
-- **`queues check`, `queues edges`, and `queues related`**: every `queues`
-  command now exits 2 on any error in the configuration file it discovers.
-  Before, they ignored the whole file and reported without its globs, factories,
-  and policies. `queueCheck()`, `queues()`, `queueEdges()`, and `queueRelated()`
-  reject in the same case. Fix the configuration error named in stderr. The
-  [saved examples](../test-cases/queue-ast-hop/invalid-glob-python/fixture) hold
-  an invalid glob and its correction.
 - **`test-no-duplicate-bodies requires a rule-level include`**: an enabled
   entry without `include` now stops every command that reads the
   configuration. Before, it stopped only a `check` that ran the rule. Add
   `include`, or set `enabled: false`.
-
-### Queue checks can fail a project that passed
-
-Queue checks now read what a queue factory sets in its own body, judge queues
-without a known name, and say which calls they could not judge. Without a change
-in the project, `no-mistakes check` can exit 1 where it exited 0. The cases marked
-with * also change `queues check`.
-
-- **Invalid configuration (\*)**: an invalid queue glob stops every command that
-  reads the configuration with exit 2, and any configuration error stops the
-  `queues` commands and their Node functions. See the list above.
-- **A queue without a known name (\*)**: with `queues.requiredJobOptions` and
-  without `requiredJobOptionsByQueue`, a call on
-  `new Queue(process.env.QUEUE_NAME!)` can report `missing-job-option`.
-- **A factory call that was not judged (\*)**: in `createQueue("mail", redis)` the
-  second argument hid the defaults. The body of `createQueue` now decides, so
-  `missing-job-option` and, with `queues.unboundedJobRetention`,
-  `unbounded-job-retention` can appear.
-- **A factory that does not use what the call passes (\*)**: for
-  `createQueue("mail", { defaultJobOptions: { attempts: 3 } })`, a body that ignores
-  or replaces those defaults now counts, with the same two findings.
-- **A worker factory on a namespace import (\*)**: `ns.createWorker("mail", handle)`
-  no longer accepts every job. `unmatched-producer` can appear for a job that
-  `handle` does not dispatch, and `unmatched-worker` for one that nothing enqueues.
-- **`unanalyzable: report` or `error` at the top level**: `queues.unanalyzable`
-  inherits it, so each call that a job-option policy or `jobStateAsRecord` could
-  not judge is now a finding of kind `unanalyzable`.
-- **`baselineRatchet`**: the same calls are advisories by default, and each new
-  `advisory:queues-check` row is missing from the baseline, which fails the check.
-  Review the rows and run `check --write-baseline --allow-growth`, or set
-  `queues.unanalyzable: ignore`.
-
-A `missing-job-option` can also go away without a fix. When the body builds the
-options in a way that `check` does not follow, such as `Object.assign` on a local
-object, a helper function, a conditional or a write to the parameter, the options
-that the call sets still count, but one that it does not set may come from the
-body. That call is now one of those that could not be judged. The
-[saved examples](../fixtures/check/queue-factory-body-defaults/unread-body) show
-the forms.
-
-For a finding, set the option in the call, in the queue's `defaultJobOptions` or in
-the factory, or suppress the line with `// no-mistakes-disable-next-line
-queues-check: <reason>`. The saved examples hold
-[factory bodies](../fixtures/check/queue-factory-body-defaults),
-[calls that are not judged](../fixtures/check/queue-not-judged),
-[queues without a name](../fixtures/check/queue-unnamed-required-options/enqueue.ts) and
-[a namespace worker factory](../test-cases/queue-ast-hop/namespace-worker-factory-unmatched/fixture/src/workers.ts).
 
 The Node API function `extractExecutedPostgresSql` now rejects its promise for
 an unknown key in a `trustedSqlTags` entry, which it ignored before. An example
@@ -931,41 +872,6 @@ findings are held back. See the
   index compared as if it were written at the start of the file, so the earlier
   drop removed it and the finding was lost; a passing check can now exit 1. A
   `DROP TABLE` after the create still removes it.
-- `no-mistakes check` now reports when `queues.requiredJobOptions`,
-  `queues.requiredJobOptionsByQueue` or `queues.jobStateAsRecord` could not
-  judge a call on a queue, also without producer or worker globs. A clean run
-  used to hide these calls. The rows follow `queues.unanalyzable` (falling back
-  to top-level `unanalyzable`): by default they are advisories
-  (`rule: "queues-check"`, `target: "unanalyzable"`), which fail the check only
-  [with `baselineRatchet`](#queue-checks-can-fail-a-project-that-passed),
-  `report` or `error` turns
-  them into `queues` findings (`kind: "unanalyzable"`, exit 1), and `ignore`
-  omits them. Queue-level reasons (unknown or ambiguous `defaultJobOptions`,
-  unresolved queue name, or an unresolved `jobStateAsRecord` receiver) emit one
-  row per queue or receiver across its calls. The
-  [saved examples](../fixtures/check/queue-not-judged) show each reason. The two
-  job-option policies still say nothing about a queue that cannot be traced to
-  its `new Queue(...)` or factory, such as a function parameter.
-- `queues.requiredJobOptions` and `queues.unboundedJobRetention` now read
-  `defaultJobOptions` from a single `new Queue(...)` inside a configured queue
-  factory's body, with an options parameter that the body spreads or passes on and
-  with the default value of that parameter. The options also count when the
-  factory takes one object that holds the name too. False findings on such factories go
-  away, and [new ones can appear](#queue-checks-can-fail-a-project-that-passed).
-  When the body builds the options in another way, what the call sets still counts,
-  and a call without the option is not judged. So is a call on an unnamed queue whose factory cannot
-  be read. The
-  [saved examples](../fixtures/check/queue-factory-body-defaults) show each form
-  beside a twin that is reported.
-- `queues.requiredJobOptions` now applies to a queue whose name is not known,
-  such as `new Queue(process.env.QUEUE_NAME!)`. `no-mistakes check` and
-  `queues check` used to skip its calls. They can now report
-  `missing-job-option` and exit 1 after an upgrade, without a change in the
-  project. This needs a project without `requiredJobOptionsByQueue`; with it,
-  `check` reports it as unanalyzable instead. The
-  [saved example](../fixtures/check/queue-unnamed-required-options/enqueue.ts)
-  shows calls that are reported and calls that pass. Set the missing options in
-  the call or in the queue's `defaultJobOptions`.
 - [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
   (`postgres-explain-write-rollback`) and
   [JSON relation ids](rules/postgres-json-relation-ids.md)
@@ -1131,12 +1037,9 @@ findings are held back. See the
   field that holds a default import or a namespace member of a queue module is
   followed too.
   An `unmatched-producer` for a job that such a worker class handles goes away.
-  In a file with a `new bullmq.Worker(...)` on a namespace import, or a
-  configured worker factory called on one (`ns.createWorker(...)`), a job that a
-  named processor handles now belongs to the right worker. Wrong `unmatched-*`
-  findings on that file go away, a missing worker can be reported, and
-  `unmatched-worker` can also appear there for a job that the named processor
-  dispatches and nothing enqueues.
+  In a file with a `new bullmq.Worker(...)` on a namespace import, the jobs a
+  named processor handles now belong to the right worker. Wrong `unmatched-*`
+  findings on that file go away, and a missing worker can be reported.
   `queues check` and `check` can exit 1 where they previously exited 0, with no
   new configuration: `unmatched-producer`, `invalid-job-id`, `debounce-ttl`,
   `mixed-priority`, `queue-cycle`, `self-dedup-enqueue` and

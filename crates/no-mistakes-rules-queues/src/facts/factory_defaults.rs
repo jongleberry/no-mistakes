@@ -1,5 +1,5 @@
 use super::{JobOptionEvidence, RetentionEvidence};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PassthroughKind {
@@ -26,6 +26,9 @@ pub struct Passthrough {
 pub struct FactoryBodyDefaults {
     pub evidence: JobOptionEvidence,
     pub passthrough: Option<Passthrough>,
+    /// Retention values that stay as the body sets them, whatever a call passes.
+    /// The row of the `new Queue(...)` is judged by them.
+    pub settled: RetentionEvidence,
 }
 
 impl FactoryBodyDefaults {
@@ -34,6 +37,7 @@ impl FactoryBodyDefaults {
         Self {
             evidence: JobOptionEvidence::open(),
             passthrough: None,
+            settled: RetentionEvidence::default(),
         }
     }
 }
@@ -64,7 +68,7 @@ pub struct FactoryDefaultsFacts {
     pub bodies: HashMap<String, FactoryBodyDefaults>,
     pub calls: Vec<FactoryCallRef>,
     pub resolved: HashMap<u32, JobOptionEvidence>,
-    /// Calls whose defaults all stand at the `new Queue(...)` of the factory, which
-    /// is judged there.
-    pub body_only: HashSet<u32>,
+    /// By call, the `settled` values of the factory body. They are judged at its
+    /// `new Queue(...)`, not once more at each call.
+    pub settled: HashMap<u32, RetentionEvidence>,
 }

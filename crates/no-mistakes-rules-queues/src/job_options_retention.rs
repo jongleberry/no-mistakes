@@ -32,16 +32,15 @@ pub(super) fn judge_file_defaults(
     let mut out = Vec::new();
     let unbound = &file.class_fields.unbound_defaults;
     for defaults in file.queue_defaults.iter().chain(unbound) {
-        if file
-            .factory_defaults
-            .body_only
-            .contains(&defaults.declaration)
-        {
-            continue;
-        }
-        let evidence = resolved_evidence(file, defaults);
-        if policy
+        let settled = file.factory_defaults.settled.get(&defaults.declaration);
+        let required = policy
             .require
+            .iter()
+            .copied()
+            .filter(|&key| !settled.is_some_and(|settled| settled.get(key).is_some()))
+            .collect::<Vec<_>>();
+        let evidence = resolved_evidence(file, defaults);
+        if required
             .iter()
             .any(|&key| match evidence.retention.get(key) {
                 Some(RetentionValue::Unknown) => true,
@@ -53,10 +52,8 @@ pub(super) fn judge_file_defaults(
             on_unknown(defaults.line);
         }
         let queue_name = resolved_default_queue_name(file, defaults);
-        let false_keys = policy
-            .require
-            .iter()
-            .copied()
+        let false_keys = required
+            .into_iter()
             .filter(|&key| evidence.retention.get(key) == Some(RetentionValue::Unbounded))
             .collect::<Vec<_>>();
         if false_keys.is_empty() || allow.suppresses() {
@@ -80,6 +77,12 @@ pub(super) fn judge_file_defaults(
     out
 }
 
+/// A receiver without a known name is judged only when its own file shows a queue.
+pub(super) fn judges(path: &Path, site: &JobOptionSite, defaults: &DefaultsIndex) -> bool {
+    let unresolved = site.binding.is_some() && site.queue_name.is_none();
+    !unresolved || defaults.has_unresolved_queue(path, site)
+}
+
 pub(super) fn judge_site(
     path: &Path,
     site: &JobOptionSite,
@@ -87,8 +90,7 @@ pub(super) fn judge_site(
     allow: &Allowance,
     defaults: &DefaultsIndex,
 ) -> SiteJudgment {
-    let unresolved = site.binding.is_some() && site.queue_name.is_none();
-    if unresolved && !defaults.has_unresolved_queue(path, site) {
+    if !judges(path, site, defaults) {
         if policy
             .require
             .iter()

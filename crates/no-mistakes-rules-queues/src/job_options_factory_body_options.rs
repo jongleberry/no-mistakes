@@ -1,6 +1,4 @@
-use super::super::super::extract_model::{
-    FactoryBodyDefaults, JobOptionEvidence, Passthrough, PassthroughKind,
-};
+use super::super::super::extract_model::{JobOptionEvidence, Passthrough, PassthroughKind};
 use super::super::super::extract_visitor::QueueVisitor;
 use super::super::defaults::{option_keys_evidence, queue_defaults_with_flag};
 use super::super::retention_read::from_properties;
@@ -14,7 +12,7 @@ pub(super) fn inspect_options_object(
     visitor: &QueueVisitor<'_>,
     object: &ObjectExpression<'_>,
     params: &Params,
-) -> FactoryBodyDefaults {
+) -> (JobOptionEvidence, Option<Passthrough>) {
     let mut read = OptionsObject {
         visitor,
         params,
@@ -34,10 +32,7 @@ pub(super) fn inspect_options_object(
             }
         }
     }
-    FactoryBodyDefaults {
-        evidence: read.evidence,
-        passthrough: read.passthrough,
-    }
+    (read.evidence, read.passthrough)
 }
 
 /// The defaults after each property in source order. A later one replaces them.
@@ -77,12 +72,15 @@ impl OptionsObject<'_, '_> {
 
     /// Only one parameter is followed to the call.
     fn spread_parameter(&mut self, found: Passthrough) {
-        let earlier = self.passthrough.as_ref();
-        if earlier.is_some_and(|earlier| earlier.index != found.index) {
-            (self.evidence, self.passthrough) = (JobOptionEvidence::open(), None);
-        } else {
-            self.passthrough = Some(found);
+        if let Some(earlier) = self.passthrough.take() {
+            if earlier.index != found.index {
+                self.evidence = JobOptionEvidence::open();
+                return;
+            }
+            // A call that passes no defaults leaves those that the body merged.
+            self.evidence.retention.absorb(&earlier.after, false);
         }
+        self.passthrough = Some(found);
     }
 }
 

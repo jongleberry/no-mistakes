@@ -77,7 +77,13 @@ pub(crate) fn judge_into_facts(
                 }
             }
             if let Some(policy) = &file.required_job_options {
-                if let Some(note) = site::judge_site(path, site, policy, &covered, &defaults) {
+                // A key that both policies name is left to the other one only where
+                // that one judges the call.
+                let covered = match retention::judges(path, site, &defaults) {
+                    true => covered.as_slice(),
+                    false => &[],
+                };
+                if let Some(note) = site::judge_site(path, site, policy, covered, &defaults) {
                     notes.push(note);
                 }
             }

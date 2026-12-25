@@ -1,7 +1,9 @@
 //! Finds the one `new Queue(...)` of a factory body and reads its defaults.
-use super::super::super::extract_model::{FactoryBodyDefaults, JobOptionEvidence};
+use super::super::super::extract_model::{
+    FactoryBodyDefaults, JobOptionEvidence, RetentionEvidence,
+};
 use super::super::super::extract_visitor::QueueVisitor;
-use super::super::defaults::queue_defaults_with_flag;
+use super::super::defaults::{queue_defaults_with_flag, queue_options_argument};
 use super::options::inspect_options_object;
 use super::params::Params;
 use super::writes::Effects;
@@ -42,8 +44,9 @@ fn read_new_defaults(
     let known = |evidence, passthrough| FactoryBodyDefaults {
         evidence,
         passthrough,
+        settled: RetentionEvidence::default(),
     };
-    let Some(arg) = new_expr.arguments.get(1) else {
+    let Some(arg) = queue_options_argument(new_expr) else {
         return known(JobOptionEvidence::default(), None);
     };
     let Some(expr) = arg.as_expression().map(Expression::get_inner_expression) else {
@@ -53,13 +56,29 @@ fn read_new_defaults(
     if let Some(passthrough) = params.options(expr) {
         return known(JobOptionEvidence::default(), Some(passthrough));
     }
-    match expr {
-        Expression::ObjectExpression(object) => inspect_options_object(visitor, object, params),
-        _ => known(
-            queue_defaults_with_flag(expr, &visitor.object_bindings).1,
-            None,
-        ),
+    let own = queue_defaults_with_flag(expr, &visitor.object_bindings).1;
+    let mut body = match expr {
+        Expression::ObjectExpression(object) => {
+            let (evidence, passthrough) = inspect_options_object(visitor, object, params);
+            known(evidence, passthrough)
+        }
+        _ => known(own.clone(), None),
+    };
+    body.settled = settled(&body, own.retention);
+    body
+}
+
+/// The retention values that no call can change. `own` is what the row of the
+/// `new Queue(...)` itself is judged by.
+fn settled(body: &FactoryBodyDefaults, mut own: RetentionEvidence) -> RetentionEvidence {
+    if body.passthrough.is_none() && !body.evidence.open {
+        return body.evidence.retention.clone();
     }
+    own.forget_unknown();
+    if let Some(passed) = &body.passthrough {
+        own.absorb(&passed.after, false);
+    }
+    own
 }
 
 pub(super) struct QueueNewFinder<'a, 'b> {

@@ -13,6 +13,29 @@ command with exit 2 and names the file, line, and option rather than analyzing
 only the remaining valid globs. Every `queues` command exits 2 on an invalid
 configuration.
 
+## Calls that could not be judged
+
+A policy on job options can only judge a call whose options it can read. When the
+options come from another package, or from a function that builds them, a clean
+report would claim more than was checked. `check` therefore names each such call
+and the reason. For example, with `attempts` required,
+`queue.add("welcome", data, optionsFromCaller)` may or may not set it.
+
+`queues.unanalyzable` decides what that costs. By default the calls are advisories,
+so a team sees the gap without a failing check. A team that wants every enqueue
+proven can make them fail, and one that has accepted the gap can hide them. It is
+separate from the top-level setting because a project can be strict about its
+queues before the rest of its code is ready.
+
+## Defaults set by a queue factory
+
+Many projects create their queues through one function that sets retries and
+retention for all of them. The policies read that function, so a call is not
+reported for an option that the factory sets, and is reported when the factory
+drops an option that the call passes. A value that the factory itself gets wrong,
+such as `removeOnFail: false`, is one mistake in one place, so it is reported there
+and not again for every queue.
+
 ## Single-flight sweeps
 
 Two jobs can each run one at a time and still update the same checkpoint

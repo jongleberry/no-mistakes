@@ -322,3 +322,52 @@ fn queue_factory_unread_body_check_json_snapshot() {
     let warnings = report["warnings"].to_string();
     assert!(!warnings.contains("quiet.ts"), "{warnings}");
 }
+
+/// `spread-arguments`: `new Queue(...args)` can bring the options of the call.
+/// `both-policies`: a key that both policies name is judged by one of them.
+/// `own-retention`: a value that no call can change is reported at the body only.
+#[test]
+fn queue_factory_forwarding_check_json_snapshot() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/queue-factory-body-defaults");
+    let names = ["spread-arguments", "both-policies", "own-retention"];
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_factory_forwarding",
+        &names.map(|name| (name, base.join(name), PathBuf::new())),
+        &[],
+        &[],
+    );
+    for (name, findings, advisories) in [
+        ("spread-arguments", vec!["reported.ts:6"], vec![15, 16]),
+        (
+            "both-policies",
+            vec!["reported.ts:8", "reported.ts:9", "reported.ts:10"],
+            vec![],
+        ),
+        (
+            "own-retention",
+            vec![
+                "create-queue.ts:6",
+                "reported.ts:3",
+                "reported.ts:6",
+                "reported.ts:7",
+            ],
+            vec![],
+        ),
+    ] {
+        let report = &reports[name]["report"];
+        let rows = |key: &str| report[key].as_array().unwrap().iter();
+        let at =
+            |row: &serde_json::Value| format!("{}:{}", row["file"].as_str().unwrap(), row["line"]);
+        let mut found = rows("queues").map(at).collect::<Vec<_>>();
+        found.sort_by_key(|at| {
+            let (file, line) = at.split_once(':').unwrap();
+            (file.to_string(), line.parse::<u64>().unwrap())
+        });
+        assert_eq!(found, findings, "{name}: {report}");
+        let open = rows("advisories")
+            .map(|row| row["line"].as_u64().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(open, advisories, "{name}: {report}");
+    }
+}

@@ -131,10 +131,19 @@ fn constructed<'a>(
         }
     });
     let mut recorded = blank(declaration, line, queue_name);
-    if let Some(arg) = new_expr.arguments.get(1) {
+    if let Some(arg) = queue_options_argument(new_expr) {
         note_options_argument(visitor, arg, line, &mut recorded);
     }
     recorded
+}
+
+/// The argument of `new Queue(...)` that holds the options. In `new Queue(...args)`
+/// the spread can bring them.
+pub(super) fn queue_options_argument<'e, 'a>(
+    new_expr: &'e oxc_ast::ast::NewExpression<'a>,
+) -> Option<&'e Argument<'a>> {
+    let spread = new_expr.arguments.first().filter(|arg| arg.is_spread());
+    spread.or_else(|| new_expr.arguments.get(1))
 }
 
 pub(crate) fn note_argument_options(

@@ -306,10 +306,10 @@ call when the body spreads it (`...options`), passes
 defaults, or destructures `{ defaultJobOptions }`. A default value of the
 parameter counts for a call that leaves the argument out. The same defaults
 decide `unbounded-job-retention`; a value that the body itself keeps without a
-bound is reported at its `new Queue(...)`. A body can also build the options
+bound, and that no call can replace, is reported once, at its `new Queue(...)`. A body can also build the options
 in a way that is not followed: it writes to the options parameter, or fills a
 local object with `Object.assign`, an assignment or a function that it is passed
-to. What the call sets then still counts, and an option that it does not set is
+to, or spreads its arguments (`new Queue(...args)`). What the call sets then still counts, and an option that it does not set is
 unanalyzable. An empty fallback (`options ?? {}`) and a conditional spread that
 cannot hold `defaultJobOptions` (`...(isTest && { prefix: "t" })`) are followed.
 A factory can also take one object with the name and the options, as in
@@ -471,7 +471,9 @@ unbounded override still produces a finding.
 With both `queues.requiredJobOptions` and `queues.unboundedJobRetention`
 enabled, shared retention keys use the `unbounded-job-retention` finding
 kind. `missing-job-option` covers other required keys and takes back the
-shared keys on files exempted by retention `allowPaths`.
+shared keys on files exempted by retention `allowPaths`, and on queues without a
+known name that are imported or made by a factory, which the retention check
+does not judge.
 
 ```ts
 // reported: failed jobs are kept forever

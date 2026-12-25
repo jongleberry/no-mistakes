@@ -60,6 +60,25 @@ pub(super) fn resolve_file_location(
     }
 }
 
+/// The names written after `::` on a path that starts in a dependency.
+fn dependency_names(
+    paths: &BTreeSet<String>,
+    external: &ExternalPaths,
+    is_dependency: impl Fn(&str) -> bool,
+) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    for path in paths {
+        let segments: Vec<String> = path.split('.').map(str::to_string).collect();
+        if external
+            .root_of(&segments)
+            .is_some_and(|head| is_dependency(&head))
+        {
+            names.extend(segments.into_iter().skip(1));
+        }
+    }
+    names
+}
+
 pub(super) fn apply_workspace_facts(
     workspace: &OrdinaryWorkspace,
     external_by_file: &[(PathBuf, ExternalPaths)],
@@ -162,6 +181,11 @@ pub(super) fn apply_workspace_facts(
         }
         if let Some(file) = facts.files.get_mut(file_path) {
             file.resolved_imports = resolved.into_iter().collect();
+        }
+        if let Some(members) = facts.rust_members.get_mut(file_path) {
+            members.dependency_names = dependency_names(&members.paths, external_paths, |head| {
+                pkg.dep_aliases.contains_key(head) || pkg.build_dep_aliases.contains_key(head)
+            });
         }
     }
     let named = crate::perf_trace::trace("rust.resolve_names", || {

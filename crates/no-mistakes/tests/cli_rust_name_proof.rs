@@ -91,6 +91,67 @@ fn a_files_own_type_does_not_reach_another_crate() {
 }
 
 #[test]
+fn a_method_call_does_not_reach_what_no_method_call_can() {
+    let (files, unsure) = kiosk("report.rs");
+    assert_eq!(files, ["crates/kiosk/src/config.rs"]);
+    assert!(unsure.is_empty());
+}
+
+#[test]
+fn a_path_into_a_dependency_that_leads_nowhere_is_reported() {
+    // Inside `println!`, and through a renamed re-export.
+    for file in ["show.rs", "shelf.rs"] {
+        assert_eq!(kiosk(file).1, ["crates/tally/src/config.rs"], "{file}");
+    }
+    // The same name on a path that stays in this crate.
+    assert!(kiosk("local.rs").1.is_empty());
+    let root = fixture("rust-name-proof");
+    let file = "crates/tally/src/config.rs";
+    let used = report(&root, &["dead-exports", file]);
+    let results = used["results"].as_array().unwrap();
+    let cap = results.iter().find(|item| item["name"] == "cap").unwrap();
+    assert_eq!(cap["referenced"], true);
+    let sum = results.iter().find(|item| item["name"] == "sum").unwrap();
+    assert_eq!(sum["referenced"], false);
+}
+
+fn forbidden(config: &str) -> serde_json::Value {
+    let root = fixture("rust-name-proof");
+    let config = root.join(config);
+    report(&root, &["check", "--config", config.to_str().unwrap()])
+}
+
+#[test]
+fn a_rule_reports_an_unknown_link_as_unanalyzable() {
+    let found = forbidden("forbidden.yml");
+    let rules = found["rules"].as_array().unwrap();
+    let by_target = |target: &str| {
+        let matches = rules.iter().filter(|item| item["target"] == target);
+        matches.map(|item| item["file"].clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(by_target("unanalyzable"), ["crates/kiosk/src/factory.rs"]);
+    // The written type makes this one an ordinary finding.
+    assert_eq!(
+        by_target("crates/tally/src/config.rs"),
+        ["crates/kiosk/src/run.rs"]
+    );
+    assert_eq!(rules.len(), 2, "{found}");
+
+    let advised = forbidden("forbidden-advise.yml");
+    assert!(advised["rules"].as_array().unwrap().is_empty(), "{advised}");
+    assert!(advised["advisories"]
+        .to_string()
+        .contains("cannot verify whether"));
+
+    let excepted = forbidden("forbidden-allowed.yml");
+    assert!(
+        excepted["rules"].as_array().unwrap().is_empty(),
+        "{excepted}"
+    );
+    assert!(!excepted["advisories"].to_string().contains("allow"));
+}
+
+#[test]
 fn test_impact_and_symbol_queries_follow_an_unknown_name() {
     let root = fixture("rust-name-proof");
     let file = "crates/tally/src/config.rs";
@@ -104,7 +165,9 @@ fn test_impact_and_symbol_queries_follow_an_unknown_name() {
     let path = factory["reasons"][0]["path"].to_string();
     assert!(path.contains("crates/kiosk/src/factory.rs"), "{path}");
     let used = report(&root, &["dead-exports", file]);
-    assert_eq!(used["results"][0]["importerCount"], 3);
+    let results = used["results"].as_array().unwrap();
+    let limit = results.iter().find(|item| item["name"] == "limit").unwrap();
+    assert_eq!(limit["importerCount"], 3);
     let sites = report(&root, &["call-sites", file, "limit"]);
     assert_eq!(
         strings(&sites["callSites"], "file"),

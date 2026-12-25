@@ -30,13 +30,18 @@ pub(crate) struct LangFileFacts {
     pub queue_workers: Vec<String>,
     pub mods: Vec<String>,
 }
-/// What a Rust file says about methods: the names it calls on values, and the
-/// members of its inherent `impl` blocks.
+/// What a Rust file says about names whose file cannot be read off directly: the
+/// names it calls on values, the members of its inherent `impl` blocks, and the
+/// names it writes on a path into a dependency.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct RustMembers {
     pub method_calls: BTreeSet<String>,
     /// `(member, type)` pairs.
     pub impl_members: BTreeSet<(String, String)>,
+    /// Every dotted path written, also inside macros.
+    pub paths: BTreeSet<String>,
+    /// Names after the first segment of a path that starts in a dependency.
+    pub dependency_names: BTreeSet<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

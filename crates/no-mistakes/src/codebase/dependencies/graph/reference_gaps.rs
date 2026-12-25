@@ -1,6 +1,7 @@
 /// A name in another package that can be neither linked nor ruled out: a method
-/// on a value whose type is not written, or one whose `impl` is for a type that
-/// the file names and does not import from that package.
+/// on a value whose type is not written, one whose `impl` is for a type that the
+/// file names and does not import from that package, or a name on a path into a
+/// dependency that leads to no file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NameGap {
     pub source: PathBuf,
@@ -11,11 +12,24 @@ pub struct NameGap {
 impl NameGap {
     pub fn detail(&self) -> String {
         format!(
-            "`{}` may be the one that {} declares. The type it is called on cannot be \
-             read, so no dependency edge is drawn",
+            "`{}` may be the one that {} declares. What it is written on does not lead \
+             to a file, so no dependency edge is drawn",
             self.name,
             self.target.display()
         )
+    }
+}
+
+impl ReferenceFacts<'_> {
+    /// Rust files whose use of a name in `declaration` cannot be ruled out. The
+    /// symbol queries keep them, so an export in use is not reported dead.
+    fn undecided(&self, declaration: &Path) -> Vec<PathBuf> {
+        let Self::Lang(facts, _, EdgeKind::RustUse) = self else {
+            return Vec::new();
+        };
+        let gaps = rust_name_gaps(facts).into_iter();
+        let gaps = gaps.filter(|gap| gap.target == declaration);
+        gaps.map(|gap| gap.source).collect()
     }
 }
 
@@ -56,7 +70,7 @@ fn file_name_gaps(kind: EdgeKind, facts: &LangFactMap, file: &LangFileFacts) -> 
             }
             if written.links(facts, file, other, &imports, reference) {
                 linked.insert(target);
-            } else if undecided(facts, file, other, &imports, &written, reference) {
+            } else if undecided(facts, file, other, &imports, reference) {
                 open.entry(target).or_insert(reference);
             }
         }
@@ -88,7 +102,6 @@ fn rust_name_is_open(
             file,
             target,
             &ReferenceImports::for_kind(kind, file, facts),
-            &Written::new(facts, file),
             name,
         )
 }
@@ -99,28 +112,28 @@ fn undecided(
     file: &LangFileFacts,
     target: &LangFileFacts,
     imports: &ReferenceImports<'_>,
-    written: &Written<'_>,
     reference: &str,
 ) -> bool {
     let Some(module) = target.module.as_deref() else {
         return false;
     };
-    let candidate = file.module.as_deref() == Some(module)
-        || imports.reaches(module, reference, false)
-        || module_below(&written.reached, target);
-    if !candidate {
+    if file.module.as_deref() != Some(module) && !imports.reaches(module, reference, false) {
         return false;
     }
-    let called = |facts: &LangFactMap| {
-        facts
-            .rust_members
-            .get(&file.path)
-            .is_some_and(|members| members.method_calls.contains(reference))
-    };
+    let source = facts.rust_members.get(&file.path);
+    if source.is_some_and(|members| members.dependency_names.contains(reference)) {
+        return true;
+    }
+    // Only a member of an `impl` can be called on a value or through a type.
+    let is_member = facts.rust_members.get(&target.path).is_some_and(|members| {
+        members.impl_members.iter().any(|(member, _)| member == reference)
+    });
     // A type that this package declares is not the one in the other package.
     let foreign_owner = |owner: &str| {
         !file.declarations.iter().any(|item| item == owner)
             && !declares_in(facts, file, &file.package, owner)
     };
-    called(facts) || named_owners(facts, file, target, reference).any(foreign_owner)
+    is_member
+        && (source.is_some_and(|members| members.method_calls.contains(reference))
+            || named_owners(facts, file, target, reference).any(foreign_owner))
 }

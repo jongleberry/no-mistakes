@@ -1,7 +1,8 @@
 use std::collections::BTreeSet;
 use syn::{ImplItem, Item, Type, Visibility};
 
-/// Each public member of an inherent `impl`, with the name of the type.
+/// Each `pub` member of an inherent `impl`, with the name of the type. Another
+/// crate can reach no other member.
 pub(super) fn impl_members(items: &[Item]) -> BTreeSet<(String, String)> {
     let mut members = BTreeSet::new();
     collect(items, &mut members);
@@ -30,7 +31,7 @@ fn collect(items: &[Item], out: &mut BTreeSet<(String, String)>) {
                         ImplItem::Type(item) => (&item.vis, &item.ident),
                         _ => continue,
                     };
-                    if !matches!(visibility, Visibility::Inherited) {
+                    if matches!(visibility, Visibility::Public(_)) {
                         out.insert((name.to_string(), owner.ident.to_string()));
                     }
                 }

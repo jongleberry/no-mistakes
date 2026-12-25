@@ -51,20 +51,6 @@ fn module_reached(reached: &[(&str, &str)], target: &LangFileFacts) -> bool {
         .any(|(owner, parent)| *owner == package && *parent == module)
 }
 
-/// A child module of a written import. Its `impl` blocks can serve that module.
-fn module_below(reached: &[(&str, &str)], target: &LangFileFacts) -> bool {
-    let (Some(package), Some(module)) = (target.package.as_deref(), target.module.as_deref())
-    else {
-        return false;
-    };
-    reached.iter().any(|(owner, parent)| {
-        *owner == package
-            && module
-                .strip_prefix(*parent)
-                .is_some_and(|rest| rest.starts_with('.'))
-    })
-}
-
 /// The module name is already a written import's, or this package's, elsewhere.
 fn module_pinned_elsewhere(pins: &[(&str, &str)], target: &LangFileFacts) -> bool {
     let (Some(package), Some(module)) = (target.package.as_deref(), target.module.as_deref())

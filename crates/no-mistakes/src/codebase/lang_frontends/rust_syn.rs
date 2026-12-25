@@ -26,11 +26,13 @@ pub(super) fn extract_rust_syn(file: &syn::File, module: Option<&str>) -> RustSy
         collect_item_declaration(item, module, &mut declarations, &mut re_exports);
     }
     let mut capture_lines = Default::default();
-    let (references, path_modules, method_calls) =
+    let (references, path_modules, method_calls, paths) =
         refs::collect_references(file, module, &mut capture_lines);
     let members = RustMembers {
         method_calls,
         impl_members: impls::impl_members(&file.items),
+        paths,
+        ..Default::default()
     };
     RustSynFacts {
         members,
@@ -40,6 +42,20 @@ pub(super) fn extract_rust_syn(file: &syn::File, module: Option<&str>) -> RustSy
         references,
         path_modules,
     }
+}
+
+/// Every module that a dotted path runs through.
+fn path_modules(paths: &crate::fx::FxHashSet<String>, module: Option<&str>) -> Vec<String> {
+    let mut modules = std::collections::BTreeSet::new();
+    for path in paths {
+        let (kind, rest) = match path.split_once('.') {
+            Some((kind @ ("crate" | "super" | "self"), rest)) => (kind, rest),
+            _ => ("self", path.as_str()),
+        };
+        let qualified = super::rust_use::qualify_rust_use(kind, rest, module);
+        modules.extend(super::rust_use::rust_path_prefixes(&qualified));
+    }
+    modules.into_iter().collect()
 }
 
 fn collect_item_declaration(

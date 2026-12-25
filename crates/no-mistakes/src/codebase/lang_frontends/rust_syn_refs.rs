@@ -1,7 +1,6 @@
 #[path = "rust_syn_format.rs"]
 mod format_captures;
-use super::super::rust_use;
-use super::{is_rust_keyword_or_primitive, template_index};
+use super::{is_rust_keyword_or_primitive, path_modules, template_index};
 use crate::fx::FxHashSet;
 use proc_macro2::{Ident, TokenStream, TokenTree};
 use std::collections::{BTreeMap, BTreeSet};
@@ -13,7 +12,7 @@ pub(super) fn collect_references(
     file: &File,
     module: Option<&str>,
     capture_lines: &mut BTreeMap<String, u32>,
-) -> (Vec<String>, Vec<String>, BTreeSet<String>) {
+) -> (Vec<String>, Vec<String>, BTreeSet<String>, BTreeSet<String>) {
     let mut visitor = RefVisitor {
         capture_lines,
         references: crate::fx::fx_set(),
@@ -25,21 +24,13 @@ pub(super) fn collect_references(
     let mut references: Vec<_> = visitor.references.into_iter().collect();
     references.sort_unstable();
     let modules = path_modules(&visitor.paths, module);
-    (references, modules, visitor.method_calls)
-}
-
-/// Every module that a dotted path runs through.
-fn path_modules(paths: &FxHashSet<String>, module: Option<&str>) -> Vec<String> {
-    let mut modules = BTreeSet::new();
-    for path in paths {
-        let (kind, rest) = match path.split_once('.') {
-            Some((kind @ ("crate" | "super" | "self"), rest)) => (kind, rest),
-            _ => ("self", path.as_str()),
-        };
-        let qualified = rust_use::qualify_rust_use(kind, rest, module);
-        modules.extend(rust_use::rust_path_prefixes(&qualified));
-    }
-    modules.into_iter().collect()
+    let calls = visitor.method_calls;
+    (
+        references,
+        modules,
+        calls,
+        visitor.paths.into_iter().collect(),
+    )
 }
 
 struct RefVisitor<'a> {

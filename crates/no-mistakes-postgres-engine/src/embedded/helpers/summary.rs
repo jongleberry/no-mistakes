@@ -87,6 +87,9 @@ pub enum SiteKind {
     /// A template hole naming an imported constant. A fragment constant fills
     /// it with SQL; anything else the constant may hold is a bound value.
     ConstantHole,
+    /// The same hole in a relation position, where a non-fragment scalar is
+    /// still SQL identifier text rather than a value PostgreSQL can bind.
+    ConstantRelationHole,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

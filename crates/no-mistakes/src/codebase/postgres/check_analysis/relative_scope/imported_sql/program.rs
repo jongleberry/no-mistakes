@@ -124,7 +124,10 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
             return frozen::member(self, profile, options, from, site);
         }
         if site.constant.is_some() {
-            let is_value_hole = site.kind == SiteKind::ConstantHole;
+            let is_value_hole = matches!(
+                site.kind,
+                SiteKind::ConstantHole | SiteKind::ConstantRelationHole
+            );
             return super::constants::recovered(self, options, from, site).map(|text| Filled {
                 texts: vec![text],
                 contributes_sql: !is_value_hole,
@@ -176,7 +179,7 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
                     clause_text(outcome)?
                 }
                 // A constant hole runs no program: the lookup above fills it or fails.
-                SiteKind::ConstantHole => return None,
+                SiteKind::ConstantHole | SiteKind::ConstantRelationHole => return None,
             };
             if !texts.contains(&text) {
                 texts.push(text);

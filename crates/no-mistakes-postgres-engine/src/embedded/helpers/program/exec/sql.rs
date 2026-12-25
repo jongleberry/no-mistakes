@@ -115,7 +115,11 @@ impl Machine<'_> {
     }
 
     /// Interleaves `pieces` with `parts`; `None` unless counts line up.
-    pub(super) fn weave(&self, pieces: &[RecoveredSql], parts: Vec<RecoveredSql>) -> Option<RecoveredSql> {
+    pub(super) fn weave(
+        &self,
+        pieces: &[RecoveredSql],
+        parts: Vec<RecoveredSql>,
+    ) -> Option<RecoveredSql> {
         let mut woven = Vec::with_capacity(pieces.len() * 2);
         let mut parts = parts.into_iter();
         for (index, piece) in pieces.iter().enumerate() {

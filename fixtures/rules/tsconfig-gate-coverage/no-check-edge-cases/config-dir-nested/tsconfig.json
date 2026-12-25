@@ -1,0 +1,3 @@
+{
+  "extends": "${configDir}/shared/mid.json"
+}

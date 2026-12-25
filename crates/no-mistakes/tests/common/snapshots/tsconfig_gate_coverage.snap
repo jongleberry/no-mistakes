@@ -411,6 +411,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "no_check_config_dir": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tsconfig.json",
+          "line": 1,
+          "message": "tsconfig.json: effective compilerOptions.noCheck is true, so tsc cannot enforce ordinary type errors; remove or disable noCheck, or add a reasoned allowProjects entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{",
+          "target": "no-check"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "non_enforcing": {
     "exitCode": 1,
     "report": {

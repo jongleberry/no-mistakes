@@ -1,0 +1,10 @@
+version: 2
+checks:
+  commands:
+    - name: typecheck
+      command: [pnpm, exec, tsc, --noEmit]
+      fileArgs: none
+      always: true
+rules:
+  - rule: tsconfig-gate-coverage
+    scope: repository

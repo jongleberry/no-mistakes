@@ -10,6 +10,10 @@ fn resolution_defers_ambiguous_configs_and_resolves_local_extensionless_bases() 
         "bad-compiler-options/tsconfig.json".to_string(),
         "bad-extends/tsconfig.json".to_string(),
         "bad-no-check/tsconfig.json".to_string(),
+        "config-dir-base/tsconfig.json".to_string(),
+        "config-dir-extensionless/tsconfig.json".to_string(),
+        "config-dir-nested/tsconfig.json".to_string(),
+        "config-dir-override/tsconfig.json".to_string(),
         "cycle/tsconfig.json".to_string(),
         "directory-base/tsconfig.json".to_string(),
         "dotted-file-base/tsconfig.json".to_string(),
@@ -23,6 +27,9 @@ fn resolution_defers_ambiguous_configs_and_resolves_local_extensionless_bases() 
     assert_eq!(
         non_enforcing_tsconfigs(&root, &tracked, &sources),
         BTreeSet::from([
+            "config-dir-base/tsconfig.json".to_string(),
+            "config-dir-extensionless/tsconfig.json".to_string(),
+            "config-dir-nested/tsconfig.json".to_string(),
             "dotted-file-base/tsconfig.json".to_string(),
             "file-base/tsconfig.json".to_string(),
             "package-base/tsconfig.json".to_string(),

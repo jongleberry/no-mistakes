@@ -1,0 +1,6 @@
+{
+  "extends": "${configDir}/base.json",
+  "compilerOptions": {
+    "noCheck": false
+  }
+}

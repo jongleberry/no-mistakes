@@ -4,7 +4,7 @@
 //! another tsconfig catalog. It follows local `extends` files through the
 //! request's `SourceStore`, preserving one read/cache identity for the check.
 
-use no_mistakes_rule_kernel::paths::normalize_path;
+use no_mistakes_rule_kernel::paths::{normalize_path, relative_slash_path, resolve};
 use no_mistakes_rule_kernel::source_access::RuleSources;
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
@@ -42,7 +42,7 @@ pub fn project_facts(
             let mut references = Vec::new();
             let disabled = effective_no_check(
                 root,
-                &no_mistakes_rule_kernel::paths::resolve(root, Path::new(project)),
+                &resolve(root, Path::new(project)),
                 sources,
                 &mut HashSet::new(),
                 &mut references,
@@ -95,18 +95,12 @@ fn effective_no_check_inner(
     let value = parsed.unwrap_or(serde_json::Value::Null);
     let dir = path.parent().ok_or(())?;
     if loading.len() == 1 {
-        for entry in value
-            .get("references")
-            .and_then(|v| v.as_array())
-            .into_iter()
-            .flatten()
-        {
+        let refs = value.get("references").and_then(|v| v.as_array());
+        for entry in refs.into_iter().flatten() {
             if let Some(raw) = entry.get("path").and_then(|v| v.as_str()) {
                 let target = normalize_path(&dir.join(raw));
                 if target.starts_with(root) {
-                    references.push(no_mistakes_rule_kernel::paths::relative_slash_path(
-                        root, &target,
-                    ));
+                    references.push(relative_slash_path(root, &target));
                 }
             }
         }
@@ -133,16 +127,28 @@ fn extends_values(value: &serde_json::Value) -> Result<Vec<String>, ()> {
     }
 }
 
+fn expand_config_dir_prefix(dir: &Path, extends: &str) -> Option<PathBuf> {
+    let rest = extends.strip_prefix("${configDir}")?;
+    if rest.is_empty() {
+        return Some(normalize_path(dir));
+    }
+    let rest = rest.strip_prefix('/').or_else(|| rest.strip_prefix('\\'))?;
+    Some(normalize_path(&dir.join(rest)))
+}
+
 fn resolve_extends(
     root: &Path,
     dir: &Path,
     extends: &str,
     sources: &impl NoCheckSources,
 ) -> Result<PathBuf, ()> {
-    if !extends.starts_with('.') {
+    let candidate = if let Some(path) = expand_config_dir_prefix(dir, extends) {
+        path
+    } else if extends.starts_with('.') {
+        normalize_path(&dir.join(extends))
+    } else {
         return resolve_package_extends(root, dir, extends, sources);
-    }
-    let candidate = normalize_path(&dir.join(extends));
+    };
     if candidate.extension() == Some(std::ffi::OsStr::new("json"))
         || sources.contains_normalized_path(&candidate)
     {

@@ -70,9 +70,27 @@ pub(crate) fn analyze_file_from_visible_with_facts(
     if !visited.insert(visit_key.clone()) {
         return Ok(false);
     }
-    if let Some(cached_fetches) = cache.files.get(&visit_key) {
-        fetches.extend(cached_fetches.fetches.clone());
-        return Ok(cached_fetches.is_client);
+    if let Some(cached_file) = cache.files.get(&visit_key).cloned() {
+        // Own calls only. Imports are walked per route, so one call site is counted once.
+        fetches.extend(cached_file.fetches);
+        let imports = cache.imports.get(&abs_path).cloned().unwrap_or_default();
+        for import in imports {
+            analyze_file_from_visible_with_facts(
+                &import,
+                (cached_file.is_client, inherited_is_route_handler),
+                &mut VisibleFileAnalysis {
+                    session,
+                    root,
+                    visited,
+                    fetches,
+                    cache,
+                    parsed_files,
+                    visible_files,
+                    lookup,
+                },
+            )?;
+        }
+        return Ok(cached_file.is_client);
     }
 
     let Some(facts) = parsed_files.load_with_session(session, &abs_path, root)? else {
@@ -81,8 +99,8 @@ pub(crate) fn analyze_file_from_visible_with_facts(
     let is_client = !inherited_is_route_handler
         && !facts.has_use_server_directive
         && (inherited_is_client || facts.has_use_client_directive);
-    let mut file_fetches = facts.fetches;
-    for fetch in &mut file_fetches {
+    let mut own_fetches = facts.fetches;
+    for fetch in &mut own_fetches {
         fetch.side = if is_client {
             FetchSide::Client
         } else {
@@ -90,30 +108,15 @@ pub(crate) fn analyze_file_from_visible_with_facts(
         };
         fetch.rsc = !is_client && !inherited_is_route_handler;
     }
-    let used_imports = facts
+    let imports = facts
         .used_imports
         .iter()
-        .filter_map(|specifier| lookup.module(specifier, &abs_path));
-    for import in used_imports {
-        analyze_file_from_visible_with_facts(
-            &import,
-            (is_client, inherited_is_route_handler),
-            &mut VisibleFileAnalysis {
-                session,
-                root,
-                visited,
-                fetches: &mut file_fetches,
-                cache,
-                parsed_files,
-                visible_files,
-                lookup,
-            },
-        )?;
-    }
-
+        .filter_map(|specifier| lookup.module(specifier, &abs_path))
+        .collect::<Vec<_>>();
+    cache.imports.insert(abs_path.clone(), imports.clone());
     let cached = CachedFile {
         is_client,
-        fetches: file_fetches.clone(),
+        fetches: own_fetches.clone(),
     };
     cache.files.insert(visit_key, cached.clone());
     if cached.is_client != inherited_is_client {
@@ -121,7 +124,23 @@ pub(crate) fn analyze_file_from_visible_with_facts(
             .files
             .insert((abs_path, is_client, inherited_is_route_handler), cached);
     }
-    fetches.extend(file_fetches);
+    fetches.extend(own_fetches);
+    for import in imports {
+        analyze_file_from_visible_with_facts(
+            &import,
+            (is_client, inherited_is_route_handler),
+            &mut VisibleFileAnalysis {
+                session,
+                root,
+                visited,
+                fetches,
+                cache,
+                parsed_files,
+                visible_files,
+                lookup,
+            },
+        )?;
+    }
     Ok(is_client)
 }
 

@@ -1415,6 +1415,12 @@ findings are held back. See the
 
 ## Migration notes
 
+- `fetches` lists each call site once on a route, however many imported modules
+  lead to it. Two calls written in source are both listed, including two calls
+  to the same path. A cycle lists each side once. `totalApiCalls` and
+  `duplicateApiCalls` can be lower where one call site was listed again for
+  each module that reaches it, and a route can list a call that route order
+  left out. The JSON fields and the exit code stay the same.
 - [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) no longer
   reports a lookup by a list of lower-case keys that a unique index covers, such as
   `LOWER(handle) = ANY($1)` or `id = ANY($1) OR LOWER(handle) = $2`. A unique column

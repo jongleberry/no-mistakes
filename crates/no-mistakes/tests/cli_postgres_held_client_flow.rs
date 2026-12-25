@@ -202,7 +202,12 @@ fn postgres_held_client_typed_parameters_json_matches_snapshot() {
             .flat_map(|case| case["report"]["rules"].as_array().unwrap())
             .all(|finding| finding["file"] != file)
     };
-    for file in ["src/quiet.ts", "src/local-class.ts", "src/class-fields.ts"] {
+    for file in [
+        "src/quiet.ts",
+        "src/relative-quiet.ts",
+        "src/local-class.ts",
+        "src/class-fields.ts",
+    ] {
         assert!(quiet(file), "{file}: {reports}");
     }
 }

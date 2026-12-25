@@ -6,6 +6,10 @@ rules:
       importSpecifier: '@app/db'
       executorFactoryNames: [beginTransaction, transaction]
       executorTypeNames: [TransactionQuery]
+      libraryFunctions: &library
+        - { name: cursorRows, statementArgument: 0 }
+        - { name: namedRows, statementArgument: 1 }
+        - { name: advisoryLock }
   - rule: postgres-lock-inventory
     scope: repository
     options:
@@ -13,3 +17,4 @@ rules:
       importSpecifier: '@app/db'
       executorFactoryNames: [beginTransaction, transaction]
       executorTypeNames: [TransactionQuery]
+      libraryFunctions: *library

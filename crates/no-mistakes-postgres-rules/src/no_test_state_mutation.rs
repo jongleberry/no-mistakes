@@ -130,7 +130,27 @@ fn finding(file: &str, line: usize, operation: &str) -> RuleFinding {
     }
 }
 
+/// A call whose SQL text is unknown.
 pub fn unknown(file: &str, line: usize) -> RuleFinding {
+    unjudged(
+        file,
+        line,
+        "is not statically recoverable",
+        "pass a SQL literal or trusted tagged template",
+    )
+}
+
+/// Executed SQL whose text is known but does not parse.
+pub fn unparsed(file: &str, line: usize) -> RuleFinding {
+    unjudged(
+        file,
+        line,
+        "could not be parsed",
+        "rewrite it as parseable SQL",
+    )
+}
+
+fn unjudged(file: &str, line: usize, problem: &str, fix: &str) -> RuleFinding {
     let line = line.max(1);
     RuleFinding {
         causes: Vec::new(),
@@ -138,7 +158,7 @@ pub fn unknown(file: &str, line: usize) -> RuleFinding {
         file: file.into(),
         line,
         message: format!(
-            "{file}:{line}: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template"
+            "{file}:{line}: executed test SQL {problem}, so database state mutation cannot be ruled out; {fix}"
         ),
         import: None,
         target: Some("unanalyzable-sql".into()),

@@ -1,5 +1,6 @@
 //! Nx project dependencies from `package.json` and `implicitDependencies`. Nx also infers them
-//! from source imports, which are not read here.
+//! from source imports, which task inputs never follow, by decision: see
+//! `docs/configuration/checks.md`.
 
 use super::nx_index::NxProjects;
 use super::nx_project_patterns::matching;

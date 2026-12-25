@@ -164,7 +164,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "writes.sql",
           "line": 1,
-          "message": "writes.sql:1: postgres-no-generated-column-writes application #0 has unresolved SQL for positional-column-order: an explicit column list is required for `votes` because its column order is unknown",
+          "message": "writes.sql:1: an explicit column list is required for `votes` because its column order is unknown",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO votes VALUES (1, now()), (2, now());",
           "target": "positional-column-order"
@@ -188,7 +188,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "writes.sql",
           "line": 2,
-          "message": "writes.sql:2: postgres-no-generated-column-writes application #0 has unresolved SQL for positional-column-order: an explicit column list is required for `votes` because its column order is unknown",
+          "message": "writes.sql:2: an explicit column list is required for `votes` because its column order is unknown",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO votes SELECT 1, now();",
           "target": "positional-column-order"
@@ -196,7 +196,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "writes.sql",
           "line": 20,
-          "message": "writes.sql:20: postgres-no-generated-column-writes application #0 has unresolved SQL for positional-column-order: an explicit column list is required for `votes` because its column order is unknown",
+          "message": "writes.sql:20: an explicit column list is required for `votes` because its column order is unknown",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "WITH outer_rows AS (WITH inner_rows AS (INSERT INTO votes VALUES (1, now()) RETURNING id) SELECT id FROM inner_rows) SELECT id FROM outer_rows;",
           "target": "positional-column-order"
@@ -204,7 +204,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "writes.sql",
           "line": 3,
-          "message": "writes.sql:3: postgres-no-generated-column-writes application #0 has unresolved SQL for positional-column-order: an explicit column list is required for `votes` because its column order is unknown",
+          "message": "writes.sql:3: an explicit column list is required for `votes` because its column order is unknown",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO votes SELECT * FROM source_rows;",
           "target": "positional-column-order"
@@ -212,7 +212,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "writes.sql",
           "line": 4,
-          "message": "writes.sql:4: postgres-no-generated-column-writes application #0 has unresolved SQL for positional-column-order: an explicit column list is required for `votes` because its column order is unknown",
+          "message": "writes.sql:4: an explicit column list is required for `votes` because its column order is unknown",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "WITH seed AS (SELECT 1) INSERT INTO votes VALUES (1, now());",
           "target": "positional-column-order"
@@ -220,7 +220,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "writes.sql",
           "line": 5,
-          "message": "writes.sql:5: postgres-no-generated-column-writes application #0 has unresolved SQL for positional-column-order: an explicit column list is required for `votes` because its column order is unknown",
+          "message": "writes.sql:5: an explicit column list is required for `votes` because its column order is unknown",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "WITH written AS (INSERT INTO votes VALUES (1, now()) RETURNING id) SELECT id FROM written;",
           "target": "positional-column-order"
@@ -228,7 +228,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "writes.sql",
           "line": 6,
-          "message": "writes.sql:6: postgres-no-generated-column-writes application #0 has unresolved SQL for positional-column-order: an explicit column list is required for `votes` because its column order is unknown",
+          "message": "writes.sql:6: an explicit column list is required for `votes` because its column order is unknown",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO votes VALUES (1, now()) ON CONFLICT (id) DO NOTHING;",
           "target": "positional-column-order"
@@ -236,7 +236,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "writes.sql",
           "line": 7,
-          "message": "writes.sql:7: postgres-no-generated-column-writes application #0 has unresolved SQL for positional-column-order: an explicit column list is required for `votes` because its column order is unknown",
+          "message": "writes.sql:7: an explicit column list is required for `votes` because its column order is unknown",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "MERGE INTO votes USING source_rows ON true WHEN NOT MATCHED THEN INSERT VALUES (1, now());",
           "target": "positional-column-order"

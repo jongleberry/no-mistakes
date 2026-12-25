@@ -1,5 +1,5 @@
 use super::{clauses::clause_target, CompiledOptions};
-use no_mistakes_postgres_engine::{SqlBranchJudgment, SqlStatementFileFacts};
+use no_mistakes_postgres_engine::{SqlBranchJudgment, SqlResidualReason, SqlStatementFileFacts};
 
 pub fn checks(opts: &CompiledOptions) -> Vec<String> {
     let mut checks = opts
@@ -87,7 +87,7 @@ fn plan_evidence_judgment(
         }
     }
     if unproven {
-        SqlBranchJudgment::abstain("unproven-plan-scenario")
+        SqlBranchJudgment::abstain(SqlResidualReason::UnprovenPlanScenario)
     } else {
         SqlBranchJudgment::clear()
     }

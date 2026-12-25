@@ -47,7 +47,10 @@ fn patch_gap_unknown_enabled_subcheck_abstains() {
     );
     let judgment = judge_subcheck("not-a-subcheck", &file, &catalog(&[], &[], &[], &[]));
     assert_eq!(judgment.status, SqlVerdictStatus::Abstain);
-    assert_eq!(judgment.reason, Some("unknown-enabled-subcheck"));
+    assert_eq!(
+        judgment.reason,
+        Some(crate::SqlResidualReason::UnknownEnabledSubcheck)
+    );
 }
 
 #[test]

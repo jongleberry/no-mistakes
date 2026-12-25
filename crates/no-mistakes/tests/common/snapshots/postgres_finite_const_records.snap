@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.ts",
           "line": 19,
-          "message": "query.ts:19: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1\"",
+          "message": "query.ts:19: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…} FROM ${…} WHERE id = $1\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return read(`SELECT ${entry.column} FROM ${entry.table} WHERE id = $1`, [1]);",
           "target": "offset"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.ts",
           "line": 28,
-          "message": "query.ts:28: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1\"",
+          "message": "query.ts:28: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…} FROM ${…} WHERE id = $1\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return read(`SELECT ${entry.column} FROM ${entry.table} WHERE id = $1`, [1]);",
           "target": "offset"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.ts",
           "line": 39,
-          "message": "query.ts:39: postgres-no-offset application #0 has unresolved SQL for offset: sql-variants-truncated; known SQL prefix \"SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1\"",
+          "message": "query.ts:39: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…} FROM ${…} WHERE id = $1\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return read(`SELECT ${entry.column} FROM ${entry.table} WHERE id = $1`, [1]);",
           "target": "offset"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.ts",
           "line": 84,
-          "message": "query.ts:84: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1\"",
+          "message": "query.ts:84: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return read(`SELECT id FROM ${groupTables[kind]}`);",
           "target": "offset"

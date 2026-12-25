@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "version.sql",
           "line": 1,
-          "message": "version.sql:1: postgres-required-predicates application #0 has unresolved SQL for partition-key, relation:partition_items:column:relallfrozen: unknown-relation-owner",
+          "message": "version.sql:1: the owning table of a referenced column could not be determined; qualify the column with its table or alias, or provide the full schema catalog",
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT p.tenant_id FROM partition_items p CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen = 1;",
           "target": "partition-key, relation:partition_items:column:relallfrozen"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "version.sql",
           "line": 2,
-          "message": "version.sql:2: postgres-required-predicates application #0 has unresolved SQL for partition-key, relation:partition_items:column:relallfrozen: unknown-relation-owner",
+          "message": "version.sql:2: the owning table of a referenced column could not be determined; qualify the column with its table or alias, or provide the full schema catalog",
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT p.tenant_id FROM partition_items p CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen = 1 AND p.tenant_id = 2;",
           "target": "partition-key, relation:partition_items:column:relallfrozen"
@@ -154,7 +154,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "partition.mts",
           "line": 4,
-          "message": "partition.mts:4: postgres-required-predicates application #0 has unresolved SQL for partition-key: unknown-relation-owner",
+          "message": "partition.mts:4: the owning table of a referenced column could not be determined; qualify the column with its table or alias, or provide the full schema catalog",
           "rule": "postgres-required-predicates",
           "sourceLine": "query(\"SELECT p.tenant_id FROM partition_items p CROSS JOIN pg_catalog.pg_class c CROSS JOIN later_items l WHERE relallfrozen = $1 AND l.item_id = $2\");",
           "target": "partition-key"

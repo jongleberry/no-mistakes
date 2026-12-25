@@ -4,7 +4,7 @@ use crate::codebase::dependencies::graph::GraphBuildPlan;
 use crate::codebase::postgres::EmbeddedSqlCall;
 use crate::codebase::rules::postgres_sql_cross_file::{compile, Options};
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
-use crate::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
+use crate::codebase::ts_source::facts::collect_ts_facts;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -54,12 +54,13 @@ pub(super) fn prepared_files(
     root: PathBuf,
     files: Vec<PathBuf>,
 ) -> (CheckFactMap, DepGraph, PathBuf) {
-    let plan = TsFactPlan {
-        function_calls: true,
-        symbol_references: true,
-        value_flow: true,
-        ..TsFactPlan::imports()
+    let graph_plan = GraphBuildPlan {
+        calls: true,
+        imports: true,
+        value_import_selectors: true,
+        ..Default::default()
     };
+    let plan = graph_plan.ts_fact_plan();
     let facts = CheckFactMap {
         files: files.clone(),
         graph_plan: plan,
@@ -86,12 +87,7 @@ pub(super) fn prepared_files(
             paths_dir: root.clone(),
             ..Default::default()
         },
-        GraphBuildPlan {
-            calls: true,
-            imports: true,
-            value_import_selectors: true,
-            ..Default::default()
-        },
+        graph_plan,
         files,
         &facts,
     )

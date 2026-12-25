@@ -1,24 +1,28 @@
 impl TsFactPlan {
     pub fn covers(self, required: Self) -> bool {
-        self.covers_syntax_facts(required)
+        self.covers_module_facts(required)
+            & self.covers_syntax_facts(required)
             & self.covers_call_facts(required)
             & self.covers_cross_file_facts(required)
             & self.covers_runtime_facts(required)
     }
 
-    fn covers_syntax_facts(self, required: Self) -> bool {
+    fn covers_module_facts(self, required: Self) -> bool {
         (!required.module_bindings || self.module_bindings || self.call_arguments)
             && (!required.module_reads || self.module_reads)
-            && (!required.call_arguments || self.call_arguments)
-            && (!required.call_eligibility || self.call_eligibility)
-            && (!required.builtin_receivers || self.builtin_receivers)
             && (!required.imports || self.imports)
-            && (!required.function_calls || self.function_calls)
-            && (!required.symbol_references || self.symbol_references)
             && (!required.symbols || self.symbols)
             && (!required.member_reads || self.member_reads)
             && (!required.module_initialization || self.module_initialization)
             && (!required.source || self.source)
+    }
+
+    fn covers_syntax_facts(self, required: Self) -> bool {
+        (!required.call_arguments || self.call_arguments)
+            && (!required.call_eligibility || self.call_eligibility)
+            && (!required.builtin_receivers || self.builtin_receivers)
+            && (!required.function_calls || self.function_calls)
+            && (!required.symbol_references || self.symbol_references)
             && (!required.string_literals || self.string_literals)
             && (!required.static_calls || self.static_calls)
             && (!required.sql_relations || self.sql_relations)

@@ -10,7 +10,8 @@ pub(super) fn restrict(snapshot: &Snapshot, paths: &[Vec<(u64, u32)>]) -> Snapsh
     if paths.is_empty() {
         return snapshot.clone();
     }
-    snapshot
+    let scopes = snapshot
+        .scopes
         .iter()
         .map(|scope| {
             scope
@@ -34,7 +35,11 @@ pub(super) fn restrict(snapshot: &Snapshot, paths: &[Vec<(u64, u32)>]) -> Snapsh
                 })
                 .collect()
         })
-        .collect()
+        .collect();
+    Snapshot {
+        scopes,
+        given: snapshot.given.clone(),
+    }
 }
 
 pub(super) fn taken(left: &[Vec<(u64, u32)>], right: &[Vec<(u64, u32)>]) -> Option<bool> {
@@ -74,9 +79,10 @@ pub(in crate::embedded::walk::variants) fn changed_paths(
     paths: &[Vec<(u64, u32)>],
 ) -> Snapshot {
     visitor.variant_paths = paths.to_vec();
-    snapshot
+    let scopes = snapshot
+        .scopes
         .iter()
-        .zip(other)
+        .zip(&other.scopes)
         .map(|(scope, other)| {
             scope
                 .iter()
@@ -92,5 +98,9 @@ pub(in crate::embedded::walk::variants) fn changed_paths(
                 })
                 .collect()
         })
-        .collect()
+        .collect();
+    Snapshot {
+        scopes,
+        given: snapshot.given.clone(),
+    }
 }

@@ -10,6 +10,7 @@ mod finite;
 impl Bindings<'_> {
     pub fn with_numeric_parameter_bounds(mut self) -> Self {
         self.numeric_parameter_bounds_only = true;
+        self.add_identifier_locals();
         self
     }
 

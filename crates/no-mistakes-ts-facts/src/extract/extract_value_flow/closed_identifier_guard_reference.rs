@@ -1,6 +1,6 @@
-use crate::extract::ValueExpression;
-use oxc_ast::ast::{Expression, Statement};
-use oxc_syntax::operator::UnaryOperator;
+use crate::extract::{SetMethod, ValueExpression};
+use oxc_ast::ast::Expression;
+use oxc_syntax::operator::{LogicalOperator, UnaryOperator};
 
 #[path = "closed_identifier_some_guard.rs"]
 mod some;
@@ -36,67 +36,56 @@ pub(super) fn expression(expr: &Expression<'_>) -> Option<()> {
     }
 }
 
-pub(super) fn closed_set_guards<'a>(
-    statement: &'a Statement<'a>,
-    mut visit: impl FnMut(&'a oxc_ast::ast::CallExpression<'a>),
-) {
-    let Statement::IfStatement(branch) = statement else {
-        return;
-    };
-    if branch.alternate.is_some()
-        || super::super::super::completion::statement_completes(&branch.consequent)
-    {
-        return;
-    }
-    negative_memberships(&branch.test, &mut visit);
-}
-
-fn negative_memberships<'a>(
+/// Visits each membership test that must have passed when `expr` is `outcome`:
+/// an operand of `&&` when true, a negated operand of `||` when false.
+pub(super) fn implied_memberships<'a>(
     expr: &'a Expression<'a>,
+    outcome: bool,
     visit: &mut impl FnMut(&'a oxc_ast::ast::CallExpression<'a>),
 ) {
     let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);
     if let Expression::LogicalExpression(logical) = expr {
-        if logical.operator == oxc_syntax::operator::LogicalOperator::Or {
-            negative_memberships(&logical.left, visit);
-            negative_memberships(&logical.right, visit);
+        let every_operand = if outcome {
+            LogicalOperator::And
+        } else {
+            LogicalOperator::Or
+        };
+        if logical.operator == every_operand {
+            implied_memberships(&logical.left, outcome, visit);
+            implied_memberships(&logical.right, outcome, visit);
         }
         return;
     }
-    if let Some(call) = negative_membership(expr) {
+    let call = if outcome {
+        membership(expr)
+    } else {
+        negated(expr).and_then(membership)
+    };
+    if let Some(call) = call {
         visit(call);
     }
 }
 
-fn negative_membership<'a>(
-    expr: &'a Expression<'a>,
-) -> Option<&'a oxc_ast::ast::CallExpression<'a>> {
-    let Expression::UnaryExpression(unary) = expr else {
-        return None;
-    };
-    if unary.operator != UnaryOperator::LogicalNot {
-        return None;
+fn negated<'a>(expr: &'a Expression<'a>) -> Option<&'a Expression<'a>> {
+    match expr {
+        Expression::UnaryExpression(unary) if unary.operator == UnaryOperator::LogicalNot => {
+            Some(&unary.argument)
+        }
+        _ => None,
     }
-    let call = super::super::plain_call(&unary.argument)?;
+}
+
+fn membership<'a>(expr: &'a Expression<'a>) -> Option<&'a oxc_ast::ast::CallExpression<'a>> {
+    let call = super::super::plain_call(expr)?;
     if call.arguments.len() != 1 {
         return None;
     }
     if some_subject(call).is_some() {
         return Some(call);
     }
-    let mut argument = call.arguments[0].as_expression()?;
-    while let Expression::ParenthesizedExpression(parenthesized) = argument {
-        argument = &parenthesized.expression;
-    }
-    if matches!(
-        argument,
-        Expression::TSAsExpression(_)
-            | Expression::TSTypeAssertion(_)
-            | Expression::TSSatisfiesExpression(_)
-    ) {
-        return None;
-    }
-    expression(argument)?;
+    // A cast around the tested value changes its type, not the value that the
+    // test reads, so `expression` looks through it.
+    expression(call.arguments[0].as_expression()?)?;
     let Expression::StaticMemberExpression(member) =
         crate::syntax_helpers::unwrap_ts_wrappers(&call.callee)
     else {
@@ -107,6 +96,21 @@ fn negative_membership<'a>(
         _ => return None,
     }
     Some(call)
+}
+
+/// The named collection a membership call reads, and how it reads it.
+pub(super) fn collection(call: &oxc_ast::ast::CallExpression<'_>) -> Option<(String, SetMethod)> {
+    let Expression::StaticMemberExpression(member) =
+        crate::syntax_helpers::unwrap_ts_wrappers(&call.callee)
+    else {
+        return None;
+    };
+    let method = if member.property.name == "has" {
+        SetMethod::Has
+    } else {
+        SetMethod::Includes
+    };
+    Some((identifier_name(&member.object)?, method))
 }
 
 pub(super) fn identifier_name(expr: &Expression<'_>) -> Option<String> {

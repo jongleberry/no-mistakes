@@ -165,7 +165,7 @@ impl<'a> ScopeVisitor<'a> {
     }
 
     fn with_function_control_flow(&mut self, walk: impl FnOnce(&mut Self)) {
-        let outer_loop = self.execution_loop.take();
+        let outer_loops = (self.execution_loop.take(), self.innermost_loop.take());
         let outer_loop_depth = std::mem::take(&mut self.loop_depth);
         let outer_control_depth = std::mem::take(&mut self.control_depth);
         let outer_if_depth = std::mem::take(&mut self.transaction_options.if_depth);
@@ -183,7 +183,7 @@ impl<'a> ScopeVisitor<'a> {
             std::mem::take(&mut self.literal_objects.closed.domains.taint.condition_depth)
         });
         walk(self);
-        self.execution_loop = outer_loop;
+        (self.execution_loop, self.innermost_loop) = outer_loops;
         self.loop_depth = outer_loop_depth;
         self.control_depth = outer_control_depth;
         self.transaction_options.if_depth = outer_if_depth;

@@ -34,11 +34,17 @@ impl ScopeVisitor<'_> {
         };
         let Some(name) = receiver(call) else { return };
         let items = call.arguments.iter().map(|item| item.as_expression());
-        let versions = self
-            .lookup(name)
-            .and_then(|binding| binding.variants)
-            .and_then(|list| self.with_items(list, items, separator, Some(call.span.start)));
-        self.set_variants(name, versions);
+        let (versions, variants_limit) = crate::embedded::forms_limit::capture(|| {
+            self.lookup(name)
+                .map(|binding| {
+                    if binding.variants_limit {
+                        crate::embedded::forms_limit::note();
+                    }
+                    binding.variants
+                })
+                .and_then(|list| self.with_items(list?, items, separator, Some(call.span.start)))
+        });
+        self.set_variants(name, versions, variants_limit);
     }
 
     fn with_items<'e, 'a: 'e>(

@@ -151,6 +151,24 @@ shape’s baseline array with the current matching object keys, including any
 new keys that replaced old ones. An equal count passes, including same-count
 replacements.
 
+This baseline has no cursor tables, but the catalog contains `search_cursors`.
+
+```jsonc
+// db/catalog-counts.json
+{}
+```
+
+```jsonc
+// db/schema.json
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "search_cursors": { "columns": { "id": { "dataType": "uuid" } } }
+  }
+}
+```
+
 ### Statements that moved
 
 `sql-shape` and `sql-unanalyzable` keys are positions
@@ -179,24 +197,6 @@ file's keys with its current ones: set the shape's array to `[]` for one run, an
 the finding lists every current key. Keys of files that the message does not name can stay, unless
 the next run reports that one of those counts fell.
 
-This baseline has no cursor tables, but the catalog contains `search_cursors`.
-
-```jsonc
-// db/catalog-counts.json
-{}
-```
-
-```jsonc
-// db/schema.json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "search_cursors": { "columns": { "id": { "dataType": "uuid" } } }
-  }
-}
-```
-
 ## Suppression
 
 For migration-backed checks, place SQL suppression directives on the defining
@@ -206,8 +206,9 @@ suppresses findings anchored to that migration.
 
 An increased count points to an added object's defining migration line when
 available. For SQL statements it points to a key under `added objects`, or else to
-the first key of a file whose count rose, which can be a statement that moved. A count change with no added object points to line 1 of the first
-migration. Use the reported line for a line directive. Prefer a targeted `exclude` for a
+the first key, in line order, that the baseline lacks in a file whose count rose,
+which can be a statement that moved. A count change with no added object points to
+line 1 of the first migration. Use the reported line for a line directive. Prefer a targeted `exclude` for a
 generated object family that should stay outside the count.
 
 ## Analysis

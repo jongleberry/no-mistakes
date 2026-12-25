@@ -220,7 +220,7 @@ export function importedOpenMember(options: One) {
   return query(`SELECT id FROM users ORDER BY ${column}`);
 }
 
-export function inheritedMember(options: Extended) {
+export function importedInheritedMember(options: Extended) {
   const column = options.sort;
   return query(`SELECT id FROM users ORDER BY ${column}`);
 }

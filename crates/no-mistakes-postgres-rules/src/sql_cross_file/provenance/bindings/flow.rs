@@ -4,7 +4,8 @@ use no_mistakes_ts_facts::extract::ValueExpression;
 use no_mistakes_ts_facts::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
-/// A write of a name, by the end of its statement, and the member read from it.
+/// A write of a name and the member read from it. The position is the end of an
+/// assignment, or the start of the declaration for the initial value.
 type JudgedWrite = (PathBuf, usize, String, u32, Vec<String>);
 
 #[derive(Default)]

@@ -104,7 +104,7 @@ fn outside_holes_drop_immutable_parameter_alias_chains() {
 }
 
 #[test]
-fn outside_aliases_keep_mutation_cycles_members_and_non_parameters() {
+fn outside_aliases_keep_mutation_cycles_and_env_but_drop_parameter_members() {
     let mut mutable = binding("alias", named("uid"));
     mutable.immutable = false;
     let mut invalidated = binding("alias", named("uid"));

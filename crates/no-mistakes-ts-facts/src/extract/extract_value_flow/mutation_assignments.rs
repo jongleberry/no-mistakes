@@ -47,14 +47,14 @@ impl ValueMutationHistory {
         replacement: Option<bool>,
         proof: (Option<u32>, Option<super::identity_metadata::FreshCapture>),
     ) {
-        let AssignmentTiming { started_at, context, completed: initial, non_data } = timing;
+        let initial = timing.completed;
         let (region, capture) = proof;
         self.has_assignments = true;
         let mut node = self;
         // Coarse histories use the write start; exact leaves and replacement
         // proofs use completion. Share only their path descent, not their clock.
         for segment in path {
-            node.record_summary(started_at, context);
+            node.record_summary(timing.started_at, timing.context);
             if segment.is_none() && replacement.is_some() {
                 node.assigned
                     .get_or_insert_with(Default::default)
@@ -67,8 +67,8 @@ impl ValueMutationHistory {
             }
             node = node.record_child(segment);
         }
-        node.record_summary(started_at, context);
-        node.has_non_data_assignment |= non_data;
+        node.record_summary(timing.started_at, timing.context);
+        node.has_non_data_assignment |= timing.non_data;
         let assigned = node.assigned.get_or_insert_with(Default::default);
         if let Some(fresh) = replacement {
             assigned

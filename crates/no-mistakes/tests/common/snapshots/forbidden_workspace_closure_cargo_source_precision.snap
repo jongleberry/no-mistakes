@@ -177,19 +177,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".no-mistakes.yml",
+          "line": 10,
+          "message": "forbidden-workspace-closure: remove stale normal permission for worker -> old-helper",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "allow: { worker: { normal: [old-helper] } }",
+          "target": "stale normal permission: worker -> old-helper"
+        },
+        {
+          "file": ".no-mistakes.yml",
           "line": 9,
           "message": "forbidden-workspace-closure: Unknown Cargo feature 'missing' for package 'worker' in cargo.features. Choose a feature defined by 'worker' or remove the entry.",
           "rule": "forbidden-workspace-closure",
           "sourceLine": "features: [missing]",
           "target": "unknown feature: worker/missing"
-        },
-        {
-          "file": "worker/Cargo.toml",
-          "line": 1,
-          "message": "Remove stale normal permission for worker -> old-helper.",
-          "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]",
-          "target": "stale normal permission: old-helper"
         },
         {
           "file": "worker/Cargo.toml",

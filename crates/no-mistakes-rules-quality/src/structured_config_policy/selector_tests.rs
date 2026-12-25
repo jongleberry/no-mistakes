@@ -1,3 +1,4 @@
+use super::fixtures::assert_value;
 use super::*;
 
 #[test]

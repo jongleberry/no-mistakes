@@ -145,7 +145,7 @@ fn never_allow_element_types_reject_uuids_and_cannot_be_excused() {
     assert_eq!(
         messages,
         [
-            "schema.json: column:orders.coupon_ids: allow entry column:\"orders\".coupon_ids cannot excuse a uuid[] column",
+            "allow entry column:\"orders\".coupon_ids cannot excuse a uuid[] column; remove the entry",
             "schema.json: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
             "schema.json: column:orders.tag_names: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
         ]

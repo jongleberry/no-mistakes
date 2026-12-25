@@ -1,3 +1,4 @@
+use super::super::load::Unread;
 use super::{CspDirective, ParsedOrigin, UnanalyzableReason, UnanalyzableRef, RULE_ID};
 use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -65,14 +66,18 @@ pub(in crate::csp_allowed_origins) fn unanalyzable_finding(
 
 pub(in crate::csp_allowed_origins) fn csp_unanalyzable_finding(
     file: &str,
-    line: usize,
+    unread: Unread,
     custom_message: Option<&str>,
 ) -> RuleFinding {
-    let message = with_message(custom_message, {
-        format!(
+    let (line, message) = match unread {
+        Unread::Value(line) => (line, format!(
             "Dynamic CSP policy expression in {file} cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'."
-        )
-    });
+        )),
+        Unread::Header(line) => (line, format!(
+            "The header that sends this CSP policy in {file} cannot be statically resolved, so the policy may be report-only. Name the header with a string literal or a const of the same file, and read the policy only where that header is set, or set options.unanalyzable to 'advise' or 'ignore'."
+        )),
+    };
+    let message = with_message(custom_message, message);
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),

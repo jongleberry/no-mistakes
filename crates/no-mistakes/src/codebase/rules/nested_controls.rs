@@ -9,6 +9,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::check_outcome::CheckInputFailure;
+use crate::codebase::rules::analysis_policy::unanalyzable_or_advise;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use crate::config::v2::Unanalyzable;
@@ -92,15 +93,6 @@ pub(crate) fn check_prepared(
     Ok(diagnostics_prepared(root, config, files, facts, sources, session, true)?.findings)
 }
 
-fn resolve_unanalyzable(config: &NoMistakesConfig, rule: &RuleDef) -> Result<Unanalyzable> {
-    let resolved = config.effective_rule_analysis(rule)?.unanalyzable;
-    if rule.options.get("unanalyzable").is_some() || config.unanalyzable.is_some() {
-        Ok(resolved)
-    } else {
-        Ok(Unanalyzable::Advise)
-    }
-}
-
 #[doc(hidden)]
 pub fn diagnostics_prepared(
     root: &Path,
@@ -113,7 +105,7 @@ pub fn diagnostics_prepared(
 ) -> Result<AnalysisDiagnostics> {
     let mut diagnostics = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
-        let policy = resolve_unanalyzable(config, rule)?;
+        let policy = unanalyzable_or_advise(config, rule)?;
         for path in selected_files(root, config, rule, files, sources)? {
             let result = check_file(root, &path, facts, sources, rule.message.as_deref(), policy);
             if let Some(session) = session {

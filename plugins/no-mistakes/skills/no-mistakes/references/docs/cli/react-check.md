@@ -24,10 +24,11 @@ parsed is named on stderr, and violations in all other files are still listed:
 | Unread file | Exit code |
 | --- | --- |
 | A target | 2, also when violations are listed |
-| Only a component that a target renders | 1 with violations, otherwise 0 |
+| A component below a target, and that target has no violation | 2, also when violations of other targets are listed |
+| Only components below targets that have a violation | 1 |
 
-An exit code of 0 with a warning means that nothing was found in the files that
-were read. Fix the named file before you take it as a pass.
+An exit code of 2 with a warning means that a target was not judged: the unread
+file can hold the `fetch`. Fix the named file and run the check again.
 
 Barrel files (`export ... from`) are not followed by this command: a component
 imported through one is reported as the barrel file, with none of its traits or
@@ -35,6 +36,10 @@ fetches. So `--assert-no-fetch` passes even when that component fetches.
 
 Key option: `--assert-no-fetch`.
 
-Node API: `reactCheck(options)` returns the violations, and rejects when a target
-cannot be read. Set `includeDiagnostics: true` for
-`{ findings, incompleteFiles }`, which does not reject for that.
+With nothing to report and exit 0, `--format json` prints `[]` and `--format yml`
+an empty list; the text formats print nothing. When the command exits with 2 and
+there is no violation to list, every format prints nothing.
+
+Node API: `reactCheck(options)` returns the violations, and rejects where the
+command exits with 2. Set `includeDiagnostics: true` for
+`{ findings, incompleteFiles }`, which does not reject for an unread file.

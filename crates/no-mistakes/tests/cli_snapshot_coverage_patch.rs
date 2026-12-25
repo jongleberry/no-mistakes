@@ -145,7 +145,7 @@ fn coverage_patch_json_matches_snapshot() {
     }
     assert_eq!(
         results["message"]["report"]["rules"][0]["message"],
-        "Cover this change."
+        "Cover this change. test line 3: 1/2 instrumented changed lines are covered; at least 100% required"
     );
     assert_eq!(results["malformed"]["exitCode"], 1);
     let malformed = results["malformed"]["report"]["rules"].as_array().unwrap();

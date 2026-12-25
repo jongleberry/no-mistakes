@@ -73,7 +73,6 @@ fn complexity_json_matches_snapshot() {
     assert_eq!(stale.len(), 2, "{custom_rules:#?}");
     assert!(stale.iter().all(|finding| {
         finding["file"] == "complexity-baseline.json"
-            && finding["line"] == 1
             && finding["message"]
                 .as_str()
                 .unwrap()

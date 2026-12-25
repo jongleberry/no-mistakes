@@ -33,7 +33,8 @@ pub fn diagnostics_with_files_and_sources(
     let mut output = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
         let raw: options::Options = rule.strict_rule_options()?;
-        let opts = options::compile(raw)?;
+        let mut opts = options::compile(raw)?;
+        opts.config = super::config_diagnostic::config_entries(root, config, sources, rule);
         let unanalyzable = config.effective_rule_analysis(rule)?.unanalyzable;
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
         let normalized_root = crate::codebase::ts_resolver::normalize_path(root);

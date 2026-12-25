@@ -110,6 +110,7 @@ fn stale_baseline_is_decided_once_for_all_occurrences_of_a_symbol() {
     let findings_at = |max| {
         let options = CompiledCrapOptions::compile(CrapRuleOptions {
             max: Some(max),
+            baseline_file: Some("repeated-baseline.json".to_owned()),
             ..Default::default()
         })
         .unwrap();
@@ -128,7 +129,10 @@ fn stale_baseline_is_decided_once_for_all_occurrences_of_a_symbol() {
     let stale = findings_at(6);
     assert_eq!(stale.len(), 1);
     assert_eq!(stale[0].target.as_deref(), Some("stale-baseline"));
-    assert_eq!(stale[0].line, 4);
+    assert_eq!(
+        (stale[0].file.as_str(), stale[0].line),
+        ("repeated-baseline.json", 1)
+    );
 }
 
 #[test]
@@ -215,7 +219,7 @@ fn orphan_lcov_data_makes_otherwise_valid_coverage_unusable() {
 }
 
 #[test]
-fn file_baseline_ties_anchor_on_the_earliest_occurrence() {
+fn tied_occurrences_report_the_entry_to_remove_once() {
     let file = "fixtures/metrics/crap/tied.rs";
     let document = parse_baseline_json(RULE_ID, &fixture("tied-baseline.json")).unwrap();
     let mut functions = collect_rust_complexity(&fixture("tied.rs"), file).unwrap();
@@ -225,6 +229,7 @@ fn file_baseline_ties_anchor_on_the_earliest_occurrence() {
     }
     let options = CompiledCrapOptions::compile(CrapRuleOptions {
         baseline_file: Some("tied-baseline.json".to_owned()),
+        exceptions: document.entries.clone(),
         ..Default::default()
     })
     .unwrap();
@@ -233,7 +238,10 @@ fn file_baseline_ties_anchor_on_the_earliest_occurrence() {
     let mut coverage = LineCoverage::new("/repository");
     coverage.add_lcov(fixture("tied.lcov").as_bytes());
     for _ in 0..2 {
-        for (baseline, expected) in [(&inline, (file, 4)), (&saved, ("tied-baseline.json", 1))] {
+        for (baseline, expected) in [
+            (&inline, (".no-mistakes.yml", 1)),
+            (&saved, ("tied-baseline.json", 1)),
+        ] {
             let result = evaluate(EvaluateRequest {
                 files: &[FileComplexityInput {
                     file: file.to_owned(),
@@ -318,6 +326,7 @@ fn diff_does_not_expire_a_baseline_needed_by_an_unchanged_sibling() {
     let evaluate_at = |files: &[FileComplexityInput], max, include_both| {
         let options = CompiledCrapOptions::compile(CrapRuleOptions {
             max: Some(max),
+            baseline_file: Some("diff-shared-baseline.json".to_owned()),
             scope: no_mistakes_rules_quality::crap::CrapScope::Diff {
                 base: "HEAD".to_owned(),
             },
@@ -342,7 +351,10 @@ fn diff_does_not_expire_a_baseline_needed_by_an_unchanged_sibling() {
     let stale = evaluate_at(&files, 6, true);
     assert_eq!(stale.len(), 1, "{stale:#?}");
     assert_eq!(stale[0].target.as_deref(), Some("stale-baseline"));
-    assert_eq!(stale[0].line, 3);
+    assert_eq!(
+        (stale[0].file.as_str(), stale[0].line),
+        ("diff-shared-baseline.json", 1)
+    );
     insta::assert_snapshot!("diff_shared_baseline", stale[0].message);
     let mut incomplete = files;
     let mut failure = stale[0].clone();

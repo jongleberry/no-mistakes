@@ -2,19 +2,22 @@ use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
 use crate::codebase::dependencies::graph::rust_test_facts::{cargo_target_roots, CargoTargetRoots};
+use crate::codebase::rules::analysis_policy::unanalyzable_or_advise;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::{sorted, AnalysisDiagnostics};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub use no_mistakes_rules_testing::test_no_skips::{
     is_native_source, scan_rust_facts, scan_source, Options, RustModuleContexts,
     RustModuleLoadError, RustModuleRootKind, RULE_ID,
 };
-use no_mistakes_rules_testing::test_no_skips::scan_rust_facts_partial;
+use no_mistakes_rules_testing::test_no_skips::{scan_rust_facts_partial, JudgedSkips};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 mod mounts;
+mod swift;
 
 pub(super) fn validate_include(rule: &RuleDef) -> Result<()> {
     anyhow::ensure!(
@@ -41,11 +44,25 @@ pub(super) fn check_prepared(
     session: Option<&AnalysisSession>,
     defer_suppression: bool,
 ) -> Result<Vec<RuleFinding>> {
-    let mut findings = Vec::new();
+    diagnostics_prepared(root, config, files, sources, session, defer_suppression)
+        .map(|diagnostics| diagnostics.findings)
+}
+
+#[doc(hidden)]
+pub fn diagnostics_prepared(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    session: Option<&AnalysisSession>,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
+    let mut diagnostics = AnalysisDiagnostics::default();
     let mut cargo_targets: Option<CargoTargetRoots> = None;
     for rule in config.rule_applications(RULE_ID) {
         validate_include(rule)?;
         let options: Options = rule.try_rule_options()?;
+        let policy = unanalyzable_or_advise(config, rule)?;
         let (selected, _) = super::selected_files::select_with_scope(
             root,
             config,
@@ -83,12 +100,19 @@ pub(super) fn check_prepared(
                 &mut loader(),
             );
         }
-        let per_file: Vec<Result<Vec<RuleFinding>>> = selected
+        let swift = swift::judge(root, &selected, sources, &options);
+        let per_file: Vec<Result<JudgedSkips>> = selected
             .par_iter()
             .map(|path| {
                 let file = relative_slash_path(root, path);
                 let mut gap = None;
-                let result = if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
+                let mut unknown = Vec::new();
+                let result = if let Some(judged) = swift.get(path) {
+                    judged.clone().map(|judged| {
+                        unknown = judged.unknown;
+                        judged.findings
+                    })
+                } else if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
                     let root_kind =
                         targets.map_or(RustModuleRootKind::Standalone, |t| t.classify(path));
                     sources
@@ -146,18 +170,25 @@ pub(super) fn check_prepared(
                         finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
                     }
                 }
-                Ok(file_findings)
+                Ok(JudgedSkips {
+                    findings: file_findings,
+                    unknown,
+                })
             })
             .collect();
         for item in per_file {
-            findings.extend(item?);
+            let judged = item?;
+            diagnostics.findings.extend(judged.findings);
+            for finding in judged.unknown {
+                diagnostics.unanalyzable(policy, finding);
+            }
         }
     }
     if !defer_suppression {
-        super::suppress_rule_findings_with_sources(root, &mut findings, sources);
+        super::suppress_rule_findings_with_sources(root, &mut diagnostics.findings, sources);
+        super::suppress_rule_findings_with_sources(root, &mut diagnostics.advisories, sources);
     }
-    super::sort_findings(&mut findings);
-    Ok(findings)
+    Ok(sorted(diagnostics))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

@@ -21,7 +21,7 @@ pub(super) fn missed_path(
         file: filters[0].workflow.clone(),
         line: 1,
         message: format!(
-            "{}: Vitest project `{}` {}{} is not covered by CI path filters: {filter_list}",
+            "{}: Vitest project `{}` {}{} is not covered by CI path filters: {filter_list}; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
             path.rel,
             unit.project,
             unit.source.label(),

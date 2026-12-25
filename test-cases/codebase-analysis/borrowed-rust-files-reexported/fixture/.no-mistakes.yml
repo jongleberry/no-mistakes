@@ -1,0 +1,11 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/globbed
+      - crates/kit
+      - crates/macroed
+      - crates/named
+      - crates/one
+      - crates/two
+      - crates/user

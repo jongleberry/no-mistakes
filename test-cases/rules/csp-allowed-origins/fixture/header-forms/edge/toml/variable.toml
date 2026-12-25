@@ -1,0 +1,6 @@
+[[headers]]
+name = "Content-Security-Policy-Report-Only"
+value = "${NEXT_POLICY}"
+[[headers]]
+value = "default-src 'self'; img-src https://cdn.example.com"
+name = "Content-Security-Policy"

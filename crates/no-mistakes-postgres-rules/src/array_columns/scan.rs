@@ -94,10 +94,9 @@ pub fn evaluate_with_deferred(
             }
             if Compiled::listed(&compiled.never, element) {
                 let matching = allow.matching_objects([&object]);
-                for ((_, selector), matched) in allow.entry_objects().zip(matching) {
+                for ((index, selector), matched) in allow.entry_objects().zip(matching) {
                     if matched {
-                        never_types
-                            .insert(selector.to_owned(), (object.clone(), element.to_string()));
+                        never_types.insert(index, excuse_text(selector, element));
                     }
                 }
                 never.push(catalog_finding(
@@ -115,19 +114,16 @@ pub fn evaluate_with_deferred(
     }
     apply_message(compiled, ordinary.iter_mut().map(|(_, finding)| finding));
     apply_message(compiled, never.iter_mut());
+    let rejected: Vec<_> = never_types
+        .into_iter()
+        .map(|(index, message)| allow.entry_finding(index, message))
+        .collect();
     let mut findings = allow
         .with_unused_audit(audit)
-        .apply_objects_with_deferred(path, ordinary, &deferred);
-    findings.retain(|finding| {
-        finding
-            .target
-            .as_deref()
-            .is_none_or(|target| !never_types.contains_key(target))
-    });
+        .apply_objects_with_deferred(ordinary, &deferred);
+    findings.retain(|finding| !rejected.iter().any(|entry| entry.target == finding.target));
     findings.extend(never);
-    findings.extend(never_types.into_iter().map(|(target, (object, element))| {
-        catalog_finding(RULE_ID, path, &object, &excuse_text(&target, &element))
-    }));
+    findings.extend(rejected);
     sort_findings(&mut findings);
     findings
 }

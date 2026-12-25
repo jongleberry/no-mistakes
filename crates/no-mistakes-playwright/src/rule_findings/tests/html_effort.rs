@@ -25,11 +25,13 @@ fn selector_report() -> CoverageReport {
             helper_references: vec![],
             line,
             literal_exact,
+            uncertain: false,
         },
     )
     .collect();
     CoverageReport {
         warnings: Vec::new(),
+        browser_setting_warnings: Vec::new(),
         summary: Summary {
             total_routes: 0,
             covered_routes: 0,
@@ -44,6 +46,7 @@ fn selector_report() -> CoverageReport {
         },
         routes: vec![],
         selectors,
+        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![],
         fetch_apis: vec![],
     }

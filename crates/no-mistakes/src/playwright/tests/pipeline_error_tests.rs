@@ -18,6 +18,7 @@ fn analyze_test_file_returns_error_for_missing_file() {
             uncertain: false,
             base_url: None,
             test_id_attributes: vec!["data-testid".to_string()],
+            unreadable_browser_settings: Vec::new(),
         }],
     };
     let route_index = RouteIndex::default();
@@ -45,6 +46,7 @@ fn analyze_test_file_returns_error_for_parse_failure() {
             uncertain: false,
             base_url: None,
             test_id_attributes: vec!["data-testid".to_string()],
+            unreadable_browser_settings: Vec::new(),
         }],
     };
     let route_index = RouteIndex::default();

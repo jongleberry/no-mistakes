@@ -376,10 +376,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-array-columns allow entry: column:accounts.missing",
+          "file": "<repo>/test-cases/rules/postgres-array-columns/configs/stale-allow.yml",
+          "line": 10,
+          "message": "stale postgres-array-columns allow entry: column:accounts.missing; nothing needs it, so remove the entry",
           "rule": "postgres-array-columns",
+          "sourceLine": "- object: column:accounts.missing",
           "target": "column:accounts.missing"
         }
       ],
@@ -433,20 +434,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "<repo>/test-cases/rules/postgres-array-columns/configs/allow-coupon.yml",
+          "line": 10,
+          "message": "allow entry column:\"orders\".coupon_ids cannot excuse a uuid[] column; remove the entry",
+          "rule": "postgres-array-columns",
+          "sourceLine": "- object: 'column:\"orders\".coupon_ids'",
+          "target": "column:\"orders\".coupon_ids"
+        },
+        {
           "file": "schema.sql",
           "line": 2,
           "message": "schema.sql: column:orders.tag_names: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
           "rule": "postgres-array-columns",
           "sourceLine": "tag_names text[],",
           "target": "column:orders.tag_names"
-        },
-        {
-          "file": "schema.sql",
-          "line": 3,
-          "message": "schema.sql: column:orders.coupon_ids: allow entry column:\"orders\".coupon_ids cannot excuse a uuid[] column",
-          "rule": "postgres-array-columns",
-          "sourceLine": "coupon_ids uuid[]",
-          "target": "column:orders.coupon_ids"
         },
         {
           "file": "schema.sql",

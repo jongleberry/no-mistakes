@@ -28,4 +28,5 @@ export const projects = [
   { name: "factory", use: { ...makeUse() } },
   { name: "factory-value", use: { ...(process.env.CI ? { launchOptions: makeUse() } : {}) } },
   { name: "computed-key", use: { ...(process.env.CI ? { launchOptions: { [deviceName]: 1 } } : {}) } },
+  { name: "computed-spread-key", use: { ...(process.env.CI ? { [deviceName]: 1 } : {}) } },
 ];

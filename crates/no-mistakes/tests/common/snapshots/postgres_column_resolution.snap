@@ -183,7 +183,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/resolution.ts",
           "line": 35,
-          "message": "src/resolution.ts:35: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/resolution.ts:35: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -199,7 +199,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/resolution.ts",
           "line": 41,
-          "message": "src/resolution.ts:41: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/resolution.ts:41: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -215,7 +215,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/resolution.ts",
           "line": 47,
-          "message": "src/resolution.ts:47: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/resolution.ts:47: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -231,7 +231,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/resolution.ts",
           "line": 59,
-          "message": "src/resolution.ts:59: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/resolution.ts:59: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -255,7 +255,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/resolution.ts",
           "line": 67,
-          "message": "src/resolution.ts:67: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/resolution.ts:67: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -271,7 +271,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/resolution.ts",
           "line": 73,
-          "message": "src/resolution.ts:73: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/resolution.ts:73: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -287,7 +287,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/resolution.ts",
           "line": 79,
-          "message": "src/resolution.ts:79: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/resolution.ts:79: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -295,7 +295,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/resolution.ts",
           "line": 8,
-          "message": "src/resolution.ts:8: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/resolution.ts:8: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -311,7 +311,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/resolution.ts",
           "line": 85,
-          "message": "src/resolution.ts:85: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/resolution.ts:85: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -327,7 +327,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/resolution.ts",
           "line": 91,
-          "message": "src/resolution.ts:91: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/resolution.ts:91: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"

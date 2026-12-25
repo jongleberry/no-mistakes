@@ -26,7 +26,7 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Eva
         .into_par_iter()
         .map(|table| evaluate_table(catalog, compiled, path, table))
         .reduce(TableEvaluation::empty, TableEvaluation::merge);
-    finish_evaluation(catalog, compiled, path, table_evaluation)
+    finish_evaluation(catalog, compiled, table_evaluation)
 }
 
 fn ignore_matches(ignore: &[regex::Regex], table_name: &str) -> BTreeSet<usize> {

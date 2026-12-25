@@ -270,8 +270,9 @@ allow:
 
 One allow entry covers every finding on that object. An unused entry reports
 `stale postgres-column-naming allow entry`. An unused
-`requireForeignKey.exempt` pattern reports `stale postgres-column-naming
-requireForeignKey exempt entry`.
+`requireForeignKey.exempt` pattern reports
+`stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry`. Both
+findings are on the line of the entry in the config file.
 
 ## Related rules
 
@@ -280,8 +281,8 @@ requireForeignKey exempt entry`.
 requires an `ON DELETE` action. This rule does not rename columns or choose
 an `ON DELETE` action.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
+A stale allow entry is reported at its own line in the config file, with the
+severity of the rule. Remove the entry to clear the finding. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
@@ -321,10 +322,10 @@ postgres-relational-storage skipped checks with incomplete migration evidence; s
 exit 0
 ```
 
-After #6353
+After #6353 (output of the current version)
 
 ```console
 $ no-mistakes check --root test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/rollback-relation --config stale.yml --format json
-{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[{"file":"<postgres-schema>","line":1,"message":"<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^legacy_id$","rule":"postgres-column-naming","target":"^legacy_id$"},{"file":"<postgres-schema>","line":1,"message":"<postgres-schema>: stale postgres-relational-storage opaqueIds entry: column:items.legacy_id","rule":"postgres-relational-storage","target":"column:items.legacy_id"},{"file":"<postgres-schema>","line":1,"message":"<postgres-schema>: stale postgres-relational-storage opaqueJson entry: column:items.legacy_payload","rule":"postgres-relational-storage","target":"column:items.legacy_payload"}],"warnings":[]}
+{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[{"file":"stale.yml","line":14,"message":"stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry: ^legacy_id$; nothing needs it, so remove the entry","rule":"postgres-column-naming","target":"^legacy_id$"},{"file":"stale.yml","line":20,"message":"stale postgres-relational-storage opaqueIds entry: column:items.legacy_id; nothing needs it, so remove the entry","rule":"postgres-relational-storage","target":"column:items.legacy_id"},{"file":"stale.yml","line":23,"message":"stale postgres-relational-storage opaqueJson entry: column:items.legacy_payload; nothing needs it, so remove the entry","rule":"postgres-relational-storage","target":"column:items.legacy_payload"}],"skills":[{"name":"postgresql-rules","rules":["postgres-column-naming","postgres-relational-storage"]}],"warnings":[]}
 exit 1
 ```

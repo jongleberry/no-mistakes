@@ -28,6 +28,7 @@ mod body_unread;
 mod collect;
 mod invocation;
 mod model;
+mod opened;
 mod sql_class;
 mod sql_concat;
 mod sql_scan;

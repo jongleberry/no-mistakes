@@ -245,6 +245,8 @@ fn saved_fixture_main_reports_expected_findings_and_stale_exceptions() {
     assert_eq!(
         targets,
         vec![
+            // The config file sorts before `licenses.json`.
+            "SSPL-1.0",
             "aliased-to-denied",
             "blank-denied",
             "denied-unlicensed",
@@ -252,7 +254,6 @@ fn saved_fixture_main_reports_expected_findings_and_stale_exceptions() {
             "dual-or-denied",
             "non-spdx-unparsed",
             "unknown-denied",
-            "SSPL-1.0",
         ]
     );
 }

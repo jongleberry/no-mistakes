@@ -275,10 +275,10 @@ finding. A column that is exempt is not reported, so an exception on it is
 stale. An exception or `encodedIdNamePatterns` entry that matches nothing is
 stale:
 
-`{catalog}: stale postgres-relational-storage <opaqueIds|opaqueJson|aliases|sharedPrimaryKeys|compositePrimaryKeys|encodedIdNamePatterns> entry: <object-or-pattern>`
+`{config}: stale postgres-relational-storage <opaqueIds|opaqueJson|aliases|sharedPrimaryKeys|compositePrimaryKeys|encodedIdNamePatterns> entry: <object-or-pattern>; nothing needs it, so remove the entry`
 
-The stale finding is on line 1 and its `target` is the object or pattern. A
-custom `message` is shown before it.
+The stale finding is on the line of the entry in the config file, and its
+`target` is the object or pattern. A custom `message` is shown before it.
 
 ## Counterexample
 

@@ -15,7 +15,7 @@ mod scan;
 
 pub const RULE_ID: &str = "terraform-iam-no-undocumented-wildcards";
 const FIX: &str = "Replace the IAM resource wildcard with explicit resource ARNs. If this action requires a wildcard, add a suppression with the reason beside the resources attribute.";
-const TF_JSON_UNANALYZABLE: &str = "Cannot statically verify Terraform JSON file (.tf.json) for IAM resource wildcards. Rewrite the IAM policy in native HCL (.tf) with literal resource ARNs, or exclude this file if reviewed separately.";
+const TF_JSON_UNANALYZABLE: &str = "Cannot statically verify Terraform or OpenTofu JSON file (.tf.json, .tofu.json) for IAM resource wildcards. Rewrite the IAM policy in native HCL (.tf, .tofu) with literal resource ARNs, or exclude this file if reviewed separately.";
 
 struct FileApplication<'a> {
     message: Option<&'a str>,
@@ -94,13 +94,15 @@ pub fn diagnostics_prepared(
 }
 
 fn is_terraform_file(path: &Path) -> bool {
-    path.extension().is_some_and(|extension| extension == "tf") || is_tf_json(path)
+    path.extension()
+        .is_some_and(|extension| extension == "tf" || extension == "tofu")
+        || is_tf_json(path)
 }
 
 fn is_tf_json(path: &Path) -> bool {
     path.file_name()
         .and_then(|name| name.to_str())
-        .is_some_and(|name| name.ends_with(".tf.json"))
+        .is_some_and(|name| name.ends_with(".tf.json") || name.ends_with(".tofu.json"))
 }
 
 fn scan_file(

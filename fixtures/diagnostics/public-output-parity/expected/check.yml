@@ -7,7 +7,7 @@ rules:
 - file: entrypoints/api.mts
   import: import
   line: 1
-  message: 'entrypoints/api.mts reaches forbidden module ''sharp'' via import. Reproduce: no-mistakes dependencies ''entrypoints/api.mts'' --target-module ''sharp'' --relationship all --format json'
+  message: 'entrypoints/api.mts reaches forbidden module ''sharp'' via import, from the import on line 1. Reproduce: no-mistakes dependencies ''entrypoints/api.mts'' --target-module ''sharp'' --relationship all --format json'
   rule: forbidden-dependencies
   target: sharp
 warnings: []

@@ -135,7 +135,27 @@ $1` allows deleted rows through. A filter such as `i.deleted_at IS NULL AND
 Other `relations[].require` entries match WHERE/JOIN SQL as case-insensitive,
 whitespace-normalized substrings.
 
-An equality never satisfies a `require: ["col IS NULL"]` entry. `col = $1`,
+`require` applies to SELECT, UPDATE and DELETE. Table names match as they do
+for `requireColumns`: `table: posts` also matches `public.posts` and the
+`posts` table of any other schema.
+
+For an entry that tests a column's null or boolean state (`col IS [NOT] NULL`,
+`col = true` or `false`, `col <> true` or `false`, `col IS [NOT] TRUE` or
+`FALSE`, `NOT col`, `col`), an `UPDATE` or `DELETE` is reported only when its
+statement never names the column. A quoted name matches with its case. Any other
+entry, such as `status = 'ready'`, needs its text in the write's own `WHERE` or
+`JOIN ON`. `ON CONFLICT DO UPDATE` is not checked. Naming the column anywhere
+clears the write: `SET`, `WHERE`, `RETURNING`, a subquery, a derived table or a
+`WITH` item. A string or a comment that spells the name does not count. To fix a
+finding, add the predicate; if the write is meant to reach those rows too, say
+so with a suppression and a reason.
+
+Limit: the rule does not judge how the column is used, so these pass although
+they can reach the wrong rows: `SET deleted_at = now() WHERE id = $1`,
+`deleted_at IS NULL` on another table, one arm of an `OR`, and `RETURNING
+deleted_at`.
+
+In a `SELECT`, an equality never satisfies a `require: ["col IS NULL"]` entry. `col = $1`,
 `col IN (...)`, and `col = ANY(...)` match only rows where `col` is not NULL,
 which are exactly the rows `col IS NULL` excludes (for example soft-deleted or
 archived rows), so accepting them would let a query read the guarded rows.
@@ -464,7 +484,7 @@ applies to the SQL value, not the executor binding.
 Following recall over precision, inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
 
 - At either effort, SQL that fails to parse follows `options.unanalyzable`; successfully parsed sibling statements remain checked. At low, executor calls also follow this policy when their SQL is dynamic or outside the supported literal, one-const, configured-template, or bounded helper shapes. This includes unresolved or ambiguous helpers, unsupported mutations or aliases, and exhausted helper/alternative/work/size bounds. Max retains its existing behavior for these inputs, including the 16-alternative cap. Selected `.sql` files retain their existing parse-failure behavior at both efforts. Inputs the rule cannot prove are never treated as clean:
-  - `report` (default): fails as a finding, e.g. `executed SQL is not statically recoverable for required predicates` or `SQL could not be analyzed for required predicates`.
+  - `report` (default): fails as a finding, e.g. `executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore` or `SQL could not be analyzed for required predicates`.
   - `advise`: a non-failing advisory with the same reason.
   - `ignore`: omitted.
 
@@ -494,8 +514,8 @@ SQL recovered from an imported helper is reported in the helper's module at the 
 `EXISTS` set operations; [`postgres-idempotent-insert`](postgres-idempotent-insert.md)
 covers replay-safe INSERT.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
+A stale allow entry is reported at its own line in the config file, with the
+severity of the rule. Remove the entry to clear the finding. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 

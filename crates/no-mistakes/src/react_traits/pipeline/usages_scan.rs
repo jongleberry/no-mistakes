@@ -19,7 +19,7 @@ fn run_usages_from_visible(
     let imports = ImportSources::from_visible(&root, visible_paths, session, tsconfig)?;
     let files = discover_react_files_from_visible(&root, file_config, scan_targets, visible_paths)?;
     let observer = crate::diagnostics::current();
-    // Each file is parsed once, for its usages and its export names.
+    // One read gives a file's usages and its export names.
     let reads = read::Reads::default();
     let facts: Vec<(&PathBuf, Arc<UsageFileFacts>)> = files
         .par_iter()

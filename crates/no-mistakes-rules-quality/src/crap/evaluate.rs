@@ -3,7 +3,7 @@ use super::finding::finding;
 use super::{CompiledCrapOptions, CrapScope, LineCoverage, UnknownCoverage, RULE_ID};
 use crate::complexity::FileComplexityInput;
 use no_mistakes_metrics::FunctionComplexity;
-use no_mistakes_rule_kernel::baseline::{BaselineIndex, BaselineSource};
+use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::{sorted, AnalysisDiagnostics, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -20,13 +20,15 @@ pub struct EvaluateRequest<'a> {
 }
 
 pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
-    evaluate_with_diagnostic_filter(request, |_| true)
+    evaluate_with_diagnostic_filter(request, |_| true, |_| false)
 }
 
 /// Filters source diagnostics without treating partially analyzed files as complete.
+/// `disabled` tells whether a comment in the file turns this rule off.
 pub fn evaluate_with_diagnostic_filter(
     request: EvaluateRequest<'_>,
     includes_diagnostic: impl Fn(&RuleFinding) -> bool,
+    disabled: impl Fn(&str) -> bool,
 ) -> AnalysisDiagnostics {
     let mut output = AnalysisDiagnostics::default();
     let mut stale = BTreeMap::new();
@@ -62,29 +64,30 @@ pub fn evaluate_with_diagnostic_filter(
             if saved.is_some() && input.unanalyzable.is_empty() {
                 let candidate = score.map(|score| (function, score));
                 let best = stale.entry(key).or_insert(candidate);
-                *best = best.zip(candidate).map(|(left, right)| {
-                    if left.1 > right.1
-                        || (left.1 == right.1 && left.0.start_line <= right.0.start_line)
-                    {
-                        left
-                    } else {
-                        right
-                    }
-                });
+                *best = best.zip(candidate).map(
+                    |(left, right)| {
+                        if left.1 >= right.1 {
+                            left
+                        } else {
+                            right
+                        }
+                    },
+                );
             }
         }
     }
     for (function, score) in stale.into_values().flatten() {
-        append_stale(&request, function, score, &mut output);
+        append_stale(&request, function, score, &disabled, &mut output);
     }
     if !matches!(request.options.scope, CrapScope::Diff { .. }) {
-        append_missing(&request, &analyzed, &mut output);
+        append_missing(&request, &analyzed, &disabled, &mut output);
     }
     sorted(output)
 }
 fn append_missing(
     request: &EvaluateRequest<'_>,
     analyzed: &BTreeMap<&str, BTreeSet<&str>>,
+    disabled: &dyn Fn(&str) -> bool,
     output: &mut AnalysisDiagnostics,
 ) {
     for indexed in request.baseline.entries() {
@@ -95,23 +98,18 @@ fn append_missing(
         {
             continue;
         }
-        let file = match indexed.source {
-            BaselineSource::File => request
-                .options
-                .limits
-                .baseline_file
-                .as_ref()
-                .unwrap_or(&entry.file),
-            BaselineSource::Inline => &entry.file,
-        };
+        let limits = &request.options.limits;
+        let stale = limits
+            .stale_entry(indexed, limits.baseline_file.as_deref())
+            .unless_disabled(&entry.file, disabled);
         let message = format!(
-            "stale baseline entry for `{}` in `{}`: function no longer exists; remove the entry",
-            entry.symbol, entry.file,
+            "stale {} entry for `{}` in `{}`: function no longer exists; remove the entry",
+            stale.kind, entry.symbol, entry.file,
         );
         output.findings.push(RuleFinding {
             rule: RULE_ID.to_owned(),
-            file: file.clone(),
-            line: 1,
+            file: stale.file,
+            line: stale.line,
             message: with_message(request.message, message),
             import: None,
             target: Some("stale-baseline".to_owned()),
@@ -175,22 +173,23 @@ fn append_stale(
     request: &EvaluateRequest<'_>,
     function: &FunctionComplexity,
     score: f64,
+    disabled: &dyn Fn(&str) -> bool,
     output: &mut AnalysisDiagnostics,
 ) {
+    let Some(saved) = request.baseline.get(&function.file, &function.name) else {
+        return;
+    };
     let threshold = request.options.limits.threshold_for(&function.file);
+    let limits = &request.options.limits;
+    let stale = limits
+        .stale_entry(saved, limits.baseline_file.as_deref())
+        .unless_disabled(&function.file, disabled);
     let message = format!(
-        "stale baseline entry for `{}` in `{}`: CRAP score {score:.2} is within threshold {threshold}; remove the entry",
-        function.name, function.file,
+        "stale {} entry for `{}` in `{}`: CRAP score {score:.2} is within threshold {threshold}; remove the entry",
+        stale.kind, function.name, function.file,
     );
     let mut result = finding(function, with_message(request.message, message));
     result.target = Some("stale-baseline".to_owned());
-    let saved = request.baseline.get(&function.file, &function.name);
-    if let (Some(BaselineSource::File), Some(file)) = (
-        saved.map(|indexed| indexed.source),
-        &request.options.limits.baseline_file,
-    ) {
-        result.file.clone_from(file);
-        result.line = 1;
-    }
+    (result.file, result.line) = (stale.file, stale.line);
     output.findings.push(result);
 }

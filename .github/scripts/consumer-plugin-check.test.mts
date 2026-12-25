@@ -328,7 +328,7 @@ test("catalog growth requires pinned abstentions for every new statement", (t) =
   mkdirSync(path.join(consumer, "node_modules/.bin"), { recursive: true });
   symlinkSync(path.join(root, "cli/pinned"), path.join(consumer, "node_modules/.bin/no-mistakes"));
   symlinkSync(path.join(root, "seed"), path.join(consumer, "node_modules/no-mistakes"));
-  for (const name of ["main", "earlier", "shared", "missing", "opaque", "parse"]) {
+  for (const name of ["main", "earlier", "mixed", "shared", "missing", "opaque", "parse"]) {
     const summary = path.join(cwd, name);
     const result = spawnSync("bash", ["-c", step.run], {
       cwd,
@@ -343,7 +343,7 @@ test("catalog growth requires pinned abstentions for every new statement", (t) =
         REPORT: readFileSync(path.join(consumer, ["missing", "parse"].includes(name) ? "main.json" : name + ".json"), "utf8"),
       },
     });
-    const accepted = name === "main" || name === "earlier";
+    const accepted = ["main", "earlier", "mixed"].includes(name);
     assert.equal(result.status, accepted ? 0 : 1, name + result.stderr);
     if (name === "main") {
       assert.ok(result.stdout.includes([

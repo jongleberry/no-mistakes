@@ -51,7 +51,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-cte/app.ts",
           "line": 6,
-          "message": "forms/fragment-cte/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-cte/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -67,7 +67,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-helper/app.ts",
           "line": 6,
-          "message": "forms/fragment-helper/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-helper/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -83,7 +83,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-returning-off/app.ts",
           "line": 6,
-          "message": "forms/fragment-returning-off/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-returning-off/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -91,7 +91,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-system/app.ts",
           "line": 6,
-          "message": "forms/fragment-system/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-system/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -99,7 +99,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-whole-row/app.ts",
           "line": 6,
-          "message": "forms/fragment-whole-row/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-whole-row/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -267,7 +267,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-cte/app.ts",
           "line": 6,
-          "message": "forms/fragment-cte/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-cte/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -275,7 +275,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-helper/app.ts",
           "line": 6,
-          "message": "forms/fragment-helper/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-helper/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -283,7 +283,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-returning-off/app.ts",
           "line": 6,
-          "message": "forms/fragment-returning-off/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-returning-off/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -291,7 +291,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-system/app.ts",
           "line": 6,
-          "message": "forms/fragment-system/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-system/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -299,7 +299,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-whole-row/app.ts",
           "line": 6,
-          "message": "forms/fragment-whole-row/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-whole-row/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -416,7 +416,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-cte/app.ts",
           "line": 6,
-          "message": "forms/fragment-cte/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-cte/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -424,7 +424,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-helper/app.ts",
           "line": 6,
-          "message": "forms/fragment-helper/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-helper/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -432,7 +432,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-returning-off/app.ts",
           "line": 6,
-          "message": "forms/fragment-returning-off/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-returning-off/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -440,7 +440,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-system/app.ts",
           "line": 6,
-          "message": "forms/fragment-system/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-system/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -448,7 +448,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-whole-row/app.ts",
           "line": 6,
-          "message": "forms/fragment-whole-row/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-whole-row/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -591,7 +591,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-cte/app.ts",
           "line": 6,
-          "message": "forms/fragment-cte/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-cte/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -607,7 +607,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-helper/app.ts",
           "line": 6,
-          "message": "forms/fragment-helper/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-helper/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -623,7 +623,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-returning-off/app.ts",
           "line": 6,
-          "message": "forms/fragment-returning-off/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-returning-off/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -631,7 +631,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-system/app.ts",
           "line": 6,
-          "message": "forms/fragment-system/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-system/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"
@@ -639,7 +639,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment-whole-row/app.ts",
           "line": 6,
-          "message": "forms/fragment-whole-row/app.ts:6: executed SQL is not statically recoverable for explicit columns",
+          "message": "forms/fragment-whole-row/app.ts:6: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"

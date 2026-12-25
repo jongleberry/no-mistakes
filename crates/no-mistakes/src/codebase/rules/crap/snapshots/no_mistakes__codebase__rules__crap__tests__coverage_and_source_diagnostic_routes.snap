@@ -15,11 +15,18 @@ expression: "serde_json::to_string_pretty(&[default_findings, findings]).unwrap(
       "rule": "crap",
       "file": "src/opaque.rs",
       "line": 2,
-      "message": "cannot verify complexity: could not analyze Rust macro arguments on line 2, column 5; repair source syntax so this check can verify the file",
+      "message": "cannot verify complexity: could not analyze Rust macro arguments on line 2, column 5; the file is valid Rust, so move the branches out of the macro, or add a suppression with a reason, so this check can verify the file",
       "target": "unanalyzable"
     }
   ],
   [
+    {
+      "rule": "crap",
+      "file": "custom.yml",
+      "line": 11,
+      "message": "Review this source. stale exceptions entry for `removed` in `src/before.ts`: function no longer exists; remove the entry",
+      "target": "stale-baseline"
+    },
     {
       "rule": "crap",
       "file": "src/before.ts",
@@ -29,16 +36,9 @@ expression: "serde_json::to_string_pretty(&[default_findings, findings]).unwrap(
     },
     {
       "rule": "crap",
-      "file": "src/before.ts",
-      "line": 1,
-      "message": "Review this source. stale baseline entry for `removed` in `src/before.ts`: function no longer exists; remove the entry",
-      "target": "stale-baseline"
-    },
-    {
-      "rule": "crap",
       "file": "src/opaque.rs",
       "line": 2,
-      "message": "Review this source. cannot verify complexity: could not analyze Rust macro arguments on line 2, column 5; repair source syntax so this check can verify the file",
+      "message": "Review this source. cannot verify complexity: could not analyze Rust macro arguments on line 2, column 5; the file is valid Rust, so move the branches out of the macro, or add a suppression with a reason, so this check can verify the file",
       "target": "unanalyzable"
     }
   ]

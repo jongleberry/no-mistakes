@@ -668,11 +668,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/ci.test.mts",
-          "line": 1,
-          "message": "stale github-actions-test-timeout-literals allow entry `.github/workflows/ci.test.mts#absent`",
+          "file": ".no-mistakes.yml",
+          "line": 5,
+          "message": "stale github-actions-test-timeout-literals allow entry: .github/workflows/ci.test.mts#absent; nothing needs it, so remove the entry",
           "rule": "github-actions-test-timeout-literals",
-          "sourceLine": "const value = 1;",
+          "sourceLine": "allow: [{file: .github/workflows/ci.test.mts, text: absent, reason: audit}]",
           "target": ".github/workflows/ci.test.mts#absent"
         }
       ],

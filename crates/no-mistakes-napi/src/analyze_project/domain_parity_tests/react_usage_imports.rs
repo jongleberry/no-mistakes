@@ -104,6 +104,28 @@ fn react_usages_names_the_files_it_cannot_parse_both_ways() {
     }
 }
 
+/// The parser recovers from this error, so the declared types are known.
+#[test]
+fn a_target_with_a_recovered_error_keeps_its_prop_types_both_ways() {
+    let root = category_fixture("react-traits-usages", "recovered-target");
+    let target = "lib/Tag.tsx#Tag";
+    for targets in [json!([]), json!(["src/Page.tsx"])] {
+        let options = json!({ "root": root, "target": target, "targets": targets });
+        let standalone = parse_json(
+            crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string()))
+                .unwrap(),
+        );
+        assert_eq!(standalone["propTypes"], json!(["TagProps"]), "{targets}");
+        assert_eq!(standalone["callsites"][0]["file"], "src/Page.tsx");
+
+        let report = json!({ "type": "reactUsages", "target": target, "targets": targets });
+        let request = json!({ "root": root, "reports": [report] });
+        let output =
+            analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+        assert_eq!(report_results(&output), [standalone], "{targets}");
+    }
+}
+
 #[test]
 fn an_unread_target_is_named_both_ways() {
     let root = category_fixture("react-traits-usages", "unread-target");
@@ -121,6 +143,26 @@ fn an_unread_target_is_named_both_ways() {
     let output =
         analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
     assert_eq!(report_results(&output), [standalone]);
+}
+
+/// The shared pass, and once more for the names, however many reports ask.
+#[test]
+fn usage_reports_of_one_batch_share_the_parse_of_a_broken_target() {
+    let saved = category_fixture("react-traits-usages", "recovered-target");
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&saved);
+    let root = fixture.path().canonicalize().unwrap();
+    let tag = json!({ "type": "reactUsages", "target": "lib/Tag.tsx#Tag" });
+    for reports in [json!([tag]), json!([tag, tag, tag])] {
+        let request = json!({ "root": root, "reports": reports });
+        no_mistakes::ast::begin_parse_count(&root);
+        let output =
+            analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+        let parsed = no_mistakes::ast::finish_parse_count(&root);
+        assert_eq!(parsed[&root.join("lib/Tag.tsx")], 2, "{reports}");
+        for report in report_results(&output) {
+            assert_eq!(report["propTypes"], json!(["TagProps"]));
+        }
+    }
 }
 
 #[test]

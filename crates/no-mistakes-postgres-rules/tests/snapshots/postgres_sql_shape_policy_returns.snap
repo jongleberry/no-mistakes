@@ -1555,7 +1555,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 10,
-          "message": "src/query.ts:10: builder SQL is not statically recoverable for shape policy",
+          "message": "src/query.ts:10: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "? sql` WHERE (`",
           "target": "banned-function-call"
@@ -2367,7 +2367,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/shadow.ts",
           "line": 6,
-          "message": "src/shadow.ts:6: executed SQL is not statically recoverable for shape policy",
+          "message": "src/shadow.ts:6: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "query(label())",
           "target": "literal-limit"

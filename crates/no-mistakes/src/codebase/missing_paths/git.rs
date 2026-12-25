@@ -127,6 +127,7 @@ pub(super) fn git_deleted_earlier(
         .args([
             "--literal-pathspecs",
             "log",
+            "--full-history",
             "--relative",
             "--no-renames",
             "-m",

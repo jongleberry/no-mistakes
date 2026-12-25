@@ -1,5 +1,6 @@
 use super::options::{project_roots, to_napi_error};
 use super::project::project_setup;
+use crate::option_fields::SharedOptionsFunction;
 use anyhow::bail;
 use no_mistakes::cli::{root_scoped_edge_depth, with_root_relative_spellings};
 use no_mistakes::queue::{
@@ -17,7 +18,7 @@ pub(crate) fn parse_queue_direction(value: Option<&str>) -> anyhow::Result<Relat
 }
 
 pub(crate) fn queues_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    let (options, root, tsconfig) = project_setup("queues", options)?;
+    let (options, root, tsconfig) = project_setup(SharedOptionsFunction::Queues, options)?;
     let config = options.config.as_deref().map(Path::new);
     let report = analyze_project_with_config(&root, tsconfig.as_deref(), config, &options.filters)
         .map_err(to_napi_error)?;
@@ -25,7 +26,7 @@ pub(crate) fn queues_json_impl(options: serde_json::Value) -> napi::Result<Strin
 }
 
 pub(crate) fn queue_edges_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    let (options, root, tsconfig) = project_setup("queueEdges", options)?;
+    let (options, root, tsconfig) = project_setup(SharedOptionsFunction::QueueEdges, options)?;
     let config = options.config.as_deref().map(Path::new);
     let report =
         analyze_project_indexed_with_config(&root, tsconfig.as_deref(), config, &options.filters)
@@ -37,7 +38,7 @@ pub(crate) fn queue_edges_json_impl(options: serde_json::Value) -> napi::Result<
 }
 
 pub(crate) fn queue_related_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    let (options, root, tsconfig) = project_setup("queueRelated", options)?;
+    let (options, root, tsconfig) = project_setup(SharedOptionsFunction::QueueRelated, options)?;
     let files = project_roots(&options);
     if files.is_empty() {
         return Err(napi::Error::from_reason(
@@ -54,7 +55,7 @@ pub(crate) fn queue_related_json_impl(options: serde_json::Value) -> napi::Resul
 }
 
 pub(crate) fn queue_check_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    let (options, root, tsconfig) = project_setup("queueCheck", options)?;
+    let (options, root, tsconfig) = project_setup(SharedOptionsFunction::QueueCheck, options)?;
     let config = options.config.as_deref().map(Path::new);
     let report = analyze_project_with_config(&root, tsconfig.as_deref(), config, &options.filters)
         .map_err(to_napi_error)?;

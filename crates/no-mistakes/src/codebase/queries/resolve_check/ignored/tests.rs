@@ -158,9 +158,9 @@ fn a_target_outside_the_root_or_in_a_submodule_stays_unresolved() {
 fn outside_a_repository_nothing_is_ignored() {
     let fixture = ignored_fixture();
     let value = report(fixture.path(), &["src/second.ts"]);
-    assert!(rows(&value["results"][0])
-        .iter()
-        .all(|row| !row.contains(" ignored ")));
+    let found = rows(&value["results"][0]);
+    assert!(!found.is_empty());
+    assert!(found.iter().all(|row| !row.contains(" ignored ")));
 }
 
 #[test]
@@ -217,9 +217,9 @@ fn only_a_type_import_resolves_to_a_declaration() {
             "jsx-only.d.ts"
         ]
     );
-    assert!(rows(&value["results"][1])
-        .iter()
-        .all(|row| row.ends_with(" unresolved")));
+    let found = rows(&value["results"][1]);
+    assert!(!found.is_empty());
+    assert!(found.iter().all(|row| row.ends_with(" unresolved")));
 }
 
 #[test]

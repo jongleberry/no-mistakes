@@ -10,12 +10,41 @@
 
 use serde_json::{Map, Value};
 
+/// Shared-struct functions whose unread options are rejected by name.
+#[derive(Clone, Copy)]
+pub(crate) enum SharedOptionsFunction {
+    Queues,
+    QueueCheck,
+    QueueEdges,
+    QueueRelated,
+    ServerRoutes,
+    ServerRouteList,
+    ServerRouteEdges,
+    ServerRouteRelated,
+    ServerContracts,
+    ReactAnalyze,
+    ReactCheck,
+    ReactUsages,
+    ResolveConfig,
+    Check,
+    WriteCheckBaseline,
+    CheckReport,
+    PlaywrightCheck,
+    PlaywrightEdges,
+    PlaywrightRelated,
+    PlaywrightTests,
+    InfraResourceRefs,
+    InfraOutputs,
+    InfraTestFor,
+    Symbols,
+}
+
 /// Rejects the first option that `function` does not read.
-pub(crate) fn reject_unread(function: &str, options: &Value) -> napi::Result<()> {
+pub(crate) fn reject_unread(function: SharedOptionsFunction, options: &Value) -> napi::Result<()> {
     let Some(options) = options.as_object() else {
         return Ok(());
     };
-    match unread(function, function, options) {
+    match unread(function, options) {
         Some(message) => Err(napi::Error::from_reason(format!(
             "invalid options JSON: {message}"
         ))),
@@ -29,25 +58,19 @@ pub(crate) fn reject_unread_in_report(
     report_type: &str,
     options: &Map<String, Value>,
 ) -> anyhow::Result<()> {
-    // `timings` and `allowGrowth` belong to a whole `check` run, not to one report.
-    let reader = match report_type {
-        "check" => "checkReport",
-        other => other,
+    let Some(function) = report_function(report_type) else {
+        return Ok(());
     };
-    match unread(reader, report_type, options) {
+    match unread(function, options) {
         Some(message) => anyhow::bail!("{message}"),
         None => Ok(()),
     }
 }
 
-fn unread(reader: &str, shown: &str, options: &Map<String, Value>) -> Option<String> {
+fn unread(function: SharedOptionsFunction, options: &Map<String, Value>) -> Option<String> {
     let impact = options.get("mode").and_then(Value::as_str) == Some("signature-impact");
-    let (reader, shown) = match (reader, impact) {
-        ("symbols", true) => ("symbolsImpact", "`symbols` in signature-impact mode".into()),
-        ("symbols", false) => ("symbolsList", "`symbols` in list mode".into()),
-        _ => (reader, format!("`{shown}`")),
-    };
-    let read = read_fields(reader)?.split_whitespace().collect::<Vec<_>>();
+    let (shown, fields) = function_spec(function, impact);
+    let read = fields.split_whitespace().collect::<Vec<_>>();
     let field = options
         .keys()
         .find(|field| !read.contains(&field.as_str()))?;
@@ -61,49 +84,106 @@ fn unread(reader: &str, shown: &str, options: &Map<String, Value>) -> Option<Str
     ))
 }
 
-/// `None` for a function whose struct has only fields that it reads.
-fn read_fields(function: &str) -> Option<&'static str> {
-    Some(match function {
-        "queues" | "serverRoutes" => "config filters root tsconfig",
-        "queueCheck" => "config filters includeDiagnostics root tsconfig",
-        "serverRouteList" | "serverContracts" => "config files filters root roots tsconfig",
-        "queueEdges" | "serverRouteEdges" => "config depth files filters root roots tsconfig",
-        "queueRelated" | "serverRouteRelated" => {
-            "config direction files filters root roots tsconfig"
-        }
-        "reactAnalyze" => "config files includeDiagnostics root targets tsconfig",
-        "reactCheck" => "assertNoFetch config files includeDiagnostics root targets tsconfig",
-        "reactUsages" => "config files include root target targets tsconfig",
-        "resolveConfig" => "config root tsconfig view",
-        // `allowGrowth` without `writeCheckBaseline` has its own message.
-        "check" | "writeCheckBaseline" => {
-            "allowGrowth base catalogConflictTreatment catalogConflicts config connectionEnv \
-             effort includeRunnerConfigDeadlines includeSqlVerdicts includeSuppressed only root \
-             skip timings tsconfig"
-        }
-        "checkReport" => {
-            "base catalogConflictTreatment catalogConflicts config connectionEnv effort \
-             includeRunnerConfigDeadlines includeSqlVerdicts includeSuppressed only root skip \
-             tsconfig"
-        }
-        "playwrightCheck" => {
-            "allowSkippedTests app assertConditionalTests assertUniqueHtmlIds \
-             assertUniqueTestIds config playwrightConfig project root"
-        }
-        "playwrightEdges" => {
-            "allowSkippedTests app assertConditionalTests config playwrightConfig project root"
-        }
-        "playwrightRelated" | "playwrightTests" => {
-            "allowSkippedTests app assertConditionalTests config files playwrightConfig project \
-             root"
-        }
-        "infraResourceRefs" => "address config root",
-        "infraOutputs" => "config moduleDir root",
-        "infraTestFor" => "config root tfFile",
-        "symbolsList" => "config files include kinds mode root tsconfig",
-        "symbolsImpact" => "config files mode root symbol tsconfig",
+/// `None` for a report type whose struct has only fields that it reads.
+fn report_function(report_type: &str) -> Option<SharedOptionsFunction> {
+    use SharedOptionsFunction as F;
+    Some(match report_type {
+        "queues" => F::Queues,
+        "queueCheck" => F::QueueCheck,
+        "queueEdges" => F::QueueEdges,
+        "queueRelated" => F::QueueRelated,
+        "serverRoutes" => F::ServerRoutes,
+        "serverRouteList" => F::ServerRouteList,
+        "serverRouteEdges" => F::ServerRouteEdges,
+        "serverRouteRelated" => F::ServerRouteRelated,
+        "serverContracts" => F::ServerContracts,
+        "reactAnalyze" => F::ReactAnalyze,
+        "reactCheck" => F::ReactCheck,
+        "reactUsages" => F::ReactUsages,
+        "resolveConfig" => F::ResolveConfig,
+        // `timings` and `allowGrowth` belong to a whole `check` run, not to one report.
+        "check" => F::CheckReport,
+        "playwrightCheck" => F::PlaywrightCheck,
+        "playwrightEdges" => F::PlaywrightEdges,
+        "playwrightRelated" => F::PlaywrightRelated,
+        "playwrightTests" => F::PlaywrightTests,
+        "infraResourceRefs" => F::InfraResourceRefs,
+        "infraOutputs" => F::InfraOutputs,
+        "infraTestFor" => F::InfraTestFor,
+        "symbols" => F::Symbols,
         _ => return None,
     })
+}
+
+fn function_spec(function: SharedOptionsFunction, impact: bool) -> (&'static str, &'static str) {
+    use SharedOptionsFunction as F;
+    const QUEUES: &str = "config filters root tsconfig";
+    const LIST: &str = "config files filters root roots tsconfig";
+    const EDGES: &str = "config depth files filters root roots tsconfig";
+    const RELATED: &str = "config direction files filters root roots tsconfig";
+    // `allowGrowth` without `writeCheckBaseline` has its own message.
+    const CHECK: &str = "allowGrowth base catalogConflictTreatment catalogConflicts config \
+                         connectionEnv effort includeRunnerConfigDeadlines includeSqlVerdicts \
+                         includeSuppressed only root skip timings tsconfig";
+    const PW_RELATED: &str = "allowSkippedTests app assertConditionalTests config files \
+                              playwrightConfig project root";
+    match function {
+        F::Queues => ("`queues`", QUEUES),
+        F::ServerRoutes => ("`serverRoutes`", QUEUES),
+        F::QueueCheck => (
+            "`queueCheck`",
+            "config filters includeDiagnostics root tsconfig",
+        ),
+        F::ServerRouteList => ("`serverRouteList`", LIST),
+        F::ServerContracts => ("`serverContracts`", LIST),
+        F::QueueEdges => ("`queueEdges`", EDGES),
+        F::ServerRouteEdges => ("`serverRouteEdges`", EDGES),
+        F::QueueRelated => ("`queueRelated`", RELATED),
+        F::ServerRouteRelated => ("`serverRouteRelated`", RELATED),
+        F::ReactAnalyze => (
+            "`reactAnalyze`",
+            "config files includeDiagnostics root targets tsconfig",
+        ),
+        F::ReactCheck => (
+            "`reactCheck`",
+            "assertNoFetch config files includeDiagnostics root targets tsconfig",
+        ),
+        F::ReactUsages => (
+            "`reactUsages`",
+            "config files include root target targets tsconfig",
+        ),
+        F::ResolveConfig => ("`resolveConfig`", "config root tsconfig view"),
+        F::Check => ("`check`", CHECK),
+        F::WriteCheckBaseline => ("`writeCheckBaseline`", CHECK),
+        F::CheckReport => (
+            "`check`",
+            "base catalogConflictTreatment catalogConflicts config connectionEnv effort \
+             includeRunnerConfigDeadlines includeSqlVerdicts includeSuppressed only root skip \
+             tsconfig",
+        ),
+        F::PlaywrightCheck => (
+            "`playwrightCheck`",
+            "allowSkippedTests app assertConditionalTests assertUniqueHtmlIds \
+             assertUniqueTestIds config playwrightConfig project root",
+        ),
+        F::PlaywrightEdges => (
+            "`playwrightEdges`",
+            "allowSkippedTests app assertConditionalTests config playwrightConfig project root",
+        ),
+        F::PlaywrightRelated => ("`playwrightRelated`", PW_RELATED),
+        F::PlaywrightTests => ("`playwrightTests`", PW_RELATED),
+        F::InfraResourceRefs => ("`infraResourceRefs`", "address config root"),
+        F::InfraOutputs => ("`infraOutputs`", "config moduleDir root"),
+        F::InfraTestFor => ("`infraTestFor`", "config root tfFile"),
+        F::Symbols if impact => (
+            "`symbols` in signature-impact mode",
+            "config files mode root symbol tsconfig",
+        ),
+        F::Symbols => (
+            "`symbols` in list mode",
+            "config files include kinds mode root tsconfig",
+        ),
+    }
 }
 
 #[cfg(test)]

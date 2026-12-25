@@ -1,4 +1,4 @@
-use super::{reject_unread, reject_unread_in_report};
+use super::{reject_unread, reject_unread_in_report, SharedOptionsFunction};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
@@ -482,9 +482,8 @@ fn include_diagnostics_is_accepted_on_react_analyze_and_check_only() {
 #[test]
 fn a_function_without_a_list_leaves_the_check_to_its_own_options() {
     let options = json!({"depth": 1});
-    assert!(reject_unread("flow", &options).is_ok());
     assert!(reject_unread_in_report("flow", options.as_object().unwrap()).is_ok());
-    assert!(reject_unread("queues", &options).is_err());
+    assert!(reject_unread(SharedOptionsFunction::Queues, &options).is_err());
     // A value that is not an object gets its error from the parser.
-    assert!(reject_unread("queues", &json!([])).is_ok());
+    assert!(reject_unread(SharedOptionsFunction::Queues, &json!([])).is_ok());
 }

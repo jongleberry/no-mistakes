@@ -7,7 +7,7 @@ use napi::bindgen_prelude::AsyncTask;
 use napi_derive::napi;
 
 use super::async_task::JsonValueTask;
-use super::option_fields::reject_unread;
+use super::option_fields::{reject_unread, SharedOptionsFunction};
 use super::options::{parse_options_value, resolve_project_root, to_napi_error};
 
 #[derive(Debug, Default, Deserialize)]
@@ -43,7 +43,7 @@ fn to_pretty<T: serde::Serialize>(value: &T) -> napi::Result<String> {
 }
 
 pub(crate) fn infra_resource_refs_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    reject_unread("infraResourceRefs", &options)?;
+    reject_unread(SharedOptionsFunction::InfraResourceRefs, &options)?;
     let options = parse_options_value::<InfraOptions>(options)?;
     let address = options
         .address
@@ -54,7 +54,7 @@ pub(crate) fn infra_resource_refs_json_impl(options: serde_json::Value) -> napi:
 }
 
 pub(crate) fn infra_outputs_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    reject_unread("infraOutputs", &options)?;
+    reject_unread(SharedOptionsFunction::InfraOutputs, &options)?;
     let options = parse_options_value::<InfraOptions>(options)?;
     let module_dir = options
         .module_dir
@@ -65,7 +65,7 @@ pub(crate) fn infra_outputs_json_impl(options: serde_json::Value) -> napi::Resul
 }
 
 pub(crate) fn infra_test_for_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    reject_unread("infraTestFor", &options)?;
+    reject_unread(SharedOptionsFunction::InfraTestFor, &options)?;
     let options = parse_options_value::<InfraOptions>(options)?;
     let tf_file = options
         .tf_file

@@ -5,8 +5,9 @@ use no_mistakes_invocation::RepoPath;
 use std::ffi::OsStr;
 use std::path::Path;
 
-/// An entrypoint argument also takes package names. Without one of these
-/// extensions or a `/`, a name that is not on disk stays a package.
+/// An entrypoint argument also takes package names. Unless a missing name is
+/// absolute or starts with `.`, it needs an extension — plus a `/` or one of
+/// these extensions — to count as a path rather than a package.
 const PATH_EXTENSIONS: &[&str] = &[
     "cjs", "cs", "csproj", "css", "cts", "dart", "ex", "exs", "go", "graphql", "html", "java",
     "js", "json", "jsx", "kt", "kts", "md", "mjs", "mts", "php", "py", "rb", "rs", "scss", "sh",

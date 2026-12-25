@@ -494,3 +494,6 @@ fn shared_queue_job_names_and_qualified_names_are_accepted() {
         "error: queues.ts exports no `no-such-job`"
     );
 }
+
+#[path = "cli_missing_paths/rest_and_alias.rs"]
+mod rest_and_alias;

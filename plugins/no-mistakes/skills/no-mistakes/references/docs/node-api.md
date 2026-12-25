@@ -336,10 +336,12 @@ These functions share option names, but each reads only its own. Every function
 also takes the [invocation options](node-api/invocation.md).
 
 `root`, `tsconfig` and `config` name the project, so one object with all three
-fits most functions. Exceptions: `postgresLockInventory` rejects `tsconfig`, and
-`writePlanningImpactArtifacts` rejects `tsconfig` and `config`. An option
-marked "no effect" is accepted for that reason only: a call gives the same
-result with and without it.
+fits most TypeScript-aware functions. Exceptions: the Playwright functions, the
+`infra*` functions and `postgresLockInventory` reject `tsconfig`, and
+`writePlanningImpactArtifacts` rejects `tsconfig` and `config` — pass only the
+fields listed for each function in the table below. An option marked "no effect"
+is accepted for that reason only: a call gives the same result with and without
+it.
 
 | Function | Type | Options |
 | --- | --- | --- |

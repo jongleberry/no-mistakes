@@ -1,8 +1,11 @@
 //! Tells a deleted file from a path that never existed.
 //!
 //! Both are missing on disk. Git still lists a deleted file in its index, in
-//! `HEAD` or in the base of the change. Git runs only for paths that are missing,
-//! so a query for files that exist costs nothing extra.
+//! `HEAD` or in the base of the change; `classify_missing_paths` also checks
+//! `git log --diff-filter=D` for files deleted in earlier commits, and falls
+//! back to a neutral warning when Git history is shallow or unreadable. Git
+//! runs only for paths that are missing, so a query for files that exist costs
+//! nothing extra.
 
 use anyhow::Result;
 use git::{git_deleted_earlier, git_history_state, git_listed, GitHistoryState};

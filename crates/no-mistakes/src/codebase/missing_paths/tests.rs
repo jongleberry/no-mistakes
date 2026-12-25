@@ -140,3 +140,47 @@ fn a_path_outside_the_root_is_looked_up_in_its_own_repository() {
 
     assert_eq!(unknown, [root.join("src/typo.ts")].into());
 }
+
+fn run_git(root: &Path, args: &[&str]) {
+    let output = std::process::Command::new("git")
+        .current_dir(root)
+        .args(args)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "git {args:?}: {output:?}");
+}
+
+#[test]
+fn classify_missing_paths_finds_file_added_and_deleted_on_merged_branch() {
+    let case = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/missing-paths");
+    let fixture = crate::test_support::materialize_saved_fixture(&case.join("fixture"));
+    let root = fixture.path();
+    crate::test_support::git_init(root);
+    git_commit_all(root, "base");
+    run_git(root, &["checkout", "-q", "-b", "side"]);
+    let fixture =
+        crate::test_support::materialize_saved_fixture_into(&case.join("untracked"), fixture);
+    let root = fixture.path();
+    git_commit_all(root, "add on side");
+    std::fs::remove_file(root.join("src/new.ts")).unwrap();
+    git_commit_all(root, "delete on side");
+    run_git(root, &["checkout", "-q", "-"]);
+    run_git(
+        root,
+        &["merge", "-q", "--no-ff", "side", "-m", "merge side"],
+    );
+
+    let classified =
+        super::classify_missing_paths(root, [root.join("src/new.ts"), root.join("scr/b.ts")], None)
+            .unwrap();
+    assert_eq!(
+        classified.warned,
+        [(root.join("src/new.ts"), super::DELETED_EARLIER_FILE)].into()
+    );
+    assert_eq!(classified.unknown, [root.join("scr/b.ts")].into());
+}

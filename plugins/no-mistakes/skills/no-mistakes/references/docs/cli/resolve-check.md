@@ -22,9 +22,10 @@ input or operational error exits 2 without a partial report.
 
 Each import is classified `resolved` (points at a local file), `external` (a bare
 third-party npm package, Node builtin, or unknown package import), or
-`unresolved` (a relative, aliased, or recognized workspace import whose target
-is missing, or a computed `import()` / `require()` /
-`require.resolve()` specifier). Computed specifiers such as
+`unresolved` (a relative or recognized workspace import whose target is missing,
+an aliased import whose target is missing and that nothing else provides, or a
+computed `import()` / `require()` / `require.resolve()` specifier). Computed
+specifiers such as
 `import(\`./${name}\`)` and `import(moduleName)` are included in `imports` with
 `computed: true` and `status: "unresolved"` rather than omitted. Identifier
 specifiers are still `unresolved`, not `external`. Literal
@@ -48,8 +49,10 @@ A declaration file (`.d.ts`) resolves an import that needs no runtime module: an
 import without `type` whose names the TypeScript file uses only as types, because
 TypeScript removes it from the output. It does not resolve an import whose name is
 used as a value, an import for its effects (`import "./shapes"`), or a re-export
-without `type`: write `export type { Shape } from "./shapes"`. An imported name
-counts as a value when the file reads the same name as a value anywhere.
+without `type`: write `export type { Shape } from "./shapes"`. The same holds for an
+imported type that a separate `export { Shape }` passes on: write
+`export type { Shape }`. An imported name counts as a value when the file reads the
+same name as a value anywhere.
 
 A tsconfig path alias with a file comes first, also when a workspace package has the
 same name. When no target of the alias exists, the lookup goes on, as in TypeScript.
@@ -59,18 +62,23 @@ specifier:
 | The import names | Status |
 | --- | --- |
 | A file of a workspace package | `resolved` |
-| A Node.js builtin, or any `node:` or `bun:` name | `external` |
+| A Node.js builtin, such as `path`, `events` or `constants`, or any `node:` or `bun:` name | `external` |
 | A package in a `node_modules` above the file, or its `@types` package | `external` |
 | A path that the installed package does not have | `unresolved` |
-| A package that is not installed, but is a dependency in a `package.json` above the file | `external` |
+| A package that is not installed, but is a dependency in a `package.json` above the file and inside `--root` | `external` |
 | Anything else | `unresolved` |
 
-A path in an installed package exists when `exports` names it or the file is there. A
-package with `typesVersions` or with a `package.json` that cannot be read is not
-judged, so its paths are `external`. A module that only `declare module` or a bundler
-plugin provides is still `unresolved` under a catch-all mapping. Without a matching
-alias, installed packages are not looked up: every bare name outside the workspace is
-`external`.
+A path in an installed package exists when a file that `exports` names for it is there, or
+the file at the path itself. A wildcard key such as `"./*": "./src/*.ts"` is filled in
+first. An `exports` target that cannot be read, such as an array, is not judged, and
+neither is a package with `typesVersions` or with a `package.json` that cannot be read:
+these paths are `external`. The default `--root` is the current folder, so a
+`package.json` above it is not read. A deleted `src/events.ts` behind `"*": ["./src/*"]`
+is not reported, because the import loads the builtin `events`.
+
+A module that only `declare module` or a bundler plugin provides is still `unresolved`
+under a catch-all mapping. Without a matching alias, installed packages are not looked
+up: every bare name outside the workspace is `external`.
 
 In a workspace, the omitted default selects the nearest
 tsconfig above the file, with no ownership check; pass `--tsconfig` only to

@@ -6,5 +6,7 @@ import { e } from "plain-kit/lib/gone";
 import { f } from "brush-set/gone";
 import { g } from "@mural/frames/gone";
 import { h } from "path/gone";
+import { i } from "star-kit/lost";
+import { here as j } from "star-kit/raw/here";
 
-export const used = [a, b, c, d, e, f, g, h];
+export const used = [a, b, c, d, e, f, g, h, i, j];

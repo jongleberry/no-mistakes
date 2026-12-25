@@ -1,9 +1,13 @@
 //! Whether `node_modules` answers a bare specifier, as TypeScript looks it up
 //! after an alias or `baseUrl` found no file.
-use super::{exports, package_name};
+use super::{contained, exports, package_name};
 use crate::source_access::{JsonLoadError, SourceAccess};
-use crate::ts_resolver::{resolve_import, strip_specifier_query_fragment, TsConfig};
+use crate::ts_resolver::{
+    emitted_fallback_candidates, emitted_source_candidates, resolve_import,
+    strip_specifier_query_fragment, TsConfig,
+};
 use no_mistakes_invocation::RepoPath;
+use serde_json::Value;
 use std::io::ErrorKind;
 use std::path::Path;
 
@@ -47,8 +51,8 @@ pub fn installed_package(
     answer
 }
 
-/// `exports` names the path, or the file exists. `moduleResolution: node` reads
-/// the file even where `exports` hides it.
+/// A file that `exports` names for the path exists, or the path itself does.
+/// `moduleResolution: node` reads the path even where `exports` hides it.
 fn has_path(package: &Path, subpath: &str, importer: &Path, sources: &dyn SourceAccess) -> bool {
     match sources.parse_json_path(&RepoPath::resolve_os_path(package, "package.json")) {
         Ok(manifest) => {
@@ -56,7 +60,7 @@ fn has_path(package: &Path, subpath: &str, importer: &Path, sources: &dyn Source
             if manifest.get("typesVersions").is_some()
                 || manifest
                     .get("exports")
-                    .is_some_and(|value| exports::names_subpath(value, subpath))
+                    .is_some_and(|value| exports_have(package, value, subpath))
             {
                 return true;
             }
@@ -70,4 +74,27 @@ fn has_path(package: &Path, subpath: &str, importer: &Path, sources: &dyn Source
         || path
             .to_str()
             .is_some_and(|path| resolve_import(path, importer, &TsConfig::default()).is_some())
+}
+
+/// A target that cannot be read, such as an array, does not prove that the path is
+/// missing.
+fn exports_have(package: &Path, value: &Value, subpath: &str) -> bool {
+    let Ok(files) = exports::subpath_files(value, subpath) else {
+        return true;
+    };
+    files.iter().any(|file| {
+        contained(package, file, true).map_or(true, |path| is_module_or_its_source(&path))
+    })
+}
+
+/// TypeScript takes a target as written and adds no extension to it. An emitted
+/// `.js` name also stands for its source or declaration file.
+fn is_module_or_its_source(path: &Path) -> bool {
+    let extension = path.extension().and_then(|extension| extension.to_str());
+    let extension = extension.unwrap_or_default();
+    path.is_file()
+        || emitted_source_candidates(extension)
+            .iter()
+            .chain(emitted_fallback_candidates(extension))
+            .any(|candidate| path.with_extension(&candidate[1..]).is_file())
 }

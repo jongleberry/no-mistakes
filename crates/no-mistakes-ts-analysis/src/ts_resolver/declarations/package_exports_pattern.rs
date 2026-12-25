@@ -37,27 +37,51 @@ pub(super) fn pattern_export<'a>(map: &'a Map<String, Value>, key: &str) -> Opti
     })
 }
 
-/// Whether a key of `exports` offers `subpath`. The longest match decides, and a
-/// `null` value hides the path. The targets themselves are not checked.
-pub(in super::super) fn names_subpath(exports: &Value, subpath: &str) -> bool {
+/// Files that `exports` names for `subpath` under any condition, and `Err` when a
+/// target cannot be read. There is none when no key offers the path or its value is
+/// `null`. An exact key wins, then the longest one before the `*`.
+pub(in super::super) fn subpath_files(exports: &Value, subpath: &str) -> Result<Vec<String>, ()> {
     let key = format!("./{subpath}");
+    let mut files = Vec::new();
     let Some(map) = exports.as_object() else {
-        return false;
+        return Ok(files);
     };
-    let value = map.get(&key).or_else(|| {
-        map.iter()
-            .filter_map(|(pattern, value)| {
-                // `"./lib/"` offers every path below `lib`.
-                let folder = pattern.ends_with('/') && key.starts_with(pattern.as_str());
-                let length = folder
-                    .then_some(pattern.len())
-                    .or_else(|| matched(pattern, &key).map(|(_, star)| star))?;
-                Some((length, value))
-            })
-            .max_by_key(|(length, _)| *length)
-            .map(|(_, value)| value)
-    });
-    value.is_some_and(|value| !value.is_null())
+    if let Some(value) = map.get(&key) {
+        collect_files(value, &str::to_owned, &mut files)?;
+        return Ok(files);
+    }
+    let best = map
+        .iter()
+        .filter_map(|(pattern, value)| {
+            // `"./lib/": "./src/"` means `"./lib/*": "./src/*"`.
+            let star = if pattern.ends_with('/') { "*" } else { "" };
+            let (capture, before_star) = matched(&format!("{pattern}{star}"), &key)?;
+            Some((before_star, pattern.len(), star, capture, value))
+        })
+        .max_by_key(|(before_star, length, ..)| (*before_star, *length));
+    if let Some((_, _, star, capture, value)) = best {
+        let file_for = |target: &str| format!("{target}{star}").replace('*', &capture);
+        collect_files(value, &file_for, &mut files)?;
+    }
+    Ok(files)
+}
+
+fn collect_files(
+    value: &Value,
+    file_for: &dyn Fn(&str) -> String,
+    files: &mut Vec<String>,
+) -> Result<(), ()> {
+    match value {
+        Value::Null => {}
+        Value::String(target) => files.push(file_for(target)),
+        Value::Object(conditions) => {
+            for value in conditions.values() {
+                collect_files(value, file_for, files)?;
+            }
+        }
+        _ => return Err(()),
+    }
+    Ok(())
 }
 
 /// Subpath whose `*` capture makes `template` equal `file` (`./shape.ts`).

@@ -6,7 +6,11 @@ use serde_json::{json, Value};
 
 /// Exit code, and each specifier with its status and target.
 fn check(file: &str) -> (Option<i32>, Vec<(String, String, Value)>) {
-    let root = fixture("resolve-check-alias-fallthrough");
+    check_in("resolve-check-alias-fallthrough", file)
+}
+
+fn check_in(project: &str, file: &str) -> (Option<i32>, Vec<(String, String, Value)>) {
+    let root = fixture(project);
     let output = run(&[
         "resolve-check",
         file,
@@ -46,6 +50,8 @@ fn an_import_that_a_package_or_the_runtime_provides_is_not_missing() {
             external("mapped-kit/tone"),
             // The alias finds only the types, and the package has the code.
             external("legacy-kit"),
+            external("star-kit/here"),
+            external("star-kit/typed"),
             row(
                 "@mural/frames",
                 "resolved",
@@ -65,7 +71,7 @@ fn an_import_that_a_package_or_the_runtime_provides_is_not_missing() {
 #[test]
 fn an_import_that_the_checkout_cannot_judge_is_not_missing() {
     let (code, rows) = check("src/unjudged.ts");
-    assert_eq!(rows.len(), 4);
+    assert_eq!(rows.len(), 5);
     for (specifier, status, _) in rows {
         assert_eq!(status, "external", "{specifier}");
     }
@@ -84,10 +90,27 @@ fn an_import_that_nothing_provides_is_missing() {
         "brush-set/gone",
         "@mural/frames/gone",
         "path/gone",
+        // A wildcard in `exports` offers both paths, and neither file exists.
+        "star-kit/lost",
+        "star-kit/raw/here",
     ];
     assert_eq!(
         rows,
         expected.map(|specifier| row(specifier, "unresolved", Value::Null))
+    );
+    assert_eq!(code, Some(1));
+}
+
+#[test]
+fn a_deleted_file_of_a_linked_package_is_missing_behind_its_own_alias() {
+    let (code, rows) = check_in("resolve-check-linked-package", "apps/web/src/page.ts");
+    let button = json!("packages/ui/src/button.ts");
+    assert_eq!(
+        rows,
+        [
+            row("@easel/ui/button", "resolved", button),
+            row("@easel/ui/deleted", "unresolved", Value::Null),
+        ]
     );
     assert_eq!(code, Some(1));
 }

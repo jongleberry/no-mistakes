@@ -163,9 +163,12 @@ A missing file behind an alias is no longer reported when something else has the
 - A workspace package or an installed package. The import loads that package.
 - A dependency in a `package.json` above the importer that is not installed. Install the
   dependencies before the check to have the file reported.
-- An installed package that cannot be judged: `exports` hides a file that exists or names
-  one that does not, there is a `typesVersions`, or `package.json` cannot be read.
-- Any `node:` or `bun:` name.
+- An installed package that cannot be judged: `exports` hides a file that exists or has a
+  target that cannot be read, such as an array, there is a `typesVersions`, or
+  `package.json` cannot be read.
+- A Node.js builtin. This includes ordinary file names such as `events`, `constants`,
+  `url` and `util`: with `"*": ["./src/*"]`, a deleted `src/events.ts` is not reported,
+  because the import loads the builtin. It also includes any `node:` or `bun:` name.
 
 With `verbatimModuleSyntax` or `emitDecoratorMetadata`, an import used only as a type can
 still run. Its `.d.ts` file is `resolved` all the same.

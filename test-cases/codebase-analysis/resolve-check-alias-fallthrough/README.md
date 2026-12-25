@@ -14,6 +14,9 @@ then goes on to `node_modules`, so an alias without a file does not make an impo
 
 - `paint-kit` has `exports`, which names `brushes` and `tools/*`. It hides `lib/mixer.js`,
   which only `moduleResolution: node` still reads.
+- `star-kit` has wildcard `exports`. `"./*"` offers any name, but only `lib/here.js` and
+  `lib/typed.d.ts` are there. `"./raw/*"` names a file without its extension, which
+  TypeScript does not add. `"./list/*"` has an array, which is not read.
 - `plain-kit` has no `exports`.
 - `brush-set` has only its `@types` package.
 - `broken-kit` has a `package.json` that is not JSON, so its paths cannot be judged.

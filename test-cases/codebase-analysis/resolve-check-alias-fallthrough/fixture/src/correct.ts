@@ -7,6 +7,8 @@ import { sweep } from "brush-set";
 import { stroke } from "brush-set/strokes";
 import { tone } from "mapped-kit/tone";
 import { old } from "legacy-kit";
+import { here } from "star-kit/here";
+import { typed } from "star-kit/typed";
 import { frame } from "@mural/frames";
 import { readFileSync } from "node:fs";
 import { join } from "path";
@@ -25,6 +27,8 @@ export const used = [
   stroke,
   tone,
   old,
+  here,
+  typed,
   frame,
   readFileSync,
   join,

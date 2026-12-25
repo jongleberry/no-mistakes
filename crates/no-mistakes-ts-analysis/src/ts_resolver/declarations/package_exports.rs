@@ -5,7 +5,7 @@ use std::path::Path;
 
 #[path = "package_exports_pattern.rs"]
 mod pattern;
-pub(super) use pattern::names_subpath;
+pub(super) use pattern::subpath_files;
 
 pub(super) struct Target {
     pub(super) path: String,

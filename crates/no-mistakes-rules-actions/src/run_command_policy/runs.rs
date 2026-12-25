@@ -29,6 +29,7 @@ pub fn check_parsed(
         let step_env = step_envs.get(&(body.job.clone(), body.step));
         let state = step_env.map_or_else(EnvState::default, |env| {
             EnvState::new(env.names.clone(), env.unknown)
+                .with_mapping_unknown(env.env_mapping_unknown)
         });
         let state = state.reading(!body.bourne);
         for hit in judge::scan_script_with_env(&body.script, compiled, &state) {

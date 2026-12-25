@@ -36,10 +36,12 @@ pub(super) fn scan(script: &Script<'_>, body: Node<'_>, hits: &mut Vec<Hit>) {
             return;
         }
         let inherited = script.functions.available_at(body);
+        let mut env = script.env_before(body.start_byte());
+        env.mark_assigned(&script.assigned_runner_vars);
         let runs = scan_at(
             &found.body,
             Context {
-                env: script.env_before(body.start_byte()),
+                env,
                 ..script.context.clone()
             },
             inherited,

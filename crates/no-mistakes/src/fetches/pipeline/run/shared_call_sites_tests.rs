@@ -15,6 +15,10 @@ fn fixture() -> PathBuf {
         .join("../../test-cases/nextjs-fetches/shared-call-sites/fixture")
 }
 
+fn page_file(root: &Path, page: &str) -> PathBuf {
+    root.join(page)
+}
+
 fn call_line(path: &str, file: &str, line: usize, side: &str) -> String {
     format!("{path} {file}:{line} {side}")
 }

@@ -8,7 +8,7 @@ fn page_calls(root: &Path, pages: &[&str]) -> BTreeMap<String, Vec<String>> {
         let mut visited = HashSet::new();
         let mut fetches = Vec::new();
         analyze_file(
-            &root.join(page),
+            &page_file(root, page),
             root,
             &mut visited,
             &mut fetches,

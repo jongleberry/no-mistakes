@@ -56,12 +56,14 @@ pub(super) fn project(
         config_imports::resolve(resolver, &configs, facts);
         let mut support = FxHashMap::default();
         project_lists::resolve(
-            session,
-            root,
-            sources,
-            plan,
-            resolver,
-            visible,
+            project_lists::Context {
+                session,
+                root,
+                sources,
+                plan,
+                resolver,
+                visible,
+            },
             &configs,
             facts,
             &mut support,

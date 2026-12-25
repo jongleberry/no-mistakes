@@ -1,35 +1,41 @@
 use super::{
-    is_indexable, CheckFactPlan, CheckFileFacts, FactRequest, FxHashMap, FxHashSet, ImportRef,
-    Path, PathBuf, PathSet, SourceStore,
+    CheckFactPlan, CheckFileFacts, FactRequest, FxHashMap, FxHashSet, Path, PathBuf, PathSet,
+    SourceStore,
 };
-use crate::codebase::testing_analysis::reliability::{ImportedLocation, Location};
+use crate::codebase::testing_analysis::reliability::ImportedLocation;
 use crate::codebase::ts_resolver::ImportResolution;
-use no_mistakes_rules_testing::test_reliability::{Position, Shape};
+use crate::codebase::ts_source::FileIdMap;
 use std::sync::Arc;
 
 mod lookup;
+mod targets;
+use targets::{imported_list_target, nested_target, resolve_repo_key};
 
 pub(super) type ExportKey = (PathBuf, Arc<str>);
 
+pub(super) struct Context<'a> {
+    pub(super) session: FactRequest<'a>,
+    pub(super) root: &'a Path,
+    pub(super) sources: &'a SourceStore,
+    pub(super) plan: &'a CheckFactPlan,
+    pub(super) resolver: &'a dyn ImportResolution,
+    pub(super) visible: &'a PathSet,
+}
+
 pub(super) fn resolve(
-    session: FactRequest<'_>,
-    root: &Path,
-    sources: &SourceStore,
-    plan: &CheckFactPlan,
-    resolver: &dyn ImportResolution,
-    visible: &PathSet,
+    ctx: Context<'_>,
     configs: &[PathBuf],
-    facts: &mut crate::codebase::ts_source::FileIdMap<CheckFileFacts>,
+    facts: &mut FileIdMap<CheckFileFacts>,
     support: &mut FxHashMap<PathBuf, CheckFileFacts>,
 ) {
-    let mut wave = initial_wave(configs, facts, visible);
+    let mut wave = initial_wave(configs, facts, ctx.visible);
     if wave.is_empty() {
         return;
     }
     let support_plan = CheckFactPlan {
         test_reliability_project_lists: true,
-        playwright_fixture_support: plan.playwright_fixture_support,
-        postgres_importer_evidence: plan.needs_sql_importers(),
+        playwright_fixture_support: ctx.plan.playwright_fixture_support,
+        postgres_importer_evidence: ctx.plan.needs_sql_importers(),
         ..CheckFactPlan::default()
     };
     let mut attempted = PathSet::default();
@@ -53,12 +59,12 @@ pub(super) fn resolve(
         if !missing.is_empty() {
             support.extend(
                 super::super::collect_helpers::collect_fact_entries_with_sources(
-                    session,
-                    root,
+                    ctx.session,
+                    ctx.root,
                     &missing,
                     &support_plan,
                     None,
-                    sources,
+                    ctx.sources,
                 ),
             );
         }
@@ -76,17 +82,23 @@ pub(super) fn resolve(
                 continue;
             };
             lookup::enqueue_next(
-                resolver, visible, &file, &name, vitest, file_facts, &mut next,
+                ctx.resolver,
+                ctx.visible,
+                &file,
+                &name,
+                vitest,
+                file_facts,
+                &mut next,
             );
         }
         wave = next;
     }
-    apply_updates(configs, facts, support, resolver, visible);
+    apply_updates(configs, facts, support, ctx.resolver, ctx.visible);
 }
 
 fn initial_wave(
     configs: &[PathBuf],
-    facts: &crate::codebase::ts_source::FileIdMap<CheckFileFacts>,
+    facts: &FileIdMap<CheckFileFacts>,
     visible: &PathSet,
 ) -> Vec<(PathBuf, Arc<str>, bool)> {
     let mut wave = Vec::new();
@@ -105,7 +117,7 @@ fn initial_wave(
 
 fn apply_updates(
     configs: &[PathBuf],
-    facts: &mut crate::codebase::ts_source::FileIdMap<CheckFileFacts>,
+    facts: &mut FileIdMap<CheckFileFacts>,
     support: &FxHashMap<PathBuf, CheckFileFacts>,
     resolver: &dyn ImportResolution,
     visible: &PathSet,
@@ -140,58 +152,4 @@ fn apply_updates(
             }
         }
     }
-}
-
-fn imported_list_target(
-    location: &Location,
-    visible: &PathSet,
-) -> Option<(PathBuf, Arc<str>, bool)> {
-    let Shape::UnreadRetry(target, Position::Projects) = location.shape else {
-        return None;
-    };
-    let settings = location.settings_import.as_ref()?;
-    if settings.called || !settings.members.is_empty() {
-        return None;
-    }
-    let module = settings.module.as_ref()?;
-    is_repo_module(visible, module).then(|| {
-        (
-            module.clone(),
-            Arc::clone(&settings.import.name),
-            target == "Vitest test.retry",
-        )
-    })
-}
-
-pub(super) fn nested_target(
-    resolver: &dyn ImportResolution,
-    visible: &PathSet,
-    from: &Path,
-    location: &Location,
-) -> Option<ExportKey> {
-    if !matches!(location.shape, Shape::UnreadRetry(_, Position::Projects)) {
-        return None;
-    }
-    let settings = location.settings_import.as_ref()?;
-    if settings.called || !settings.members.is_empty() {
-        return None;
-    }
-    resolve_repo_key(resolver, visible, from, &settings.import)
-}
-
-pub(super) fn resolve_repo_key(
-    resolver: &dyn ImportResolution,
-    visible: &PathSet,
-    from: &Path,
-    import: &ImportRef,
-) -> Option<ExportKey> {
-    let file = resolver.resolve(&import.specifier, from)?;
-    is_repo_module(visible, &file).then(|| (file, Arc::clone(&import.name)))
-}
-
-fn is_repo_module(visible: &PathSet, path: &Path) -> bool {
-    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-    let declaration =
-        name.ends_with(".d.ts") || name.ends_with(".d.mts") || name.ends_with(".d.cts");
-    visible.contains(path) && is_indexable(path) && !declaration
 }

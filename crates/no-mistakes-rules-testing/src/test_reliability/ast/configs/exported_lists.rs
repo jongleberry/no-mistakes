@@ -31,10 +31,10 @@ pub fn collect_exported_project_lists<'a>(
     for statement in &program.body {
         match statement {
             Statement::ExportDeclaration(e) => {
-                collect_var_export(&mut collector, &mut result, &e.declaration)
+                collect_var_export(&mut collector, &mut result, &e.declaration);
             }
             Statement::ExportNamedDeclaration(e) if !e.export_kind.is_type() => {
-                collect_named_exports(&mut collector, &mut result, &e.specifiers)
+                collect_named_exports(&mut collector, &mut result, &e.specifiers);
             }
             Statement::ExportDefaultDeclaration(e) => {
                 if let Some(expr) = e.declaration.as_expression() {

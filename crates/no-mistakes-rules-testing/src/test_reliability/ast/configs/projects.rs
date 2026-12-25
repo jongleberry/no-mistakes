@@ -53,9 +53,9 @@ impl<'ast> Collector<'_, 'ast> {
     }
 }
 
-pub(super) fn merge_projects_by_name<'ast>(
-    projects: Vec<Configs<'ast>>,
-) -> Vec<(Option<String>, Configs<'ast>)> {
+pub(super) fn merge_projects_by_name(
+    projects: Vec<Configs<'_>>,
+) -> Vec<(Option<String>, Configs<'_>)> {
     let mut merged = Vec::new();
     merge_layer_projects(&mut merged, projects, true);
     merged

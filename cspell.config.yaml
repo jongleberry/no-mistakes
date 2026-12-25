@@ -176,6 +176,7 @@ words:
   - proretset
   - SETOF
   - pulldown
+  - pushd
   - pubspec
   - pytest
   - pyproject

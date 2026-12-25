@@ -42,6 +42,7 @@ fn visit_ts_interface_declaration_with_scope(
     collector: &mut ImportCollector,
     declaration: &TSInterfaceDeclaration<'_>,
 ) {
+    collector.note_interface_shape(declaration);
     if collector.function_stack.is_empty()
         && collector.is_exported_top_level_type_name(declaration.id.name.as_str())
     {

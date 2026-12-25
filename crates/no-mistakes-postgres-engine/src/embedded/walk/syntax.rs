@@ -65,6 +65,7 @@ impl ScopeVisitor<'_> {
             }
         }
         resolve::record_executor_call(self, call);
+        self.record_library_sql(call);
     }
 
     pub(super) fn record_tag(&mut self, tag: &TaggedTemplateExpression<'_>) {

@@ -99,6 +99,7 @@ impl ScopeVisitor<'_> {
             })
             .map(|binding| binding.builder_identity)
         else {
+            self.escape_returned_statement(name, id.span.start);
             return;
         };
         self.record_argument_helper_effects(&[(name.to_owned(), identity)], id.span.start);

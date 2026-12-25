@@ -88,7 +88,7 @@ impl Machine<'_> {
                     next.push((path, done));
                 }
             }
-            if next.len() > MAX_EMBEDDED_SQL_VARIANTS {
+            if crate::embedded::forms_limit::over(next.len(), MAX_EMBEDDED_SQL_VARIANTS) {
                 return None;
             }
             states = next;

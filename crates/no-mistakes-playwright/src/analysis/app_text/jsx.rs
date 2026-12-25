@@ -2,11 +2,8 @@ use super::elements::is_component_jsx_element_name;
 use crate::analysis::app_text::AppTextOptions;
 use crate::analysis::types::SelectorRef;
 use crate::ast;
-use crate::selectors::scoped_defaults::{
-    scoped_static_default_for_identifier, ScopedStaticIdentifierDefault,
-};
+use crate::selectors::scoped_defaults::ScopedDefaults;
 use crate::selectors::HTML_ID_ATTRIBUTE;
-use oxc_span::GetSpan;
 
 mod attrs;
 pub(super) use attrs::{aria_bool_attr, attr_exists_at_runtime, bool_attr, numeric_attr};
@@ -15,7 +12,7 @@ pub(super) fn selector_refs(
     opening: &oxc_ast::ast::JSXOpeningElement<'_>,
     source: &str,
     settings: &AppTextOptions<'_>,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
+    scoped_defaults: &ScopedDefaults<'_, '_>,
 ) -> Vec<SelectorRef> {
     let component = is_component_jsx_element_name(&opening.name);
     let mut refs = Vec::new();
@@ -41,11 +38,7 @@ pub(super) fn selector_refs(
         let Some(attribute_name) = mapped else {
             continue;
         };
-        let Some(value) = jsx_attr_string(
-            attribute.value.as_ref(),
-            source,
-            scoped_static_identifier_defaults,
-        ) else {
+        let Some(value) = jsx_attr_string(attribute.value.as_ref(), source, scoped_defaults) else {
             continue;
         };
         refs.push(SelectorRef {
@@ -62,18 +55,14 @@ pub(super) fn string_attr(
     opening: &oxc_ast::ast::JSXOpeningElement<'_>,
     name: &str,
     source: &str,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
+    scoped_defaults: &ScopedDefaults<'_, '_>,
 ) -> Option<String> {
     for item in &opening.attributes {
         let oxc_ast::ast::JSXAttributeItem::Attribute(attribute) = item else {
             continue;
         };
         if jsx_attribute_name(&attribute.name) == Some(name) {
-            return jsx_attr_string(
-                attribute.value.as_ref(),
-                source,
-                scoped_static_identifier_defaults,
-            );
+            return jsx_attr_string(attribute.value.as_ref(), source, scoped_defaults);
         }
     }
     None
@@ -82,7 +71,7 @@ pub(super) fn string_attr(
 fn jsx_attr_string(
     value: Option<&oxc_ast::ast::JSXAttributeValue<'_>>,
     source: &str,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
+    scoped_defaults: &ScopedDefaults<'_, '_>,
 ) -> Option<String> {
     match value? {
         oxc_ast::ast::JSXAttributeValue::StringLiteral(literal) => {
@@ -99,12 +88,7 @@ fn jsx_attr_string(
                     Some(ast::template_literal_text(template, source))
                 }
                 oxc_ast::ast::JSXExpression::Identifier(identifier) => {
-                    scoped_static_default_for_identifier(
-                        identifier.name.as_str(),
-                        identifier.span(),
-                        scoped_static_identifier_defaults,
-                        source,
-                    )
+                    scoped_defaults.resolve(identifier)
                 }
                 oxc_ast::ast::JSXExpression::TSAsExpression(expression) => {
                     jsx_expression_string(&expression.expression, source)
@@ -154,3 +138,6 @@ fn jsx_attribute_name<'a>(name: &'a oxc_ast::ast::JSXAttributeName<'a>) -> Optio
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests;

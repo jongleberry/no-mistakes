@@ -17,7 +17,7 @@ pub(in super::super) struct Resolver {
     pub(in super::super) visible: std::ops::Range<usize>,
     join_aliases: BTreeSet<String>,
     names: Vec<(Option<String>, Vec<String>)>,
-    /// Only base relations take pins; a derived item is sized by its own query.
+    /// Which items are base relations; catalog-key and predicate proofs use only those.
     tables: Vec<bool>,
     /// Independently caller-sized projected values, keyed by the item's visible column names.
     caller_outputs: Vec<BTreeSet<String>>,

@@ -27,6 +27,7 @@ fn workflow_rules_share_parsed_sources_and_cached_syntax_errors() {
         &config,
         &files,
         PreparedFilesystemRuleInputs {
+            dependency_graph: None,
             session: None,
             snapshot: &snapshot,
             next_config_resolver: None,
@@ -101,6 +102,7 @@ fn aggregate_reads_rust_sources_once_without_global_suppression_rereads() {
         &config,
         &files,
         PreparedFilesystemRuleInputs {
+            dependency_graph: None,
             session: None,
             snapshot: &snapshot,
             next_config_resolver: None,
@@ -159,6 +161,7 @@ comparisons:
         &config,
         &files,
         PreparedFilesystemRuleInputs {
+            dependency_graph: None,
             session: None,
             snapshot: &snapshot,
             next_config_resolver: None,
@@ -193,6 +196,7 @@ fn aggregate_finding_and_suppression_share_one_physical_read() {
         &config,
         &files,
         PreparedFilesystemRuleInputs {
+            dependency_graph: None,
             session: None,
             snapshot: &snapshot,
             next_config_resolver: None,

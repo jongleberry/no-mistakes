@@ -1,0 +1,30 @@
+projects:
+  swift-clients:
+    type: tests
+    root: swift-clients
+tests:
+  swift:
+    packages:
+      - swift-clients/core
+      - swift-clients/ui
+      - swift-clients/scratch
+    projects:
+      core:
+        include:
+          - swift-clients/core/Tests/**/*.swift
+      ui:
+        include:
+          - swift-clients/ui/Tests/**/*.swift
+      scratch:
+        include:
+          - swift-clients/scratch/Tests/**/*.swift
+test_plan:
+  swift:
+    fullSuiteTriggers:
+      projects:
+        swift-clients:
+          - core/Package.swift
+    environments:
+      pre-push:
+        groups:
+          - type: dependencies

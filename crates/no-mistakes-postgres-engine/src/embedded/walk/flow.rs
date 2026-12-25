@@ -62,28 +62,32 @@ fn invalidate_exception_state(
     let owner = visitor.function_scopes.last().copied().unwrap_or(0);
     for (index, bindings) in visitor.scopes.iter_mut().enumerate().skip(owner) {
         for (name, binding) in bindings {
-            let changed = before
-                .get(index)
-                .and_then(|scope| scope.get(name))
-                .is_none_or(|old| {
-                    (
-                        &old.sql,
-                        old.kind,
-                        old.builder_identity,
-                        &old.variants,
-                        old.builder_effect_revision,
-                    ) != (
-                        &binding.sql,
-                        binding.kind,
-                        binding.builder_identity,
-                        &binding.variants,
-                        binding.builder_effect_revision,
-                    )
-                });
+            let old = before.get(index).and_then(|scope| scope.get(name));
+            let changed = old.is_none_or(|old| {
+                (
+                    &old.sql,
+                    old.kind,
+                    old.builder_identity,
+                    &old.variants,
+                    old.builder_effect_revision,
+                ) != (
+                    &binding.sql,
+                    binding.kind,
+                    binding.builder_identity,
+                    &binding.variants,
+                    binding.builder_effect_revision,
+                )
+            });
             // A handler can see any earlier point in the preceding phase,
             // including the value before its last successful mutation.
             if changed {
-                scope::mark_binding_dynamic_keep_known_statement(binding);
+                let preserved = old.is_some_and(|old| {
+                    let mut sites = visitor.imported_sites.borrow_mut();
+                    ScopeVisitor::join_exception_given(&mut sites, old, binding)
+                });
+                if !preserved {
+                    scope::mark_binding_dynamic_keep_known_statement(binding);
+                }
             }
             binding.variants = None;
         }

@@ -67,7 +67,7 @@ fn test_reliability_layers_and_registrations_check_json_snapshot() {
 
 #[test]
 fn test_no_retries_unread_config_parts_check_json_snapshot() {
-    let cases = ["unread", "unread-advise"].map(|name| {
+    let cases = ["unread", "unread-advise", "unread-serial"].map(|name| {
         (
             name,
             rules_path("test-no-retries", "fixture", "unread"),

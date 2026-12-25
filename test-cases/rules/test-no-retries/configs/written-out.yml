@@ -24,6 +24,7 @@ tests:
       - vitest/assigned-export-clean.config.cts
       - vitest/assigned-export.config.cts
       - vitest/astro-clean.config.ts
+      - vitest/astro-options-clean.config.ts
       - vitest/astro.config.ts
       - vitest/constant-clean.config.ts
       - vitest/constant.config.ts

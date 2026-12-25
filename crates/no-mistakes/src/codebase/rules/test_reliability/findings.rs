@@ -100,7 +100,7 @@ pub(super) fn source_findings(
         .filter(|location| demand.includes(location.origin))
     {
         if let Shape::UnreadRetry(..) = location.shape {
-            if !ctx.unread.judged_elsewhere(location) {
+            if id == TEST_NO_RETRIES && !ctx.unread.judged_elsewhere(location) {
                 // The part may hold a project that an allowlist entry names.
                 complete = false;
                 findings.extend(ctx.unread_finding(relative, location));

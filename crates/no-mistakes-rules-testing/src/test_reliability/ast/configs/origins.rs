@@ -1,7 +1,7 @@
 use super::super::{bindings::Runner, Collector};
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name, property_key_name};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, CallExpression, Expression, IdentifierReference};
+use oxc_ast::ast::{Argument, BindingPattern, CallExpression, Expression, IdentifierReference};
 use oxc_ast::AstKind;
 use oxc_semantic::SymbolId;
 
@@ -94,11 +94,22 @@ impl<'ast> Collector<'_, 'ast> {
             .then(|| js_literal(module).into_owned())
     }
 
-    /// Whether `call` returns its arguments as the config of `runner`.
-    pub(super) fn merges_configs(&self, call: &CallExpression<'ast>, runner: Runner) -> bool {
-        self.origin(&call.callee).is_some_and(|origin| {
-            matches!(origin.exported(), [name] if config_function(&origin.module, name, runner))
-        })
+    /// The arguments that `call` returns as the config of `runner`.
+    pub(super) fn merged_arguments(
+        &self,
+        call: &'ast CallExpression<'ast>,
+        runner: Runner,
+    ) -> Option<&'ast [Argument<'ast>]> {
+        let origin = self.origin(&call.callee)?;
+        let [name] = origin.exported() else {
+            return None;
+        };
+        let mut arguments = call.arguments.as_slice();
+        if name == "getViteConfig" {
+            // The second argument holds Astro's own options.
+            arguments = &arguments[..arguments.len().min(1)];
+        }
+        config_function(&origin.module, name, runner).then_some(arguments)
     }
 
     /// The settings that a runner exports, none of which is a retry count.

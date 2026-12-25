@@ -30,20 +30,23 @@ impl<'ast> Collector<'_, 'ast> {
                     Configs::empty().when(&choice.left, false),
                 ])
             }
-            Expression::CallExpression(call) if self.merges_configs(call, runner) => {
-                let arguments = call.arguments.iter();
-                let read = arguments.map(|argument| match argument.as_expression() {
-                    Some(value) => self.configs(value, runner),
-                    None => Configs::unread_part(Unread::at(argument.span())),
-                });
-                Configs::merged(read.collect())
+            Expression::CallExpression(call) => {
+                if let Some(arguments) = self.merged_arguments(call, runner) {
+                    let read = arguments
+                        .iter()
+                        .map(|argument| match argument.as_expression() {
+                            Some(value) => self.configs(value, runner),
+                            None => Configs::unread_part(Unread::at(argument.span())),
+                        });
+                    return Configs::merged(read.collect());
+                }
+                match self.called_value(call) {
+                    Some(value) => self.once(value, runner, Configs::unread(expression), || {
+                        self.configs(value, runner)
+                    }),
+                    None => Configs::unread(expression),
+                }
             }
-            Expression::CallExpression(call) => match self.called_value(call) {
-                Some(value) => self.once(value, runner, Configs::unread(expression), || {
-                    self.configs(value, runner)
-                }),
-                None => Configs::unread(expression),
-            },
             Expression::AwaitExpression(awaited) => self.configs(&awaited.argument, runner),
             value if self.sets_nothing(value) || self.is_runner_default(value) => Configs::empty(),
             // Only Vite and Vitest call an exported function.

@@ -1,5 +1,6 @@
 use super::{follow, FileFacts, ImportResolverFacade, LocalQueue, ProducerBinding, Update};
-use std::collections::HashMap;
+use crate::class_fields::FIELD_ID;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 pub(super) fn resolve_names<R: ImportResolverFacade>(
@@ -32,15 +33,46 @@ pub(super) fn resolve_names<R: ImportResolverFacade>(
     }
 }
 
-pub(crate) fn defined_queue_names(file: &FileFacts) -> impl Iterator<Item = &str> {
-    file.queue_bindings.values().map(String::as_str).chain(
-        file.queue_declarations
-            .values()
-            .filter_map(|queue| match queue {
-                LocalQueue::Known(name) => Some(name.as_str()),
-                _ => None,
-            }),
-    )
+/// Queue names that module bindings and variable declarations give a file.
+fn variable_queue_names(file: &FileFacts) -> impl Iterator<Item = &str> {
+    file.queue_bindings
+        .values()
+        .map(String::as_str)
+        .chain(declared_queue_names(file, false))
+}
+
+fn declared_queue_names(file: &FileFacts, fields: bool) -> impl Iterator<Item = &str> {
+    file.queue_declarations
+        .iter()
+        .filter_map(move |(declaration, queue)| match queue {
+            LocalQueue::Known(name) if (declaration & FIELD_ID != 0) == fields => {
+                Some(name.as_str())
+            }
+            _ => None,
+        })
+}
+
+/// The files that declare each queue name. A class field counts only for a name
+/// that no variable declares, so it never makes such a name ambiguous.
+pub(crate) fn declaring_files<'a>(
+    files: impl Iterator<Item = (&'a PathBuf, &'a FileFacts)> + Clone,
+) -> HashMap<&'a str, BTreeSet<&'a PathBuf>> {
+    let mut out = HashMap::<&str, BTreeSet<&PathBuf>>::new();
+    for (path, file) in files.clone() {
+        for name in variable_queue_names(file) {
+            out.entry(name).or_default().insert(path);
+        }
+    }
+    let mut fields = HashMap::<&str, BTreeSet<&PathBuf>>::new();
+    for (path, file) in files {
+        for name in declared_queue_names(file, true) {
+            fields.entry(name).or_default().insert(path);
+        }
+    }
+    for (name, paths) in fields {
+        out.entry(name).or_insert(paths);
+    }
+    out
 }
 
 pub(crate) fn definition_files(
@@ -65,7 +97,7 @@ pub(crate) fn definition_files(
         }
         for path in group {
             let file = &facts[*path];
-            for name in defined_queue_names(file) {
+            for name in variable_queue_names(file) {
                 out.entry(name.to_string())
                     .or_insert_with(|| (*path).clone());
             }
@@ -82,12 +114,23 @@ pub(crate) fn definition_files(
             }
         }
     }
+    // A class field names a queue file only when nothing else does.
+    for path in prod_paths.iter().chain(&test_paths) {
+        for name in declared_queue_names(&facts[*path], true) {
+            out.entry(name.to_string())
+                .or_insert_with(|| (*path).clone());
+        }
+    }
     for name in wrappers {
         out.entry(name.clone())
             .or_insert_with(|| PathBuf::from(format!("queue:{name}")));
     }
     out
 }
+
+#[path = "factory_resolve_field_only.rs"]
+mod field_only;
+pub(crate) use field_only::field_only_queue_names;
 
 pub(super) fn star_and_job_updates<R: ImportResolverFacade>(
     facts: &std::collections::HashMap<PathBuf, FileFacts>,

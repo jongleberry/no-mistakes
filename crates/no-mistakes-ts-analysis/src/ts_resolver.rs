@@ -31,6 +31,10 @@ include!("ts_resolver/scoped_selection.rs");
 include!("ts_resolver/scoped_setup.rs");
 include!("ts_resolver/project_resolver.rs");
 
+#[path = "ts_resolver/module_urls.rs"]
+mod module_urls;
+pub use module_urls::module_url_candidates;
+
 #[path = "ts_resolver/node_builtins.rs"]
 mod node_builtins;
 pub use node_builtins::{alternate_node_builtin_specifier, is_bare_node_builtin};

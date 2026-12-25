@@ -43,6 +43,7 @@ pub(crate) fn impact_reason_label(edge: EdgeKind) -> &'static str {
         | EdgeKind::CiInvocation
         | EdgeKind::HttpCall
         | EdgeKind::ProcessSpawn
+        | EdgeKind::UnreadableLaunch
         | EdgeKind::AssetImport
         | EdgeKind::Resource
         | EdgeKind::ReactRender

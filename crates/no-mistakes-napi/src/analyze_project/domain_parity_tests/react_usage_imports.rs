@@ -54,32 +54,97 @@ fn prepared_react_usages_resolve_imports_like_standalone() {
 }
 
 #[test]
-fn react_usages_fails_on_a_barrel_or_scanned_file_that_does_not_parse() {
-    for (fixture_name, broken) in [
-        ("broken-barrel", "index.ts"),
-        ("broken-scanned", "Broken.tsx"),
+fn react_usages_names_the_files_it_cannot_parse_both_ways() {
+    for (fixture_name, target, callsites, unread) in [
+        ("broken-barrel", "src/Button.tsx#Button", vec![], "src/components/index.ts"),
+        (
+            "broken-scanned",
+            "src/Button.tsx#Button",
+            vec!["src/Page.tsx"],
+            "src/Broken.tsx",
+        ),
+        (
+            "js-jsx",
+            "lib/Button.js#Button",
+            vec![
+                "src/BarrelPage.tsx",
+                "src/JsPage.js",
+                "src/ModulePage.mjs",
+                "src/ReturnPage.js",
+                "src/TsxPage.tsx",
+            ],
+            "src/BrokenPage.js",
+        ),
     ] {
-        assert_both_fail(fixture_name, broken);
+        let root = category_fixture("react-traits-usages", fixture_name);
+        let options = json!({ "root": root, "target": target });
+        let request = json!({
+            "root": root,
+            "reports": [{ "type": "reactUsages", "target": target }]
+        });
+        let standalone = parse_json(
+            crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string()))
+                .unwrap(),
+        );
+        let output =
+            analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+
+        assert_eq!(report_results(&output).remove(0), standalone, "{fixture_name}");
+        let files: Vec<_> = standalone["callsites"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|site| site["file"].as_str().unwrap())
+            .collect();
+        assert_eq!(files, callsites, "{fixture_name}");
+        let incomplete = standalone["incompleteFiles"].as_array().unwrap();
+        assert_eq!(incomplete.len(), 1, "{incomplete:#?}");
+        assert_eq!(incomplete[0]["file"], unread);
+        assert_eq!(incomplete[0]["reason"], "parse-error");
     }
 }
 
-fn assert_both_fail(fixture_name: &str, broken: &str) {
-    let root = category_fixture("react-traits-usages", fixture_name);
-    let target = "src/Button.tsx#Button";
-    let options = json!({ "root": root, "target": target });
-    let request = json!({
-        "root": root,
-        "reports": [{ "type": "reactUsages", "target": target }]
-    });
+#[test]
+fn an_unread_target_is_named_both_ways() {
+    let root = category_fixture("react-traits-usages", "unread-target");
+    let target = "lib/Broken.tsx#Broken";
+    let targets = ["src/UsesBroken.tsx"];
+    let options = json!({ "root": root, "target": target, "targets": targets });
+    let standalone = parse_json(
+        crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+    );
+    assert_eq!(standalone["callsites"][0]["file"], "src/UsesBroken.tsx");
+    assert_eq!(standalone["incompleteFiles"][0]["file"], "lib/Broken.tsx");
 
-    let standalone =
-        crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string()))
-            .expect_err("standalone");
-    let prepared = analyze_project_json_impl(crate::options::test_json_arg(request.to_string()))
-        .expect_err("prepared");
+    let report = json!({ "type": "reactUsages", "target": target, "targets": targets });
+    let request = json!({ "root": root, "reports": [report] });
+    let output =
+        analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+    assert_eq!(report_results(&output), [standalone]);
+}
 
-    for error in [&standalone.reason, &prepared.reason] {
-        assert!(error.starts_with("failed to parse "), "{error}");
-        assert!(error.contains(broken), "{error}");
-    }
+#[test]
+fn usage_reports_of_one_batch_share_the_second_parse() {
+    let saved = category_fixture("react-traits-usages", "js-jsx");
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&saved);
+    let root = fixture.path().canonicalize().unwrap();
+    let button = json!({ "type": "reactUsages", "target": "lib/Button.js#Button" });
+    let icon = json!({ "type": "reactUsages", "target": "lib/Icon.js#Icon" });
+    let batch = |reports: &[&serde_json::Value]| {
+        let request = json!({ "root": root, "reports": reports });
+        no_mistakes::ast::begin_parse_count(&root);
+        let output =
+            analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+        let counts = no_mistakes::ast::finish_parse_count(&root);
+        (report_results(&output), counts)
+    };
+
+    let (one, parsed_for_one) = batch(&[&button]);
+    let (three, parsed_for_three) = batch(&[&button, &icon, &button]);
+    assert_eq!(three[0], one[0]);
+    assert_eq!(three[2], one[0]);
+    assert_eq!(three[1]["callsites"][0]["file"], "src/TsxPage.tsx");
+    // The shared pass, and once more with JSX.
+    assert_eq!(parsed_for_one[&root.join("src/JsPage.js")], 2);
+    assert_eq!(parsed_for_three, parsed_for_one);
 }

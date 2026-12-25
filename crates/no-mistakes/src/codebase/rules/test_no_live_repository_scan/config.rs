@@ -41,6 +41,14 @@ pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     })
 }
 
+/// True when a TypeScript application names no roots, which selects every Vitest project.
+pub(crate) fn uses_default_roots(config: &NoMistakesConfig) -> bool {
+    config.rule_applications(RULE_ID).into_iter().any(|rule| {
+        rule.try_rule_options::<Options>()
+            .is_ok_and(|opts| opts.language == Language::Typescript && opts.roots.is_none())
+    })
+}
+
 /// True when an application selects Vitest roots, so the catalog must be prepared.
 pub fn vitest_roots_configured(config: &NoMistakesConfig) -> bool {
     config.rule_applications(RULE_ID).iter().any(|application| {

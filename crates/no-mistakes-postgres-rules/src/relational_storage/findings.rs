@@ -107,7 +107,7 @@ pub(super) fn stale_findings(
         &compiled.composite_primary_keys,
         ctx.raw,
         ctx.unresolved_composite_pks,
-        |policy| matches!(policy, Policy::CompositePrimaryKey),
+        |policy| matches!(policy, Policy::CompositePrimaryKey { .. }),
         path,
     ));
     for (pattern, used) in compiled
@@ -156,7 +156,7 @@ fn excused(compiled: &Compiled, object: &str, policy: &Policy, shaped: &BTreeSet
             matches_any(&compiled.opaque_ids, object) || shaped.contains(object)
         }
         Policy::SharedPrimaryKey => matches_any(&compiled.shared_primary_keys, object),
-        Policy::CompositePrimaryKey => matches_any(&compiled.composite_primary_keys, object),
+        Policy::CompositePrimaryKey { .. } => matches_any(&compiled.composite_primary_keys, object),
         Policy::Json(_) => matches_any(&compiled.opaque_json, object),
         Policy::UuidArray | Policy::Unknown(_) => false,
     }

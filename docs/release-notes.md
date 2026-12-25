@@ -121,6 +121,11 @@ re-exports `createCategory` and does not bind that name no longer pulls in a
 page that imports a different export. The page stays selected when the module
 binds the name, runs code while it loads, or re-exports with `export *`.
 
+A type-only `import("./client").VoteChoice` is that type's link. A runtime
+route reached through another export of the client no longer selects the
+page. A runtime `import()` beside the type still selects its page, and
+dependents of the type name still list the file.
+
 Vitest and Playwright plans from a diff also select that page when the patch
 only adds an import to the component. A Playwright plan can also newly warn
 `playwright-backend-unreachable` for a backend file that is called only by a

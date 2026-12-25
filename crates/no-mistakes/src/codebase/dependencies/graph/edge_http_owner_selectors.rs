@@ -100,6 +100,7 @@ fn collect_http_owner_consumers(
                 linked,
                 &exports,
                 NamedReexport::RelaySymbol,
+                true,
             ))
         })
         .collect();
@@ -180,6 +181,7 @@ fn collect_http_owner_consumers(
                 &relay_set,
                 &relay_exports,
                 NamedReexport::KeepFile,
+                true,
             ))
         })
         .collect();

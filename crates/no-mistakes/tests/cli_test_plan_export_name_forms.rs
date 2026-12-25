@@ -153,3 +153,63 @@ fn named_reexport_leaves_by_that_name() {
         "web/http/my.ts#getPushSubscriptions"
     );
 }
+
+#[test]
+fn type_only_import_does_not_select_another_export() {
+    // `import("./elections").VoteChoice` names a type. A runtime route reached
+    // through clearVote or castVote does not select that page. A runtime
+    // import() of the module still does.
+    let clear = plan_changed("backend/election-clear.ts");
+    assert_eq!(
+        selected(&clear),
+        ["e2e/ballot.spec.ts", "e2e/clear.spec.ts"]
+    );
+    assert_eq!(
+        reason_node(&clear, "e2e/ballot.spec.ts", 2),
+        "web/types/ballot.ts"
+    );
+    let cast = plan_changed("backend/election-cast.ts");
+    assert_eq!(selected(&cast), ["e2e/ballot.spec.ts", "e2e/cast.spec.ts"]);
+    let vote = dependents("web/http/elections.ts#VoteChoice");
+    assert_eq!(
+        via_of(&vote, "web/types/posts.ts"),
+        ["type-import".to_string()]
+    );
+    assert_eq!(
+        via_of(&vote, "web/types/ballot.ts"),
+        ["type-import".to_string()]
+    );
+    let clear_symbol = dependents("web/http/elections.ts#clearVote");
+    assert!(via_of(&clear_symbol, "web/types/posts.ts").is_empty());
+    assert_eq!(
+        via_of(&clear_symbol, "web/types/ballot.ts"),
+        ["dynamic-import".to_string()]
+    );
+}
+
+fn dependents(target: &str) -> Value {
+    let output = run(&["dependents", target, "--root", &root(), "--format", "json"]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+fn via_of(report: &Value, path: &str) -> Vec<String> {
+    report["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|file| file["path"] == path)
+        .map(|file| {
+            file["via"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|kind| kind.as_str().unwrap().to_string())
+                .collect()
+        })
+        .unwrap_or_default()
+}

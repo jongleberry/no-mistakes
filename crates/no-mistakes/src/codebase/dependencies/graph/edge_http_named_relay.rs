@@ -33,3 +33,41 @@ fn named_reexport_edge(
         EdgeKind::SymbolReexport,
     ))
 }
+
+/// Named `import("module").Export` edges for one specifier.
+/// `None` when a type reference of that specifier names nothing proved,
+/// so the file fallback stays.
+fn type_reference_edges(
+    inputs: &ExportEdgeInputs<'_>,
+    file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    specifier: &str,
+    target: &Path,
+    exported: &FxHashSet<NodeId>,
+) -> Option<Vec<Edge>> {
+    let modules = file_facts.module_bindings.as_deref()?;
+    let mut matched = false;
+    let mut edges = Vec::new();
+    for import in &modules.imports {
+        if import.specifier != specifier || !import.is_type_reference {
+            continue;
+        }
+        matched = true;
+        let names = match (&import.qualifier, &import.picked) {
+            (Some(name), _) => std::slice::from_ref(name),
+            (None, Some(picked)) if !picked.is_empty() => picked.as_slice(),
+            _ => return None,
+        };
+        for name in names {
+            let symbol = NodeId::symbol_in(inputs.interner, target, name);
+            if !exported.contains(&symbol) {
+                return None;
+            }
+            edges.push((
+                NodeId::file_in(inputs.interner, inputs.path),
+                symbol,
+                EdgeKind::SymbolTypeImport,
+            ));
+        }
+    }
+    matched.then_some(edges)
+}

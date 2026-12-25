@@ -754,7 +754,10 @@ namespace imports, dynamic imports, and side-effect imports. A named
 does not run code while it loads relays only that name, so a page that
 imports a different export drops out of the plan. The whole module stays
 selected when the module binds the name, when it runs code at load, or when
-the re-export is `export *`. Calls at module top level, inside a class or
+the re-export is `export *`. A type-only `import("./client").Name` names that
+type, so a page that only uses it drops out of a plan for a different export.
+A runtime `import()` of the same module keeps the page, and a type reference
+with no proved name keeps the whole module. Calls at module top level, inside a class or
 object member, or inside a function that another declaration references (an
 internal helper, or `export { fn }`) also keep the whole-module edge. Other
 module edges stay whole-module; only a module that holds an http-linked

@@ -5,6 +5,7 @@ use no_mistakes_ts_facts::extract::{ValueExpression, ValueFlowFacts, ValueParame
 use crate::sql_cross_file::{is_process_env, unique_export, unique_type_export, walk_expression};
 use std::path::Path;
 
+mod defaults;
 mod finite;
 
 impl Bindings<'_> {
@@ -14,22 +15,28 @@ impl Bindings<'_> {
         self
     }
 
+    pub fn widened_finite_string(&self, file: &Path, scope: usize, name: &str, at: u32) -> bool {
+        self.widened_finite_string_flow(file, scope, name, at, &mut super::flow::Seen::default())
+    }
+
     pub(super) fn closed_type(&self, file: &Path, parameter: &ValueParameter) -> bool {
+        self.closed_type_with_seen(file, parameter, &mut defaults::Seen::default())
+    }
+
+    fn closed_type_with_seen(
+        &self,
+        file: &Path,
+        parameter: &ValueParameter,
+        seen: &mut defaults::Seen,
+    ) -> bool {
         match &parameter.type_reference {
-            Some(ValueType::Number) => true,
-            Some(ValueType::FiniteStringLiterals) if self.numeric_parameter_bounds_only => {
-                parameter.invalidated_at.is_none()
-                    && parameter.mutation_contexts.is_empty()
-                    && !self.non_required_parameter(file, parameter.scope, &parameter.name)
-            }
-            Some(shape @ (ValueType::Reference(_) | ValueType::Element(_)))
-                if self.numeric_parameter_bounds_only
-                    && parameter.invalidated_at.is_none()
-                    && parameter.mutation_contexts.is_empty()
-                    && !self.non_required_parameter(file, parameter.scope, &parameter.name)
-                    && self.finite_string_type(file, shape) =>
-            {
-                true
+            Some(ValueType::Number) if !self.numeric_parameter_bounds_only => true,
+            Some(shape) if self.numeric_parameter_bounds_only => {
+                numeric_type(shape)
+                    || (parameter.invalidated_at.is_none()
+                        && parameter.mutation_contexts.is_empty()
+                        && self.finite_string_type(file, shape)
+                        && self.closed_parameter_default(file, parameter, seen))
             }
             _ if self.numeric_parameter_bounds_only => false,
             Some(shape) => self.catalog_type(file, shape),
@@ -102,6 +109,14 @@ fn reads_env(expr: &ValueExpression) -> bool {
     let mut found = false;
     walk_expression(expr, &mut |value| found |= is_process_env(value));
     found
+}
+
+fn numeric_type(shape: &ValueType) -> bool {
+    match shape {
+        ValueType::Number => true,
+        ValueType::Nullable(inner) => numeric_type(inner),
+        _ => false,
+    }
 }
 
 #[cfg(test)]

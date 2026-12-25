@@ -1,7 +1,7 @@
 use crate::extract::{
     CallableId, ExportedBinding, TextOrigin, ValueBinding, ValueExpression, ValueType,
 };
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
 
 /// Facts only the identifier rule reads.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -11,10 +11,14 @@ pub struct IdentifierRuleFacts {
     /// What a `let` that statements write again started with. It is a source of
     /// the local, never a proof of what it holds.
     pub overwritten: Vec<ValueBinding>,
-    /// Shapes of the module's interfaces, apart from `type_shapes`, which the
-    /// dependency graph also reads.
+    /// Shapes of the module's interfaces and string enums, apart from
+    /// `type_shapes`, which the dependency graph also reads.
     pub interfaces: FxHashMap<String, ValueType>,
-    /// Interfaces exported where declared, and names exported by
+    /// Base interface names referenced by each unparameterized `extends` clause.
+    pub interface_extends: FxHashMap<String, Vec<String>>,
+    /// Module-level `const` plain objects whose keys are statically known.
+    pub static_key_objects: FxHashSet<String>,
+    /// Interfaces and enums exported where declared, and names exported by
     /// `export default Name`, apart from `type_exports`, which other rules also
     /// read.
     pub interface_exports: Vec<ExportedBinding>,

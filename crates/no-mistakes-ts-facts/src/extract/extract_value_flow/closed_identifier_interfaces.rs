@@ -4,7 +4,7 @@ use crate::extract::{ExportedBinding, ValueType};
 use crate::fx::fx_map;
 use oxc_ast::ast::{
     BindingPattern, ExportDefaultDeclaration, ExportDefaultDeclarationKind, FormalParameter,
-    TSInterfaceDeclaration, TSSignature,
+    TSEnumDeclaration, TSInterfaceDeclaration, TSSignature, TSTypeName,
 };
 
 impl ImportCollector {
@@ -38,15 +38,71 @@ impl ImportCollector {
         } else {
             ValueType::Object(members)
         };
+        let name = declaration.id.name.to_string();
+        let mut duplicate = false;
         self.value_flow
             .identifiers
             .interfaces
-            .entry(declaration.id.name.to_string())
+            .entry(name.clone())
+            .and_modify(|existing| {
+                *existing = ValueType::Unknown;
+                duplicate = true;
+            })
+            .or_insert(shape);
+        if duplicate || declaration.type_parameters.is_some() {
+            self.value_flow.identifiers.interface_extends.remove(&name);
+        } else {
+            let bases: Vec<_> = declaration
+                .extends
+                .iter()
+                .filter(|heritage| heritage.type_arguments.is_none())
+                .filter_map(|heritage| match &heritage.type_name {
+                    TSTypeName::IdentifierReference(id) => Some(id.name.to_string()),
+                    _ => None,
+                })
+                .collect();
+            if !bases.is_empty() {
+                self.value_flow
+                    .identifiers
+                    .interface_extends
+                    .insert(name.clone(), bases);
+            }
+        }
+        if self.export_depth > 0 {
+            self.export_interface(&name, &name);
+        }
+    }
+
+    /// Module-level string enums have a finite set of string literal values.
+    pub(in crate::extract) fn note_enum_shape(&mut self, declaration: &TSEnumDeclaration<'_>) {
+        if !self.collect_value_flow
+            || !self.function_stack.is_empty()
+            || self.type_local_stack.len() != 1
+        {
+            return;
+        }
+        let all_strings = !declaration.body.members.is_empty()
+            && declaration.body.members.iter().all(|member| {
+                member
+                    .initializer
+                    .as_ref()
+                    .and_then(super::literal_string)
+                    .is_some()
+            });
+        let shape = if all_strings {
+            ValueType::FiniteStringLiterals
+        } else {
+            ValueType::Unknown
+        };
+        let name = declaration.id.name.to_string();
+        self.value_flow
+            .identifiers
+            .interfaces
+            .entry(name.clone())
             .and_modify(|existing| *existing = ValueType::Unknown)
             .or_insert(shape);
         if self.export_depth > 0 {
-            let name = declaration.id.name.as_str();
-            self.export_interface(name, name);
+            self.export_interface(&name, &name);
         }
     }
 

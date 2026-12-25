@@ -120,7 +120,8 @@ impl Run<'_, '_> {
             self.excusable(index, "its action cannot be read", hits);
             return;
         };
-        let env = self.script.env_before(self.script.text.len());
+        let mut env = self.script.env_before(self.script.text.len());
+        env.mark_assigned(&self.script.assigned_runner_vars);
         let line = self.words.words[action].line - 1;
         let depth = self.script.depth + 1;
         // The command pass does not read an action, so it reads this one here.

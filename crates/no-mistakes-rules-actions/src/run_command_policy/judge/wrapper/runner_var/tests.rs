@@ -184,3 +184,61 @@ fn env_mapping_unknown_blocks_runner_var_except_in_yaml() {
         );
     }
 }
+
+#[test]
+fn trap_and_heredoc_inherit_assigned_runner_vars_without_satisfying_require_env() {
+    let env = EnvState::default();
+    for (script, expected) in [
+        (
+            "GITHUB_WORKSPACE=/x\ntrap 'bash \"$GITHUB_WORKSPACE/ci/bounded.sh\"' EXIT",
+            &["bash"][..],
+        ),
+        (
+            "unset GITHUB_ACTION_PATH\ntrap 'bash \"$GITHUB_ACTION_PATH/ci/local.sh\"' EXIT",
+            &["bash"][..],
+        ),
+        ("trap 'bash \"$GITHUB_WORKSPACE/ci/bounded.sh\"' EXIT", &[]),
+        (
+            "GITHUB_WORKSPACE=/x\n: <<EOF\n$(bash \"$GITHUB_WORKSPACE/ci/bounded.sh\")\nEOF",
+            &["bash"][..],
+        ),
+        (
+            "unset GITHUB_ACTION_PATH\n: <<EOF\n$(bash \"$GITHUB_ACTION_PATH/ci/local.sh\")\nEOF",
+            &["bash"][..],
+        ),
+        (
+            ": <<EOF\n$(bash \"$GITHUB_WORKSPACE/ci/bounded.sh\")\nEOF",
+            &[],
+        ),
+    ] {
+        assert_eq!(scan_with(EXCEPT_YAML, script, &env), expected, "{script}");
+    }
+
+    let combined = compile_yaml(
+        r#"
+commands:
+  - command: [tool]
+    requireEnv: [GITHUB_WORKSPACE]
+requireWrapper:
+  command: timeout
+  except:
+    - [bash, "$GITHUB_WORKSPACE/ci/bounded.sh"]
+"#,
+    );
+    let wrapper = combined.require_wrapper.as_ref().expect("requireWrapper");
+    let mut hits = Vec::new();
+    super::super::scan(
+        "unset GITHUB_WORKSPACE\ntimeout 5 bash -c 'tool'",
+        &combined,
+        wrapper,
+        &EnvState::default(),
+        &mut hits,
+    );
+    assert!(
+        hits.iter().any(|hit| matches!(
+            &hit.kind,
+            HitKind::Unanalyzable { detail, .. } if detail.contains("GITHUB_WORKSPACE")
+        )),
+        "expected requireEnv unanalyzable for GITHUB_WORKSPACE, got {hits:?}"
+    );
+}

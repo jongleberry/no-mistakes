@@ -10,6 +10,7 @@ pub(super) use change::first_change;
 #[derive(Clone, Default)]
 pub(in crate::run_command_policy) struct EnvState {
     names: BTreeSet<String>,
+    tainted_runner_vars: BTreeSet<String>,
     unknown: bool,
     env_mapping_unknown: bool,
     mutated: bool,
@@ -46,11 +47,13 @@ impl EnvState {
     }
 
     pub(super) fn runner_var_assigned(&self, name: &str) -> bool {
-        self.env_mapping_unknown || self.names.contains(name)
+        self.env_mapping_unknown
+            || self.names.contains(name)
+            || self.tainted_runner_vars.contains(name)
     }
 
     pub(super) fn mark_assigned(&mut self, names: &BTreeSet<String>) {
-        self.names.extend(names.iter().cloned());
+        self.tainted_runner_vars.extend(names.iter().cloned());
     }
 
     pub(super) fn literal_backslash(&self) -> bool {

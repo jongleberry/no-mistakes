@@ -320,3 +320,34 @@ fn nested_version_requirements_are_static_and_keep_trigger_selection() {
         );
     }
 }
+
+#[test]
+fn structural_edit_with_computed_dependency_or_path_keeps_full_suite_trigger() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-versioned-plan/fixture");
+    for change in [
+        "core-platforms-computed-dep.swift",
+        "core-platforms-computed-path.swift",
+    ] {
+        let plan = changed_plan_in(&source, change, "swift-clients/core/Package.swift", false);
+        assert!(plan.fallback_triggered, "{change}: {plan:#?}");
+        assert!(
+            plan.warnings
+                .iter()
+                .any(|warning| warning.r#type == "swift-manifest-unsupported-dynamic"),
+            "{change}: {plan:#?}"
+        );
+        for test in [
+            "swift-clients/core/Tests/CoreTests/CoreTests.swift",
+            "swift-clients/scratch/Tests/ScratchTests/ScratchTests.swift",
+            "swift-clients/ui/Tests/UITests/UITests.swift",
+        ] {
+            assert!(
+                plan.selected_tests
+                    .iter()
+                    .any(|selected| selected.test_file == test),
+                "{change}: {test} missing: {plan:#?}"
+            );
+        }
+    }
+}

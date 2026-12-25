@@ -1,10 +1,11 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
-//! `--tsconfig` reads an `extends` value as the lookup without the option does.
+//! Which bases in `extends` a config passed with `--tsconfig` gets its aliases from.
 
 use std::path::PathBuf;
 use std::process::Command;
 
-fn dependents(tsconfig: Option<&str>) -> String {
+/// The files that import `src/lib.ts`, and what the command writes to stderr.
+fn dependents(tsconfig: Option<&str>) -> (String, String) {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures/ts-resolver/load-tsconfig-extends-dotted-stem");
     let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
@@ -17,18 +18,25 @@ fn dependents(tsconfig: Option<&str>) -> String {
         command.arg("--tsconfig").arg(root.join(tsconfig));
     }
     let output = command.output().expect("no-mistakes binary should run");
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    String::from_utf8(output.stdout).unwrap()
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(output.status.success(), "{stderr}");
+    (String::from_utf8(output.stdout).unwrap(), stderr)
 }
 
 #[test]
 fn tsconfig_flag_follows_a_dotted_base_without_its_json_suffix() {
-    let found = dependents(None);
+    let (found, _) = dependents(None);
     assert!(found.contains("src/app.ts"), "{found}");
-    assert_eq!(dependents(Some("tsconfig.json")), found);
-    assert_eq!(dependents(Some("config-dir.json")), found);
+    assert_eq!(dependents(Some("tsconfig.json")).0, found);
+}
+
+/// `tsc` reports such a base as not found (TS6053).
+#[test]
+fn tsconfig_flag_skips_a_base_named_with_config_dir_and_warns() {
+    let (found, stderr) = dependents(Some("config-dir.json"));
+    assert_eq!(found, "");
+    assert!(
+        stderr.contains("TypeScript does not expand ${configDir} in extends"),
+        "{stderr}"
+    );
 }

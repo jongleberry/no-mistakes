@@ -50,14 +50,19 @@ fn load_base(
     unloaded: &mut Vec<UnloadedPackage>,
 ) -> Result<Option<TsConfigFound>> {
     let Extends { path, dir, raw } = *entry;
-    // `${configDir}` is a path, so it expands before the package check.
-    let expanded = expand_config_dir(raw, dir);
-    if expanded.starts_with('.') || Path::new(&expanded).is_absolute() {
-        // The same reading as a config found without `--tsconfig`.
-        let base_path = resolve_extended_config(dir, raw);
+    if raw.starts_with('.') || Path::new(raw).is_absolute() {
+        // Not `resolve_extended_config`: this loader leaves `${configDir}` as written.
+        let base_path = config_file(normalize_path(&dir.join(raw)));
         return load_tsconfig_inner(&base_path, visited, sources, locate_paths, Some(config_dir))
             .context(format!("loading extended tsconfig {}", base_path.display()))
             .map(Some);
+    }
+    if raw.starts_with(CONFIG_DIR) {
+        eprintln!(
+            "warning: {} extends '{raw}', but TypeScript does not expand ${{configDir}} in extends",
+            path.display()
+        );
+        return Ok(None);
     }
     // A package that cannot be used must not stop the load.
     let failure = match resolve_package_extends(dir, raw) {

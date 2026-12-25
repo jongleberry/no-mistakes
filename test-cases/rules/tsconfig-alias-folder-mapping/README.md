@@ -11,5 +11,4 @@ nested, `${configDir}`, emitted-name (`.js` for `.ts`) and bare-alias forms.
 the tsconfig or to `baseUrl`, beside configs where the target is wrong or either
 can be, and entries in which one mapping stays and another does not;
 `configs/nested-base-dir-fixed.yml` is the same tree with the advised values.
-`config-dir-extends/` has a wrong target in a base named with `${configDir}`.
 `valid-files/.no-mistakes.yml` also supports CLI and Node API parity checks.

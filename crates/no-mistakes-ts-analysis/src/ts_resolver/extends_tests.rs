@@ -139,7 +139,6 @@ fn load_tsconfig_extends_reads_each_spelling_of_the_base() {
     for (config, alias) in [
         ("tsconfig.json", "@lib"),
         ("array.json", "@lib"),
-        ("config-dir.json", "@lib"),
         ("exact-name.json", "@exact"),
     ] {
         let tc = load_tsconfig(&dir.path().join(config)).unwrap();

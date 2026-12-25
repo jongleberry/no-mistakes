@@ -15,19 +15,20 @@ impl Target {
         &self,
         visible_paths: &[PathBuf],
     ) -> Result<Vec<PathBuf>> {
-        let candidates = |skip_directories: &[String]| {
-            crate::codebase::ts_source::discover_skipped_import_candidates(
-                &self.root,
-                skip_directories,
-                visible_paths,
-            )
-        };
-        let mut found = candidates(&[]);
+        let mut found = crate::codebase::ts_source::discover_skipped_import_candidates(
+            &self.root,
+            &[],
+            visible_paths,
+        );
         if !found.is_empty() {
             // These queries do not otherwise read the configuration. One that
             // cannot be read leaves `skipDirectories` unknown: admit nothing.
             found = match self.config(None) {
-                Ok(config) => candidates(&config.filesystem.skip_directories),
+                Ok(config) => crate::codebase::ts_source::filter_skipped_import_candidates(
+                    &self.root,
+                    &config.filesystem.skip_directories,
+                    found,
+                ),
                 Err(_) => Vec::new(),
             };
         }

@@ -42,10 +42,9 @@ fn lazy_import_walk(
         workspace,
         import_resolution_cache,
     } = input;
-    // The walk parses only what it reaches, so every candidate may be a target.
-    let view = graph_files.lazy_view();
-    let graph_files = view.as_ref().unwrap_or(graph_files);
-    let resolver = GraphImportResolver::new(
+    // Only build the skipped resolution tier when an import misses `ordinary`
+    // and can plausibly name a skipped candidate.
+    let resolver = GraphImportResolver::new_lazy(
         tsconfig,
         tsconfig_catalog,
         graph_files,
@@ -97,6 +96,9 @@ fn lazy_import_walk(
                     };
                     if !is_indexable(path)
                         || !(graph_files.contains_visible(path)
+                            || graph_files
+                                .initialized_tiers()
+                                .is_some_and(|tiers| tiers.reachable.contains_visible(path))
                             || resolution_visible
                                 .is_some_and(|visible| visible.contains_visible(path)))
                     {

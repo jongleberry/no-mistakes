@@ -1,12 +1,14 @@
 use super::{
-    for_each_import_operation, module_references, vitest_import_calls, GraphFiles,
-    GraphImportResolver, ImportKind, ImportResolution, SkippedTiers, TsConfig, TsFactMap,
-    TsFactLookup, TsFileFacts,
+    for_each_import_operation, module_references, path_has_admittable_dir, vitest_import_calls,
+    GraphFiles, ImportKind, ImportResolution, SkippedPreFilter, TsConfig, TsFactLookup, TsFactMap,
+    TsFileFacts,
 };
+use crate::codebase::ts_resolver::ProjectImportResolver;
 use anyhow::Result;
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 /// What the admission step borrows from the request to resolve imports.
 pub(crate) struct SkippedImportProbe<'a> {
@@ -30,21 +32,22 @@ impl GraphFiles {
         facts: &dyn TsFactLookup,
         collect: impl Fn(&[PathBuf]) -> TsFactMap,
     ) -> Result<Option<TsFactMap>> {
-        if self.skipped.tiered || self.skipped.probed {
+        if self.skipped.tiered || self.skipped.probed || !self.has_skipped_candidates() {
             return Ok(None);
         }
-        let Some(view) = self.lazy_view() else {
-            return Ok(None);
-        };
-        let tiers = self.tiers();
-        let resolver = GraphImportResolver::new(
+        let ordinary = ProjectImportResolver::new(
             probe.tsconfig,
             probe.tsconfig_catalog,
-            &view,
-            None,
+            self,
             probe.import_resolution_cache,
             probe.session,
         );
+        let prefilter = SkippedPreFilter::new(
+            self.candidate_dir_mask(),
+            probe.tsconfig,
+            probe.tsconfig_catalog,
+        );
+        let skipped_resolver: OnceLock<ProjectImportResolver<'_>> = OnceLock::new();
         let mut admitted: BTreeSet<PathBuf> = BTreeSet::new();
         let mut parsed = TsFactMap::default();
         let mut frontier = self.indexable.as_ref().clone();
@@ -55,9 +58,19 @@ impl GraphFiles {
             let found: BTreeSet<PathBuf> = frontier
                 .par_iter()
                 .flat_map_iter(|path| {
-                    let file = parsed.get_ts_facts(path).or_else(|| facts.get_ts_facts(path));
+                    let file = parsed
+                        .get_ts_facts(path)
+                        .or_else(|| facts.get_ts_facts(path));
                     file.map_or_else(Vec::new, |file| {
-                        skipped_targets(path, file, &resolver, probe.workspace, &tiers)
+                        skipped_targets(
+                            path,
+                            file,
+                            self,
+                            &ordinary,
+                            &prefilter,
+                            &skipped_resolver,
+                            &probe,
+                        )
                     })
                 })
                 .collect();
@@ -85,6 +98,7 @@ impl GraphFiles {
             .record_work("graph.skipped_files_admitted", admitted.len() as u64);
         let admitted: Vec<PathBuf> = admitted.into_iter().collect();
         let candidates = std::sync::Arc::clone(&self.skipped.candidates);
+        let tiers = self.tiers();
         *self = tiers.ordinary.with_files(&admitted);
         self.mark_tiered(candidates, tiers);
         Ok(Some(parsed))
@@ -92,17 +106,46 @@ impl GraphFiles {
 }
 
 /// The targets of one file's imports that only a skipped folder holds.
-fn skipped_targets(
+fn skipped_targets<'a>(
     path: &Path,
     facts: &TsFileFacts,
-    resolver: &dyn ImportResolution,
-    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    tiers: &SkippedTiers,
+    graph_files: &'a GraphFiles,
+    ordinary: &ProjectImportResolver<'a>,
+    prefilter: &SkippedPreFilter,
+    skipped_resolver: &OnceLock<ProjectImportResolver<'a>>,
+    probe: &SkippedImportProbe<'a>,
 ) -> Vec<PathBuf> {
+    let in_skipped_dir = path_has_admittable_dir(path, prefilter.dir_mask);
     let mut targets = Vec::new();
-    let mut probe = |specifier: &str, kind: ImportKind| {
+    let mut check = |specifier: &str, kind: ImportKind| {
+        if !prefilter.may_target_skipped(
+            specifier,
+            path,
+            in_skipped_dir,
+            ordinary,
+            Some(probe.workspace),
+        ) {
+            return;
+        }
+        if ordinary
+            .classify_import(specifier, path, probe.workspace, graph_files, kind)
+            .preferred_path()
+            .is_some()
+        {
+            return;
+        }
+        let tiers = graph_files.get_or_init_tiers(probe.session);
+        let second = skipped_resolver.get_or_init(|| {
+            ProjectImportResolver::new(
+                probe.tsconfig,
+                probe.tsconfig_catalog,
+                &tiers.reachable,
+                Some(&tiers.cache),
+                probe.session,
+            )
+        });
         let found =
-            resolver.classify_import(specifier, path, workspace, &tiers.reachable, kind);
+            second.classify_import(specifier, path, probe.workspace, &tiers.reachable, kind);
         targets.extend(
             [found.resolver_path(), found.workspace_path()]
                 .into_iter()
@@ -115,13 +158,13 @@ fn skipped_targets(
     for extracted in module_references(facts) {
         for_each_import_operation(extracted, |imp| {
             if !imp.computed {
-                probe(&imp.specifier, imp.kind);
+                check(&imp.specifier, imp.kind);
             }
         });
     }
     for call in vitest_import_calls(facts) {
         if !call.computed {
-            probe(call.specifier, ImportKind::Dynamic);
+            check(call.specifier, ImportKind::Dynamic);
         }
     }
     targets

@@ -14,20 +14,46 @@ pub(crate) fn discover_skipped_import_candidates(
     visible_paths
         .iter()
         .take_while(|_| crate::invocation::check_timeout().is_ok())
-        .map(|path| normalized_visible_path(path))
-        // The cheap test first: the matcher calls below see only source files.
+        // Check extension before normalizing so non-TS/JS files allocate nothing.
         .filter(|path| {
             path.extension()
                 .and_then(|extension| extension.to_str())
                 .is_some_and(|extension| TS_JS_EXTENSIONS.contains(&extension))
         })
+        .map(|path| normalized_visible_path(path))
         .filter(|path| {
             path.strip_prefix(&root).is_ok_and(|relative| {
-                let mut names = relative.components().filter_map(|part| part.as_os_str().to_str());
-                matcher.matches(&root, path, true)
-                    && !matcher.matches(&root, path, false)
-                    && !names.any(|name| NEVER_ADMITTED_DIRS.contains(&name))
+                let mut has_builtin = false;
+                for component in relative.components() {
+                    if let Some(name) = component.as_os_str().to_str() {
+                        if NEVER_ADMITTED_DIRS.contains(&name) {
+                            return false;
+                        }
+                        if SKIP_DIRS.contains(&name) {
+                            has_builtin = true;
+                        }
+                    }
+                }
+                has_builtin && (skip_directories.is_empty() || !matcher.matches(&root, path, false))
             })
         })
+        .collect()
+}
+
+/// Remove entries excluded by `filesystem.skipDirectories` from candidates
+/// already produced by [`discover_skipped_import_candidates`].
+pub(crate) fn filter_skipped_import_candidates(
+    root: &Path,
+    skip_directories: &[String],
+    candidates: Vec<PathBuf>,
+) -> Vec<PathBuf> {
+    if skip_directories.is_empty() {
+        return candidates;
+    }
+    let root = normalize_discovery_path(root);
+    let matcher = SkipDirMatcher::from_slice(skip_directories);
+    candidates
+        .into_iter()
+        .filter(|path| !matcher.matches(&root, path, false))
         .collect()
 }

@@ -180,6 +180,16 @@ fn only_a_repository_with_skipped_sources_probes_imports() {
         !work.contains_key("graph.skipped_files_admitted"),
         "{work:?}"
     );
+    assert!(!work.contains_key("graph.skipped_tier_builds"), "{work:?}");
+
+    // An import-only lazy walk also avoids building the skipped tier when no
+    // import can target a skipped folder.
+    let (mut shared, observer) = context(&root);
+    let mut import_only = args(&root, "src/source.mts");
+    import_only.relationships = vec![crate::codebase::dependencies::RelationshipArg::Import];
+    files(&mut shared, &import_only, Direction::Deps);
+    let work = observer.snapshot().work;
+    assert!(!work.contains_key("graph.skipped_tier_builds"), "{work:?}");
 
     let (_copy, root) = repository("imported-skipped-files");
     let (mut shared, observer) = context(&root);
@@ -188,8 +198,10 @@ fn only_a_repository_with_skipped_sources_probes_imports() {
         &args(&root, "src/config.ts"),
         Direction::Dependents,
     );
+    let work = observer.snapshot().work;
+    assert_eq!(work["graph.skipped_tier_builds"], 1);
     // Eight files under `build`, `dist` and `fixtures` are imported.
-    assert_eq!(observer.snapshot().work["graph.skipped_files_admitted"], 8);
+    assert_eq!(work["graph.skipped_files_admitted"], 8);
 }
 
 #[test]

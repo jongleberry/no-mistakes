@@ -1,15 +1,10 @@
 /// The resolver of graph construction. Over a universe with skipped files it
 /// resolves in two steps (see [`SkippedTiers`]); otherwise it is the ordinary
-/// project resolver.
+/// project resolver. The skipped tier is built only after an import misses
+/// `ordinary` and passes [`SkippedPreFilter`].
 pub(crate) struct GraphImportResolver<'a> {
     ordinary: crate::codebase::ts_resolver::ProjectImportResolver<'a>,
     skipped: Option<SkippedResolver<'a>>,
-}
-
-struct SkippedResolver<'a> {
-    resolver: crate::codebase::ts_resolver::ProjectImportResolver<'a>,
-    ordinary_visible: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup,
-    reachable: &'a GraphFiles,
 }
 
 impl<'a> GraphImportResolver<'a> {
@@ -22,7 +17,49 @@ impl<'a> GraphImportResolver<'a> {
         cache: Option<&'a crate::codebase::ts_resolver::ImportResolutionCache>,
         session: &'a crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
-        let tiers = graph_files.active_tiers();
+        Self::build(
+            tsconfig,
+            catalog,
+            graph_files,
+            overlay,
+            cache,
+            session,
+            false,
+        )
+    }
+
+    /// Like [`Self::new`], but also enables lazy two-step resolution when
+    /// `graph_files` has unprobed skipped candidates.
+    pub(crate) fn new_lazy(
+        tsconfig: &'a TsConfig,
+        catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+        graph_files: &'a GraphFiles,
+        overlay: Option<&'a dyn crate::codebase::ts_resolver::VisiblePathLookup>,
+        cache: Option<&'a crate::codebase::ts_resolver::ImportResolutionCache>,
+        session: &'a crate::codebase::analysis_session::AnalysisSession,
+    ) -> Self {
+        Self::build(
+            tsconfig,
+            catalog,
+            graph_files,
+            overlay,
+            cache,
+            session,
+            true,
+        )
+    }
+
+    fn build(
+        tsconfig: &'a TsConfig,
+        catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+        graph_files: &'a GraphFiles,
+        overlay: Option<&'a dyn crate::codebase::ts_resolver::VisiblePathLookup>,
+        cache: Option<&'a crate::codebase::ts_resolver::ImportResolutionCache>,
+        session: &'a crate::codebase::analysis_session::AnalysisSession,
+        allow_unprobed_candidates: bool,
+    ) -> Self {
+        let enable_skipped = graph_files.active_tiers().is_some()
+            || (allow_unprobed_candidates && graph_files.has_skipped_candidates());
         let ordinary_visible: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup =
             match overlay {
                 Some(overlay) => overlay,
@@ -35,16 +72,14 @@ impl<'a> GraphImportResolver<'a> {
             cache,
             session,
         );
-        let skipped = tiers.map(|tiers| SkippedResolver {
-            resolver: crate::codebase::ts_resolver::ProjectImportResolver::new(
-                tsconfig,
-                catalog,
-                &tiers.reachable,
-                Some(&tiers.cache),
-                session,
-            ),
+        let skipped = enable_skipped.then(|| SkippedResolver {
+            tsconfig,
+            catalog,
+            graph_files,
             ordinary_visible,
-            reachable: &tiers.reachable,
+            session,
+            prefilter: SkippedPreFilter::new(graph_files.candidate_dir_mask(), tsconfig, catalog),
+            resolver: std::sync::OnceLock::new(),
         });
         Self { ordinary, skipped }
     }
@@ -52,11 +87,17 @@ impl<'a> GraphImportResolver<'a> {
 
 impl ImportResolution for GraphImportResolver<'_> {
     fn resolve(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
-        self.ordinary.resolve(specifier, importing_file).or_else(|| {
-            self.skipped
-                .as_ref()
-                .and_then(|skipped| skipped.resolver.resolve(specifier, importing_file))
-        })
+        self.ordinary
+            .resolve(specifier, importing_file)
+            .or_else(|| {
+                let (resolver, _) = self.skipped.as_ref()?.second_for(
+                    specifier,
+                    importing_file,
+                    &self.ordinary,
+                    None,
+                )?;
+                resolver.resolve(specifier, importing_file)
+            })
     }
 
     fn classify_import(
@@ -86,13 +127,13 @@ impl ImportResolution for GraphImportResolver<'_> {
         if first.preferred_path().is_some() {
             return first;
         }
-        let second = skipped.resolver.classify_import(
-            specifier,
-            importing_file,
-            workspace,
-            skipped.reachable,
-            kind,
-        );
+        let Some((resolver, reachable)) =
+            skipped.second_for(specifier, importing_file, &self.ordinary, Some(workspace))
+        else {
+            return first;
+        };
+        let second =
+            resolver.classify_import(specifier, importing_file, workspace, reachable, kind);
         if second.preferred_path().is_some() {
             second
         } else {
@@ -114,15 +155,21 @@ impl ImportResolution for GraphImportResolver<'_> {
                 .workspace_target(workspace, specifier, importer, visible, load);
         };
         self.ordinary
-            .workspace_target(workspace, specifier, importer, skipped.ordinary_visible, load)
+            .workspace_target(
+                workspace,
+                specifier,
+                importer,
+                skipped.ordinary_visible,
+                load,
+            )
             .or_else(|| {
-                skipped.resolver.workspace_target(
-                    workspace,
-                    specifier,
-                    importer,
-                    skipped.reachable,
-                    load,
-                )
+                if !specifier.starts_with('#')
+                    && !workspace.recognizes_specifier_from(specifier, importer)
+                {
+                    return None;
+                }
+                let (resolver, reachable) = skipped.resolver();
+                resolver.workspace_target(workspace, specifier, importer, reachable, load)
             })
     }
 

@@ -3,6 +3,8 @@
 #[derive(Default)]
 struct SkippedFiles {
     candidates: std::sync::Arc<Vec<PathBuf>>,
+    /// Bitmask over [`ADMITTABLE_SKIP_DIRS`] present in `candidates`.
+    candidate_dir_mask: u8,
     tiers: std::sync::OnceLock<std::sync::Arc<SkippedTiers>>,
     /// Imports of this universe resolve in two steps.
     tiered: bool,
@@ -22,14 +24,24 @@ pub(crate) struct SkippedTiers {
 
 impl GraphFiles {
     pub(crate) fn set_skipped_candidates(&mut self, candidates: Vec<PathBuf>) {
+        let candidate_dir_mask = compute_candidate_dir_mask(&candidates);
         self.skipped = SkippedFiles {
             candidates: std::sync::Arc::new(candidates),
+            candidate_dir_mask,
             ..SkippedFiles::default()
         };
     }
 
     pub(crate) fn skipped_candidates(&self) -> &[PathBuf] {
         &self.skipped.candidates
+    }
+
+    pub(crate) fn has_skipped_candidates(&self) -> bool {
+        !self.skipped.candidates.is_empty()
+    }
+
+    pub(crate) fn candidate_dir_mask(&self) -> u8 {
+        self.skipped.candidate_dir_mask
     }
 
     /// The universe changed, so what was resolved over it no longer holds.
@@ -51,6 +63,32 @@ impl GraphFiles {
         tiers.map(AsRef::as_ref)
     }
 
+    fn initialized_tiers(&self) -> Option<&SkippedTiers> {
+        self.skipped.tiers.get().map(AsRef::as_ref)
+    }
+
+    fn reachable_visible_path(&self, target: &Path) -> Option<&Path> {
+        self.initialized_tiers()
+            .and_then(|tiers| tiers.reachable.visible_path(target))
+    }
+
+    fn get_or_init_tiers(
+        &self,
+        session: &crate::codebase::analysis_session::AnalysisSession,
+    ) -> &SkippedTiers {
+        self.skipped
+            .tiers
+            .get_or_init(|| {
+                session.record_work("graph.skipped_tier_builds", 1);
+                std::sync::Arc::new(SkippedTiers {
+                    ordinary: self.unadmitted_copy(),
+                    reachable: self.with_files(&self.skipped.candidates),
+                    cache: Default::default(),
+                })
+            })
+            .as_ref()
+    }
+
     fn tiers(&self) -> std::sync::Arc<SkippedTiers> {
         std::sync::Arc::clone(self.skipped.tiers.get_or_init(|| {
             std::sync::Arc::new(SkippedTiers {
@@ -61,25 +99,15 @@ impl GraphFiles {
         }))
     }
 
-    /// Every candidate made reachable, for a walk that parses only the files it
-    /// reaches. `None` when there is no candidate.
-    pub(crate) fn lazy_view(&self) -> Option<GraphFiles> {
-        if self.skipped.candidates.is_empty() {
-            return None;
-        }
-        let tiers = self.tiers();
-        let mut view = tiers.reachable.unadmitted_copy();
-        view.mark_tiered(std::sync::Arc::clone(&self.skipped.candidates), tiers);
-        Some(view)
-    }
-
     fn mark_tiered(
         &mut self,
         candidates: std::sync::Arc<Vec<PathBuf>>,
         tiers: std::sync::Arc<SkippedTiers>,
     ) {
+        let candidate_dir_mask = self.skipped.candidate_dir_mask;
         self.skipped = SkippedFiles {
             candidates,
+            candidate_dir_mask,
             tiers: std::sync::OnceLock::from(tiers),
             tiered: true,
             probed: false,
@@ -99,6 +127,7 @@ impl GraphFiles {
             resource_candidates: std::sync::Arc::clone(&self.resource_candidates),
             skipped: SkippedFiles {
                 candidates: std::sync::Arc::clone(&self.skipped.candidates),
+                candidate_dir_mask: self.skipped.candidate_dir_mask,
                 ..SkippedFiles::default()
             },
         }
@@ -113,9 +142,8 @@ impl GraphFiles {
             .zip(self.visible.iter().copied())
             .chain(files.iter().cloned().map(|path| (path, 1)))
             .collect();
-        entries.sort_by(|left, right| {
-            crate::codebase::ts_source::cmp_os_str_paths(&left.0, &right.0)
-        });
+        entries
+            .sort_by(|left, right| crate::codebase::ts_source::cmp_os_str_paths(&left.0, &right.0));
         entries.dedup_by(|later, first| {
             let same = first.0 == later.0;
             if same {

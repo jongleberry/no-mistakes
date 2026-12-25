@@ -62,33 +62,11 @@ pub(super) fn validate_relationships(
     edges: LanguageFrontendSummary,
     globs: LanguageFrontendSummary,
 ) {
-    assert_eq!(
-        edges,
-        LanguageFrontendSummary {
-            files: 176,
-            edges: 143,
-            queue_edges: 14,
-            ..LanguageFrontendSummary::default()
-        }
-    );
-    assert_eq!(
-        globs,
-        LanguageFrontendSummary {
-            files: 176,
-            glob_matches: 176,
-            ..LanguageFrontendSummary::default()
-        }
-    );
+    let expected = LanguageFrontendSummary::expected();
+    assert_eq!(edges, expected.edges_only());
+    assert_eq!(globs, expected.globs_only());
 }
 
 pub(super) fn expected_facts() -> LanguageFrontendSummary {
-    LanguageFrontendSummary {
-        files: 176,
-        parsed_files: 70,
-        imports: 67,
-        enqueues: 7,
-        workers: 6,
-        route_handlers: 49,
-        ..LanguageFrontendSummary::default()
-    }
+    LanguageFrontendSummary::expected().facts_only()
 }

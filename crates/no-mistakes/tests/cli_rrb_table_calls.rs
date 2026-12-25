@@ -223,7 +223,10 @@ fn query_reached_per_item_passed_tables_check_json_snapshot() {
     let mut expected_report = marked(&sources, "// finding");
     expected_report.extend(marked(&sources, "// unanalyzable"));
     expected_report.sort();
-    assert_eq!(places(&result["report"]["report"], "rules"), expected_report);
+    assert_eq!(
+        places(&result["report"]["report"], "rules"),
+        expected_report
+    );
     assert_eq!(
         places(&result["ignore"]["report"], "rules"),
         marked(&sources, "// finding")

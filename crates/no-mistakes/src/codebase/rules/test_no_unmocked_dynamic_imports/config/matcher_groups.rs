@@ -65,7 +65,7 @@ pub(super) fn matcher_groups(
             text: source[project.start..project.end].to_string(),
             base: inline_base(&project.root_dir, config_dir),
         });
-        for byte in top_source[project.start..project.end].iter_mut() {
+        for byte in &mut top_source[project.start..project.end] {
             *byte = b' ';
         }
     }

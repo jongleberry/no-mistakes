@@ -57,9 +57,7 @@ fn evaluate_join(call: &CallExpression<'_>) -> Option<String> {
         let Expression::StringLiteral(literal) = expression else {
             return None;
         };
-        let Some(segment) = literal.value.as_str() else {
-            return None;
-        };
+        let segment = literal.value.as_str()?;
         if segment.starts_with('/') {
             return None;
         }

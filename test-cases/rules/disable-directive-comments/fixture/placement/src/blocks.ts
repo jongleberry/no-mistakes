@@ -21,3 +21,8 @@ export const one = 1; // no-mistakes-disable-next-line complexity: shares the li
 export function fourth(open: boolean) {
   return open ? 1 : 2;
 }
+
+/* no-mistakes-disable-next-line complexity: code follows */ export const two = 2;
+export function fifth(open: boolean) {
+  return open ? 1 : 2;
+}

@@ -4,7 +4,7 @@ use super::super::{
 };
 use super::{batch_report, BatchResolveCheckReport};
 use crate::codebase::dependencies::extract::is_indexable;
-use crate::codebase::ts_resolver::{ImportResolver, VisiblePathLookup};
+use crate::codebase::ts_resolver::{module_url_candidates, ImportResolver, VisiblePathLookup};
 use anyhow::Result;
 use rayon::prelude::*;
 
@@ -105,6 +105,7 @@ pub fn batch_report_from_prepared_facts(
                 file,
                 root,
                 visible,
+                |call| module_url_candidates(call, file, &resolver, workspace),
             ));
             let imports = rows;
             let unresolved: Vec<String> = imports

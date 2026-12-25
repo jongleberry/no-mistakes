@@ -109,3 +109,14 @@ export function localVar(items) {
 export function afterLocalVar() {
   redirect(site());
 }
+
+const adminPath = path;
+
+export function aliasBesideLocal() {
+  const path = "/public";
+  redirect(adminPath());
+}
+
+export function aliasBesideParameter(path) {
+  redirect(adminPath());
+}

@@ -1,0 +1,11 @@
+{
+  "Properties": { "TargetFramework": "net10.0" },
+  "Items": {
+    "Compile": [
+      { "Identity": "Fee.cs" },
+      { "Identity": "Price.cs" },
+      { "Identity": "Rate.cs" },
+      { "Identity": "Tax.cs" }
+    ]
+  }
+}

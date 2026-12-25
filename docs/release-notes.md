@@ -961,7 +961,17 @@ findings are held back. See the
   [the last two](../fixtures/check/queue-standalone-policies). An `allowPaths`
   entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
   is now reported as an advisory too, and fails the check with
-  `reportUnusedAllowEntries: report`.
+  `reportUnusedAllowEntries: report`. A file that does not parse never hides
+  the findings of other files. Without globs it is a warning, or an `incomplete`
+  entry with exit 1 when it can change the answer, such as a file that names
+  `bullmq`. A configured test file is only a warning, unless
+  `queues.includeTests` selects it. The warning also means that nothing in that
+  file is checked. With
+  producer or worker globs, such a file is still an `incomplete` entry with exit
+  1, and the findings of the other files are now reported beside it. A finding
+  that the file could disprove, such as a producer without a worker, is a
+  warning. JSX in `.js`, `.mjs` and `.cjs` files is read. The
+  [saved examples](../fixtures/check/queue-unread-files) hold each case.
 - [Queue checks](cli/queues-check.md) now see a BullMQ queue that a class
   holds in a field, as in `this.queue.add("send", {})`. They also read a worker
   declared as a class: `extends Worker` and a NestJS `@Processor`. A `const` or

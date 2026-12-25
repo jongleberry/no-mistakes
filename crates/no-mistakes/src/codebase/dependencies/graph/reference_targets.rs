@@ -83,6 +83,8 @@ impl ReferenceEmitter<'_> {
         self.targets
             .mark_modules(file, &imports, &mut self.visible, source);
         let reach = closure_of(self.targets.facts, file);
+        let reached = reached_modules(self.targets.facts, file);
+        let pins = module_pins(self.targets.facts, file);
         for reference in &file.references {
             let Some(targets) = self.targets.declarations.get(reference.as_str()) else {
                 continue;
@@ -95,16 +97,28 @@ impl ReferenceEmitter<'_> {
                 }
                 let other = self.targets.files[target];
                 let bound = self.targets.crate_bound[source] && self.targets.crate_bound[target];
-                let by_name = match name_match(bound, reach, file, other) {
-                    NameMatch::Open => exact,
-                    NameMatch::Module => false,
-                    NameMatch::Never => continue,
+                let matched = name_match(bound, reach, file, other);
+                let Some(by_name) = (match matched {
+                    NameMatch::Open => Some(exact),
+                    NameMatch::Module | NameMatch::Reached => Some(false),
+                    NameMatch::Never => None,
+                }) else {
+                    continue;
                 };
-                let reachable = self.visible[target] == source
+                let stem_visible = self.visible[target] == source
                     || (package && same_lang_package(file, other))
                     || other.module.as_deref().is_some_and(|module| {
                         imports.matches_reference(module, reference, by_name)
                     });
+                // A placed module name must not match a different package.
+                // An unplaced name still reaches the dependency closure.
+                let reachable = match matched {
+                    NameMatch::Reached => {
+                        module_reached(&reached, other)
+                            || (stem_visible && !module_pinned_elsewhere(&pins, other))
+                    }
+                    _ => stem_visible,
+                };
                 if self.allowed(file, other, reference, reachable) {
                     self.emitted[target] = source;
                     edges.push((

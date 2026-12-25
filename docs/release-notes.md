@@ -2,6 +2,24 @@
 
 ## Breaking
 
+### A repeated Rust module name stays in the package that already has it
+
+`dependencies` and `dependents` no longer draw a `rust-use` edge between two
+packages only because a module name repeats, once this package or a written
+import already has that module. `dead-exports` can exit 1 where it exited 0
+when the only link that kept an export alive was such a name.
+[`no-mistakes tests plan cargo`](cli/tests-plan.md) can select fewer tests for
+the same reason. A rename, a workspace member, a path dependency, a re-export
+and a hyphenated crate name still link when the file uses them. A method whose
+`impl` is in a file under that module still links. A name that is not placed,
+because the path runs through a package whose source is not analyzed, still
+links every matching module in the Cargo dependency closure. Go and Python
+name edges are unchanged.
+
+When you upgrade: review a new `dead-exports` finding on a Rust item whose name
+also exists in a dependency. Keep the item when a use is one of the forms that
+are not read. See [Names that repeat](graph-edges.md#names-that-repeat).
+
 ### React, fetch and Playwright reports name a file they cannot read
 
 `fetches`, `react analyze`, `react check` and the fetch rows of the Playwright

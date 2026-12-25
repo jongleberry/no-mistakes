@@ -83,6 +83,7 @@ include!("edge_lang_namespace.rs");
 include!("edge_kotlin_functions.rs");
 include!("edge_correspondence_subjects.rs");
 include!("edge_lang_domains.rs");
+include!("reference_reached.rs");
 include!("edge_lang_ref_query.rs");
 include!("edge_lang_queues.rs");
 include!("edge_native_calls.rs");

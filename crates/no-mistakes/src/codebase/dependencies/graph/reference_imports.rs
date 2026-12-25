@@ -61,11 +61,7 @@ impl<'a> ReferenceImports<'a> {
         // these two module-wide cases once for all references in a file.
         self.open_modules.contains(module)
             || self.stems.contains(&reference_stem(module))
-            || self.matches_reference(
-                module,
-                reference,
-                by_name && self.exact.contains(reference),
-            )
+            || self.matches_reference(module, reference, by_name && self.exact.contains(reference))
     }
 
     fn matches_reference(&self, module: &str, reference: &str, exact: bool) -> bool {
@@ -115,11 +111,14 @@ fn crate_bound(kind: EdgeKind, facts: &LangFactMap, file: &LangFileFacts) -> boo
 }
 
 /// How a referenced name can lead from one file to another.
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum NameMatch {
     /// By module, and by a name found anywhere in the imports.
     Open,
-    /// By module only: the same Rust package, or one in its closure.
+    /// By module only, inside the same Rust package.
     Module,
+    /// Along a written path into another package, or under a module that path reaches.
+    Reached,
     /// Never: the source package cannot use code from the target package.
     Never,
 }
@@ -138,7 +137,7 @@ fn name_match(
         return NameMatch::Module;
     }
     match (reach, &target.package) {
-        (Some(reach), Some(package)) if reach.contains(package) => NameMatch::Module,
+        (Some(reach), Some(package)) if reach.contains(package) => NameMatch::Reached,
         (Some(_), Some(_)) => NameMatch::Never,
         _ => NameMatch::Open,
     }
@@ -161,9 +160,17 @@ fn reference_target_allowed(
     let written = || {
         file.resolved_imports.contains(&target.path) || file.named_imports.contains(&target.path)
     };
+    let reached = reached_modules(facts, file);
+    let pins = module_pins(facts, file);
     match name_match(bound, closure_of(facts, file), file, target) {
         NameMatch::Open => imports.allows(file, target, reference, true),
         NameMatch::Module => written() || imports.allows(file, target, reference, false),
+        NameMatch::Reached => {
+            written()
+                || module_reached(&reached, target)
+                || (!module_pinned_elsewhere(&pins, target)
+                    && imports.allows(file, target, reference, false))
+        }
         NameMatch::Never => written(),
     }
 }

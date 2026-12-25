@@ -5,6 +5,14 @@
 //! fragment into the text. The classification is the one an inline argument
 //! gets, with a spread read as a [`SiteArg::OpenObject`], so that the
 //! helper's own text decides whether the value is a fragment there.
+//!
+//! Only a value with something in it that looks like a fragment is recorded
+//! at all. A spread or an element that cannot be classified alone is what the
+//! plain walk calls a scalar, and recording it would poison every later use
+//! of the variable, however plain its values are. Where a recorded holder has
+//! a part whose text is not known, that part is a [`SiteArg::Hidden`]: a tag
+//! that binds every value still reads the query, and only a tag that may
+//! write a fragment into the text refuses it.
 
 use super::held;
 use crate::embedded::helpers::program::exec::ops::SPREAD;
@@ -16,8 +24,8 @@ use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ObjectPropertyKind, PropertyKey};
 
-/// The holder entry for a `const` object or array initializer, when the value
-/// is or may be fragment-shaped. Plain readable values stay unrecorded, so an
+/// The holder entry for a `const` object or array initializer, when something
+/// in the value looks like a fragment. Plain values stay unrecorded, so an
 /// options bag of numbers keeps reaching helpers as the scalar it is.
 pub(in crate::embedded::walk) fn const_holder(
     visitor: &ScopeVisitor<'_>,
@@ -38,6 +46,11 @@ pub(in crate::embedded::walk) fn const_holder(
             let mut fragment_shaped = false;
             for property in &object.properties {
                 let ObjectPropertyKind::ObjectProperty(property) = property else {
+                    if let ObjectPropertyKind::SpreadProperty(spread) = property {
+                        if shaped(&spread.argument) {
+                            fragment_shaped = true;
+                        }
+                    }
                     open = true;
                     // The spread marker stays in position: a property written
                     // before it may survive, one written after is certain.
@@ -68,12 +81,11 @@ pub(in crate::embedded::walk) fn const_holder(
                 if let Some(arg) = held(visitor, &property.value) {
                     props.push((key, arg));
                 } else {
-                    // A present key whose value cannot be classified is as
-                    // unknown as one a spread may carry.
-                    open = true;
+                    // The key is present; only its value is not known.
+                    props.push((key, SiteArg::Hidden));
                 }
             }
-            if !open && !fragment_shaped {
+            if !fragment_shaped {
                 return None;
             }
             let arg = if open {
@@ -101,12 +113,13 @@ pub(in crate::embedded::walk) fn const_holder(
                     None => open = true,
                 }
             }
-            if !fragment_shaped && !open {
+            if !fragment_shaped {
                 return None;
             }
             if open {
-                // No spread-marker array exists; the contents are not provable.
-                return Some(Holder::Unreadable);
+                // No spread-marker array exists, so the positions are not
+                // provable; what is known is that it may hold a fragment.
+                return Some(Holder::Arg(SiteArg::Hidden));
             }
             Some(Holder::Arg(SiteArg::Array(items)))
         }

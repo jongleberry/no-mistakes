@@ -71,7 +71,14 @@ impl Machine<'_> {
             Expr::Num => single(path, Val::Unknown),
             Expr::Number(bits) => single(path, Val::Num(*bits)),
             Expr::Ident(name) => {
-                let value = path.lookup(name).cloned().unwrap_or(Val::Free);
+                let value = match path.lookup(name) {
+                    Some(value) => value.clone(),
+                    // An imported plain constant is a scalar the module fixed,
+                    // never a fragment, so the hole binds it like one of the
+                    // file's own constants.
+                    None if self.callees.scalar_constant(name) => Val::Unknown,
+                    None => Val::Free,
+                };
                 single(path, value)
             }
             _ => None,

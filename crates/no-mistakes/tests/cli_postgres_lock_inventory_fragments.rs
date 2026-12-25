@@ -101,7 +101,11 @@ fn a_tag_that_splices_fragments_never_hides_an_unknown_one() {
 #[test]
 fn a_fragment_held_in_a_variable_reaches_an_imported_helper() {
     let root = fixture("imported-fragments-variable-holders");
-    assert_marked(&root, ".no-mistakes.yml", &["src/uses.mts"]);
+    assert_marked(
+        &root,
+        ".no-mistakes.yml",
+        &["src/uses.mts", "src/plain-uses.mts", "src/same-file.mts"],
+    );
 }
 
 #[test]

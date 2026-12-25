@@ -46,12 +46,59 @@ pub(super) fn const_record<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     })
 }
 
+/// The fill of a hole written at the executor's call. The executor binds the
+/// value, so the text only differs when the export is proven to be a fragment:
+/// a package the repository does not hold, a barrel re-export that resolves to
+/// one, a calculation, an array or object of plain values, an enum member or a
+/// `let` are all bound values. The bind marker is the fill either way.
+fn constant_hole<R: FnMut(&str, &Path) -> Option<PathBuf>>(
+    shared: &mut Shared<'_, R>,
+    options: &EmbeddedSqlOptions,
+    from: &Path,
+    site: &ImportedSite,
+) -> Option<RecoveredSql> {
+    let bind = || {
+        let sql = crate::codebase::postgres::embedded::internal_placeholder(1);
+        RecoveredSql {
+            origins: vec![0; sql.len()],
+            sql,
+            line: site.line,
+            positions: Vec::new(),
+            invocations: Default::default(),
+        }
+    };
+    let Some((origin, local)) = shared.find(from, &site.local, site.member.as_deref()) else {
+        return Some(bind());
+    };
+    if origin == from {
+        return Some(bind());
+    }
+    let Some((_, embedded)) = shared.files.get(&origin).and_then(|facts| {
+        facts
+            .postgres()
+            .embedded_sql
+            .iter()
+            .find(|(known, _)| known == options)
+    }) else {
+        return Some(bind());
+    };
+    match embedded.exported_constants.get(&local) {
+        Some(constant) if constant.fragment => None,
+        _ => Some(bind()),
+    }
+}
+
 pub(super) fn recovered<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     shared: &mut Shared<'_, R>,
     options: &EmbeddedSqlOptions,
     from: &Path,
     site: &ImportedSite,
 ) -> Option<RecoveredSql> {
+    // The executor binds every hole value that is not proven to be a fragment:
+    // only an export that is, holds or may be one leaves the call unresolved.
+    if site.kind == SiteKind::ConstantHole {
+        return constant_hole(shared, options, from, site);
+    }
     let (origin, local) = shared.find(from, &site.local, site.member.as_deref())?;
     // The name was not an import of another module. A same-file const is
     // inlined during the walk, so this hole has nothing to fill.
@@ -70,18 +117,6 @@ pub(super) fn recovered<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     // Another importer can mutate it after this per-file export snapshot.
     if constant.fragment {
         return None;
-    }
-    if site.kind == SiteKind::ConstantHole {
-        // The executor binds a plain constant; inlining a string would corrupt
-        // the statement, so the fill is the bind marker.
-        let sql = crate::codebase::postgres::embedded::internal_bind(1);
-        return Some(RecoveredSql {
-            origins: vec![0; sql.len()],
-            sql,
-            line: site.line,
-            positions: Vec::new(),
-            invocations: Default::default(),
-        });
     }
     let sql = constant.sql.clone();
     // Preserve legacy named-import locations for profiles without exact origin demand.

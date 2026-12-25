@@ -15,6 +15,8 @@ use std::cell::OnceCell;
 
 #[path = "default_export.rs"]
 mod default_export;
+#[path = "fragment_scan.rs"]
+mod fragment_scan;
 
 use super::names::{binding_name, local_name};
 
@@ -43,6 +45,7 @@ pub(in crate::embedded::walk) fn snapshot_exports(
     program: &Program<'_>,
 ) {
     super::records::snapshot_records(visitor, program);
+    fragment_scan::scan_fragment_exports(visitor, program);
     let exact_origins = visitor.exact_sql_origins;
     let initializers = OnceCell::new();
     let initializers = || initializers.get_or_init(|| constant_initializers(program));

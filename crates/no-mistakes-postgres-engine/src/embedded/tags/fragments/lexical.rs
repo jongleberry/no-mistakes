@@ -1,11 +1,13 @@
 use crate::fx::{FxHashMap, FxHashSet};
-use no_mistakes_ts_facts::ast::{js_literal, property_key_name};
+use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    BindingPattern, ChainElement, Expression, IdentifierReference, ObjectExpression,
-    ObjectPropertyKind, Program, Statement, VariableDeclaration, VariableDeclarationKind,
+    BindingPattern, Expression, IdentifierReference, ObjectExpression, ObjectPropertyKind, Program,
+    Statement, VariableDeclaration, VariableDeclarationKind,
 };
-use std::borrow::Cow;
+#[path = "lexical/read.rs"]
+mod read;
+pub(super) use read::Read;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) enum Binding {
@@ -23,58 +25,6 @@ impl Binding {
 
 // The flag distinguishes a fragment value from a function returning one.
 pub(super) type Key = (bool, Binding);
-
-/// `root`, `root()`, or a property of either, such as `root.paging.filter`.
-pub(super) struct Read<'e, 'a> {
-    root: &'e IdentifierReference<'a>,
-    called: bool,
-    /// The property names, last one first.
-    path: Vec<Cow<'e, str>>,
-}
-
-impl<'e, 'a> Read<'e, 'a> {
-    pub(super) fn of(expr: &'e Expression<'a>) -> Option<Self> {
-        let mut path = Vec::new();
-        let mut expr = unwrap_ts_wrappers(expr);
-        loop {
-            let (object, name) = match expr {
-                Expression::Identifier(root) => {
-                    return Some(Self {
-                        root,
-                        called: false,
-                        path,
-                    })
-                }
-                Expression::CallExpression(call) => {
-                    let Expression::Identifier(root) = unwrap_ts_wrappers(&call.callee) else {
-                        return None;
-                    };
-                    return Some(Self {
-                        root,
-                        called: true,
-                        path,
-                    });
-                }
-                Expression::StaticMemberExpression(member) => {
-                    (&member.object, member.property.name.as_str().into())
-                }
-                Expression::ComputedMemberExpression(member) => match &member.expression {
-                    Expression::StringLiteral(key) => (&member.object, js_literal(key)),
-                    _ => return None,
-                },
-                Expression::ChainExpression(chain) => match &chain.expression {
-                    ChainElement::StaticMemberExpression(member) => {
-                        (&member.object, member.property.name.as_str().into())
-                    }
-                    _ => return None,
-                },
-                _ => return None,
-            };
-            path.push(name);
-            expr = unwrap_ts_wrappers(object);
-        }
-    }
-}
 
 /// Whether a spread that comes after the property may replace it.
 pub(super) fn may_be_replaced(object: &ObjectExpression<'_>, index: usize) -> bool {

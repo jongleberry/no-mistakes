@@ -10,16 +10,15 @@ use super::CheckFileFacts;
 use crate::codebase::check_facts::sql_source_prerequisites::FailedSqlSources;
 use crate::codebase::dependencies::extract::ImportedBindingKind;
 use crate::codebase::postgres::{
-    Callee, Callees, EmbeddedSqlOptions, ImportedSite, Outcome, RecoveredSql, SiteArg, SiteKind,
+    EmbeddedSqlOptions, ImportedSite, Outcome, RecoveredSql, SiteArg, SiteKind,
 };
 use crate::codebase::ts_source::FileIdMap;
 use crate::fx::FxHashMap;
 use std::path::{Path, PathBuf};
+mod fill;
 mod frame;
 mod frozen;
 mod text;
-use frame::Frame;
-use text::{clause_text, hole_text};
 
 pub(super) struct Filled {
     pub(super) texts: Vec<RecoveredSql>,
@@ -114,87 +113,6 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
             .exported_helpers
             .get(&local)?
             .fill(site, &origin, from)
-    }
-
-    /// Every alternative text the helper called at `site` contributes.
-    pub(super) fn fill(
-        &mut self,
-        profile: usize,
-        options: &EmbeddedSqlOptions,
-        from: &Path,
-        site: &ImportedSite,
-    ) -> Option<Filled> {
-        if site.kind == SiteKind::ConstRecord {
-            return super::constants::const_record(self, options, from, site);
-        }
-        if site.constant.is_none() && site.member.is_some() {
-            return frozen::member(self, profile, options, from, site);
-        }
-        if site.constant.is_some() {
-            let is_value_hole = site.kind == SiteKind::ConstantHole;
-            return super::constants::recovered(self, options, from, site).map(|text| Filled {
-                texts: vec![text],
-                contributes_sql: !is_value_hole,
-                replaces_base: false,
-            });
-        }
-        let Some((base, _)) = site.base() else {
-            return self.run_helper(profile, options, from, site);
-        };
-        // A helper that hands the literal back adds to it. Any other helper
-        // read its text into the SQL it returns.
-        let mut handed_over = site.clone();
-        handed_over.args[base] = SiteArg::Builder;
-        self.run_helper(profile, options, from, &handed_over)
-            .or_else(|| {
-                let filled = self.run_helper(profile, options, from, site)?;
-                Some(Filled {
-                    replaces_base: true,
-                    ..filled
-                })
-            })
-    }
-
-    fn run_helper(
-        &mut self,
-        profile: usize,
-        options: &EmbeddedSqlOptions,
-        from: &Path,
-        site: &ImportedSite,
-    ) -> Option<Filled> {
-        if let Some(text) = self.summary_text(options, from, site) {
-            return Some(Filled {
-                texts: vec![text],
-                contributes_sql: true,
-                replaces_base: false,
-            });
-        }
-        let strict = self.strict;
-        let mut frame = Frame::new(self, profile, options, from);
-        let Callee::Done(outcomes) = frame.call(&site.local, &site.args, strict) else {
-            return None;
-        };
-        let builder = site.args.iter().position(|arg| *arg == SiteArg::Builder);
-        let mut texts = Vec::new();
-        for outcome in outcomes {
-            let text = match site.kind {
-                SiteKind::Sql => hole_text(outcome, builder, site.value_used)?,
-                SiteKind::PlainClause | SiteKind::ParameterizedMember | SiteKind::ConstRecord => {
-                    clause_text(outcome)?
-                }
-                // A constant hole never runs a helper program; the constant
-                // lookup above fills it or leaves the call unresolved.
-                SiteKind::ConstantHole => return None,
-            };
-            if !texts.contains(&text) {
-                texts.push(text);
-            }
-        }
-        (!texts.is_empty()).then_some(Filled {
-            texts,
-            contributes_sql: true,
-            replaces_base: false,
-        })
     }
 }
 

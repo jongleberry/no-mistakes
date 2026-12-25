@@ -95,6 +95,26 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         self.shared.failures.extend(previous);
         outcomes.map_or_else(|| program.failure(), Callee::Done)
     }
+
+    /// Imported plain values are scalar constants of the helper's module:
+    /// only an export proven to be a fragment stays unbound. A same-file name
+    /// keeps the machine's own answer, since its constants lower ahead of time.
+    fn scalar_constant(&mut self, name: &str) -> bool {
+        let file = self.file.clone();
+        let Some((origin, local)) = self.shared.find(&file, name, None) else {
+            return true;
+        };
+        if origin == file {
+            return false;
+        }
+        let Some(embedded) = embedded(self.shared, self.options, &origin) else {
+            return true;
+        };
+        !embedded
+            .exported_constants
+            .get(&local)
+            .is_some_and(|constant| constant.fragment)
+    }
 }
 
 pub(super) fn helper_program<R>(

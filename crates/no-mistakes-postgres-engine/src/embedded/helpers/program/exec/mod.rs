@@ -86,6 +86,14 @@ impl Callee {
 pub trait Callees {
     /// `strict` is the caller's (see [`run`]).
     fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee;
+
+    /// Whether `name` is a scalar constant of the module, such as an imported
+    /// number or text. Only a name that is proven to be a fragment stays
+    /// unbound; anything the module does not export as one binds as a value.
+    /// The default keeps every free name unbound.
+    fn scalar_constant(&mut self, _name: &str) -> bool {
+        false
+    }
 }
 
 pub(super) struct Machine<'a> {

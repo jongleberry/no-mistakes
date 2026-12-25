@@ -165,7 +165,9 @@ fn queue_file_scope_commands_agree() {
 
     // The producer of `refund` is in scope and its worker is not: no edge.
     let dependents = run(&root, &["dependents", "jobs/tools/processors.mts"]);
-    assert!(!dependents.to_string().contains("api/src/refund.ts"));
+    let dependents = dependents.to_string();
+    assert!(dependents.contains("jobs/tools/worker.ts"), "{dependents}");
+    assert!(!dependents.contains("api/src/refund.ts"), "{dependents}");
 }
 
 /// `self-dedup-enqueue` and `queue-cycle` judge a processor, so they follow
@@ -199,10 +201,11 @@ fn planned_tests(plan: &Value) -> Vec<&str> {
 #[test]
 fn queue_globs_without_a_file_narrow_nothing_and_warn() {
     const EFFECT: &str = "Queue edges can be missing or too many until the glob is corrected.";
+    const REMEDY: &str = "A glob selects files, not folders: write 'src/**' for all files in 'src', or [] for a side without files";
     let messages = |globs: &[&str]| {
         globs
             .iter()
-            .map(|glob| format!("queue glob '{glob}' matches no files. {EFFECT}"))
+            .map(|glob| format!("queue glob '{glob}' matches no files. {REMEDY}. {EFFECT}"))
             .collect::<Vec<_>>()
     };
     assert_eq!(edges("unmatched.yml"), edges("unset.yml"));
@@ -278,6 +281,37 @@ fn queue_globs_without_a_file_narrow_nothing_and_warn() {
             assert_eq!(planned_tests(&plan), tests, "{config}");
         }
     }
+}
+
+/// A policy that stays on with `enqueues: []` still says what it did not judge.
+/// The other notes follow the side of the file that they name.
+#[test]
+fn queue_file_scope_notes() {
+    let root = saved("file-scope-notes");
+    let notes = |config: &str| {
+        let args = [
+            "queues",
+            "check",
+            "--include-diagnostics",
+            "--config",
+            config,
+        ];
+        let report = run(&root, &args);
+        let mut lines = format!("## {config}\n");
+        for note in report["diagnostics"].as_array().unwrap() {
+            let (file, message) = (note["file"].as_str(), note["message"].as_str());
+            let place = format!("{}:{}", file.unwrap(), note["line"]);
+            lines.push_str(&format!("{place} {}\n", message.unwrap()));
+        }
+        lines
+    };
+    let configs = [
+        "unset.yml",
+        ".no-mistakes.yml",
+        "enqueues-off.yml",
+        "workers-off.yml",
+    ];
+    insta::assert_snapshot!(configs.map(notes).join("\n"));
 }
 
 /// The finding is reported at a producer, so a producer in scope is enough to

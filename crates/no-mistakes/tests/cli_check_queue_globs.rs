@@ -9,7 +9,10 @@ fn fixture(relative: &str) -> PathBuf {
         .unwrap()
 }
 
-/// `file:line message` of each `empty-glob` finding of `queues check`.
+const REMEDY: &str = ". A glob selects files, not folders: write 'src/**' for all files in 'src', or [] for a side without files";
+
+/// `file:line message` of each `empty-glob` finding of `queues check`, without
+/// the remedy that every message ends with.
 fn empty_globs(root: &std::path::Path, config: Option<&str>, filters: &[&str]) -> Vec<String> {
     let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
     command.args(["--lock-timeout", "0", "queues", "--root"]);
@@ -46,11 +49,12 @@ fn empty_glob_lines(findings: &[serde_json::Value]) -> Vec<String> {
         .iter()
         .filter(|finding| finding["kind"] == "empty-glob")
         .map(|finding| {
+            let message = finding["message"].as_str().unwrap();
             format!(
                 "{}:{} {}",
                 finding["file"].as_str().unwrap(),
                 finding["line"],
-                finding["message"].as_str().unwrap()
+                message.strip_suffix(REMEDY).expect(message)
             )
         })
         .collect()

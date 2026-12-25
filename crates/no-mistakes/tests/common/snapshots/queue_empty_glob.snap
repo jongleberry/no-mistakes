@@ -26,7 +26,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": null,
           "kind": "empty-glob",
           "line": 7,
-          "message": "queue glob 'jobs/taks/**/*.py' matches no files",
+          "message": "queue glob 'jobs/taks/**/*.py' matches no files. A glob selects files, not folders: write 'src/**' for all files in 'src', or [] for a side without files",
           "queueFile": null,
           "queueName": null,
           "sourceLine": "workers: [\"taks/**/*.py\"]"
@@ -61,7 +61,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": null,
           "kind": "empty-glob",
           "line": 7,
-          "message": "queue glob 'jobs/wrokers/**' matches no files",
+          "message": "queue glob 'jobs/wrokers/**' matches no files. A glob selects files, not folders: write 'src/**' for all files in 'src', or [] for a side without files",
           "queueFile": null,
           "queueName": null,
           "sourceLine": "workers: [\"wrokers/**\"]"

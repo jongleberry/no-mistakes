@@ -61,7 +61,8 @@ pub(super) fn validate_globs(key: &str, patterns: &[String]) -> Result<(), Strin
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct QueueConfig {
-    /// Producer files. A missing key and `[]` differ: see [`Self::enqueue_globs`].
+    /// Producer files. A missing key narrows nothing; `[]` on every list that is
+    /// set switches the side off. [`Self::enqueue_globs`] returns empty for both.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub enqueues: Option<Vec<String>>,
     /// Worker files, with the same missing-versus-`[]` distinction.

@@ -282,8 +282,8 @@ a `config` path to select a file.
 `requiredJobOptions`, `requiredJobOptionsByQueue`, `singleFlight`,
 `unboundedJobRetention`, or `jobStateAsRecord`. An empty list, or `false`,
 leaves a policy off. Without `projects.<name>.queues.enqueues` or `workers`,
-`check` reports only these policies. A glob in `enqueues` that matches a file
-narrows them to its files, so add for example the admin or cron file that
+`check` reports only these policies. When [File scope](#file-scope) narrows
+`enqueues`, it narrows them too, so add for example the admin or cron file that
 `jobStateAsRecord` should judge. An empty list (`enqueues: []`) does not switch them off; remove the
 policy's own key for that. Producer and worker matching and the
 remaining queue findings need one of those globs. `queues check` always reports

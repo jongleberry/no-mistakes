@@ -23,9 +23,9 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
         {
             out.extend(
                 facts
-                    .check_abstentions
+                    .policy_notes
                     .iter()
-                    .map(|&(line, message)| (line, message, DiagnosticKind::PolicyAbstention))
+                    .copied()
                     .chain(
                         facts
                             .debounce_ttl_abstentions

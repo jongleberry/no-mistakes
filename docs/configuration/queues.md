@@ -20,22 +20,11 @@ ones: the files that it was written for are unknown. Globs that match only anoth
 language's files narrow no TypeScript or JavaScript either. The commands that read
 queue edges name each glob that matches no file.
 
-A worker file that also enqueues jobs belongs to both sides. With the
-configuration below, `"workers/**"` in `enqueues` keeps the job chains that
-processors start, and their producer findings such as `debounce-ttl`.
+A worker file that also enqueues jobs belongs to both sides: it starts a job
+chain, and producer findings such as `debounce-ttl` can be in it.
 `self-dedup-enqueue` and `queue-cycle` judge the processor, so they follow
 `workers` alone. `queues.includeTests` only lifts the exclusion of test files; a
 test file must still match the globs.
-
-```yaml
-projects:
-  app:
-    type: server
-    root: .
-    queues:
-      enqueues: ["producers/**", "workers/**"]
-      workers: ["workers/**"]
-```
 
 ## Single-flight sweeps
 

@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 pub(crate) const UNMATCHED_GLOB_EFFECT: &str =
     "Queue edges can be missing or too many until the glob is corrected.";
 
+const REMEDY: &str = "A glob selects files, not folders: write 'src/**' for all files in 'src', or [] for a side without files";
+
 /// A configured queue glob that selects no visible file.
 pub(crate) struct UnmatchedGlob {
     pub(crate) file: PathBuf,
@@ -100,7 +102,7 @@ pub(crate) fn unmatched_globs(
                 unmatched.push(UnmatchedGlob {
                     file,
                     line,
-                    message: format!("queue glob '{shown}' matches no files"),
+                    message: format!("queue glob '{shown}' matches no files. {REMEDY}"),
                 });
             }
         }

@@ -50,7 +50,10 @@ const STANDALONE_POLICIES: [&str; 4] = [
 
 impl Diagnostic {
     pub fn is_standalone_policy(&self) -> bool {
-        self.kind == DiagnosticKind::PolicyAbstention
+        matches!(
+            self.kind,
+            DiagnosticKind::PolicyAbstention | DiagnosticKind::PolicyNote
+        )
     }
 }
 
@@ -69,11 +72,12 @@ pub fn format_diagnostic(diagnostic: &Diagnostic) -> String {
 }
 
 pub fn is_check_warning(diagnostic: &Diagnostic) -> bool {
-    diagnostic.is_standalone_policy()
-        || matches!(
-            diagnostic.kind,
-            DiagnosticKind::WorkerRateLimitUnresolved | DiagnosticKind::CheckAbstention
-        )
+    matches!(
+        diagnostic.kind,
+        DiagnosticKind::WorkerRateLimitUnresolved
+            | DiagnosticKind::CheckAbstention
+            | DiagnosticKind::PolicyAbstention
+    )
 }
 
 pub fn format_aggregate_warning(diagnostic: &Diagnostic) -> String {

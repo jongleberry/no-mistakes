@@ -95,6 +95,16 @@ pub(crate) fn judges_unmatched_producer(
         || (!scope.queue_side_off(QueueSide::Workers) && producer_in_scope(root, producer, scope))
 }
 
+/// With the producer side off, no worker is called unmatched, nor "not judged".
+pub(crate) fn judges_unmatched_worker(
+    root: &Path,
+    worker: &InternalWorker,
+    scope: &dyn TestScopeMatcher,
+) -> bool {
+    worker.site.line == LANGUAGE_LINE
+        || (!scope.queue_side_off(QueueSide::Enqueues) && worker_in_scope(root, worker, scope))
+}
+
 type MatchedJob<'a> = (Vec<&'a InternalProducer>, Vec<&'a InternalWorker>);
 
 /// The producers and workers of one job that may be joined by edges, or `None`

@@ -36,14 +36,18 @@ fn queue_apis_apply_the_project_file_scope() {
         files,
         [json!("api/src/send.ts"), json!("jobs/src/worker.ts")]
     );
-    assert!(report["producers"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .all(|site| site["file"] != "api/scripts/backfill.ts"));
-    assert!(report["workers"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .all(|site| site["file"] != "jobs/tools/worker.ts"));
+    let listed = |side: &str| -> std::collections::BTreeSet<String> {
+        let sites = report[side].as_array().unwrap().iter();
+        sites
+            .map(|site| site["file"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(
+        listed("producers").into_iter().collect::<Vec<_>>(),
+        ["api/src/refund.ts", "api/src/send.ts"]
+    );
+    assert_eq!(
+        listed("workers").into_iter().collect::<Vec<_>>(),
+        ["jobs/src/worker.ts"]
+    );
 }

@@ -223,7 +223,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "numeric.ts",
           "line": 14,
-          "message": "numeric.ts:14: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "message": "numeric.ts:14: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await query(`SELECT ${condition ? 1 : 2} FROM accounts FOR UPDATE !!!`);",
           "target": "unanalyzable-sql"
@@ -955,7 +955,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "string.ts",
           "line": 14,
-          "message": "string.ts:14: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "message": "string.ts:14: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await query(`SELECT ${condition ? \"1\" : \"2\"} FROM accounts FOR UPDATE !!!`);",
           "target": "unanalyzable-sql"

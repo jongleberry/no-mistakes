@@ -515,6 +515,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 2,
     "stderr": "error: ../configs/equals-missing-key.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n"
   },
+  "equals_missing_value": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app.yml",
+          "line": 1,
+          "message": "app.yml: config value `runtime.level` must equal `runtime.level` from `base.yml`",
+          "rule": "structured-config-policy",
+          "sourceLine": "runtime:",
+          "target": "runtime.level"
+        },
+        {
+          "file": "app.yml",
+          "line": 1,
+          "message": "app.yml: config value `runtime.mode` on line 2 must equal `runtime.mode` from `base.yml`",
+          "rule": "structured-config-policy",
+          "sourceLine": "runtime:",
+          "target": "runtime.mode"
+        },
+        {
+          "file": "app.yml",
+          "line": 1,
+          "message": "app.yml: config value `services.[].image` must equal `services.[].image` from `base.yml`",
+          "rule": "structured-config-policy",
+          "sourceLine": "runtime:",
+          "target": "services.[].image"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "equals_parse_custom": {
     "exitCode": 1,
     "report": {

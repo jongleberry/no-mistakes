@@ -121,9 +121,15 @@ fn read_matchers(
         // The default patterns do not apply next to a matcher, read or not.
         readable.test_match = Some(Vec::new());
     }
-    // Without `<rootDir>`, patterns such as `**/*.check.ts` can name tests anywhere.
-    let base = judged.folder.clone().unwrap_or(ctx.root.to_path_buf());
-    let roots = if options.roots_unread {
+    // Without `<rootDir>`, patterns such as `**/*.check.ts` can name tests anywhere. The
+    // default names stay in the config's own folder: other configs have tests with them too.
+    let has_matcher = judged.names_tests || !unread.is_empty();
+    let base = match &judged.folder {
+        Some(folder) => folder.clone(),
+        None if has_matcher => ctx.root.to_path_buf(),
+        None => resolve_effective_root_dir(ctx.config_dir, None),
+    };
+    let roots = if options.roots_unread && has_matcher {
         vec![ctx.root.to_path_buf()]
     } else {
         resolve_roots(ctx.root, &base, options.roots.as_deref())

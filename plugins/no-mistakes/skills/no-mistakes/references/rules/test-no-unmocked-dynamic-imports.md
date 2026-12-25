@@ -287,9 +287,11 @@ below controls low-effort setup diagnostics and unreadable Jest matchers.
     string, `__dirname`, `import.meta.dirname`, the usual ESM definitions of `__dirname`,
     and `path.join` or `path.resolve` of that folder and strings. Fix: write a string.
   - a config that does not parse, such as broken JSON.
-- A test that such a config may name is not checked when the config has setup files and
-  no other config names the test, also with `projects` or `include` on the entry. The
-  finding is on the config, never on an import that a setup file may mock.
+- A test that such a config may name is not checked while the config finding is
+  reported, when the config has setup files and no other config names the test, also
+  with `projects` or `include` on the entry. The finding is on the config, never on an
+  import that a setup file may mock. With `unanalyzable: ignore` or a disable comment
+  on the config finding, those tests are still judged.
 - `<rootDir>` is the config's `rootDir`, resolved from the config's folder, and
   that folder without one.
 - Without a written `testMatch` or `testRegex` in any config, tests with default names
@@ -307,8 +309,8 @@ below controls low-effort setup diagnostics and unreadable Jest matchers.
   together. Two different `rootDir` values in it are reported.
 - When `roots` cannot be read, or the config is only partly read, a matcher without
   `<rootDir>` names tests anywhere in the analyzed root.
-- Setup files next to `projects` do not run in inline projects, as in Jest. Write
-  them in each project.
+- Setup files next to `projects` (inline, path, or glob) do not run in those
+  projects, as in Jest. Write them in each project's config.
 - A matcher that comes from a `preset`, an object loaded with `require`, a config that
   is loaded whole (`module.exports = require("./jest.base")` or `export default base`)
   or built in another file (`makeConfig()`), or a `package.json` that is not listed in

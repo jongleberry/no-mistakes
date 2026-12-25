@@ -17,6 +17,7 @@ pub(super) struct MaterializeContext<'a> {
     pub(super) config_dir: &'a Path,
     pub(super) visible_files: Option<&'a PathSet>,
     pub(super) resolver: &'a dyn ImportResolution,
+    pub(super) with_matchers: bool,
 }
 
 pub(super) fn resolve_effective_root_dir(config_dir: &Path, root_dir: Option<&str>) -> PathBuf {
@@ -109,7 +110,11 @@ pub(super) fn materialize_project(
         .collect::<Vec<_>>();
     let mapper_resolver = ModuleNameMapperResolver::new(ctx.resolver, &module_name_mapper)?;
 
-    let jest = super::judged::judged(&ctx, for_rules, &mapper_resolver)?;
+    let jest = ctx
+        .with_matchers
+        .then(|| super::judged::judged(&ctx, for_rules, &mapper_resolver))
+        .transpose()?
+        .map(Box::new);
 
     let mut setups = Vec::new();
     for mut setup in options.setup_files.into_iter().chain(options.global_setup) {
@@ -131,7 +136,7 @@ pub(super) fn materialize_project(
         scope: Some(scope),
         include,
         exclude,
-        jest: Some(Box::new(jest)),
+        jest,
         directory_fallback: None,
         declared_deadlines: options.deadlines,
         unproven_include: Vec::new(),

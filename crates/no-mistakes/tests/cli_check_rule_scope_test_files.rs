@@ -206,12 +206,20 @@ fn check_json_snapshot_jest_setup_forms_are_read_or_their_config_is_reported() {
         "projects-assigned",
         "imported-base",
         "root-setup",
+        "root-setup-glob",
+        "nested-root-dir",
+        "filter-ignore",
     ]
     .map(|name| (name, format!("{name}.yml")));
-    let cases = configs
+    let mut cases = configs
         .iter()
         .map(|(name, config)| (*name, "jest-setup-forms", config.as_str()))
         .collect::<Vec<_>>();
+    cases.push((
+        "filter-disabled",
+        "jest-filter-disabled",
+        "filter-disabled.yml",
+    ));
     assert_configs("jest_setup_forms", &cases);
 }
 
@@ -230,6 +238,7 @@ fn check_json_snapshot_jest_config_without_matcher_keeps_the_default_names() {
                 "next-to-matcher.yml",
             ),
             ("next-to-vitest", "jest-default-names", "next-to-vitest.yml"),
+            ("own-mocks", "jest-own-mocks", "partly-read.yml"),
         ],
     );
 }

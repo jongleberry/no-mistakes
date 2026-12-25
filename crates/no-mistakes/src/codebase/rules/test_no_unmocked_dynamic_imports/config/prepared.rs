@@ -82,6 +82,19 @@ pub(super) fn prepare_inner(
         &visible_files,
     )?);
     setup_data.extend(targets.playwright_setup_data()?);
+    // The parser has read the Jest configs, so only the others are left to the text reader.
+    let (jest, others): (Vec<_>, Vec<_>) = config_files
+        .into_iter()
+        .partition(|file| file.runner == super::discovery::Runner::Jest && facts.is_some());
+    let jest = jest.iter().map(|file| file.path.as_path()).collect::<Vec<_>>();
+    let mut unreadable = facts.map_or_else(
+        || Ok(Default::default()),
+        |facts| {
+            let visible = &visible_files;
+            super::unreadable_matchers::find(root, config, &jest, visible, facts, sources)
+        },
+    )?;
+    setup_data.append(&mut unreadable.setup_data);
     let adds_candidates = |data: &&ConfigSetupData| {
         data.workspace
             || data.explicit_project
@@ -94,11 +107,6 @@ pub(super) fn prepare_inner(
         .filter(adds_candidates)
         .map(|data| data.filter.clone())
         .collect();
-    // The parser has read the Jest configs, so only the others are left to the text reader.
-    let (jest, others): (Vec<_>, Vec<_>) = config_files
-        .into_iter()
-        .partition(|file| file.runner == super::discovery::Runner::Jest && facts.is_some());
-    let jest = jest.iter().map(|file| file.path.as_path()).collect::<Vec<_>>();
     let default_names =
         !facts.is_some_and(|facts| super::jest_projects::name_their_tests(&jest, facts));
     let test_filter = super::filter::rule_filter(
@@ -108,10 +116,6 @@ pub(super) fn prepare_inner(
         &targets,
         candidates,
         default_names,
-    )?;
-    let unreadable = facts.map_or_else(
-        || Ok(Default::default()),
-        |facts| super::unreadable_matchers::find(root, config, &jest, &visible_files, facts),
     )?;
     Ok(PreparedConfig {
         test_filter,

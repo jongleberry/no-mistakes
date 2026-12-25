@@ -8,6 +8,7 @@ mod runner_catalog;
 mod runner_demand;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 pub(super) mod standalone;
+mod unjudged;
 mod unreadable_matchers;
 mod vitest_setups;
 

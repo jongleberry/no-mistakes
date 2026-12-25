@@ -394,3 +394,40 @@ fn resolve_tsconfig_covers_explicit_and_default_paths() {
         .base_url
         .is_none());
 }
+
+/// `ignore` drops the finding on a config. It must not hide an import that `report` shows.
+#[test]
+fn ignore_gives_every_import_finding_that_report_gives() {
+    use crate::config::v2::Unanalyzable;
+    use std::collections::BTreeSet;
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/test-no-unmocked-dynamic-imports/fixture/jest-setup-forms",
+    );
+    let root = crate::codebase::ts_resolver::normalize_path(&root);
+    let mut configs = 0;
+    for entry in std::fs::read_dir(&root).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|extension| extension != "yml") {
+            continue;
+        }
+        let imports = |policy| {
+            let mut config = crate::config::v2::load_v2_config(&root, Some(&path)).unwrap();
+            config.unanalyzable = Some(policy);
+            check(&root, &config, None)
+                .unwrap()
+                .into_iter()
+                .filter(|finding| finding.file.ends_with(".ts"))
+                .map(|finding| (finding.file, finding.line))
+                .collect::<BTreeSet<_>>()
+        };
+        let ignored = imports(Unanalyzable::Ignore);
+        assert!(
+            ignored.is_superset(&imports(Unanalyzable::Report)),
+            "{path:?}"
+        );
+        assert!(!ignored.is_empty(), "{path:?}");
+        configs += 1;
+    }
+    assert!(configs > 25, "{configs} configs");
+}

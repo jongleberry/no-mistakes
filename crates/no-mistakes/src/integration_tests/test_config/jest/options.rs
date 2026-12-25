@@ -21,7 +21,8 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
     pub(in crate::integration_tests::test_config) unread: Vec<UnreadJestOption>,
     /// Whether other folders than `roots` can be searched, because it is not read.
     pub(in crate::integration_tests::test_config) roots_unread: bool,
-    /// Whether a spread or a project could not be read, so that options can be missing.
+    /// Whether options can be missing: a spread, a project or the exported object is not read,
+    /// or `Object.assign` or an assigned `projects` or `roots` changes the config.
     pub(in crate::integration_tests::test_config) partly_read: bool,
     /// What the whole file says, for rules, when the config itself is only partly read.
     pub(in crate::integration_tests::test_config) written: Option<Box<JestRawOptions>>,

@@ -2,46 +2,22 @@
 
 mod readers;
 
-use super::{jest_projects, TestFilter};
+use super::unjudged::Unjudged;
+use super::{jest_projects, ConfigSetupData};
 use crate::codebase::check_facts::RunnerConfigFacts;
 use crate::codebase::rules::RuleFinding;
-use crate::config::v2::NoMistakesConfig;
-use crate::integration_tests::types::JestMatchers;
+use crate::codebase::ts_source::SourceStore;
+use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 #[derive(Default)]
 pub(super) struct Unreadable {
     pub(super) findings: Vec<RuleFinding>,
     /// The tests that the configs in `findings` with setup files may name.
     pub(super) unjudged: Vec<Unjudged>,
-}
-
-pub(super) enum Unjudged {
-    Anywhere,
-    Folder(PathBuf),
-    Named(TestFilter),
-}
-
-impl Unjudged {
-    fn of(matchers: &JestMatchers) -> Result<Self> {
-        let is_setup = |key: &str| key.starts_with("setupFiles");
-        Ok(match &matchers.folder {
-            _ if matchers.unread.iter().all(|unread| is_setup(unread.key)) => {
-                Self::Named(jest_projects::filter(matchers)?)
-            }
-            Some(folder) => Self::Folder(folder.clone()),
-            None => Self::Anywhere,
-        })
-    }
-
-    pub(super) fn may_name(&self, file: &Path, rel: &str) -> bool {
-        match self {
-            Self::Anywhere => true,
-            Self::Folder(folder) => file.starts_with(folder),
-            Self::Named(filter) => filter.is_match(rel),
-        }
-    }
+    /// The setup files for the tests of a config whose finding is ignored or suppressed.
+    pub(super) setup_data: Vec<ConfigSetupData>,
 }
 
 /// One finding for each Jest config that an entry reads and that does not parse or has an
@@ -54,40 +30,60 @@ pub(super) fn find(
     paths: &[&Path],
     visible_files: &crate::fx::PathSet,
     facts: &RunnerConfigFacts,
+    sources: &SourceStore,
 ) -> Result<Unreadable> {
     let mut found = Unreadable::default();
+    let policy = super::super::with_facts::setup_low::policy(config)?.unanalyzable;
+    let is_reported = |finding: &RuleFinding| {
+        let mut kept = vec![finding.clone()];
+        crate::codebase::rules::suppression::suppress_rule_findings_with_sources(
+            root, &mut kept, sources,
+        );
+        policy != Unanalyzable::Ignore && !kept.is_empty()
+    };
     for path in paths {
-        let Some(projects) = jest_projects::projects(path, facts) else {
-            if let Some(lost) = readers::lost(root, config, None, true) {
-                found.unjudged.push(Unjudged::Anywhere);
-                found.findings.push(finding(root, path, ("config", 1), lost));
+        let mut reported = None;
+        let mut unjudged = Vec::new();
+        if let Some(projects) = jest_projects::projects(path, facts) {
+            let mut unread = projects
+                .iter()
+                .map(jest_projects::matchers)
+                .flat_map(|matchers| matchers.unread.iter().map(move |unread| (matchers, unread)))
+                .collect::<Vec<_>>();
+            unread.sort_by_key(|(_, unread)| (unread.path.as_path() != *path, unread.line));
+            for (matchers, unread) in unread {
+                let folder = matchers.folder.as_deref();
+                let has_setups = jest_projects::has_setups(matchers, visible_files);
+                let Some(lost) = readers::lost(root, config, folder, has_setups) else {
+                    continue;
+                };
+                unjudged.push((
+                    Unjudged::of(matchers)?,
+                    matchers.setup_files.clone(),
+                    has_setups,
+                ));
+                let at = (unread.key, unread.line as usize);
+                reported.get_or_insert_with(|| finding(root, &unread.path, at, lost));
             }
+        } else if let Some(lost) = readers::lost(root, config, None, true) {
+            unjudged.push((Unjudged::Anywhere, Vec::new(), true));
+            reported = Some(finding(root, path, ("config", 1), lost));
+        }
+        let Some(finding) = reported else {
             continue;
         };
-        let mut unread = projects
-            .iter()
-            .flat_map(|project| {
-                let matchers = jest_projects::matchers(project);
-                matchers.unread.iter().map(move |unread| (matchers, unread))
-            })
-            .collect::<Vec<_>>();
-        unread.sort_by_key(|(_, unread)| (unread.path.as_path() != *path, unread.line));
-        let mut reported = false;
-        for (matchers, unread) in unread {
-            let folder = matchers.folder.as_deref();
-            let has_setups = jest_projects::has_setups(matchers, visible_files);
-            let Some(lost) = readers::lost(root, config, folder, has_setups) else {
-                continue;
-            };
-            if has_setups {
-                found.unjudged.push(Unjudged::of(matchers)?);
-            }
-            if !reported {
-                let at = (unread.key, unread.line as usize);
-                found.findings.push(finding(root, &unread.path, at, lost));
-                reported = true;
+        let keep_finding = is_reported(&finding);
+        for (tests, setups, has_setups) in unjudged {
+            if keep_finding {
+                if has_setups {
+                    found.unjudged.push(tests);
+                }
+            } else {
+                let data = tests.judge(root, path, &setups, visible_files, sources)?;
+                found.setup_data.extend(data);
             }
         }
+        found.findings.push(finding);
     }
     Ok(found)
 }

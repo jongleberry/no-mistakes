@@ -37,7 +37,15 @@ pub(in crate::integration_tests) fn parse_config_input(
     input: &ConfigProjectInput<'_>,
     visible_files: Option<&PathSet>,
 ) -> Result<Vec<ConfigProject>> {
-    parse_config(input, visible_files, None)
+    parse_config(input, visible_files, None, false)
+}
+
+/// [`parse_config_input`] for rules, including rule-only Jest matchers.
+pub(in crate::integration_tests) fn parse_json_rule_input(
+    input: &ConfigProjectInput<'_>,
+    visible_files: Option<&PathSet>,
+) -> Result<Vec<ConfigProject>> {
+    parse_config(input, visible_files, None, true)
 }
 
 /// [`parse_config_input`] for rules, for a config that the caller has parsed. One that is
@@ -52,7 +60,7 @@ pub(in crate::integration_tests) fn parse_program_input(
     if options.written.is_some() {
         options.projects = None;
     }
-    projects_from_options(input, options, visible_files, None)
+    projects_from_options(input, options, visible_files, None, true)
 }
 
 /// The config that lists the one being read in its `projects`.
@@ -69,6 +77,7 @@ fn parse_config(
     input: &ConfigProjectInput<'_>,
     visible_files: Option<&PathSet>,
     parent: Option<&ParentConfig<'_>>,
+    with_matchers: bool,
 ) -> Result<Vec<ConfigProject>> {
     let parse_path = if input.path.extension().is_some() {
         input.path.to_path_buf()
@@ -86,7 +95,7 @@ fn parse_config(
             },
         )??
     };
-    projects_from_options(input, options, visible_files, parent)
+    projects_from_options(input, options, visible_files, parent, with_matchers)
 }
 
 fn projects_from_options(
@@ -94,6 +103,7 @@ fn projects_from_options(
     mut options: JestRawOptions,
     visible_files: Option<&PathSet>,
     parent: Option<&ParentConfig<'_>>,
+    with_matchers: bool,
 ) -> Result<Vec<ConfigProject>> {
     // `--config` on a project file that has `projects` would run those instead of it.
     let mut run_config = None;
@@ -112,7 +122,13 @@ fn projects_from_options(
             }
         }
     } else if let Some(entries) = options.projects.clone() {
-        return projects::resolve_project_entries(input, &options, &entries, visible_files);
+        return projects::resolve_project_entries(
+            input,
+            &options,
+            &entries,
+            visible_files,
+            with_matchers,
+        );
     }
     let mut project = materialize::materialize_project(
         materialize::MaterializeContext {
@@ -121,6 +137,7 @@ fn projects_from_options(
             config_dir: input.config_dir,
             visible_files,
             resolver: input.resolver,
+            with_matchers,
         },
         options,
     )?;

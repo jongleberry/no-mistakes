@@ -28,5 +28,5 @@ pub(in crate::integration_tests) fn load_jest_json_projects(
     input: &ConfigProjectInput<'_>,
     visible_files: &crate::fx::PathSet,
 ) -> Result<Vec<ConfigProject>> {
-    test_config::jest::parse_config_input(input, Some(visible_files))
+    test_config::jest::parse_json_rule_input(input, Some(visible_files))
 }

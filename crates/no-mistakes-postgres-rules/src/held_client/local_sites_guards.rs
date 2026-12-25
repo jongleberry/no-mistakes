@@ -12,7 +12,7 @@ pub(super) enum Effect {
 impl Effect {
     pub(super) fn present(self, summary: &CallableSummary) -> bool {
         match self {
-            Self::Pool(pool) => summary.queried_pools.contains(&pool),
+            Self::Pool(pool) => summary.queried_pools.iter().any(|used| used.pool == pool),
             Self::External => summary.has_external_call,
             Self::AllowedExternal(index) => summary.allowed_external_calls.contains(&index),
         }

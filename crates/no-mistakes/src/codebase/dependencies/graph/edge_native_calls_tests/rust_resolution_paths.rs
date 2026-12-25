@@ -50,6 +50,20 @@ fn rust_self_paths_self_imports_and_self_as_aliases_resolve() {
     assert!(has_call_edge(
         &graph,
         &file,
+        "SelfClient::make_with_unannotated_receiver",
+        &file,
+        "SelfClient::ping"
+    ));
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "SelfClient::make_with_chained_receiver",
+        &file,
+        "SelfClient::ping"
+    ));
+    assert!(has_call_edge(
+        &graph,
+        &file,
         "SelfClient::make_in_closure",
         &file,
         "SelfClient::new"
@@ -97,6 +111,11 @@ fn rust_self_paths_self_imports_and_self_as_aliases_resolve() {
         .find(|s| s.source_callee == "Self::trait_new")
         .expect("trait Self::trait_new call site");
     assert_eq!(trait_self_site.target, ResolvedCallTarget::Unknown);
+    let trait_boot_site = sites_in_caller(&graph, &file, "TraitSelfMake::trait_make")
+        .into_iter()
+        .find(|s| s.source_callee == "Self::trait_boot")
+        .expect("trait Self::trait_boot call site");
+    assert_eq!(trait_boot_site.target, ResolvedCallTarget::Unknown);
 
     assert!(has_call_edge(
         &graph,
@@ -111,6 +130,25 @@ fn rust_self_paths_self_imports_and_self_as_aliases_resolve() {
         "calls_config_path",
         &config,
         "config"
+    ));
+
+    let gizmo_site = sites_in_caller(&graph, &file, "calls_external_self_import")
+        .into_iter()
+        .find(|s| s.source_callee == "gizmo::get")
+        .expect("gizmo::get call site");
+    assert!(matches!(
+        &gizmo_site.target,
+        ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
+            if specifier == "gizmo" && export_path == "get"
+    ));
+    let gizmo_value_site = sites_in_caller(&graph, &file, "calls_external_self_import_value")
+        .into_iter()
+        .find(|s| s.source_callee == "gizmo")
+        .expect("gizmo value call site");
+    assert!(matches!(
+        &gizmo_value_site.target,
+        ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
+            if specifier == "gizmo" && export_path == "gizmo"
     ));
 
     let serde_site = sites_in_caller(&graph, &file, "parses_with_self_import")
@@ -138,5 +176,32 @@ fn rust_self_paths_self_imports_and_self_as_aliases_resolve() {
         "calls_self_as_alias",
         &safe,
         "run"
+    ));
+}
+
+#[test]
+fn rust_workspace_self_import_prefers_module_over_crate_root_item() {
+    let root = fixture_dir("rust");
+    let file = rel(&root, "crates/app/src/workspace_crate_paths.rs");
+    let parser_lib = rel(&root, "crates/parser/src/lib.rs");
+    let graph = build_native_graph(&root, native_plan());
+
+    // `use parser::parser` imports the module, so `parser::parse()` is the
+    // module's function, not the crate root's same-named function.
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "runs_workspace_module",
+        &parser_lib,
+        "parser::parse"
+    ));
+    let site = sites_in_caller(&graph, &file, "runs_workspace_module")
+        .into_iter()
+        .find(|s| s.source_callee == "parser::parse")
+        .expect("parser::parse call site");
+    assert!(matches!(
+        &site.target,
+        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
+            if f == &parser_lib && s == "parser::parse"
     ));
 }

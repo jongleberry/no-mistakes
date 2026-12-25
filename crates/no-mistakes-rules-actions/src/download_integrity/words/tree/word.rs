@@ -1,6 +1,6 @@
 use super::Walker;
 use crate::download_integrity::words::Word;
-use crate::shell_escapes::push_unquoted;
+use crate::shell_escapes::{push_ansi_c, push_unquoted};
 use tree_sitter::Node;
 
 pub(super) fn decode(walker: &mut Walker<'_>, node: Node<'_>, cmd_dynamic: &mut bool) -> Word {
@@ -51,11 +51,10 @@ fn decode_into(
             }
         }
         "ansi_c_string" => {
-            let inner = raw
-                .strip_prefix("$'")
-                .and_then(|rest| rest.strip_suffix('\''))
-                .unwrap_or(raw);
-            word.text.push_str(inner);
+            push_ansi_c(raw, &mut word.text);
+            if raw.contains("${{") {
+                mark_kept(word, '\'', raw);
+            }
         }
         "string" => decode_double_string(walker, node, word, cmd_dynamic),
         "simple_expansion" | "expansion" => {
@@ -100,7 +99,10 @@ fn decode_into(
             }
             walker.walk_nested(node);
         }
-        _ => word.text.push_str(raw),
+        _ => {
+            word.text.push_str(raw);
+            walker.walk_nested(node);
+        }
     }
 }
 

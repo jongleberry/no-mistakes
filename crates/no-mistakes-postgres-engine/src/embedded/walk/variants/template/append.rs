@@ -59,7 +59,9 @@ fn imported_text(visitor: &ScopeVisitor<'_>, arg: &Expression<'_>) -> Option<Vec
     Some(frozen_alias::hole(visitor, hole, name.span.start))
 }
 
-fn receiver<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {
+pub(in crate::embedded::walk) fn receiver<'a>(
+    call: &'a CallExpression<'a>,
+) -> Option<&'a Expression<'a>> {
     if call.optional {
         return None;
     }

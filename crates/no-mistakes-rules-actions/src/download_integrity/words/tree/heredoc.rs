@@ -10,7 +10,9 @@ impl Walker<'_> {
                 && self.script[child.byte_range()].contains(['\'', '"', '\\'])
         });
         let operator = self.char_offset(node.start_byte());
-        let strip_tabs = self.script[node.byte_range()].starts_with("<<-");
+        let strip_tabs = self.script[node.byte_range()]
+            .trim_start_matches(|ch: char| ch.is_ascii_digit())
+            .starts_with("<<-");
         for child in children {
             if child.kind() == "heredoc_body" {
                 let range =

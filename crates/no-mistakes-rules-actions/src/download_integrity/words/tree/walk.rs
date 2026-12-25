@@ -72,7 +72,10 @@ impl Walker<'_> {
         for child in node.named_children(&mut cursor) {
             if matches!(
                 child.kind(),
-                "variable_assignment" | "file_redirect" | "herestring_redirect"
+                "variable_assignment"
+                    | "file_redirect"
+                    | "herestring_redirect"
+                    | "heredoc_redirect"
             ) {
                 self.walk_nested(child);
             }
@@ -121,7 +124,11 @@ impl Walker<'_> {
         let mut cursor = node.walk();
         for child in node.children(&mut cursor) {
             if !seen_close {
-                seen_close = child.kind() == ")";
+                if child.kind() == ")" {
+                    seen_close = true;
+                } else if child.is_named() {
+                    self.walk_nested(child);
+                }
                 continue;
             }
             if child.is_named() {

@@ -3,6 +3,9 @@
 use super::super::{placeholders, EmbeddedSqlKind, EmbeddedSqlSourcePosition};
 use super::{BindingState, ScopeVisitor};
 
+mod depth;
+mod unread;
+
 /// Text composed with `.append` or `+`, recovered by the same walk executor
 /// calls use.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -11,6 +14,8 @@ pub struct ComposedBuilder {
     /// The source line the text starts on.
     pub line: u32,
     pub positions: Vec<EmbeddedSqlSourcePosition>,
+    /// Where the chain starts in the source, for one no binding holds.
+    pub chain: Option<u32>,
 }
 
 impl ScopeVisitor<'_> {
@@ -43,5 +48,6 @@ fn composed(binding: &BindingState) -> Option<ComposedBuilder> {
         sql_text: placeholders::publish_placeholders(binding.sql.clone()?),
         line: binding.line,
         positions: binding.sql_source_positions.clone(),
+        chain: None,
     })
 }

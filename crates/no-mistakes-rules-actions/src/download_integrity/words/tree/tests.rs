@@ -131,6 +131,28 @@ fn plain_subshell_and_nested_forms_match_expected_commands() {
         command_words(&unclosed_expr),
         command_words(&words::parse_ordered("echo ${{ vars.UNCLOSED", true, false))
     );
+
+    let export_sub = super::parse_ordered("export X=$(cargo insta accept)", true, false);
+    assert_eq!(
+        substitution_bodies(&export_sub),
+        vec![(1, "cargo insta accept".to_owned())]
+    );
+
+    let export_quoted = super::parse_ordered(r#"export X="$(cargo insta accept)""#, true, false);
+    assert_eq!(
+        substitution_bodies(&export_quoted),
+        vec![(1, "cargo insta accept".to_owned())]
+    );
+
+    let case_pat = super::parse_ordered(
+        "case \"$MODE\" in $(cargo insta accept)) echo ok ;; esac",
+        true,
+        false,
+    );
+    assert_eq!(
+        substitution_bodies(&case_pat),
+        vec![(1, "cargo insta accept".to_owned())]
+    );
 }
 
 #[test]

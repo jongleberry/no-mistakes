@@ -16,3 +16,28 @@ resolution rather than directory-relative spelling decides identity: after a
 configured spelling matches, other spellings of one file share a checkpoint,
 while identical `./maintenance` specifiers in different directories can own
 independent checkpoints.
+
+## Files that do not parse
+
+One broken file says nothing about the enqueues in the other files. `check`
+therefore keeps their queue findings and names the file that it could not read.
+Producer and worker globs ask what the whole project does, so any file that does
+not parse leaves that check incomplete. For example, `src/job-names.ts` holds
+the name of a job that `src/orders.ts` adds. While it is broken, the worker of
+that job looks unused.
+
+A policy judges one enqueue at a time. Whether the run also fails then depends
+on what the file could hide. A page component with a syntax error cannot add a
+job option, so it is a warning. A file that names a queue library can hold a
+queue or its default options, so the check is incomplete until someone fixes the
+file. For example, `src/refunds.ts` ends in the middle of `refundsQueue.add(`.
+The missing option in `src/orders.ts` is still reported, and `src/refunds.ts` is
+listed as incomplete. The same goes for a file of job names when `singleFlight`
+compares the ordering keys of those jobs. A broken test file is a warning,
+because the policies leave test files out unless `queues.includeTests` selects
+them.
+
+A finding that rests on what no file contains is different. A producer without a
+worker is only a mistake when every file was read. A queue mixes priorities only
+when no other enqueue computes one. Such a finding is a warning while a file that
+could disprove it is unread.

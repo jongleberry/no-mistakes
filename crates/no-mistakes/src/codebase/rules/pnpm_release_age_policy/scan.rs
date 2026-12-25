@@ -1,4 +1,4 @@
-use super::inputs::{active_names, cooldown, lockfile_keys};
+use super::inputs::{active_names, cooldown, lockfile_keys, Origins};
 use super::policy::{check_with_complete_names, ExcludeEntry, FileKind, Issue, Snapshot};
 use super::{rel, ClassifiedFinding, Options, RULE_ID};
 use crate::codebase::ts_source::SourceStore;
@@ -45,8 +45,9 @@ pub(super) fn scan(
         }
     };
     let mut findings = Vec::new();
+    let mut origins = Origins::default();
     let lockfile_keys = match by_rel.get(opts.lockfile_path()) {
-        Some(path) => match lockfile_keys(sources, path) {
+        Some(path) => match lockfile_keys(sources, path, &mut origins) {
             Ok(keys) => keys,
             Err(message) => {
                 findings.push(super::super::manifest_analysis::unavailable(
@@ -57,7 +58,9 @@ pub(super) fn scan(
         },
         None => None,
     };
-    let manifest_names = active_names(root, files, sources, &mut findings);
+    let catalogs = super::catalogs::pnpm(workspace, &source, sources);
+    let manifest_names =
+        active_names(root, files, sources, &mut findings, &mut origins, &catalogs);
     let complete_names = findings.is_empty();
     let (exclude, included_findings) =
         super::included_exclude::included_exclude(root, workspace, sources, exclude_entries(&yaml));
@@ -70,6 +73,7 @@ pub(super) fn scan(
             exclude,
             manifest_names,
             lockfile_keys,
+            never_downloaded: origins.never_downloaded(),
             complete_names,
             findings,
         },
@@ -80,6 +84,7 @@ pub(super) struct ScanInputs {
     pub(super) exclude: Vec<ExcludeEntry>,
     pub(super) manifest_names: HashSet<String>,
     pub(super) lockfile_keys: Option<Vec<String>>,
+    pub(super) never_downloaded: HashSet<String>,
     pub(super) complete_names: bool,
     pub(super) findings: Vec<ClassifiedFinding>,
 }
@@ -94,10 +99,12 @@ pub(super) fn finish_scan(
         exclude,
         manifest_names,
         lockfile_keys,
+        never_downloaded,
         complete_names,
         mut findings,
     } = inputs;
-    let cooldown = match by_rel.get(opts.dependabot_path()) {
+    let dependabot_path = super::dependabot_path::dependabot_scan_path(opts, by_rel);
+    let cooldown = match by_rel.get(&dependabot_path) {
         Some(path) => match cooldown(sources, path) {
             Ok(value) => value,
             Err(error) => {
@@ -114,12 +121,14 @@ pub(super) fn finish_scan(
         cooldown,
         manifest_names,
         lockfile_keys,
+        never_downloaded,
     };
     findings.extend(
         check_with_complete_names(opts, &snapshot, complete_names)
             .into_iter()
             .map(|issue| {
-                ClassifiedFinding::Definite(issue_finding(root, opts, by_rel, entries, issue))
+                let inputs = (by_rel, dependabot_path.as_str(), entries);
+                ClassifiedFinding::Definite(issue_finding(root, opts, inputs, issue))
             }),
     );
     findings
@@ -141,17 +150,16 @@ fn exclude_entries(yaml: &Yaml) -> Vec<ExcludeEntry> {
 fn issue_finding(
     root: &Path,
     opts: &Options,
-    by_rel: &HashMap<String, &PathBuf>,
-    entries: &ConfigEntries,
+    (by_rel, dependabot_path, entries): (&HashMap<String, &PathBuf>, &str, &ConfigEntries),
     issue: Issue,
 ) -> RuleFinding {
     let rel_path = match issue.file {
         FileKind::Workspace => opts.source_path().to_string(),
-        FileKind::Dependabot => opts.dependabot_path().to_string(),
+        FileKind::Dependabot => dependabot_path.to_string(),
         FileKind::Lockfile => opts.lockfile_path().to_string(),
-        FileKind::Config(option, index) => {
+        FileKind::Config(option, entry) => {
             let mut finding =
-                entries.finding(RULE_ID, (option, index), issue.message, issue.target);
+                entries.finding(RULE_ID, (option, entry), issue.message, issue.target);
             finding.message = format!("{}: {}", finding.file, finding.message);
             return finding;
         }

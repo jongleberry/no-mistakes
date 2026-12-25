@@ -1,0 +1,11 @@
+version: 2
+postgresCatalog:
+  sqlInclude: ["db/*.sql"]
+rules:
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      include: ["src/**/*.mts"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      idKeyPattern: "_id$"

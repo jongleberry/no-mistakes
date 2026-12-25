@@ -1,24 +1,30 @@
 use super::csp_strings::{
-    is_csp_identifier, is_static_csp_policy_string, try_collect_array, try_collect_binary,
-    try_collect_call, try_collect_logical, try_collect_object, try_collect_template, CspExprResult,
+    is_static_csp_policy_string, try_collect_binary, try_collect_call, try_collect_logical,
+    try_collect_object, try_collect_template, CspExprResult,
 };
+use super::header_scope::argument_span;
 use super::jsx::record_jsx_element;
 use super::url::is_global_or_bare;
 use super::OriginVisitor;
 use crate::csp_allowed_origins::CspDirective;
 use oxc_ast::ast::{
-    ArrayExpression, ArrowFunctionExpression, BinaryExpression, BlockStatement, CallExpression,
-    CatchClause, ConditionalExpression, ForInStatement, ForOfStatement, ForStatement, Function,
-    JSXOpeningElement, LogicalExpression, NewExpression, ObjectExpression, ReturnStatement,
-    StaticBlock, StringLiteral, SwitchStatement, TSModuleBlock, TSType, TemplateLiteral,
-    VariableDeclaration, VariableDeclarationKind,
+    ArrayExpression, ArrowFunctionExpression, AssignmentExpression, BinaryExpression,
+    BlockStatement, CallExpression, CatchClause, ConditionalExpression, Expression, ForInStatement,
+    ForOfStatement, ForStatement, Function, JSXOpeningElement, LogicalExpression, NewExpression,
+    ObjectExpression, ObjectProperty, ReturnStatement, StaticBlock, StringLiteral, SwitchStatement,
+    TSModuleBlock, TSType, TemplateLiteral, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::GetSpan;
 use oxc_syntax::scope::ScopeFlags;
 use std::sync::Arc;
 
 impl<'a> Visit<'a> for OriginVisitor<'_> {
     fn visit_ts_type(&mut self, _it: &TSType<'a>) {}
+
+    fn visit_expression(&mut self, expr: &Expression<'a>) {
+        self.visit_held(expr.span(), |this| walk::walk_expression(this, expr));
+    }
 
     fn visit_string_literal(&mut self, lit: &StringLiteral<'a>) {
         if self.csp_depth == 0 {
@@ -41,14 +47,7 @@ impl<'a> Visit<'a> for OriginVisitor<'_> {
     }
 
     fn visit_array_expression(&mut self, array: &ArrayExpression<'a>) {
-        let source = self.source;
-        let arrays = Arc::clone(&self.arrays);
-        let result = if self.csp_depth == 0 {
-            try_collect_array(array, source, &mut self.collected, &arrays, &self.scopes)
-        } else {
-            CspExprResult::Ignored
-        };
-        self.apply_csp_result(result, |this| walk::walk_array_expression(this, array));
+        self.visit_array(array);
     }
 
     fn visit_object_expression(&mut self, obj: &ObjectExpression<'a>) {
@@ -59,6 +58,14 @@ impl<'a> Visit<'a> for OriginVisitor<'_> {
             CspExprResult::Ignored
         };
         self.apply_csp_result(result, |this| walk::walk_object_expression(this, obj));
+    }
+
+    fn visit_object_property(&mut self, prop: &ObjectProperty<'a>) {
+        self.visit_header_property(prop);
+    }
+
+    fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
+        self.visit_header_assignment(expr);
     }
 
     fn visit_binary_expression(&mut self, expr: &BinaryExpression<'a>) {
@@ -94,12 +101,12 @@ impl<'a> Visit<'a> for OriginVisitor<'_> {
         }
         let source = self.source;
         let arrays = Arc::clone(&self.arrays);
-        let result = if self.csp_depth == 0 {
+        let result = if self.reads_whole(argument_span(call)) {
             try_collect_call(call, source, &mut self.collected, &arrays, &self.scopes)
         } else {
             CspExprResult::Ignored
         };
-        self.apply_csp_result(result, |this| walk::walk_call_expression(this, call));
+        self.apply_call_result(result, call);
     }
 
     fn visit_new_expression(&mut self, expr: &NewExpression<'a>) {
@@ -110,22 +117,7 @@ impl<'a> Visit<'a> for OriginVisitor<'_> {
     }
 
     fn visit_function(&mut self, func: &Function<'a>, flags: ScopeFlags) {
-        let name = func.id.as_ref().map(|id| id.name.as_str());
-        let is_csp = self.csp_depth == 0 && name.is_some_and(is_csp_identifier);
-        let prev = std::mem::replace(&mut self.in_csp_fn, is_csp);
-        let (s0, u0) = self.counts();
-        let stmts = func
-            .body
-            .as_ref()
-            .map_or(&[][..], |b| b.statements.as_slice());
-        self.push_statement_scope(stmts, true);
-        self.scopes.define_unknown_params(&func.params);
-        walk::walk_function(self, func, flags);
-        self.scopes.pop_scope();
-        self.in_csp_fn = prev;
-        if let Some(name) = name.filter(|_| is_csp) {
-            self.note_resolved_binding(name, s0, u0);
-        }
+        self.visit_held(func.span, |this| this.visit_scoped_function(func, flags));
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
@@ -190,7 +182,13 @@ impl<'a> Visit<'a> for OriginVisitor<'_> {
     fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
         let is_const = decl.kind == VariableDeclarationKind::Const;
         for declarator in &decl.declarations {
-            self.visit_declarator_with_kind(declarator, is_const);
+            let init = declarator
+                .init
+                .as_ref()
+                .map_or(declarator.span, GetSpan::span);
+            self.visit_held(init, |this| {
+                this.visit_declarator_with_kind(declarator, is_const);
+            });
         }
     }
 }

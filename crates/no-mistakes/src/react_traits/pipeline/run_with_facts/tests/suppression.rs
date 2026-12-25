@@ -90,7 +90,7 @@ fn failed_used_child_marks_parent_incomplete_and_keeps_independent_component() {
         &shared,
     )
     .unwrap();
-    assert!(parent.unread_targets.is_empty());
+    assert!(parent.unjudged_files.is_empty());
     let inherited = parent.items[0].inherited_from_children.as_ref().unwrap();
     assert_eq!(inherited.incomplete_files, parent.incomplete_files);
     assert_eq!(parent.incomplete_files[0].file, "app/components/Child.tsx");

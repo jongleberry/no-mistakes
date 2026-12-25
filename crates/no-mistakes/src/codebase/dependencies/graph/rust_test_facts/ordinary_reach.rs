@@ -19,10 +19,25 @@ const SECTIONS: [&str; 5] = [
     "build_dependencies",
 ];
 
+/// The manifests to prove a closure with.
+pub(crate) struct Closures {
+    pub(super) root: PathBuf,
+    pub(super) others: OtherManifests,
+    pub(super) raw: FxHashMap<PathBuf, toml::Value>,
+    pub(super) failed: PathSet,
+}
+
+impl Closures {
+    pub(crate) fn of(&self, dirs: &[&PathBuf]) -> FxHashMap<PathBuf, PathSet> {
+        let (raw, failed) = (self.raw.clone(), self.failed.clone());
+        closures(&self.root, dirs, &self.others, raw, failed)
+    }
+}
+
 /// The dependency closure of each of `dirs`, where it can be proven. A
 /// dependency need not be a listed package, so the walk takes each manifest it
 /// meets from `others`. What it takes there only widens closures.
-pub(super) fn closures(
+fn closures(
     root: &Path,
     dirs: &[&PathBuf],
     others: &OtherManifests,
@@ -89,7 +104,11 @@ impl Reach<'_> {
     /// `unread` collects the directories whose manifest is still needed.
     fn from(&self, dir: &Path, unread: &mut BTreeSet<PathBuf>) -> Option<PathSet> {
         // Only the workspace root's `[patch]` and `[replace]` apply to a build.
-        let root = self.workspace_root(dir, self.raw.get(dir)?);
+        let Some(manifest) = self.raw.get(dir) else {
+            unread.insert(dir.to_path_buf());
+            return None;
+        };
+        let root = self.workspace_root(dir, manifest);
         let overrides = self.raw.get(&root)?;
         if overrides.get("patch").is_some() || overrides.get("replace").is_some() {
             return None;

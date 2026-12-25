@@ -111,11 +111,12 @@ fn glob_includes(rules: &[GlobRule], target: &Path, exhaustive: bool) -> bool {
 }
 
 /// Judges each pattern alone: a positive pattern with no known root is left out
-/// (extraction already recorded the call as computed), but an exclusion that
-/// cannot be resolved, or an unresolvable `base` option, drops the whole call
-/// because it may exclude any match. Braces expand after the root is chosen, as
-/// in Vite, so every alternative gets its own `/` split and its own leading-dot
-/// check.
+/// — extraction records only a positive `**` pattern as computed, while an
+/// alias input no `paths` entry names is kept as an unresolved glob fact — but
+/// an exclusion that cannot be resolved, or an unresolvable `base` option,
+/// drops the whole call because it may exclude any match. Braces expand after
+/// the root is chosen, as in Vite, so every alternative gets its own `/` split
+/// and its own leading-dot check.
 // Keep directory names (including Next.js bracket segments) out of the glob grammar.
 fn glob_rules(
     inputs: &GlobMatchInputs<'_>,

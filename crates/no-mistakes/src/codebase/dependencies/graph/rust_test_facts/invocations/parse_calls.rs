@@ -114,10 +114,8 @@ impl WalkCtx<'_> {
             return;
         };
         if let Some(body) = node.child_by_field_name("body") {
-            self.out
-                .inline_mods
-                .push((self.mod_path.clone(), name.clone()));
-            self.mod_path.push(name);
+            let parent_path = self.mod_path.clone();
+            self.mod_path.push(name.clone());
             if self.caller_scope.is_none() && !self.in_expr_block {
                 self.decl_scopes.insert(node.id(), self.mod_path.join("::"));
             }
@@ -127,6 +125,9 @@ impl WalkCtx<'_> {
                 self.push_block(),
                 std::mem::replace(&mut self.in_expr_block, false),
             );
+            self.out
+                .inline_mods
+                .push((parent_path, name, self.block_id));
             self.walk_children(body);
             (
                 self.block_id,

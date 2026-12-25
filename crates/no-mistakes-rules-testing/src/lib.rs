@@ -22,3 +22,4 @@ pub mod vitest_project_mapping;
 pub mod vitest_project_merge;
 pub mod vitest_project_policy;
 pub mod vitest_test_correspondence;
+pub mod xctest;

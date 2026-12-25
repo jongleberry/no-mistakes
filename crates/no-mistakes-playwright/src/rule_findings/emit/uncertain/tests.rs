@@ -125,3 +125,56 @@ fn only_an_enabled_rule_reports_uncertain_values() {
     );
     assert!(run(false, false).is_empty());
 }
+
+#[test]
+fn uncertain_coverage_names_possible_tests_and_keeps_reason() {
+    let make_report = || {
+        let mut with_possible = selector("row-maybe", false, true);
+        with_possible.possible_tests = vec![
+            "tests/e2e/row.spec.ts".to_string(),
+            "tests/e2e/other.spec.ts".to_string(),
+        ];
+        let mut report = report();
+        report.selectors = vec![with_possible];
+        report.possible_duplicate_selectors.clear();
+        report
+    };
+
+    let run = |policy| {
+        findings_from_report_with_effort(
+            &analysis(make_report(), vec![]),
+            false,
+            false,
+            false,
+            coverage_rule(true),
+            LowEffortFindings {
+                uncertain: UncertainValues {
+                    coverage: policy,
+                    ..UncertainValues::default()
+                },
+                ..LowEffortFindings::default()
+            },
+        )
+    };
+
+    let reported = run(Unanalyzable::Report);
+    assert_eq!(reported.findings.len(), 1);
+    let message = &reported.findings[0].message;
+    assert!(
+        message.contains("tests/e2e/row.spec.ts, tests/e2e/other.spec.ts"),
+        "{message}"
+    );
+    assert!(
+        !message.contains("is not covered by a Playwright locator"),
+        "{message}"
+    );
+    assert!(message.ends_with(REWRITE), "{message}");
+
+    let advised = run(Unanalyzable::Advise);
+    assert!(advised.findings.is_empty());
+    assert_eq!(advised.advisories.len(), 1);
+
+    let ignored = run(Unanalyzable::Ignore);
+    assert!(ignored.findings.is_empty());
+    assert!(ignored.advisories.is_empty());
+}

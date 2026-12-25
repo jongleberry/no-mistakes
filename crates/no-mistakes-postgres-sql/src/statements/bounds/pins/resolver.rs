@@ -38,6 +38,16 @@ pub(super) struct Sourced {
     pub(super) qualified_reads: Vec<SqlQualifiedRead>,
 }
 
+impl Sourced {
+    pub(super) fn value() -> Self {
+        Self {
+            source: SqlPinSource::Value,
+            reads: Vec::new(),
+            qualified_reads: Vec::new(),
+        }
+    }
+}
+
 impl Resolver {
     pub(in super::super) fn new(
         items: &[SqlBoundItem],

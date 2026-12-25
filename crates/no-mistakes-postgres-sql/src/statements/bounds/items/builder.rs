@@ -100,9 +100,7 @@ impl<'a> Builder<'a> {
         let mut resolver = pins::Resolver::new(&self.items, self.scope.names(), self.positions);
         let all: Vec<usize> = (0..self.items.len()).collect();
         let mut found = Vec::new();
-        let mut conjuncts = Vec::new();
-        let mut nonnull = Vec::new();
-        let mut strict_nonnull = Vec::new();
+        let mut evidence = pins::Evidence::default();
         for step in &self.conditions {
             let (restricted, condition) = match step {
                 Condition::On(range, items, expr) => {
@@ -122,14 +120,7 @@ impl<'a> Builder<'a> {
                 self.positions,
                 &mut found,
             );
-            pins::collect_evidence(
-                condition,
-                &resolver,
-                restricted,
-                &mut conjuncts,
-                &mut nonnull,
-                &mut strict_nonnull,
-            );
+            evidence.collect(condition, &resolver, restricted, self.positions);
         }
         resolver.visible = 0..self.items.len();
         for using in &self.usings {
@@ -145,14 +136,7 @@ impl<'a> Builder<'a> {
                 self.positions,
                 &mut found,
             );
-            pins::collect_evidence(
-                selection,
-                &resolver,
-                &all,
-                &mut conjuncts,
-                &mut nonnull,
-                &mut strict_nonnull,
-            );
+            evidence.collect(selection, &resolver, &all, self.positions);
         }
         for (item, pin) in found {
             if !matches!(
@@ -165,21 +149,7 @@ impl<'a> Builder<'a> {
                 self.items[item].pins.push(pin);
             }
         }
-        for (item, conjunct) in conjuncts {
-            if !self.items[item].predicate_conjuncts.contains(&conjunct) {
-                self.items[item].predicate_conjuncts.push(conjunct);
-            }
-        }
-        for (item, column) in nonnull {
-            if !self.items[item].nonnull_columns.contains(&column) {
-                self.items[item].nonnull_columns.push(column);
-            }
-        }
-        for (item, column) in strict_nonnull {
-            if !self.items[item].strict_nonnull_columns.contains(&column) {
-                self.items[item].strict_nonnull_columns.push(column);
-            }
-        }
+        evidence.apply(&mut self.items);
         if let Some(selection) = selection {
             super::alternatives::collect(
                 selection,

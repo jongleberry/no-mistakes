@@ -147,3 +147,48 @@ JOIN orders o ON true
 CROSS JOIN LATERAL (SELECT id FROM order_view WHERE id = a.id AND email = $2 LIMIT 1) x
 JOIN accounts a2 ON a2.id = x.id
 WHERE a.id = $1;
+
+-- 28: Reported (orders) — bare outer non-key `=` over a plain derived column.
+SELECT q.id
+FROM (SELECT id, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id AND o.status = label)::text[]);
+
+-- 29: Reported (orders) — bare outer non-key `>` over a plain derived column.
+SELECT q.id
+FROM (SELECT id, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id AND o.status > label)::text[]);
+
+-- 30: Reported (orders) — bare outer non-key `<> lower(label)` over a plain derived column.
+SELECT q.id
+FROM (SELECT id, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id AND o.status <> lower(label))::text[]);
+
+-- 31: Reported (accounts, orders) — joined subquery with bare outer non-key `<>`.
+SELECT q.id
+FROM (SELECT id, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT o.status FROM orders o JOIN accounts b ON b.id = o.account_id WHERE o.id <> q.id AND o.status <> label)::text[]);
+
+-- 32: Reported (order_view) — unaliased view with bare outer non-key `=`.
+SELECT q.id
+FROM (SELECT id, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT status FROM order_view WHERE id <> q.id AND status = label)::text[]);
+
+-- 33: Quiet — keyed bare outer `IN` read alongside a qualified outer read.
+SELECT q.id
+FROM (SELECT id, email, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id IN (email, $2) AND o.status <> q.label)::text[]);
+
+-- 34: Quiet — keyed bare outer `IS NOT DISTINCT FROM` read alongside a qualified outer read.
+SELECT q.id
+FROM (SELECT id, email, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id IS NOT DISTINCT FROM email AND o.status <> q.label)::text[]);
+
+-- 35: Quiet — unaliased view keyed by a bare outer `=` read alongside a qualified outer read.
+SELECT q.id
+FROM (SELECT id, email, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT status FROM order_view WHERE id = email AND status <> q.label)::text[]);
+
+-- 36: Quiet — joined subquery keyed by a bare outer `=` read alongside a qualified outer read.
+SELECT q.id
+FROM (SELECT id, email AS outer_key, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT o.status FROM orders o JOIN accounts b ON b.id = o.account_id WHERE o.id = outer_key AND o.status <> q.label)::text[]);

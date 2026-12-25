@@ -334,8 +334,11 @@ Every key element must have a finite pin. Supported index shapes include:
   `COALESCE(a, b)`. That subquery is bounded when a key of its own table equals a value
   of the outer row: `h.id = m.id`, `h.name = LOWER(m.city)`, `lower(h.name) = m.city`
   with a matching index or `CHECK`, or a list such as `h.id IN (m.id, m.parent)`.
-  Qualify the outer column. After an expression, a subquery that reads an outer column
-  without a qualifier (`h.id = parent`) is not judged; after a plain column it reports.
+  Qualify the outer column. After an expression, or after a column of a derived table
+  or CTE, a subquery that compares a unique key of its table (or the projected key of
+  a view) with an unqualified outer column via `=`, `IN`, or `IS NOT DISTINCT FROM`
+  (`h.id = parent`) is not judged; other unqualified outer reads are still judged.
+  After a plain column of a base table, an unqualified outer read reports.
   A row comparison fixes each of its columns: `(id, note) = ($1, $2)`, and `IN` with a
   list of rows.
   Raw equality on a column also fixes an allowlisted function of that column.

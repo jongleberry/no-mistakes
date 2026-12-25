@@ -25,6 +25,17 @@ pub struct SqlBoundPin {
     pub single_value: bool,
 }
 
+/// Bare-identifier sites compared to a column or expression of this item via
+/// `=`, `IN`, or `IS NOT DISTINCT FROM`, so evaluation can check if an outer
+/// bare read may fix a unique or view key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlBarePinCandidate {
+    pub column: String,
+    pub unqualified_candidate: bool,
+    pub expression: Option<Expr>,
+    pub sites: Vec<sqlparser::tokenizer::Location>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlPinSource {
     /// A literal, placeholder, list, array or scalar subquery: a value the caller sizes.

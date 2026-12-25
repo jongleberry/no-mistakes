@@ -7,6 +7,7 @@ use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
 mod beside;
+mod globs;
 mod lexical;
 mod reexports;
 mod rivals;
@@ -24,6 +25,7 @@ pub(super) struct Resolver<'a, 'facts> {
     pub(super) targets: RefCell<Vec<Module<'a>>>,
     pub(super) searched: RefCell<FxHashSet<(Module<'a>, String)>>,
     pub(super) rivals: beside::Rivals<'a>,
+    pub(super) globs: globs::Globs<'a>,
 }
 
 impl<'a> Resolver<'a, '_> {
@@ -165,9 +167,20 @@ impl<'a> Resolver<'a, '_> {
 
     fn resolve_in(
         &self,
+        module: Module<'a>,
+        segments: &[String],
+        aliases_left: usize,
+    ) -> Option<Module<'a>> {
+        self.resolve_from(module, segments, aliases_left, false)
+    }
+
+    /// With `supplied`, the globs of `module` are already followed for the first name.
+    fn resolve_from(
+        &self,
         mut module: Module<'a>,
         segments: &[String],
         aliases_left: usize,
+        supplied: bool,
     ) -> Option<Module<'a>> {
         for (position, segment) in segments.iter().enumerate() {
             let rest = &segments[position..];
@@ -179,7 +192,7 @@ impl<'a> Resolver<'a, '_> {
                 return resolved;
             };
             self.pass_rival_children(&module, rest, aliases_left);
-            self.pass_beside(&module, rest, aliases_left);
+            self.pass_beside(&module, rest, aliases_left, position > 0 || !supplied);
             module = child?;
         }
         Some(module)

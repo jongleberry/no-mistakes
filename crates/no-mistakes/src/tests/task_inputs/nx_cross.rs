@@ -36,6 +36,7 @@ pub(super) fn compile_cross(
     view: &TaskInputView<'_>,
     from: &Referencing<'_>,
     cross: &[CrossInput],
+    own: &[FileSet],
     warnings: &mut Vec<Warning>,
 ) -> Vec<FileSet> {
     if cross.is_empty() {
@@ -102,14 +103,6 @@ pub(super) fn compile_cross(
             }
         }
     }
-    if walked && analyzes_sources(view, from.nx_json) {
-        warnings.push(unanalyzable_warning(
-            from.file,
-            "Nx also infers project dependencies from source imports, which are not followed, so \
-             this selection can be incomplete; declare them in `implicitDependencies` or \
-             `package.json`",
-        ));
-    }
     for kept in &gaps.kept {
         warnings.push(unanalyzable_warning(from.file, kept.as_str()));
     }
@@ -121,6 +114,20 @@ pub(super) fn compile_cross(
     }
     if everything || !gaps.problems.is_empty() {
         sets.push(FileSet::everything());
+    }
+    // Nothing is missing from a selection that already holds every file.
+    if walked
+        && analyzes_sources(view, from.nx_json)
+        && !own.iter().chain(&sets).any(FileSet::selects_everything)
+    {
+        warnings.push(unanalyzable_warning(
+            from.file,
+            format!(
+                "Nx also infers project dependencies from source imports, which task inputs \
+                 never follow, so this selection can be incomplete; {}",
+                view.import_remedy
+            ),
+        ));
     }
     sets
 }

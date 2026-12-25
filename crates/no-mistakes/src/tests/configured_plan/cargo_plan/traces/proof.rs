@@ -53,26 +53,29 @@ impl<'a> Proof<'a> {
                 return false;
             }
         }
-        let graph = self.graph;
-        let (all, named) = self.reach.entry(changed.to_path_buf()).or_insert_with(|| {
-            (
-                dependents(facts, graph, changed, true),
-                dependents(facts, graph, changed, false),
-            )
-        });
-        named.contains(test) || !all.contains(test)
+        !self.guesses(test, changed)
+    }
+
+    /// Whether only links that add tests lead from `changed` to `test`. Such a
+    /// test is selected, and must not be a reason to leave others out.
+    pub(super) fn guesses(&mut self, test: &Path, changed: &Path) -> bool {
+        let (all, named) = self.reach(changed);
+        all.contains(test) && !named.contains(test)
     }
 
     /// Every file that uses `changed`, through any link.
     pub(super) fn users(&mut self, changed: &Path) -> &PathSet {
+        &self.reach(changed).0
+    }
+
+    fn reach(&mut self, changed: &Path) -> &(PathSet, PathSet) {
         let (facts, graph) = (self.facts, self.graph);
-        let reach = self.reach.entry(changed.to_path_buf()).or_insert_with(|| {
+        self.reach.entry(changed.to_path_buf()).or_insert_with(|| {
             (
                 dependents(facts, graph, changed, true),
                 dependents(facts, graph, changed, false),
             )
-        });
-        &reach.0
+        })
     }
 
     /// Whether the plan could run an integration test of `package`.
@@ -128,8 +131,8 @@ fn dependents(
 
 /// Integration tests can run a binary without naming any source file. Returns
 /// the packages whose binary uses `changed` while none of their integration
-/// tests is among the traced tests. A test that mounts `changed` does not count:
-/// it runs its own copy.
+/// tests is in `reached`, the tests that more than a guess leads to. A test that
+/// mounts `changed` does not count: it runs its own copy.
 pub(super) fn untested_binaries(
     facts: &RustTestFacts,
     users: &PathSet,

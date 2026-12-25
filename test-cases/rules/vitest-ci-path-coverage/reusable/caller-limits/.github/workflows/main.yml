@@ -1,0 +1,8 @@
+name: Main
+on:
+  push:
+    paths-ignore:
+      - "billing/**"
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml

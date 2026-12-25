@@ -20,3 +20,9 @@ pub(super) fn extract_test_target_names(package_swift: &str) -> Vec<String> {
     names.dedup();
     names
 }
+
+/// Whether `[item]` is a list of static bindings.
+pub(super) fn is_static_item(item: &str) -> bool {
+    let list = format!("[{item}]");
+    super::bindings::has_static_bindings(&parse_tree(&list), &list, 0..list.len())
+}

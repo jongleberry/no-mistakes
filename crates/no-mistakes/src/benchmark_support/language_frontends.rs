@@ -19,7 +19,7 @@ pub struct LanguageFrontendFixture {
 }
 
 /// Stable counts from the production language-frontend collectors.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Deserialize)]
 pub struct LanguageFrontendSummary {
     pub files: usize,
     pub parsed_files: usize,
@@ -30,6 +30,41 @@ pub struct LanguageFrontendSummary {
     pub edges: usize,
     pub queue_edges: usize,
     pub glob_matches: usize,
+}
+
+impl LanguageFrontendSummary {
+    /// Expected `fixtures/lang-frontends` counts shared by the unit test and
+    /// `language-frontends` benchmarks so they cannot drift apart.
+    pub fn expected() -> Self {
+        serde_json::from_str(include_str!("language_frontends/expected.json"))
+            .expect("valid language-frontends expected counts JSON")
+    }
+
+    pub fn facts_only(self) -> Self {
+        Self {
+            edges: 0,
+            queue_edges: 0,
+            glob_matches: 0,
+            ..self
+        }
+    }
+
+    pub fn edges_only(self) -> Self {
+        Self {
+            files: self.files,
+            edges: self.edges,
+            queue_edges: self.queue_edges,
+            ..Self::default()
+        }
+    }
+
+    pub fn globs_only(self) -> Self {
+        Self {
+            files: self.files,
+            glob_matches: self.glob_matches,
+            ..Self::default()
+        }
+    }
 }
 
 pub fn language_frontend_fixture() -> LanguageFrontendFixture {

@@ -67,7 +67,11 @@ pub fn identifier_sources<'a>(
         outside::retain(graph, facts, call, bindings, &outside_holes, &mut out);
         return out;
     }
-    interpolations(graph, facts, call, bindings)
+    let mut out = interpolations(graph, facts, call, bindings);
+    for hole in identifier_holes::tagged_outside(facts, call) {
+        outside::release(graph, facts, call, bindings, hole, &mut out);
+    }
+    out
 }
 
 pub fn is_process_env(expr: &ValueExpression) -> bool {

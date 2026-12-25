@@ -2,7 +2,9 @@ use super::{
     BindingPattern, Expression, IdentifierAssignment, IdentifierInitializer, ImportCollector,
     ValueExpression,
 };
+use crate::extract::TextOrigin;
 use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, VariableDeclarator};
+use oxc_syntax::operator::AssignmentOperator;
 
 impl ImportCollector {
     pub fn note_identifier_initializer(&mut self, declarator: &VariableDeclarator<'_>) {
@@ -30,6 +32,7 @@ impl ImportCollector {
                 })
         };
         let owner = self.current_function_id();
+        let origin = declarator.init.as_ref().and_then(assigned_origin);
         self.identifier_initializers
             .entry(scope)
             .or_default()
@@ -39,6 +42,7 @@ impl ImportCollector {
                     declared_at: declarator.span.start,
                     owner,
                     value,
+                    origin,
                 },
             );
     }
@@ -47,7 +51,11 @@ impl ImportCollector {
         &self,
         assignment: &AssignmentExpression<'_>,
     ) -> Option<Box<IdentifierAssignment>> {
-        if !self.collect_identifier_provenance || !assignment.operator.is_assign() {
+        // `a += b` holds `b` too, and `a ||= b` holds either. Neither ends what
+        // `a` held. Arithmetic gives a number, which says nothing here.
+        let keeps =
+            assignment.operator.is_logical() || assignment.operator == AssignmentOperator::Addition;
+        if !self.collect_identifier_provenance || !(keeps || assignment.operator.is_assign()) {
             return None;
         }
         let AssignmentTarget::AssignmentTargetIdentifier(target) = &assignment.left else {
@@ -60,10 +68,12 @@ impl ImportCollector {
         Some(Box::new(IdentifierAssignment {
             completed_at: assignment.span.end,
             owner: self.current_function_id(),
-            unconditional: !self.conditional_execution
+            unconditional: !keeps
+                && !self.conditional_execution
                 && !self.receiver_write_is_conditional
                 && self.replacement_region.is_none(),
             value: self.identifier_assignment_expression(&assignment.right),
+            origin: assigned_origin(&assignment.right),
             initial: None,
         }))
     }
@@ -150,6 +160,33 @@ impl ImportCollector {
             write.assigned = Some(value);
         }
     }
+}
+
+/// The literal parts of an assigned value, in the order that
+/// `identifier_assignment_expression` keeps them.
+fn assigned_origin(expression: &Expression<'_>) -> Option<TextOrigin> {
+    let expression = crate::syntax_helpers::unwrap_ts_wrappers(expression);
+    if super::super::templates::literal_argument(expression) {
+        return Some(TextOrigin {
+            literal: true,
+            ..Default::default()
+        });
+    }
+    let operands: Vec<&Expression<'_>> = match expression {
+        Expression::TemplateLiteral(template) => template.expressions.iter().collect(),
+        Expression::BinaryExpression(binary) => vec![&binary.left, &binary.right],
+        Expression::ConditionalExpression(value) => vec![&value.consequent, &value.alternate],
+        Expression::LogicalExpression(value) => vec![&value.left, &value.right],
+        Expression::SequenceExpression(value) => {
+            return value.expressions.last().and_then(assigned_origin)
+        }
+        _ => return None,
+    };
+    let parts: Vec<_> = operands.into_iter().map(assigned_origin).collect();
+    parts.iter().any(Option::is_some).then_some(TextOrigin {
+        parts,
+        ..Default::default()
+    })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

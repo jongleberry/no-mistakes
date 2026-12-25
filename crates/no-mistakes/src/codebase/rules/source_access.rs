@@ -14,6 +14,44 @@ pub(crate) use no_mistakes_rule_kernel::source_access::{
     checked_source, invalid_utf8, read_failure, read_language_source, unanalyzable_source,
 };
 
+pub(crate) fn read_selected_source(
+    root: &std::path::Path,
+    path: &std::path::Path,
+    rule_id: &str,
+    sources: &SourceStore,
+    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+) -> std::result::Result<Arc<str>, Box<super::RuleFinding>> {
+    sources.read_source_path(path).map_err(|error| {
+        if let Some(session) = session {
+            session.record_check_file_analysis_gap(rule_id, path);
+        }
+        Box::new(read_failure(root, path, rule_id, &error))
+    })
+}
+
+pub(crate) fn collect_parallel_diagnostics(
+    config: &crate::config::v2::NoMistakesConfig,
+    rule_id: &str,
+    run: impl Fn(
+            &crate::config::v2::schema::RuleDef,
+        )
+            -> anyhow::Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics>
+        + Sync
+        + Send,
+) -> anyhow::Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
+    use rayon::prelude::*;
+    let outputs: anyhow::Result<Vec<_>> = config
+        .rule_applications(rule_id)
+        .into_par_iter()
+        .map(run)
+        .collect();
+    let mut diagnostics = no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default();
+    for output in outputs? {
+        diagnostics.append(output);
+    }
+    Ok(super::file_diagnostics::sorted(diagnostics))
+}
+
 pub(crate) fn suppress_invalid_utf8(
     findings: &mut Vec<super::RuleFinding>,
     error: &std::io::Error,

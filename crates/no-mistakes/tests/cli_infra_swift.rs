@@ -271,3 +271,31 @@ fn swift_queries_show_the_line_of_an_unread_target() {
     assert_eq!(warnings["warnings"], json["warnings"]);
     assert!(plan("md").contains("(`Package.swift:50`)"));
 }
+
+#[test]
+fn graph_queries_warn_on_stderr_about_unread_swift_projects() {
+    let manifests = fixture("swift-manifest-target-helpers").with_file_name("unread");
+    let xcode = fixture("swift-xcode-broken");
+    let cases = [
+        (
+            &manifests,
+            "Sources/Core/Core.swift",
+            "warning: Package.swift:50: Incomplete Swift package manifest analysis.",
+        ),
+        (
+            &xcode,
+            "ios/SampleTests.swift",
+            "Broken.xcodeproj/project.pbxproj: Incomplete Xcode project analysis.",
+        ),
+    ];
+    for (root, file, expected) in cases {
+        for command in ["dependents", "dependencies"] {
+            for format in ["json", "paths"] {
+                let output = run_in(root, &[command, file, "--format", format]);
+                assert!(output.status.success(), "{command} {format} failed");
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                assert!(stderr.contains(expected), "{command} {format}: {stderr}");
+            }
+        }
+    }
+}

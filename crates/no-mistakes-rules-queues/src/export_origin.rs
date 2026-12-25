@@ -59,11 +59,15 @@ pub fn follow_export<R: ImportResolverFacade>(
         resolver,
         remapper,
         stable: kind == FollowKind::Stable,
-        visited: HashSet::new(),
+        active: HashSet::new(),
+        memo: HashMap::new(),
         seen: BTreeSet::new(),
         unread: BTreeSet::new(),
     };
-    let end = walk.resolve(path, export);
+    let end = match walk.resolve(path, export).0 {
+        Outcome::End(end) => Some(end),
+        Outcome::Empty | Outcome::Conflict => None,
+    };
     FollowedExport {
         end,
         seen: walk.seen.into_iter().collect(),
@@ -71,11 +75,11 @@ pub fn follow_export<R: ImportResolverFacade>(
     }
 }
 
-pub(super) enum Step {
-    Follow(String, String),
-    Origin { binding: String, export: String },
-    Stars(Vec<String>),
-    Done,
+#[derive(Clone, Eq, PartialEq)]
+enum Outcome {
+    Empty,
+    Conflict,
+    End(ExportEnd),
 }
 
 struct Walk<'a, R> {
@@ -83,88 +87,110 @@ struct Walk<'a, R> {
     resolver: &'a R,
     remapper: &'a dyn PathRemapper,
     stable: bool,
-    visited: HashSet<(PathBuf, String)>,
+    active: HashSet<(PathBuf, String)>,
+    memo: HashMap<(PathBuf, String), Outcome>,
     seen: BTreeSet<String>,
     unread: BTreeSet<PathBuf>,
 }
 
 impl<R: ImportResolverFacade> Walk<'_, R> {
-    fn resolve(&mut self, path: &Path, export: &str) -> Option<ExportEnd> {
-        let export = if export == BOUND_DEFAULT {
-            "default"
-        } else {
-            export
+    fn resolve(&mut self, path: &Path, export: &str) -> (Outcome, bool) {
+        let export = match export {
+            BOUND_DEFAULT => "default",
+            other => other,
         };
         self.seen.insert(export.to_string());
-        if !self
-            .visited
-            .insert((path.to_path_buf(), export.to_string()))
-        {
-            return None;
+        let key = (path.to_path_buf(), export.to_string());
+        if let Some(outcome) = self.memo.get(&key) {
+            return (outcome.clone(), false);
         }
+        if !self.active.insert(key.clone()) {
+            return (Outcome::Empty, true);
+        }
+        let (outcome, hit_cycle) = self.resolve_uncached(path, export);
+        self.active.remove(&key);
+        if !hit_cycle {
+            self.memo.insert(key, outcome.clone());
+        }
+        (outcome, hit_cycle)
+    }
+
+    fn resolve_uncached(&mut self, path: &Path, export: &str) -> (Outcome, bool) {
         let Some(file) = self.facts.get(path) else {
-            return Some(ExportEnd::NoFacts {
-                file: path.to_path_buf(),
-            });
+            return (
+                Outcome::End(ExportEnd::NoFacts {
+                    file: path.to_path_buf(),
+                }),
+                false,
+            );
         };
         if self.stable && file.blocked_enqueue_exports.contains(export) {
-            return None;
+            return (Outcome::Empty, false);
         }
-        let step = decide(file, export, self.stable);
-        match step {
+        match decide(file, export, self.stable) {
             Step::Follow(specifier, imported) => self.follow(path, &specifier, &imported),
-            Step::Origin { binding, export } => Some(ExportEnd::Origin(ExportOrigin {
-                file: path.to_path_buf(),
-                binding,
-                export,
-            })),
+            Step::Origin { binding, export } => {
+                let file = path.to_path_buf();
+                let end = ExportEnd::Origin(ExportOrigin {
+                    file,
+                    binding,
+                    export,
+                });
+                (Outcome::End(end), false)
+            }
             Step::Stars(specifiers) => self.stars(path, export, &specifiers),
-            Step::Done => None,
+            Step::Done => (Outcome::Empty, false),
         }
     }
 
-    fn follow(&mut self, path: &Path, specifier: &str, export: &str) -> Option<ExportEnd> {
+    fn follow(&mut self, path: &Path, specifier: &str, export: &str) -> (Outcome, bool) {
         self.seen.insert(export.to_string());
         let next = self
             .resolver
             .resolve(specifier, path)
-            .and_then(|next| self.remapper.remap(&next))?;
-        self.resolve(&next, export)
+            .and_then(|next| self.remapper.remap(&next));
+        next.map_or((Outcome::Empty, false), |next| self.resolve(&next, export))
     }
 
-    fn stars(&mut self, path: &Path, export: &str, specifiers: &[String]) -> Option<ExportEnd> {
+    fn stars(&mut self, path: &Path, export: &str, specifiers: &[String]) -> (Outcome, bool) {
         let mut matched = None;
         let mut no_facts = Vec::new();
+        let mut hit_cycle = false;
         for specifier in specifiers {
-            let base = self.visited.clone();
-            let origin = self.follow(path, specifier, export);
-            let branch = std::mem::replace(&mut self.visited, base);
-            let Some(origin) = origin else {
-                continue;
-            };
-            match origin {
-                ExportEnd::NoFacts { file } => no_facts.push(file),
-                ExportEnd::Origin(origin) => {
+            let (outcome, branch_cycle) = self.follow(path, specifier, export);
+            hit_cycle |= branch_cycle;
+            match outcome {
+                Outcome::Empty => {}
+                Outcome::Conflict => return (Outcome::Conflict, hit_cycle),
+                Outcome::End(ExportEnd::NoFacts { file }) => no_facts.push(file),
+                Outcome::End(ExportEnd::Origin(origin)) => {
                     if matched.as_ref().is_some_and(|previous| previous != &origin) {
-                        return None;
+                        return (Outcome::Conflict, hit_cycle);
                     }
-                    self.visited.extend(branch);
                     matched = Some(origin);
                 }
             }
         }
         if let Some(origin) = matched {
-            return no_facts.is_empty().then_some(ExportEnd::Origin(origin));
+            let end = ExportEnd::Origin(origin);
+            let outcome = if no_facts.is_empty() {
+                Outcome::End(end)
+            } else {
+                Outcome::Conflict
+            };
+            return (outcome, hit_cycle);
         }
-        let first = no_facts.first()?.clone();
+        let Some(first) = no_facts.first().cloned() else {
+            return (Outcome::Empty, hit_cycle);
+        };
         self.unread.extend(no_facts);
-        Some(ExportEnd::NoFacts { file: first })
+        (Outcome::End(ExportEnd::NoFacts { file: first }), hit_cycle)
     }
 }
 
 #[path = "export_origin_decide.rs"]
 mod decide;
-use decide::decide;
+use decide::{decide, Step};
 
 #[cfg(test)]
 #[path = "export_origin_tests.rs"]

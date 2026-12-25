@@ -150,6 +150,31 @@ fn namespace_member_export_keeps_queue_origin_for_missing_options() {
 }
 
 #[test]
+fn default_export_list_queue_resolves_for_configured_enqueue_wrapper() {
+    let (code, check) = check_json("default-export-list-wrapper");
+    assert_eq!(code, Some(1), "{check}");
+    let rows = check["queues"].as_array().unwrap();
+    assert!(
+        rows.iter().all(|row| row["kind"] != "unmatched-producer"),
+        "{check}"
+    );
+    let finding = rows
+        .iter()
+        .find(|row| row["kind"] == "missing-job-option" && row["job"] == "send")
+        .unwrap_or_else(|| panic!("missing send finding: {check}"));
+    assert_eq!(finding["file"], "src/use.ts", "{check}");
+    assert_eq!(finding["queueFile"], "src/queue.ts", "{check}");
+    assert_eq!(finding["queueName"], "jobs", "{check}");
+
+    let edges = queues_json("default-export-list-wrapper", "edges");
+    assert_eq!(
+        edges,
+        serde_json::json!([{"from": "src/use.ts", "to": "src/queue.ts#send", "kind": "queue-enqueue"}]),
+        "{edges}"
+    );
+}
+
+#[test]
 fn queue_required_options_resolved_receiver_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/check/queue-required-resolution");

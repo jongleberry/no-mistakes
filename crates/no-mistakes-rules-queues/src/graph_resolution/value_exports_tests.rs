@@ -194,3 +194,36 @@ fn resolves_default_import_aliases_and_export_default_declarations() {
         local_canonical
     );
 }
+
+#[test]
+fn resolves_explicit_export_list_as_default() {
+    let mut barrel = FileFacts::default();
+    barrel
+        .string_imports
+        .insert("sweep".into(), ("./maintenance".into(), "sweep".into()));
+    barrel.imports.push(ImportBinding {
+        local: "sweep".into(),
+        imported: "sweep".into(),
+        source: "./maintenance".into(),
+    });
+    barrel.reexports.push(("default".into(), "sweep".into()));
+    let mut star = FileFacts::default();
+    star.star_exports.push("./maintenance".into());
+    let facts = HashMap::from([
+        (PathBuf::from("/maintenance.ts"), with_exported("sweep")),
+        (PathBuf::from("/barrel.ts"), barrel),
+        (PathBuf::from("/star.ts"), star),
+    ]);
+    let edges = [
+        ("/barrel.ts", "./maintenance", "/maintenance.ts"),
+        ("/star.ts", "./maintenance", "/maintenance.ts"),
+    ];
+    assert_eq!(
+        resolve_case(&facts, &edges, "/barrel.ts", "default"),
+        resolved("/maintenance.ts", "sweep")
+    );
+    assert_eq!(
+        resolve_case(&facts, &edges, "/star.ts", "default"),
+        unresolved(&["default"])
+    );
+}

@@ -382,9 +382,8 @@ fn queue_policies_follow_the_namespace_that_the_enqueue_names_check_json_snapsho
     assert_eq!(findings(unrelated), [ORDERS, shipping], "{unrelated}");
 }
 
-#[test]
-fn queue_policies_stay_incomplete_when_two_star_exports_are_unread() {
-    let fixture = root("two-broken-stars").canonicalize().unwrap();
+fn check_incomplete_and_warnings(name: &str) -> (Option<i32>, Vec<String>, usize, Value) {
+    let fixture = root(name).canonicalize().unwrap();
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args([
             "--lock-timeout",
@@ -399,20 +398,30 @@ fn queue_policies_stay_incomplete_when_two_star_exports_are_unread() {
         ])
         .output()
         .expect("check command");
-    assert_eq!(
-        output.status.code(),
-        Some(1),
-        "{}",
-        String::from_utf8_lossy(&output.stdout)
-    );
     let body: Value = serde_json::from_slice(&output.stdout).expect("check json");
     let report = serde_json::json!({ "report": body });
     let prefix = format!("{}/", fixture.display());
-    let mut files: Vec<&str> = incomplete(&report)
+    let mut files: Vec<String> = incomplete(&report)
         .into_iter()
-        .map(|file| file.strip_prefix(&prefix).unwrap_or(file))
+        .map(|file| file.strip_prefix(&prefix).unwrap_or(file).to_string())
         .collect();
     files.sort_unstable();
+    let warnings = warned(&report, "No link to a queue");
+    (output.status.code(), files, warnings, body)
+}
+
+#[test]
+fn queue_policies_stay_incomplete_when_two_star_exports_are_unread() {
+    let (code, files, warnings, body) = check_incomplete_and_warnings("two-broken-stars");
+    assert_eq!(code, Some(1), "{body}");
     assert_eq!(files, ["src/one.ts", "src/two.ts"], "{body}");
-    assert_eq!(warned(&report, "No link to a queue"), 0, "{body}");
+    assert_eq!(warnings, 0, "{body}");
+}
+
+#[test]
+fn queue_policies_stay_incomplete_when_default_export_list_reexports_unread_file() {
+    let (code, files, warnings, body) = check_incomplete_and_warnings("default-export-list");
+    assert_eq!(code, Some(1), "{body}");
+    assert_eq!(files, ["src/unread.ts"], "{body}");
+    assert_eq!(warnings, 0, "{body}");
 }

@@ -1,5 +1,11 @@
-use super::Step;
 use crate::extract::FileFacts;
+
+pub(super) enum Step {
+    Follow(String, String),
+    Origin { binding: String, export: String },
+    Stars(Vec<String>),
+    Done,
+}
 
 pub(super) fn decide(file: &FileFacts, export: &str, stable: bool) -> Step {
     if file.exported_values.contains(export) {
@@ -27,18 +33,18 @@ pub(super) fn decide(file: &FileFacts, export: &str, stable: bool) -> Step {
     if let Some((specifier, imported)) = file.export_from.get(export) {
         return Step::Follow(specifier.clone(), imported.clone());
     }
-    if export == "default" {
-        return file
-            .default_export_alias
-            .as_deref()
-            .map_or(Step::Done, |local| alias_step(file, local, export));
-    }
     if let Some((_, local)) = file
         .reexports
         .iter()
         .find(|(exported, _)| exported == export)
     {
         return alias_step(file, local, export);
+    }
+    if export == "default" {
+        return file
+            .default_export_alias
+            .as_deref()
+            .map_or(Step::Done, |local| alias_step(file, local, export));
     }
     if stable && file.explicit_enqueue_exports.contains(export) {
         return Step::Done;

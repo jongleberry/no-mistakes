@@ -55,3 +55,10 @@ fn every_ordinary_vitest_config_json_matches_snapshot() {
 fn every_vitest_package_config_json_matches_snapshot() {
     assert_forms("vitest_config_packages", "vitest-config-packages");
 }
+
+/// A `root`, a merged base or a changed `exclude` list that was not read. The rules
+/// judge no test that Vitest can leave out, and name the config as `incomplete`.
+#[test]
+fn every_unread_vitest_config_part_json_matches_snapshot() {
+    assert_forms("vitest_config_unread_parts", "vitest-config-unread-parts");
+}

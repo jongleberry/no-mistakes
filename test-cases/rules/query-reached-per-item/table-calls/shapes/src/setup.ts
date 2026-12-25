@@ -37,6 +37,13 @@ patch(patchedLater);
 const both: App = createApp();
 both.mode = "items";
 both.mode = read;
+const patchedLog: App = createApp.log();
+patchedLog.level = "debug";
+patchedLog.level = (id: string) => read(id);
+const replacedLocals: App = createApp();
+replacedLocals.locals = { item: read };
+const assignedLocals: App = createApp();
+Object.assign(assignedLocals.locals, { item: read });
 shared.item = read;
 
 export function setUpObjects(ids: string[], kind: string) {
@@ -45,6 +52,7 @@ export function setUpObjects(ids: string[], kind: string) {
     api[kind](id);
     log[kind](id);
     aliased[kind](id);
+    aliased.locals[kind](id);
     passed[kind](id);
     settings[kind](id);
     titledApp[kind](id);
@@ -59,6 +67,10 @@ export function replacedMembers(ids: string[], kind: string) {
     patchedAlias[kind](id); // reported
     patchedLater[kind](id); // reported
     both[kind](id); // reported
+    patchedLog[kind](id); // reported
+    app.locals[kind](id); // reported
+    replacedLocals.locals[kind](id); // reported
+    assignedLocals.locals[kind](id); // reported
     shared[kind](id); // reported
   }
 }
@@ -69,4 +81,8 @@ function configure(given: App) {
 
 function patch(given: App) {
   given.item = (id: string) => read(id);
+}
+
+function recordEntry(entry: { level: string }, level: string) {
+  entry.level = level;
 }

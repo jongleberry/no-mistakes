@@ -9,50 +9,50 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 16,
-          "message": "src/query.ts:16: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1;/n    SELECT FROM;/n    SELECT id FROM accounts\"",
-          "rule": "postgres-lock-ordering",
+          "message": "src/query.ts:16: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…};/n    SELECT FROM;/n    SELECT id FROM accounts\"",
+          "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT id FROM ${tables.current};",
-          "target": "row-lock-order"
+          "target": "statement:CREATE TABLE"
         },
         {
           "file": "src/query.ts",
           "line": 16,
-          "message": "src/query.ts:16: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1;/n    SELECT FROM;/n    SELECT id FROM accounts\"",
-          "rule": "postgres-sql-statement-policy",
+          "message": "src/query.ts:16: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…};/n    SELECT FROM;/n    SELECT id FROM accounts\"",
+          "rule": "postgres-lock-ordering",
           "sourceLine": "query(`SELECT id FROM ${tables.current};",
-          "target": "statement:CREATE TABLE"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 5,
-          "message": "src/query.ts:5: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1;/n    SELECT FROM;/n    SELECT id FROM accounts\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "query(`SELECT id FROM ${table};",
           "target": "row-lock-order"
         },
         {
           "file": "src/query.ts",
           "line": 5,
-          "message": "src/query.ts:5: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1;/n    SELECT FROM;/n    SELECT id FROM accounts\"",
+          "message": "src/query.ts:5: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…};/n    SELECT FROM;/n    SELECT id FROM accounts\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT id FROM ${table};",
           "target": "statement:CREATE TABLE"
         },
         {
           "file": "src/query.ts",
-          "line": 8,
-          "message": "src/query.ts:8: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT (._);/n    SELECT id FROM sql_placeholder_1;/n    SELECT FROM;/n    SELECT id FROM accounts\"",
+          "line": 5,
+          "message": "src/query.ts:5: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…};/n    SELECT FROM;/n    SELECT id FROM accounts\"",
           "rule": "postgres-lock-ordering",
-          "sourceLine": "query(`SELECT (._);",
+          "sourceLine": "query(`SELECT id FROM ${table};",
           "target": "row-lock-order"
         },
         {
           "file": "src/query.ts",
           "line": 8,
-          "message": "src/query.ts:8: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: invalid-sql, opaque-sql-tail; known SQL prefix \"SELECT (._);/n    SELECT id FROM sql_placeholder_1;/n    SELECT FROM;/n    SELECT id FROM accounts\"",
+          "message": "src/query.ts:8: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzable: ignore; executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT (._);/n    SELECT id FROM ${…};/n    SELECT FROM;/n    SELECT id FROM accounts\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT (._);",
           "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 8,
+          "message": "src/query.ts:8: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT (._);/n    SELECT id FROM ${…};/n    SELECT FROM;/n    SELECT id FROM accounts\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(`SELECT (._);",
+          "target": "row-lock-order"
         }
       ],
       "codebase": [],

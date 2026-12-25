@@ -75,7 +75,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/unrecoverable.ts",
           "line": 8,
-          "message": "src/unrecoverable.ts:8: postgres-bounded-statements application #0 has unresolved SQL for delete, select, update: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/unrecoverable.ts:8: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(statement);",
           "target": "delete, select, update"

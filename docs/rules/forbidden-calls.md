@@ -23,6 +23,10 @@ Static destructuring of the global `Bun` object preserves the identity of every
 member. For example, `const { write: save } = Bun` makes `save(...)` a call to
 `Bun.write`. A parameter named `Bun` shadows the global. Its alias can still produce an `unknown call` finding.
 
+A global is the same function through the global object, so forbidding
+`setTimeout` also forbids `window.setTimeout()` and `globalThis.setTimeout()`.
+A test helper with its own `window` parameter is left alone.
+
 ## What it catches
 
 It reports selected call or constructor occurrences reachable from configured
@@ -35,7 +39,9 @@ receivers (`browser.waitForTimeout()`), `this.waitForTimeout()`, static
 computed members (`page["waitForTimeout"]()`), and chained receivers recorded
 as `<unknown>.waitForTimeout()` all match `terminal: waitForTimeout`. Dynamic
 computed access such as `page[method]()` and other unresolved, shadowed, or
-dynamic calls report `unknown call` by default. Instance calls through `this`
+dynamic calls report `unknown call` by default. Such a report says that the rule
+cannot judge the call, so the `unanalyzable` policy decides whether it fails.
+Instance calls through `this`
 on exported classes (or classes with exported descendants) also report
 `unknown call` when the target member is `public` or `protected`, because a
 subclass outside the file can override it. Visibility belongs to the called

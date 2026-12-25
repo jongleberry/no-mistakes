@@ -23,10 +23,9 @@ pub(super) fn analyzer<'a>(
     call_map: &'a FxHashMap<(u32, u32), &'a EmbeddedSqlCall>,
     handles: Option<HandleMode<'a>>,
 ) -> Analyzer<'a> {
-    let (imports, top_scope, next_id) = collect_imports(program);
+    let (top_scope, next_id) = collect_imports(program);
     Analyzer {
         call_map,
-        imports,
         scopes: vec![top_scope],
         next_id,
         results: FxHashMap::default(),

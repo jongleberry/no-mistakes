@@ -28,10 +28,9 @@ pub(super) fn callers(
     let target = class.node();
     let mut callers: Vec<_> = graph
         .edges
-        .edges()
-        .iter()
-        .filter(|edge| edge.kind == EdgeKind::Call && edge.to == target)
-        .map(|edge| match &edge.from {
+        .iter_edges()
+        .filter(|(_, to, kind)| **kind == EdgeKind::Call && *to == &target)
+        .map(|(from, _, _)| match from {
             NodeId::File(file) => (relative(root, file).to_string(), None),
             NodeId::Symbol { file, symbol, .. } => {
                 (relative(root, file).to_string(), Some(symbol.to_string()))
@@ -49,10 +48,9 @@ pub(super) fn bases(graph: &DepGraph, class: &ClassDeclaration) -> Vec<Option<Ca
     let source = class.node();
     graph
         .edges
-        .edges()
-        .iter()
-        .filter(|edge| edge.kind == EdgeKind::Extends && edge.from == source)
-        .map(|edge| match &edge.to {
+        .iter_edges()
+        .filter(|(from, _, kind)| **kind == EdgeKind::Extends && *from == &source)
+        .map(|(_, to, _)| match to {
             NodeId::Symbol { callable_id, .. } => *callable_id,
             other => panic!("expected a symbol, got {other:?}"),
         })
@@ -169,10 +167,9 @@ fn a_graph_built_for_calls_alone_still_resolves_namespace_members() {
     assert!(graph.class_declarations().is_empty());
     let targets: Vec<_> = graph
         .edges
-        .edges()
-        .iter()
-        .filter(|edge| edge.kind == EdgeKind::Call)
-        .filter_map(|edge| match (&edge.from, &edge.to) {
+        .iter_edges()
+        .filter(|(_, _, kind)| **kind == EdgeKind::Call)
+        .filter_map(|(from, to, _)| match (from, to) {
             (
                 NodeId::Symbol { file, symbol, .. },
                 NodeId::Symbol {
@@ -474,7 +471,6 @@ fn an_extends_only_graph_marks_the_same_namespaces_escaped() {
     assert!(class(&extends_only, "LostClass", Some("Lost")).namespace_escaped);
     assert!(extends_only
         .edges
-        .edges()
-        .iter()
-        .all(|edge| edge.kind != EdgeKind::Call));
+        .iter_edges()
+        .all(|(_, _, kind)| *kind != EdgeKind::Call));
 }

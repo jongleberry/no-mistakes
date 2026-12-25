@@ -127,7 +127,7 @@ fn type_only_export(graph: &DepGraph, symbol: &NodeId, file: &Path) -> bool {
         .dependents_of_node(symbol)
         .into_iter()
         .flatten()
-        .filter(|(source, _)| source == &module);
+        .filter(|(source, _)| *source == &module);
     matches!(exports.next(), Some((_, EdgeKind::TypeImport))) && exports.next().is_none()
 }
 

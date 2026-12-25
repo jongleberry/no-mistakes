@@ -18,6 +18,7 @@ impl<'a> TsCollector<'a> {
         let before_reachable = self.reachable;
         self.push_break_exit_frame(label, true);
         self.loop_depth += 1;
+        self.forget_absent_members_set_in(stmt.span);
         self.scope_stack.push(stmt.span);
         self.walk_for_iteration(stmt);
         // The update runs after a finished iteration, not before a first-iteration break.

@@ -105,7 +105,16 @@ pub(super) const TEST_FIELDS: &[&str] = &[
     "watchTriggerPatterns",
 ];
 
-/// Methods of lists, strings and `Object` that return a new value.
+/// The ones among them whose value is a list, but not one of tests.
+pub(super) const LIST_FIELDS: &[&str] = &[
+    "alias",
+    "execArgv",
+    "reporters",
+    "snapshotSerializers",
+    "watchTriggerPatterns",
+];
+
+/// Methods of lists, strings and `Object` that change nothing the config reads.
 pub(super) const READING_METHODS: &[&str] = &[
     "concat",
     "endsWith",
@@ -115,6 +124,7 @@ pub(super) const READING_METHODS: &[&str] = &[
     "find",
     "flat",
     "flatMap",
+    "freeze",
     "from",
     "fromEntries",
     "includes",

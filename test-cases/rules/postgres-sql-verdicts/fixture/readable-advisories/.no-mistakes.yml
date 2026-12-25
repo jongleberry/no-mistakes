@@ -1,0 +1,29 @@
+version: 2
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzableSql: advise
+  - rule: postgres-idempotent-insert
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzableSql: advise
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedStatements: [DROP TABLE]
+      unanalyzableSql: advise
+  - rule: postgres-sql-statement-policy
+    name: audit
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedStatements: [TRUNCATE]
+      unanalyzableSql: advise

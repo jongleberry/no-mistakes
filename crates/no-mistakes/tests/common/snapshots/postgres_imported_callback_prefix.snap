@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "callers.mts",
           "line": 10,
-          "message": "callers.mts:10: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "callers.mts:10: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "export const opaque = (statement: SqlStatement) => page(statement, undefined, value => read(value));",
           "target": "leading-annotation"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "callers.mts",
           "line": 11,
-          "message": "callers.mts:11: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "callers.mts:11: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "export const prepended = () => prepend(sql`/* prepended */ SELECT id FROM widgets`, statement => read(statement));",
           "target": "leading-annotation"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "callers.mts",
           "line": 14,
-          "message": "callers.mts:14: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "callers.mts:14: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "page(sql`/* unresolved */ SELECT id FROM widgets`, undefined, (statement: SqlStatement) => read(statement)),",
           "target": "leading-annotation"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "callers.mts",
           "line": 9,
-          "message": "callers.mts:9: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "callers.mts:9: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "export const missing = () => page(sql`SELECT id FROM widgets WHERE true`, undefined, statement => read(statement));",
           "target": "leading-annotation"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "guards.mts",
           "line": 10,
-          "message": "guards.mts:10: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "guards.mts:10: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "export const shadow = (tag: typeof sql) => shadowed(sql`/* shadow */ SELECT id FROM widgets`, tag, statement => read(statement));",
           "target": "leading-annotation"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "guards.mts",
           "line": 12,
-          "message": "guards.mts:12: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "guards.mts:12: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "page(sql`/* computed */ SELECT id FROM widgets`, undefined, (statement: SqlStatement) => read(statement)),",
           "target": "leading-annotation"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "guards.mts",
           "line": 15,
-          "message": "guards.mts:15: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "guards.mts:15: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "export const foreignBuiltin = () => page(bindSql`/* foreignBuiltin */ SELECT id FROM widgets` as unknown as SqlStatement, undefined, statement => read(statement));",
           "target": "leading-annotation"
@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "guards.mts",
           "line": 16,
-          "message": "guards.mts:16: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "guards.mts:16: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "export const foreignCustom = () => page(otherSql`/* foreignCustom */ SELECT id FROM widgets`, undefined, statement => read(statement));",
           "target": "leading-annotation"
@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "guards.mts",
           "line": 18,
-          "message": "guards.mts:18: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "guards.mts:18: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "export const relativeForeign = () => page(foreignStatement(), undefined, statement => read(statement));",
           "target": "leading-annotation"
@@ -81,7 +81,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "guards.mts",
           "line": 8,
-          "message": "guards.mts:8: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "guards.mts:8: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "export const boundFragment = () => bound(bindSql`/* bound */ SELECT id FROM widgets`, statement => read(statement));",
           "target": "leading-annotation"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "guards.mts",
           "line": 9,
-          "message": "guards.mts:9: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "guards.mts:9: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "export const mutation = () => mutated(sql`/* mutation */ SELECT id FROM widgets`, statement => read(statement));",
           "target": "leading-annotation"

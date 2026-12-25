@@ -134,6 +134,7 @@ pub fn run(
             fact_plan: crate::codebase::ts_source::facts::TsFactPlan {
                 imports: true,
                 function_calls: true,
+                symbol_references: true,
                 effect_calls: true,
                 ..Default::default()
             },

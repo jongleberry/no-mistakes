@@ -93,6 +93,7 @@ pub(crate) fn check_with_graph_and_session(
             );
             let table_scope = callback_params::TableScope {
                 graph, facts, index: &param_index, sinks: &configured_sinks, effect, excluded: &excluded,
+                file_indexes: Default::default(),
             };
             let (tables, received) = table_scope.candidates(&table_calls, &options, &filter);
             arg_candidates.extend(callback_params::Receivers {

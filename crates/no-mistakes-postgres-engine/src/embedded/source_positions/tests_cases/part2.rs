@@ -66,12 +66,14 @@ fn composed_append_rejects_an_operand_before_the_anchor() {
         column: 1,
         origin: 1,
         placeholder_offset: 0,
+        inserted: false,
     };
     assert!(!super::super::compose::try_append(
         expr,
         source,
         expr.span().end as usize,
         1,
+        None,
         &mut out
     ));
     assert!(out.positions.is_empty());

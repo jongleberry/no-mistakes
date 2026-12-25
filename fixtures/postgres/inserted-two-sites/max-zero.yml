@@ -1,0 +1,23 @@
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    options:
+      importSpecifier: '@db/client'
+      executorTypeNames: [TxQuery]
+      maxUnmarked: 0
+  - rule: postgres-lock-inventory
+    scope: repository
+    severity: error
+    options:
+      importSpecifier: '@db/client'
+      executorTypeNames: [TxQuery]
+      baselineFile: .no-mistakes/postgres-locks.json
+      requireReasonComment: 'lock-reason:'
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    severity: error
+    options:
+      importSpecifier: '@db/client'
+      executorTypeNames: [TxQuery]
+      bannedStatements: [TRUNCATE]

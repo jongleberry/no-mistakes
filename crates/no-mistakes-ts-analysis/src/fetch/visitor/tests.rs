@@ -220,10 +220,11 @@ fn member_call_does_not_name_the_export() {
     // Without a React import, `(cache)(fn)` is not known to defer either.
     let names = fetch_owner_names(
         "\
-export const stopSync = store.subscribe(async () => fetch('/v1/sync'));
-export const getParen = (cache)(async () => fetch('/v1/paren'));
+import { serverApi } from './client';
+export const stopSync = store.subscribe(async () => serverApi.get('/v1/sync'));
+export const getParen = (cache)(async () => serverApi.get('/v1/paren'));
 ",
-        false,
+        true,
     );
     assert_eq!(names, [None, None]);
 }

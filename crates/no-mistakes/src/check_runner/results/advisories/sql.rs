@@ -1,10 +1,12 @@
 mod baseline;
+mod message;
 
 use no_mistakes::check_ratchet::advisories::SqlFingerprints;
 use no_mistakes::codebase::check_facts::CheckFactMap;
 use no_mistakes::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
 use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::codebase::ts_source::{byte_offset_to_line, SourceStore};
+use no_mistakes::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::source_access::reread_source;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -14,6 +16,7 @@ pub(crate) fn merge_sql(
     root: &Path,
     sources: &SourceStore,
     facts: &CheckFactMap,
+    config: &NoMistakesConfig,
     verdicts: &[SqlObligationVerdict],
     mut baselines: Option<&mut SqlFingerprints>,
 ) {
@@ -42,11 +45,15 @@ pub(crate) fn merge_sql(
             .push(verdict);
     }
     let added = !groups.is_empty();
+    let mut rule_counts = BTreeMap::new();
     // Equal display messages retain the group order used by the baseline digest queue.
     for rows in groups.into_values() {
-        let finding = finding(root, sources, facts, &rows);
+        let multiple = *rule_counts
+            .entry(rows[0].rule.as_str())
+            .or_insert_with(|| config.rule_applications(&rows[0].rule).len() > 1);
+        let (finding, legacy_message) = finding(root, sources, facts, &rows, multiple);
         if let Some(baselines) = baselines.as_deref_mut() {
-            baseline::record(root, facts, &rows, &finding, baselines);
+            baseline::record(root, facts, &rows, &finding, &legacy_message, baselines);
         }
         advisories.push(finding);
     }
@@ -62,7 +69,8 @@ fn finding(
     sources: &SourceStore,
     facts: &CheckFactMap,
     rows: &[&SqlObligationVerdict],
-) -> RuleFinding {
+    multiple_applications: bool,
+) -> (RuleFinding, String) {
     let verdict = rows[0];
     let line = facts
         .prepared_low_sql_display_line(root, verdict)
@@ -72,13 +80,6 @@ fn finding(
                 .map(|source| byte_offset_to_line(&source, verdict.span.0 as usize) as usize)
                 .unwrap_or(1)
         });
-    let reasons = rows
-        .iter()
-        .flat_map(|row| row.residual_reasons.iter().map(String::as_str))
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect::<Vec<_>>()
-        .join(", ");
     let checks = rows
         .iter()
         .map(|row| row.subcheck.as_str())
@@ -86,40 +87,35 @@ fn finding(
         .into_iter()
         .collect::<Vec<_>>()
         .join(", ");
-    let prefix = rows
-        .iter()
-        .filter_map(|row| row.known_prefix.as_ref())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .map(|text| {
-            format!(
-                "; known SQL prefix {:?}",
-                text.chars().take(160).collect::<String>()
-            )
-        })
-        .collect::<String>();
-    let helper_lines = rows
-        .iter()
-        .flat_map(|row| row.helper_lines.iter().copied())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect::<Vec<_>>();
-    let helpers = if helper_lines.is_empty() {
-        String::new()
-    } else {
-        format!("; helper lines {helper_lines:?}")
-    };
-    let application = verdict
-        .application
-        .as_ref()
-        .map_or_else(String::new, |app| {
-            app.name.as_ref().map_or_else(
-                || format!(" application #{}", app.index),
-                |name| format!(" application {name:?} (#{})", app.index),
-            )
-        });
-    let complete_policy_advice = (verdict.rule
-        == no_mistakes::codebase::rules::postgres_lock_written_rows_only::RULE_ID
+    let complete_policy_advice = is_complete_policy_advice(verdict, rows);
+    let rendered = message::format_advisory(
+        verdict,
+        rows,
+        line,
+        multiple_applications,
+        complete_policy_advice,
+    );
+    let legacy = message::legacy_message(verdict, rows, line, complete_policy_advice);
+    (
+        RuleFinding {
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+            rule: verdict.rule.clone(),
+            file: verdict.file.clone(),
+            line,
+            message: rendered,
+            import: None,
+            target: Some(checks),
+        },
+        legacy,
+    )
+}
+
+fn is_complete_policy_advice(
+    verdict: &SqlObligationVerdict,
+    rows: &[&SqlObligationVerdict],
+) -> bool {
+    (verdict.rule == no_mistakes::codebase::rules::postgres_lock_written_rows_only::RULE_ID
         || (verdict.rule == no_mistakes::codebase::rules::postgres_bounded_statements::RULE_ID
             && rows.iter().all(|row| {
                 matches!(
@@ -134,30 +130,7 @@ fn finding(
         || rows.iter().all(|row| proved_shape_advice(row)))
         && rows
             .iter()
-            .all(|row| row.status == SqlVerdictStatus::Violation);
-    let outcome = if complete_policy_advice {
-        "reports an advisory violation for"
-    } else if rows
-        .iter()
-        .any(|row| row.status == SqlVerdictStatus::Violation)
-    {
-        "proved a violation, but remaining SQL is unresolved for"
-    } else {
-        "has unresolved SQL for"
-    };
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: verdict.rule.clone(),
-        file: verdict.file.clone(),
-        line,
-        message: format!(
-            "{}:{line}: {}{application} {outcome} {checks}: {reasons}{prefix}{helpers}",
-            verdict.file, verdict.rule
-        ),
-        import: None,
-        target: Some(checks),
-    }
+            .all(|row| row.status == SqlVerdictStatus::Violation)
 }
 
 fn proved_shape_advice(verdict: &SqlObligationVerdict) -> bool {

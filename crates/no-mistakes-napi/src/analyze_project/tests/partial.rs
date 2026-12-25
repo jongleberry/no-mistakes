@@ -35,7 +35,7 @@ fn analyze_project_check_preserves_suppressions_on_incomplete_playwright_parse()
                     .is_some_and(|file| file.ends_with("playwright.config.ts"))
                 && entry["message"]
                     .as_str()
-                    .is_some_and(|message| message.contains("failed to parse"))
+                    .is_some_and(|message| message.contains("syntax error: "))
         }),
         "expected incomplete Playwright parse diagnostic: {result:#}"
     );

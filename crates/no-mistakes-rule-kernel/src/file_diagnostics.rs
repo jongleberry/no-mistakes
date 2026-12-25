@@ -13,6 +13,23 @@ pub enum Unanalyzable {
     Error,
 }
 
+impl Unanalyzable {
+    /// The one that fails more: `report`, `error`, `advise`, then `ignore`.
+    pub fn stricter(self, other: Self) -> Self {
+        let rank = |policy| match policy {
+            Self::Ignore => 0,
+            Self::Advise => 1,
+            Self::Error => 2,
+            Self::Report => 3,
+        };
+        if rank(other) > rank(self) {
+            other
+        } else {
+            self
+        }
+    }
+}
+
 /// Low-tier adopters route unsupported shapes through the same resolved policy.
 #[derive(Default)]
 pub struct AnalysisDiagnostics {

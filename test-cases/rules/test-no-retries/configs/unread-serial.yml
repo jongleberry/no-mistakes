@@ -1,0 +1,11 @@
+reportUnusedAllowEntries: report
+tests:
+  playwright:
+    configs: [playwright/imported.config.ts]
+rules:
+  - rule: playwright-no-serial
+    scope: repository
+    options:
+      allowlist:
+        - path: playwright/imported.config.ts
+          reason: Former shared database

@@ -36,7 +36,9 @@ fn explicit_columns_dispatches_prepared_embedded_stars_and_width_advisories() {
             finding.rule == "postgres-explicit-columns"
                 && finding.file == "queries.mts"
                 && finding.line == 3
-                && finding.message.contains("unknown-relation-width")
+                && finding
+                    .message
+                    .contains("column count depends on the PostgreSQL version")
         }),
         "{:#?}",
         results.advisories

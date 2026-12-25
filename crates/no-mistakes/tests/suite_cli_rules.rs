@@ -37,6 +37,8 @@ mod cli_check_production_exports_test_only;
 mod cli_check_rule_severity;
 #[path = "cli_check_terraform_iam_wildcards.rs"]
 mod cli_check_terraform_iam_wildcards;
+#[path = "cli_check_uncertain_inputs.rs"]
+mod cli_check_uncertain_inputs;
 #[path = "cli_check_unused_allow_entries.rs"]
 mod cli_check_unused_allow_entries;
 #[path = "cli_diagnostics_fallback.rs"]
@@ -310,6 +312,8 @@ mod cli_rrb_snapshot_nextjs;
 mod cli_rrb_snapshot_policy;
 #[path = "cli_rrb_snapshot_scope.rs"]
 mod cli_rrb_snapshot_scope;
+#[path = "cli_rrb_snapshot_test_rule_forms.rs"]
+mod cli_rrb_snapshot_test_rule_forms;
 #[path = "cli_rrb_snapshot_tests.rs"]
 mod cli_rrb_snapshot_tests;
 #[path = "cli_rrb_unresolved_policy.rs"]
@@ -458,6 +462,9 @@ mod cli_check_queue_unread_files;
 #[path = "cli_check_queue_followups.rs"]
 mod cli_check_queue_followups;
 
+#[path = "cli_queue_file_scope.rs"]
+mod cli_queue_file_scope;
+
 #[path = "cli_check_queue_priority.rs"]
 mod cli_check_queue_priority;
 
@@ -512,26 +519,6 @@ mod cli_snapshot_cross_module;
 #[path = "cli_runner_policy_control_text.rs"]
 mod cli_runner_policy_control_text;
 
-#[path = "cli_check_postgres_supplement.rs"]
-mod cli_check_postgres_supplement;
-#[path = "cli_check_postgres_supplement_drops.rs"]
-mod cli_check_postgres_supplement_drops;
-#[path = "cli_check_postgres_supplement_exprs.rs"]
-mod cli_check_postgres_supplement_exprs;
-#[path = "cli_check_postgres_supplement_fallbacks.rs"]
-mod cli_check_postgres_supplement_fallbacks;
-#[path = "cli_check_postgres_supplement_indexes.rs"]
-mod cli_check_postgres_supplement_indexes;
-#[path = "cli_check_postgres_supplement_objects.rs"]
-mod cli_check_postgres_supplement_objects;
-#[path = "cli_check_postgres_supplement_scoping.rs"]
-mod cli_check_postgres_supplement_scoping;
-#[path = "cli_check_postgres_supplement_skip_pk.rs"]
-mod cli_check_postgres_supplement_skip_pk;
-#[path = "cli_check_postgres_supplement_static_pk.rs"]
-mod cli_check_postgres_supplement_static_pk;
-#[path = "cli_check_postgres_supplement_trigger_fn.rs"]
-mod cli_check_postgres_supplement_trigger_fn;
 #[path = "cli_check_selectors.rs"]
 mod cli_check_selectors;
 #[path = "cli_dynamodb_access_safety_snapshot.rs"]
@@ -540,6 +527,8 @@ mod cli_dynamodb_access_safety_snapshot;
 mod cli_dynamodb_budgets_snapshot;
 #[path = "cli_dynamodb_local_clients.rs"]
 mod cli_dynamodb_local_clients;
+#[path = "cli_dynamodb_post_read_filter_snapshot.rs"]
+mod cli_dynamodb_post_read_filter_snapshot;
 #[path = "cli_dynamodb_rust_static_clients.rs"]
 mod cli_dynamodb_rust_static_clients;
 

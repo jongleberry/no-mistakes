@@ -59,7 +59,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Badge.tsx",
           "line": 1,
-          "message": "Selected React source could not be analyzed (parsing Badge.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 39, end: 40 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "message": "Selected React source could not be analyzed (1:40: syntax error: Unexpected token), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
           "rule": "require-storybook-stories",
           "sourceLine": "export function Badge() { return <span ; }",
           "target": "unanalyzable"
@@ -70,7 +70,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "Badge.tsx",
-          "message": "parsing Badge.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 39, end: 40 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:40: syntax error: Unexpected token"
         }
       ],
       "integration": [],
@@ -915,7 +915,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "components/Broken.tsx",
           "line": 1,
-          "message": "Selected React source could not be analyzed (parsing components/Broken.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "message": "Selected React source could not be analyzed (2:34: syntax error: Expected `:` but found `<`), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
           "rule": "require-storybook-stories",
           "sourceLine": "// Intentionally malformed: explicit selection must not silently pass.",
           "target": "unanalyzable"
@@ -926,17 +926,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "components/Broken.tsx",
-          "message": "parsing components/Broken.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/FileDisabled.tsx",
-          "message": "parsing components/FileDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/LineDisabled.tsx",
-          "message": "parsing components/LineDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:8: syntax error: Expected `:` but found `<`"
         }
       ],
       "integration": [],
@@ -955,12 +955,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "components/FileDisabled.tsx",
-          "message": "parsing components/FileDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/LineDisabled.tsx",
-          "message": "parsing components/LineDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:8: syntax error: Expected `:` but found `<`"
         }
       ],
       "integration": [],
@@ -979,17 +979,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "components/Broken.tsx",
-          "message": "parsing components/Broken.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/FileDisabled.tsx",
-          "message": "parsing components/FileDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/LineDisabled.tsx",
-          "message": "parsing components/LineDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:8: syntax error: Expected `:` but found `<`"
         }
       ],
       "integration": [],
@@ -999,7 +999,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "components/Broken.tsx",
           "line": 1,
-          "message": "Selected React source could not be analyzed (parsing components/Broken.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "message": "Selected React source could not be analyzed (2:34: syntax error: Expected `:` but found `<`), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
           "rule": "require-storybook-stories",
           "sourceLine": "// Intentionally malformed: explicit selection must not silently pass.",
           "target": "unanalyzable"
@@ -1017,7 +1017,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "components/Broken.jsx",
-          "message": "parsing components/Broken.jsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         }
       ],
       "integration": [],
@@ -1027,7 +1027,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "components/Broken.jsx",
           "line": 1,
-          "message": "Selected React source could not be analyzed (parsing components/Broken.jsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "message": "Selected React source could not be analyzed (2:34: syntax error: Expected `:` but found `<`), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
           "rule": "require-storybook-stories",
           "sourceLine": "// Intentionally malformed JSX is also an explicitly selectable input.",
           "target": "unanalyzable"
@@ -1069,17 +1069,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "components/Broken.tsx",
-          "message": "parsing components/Broken.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/FileDisabled.tsx",
-          "message": "parsing components/FileDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/LineDisabled.tsx",
-          "message": "parsing components/LineDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:8: syntax error: Expected `:` but found `<`"
         }
       ],
       "integration": [],
@@ -1096,7 +1096,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "components/Broken.tsx",
           "line": 1,
-          "message": "Selected React source could not be analyzed (parsing components/Broken.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "message": "Selected React source could not be analyzed (2:34: syntax error: Expected `:` but found `<`), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
           "rule": "require-storybook-stories",
           "sourceLine": "// Intentionally malformed: explicit selection must not silently pass.",
           "target": "unanalyzable"
@@ -1107,17 +1107,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "components/Broken.tsx",
-          "message": "parsing components/Broken.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/FileDisabled.tsx",
-          "message": "parsing components/FileDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/LineDisabled.tsx",
-          "message": "parsing components/LineDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:8: syntax error: Expected `:` but found `<`"
         }
       ],
       "integration": [],
@@ -1145,67 +1145,67 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "components/Allowed.tsx",
-          "message": "parsing components/Allowed.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 34, end: 35 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:35: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/Broken.jsx",
-          "message": "parsing components/Broken.jsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/Broken.test.tsx",
-          "message": "parsing components/Broken.test.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 31, end: 32 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:32: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/Broken.tsx",
-          "message": "parsing components/Broken.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/Excluded.tsx",
-          "message": "parsing components/Excluded.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 35, end: 36 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:36: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/FileDisabled.tsx",
-          "message": "parsing components/FileDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/GenericExcluded.tsx",
-          "message": "parsing components/GenericExcluded.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 42, end: 43 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:43: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/LineDisabled.tsx",
-          "message": "parsing components/LineDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:8: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/_Private.tsx",
-          "message": "parsing components/_Private.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 34, end: 35 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:35: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/index.tsx",
-          "message": "parsing components/index.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 32, end: 33 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:33: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/plain.ts",
-          "message": "parsing components/plain.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 22, end: 23 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:23: syntax error: Unexpected token"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "outside/NextLine.tsx",
-          "message": "parsing outside/NextLine.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 118, end: 119 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "outside/Unselected.tsx",
-          "message": "parsing outside/Unselected.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 37, end: 38 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:38: syntax error: Expected `:` but found `<`"
         }
       ],
       "integration": [],
@@ -1233,7 +1233,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "outside/NextLine.tsx",
-          "message": "parsing outside/NextLine.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 118, end: 119 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         }
       ],
       "integration": [],
@@ -1243,7 +1243,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "outside/NextLine.tsx",
           "line": 1,
-          "message": "Selected React source could not be analyzed (parsing outside/NextLine.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 118, end: 119 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "message": "Selected React source could not be analyzed (2:34: syntax error: Expected `:` but found `<`), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
           "rule": "require-storybook-stories",
           "sourceLine": "// no-mistakes-disable-next-line require-storybook-stories: only suppresses line two",
           "target": "unanalyzable"
@@ -1261,17 +1261,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "components/Broken.tsx",
-          "message": "parsing components/Broken.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/FileDisabled.tsx",
-          "message": "parsing components/FileDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/LineDisabled.tsx",
-          "message": "parsing components/LineDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:8: syntax error: Expected `:` but found `<`"
         }
       ],
       "integration": [],
@@ -1281,7 +1281,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "components/Broken.tsx",
           "line": 1,
-          "message": "Selected React source could not be analyzed (parsing components/Broken.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "message": "Selected React source could not be analyzed (2:34: syntax error: Expected `:` but found `<`), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
           "rule": "require-storybook-stories",
           "sourceLine": "// Intentionally malformed: explicit selection must not silently pass.",
           "target": "unanalyzable"
@@ -1311,12 +1311,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "components/FileDisabled.tsx",
-          "message": "parsing components/FileDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/LineDisabled.tsx",
-          "message": "parsing components/LineDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:8: syntax error: Expected `:` but found `<`"
         }
       ],
       "integration": [],
@@ -1335,17 +1335,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "components/Broken.tsx",
-          "message": "parsing components/Broken.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/FileDisabled.tsx",
-          "message": "parsing components/FileDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/LineDisabled.tsx",
-          "message": "parsing components/LineDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:8: syntax error: Expected `:` but found `<`"
         }
       ],
       "integration": [],
@@ -1355,7 +1355,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "components/Broken.tsx",
           "line": 1,
-          "message": "Selected React source could not be analyzed (parsing components/Broken.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 104, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "message": "Selected React source could not be analyzed (2:34: syntax error: Expected `:` but found `<`), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
           "rule": "require-storybook-stories",
           "sourceLine": "// Intentionally malformed: explicit selection must not silently pass.",
           "target": "unanalyzable"
@@ -1373,12 +1373,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "components/FileDisabled.tsx",
-          "message": "parsing components/FileDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:34: syntax error: Expected `:` but found `<`"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "components/LineDisabled.tsx",
-          "message": "parsing components/LineDisabled.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `:` but found `<`\", labels: [LabeledSpan { label: Some(\"`:` expected\"), span: Span { start: 109, end: 110 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:8: syntax error: Expected `:` but found `<`"
         }
       ],
       "integration": [],
@@ -1431,7 +1431,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/stories/Broken.stories.tsx",
           "line": 1,
-          "message": "Selected Storybook story could not be analyzed (parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "message": "Selected Storybook story could not be analyzed (2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
           "rule": "require-storybook-stories",
           "sourceLine": "// Keep this malformed: its hidden imports make this application incomplete.",
           "target": "unanalyzable"
@@ -1442,17 +1442,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -1490,17 +1490,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -1518,7 +1518,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/stories/Broken.stories.tsx",
           "line": 1,
-          "message": "Selected Storybook story could not be analyzed (parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "message": "Selected Storybook story could not be analyzed (2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
           "rule": "require-storybook-stories",
           "sourceLine": "// Keep this malformed: its hidden imports make this application incomplete.",
           "target": "unanalyzable"
@@ -1536,17 +1536,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -1582,17 +1582,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -1628,17 +1628,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -1656,7 +1656,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/stories/Broken.stories.tsx",
           "line": 1,
-          "message": "Selected Storybook story could not be analyzed (parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "message": "Selected Storybook story could not be analyzed (2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
           "rule": "require-storybook-stories",
           "sourceLine": "// Keep this malformed: its hidden imports make this application incomplete.",
           "target": "unanalyzable"
@@ -1674,17 +1674,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -1720,17 +1720,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -1758,17 +1758,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -1794,7 +1794,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/stories/Broken.stories.tsx",
           "line": 1,
-          "message": "Selected Storybook story could not be analyzed (parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "message": "Selected Storybook story could not be analyzed (2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
           "rule": "require-storybook-stories",
           "sourceLine": "// Keep this malformed: its hidden imports make this application incomplete.",
           "target": "unanalyzable"
@@ -1810,7 +1810,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/stories/Broken.stories.tsx",
           "line": 1,
-          "message": "Selected Storybook story could not be analyzed (parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "message": "Selected Storybook story could not be analyzed (2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
           "rule": "require-storybook-stories",
           "sourceLine": "// Keep this malformed: its hidden imports make this application incomplete.",
           "target": "unanalyzable"
@@ -1821,17 +1821,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -1857,7 +1857,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/stories/Broken.stories.tsx",
           "line": 1,
-          "message": "Selected Storybook story could not be analyzed (parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "message": "Selected Storybook story could not be analyzed (2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
           "rule": "require-storybook-stories",
           "sourceLine": "// Keep this malformed: its hidden imports make this application incomplete.",
           "target": "unanalyzable"
@@ -1868,17 +1868,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -1906,17 +1906,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -1944,17 +1944,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -1982,17 +1982,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -2028,17 +2028,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -2074,17 +2074,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -2120,17 +2120,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -2166,17 +2166,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -2212,17 +2212,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],
@@ -2258,12 +2258,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         },
         {
           "consumer": "require-storybook-stories",
           "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:38: syntax error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"
         }
       ],
       "integration": [],

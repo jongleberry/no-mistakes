@@ -11,17 +11,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "queues",
           "file": "src/job-names.ts",
-          "message": "failed to parse src/job-names.ts: parsing src/job-names.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 58, end: 59 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 53, end: 54 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:29: syntax error: Expected `,` or `]` but found `;` (Opened here: 2:24)"
         },
         {
           "consumer": "queues",
           "file": "src/processors/labels.ts",
-          "message": "failed to parse src/processors/labels.ts: parsing src/processors/labels.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 106, end: 107 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 97, end: 98 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "3:19: syntax error: Expected `,` or `]` but found `;` (Opened here: 3:10)"
         },
         {
           "consumer": "queues",
           "file": "src/processors/receipts.ts",
-          "message": "failed to parse src/processors/receipts.ts: parsing src/processors/receipts.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 116, end: 117 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 107, end: 108 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "3:19: syntax error: Expected `,` or `]` but found `;` (Opened here: 3:10)"
         }
       ],
       "integration": [],
@@ -53,7 +53,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "queues",
           "file": "web/Address.tsx",
-          "message": "failed to parse web/Address.tsx: parsing web/Address.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unterminated regular expression\", labels: [LabeledSpan { label: None, span: Span { start: 94, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:37: syntax error: Unterminated regular expression"
         }
       ],
       "integration": [],
@@ -85,7 +85,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "queues",
           "file": "web/Address.tsx",
-          "message": "failed to parse web/Address.tsx: parsing web/Address.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unterminated regular expression\", labels: [LabeledSpan { label: None, span: Span { start: 94, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:37: syntax error: Unterminated regular expression"
         }
       ],
       "integration": [],

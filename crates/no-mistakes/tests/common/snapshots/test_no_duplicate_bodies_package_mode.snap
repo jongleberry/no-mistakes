@@ -11,12 +11,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "test-no-duplicate-bodies",
           "file": "malformed/wrapper.test.js",
-          "message": "parsing malformed/wrapper.test.js: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"A 'return' statement can only be used within a function body.\", labels: [LabeledSpan { label: None, span: Span { start: 98, end: 104 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: Some(\"TS\"), number: Some(\"1108\") }, url: None } }. Repair this file so test-no-duplicate-bodies can compare its tests."
+          "message": "2:28: syntax error: A 'return' statement can only be used within a function body.. Repair this file so test-no-duplicate-bodies can compare its tests."
         },
         {
           "consumer": "test-no-duplicate-bodies",
           "file": "nested/wrapper.test.js",
-          "message": "parsing nested/wrapper.test.js: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"A 'return' statement can only be used within a function body.\", labels: [LabeledSpan { label: None, span: Span { start: 73, end: 79 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: Some(\"TS\"), number: Some(\"1108\") }, url: None } }. Repair this file so test-no-duplicate-bodies can compare its tests."
+          "message": "2:28: syntax error: A 'return' statement can only be used within a function body.. Repair this file so test-no-duplicate-bodies can compare its tests."
         }
       ],
       "integration": [],

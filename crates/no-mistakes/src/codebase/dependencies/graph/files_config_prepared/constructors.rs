@@ -1,4 +1,14 @@
 impl PreparedGraphConfig {
+    /// Join producers and workers whatever `projects.<name>.queues` selects.
+    /// For test planning only, where a missed test costs more than an extra one.
+    #[doc(hidden)]
+    pub fn with_all_queue_edges(mut self) -> Self {
+        if let Some(options) = self.options.as_mut() {
+            options.queue_file_scope = Default::default();
+        }
+        self
+    }
+
     pub(crate) fn has_project_routes(&self) -> bool {
         self.options
             .as_ref()

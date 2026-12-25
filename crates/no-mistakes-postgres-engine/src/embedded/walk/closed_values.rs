@@ -1,5 +1,5 @@
 use super::{variants::Recovered, ScopeVisitor};
-use crate::embedded::MAX_EMBEDDED_SQL_VARIANTS;
+use crate::embedded::{source_positions::pin_unmapped, MAX_EMBEDDED_SQL_VARIANTS};
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{
@@ -164,6 +164,7 @@ fn materialize_arms(
         ));
         value.origins = vec![expr.span().start; sql.len()];
         value.sql = sql;
+        pin_unmapped(&mut value.positions, &value.sql, value.line);
         if let Some(source) = arm
             .provenance
             .filter(|source| source.sql == value.sql && source.origins.len() == value.sql.len())

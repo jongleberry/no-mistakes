@@ -11,7 +11,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "test-no-duplicate-bodies",
           "file": "broken.test.ts",
-          "message": "parsing broken.test.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 38, end: 38 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 36, end: 37 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }. Repair this file so test-no-duplicate-bodies can compare its tests."
+          "message": "2:1: syntax error: Expected `}` but found `EOF` (Opened here: 1:37). Repair this file so test-no-duplicate-bodies can compare its tests."
         }
       ],
       "integration": [],

@@ -81,28 +81,6 @@ pub(super) fn run(
         super::github_actions::run(root, config, files, &prepared, defer_suppression)?;
     diagnostics.append(workflow_diagnostics);
     let config = config.as_ref();
-    let mut without_manifest_fields;
-    let config = if rules::rule_enabled(config, rules::PACKAGE_JSON_REQUIRED_FIELDS) {
-        diagnostics.append(no_mistakes::perf_trace::rule(
-            "analysis.filesystem_rules.package-json-required-fields",
-            || {
-                rules::package_json_required_fields::diagnostics_with_files_and_sources(
-                    root,
-                    config,
-                    files,
-                    &prepared.sources,
-                    defer_suppression,
-                )
-            },
-        )?);
-        without_manifest_fields = config.clone();
-        super::handled::mark(&mut without_manifest_fields, |id| {
-            id == rules::PACKAGE_JSON_REQUIRED_FIELDS
-        });
-        &without_manifest_fields
-    } else {
-        config
-    };
     let (config, selected_source_diagnostics) =
         super::selected_sources::run(root, config, files, &prepared, facts, defer_suppression)?;
     diagnostics.append(selected_source_diagnostics);
@@ -133,7 +111,7 @@ pub(super) fn run(
         config
     };
     let (config, manifest_diagnostics) =
-        super::manifests::run(root, config, files, &prepared.sources, defer_suppression)?;
+        super::manifests::run(root, config, files, &prepared, defer_suppression)?;
     diagnostics.append(manifest_diagnostics);
     let config = config.as_ref();
     let (config, config_path_diagnostics) =
@@ -162,6 +140,7 @@ pub(super) fn run(
     )?;
     diagnostics.append(lock_reason_diagnostics);
     let config = config.as_ref();
+    let sources = prepared.sources.clone();
     let findings =
         rules::run_filesystem_rules_with_config_snapshot_catalog_sources_facts_and_suppression(
             root,
@@ -176,9 +155,13 @@ pub(super) fn run(
             rules::postgres_unanalyzable_schema::diagnostics(root, config, files, facts)?
                 .advisories,
         );
+        diagnostics
+            .advisories
+            .extend(rules::test_reliability::advisories(
+                root, config, files, &sources, facts,
+            )?);
     }
-    diagnostics.findings.sort();
-    diagnostics.findings.dedup();
+    no_mistakes::codebase::rules::analysis_policy::dedup_findings(&mut diagnostics.findings);
     diagnostics.advisories.sort();
     diagnostics.advisories.dedup();
     diagnostics.findings.extend(findings);

@@ -1,0 +1,9 @@
+version: 2
+reportUnusedAllowEntries: report
+rules:
+  - rule: package-json-workspace-coverage
+    scope: repository
+    options:
+      packageRoots: [packages]
+      allowlist:
+        - packages/broken/package.json

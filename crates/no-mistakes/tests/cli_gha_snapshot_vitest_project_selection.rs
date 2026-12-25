@@ -12,6 +12,8 @@ fn github_actions_vitest_project_selection_json_matches_snapshot() {
             "suppressions",
             "redirects",
             "wrappers",
+            "subshells",
+            "shell-forms",
         ]
         .map(|name| {
             (

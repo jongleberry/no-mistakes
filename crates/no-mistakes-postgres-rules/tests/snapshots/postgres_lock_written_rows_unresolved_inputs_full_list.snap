@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 10,
-          "message": "locks.mts:10: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:10: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 2 FOR UPDATE');",
           "target": "unanalyzable"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 12,
-          "message": "locks.mts:12: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:12: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 3 FOR UPDATE');",
           "target": "unanalyzable"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 14,
-          "message": "locks.mts:14: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:14: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 4 FOR UPDATE');",
           "target": "unanalyzable"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 16,
-          "message": "locks.mts:16: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:16: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 5 FOR UPDATE');",
           "target": "unanalyzable"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 18,
-          "message": "locks.mts:18: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:18: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 6 FOR UPDATE');",
           "target": "unanalyzable"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 20,
-          "message": "locks.mts:20: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:20: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 7 FOR UPDATE');",
           "target": "unanalyzable"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 22,
-          "message": "locks.mts:22: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:22: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 8 FOR UPDATE');",
           "target": "unanalyzable"
@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 24,
-          "message": "locks.mts:24: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:24: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 9 FOR UPDATE');",
           "target": "unanalyzable"
@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 26,
-          "message": "locks.mts:26: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:26: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 10 FOR UPDATE');",
           "target": "unanalyzable"
@@ -81,7 +81,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 28,
-          "message": "locks.mts:28: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:28: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 11 FOR UPDATE');",
           "target": "unanalyzable"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 30,
-          "message": "locks.mts:30: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:30: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 12 FOR UPDATE');",
           "target": "unanalyzable"
@@ -97,7 +97,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 8,
-          "message": "locks.mts:8: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:8: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 1 FOR UPDATE');",
           "target": "unanalyzable"
@@ -126,7 +126,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 10,
-          "message": "locks.mts:10: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:10: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 2 FOR UPDATE');",
           "target": "unanalyzable"
@@ -134,7 +134,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 12,
-          "message": "locks.mts:12: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:12: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 3 FOR UPDATE');",
           "target": "unanalyzable"
@@ -142,7 +142,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 14,
-          "message": "locks.mts:14: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:14: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 4 FOR UPDATE');",
           "target": "unanalyzable"
@@ -150,7 +150,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 16,
-          "message": "locks.mts:16: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:16: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 5 FOR UPDATE');",
           "target": "unanalyzable"
@@ -158,7 +158,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 18,
-          "message": "locks.mts:18: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:18: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 6 FOR UPDATE');",
           "target": "unanalyzable"
@@ -166,7 +166,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 20,
-          "message": "locks.mts:20: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:20: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 7 FOR UPDATE');",
           "target": "unanalyzable"
@@ -174,7 +174,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 22,
-          "message": "locks.mts:22: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:22: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 8 FOR UPDATE');",
           "target": "unanalyzable"
@@ -182,7 +182,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 24,
-          "message": "locks.mts:24: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:24: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 9 FOR UPDATE');",
           "target": "unanalyzable"
@@ -190,7 +190,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 26,
-          "message": "locks.mts:26: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:26: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 10 FOR UPDATE');",
           "target": "unanalyzable"
@@ -198,7 +198,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 28,
-          "message": "locks.mts:28: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:28: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 11 FOR UPDATE');",
           "target": "unanalyzable"
@@ -206,7 +206,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 30,
-          "message": "locks.mts:30: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:30: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 12 FOR UPDATE');",
           "target": "unanalyzable"
@@ -214,7 +214,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 8,
-          "message": "locks.mts:8: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:8: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 1 FOR UPDATE');",
           "target": "unanalyzable"
@@ -243,7 +243,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 10,
-          "message": "locks.mts:10: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:10: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 2 FOR UPDATE');",
           "target": "unanalyzable"
@@ -251,7 +251,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 12,
-          "message": "locks.mts:12: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:12: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 3 FOR UPDATE');",
           "target": "unanalyzable"
@@ -259,7 +259,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 14,
-          "message": "locks.mts:14: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:14: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 4 FOR UPDATE');",
           "target": "unanalyzable"
@@ -267,7 +267,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 16,
-          "message": "locks.mts:16: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:16: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 5 FOR UPDATE');",
           "target": "unanalyzable"
@@ -275,7 +275,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 18,
-          "message": "locks.mts:18: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:18: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 6 FOR UPDATE');",
           "target": "unanalyzable"
@@ -283,7 +283,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 20,
-          "message": "locks.mts:20: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:20: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 7 FOR UPDATE');",
           "target": "unanalyzable"
@@ -291,7 +291,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 22,
-          "message": "locks.mts:22: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:22: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 8 FOR UPDATE');",
           "target": "unanalyzable"
@@ -299,7 +299,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 24,
-          "message": "locks.mts:24: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:24: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 9 FOR UPDATE');",
           "target": "unanalyzable"
@@ -307,7 +307,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 26,
-          "message": "locks.mts:26: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:26: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 10 FOR UPDATE');",
           "target": "unanalyzable"
@@ -315,7 +315,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 28,
-          "message": "locks.mts:28: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:28: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 11 FOR UPDATE');",
           "target": "unanalyzable"
@@ -323,7 +323,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 30,
-          "message": "locks.mts:30: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:30: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 12 FOR UPDATE');",
           "target": "unanalyzable"
@@ -331,7 +331,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 8,
-          "message": "locks.mts:8: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:8: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 1 FOR UPDATE');",
           "target": "unanalyzable"
@@ -360,7 +360,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 10,
-          "message": "locks.mts:10: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:10: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 2 FOR UPDATE');",
           "target": "unanalyzable"
@@ -368,7 +368,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 12,
-          "message": "locks.mts:12: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:12: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 3 FOR UPDATE');",
           "target": "unanalyzable"
@@ -376,7 +376,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 14,
-          "message": "locks.mts:14: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:14: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 4 FOR UPDATE');",
           "target": "unanalyzable"
@@ -384,7 +384,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 16,
-          "message": "locks.mts:16: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:16: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 5 FOR UPDATE');",
           "target": "unanalyzable"
@@ -392,7 +392,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 18,
-          "message": "locks.mts:18: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:18: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 6 FOR UPDATE');",
           "target": "unanalyzable"
@@ -400,7 +400,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 20,
-          "message": "locks.mts:20: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:20: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 7 FOR UPDATE');",
           "target": "unanalyzable"
@@ -408,7 +408,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 22,
-          "message": "locks.mts:22: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:22: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 8 FOR UPDATE');",
           "target": "unanalyzable"
@@ -416,7 +416,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 24,
-          "message": "locks.mts:24: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:24: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 9 FOR UPDATE');",
           "target": "unanalyzable"
@@ -424,7 +424,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 26,
-          "message": "locks.mts:26: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:26: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 10 FOR UPDATE');",
           "target": "unanalyzable"
@@ -432,7 +432,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 28,
-          "message": "locks.mts:28: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:28: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 11 FOR UPDATE');",
           "target": "unanalyzable"
@@ -440,7 +440,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 30,
-          "message": "locks.mts:30: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:30: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 12 FOR UPDATE');",
           "target": "unanalyzable"
@@ -448,7 +448,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 8,
-          "message": "locks.mts:8: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "locks.mts:8: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await q('SELECT id FROM items WHERE id = 1 FOR UPDATE');",
           "target": "unanalyzable"

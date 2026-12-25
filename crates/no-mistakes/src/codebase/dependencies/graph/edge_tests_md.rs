@@ -42,6 +42,44 @@ fn collect_test_edges(
         .collect()
 }
 
+fn is_markdown_page(path: &Path) -> bool {
+    matches!(
+        path.extension().and_then(|e| e.to_str()),
+        Some("md" | "mdx")
+    )
+}
+
+/// The Markdown pages among `files` whose links are missing from the graph,
+/// each with the reason. The store remembers a failed read, so asking after
+/// the graph build reads nothing again.
+pub fn unread_markdown_pages<'a>(
+    files: impl IntoIterator<Item = &'a Path>,
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> Vec<(PathBuf, String)> {
+    let pages: std::collections::BTreeSet<&Path> = files
+        .into_iter()
+        .filter(|path| is_markdown_page(path))
+        .collect();
+    pages
+        .into_par_iter()
+        .filter_map(|path| {
+            let error =
+                crate::codebase::ts_source::SourceStore::read_any_encoding(Some(sources), path)
+                    .err()?;
+            // Every other encoding is decoded, so invalid data is broken UTF-16.
+            let cause = if error.kind() == std::io::ErrorKind::InvalidData {
+                "it starts as UTF-16 but is not valid UTF-16".to_string()
+            } else {
+                error.to_string()
+            };
+            Some((
+                path.to_path_buf(),
+                format!("cannot read this Markdown page, so its links are missing: {cause}"),
+            ))
+        })
+        .collect()
+}
+
 /// Collect `MarkdownLink` edges from `.md` files to the files they link to.
 fn collect_md_edges(
     all_files: &[PathBuf],
@@ -51,15 +89,14 @@ fn collect_md_edges(
 ) -> Vec<Edge> {
     let md_files: Vec<PathBuf> = all_files
         .iter()
-        .filter(|p| matches!(p.extension().and_then(|e| e.to_str()), Some("md" | "mdx")))
+        .filter(|path| is_markdown_page(path))
         .cloned()
         .collect();
 
     md_files
         .into_par_iter()
         .flat_map_iter(|path| {
-            // A page that is gone, locked or broken UTF-16 loses its links here with no
-            // diagnostic. Naming it needs a new public diagnostic kind: see #8770.
+            // `unread_markdown_pages` names the page to dependency queries and test plans; `flow` does not.
             // ast-grep-ignore: no-discarded-source-read
             let Ok(source) =
                 crate::codebase::ts_source::SourceStore::read_any_encoding(sources, &path)

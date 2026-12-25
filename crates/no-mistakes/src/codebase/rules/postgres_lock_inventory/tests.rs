@@ -331,8 +331,8 @@ fn baseline_unanalyzed_ratchets_counts_and_default_mode_prunes_stale_entries() {
     assert_eq!(default_clean.unanalyzed_removed.len(), 1);
     let stale_findings = findings::report_findings(default_clean);
     assert_eq!(stale_findings.len(), 1);
-    assert_eq!(stale_findings[0].target.as_deref(), Some("stale-baseline"));
-    assert!(stale_findings[0].message.contains("2 fewer unanalyzed"));
+    assert_eq!(stale_findings[0].1.target.as_deref(), Some("stale-baseline"));
+    assert!(stale_findings[0].1.message.contains("2 fewer unanalyzed"));
 }
 
 #[test]
@@ -382,7 +382,7 @@ fn routine_reasons_stay_local_and_configured_helpers_keep_a_gap() {
     );
 }
 
-// Regression coverage for #8945: SQL picking between constant texts through
+// SQL picking between constant texts through
 // helper calls resolves into one form per combination, a lock present in only
 // one form is still found, and a statement whose forms exceed the analysis
 // bound stays unresolved with a gap reason naming the limit.

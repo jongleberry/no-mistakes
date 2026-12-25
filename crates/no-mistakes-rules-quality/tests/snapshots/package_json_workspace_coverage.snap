@@ -100,6 +100,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "broken_root_with_other_rule": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "package-json-workspace-coverage",
+          "message": "failed to load workspace manifest package.json: trailing comma at line 1 column 57: trailing comma at line 1 column 57"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/healthy/package.json",
+          "line": 1,
+          "message": "packages/healthy/package.json: package name \"healthy\" must be scoped (start with @).",
+          "rule": "package-json-required-fields",
+          "sourceLine": "{ \"name\": \"healthy\" }",
+          "target": "name"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-required-fields"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "bun_brace_extglob": {
     "exitCode": 0,
     "report": {
@@ -281,6 +316,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "malformed_allowlisted_named": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/package-json-workspace-coverage/configs/allowlist-broken-named.yml",
+          "import": "package-json-workspace-coverage",
+          "line": 11,
+          "message": "stale package-json-workspace-coverage allowlist entry `packages/healthy/package.json` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- packages/healthy/package.json",
+          "target": "packages/healthy/package.json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "malformed_allowlisted_unnamed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "malformed_named": {
     "exitCode": 1,
     "report": {
@@ -297,6 +366,273 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "package-json-workspace-coverage",
           "sourceLine": "{",
           "target": "packages/api"
+        },
+        {
+          "file": "packages/bad/package.json",
+          "line": 1,
+          "message": "packages/bad/package.json: package directory is not covered by the workspace config",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "packages/bad"
+        },
+        {
+          "file": "packages/bad/package.json",
+          "line": 2,
+          "message": "packages/bad/package.json: cannot be parsed as JSON, so its `name` field is not checked: EOF while parsing an object at line 2 column 0. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "malformed_named_advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "packages/bad/package.json",
+          "line": 2,
+          "message": "packages/bad/package.json: cannot be parsed as JSON, so its `name` field is not checked: EOF while parsing an object at line 2 column 0. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: workspace pattern \"packages/api\" does not correspond to a package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "packages/api"
+        },
+        {
+          "file": "packages/bad/package.json",
+          "line": 1,
+          "message": "packages/bad/package.json: package directory is not covered by the workspace config",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "packages/bad"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "malformed_named_covered": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/broken/package.json",
+          "line": 2,
+          "message": "packages/broken/package.json: cannot be parsed as JSON, so its `name` field is not checked: EOF while parsing an object at line 2 column 0. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "malformed_named_covered_advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "packages/broken/package.json",
+          "line": 2,
+          "message": "packages/broken/package.json: cannot be parsed as JSON, so its `name` field is not checked: EOF while parsing an object at line 2 column 0. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "malformed_named_covered_ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "malformed_named_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: workspace pattern \"packages/api\" does not correspond to a package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "packages/api"
+        },
+        {
+          "file": "packages/bad/package.json",
+          "line": 1,
+          "message": "packages/bad/package.json: package directory is not covered by the workspace config",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "packages/bad"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "malformed_named_uncovered": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/bad/package.json",
+          "line": 1,
+          "message": "packages/bad/package.json: package directory is not covered by the workspace config",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "packages/bad"
+        },
+        {
+          "file": "packages/bad/package.json",
+          "line": 2,
+          "message": "packages/bad/package.json: cannot be parsed as JSON, so its `name` field is not checked: EOF while parsing an object at line 2 column 0. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "malformed_named_uncovered_advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "packages/bad/package.json",
+          "line": 2,
+          "message": "packages/bad/package.json: cannot be parsed as JSON, so its `name` field is not checked: EOF while parsing an object at line 2 column 0. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/bad/package.json",
+          "line": 1,
+          "message": "packages/bad/package.json: package directory is not covered by the workspace config",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "packages/bad"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "malformed_named_uncovered_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/bad/package.json",
+          "line": 1,
+          "message": "packages/bad/package.json: package directory is not covered by the workspace config",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "packages/bad"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "malformed_named_uncovered_with_message": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/bad/package.json",
+          "line": 1,
+          "message": "packages/bad/package.json: package directory is not covered by the workspace config",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "packages/bad"
+        },
+        {
+          "file": "packages/bad/package.json",
+          "line": 2,
+          "message": "packages/bad/package.json: cannot be parsed as JSON, so its `name` field is not checked: EOF while parsing an object at line 2 column 0. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "malformed_unnamed_uncovered": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/bad/package.json",
+          "line": 1,
+          "message": "packages/bad/package.json: package directory is not covered by the workspace config",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "packages/bad"
         }
       ],
       "warnings": []

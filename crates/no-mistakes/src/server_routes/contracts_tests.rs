@@ -137,10 +137,11 @@ fn contract_helpers_match_routes_and_extract_query_parts() {
         .map(|pattern| (&route, pattern))
         .collect();
 
-    let matched = matching_route(&patterns, "/api/v1/users/123", None).unwrap();
-    assert_eq!(matched.route, "/api/v1/users/*");
-    assert!(matching_route(&patterns, "/api/v1/users/123/orders", None).is_none());
-    assert!(matching_route(&patterns, "/api/v1/projects/123", None).is_none());
+    let matched = matching_routes(&patterns, "/api/v1/users/123");
+    assert_eq!(matched.len(), 1);
+    assert_eq!(matched[0].route, "/api/v1/users/*");
+    assert!(matching_routes(&patterns, "/api/v1/users/123/orders").is_empty());
+    assert!(matching_routes(&patterns, "/api/v1/projects/123").is_empty());
 
     assert_eq!(
         query_params_from_pattern("/api/v1/users/123?page=2&include=posts&page=3#top").unwrap(),
@@ -154,7 +155,7 @@ fn contract_helpers_match_routes_and_extract_query_parts() {
     assert_eq!(
         missing_query_params(
             &["include".to_string(), "sort".to_string()],
-            &matched.query_params,
+            &matched[0].query_params,
         ),
         vec!["sort"]
     );

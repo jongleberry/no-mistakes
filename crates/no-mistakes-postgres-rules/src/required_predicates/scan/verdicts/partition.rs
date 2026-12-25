@@ -1,6 +1,7 @@
 use super::{catalog, columns, relation_groups, CompiledOptions};
 use no_mistakes_postgres_engine::{
-    PartitionKeyElement, RelationKind, SchemaCatalog, SqlBranchJudgment, SqlStatementFileFacts,
+    PartitionKeyElement, RelationKind, SchemaCatalog, SqlBranchJudgment, SqlResidualReason,
+    SqlStatementFileFacts,
 };
 
 pub(super) fn judge(
@@ -9,7 +10,7 @@ pub(super) fn judge(
     catalog: Option<&SchemaCatalog>,
 ) -> SqlBranchJudgment {
     let Some(catalog) = catalog else {
-        return SqlBranchJudgment::abstain("missing-relation-catalog");
+        return SqlBranchJudgment::abstain(SqlResidualReason::MissingRelationCatalog);
     };
     let mut uncertainty = None;
     for relations in relation_groups(statement, Some(catalog)) {
@@ -21,7 +22,7 @@ pub(super) fn judge(
                 if columns::known_relation(catalog, &relation.table) {
                     continue;
                 }
-                uncertainty.get_or_insert("unknown-relation");
+                uncertainty.get_or_insert(SqlResidualReason::UnknownRelation);
                 continue;
             };
             let key = match &info.partition_key {
@@ -29,7 +30,7 @@ pub(super) fn judge(
                 Some(key) if catalog::default_leaf_only_range(key) => continue,
                 Some(key) => key,
                 None => {
-                    uncertainty.get_or_insert("missing-partition-key-catalog");
+                    uncertainty.get_or_insert(SqlResidualReason::MissingPartitionKeyCatalog);
                     continue;
                 }
             };
@@ -38,7 +39,7 @@ pub(super) fn judge(
                 .iter()
                 .any(|element| matches!(element, PartitionKeyElement::Expression(_)))
             {
-                uncertainty.get_or_insert("expression-partition-key");
+                uncertainty.get_or_insert(SqlResidualReason::ExpressionPartitionKey);
                 continue;
             }
             let effective = columns::effective_columns(relations, index, Some(catalog));
@@ -57,7 +58,7 @@ pub(super) fn judge(
                                 && columns::unqualified_candidate(relation, catalog, column))
                     })
                 {
-                    uncertainty.get_or_insert("unknown-relation-owner");
+                    uncertainty.get_or_insert(SqlResidualReason::UnknownRelationOwner);
                     continue;
                 }
                 return SqlBranchJudgment::violation(false);

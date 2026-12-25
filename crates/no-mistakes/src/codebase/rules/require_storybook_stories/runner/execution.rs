@@ -1,4 +1,4 @@
-use super::{RuleCheck, Result, AnalysisDiagnostics, Options, RulePathFilter, GlobMatcher, effective_story_patterns, selected_components, HashSet, unsuppressed_component_keys, all_react_component_keys, reachable_story_files, namespace_import_findings, directly_covered_components, transitive_covered_components, colocated_test_covered_components, dynamic_or_mock_boundary_files, stale_or_blank_allow_findings, RULE_ID, file_disabled, component_disabled};
+use super::{RuleCheck, Result, AnalysisDiagnostics, Options, RulePathFilter, GlobMatcher, effective_story_patterns, selected_components, HashSet, unsuppressed_component_keys, all_react_component_keys, reachable_story_files, namespace_import_findings, directly_covered_components, transitive_covered_components, colocated_test_covered_components, dynamic_or_mock_boundary_files, stale_or_blank_allow_findings, };
 
 pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
     let RuleCheck {
@@ -9,6 +9,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         rule,
         shared,
         resolvers,
+        wrapper_index,
         inferred_roots,
         defer_suppression,
         sources,
@@ -16,18 +17,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
     let opts: Options = rule.try_rule_options()?;
     let policy = config.effective_rule_analysis(rule)?;
     let low = policy.effort == crate::config::v2::Effort::Low;
-    let mut inferred_roots = inferred_roots.cloned().unwrap_or_else(|| {
-        if sources.inventory_is_complete() {
-            sources.inferred_roots_for_projects(
-                root,
-                rule.projects
-                    .iter()
-                    .filter_map(|name| config.projects.get(name)),
-            )
-        } else {
-            Default::default()
-        }
-    });
+    let mut inferred_roots = super::inferred_roots(root, config, rule, sources, inferred_roots);
     let rule_filter = RulePathFilter::new_with_inferred(root, config, rule, &mut inferred_roots)?;
     let include = GlobMatcher::new(&opts.include)?;
     let exclude = GlobMatcher::new(&opts.exclude)?;
@@ -37,12 +27,14 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
     let selected_sources = super::super::source_failures::SourceFailures::new(shared);
     let catalog_sources = super::super::source_failures::SourceFailures::new(shared);
     let test_filter = super::story_filter(root, config, shared, sources, session);
+    let wrapped = super::super::wrapped::WrappedComponents::find(root, project_root, shared, resolvers.component, wrapper_index);
     let (components, mut unanalyzable) = selected_components(
         root,
         project_root,
         shared,
         super::super::selection::SelectionOptions {
             options: &opts,
+            wrapped: &wrapped,
             defer_suppression,
             demand: Some((&selected_sources, &rule_filter, &allow_files)),
         },
@@ -57,7 +49,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
     let component_keys: HashSet<String> = components.iter().map(|c| c.key.clone()).collect();
     let suppression_filtered_component_keys =
         unsuppressed_component_keys(root, &components, shared);
-    let all_component_keys = all_react_component_keys(project_root, shared);
+    let all_component_keys = wrapped.with_declared(all_react_component_keys(project_root, shared), project_root);
     let story_files = reachable_story_files(
         project_root,
         shared,
@@ -76,7 +68,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         &allow_files,
     );
     unanalyzable.append(&mut story_errors);
-    let mut namespace_findings =
+    let mut findings =
         namespace_import_findings(root, project_root, shared, &story_files, resolvers.story);
     let direct = directly_covered_components(
         project_root,
@@ -121,8 +113,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
     };
     incomplete |= catalog_sources.failed();
     let in_scope = |file: &str| rule_filter.is_match(&crate::config::resolve(root, file.as_ref()));
-    namespace_findings.retain(|finding| in_scope(&finding.file));
-    let mut findings = namespace_findings;
+    findings.retain(|finding| in_scope(&finding.file));
     findings.extend(super::allow::missing_findings(
         root,
         project_root,
@@ -145,39 +136,37 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         shared,
         Some((&scope, &selected_sources, &catalog_sources)),
     ));
-    for component in components {
-        if covered.contains(&component.key)
-            || (!component.explicit
-                && boundary_files.contains(&component.file)
-                && !direct.contains(&component.key))
-            || opts.allow_components.contains_key(&component.key)
-            || allow_files.is_match(&component.project_file)
-        {
-            continue;
-        }
-        if let Some(session) = session.filter(|_| incomplete) {
-            session.record_check_file_analysis_gap(RULE_ID, &component.file);
-        }
-        if !defer_suppression
-            && (file_disabled(shared, &component.file)
-                || component_disabled(shared, &component.file, component.line))
-        {
-            continue;
-        }
-        if incomplete {
-            unanalyzable.extend(
-                (!visible_error)
-                    .then(|| super::super::diagnostics::incomplete_component(component)),
-            );
-            continue;
-        }
-        // Without story seeds, only implicit components need boundary analysis.
-        if low && (!direct.is_empty() || !component.explicit) {
-            unanalyzable.push(super::super::effort::unanalyzable(component));
-            continue;
-        }
-        findings.push(super::super::effort::missing(component));
-    }
+    let report = super::uncovered::report(
+        components,
+        super::uncovered::Exemptions {
+            covered: &covered,
+            direct: &direct,
+            boundary_files: &boundary_files,
+            allow_components: &opts.allow_components,
+            allow_files: &allow_files,
+        },
+        super::uncovered::Evidence {
+            session,
+            shared,
+            defer_suppression,
+            low,
+            has_direct: !direct.is_empty(),
+            incomplete,
+            visible_error,
+            wrapped: &wrapped,
+        },
+        || {
+            super::super::skipped::SkippedStories::find(
+                (root, project_root),
+                &config.filesystem.skip_directories,
+                &stories,
+                shared,
+                sources,
+            )
+        },
+    );
+    findings.extend(report.findings);
+    unanalyzable.extend(report.unanalyzable);
     let mut diagnostics = AnalysisDiagnostics {
         findings,
         ..Default::default()

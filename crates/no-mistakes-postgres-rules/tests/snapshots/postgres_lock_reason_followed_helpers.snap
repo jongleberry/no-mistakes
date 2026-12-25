@@ -1614,18 +1614,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/built-once.mts",
-          "line": 113,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { ...options }",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/built-once.mts",
           "line": 129,
           "message": "new PostgreSQL lock site (for-update, cee95bffa718f527cf400c86f1420628#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await onlyQueryBare(query) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 133,
+          "message": "new PostgreSQL lock site (for-update, 382464e4c75d61b079eca88ed56ba4db#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await spreadBare({ query }) // reported",
           "target": "for-update"
         },
         {
@@ -2823,18 +2823,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/built-once.mts",
-          "line": 113,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { ...options }",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/built-once.mts",
           "line": 129,
           "message": "new PostgreSQL lock site (for-update, cee95bffa718f527cf400c86f1420628#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await onlyQueryBare(query) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 133,
+          "message": "new PostgreSQL lock site (for-update, 382464e4c75d61b079eca88ed56ba4db#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await spreadBare({ query }) // reported",
           "target": "for-update"
         },
         {

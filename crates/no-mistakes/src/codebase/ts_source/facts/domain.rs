@@ -4,9 +4,11 @@ use crate::codebase::ts_http_calls::HttpCall;
 use crate::codebase::ts_process_spawn::{extract_spawn_facts_from_program, LaunchGap, SpawnEdge};
 use crate::codebase::ts_routes::defs_backend::extract_backend_routes_from_program;
 use crate::codebase::ts_routes::refs::{
-    extract_route_ref_facts_from_program, RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef,
+    extract_route_ref_facts_from_program_with_env, RouteHelper, RouteHelperImport, RouteHelperRef,
+    RouteRef,
 };
 use crate::queue_analysis_hooks::{self, QueueFileFacts};
+use no_mistakes_ts_analysis::fetch_method::FetchMethodEnv;
 use oxc_ast::ast::Program;
 use std::path::Path;
 use std::sync::Arc;
@@ -54,11 +56,17 @@ pub(crate) fn collect_domain_facts(
     source: &str,
     plan: TsFactPlan,
     context: &TsFactContext,
-    (record_waits, scoping): (bool, Option<&oxc_semantic::Scoping>),
+    (record_waits, semantic): (bool, Option<&oxc_semantic::Semantic<'_>>),
 ) -> DomainFacts {
+    let scoping = semantic.map(|built| built.scoping());
     let route_file = route_file_name(path, context);
+    let fetch_env = if plan.route_refs || plan.http_calls {
+        FetchMethodEnv::from_program_with_semantic(program, source, semantic)
+    } else {
+        FetchMethodEnv::empty()
+    };
     let route_ref_facts = if plan.route_refs {
-        extract_route_ref_facts_from_program(program, source, &route_file)
+        extract_route_ref_facts_from_program_with_env(program, source, &route_file, &fetch_env)
     } else {
         Default::default()
     };
@@ -93,8 +101,14 @@ pub(crate) fn collect_domain_facts(
         QueueFileFacts::default()
     };
     let http_prefixes: Vec<&str> = context.http_prefixes.iter().map(String::as_str).collect();
-    let fused =
-        domain_walk::collect_fused_domain_calls(program, source, plan, &http_prefixes, scoping);
+    let fused = domain_walk::collect_fused_domain_calls(
+        program,
+        source,
+        plan,
+        &http_prefixes,
+        scoping,
+        &fetch_env,
+    );
     let spawns = if plan.process_spawns {
         let visible = context.visible_files.as_deref().map(|files| files as _);
         extract_spawn_facts_from_program(program, source, path, &context.root, visible)

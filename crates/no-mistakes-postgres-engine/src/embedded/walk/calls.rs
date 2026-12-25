@@ -113,8 +113,10 @@ impl<'a> ScopeVisitor<'a> {
         let first_call = self.calls.len();
         let first_pending = self.pending_calls.len();
         let first_helper = self.imported_lock_helpers.len();
+        let first_inv = self.inventory_helper_invocations.len();
         let mut binds = super::lock_helpers::arguments::ProjectedBinds::default();
         let ended_transactions = self.record_lock_helper_call(call, &mut binds);
+        let invs = first_inv..self.inventory_helper_invocations.len();
         let helpers = first_helper..self.imported_lock_helpers.len();
         let before = (self.calls.len(), self.pending_calls.len());
         self.record_configured_call(call);
@@ -135,14 +137,14 @@ impl<'a> ScopeVisitor<'a> {
         );
         super::transaction::note_method_boundary_read(self, call);
         let ended_before = self.transaction_options.helper_ended_transactions.len();
+        let obj_guards = self.begin_call_objects(call, invs.clone());
         self.walk_with_lock_helper_arguments(call, binds, helpers.clone());
+        self.end_call_objects(obj_guards);
         self.builder_reference_exemptions.truncate(exemptions);
         self.finish_argument_invocation(invocation);
         self.record_argument_helper_effects(&helper_effect.0, call.span.start);
         if let Some(arguments) = arguments {
-            // Capture all argument evaluations before this invocation consumes
-            // the builder. An unconfirmed relative callee can invalidate later
-            // reuse without erasing its own pending executor arguments.
+            // Capture all argument evaluations before this invocation consumes the builder.
             self.finish_executor_arguments(call, arguments);
         }
         self.invalidate_argument_receivers(
@@ -161,7 +163,7 @@ impl<'a> ScopeVisitor<'a> {
         self.apply_append_alias_effect(append_effect);
         // An unknown helper can replace a module namespace's `.query` export.
         if self.proven_lock_helper(call).is_none() {
-            self.revoke_lock_helper_arguments(call, helpers);
+            self.revoke_lock_helper_arguments(call, helpers, invs);
         }
     }
 }

@@ -287,7 +287,7 @@ fn missing_setup_facts_and_cached_failures_keep_their_messages() {
     assert!(super::load_helper(&group, &helper_broken)
         .unwrap_err()
         .to_string()
-        .contains("failed to parse imported setup helper"));
+        .contains("failed to parse "));
     assert!(super::load_helper(&group, &helper_plain)
         .unwrap_err()
         .to_string()

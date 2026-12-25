@@ -5,7 +5,9 @@ use super::{
     resolve::{resolve_star_target, ResolvedStarTarget},
     StarPolicy,
 };
-use no_mistakes_postgres_engine::{SchemaCatalog, SqlBranchJudgment, SqlStatementFileFacts};
+use no_mistakes_postgres_engine::{
+    SchemaCatalog, SqlBranchJudgment, SqlResidualReason, SqlStatementFileFacts,
+};
 
 pub fn judge(
     check: &str,
@@ -57,11 +59,11 @@ pub fn judge(
         }
     }
     if unknown_row_wildcard {
-        SqlBranchJudgment::abstain("unknown-row-wildcard")
+        SqlBranchJudgment::abstain(SqlResidualReason::UnknownRowWildcard)
     } else if unknown_relation {
-        SqlBranchJudgment::abstain("unknown-relation")
+        SqlBranchJudgment::abstain(SqlResidualReason::UnknownRelation)
     } else if unknown_width {
-        SqlBranchJudgment::abstain("unknown-relation-width")
+        SqlBranchJudgment::abstain(SqlResidualReason::UnknownRelationWidth)
     } else {
         SqlBranchJudgment::clear()
     }

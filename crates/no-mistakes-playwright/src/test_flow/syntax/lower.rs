@@ -111,13 +111,13 @@ impl Syntax<'_, '_> {
             let value = match element {
                 ArrayExpressionElement::Elision(_) => Value::Other,
                 ArrayExpressionElement::SpreadElement(_) => return None,
-                _ => match element.as_expression() {
-                    Some(expr) => match self.expression(expr.get_inner_expression(), awaited) {
+                _ => {
+                    let expr = element.as_expression()?;
+                    match self.expression(expr.get_inner_expression(), awaited) {
                         Ok(val) => val,
                         Err(err) => return Some(Err(err)),
-                    },
-                    None => return None,
-                },
+                    }
+                }
             };
             elements.push(value);
         }

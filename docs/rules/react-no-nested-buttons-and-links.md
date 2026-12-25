@@ -47,7 +47,9 @@ passed silently:
 - A dynamic `import()` or `require()` call with a non-literal specifier (such as
   a variable or a template literal with substitutions), which cannot be followed
   to check shared components. A template literal without substitutions is read
-  as its literal specifier.
+  as its literal specifier, a template whose ending is a non-script asset
+  extension (such as `.json` or `.css`) stays quiet, and a local `require`
+  binding is not treated as a module load.
 
 ## Shared components
 
@@ -55,8 +57,9 @@ A component that renders its own `children` inside a button or link is not a
 finding: the caller decides what goes there. The rule remembers the control and
 checks the JSX at each use of the component, in the same file or through imports
 and barrel files. `children` means a destructured `children` parameter (including with a default
-value, whose expression is also checked inside the control), `props.children`,
-or `...rest` or `props` spread onto another such component.
+value, whose expression is also checked inside the control and reported on the
+component definition), `props.children`, or `...rest` or `props` spread onto
+another such component.
 
 ```tsx
 // ui/action-button.tsx: no finding
@@ -86,9 +89,11 @@ content (or a wrapper forwarding `children`, a dynamic/lazy load, `require()`,
 an alias such as `memo(Button)`, or a namespace re-export) imports through an
 unresolved or ambiguous target (such as a compiled workspace package subpath
 export or a bundler-only alias like `@/...`, `~/...`, or `@components`, or any
-other undeclared specifier), or when a use with content sits in a file not
-selected by the rule (such as a `.js` page or a file outside `include`), so
-those uses do not pass unnoticed. Unresolved uses are matched across the
+other undeclared specifier), a use with content sits in a file not selected by the rule (such as a `.js`
+page or a file outside `include`), or a non-literal `import()` / `require()`
+sits in a `.ts` or unselected file (matched by its literal template prefix,
+or across the repository when it has none), so those uses do not pass
+unnoticed. Unresolved uses are matched across the
 repository by export name (and by trailing path segments for unresolved
 `import()` / `require()` loads), so an unrelated unresolved default import can
 keep the advisory on default-exported buttons or links.

@@ -72,18 +72,7 @@ impl<'a> Link<'a> {
                     );
                 }
             }
-            if !unresolved_names.is_empty() {
-                for module_path in self.facts.ts.keys() {
-                    let Some(facts) = self.file(module_path) else {
-                        continue;
-                    };
-                    for name in &unresolved_names {
-                        if facts.exports.contains_key(name) {
-                            found.add(self.export(module_path, name, &mut FxHashSet::default()));
-                        }
-                    }
-                }
-            }
+            self.escape_unresolved_names(&mut found, &mut unresolved_names);
             // What an escaped component forwards to escapes with it.
             while let Some(key) = found.pending.pop() {
                 if let Some(component) = self.component(&key) {
@@ -111,6 +100,17 @@ impl<'a> Link<'a> {
         }
         for loaded in &file.loaded {
             self.collect_loaded_escape(path, loaded, found, unresolved_names);
+        }
+        if let Some(root) = self.root.filter(|_| !self.is_selected(path)) {
+            for prefix in &file.dynamic_loads {
+                self.collect_dynamic_load_escape(
+                    root,
+                    path,
+                    prefix.as_deref(),
+                    found,
+                    unresolved_names,
+                );
+            }
         }
         for used in file.uses.iter().filter(|u| !u.items.is_empty()) {
             if !self.is_selected(path) {

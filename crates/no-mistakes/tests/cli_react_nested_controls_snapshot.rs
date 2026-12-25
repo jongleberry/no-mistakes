@@ -88,6 +88,16 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "configs", "ui-only.yml"),
             ),
             (
+                "dynamic_loads_and_aliases",
+                rules_path(RULE, "dynamic-loads-and-aliases", "."),
+                rules_path(RULE, "configs", "dynamic-loads.yml"),
+            ),
+            (
+                "dynamic_loads_opaque",
+                rules_path(RULE, "dynamic-loads-opaque", "."),
+                rules_path(RULE, "configs", "ui-only.yml"),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),

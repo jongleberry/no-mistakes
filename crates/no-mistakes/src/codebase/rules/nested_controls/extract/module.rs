@@ -5,12 +5,14 @@ use super::facts::{Export, FileControls};
 use crate::ast::{js_literal, module_export_name};
 use crate::fx::FxHashSet;
 use oxc_ast::ast::{
-    BindingPattern, Declaration, ExportDefaultDeclarationKind, ImportDeclarationSpecifier,
-    Statement, VariableDeclaration,
+    BindingIdentifier, BindingPattern, Declaration, ExportDefaultDeclarationKind,
+    ImportDeclarationSpecifier, Statement, VariableDeclaration,
 };
+use oxc_semantic::Scoping;
 
 fn declaration<'s, 'a>(
     declaration: &'s Declaration<'a>,
+    scoping: Option<&Scoping>,
     facts: &mut FileControls,
     followed: &mut FxHashSet<u32>,
 ) -> Option<Definition<'s, 'a>> {
@@ -21,32 +23,36 @@ fn declaration<'s, 'a>(
             Some(definition::function(name, f))
         }
         Declaration::VariableDeclaration(declared) => {
-            let name = single_name(declared)?;
+            let name = single_binding(declared)?.name.as_str();
             export(facts, name, Export::Local(name.to_owned()));
-            variable(declared, facts, followed)
+            variable(declared, scoping, facts, followed)
         }
         _ => None,
     }
 }
 
-fn single_name<'s>(declared: &'s VariableDeclaration<'_>) -> Option<&'s str> {
+fn single_binding<'s, 'a>(declared: &'s VariableDeclaration<'a>) -> Option<&'s BindingIdentifier<'a>> {
     let [declarator] = declared.declarations.as_slice() else {
         return None;
     };
     let BindingPattern::BindingIdentifier(id) = &declarator.id else {
         return None;
     };
-    Some(id.name.as_str())
+    Some(id)
 }
 
 fn variable<'s, 'a>(
     declared: &'s VariableDeclaration<'a>,
+    scoping: Option<&Scoping>,
     facts: &mut FileControls,
     followed: &mut FxHashSet<u32>,
 ) -> Option<Definition<'s, 'a>> {
-    let name = single_name(declared)?;
+    let id = single_binding(declared)?;
+    let name = id.name.as_str();
     let found = definition::value(declared.declarations.first()?.init.as_ref()?)?;
-    definition::declare(name, found, facts, followed)
+    let traceable = (name == "default" || name.starts_with(|c: char| c.is_uppercase()))
+        && scoping.is_none_or(|s| !s.symbol_is_mutated(id.symbol_id()));
+    definition::declare(name, found, traceable, facts, followed)
 }
 
 fn export(facts: &mut FileControls, name: &str, export: Export) {
@@ -56,6 +62,7 @@ fn export(facts: &mut FileControls, name: &str, export: Export) {
 /// Record the module shape of `statement` and return the function it declares.
 pub(super) fn read<'s, 'a>(
     statement: &'s Statement<'a>,
+    scoping: Option<&Scoping>,
     facts: &mut FileControls,
     followed: &mut FxHashSet<u32>,
 ) -> Option<Definition<'s, 'a>> {
@@ -104,11 +111,11 @@ pub(super) fn read<'s, 'a>(
             }
             None
         }
-        Statement::ExportDeclaration(e) => declaration(&e.declaration, facts, followed),
+        Statement::ExportDeclaration(e) => declaration(&e.declaration, scoping, facts, followed),
         Statement::FunctionDeclaration(f) => {
             Some(definition::function(f.id.as_ref()?.name.as_str(), f))
         }
-        Statement::VariableDeclaration(declared) => variable(declared, facts, followed),
+        Statement::VariableDeclaration(declared) => variable(declared, scoping, facts, followed),
         Statement::ExportDefaultDeclaration(e) => match &e.declaration {
             ExportDefaultDeclarationKind::FunctionDeclaration(f) => {
                 let name = f.id.as_ref().map_or("default", |id| id.name.as_str());
@@ -122,7 +129,7 @@ pub(super) fn read<'s, 'a>(
                     Value::Function(..) => "default",
                 };
                 export(facts, "default", Export::Local(name.to_owned()));
-                definition::declare(name, found, facts, followed)
+                definition::declare(name, found, true, facts, followed)
             }
         },
         _ => None,

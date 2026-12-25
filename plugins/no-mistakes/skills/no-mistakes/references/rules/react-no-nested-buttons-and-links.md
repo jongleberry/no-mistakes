@@ -190,7 +190,10 @@ This check proves ancestry of native `<button>` and `<a>` elements, directly or
 through components that render their `children` in one. It does not follow class
 components, other props, an element chosen through a variable, wrapper factories other than `memo` and `forwardRef`,
 or a component passed as a value. A finding is reported at the use, so put
-suppression comments there. Only files selected by the rule report uses, but the
+suppression comments there — except a control in a default `children` value
+(such as `children = <a href="/help">Help</a>`), which is reported on the
+component definition and must be suppressed there. Only files selected by the
+rule report uses, but the
 component may live in any script file of the repository. The library entry points
 that take only a file list follow components of the same file and keep the
 advisory on an exported component.

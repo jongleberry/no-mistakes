@@ -1,5 +1,6 @@
 //! Follow each JSX use to the component it renders.
 
+mod dynamic_loads;
 mod escaped;
 mod slot;
 mod tail;

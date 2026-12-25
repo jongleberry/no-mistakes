@@ -56,7 +56,7 @@ pub(super) fn collect(
         let mut facts = FileControls::default();
         let mut followed = FxHashSet::default();
         for statement in &program.body {
-            module::read(statement, &mut facts, &mut followed);
+            module::read(statement, None, &mut facts, &mut followed);
         }
         return facts;
     }
@@ -78,7 +78,12 @@ pub(super) fn collect(
         checking_default: false,
     };
     for statement in &program.body {
-        let definition = module::read(statement, &mut collector.facts, &mut collector.followed);
+        let definition = module::read(
+            statement,
+            Some(collector.scoping),
+            &mut collector.facts,
+            &mut collector.followed,
+        );
         collector.owner = definition
             .filter(|found| {
                 found.name == "default" || found.name.starts_with(|c: char| c.is_uppercase())

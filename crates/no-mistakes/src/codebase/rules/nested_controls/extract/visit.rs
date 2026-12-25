@@ -155,7 +155,11 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.record_dynamic_then(call);
-        if matches!(&call.callee, Expression::Identifier(callee) if callee.name == "require") {
+        if matches!(
+            &call.callee,
+            Expression::Identifier(callee)
+                if callee.name == "require" && symbol(self.scoping, callee).is_none()
+        ) {
             if let Some(source) = call.arguments.first().and_then(|a| a.as_expression()) {
                 self.load_bare(call.span.start, source);
             }

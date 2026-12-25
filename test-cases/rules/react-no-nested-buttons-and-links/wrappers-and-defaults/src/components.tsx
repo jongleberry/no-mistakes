@@ -56,3 +56,12 @@ export function WrappedSpreadButton(props: { children?: ReactNode }) {
     </button>
   );
 }
+
+export function SuppressedDefaultControlButton({
+  // no-mistakes-disable-next-line react-no-nested-buttons-and-links -- documented default
+  children = <a href="/help">Help</a>,
+}: {
+  children?: ReactNode;
+}) {
+  return <button type="button">{children}</button>;
+}

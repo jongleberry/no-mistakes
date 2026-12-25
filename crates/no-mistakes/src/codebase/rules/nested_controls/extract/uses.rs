@@ -49,18 +49,7 @@ impl Collector<'_, '_, '_> {
                     return None;
                 };
                 module_symbol(self.scoping, object)?;
-                let mut local = object.name.as_str();
-                let mut seen = crate::fx::FxHashSet::default();
-                let (source, imported) = loop {
-                    if let Some(binding) = self.facts.imports.get(local) {
-                        break binding.clone();
-                    }
-                    let alias = self.facts.aliases.get(local)?;
-                    if !seen.insert(local) {
-                        return None;
-                    }
-                    local = alias.as_str();
-                };
+                let (source, imported) = self.resolve_import(object.name.as_str())?;
                 if nested {
                     self.facts.values.insert(Target::Import(source, imported));
                     return None;

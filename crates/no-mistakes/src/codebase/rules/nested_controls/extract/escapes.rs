@@ -55,6 +55,21 @@ impl<'a> Collector<'_, '_, 'a> {
         }
     }
 
+    /// Resolve a local import binding through local aliases with a cycle guard.
+    pub(super) fn resolve_import<'b>(&'b self, mut local: &'b str) -> Option<(String, String)> {
+        let mut seen = crate::fx::FxHashSet::default();
+        loop {
+            if let Some(binding) = self.facts.imports.get(local) {
+                return Some(binding.clone());
+            }
+            let alias = self.facts.aliases.get(local)?;
+            if !seen.insert(local) {
+                return None;
+            }
+            local = alias.as_str();
+        }
+    }
+
     /// Handle `object.property`; false leaves it to the ordinary walk.
     pub(super) fn member_read(&mut self, object: &Expression<'_>, property: &str) -> bool {
         let Expression::Identifier(object) = object else {
@@ -75,8 +90,7 @@ impl<'a> Collector<'_, '_, 'a> {
             return false;
         }
         // `Button.displayName` renders nothing; `UI.Button` hands a component on.
-        if let Some((source, imported)) = self.facts.imports.get(object.name.as_str()) {
-            let (source, imported) = (source.clone(), imported.clone());
+        if let Some((source, imported)) = self.resolve_import(object.name.as_str()) {
             if may_be_component(property) && may_be_component(&imported) {
                 self.facts.values.insert(match imported.as_str() {
                     "*" => Target::Import(source, property.to_owned()),

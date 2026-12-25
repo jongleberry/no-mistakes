@@ -265,6 +265,120 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dynamic_loads_and_aliases": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "ui/alias-loaded/alias-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "ui/aliased/lowercase-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "ui/aliased/ns-member-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "ui/aliased/reassigned-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "ui/ns-barrel/export-star-buttons.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "ui/ns-barrel/reexport-buttons.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "ui/outside-loaded/outside-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "ui/ts-loaded/ts-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_loads_opaque": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "ui/opaque-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "import_forms": {
     "exitCode": 1,
     "report": {
@@ -1973,7 +2087,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/page.tsx",
-          "line": 15,
+          "line": 16,
           "message": "A link or button is passed to a component that may render its children inside a button or link, so control nesting cannot be proven. Pass the control as a sibling, or suppress with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<ParagraphButton><a href=\"/p\">p</a></ParagraphButton>",
@@ -1981,7 +2095,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/page.tsx",
-          "line": 17,
+          "line": 18,
           "message": "A link or button is passed to a component that may render its children inside a button or link, so control nesting cannot be proven. Pass the control as a sibling, or suppress with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<TextWrapperButton><a href=\"/t\">t</a></TextWrapperButton>",
@@ -1989,7 +2103,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/page.tsx",
-          "line": 19,
+          "line": 20,
           "message": "A link or button is passed to a component that may render its children inside a button or link, so control nesting cannot be proven. Pass the control as a sibling, or suppress with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<MemberWrapperButton><a href=\"/m\">m</a></MemberWrapperButton>",
@@ -1997,7 +2111,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/page.tsx",
-          "line": 27,
+          "line": 29,
           "message": "A link or button is passed to a component that may render its children inside a button or link, so control nesting cannot be proven. Pass the control as a sibling, or suppress with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<WrappedSpreadButton><a href=\"/s\">s</a></WrappedSpreadButton>",
@@ -2018,14 +2132,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/page.tsx",
-          "line": 21,
+          "line": 22,
           "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<DefaultTextButton><a href=\"/items\">Items</a></DefaultTextButton>"
         },
         {
           "file": "src/page.tsx",
-          "line": 23,
+          "line": 24,
           "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<DestructuredDefaultButton><a href=\"/more\">More</a></DestructuredDefaultButton>"

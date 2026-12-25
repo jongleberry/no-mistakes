@@ -1,30 +1,40 @@
 //! Named and bare loads through `import()` and `require()`.
 
+mod specifier;
+
+use super::bindings::symbol;
 use super::facts::Loaded;
 use super::props::{Kind, UnanalyzableReason};
 use super::Collector;
-use crate::ast::{js_literal, property_key_name};
+use crate::ast::property_key_name;
 use oxc_ast::ast::{
     Argument, BindingPattern, CallExpression, Expression, FunctionBody, StaticMemberExpression,
     VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
+use oxc_semantic::Scoping;
+use specifier::{import_specifier, is_non_component_template, template_prefix};
 
 impl Collector<'_, '_, '_> {
     pub(super) fn load_bare(&mut self, span_start: u32, source: &Expression<'_>) {
         if !self.loaded_spans.insert(span_start) {
             return;
         }
-        match import_specifier(source) {
-            Some(specifier) => self.facts.loaded.push(Loaded {
+        if let Some(specifier) = import_specifier(source) {
+            self.facts.loaded.push(Loaded {
                 specifier,
                 names: Vec::new(),
-            }),
-            None => self.matches.push((
-                span_start,
-                Kind::Unanalyzable(UnanalyzableReason::DynamicLoad),
-            )),
+            });
+            return;
         }
+        if is_non_component_template(source) {
+            return;
+        }
+        self.facts.dynamic_loads.push(template_prefix(source));
+        self.matches.push((
+            span_start,
+            Kind::Unanalyzable(UnanalyzableReason::DynamicLoad),
+        ));
     }
 
     /// `const { A, B: C } = require("spec")` or `await import("spec")`
@@ -32,7 +42,7 @@ impl Collector<'_, '_, '_> {
         let Some(init) = declarator.init.as_ref().map(Expression::get_inner_expression) else {
             return;
         };
-        let Some((span_start, specifier)) = load_call_specifier(init) else {
+        let Some((span_start, specifier)) = load_call_specifier(init, self.scoping) else {
             return;
         };
         self.loaded_spans.insert(span_start);
@@ -42,7 +52,8 @@ impl Collector<'_, '_, '_> {
 
     /// `require("spec").Button` or `(await import("spec")).Button`
     pub(super) fn record_require_member(&mut self, member: &StaticMemberExpression<'_>) -> bool {
-        let Some((span_start, specifier)) = load_call_specifier(member.object.get_inner_expression())
+        let Some((span_start, specifier)) =
+            load_call_specifier(member.object.get_inner_expression(), self.scoping)
         else {
             return false;
         };
@@ -79,17 +90,20 @@ impl Collector<'_, '_, '_> {
     }
 }
 
-pub(super) fn require_specifier(call: &CallExpression<'_>) -> Option<String> {
-    if !matches!(&call.callee, Expression::Identifier(callee) if callee.name == "require") {
+pub(super) fn require_specifier(call: &CallExpression<'_>, scoping: &Scoping) -> Option<String> {
+    if !matches!(
+        &call.callee,
+        Expression::Identifier(callee) if callee.name == "require" && symbol(scoping, callee).is_none()
+    ) {
         return None;
     }
     import_specifier(call.arguments.first()?.as_expression()?)
 }
 
-fn load_call_specifier(expr: &Expression<'_>) -> Option<(u32, String)> {
+fn load_call_specifier(expr: &Expression<'_>, scoping: &Scoping) -> Option<(u32, String)> {
     match expr.get_inner_expression() {
         Expression::CallExpression(call) => {
-            require_specifier(call).map(|spec| (call.span.start, spec))
+            require_specifier(call, scoping).map(|spec| (call.span.start, spec))
         }
         Expression::AwaitExpression(awaited) => {
             let Expression::ImportExpression(import) = awaited.argument.get_inner_expression()
@@ -98,18 +112,6 @@ fn load_call_specifier(expr: &Expression<'_>) -> Option<(u32, String)> {
             };
             import_specifier(&import.source).map(|spec| (import.span.start, spec))
         }
-        _ => None,
-    }
-}
-
-fn import_specifier(source: &Expression<'_>) -> Option<String> {
-    match source.get_inner_expression() {
-        Expression::StringLiteral(source) => Some(js_literal(source).into_owned()),
-        Expression::TemplateLiteral(template) if template.expressions.is_empty() => template
-            .quasis
-            .first()
-            .and_then(|quasi| quasi.value.cooked)
-            .map(|cooked| cooked.display().to_string()),
         _ => None,
     }
 }

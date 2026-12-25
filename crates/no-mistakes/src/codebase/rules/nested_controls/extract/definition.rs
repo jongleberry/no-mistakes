@@ -52,6 +52,7 @@ pub(super) fn value<'s, 'a>(expression: &'s Expression<'a>) -> Option<Value<'s, 
 pub(super) fn declare<'s, 'a>(
     name: &str,
     found: Value<'s, 'a>,
+    traceable: bool,
     facts: &mut FileControls,
     followed: &mut FxHashSet<u32>,
 ) -> Option<Definition<'s, 'a>> {
@@ -62,11 +63,13 @@ pub(super) fn declare<'s, 'a>(
             body,
         }),
         Value::Alias(local) => {
-            followed.insert(local.span.start);
-            if local.name != name {
-                facts
-                    .aliases
-                    .insert(name.to_owned(), local.name.to_string());
+            if traceable {
+                followed.insert(local.span.start);
+                if local.name != name {
+                    facts
+                        .aliases
+                        .insert(name.to_owned(), local.name.to_string());
+                }
             }
             None
         }

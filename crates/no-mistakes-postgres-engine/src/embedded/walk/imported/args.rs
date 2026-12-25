@@ -1,6 +1,7 @@
 //! What a helper call's arguments are, as far as the projection may know.
 
 mod alias;
+mod literal;
 pub(in crate::embedded::walk) mod holders;
 
 use super::super::resolve::compose::{builder_binding_recovered, static_fragment};
@@ -121,7 +122,7 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         // Cooked text is the value a quoted string would have. An invalid
         // escape has no cooked value, so the argument is not spliced.
         Expression::TemplateLiteral(template) if template.expressions.is_empty() => {
-            let text = cooked_template(template)?;
+            let text = literal::cooked_template(template)?;
             SiteArg::Literal(LiteralArg {
                 text,
                 line: byte_offset_to_line(visitor.source, template.span.start as usize),
@@ -160,7 +161,7 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
             value(visitor, &member.object, false)?;
             SiteArg::Scalar
         }
-        Expression::ObjectExpression(object) if nested => object_literal(visitor, object)?,
+        Expression::ObjectExpression(object) if nested => literal::object_literal(visitor, object)?,
         Expression::ArrayExpression(array) if nested => {
             let mut items = Vec::with_capacity(array.elements.len());
             for element in &array.elements {
@@ -172,31 +173,3 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
     })
 }
 
-fn cooked_template(template: &oxc_ast::ast::TemplateLiteral<'_>) -> Option<String> {
-    template.quasis.first()?.value.cooked.as_ref()?;
-    Some(no_mistakes_ts_facts::ast::template_quasi_text(template.quasis.first()?).into_owned())
-}
-
-fn object_literal(
-    visitor: &ScopeVisitor<'_>,
-    object: &oxc_ast::ast::ObjectExpression<'_>,
-) -> Option<SiteArg> {
-    let mut props = Vec::with_capacity(object.properties.len());
-    for property in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(property) = property else {
-            return None;
-        };
-        if property.key.is_computed() {
-            return None;
-        }
-        let key = match &property.key {
-            PropertyKey::StaticIdentifier(ident) => ident.name.to_string(),
-            PropertyKey::StaticStringLiteral(literal) => {
-                no_mistakes_ts_facts::ast::js_literal(literal).into_owned()
-            }
-            _ => return None,
-        };
-        props.push((key, held(visitor, &property.value)?));
-    }
-    Some(SiteArg::Object(props))
-}

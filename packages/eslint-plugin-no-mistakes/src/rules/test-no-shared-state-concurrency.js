@@ -1,6 +1,6 @@
 "use strict";
 
-const { findContainingFunction, isFunction, unwrapExpression } = require("./async-ast");
+const { isFunction, unwrapExpression } = require("./async-ast");
 const { localFunction } = require("./async-consumer-local-proof");
 const {
   isReassigned,
@@ -79,77 +79,4 @@ function callConcurrency(node, context) {
   return stated.find((value) => value !== null) ?? calleeConcurrency(node.callee, context);
 }
 
-// A test in a named suite callback takes concurrency from the call that registers the suite.
-// An explicit `.concurrent` or `.sequential` on the test itself wins. An inline suite keeps
-// the flag recorded while that suite was being visited.
-function createNamedSuiteConcurrency({ context, isSuite, named, roles }) {
-  function suiteCalls(fn) {
-    return named.filter((item) => item.declaration === fn && isSuite(item.call));
-  }
-
-  function statedTestConcurrency(testFn) {
-    let stated = null;
-    for (const { call, role } of roles.registrations(testFn)) {
-      if (role !== "test") continue;
-      const value = callConcurrency(call, context);
-      if (value === true) return true;
-      if (value === false) stated = false;
-    }
-    return stated;
-  }
-
-  // True, false, or null when this call leaves the mode to the suite around it.
-  function resolveCall(call, seen) {
-    const stated = callConcurrency(call, context);
-    if (stated !== null) return stated;
-    const parent = findContainingFunction(call);
-    if (!parent || seen.has(parent)) return null;
-    return resolveFunction(parent, seen);
-  }
-
-  function resolveFunction(fn, seen) {
-    seen.add(fn);
-    const calls = suiteCalls(fn);
-    if (calls.length > 0) {
-      let stated = null;
-      for (const item of calls) {
-        const value = resolveCall(item.call, seen);
-        if (value === true) return true;
-        if (value === false) stated = false;
-      }
-      return stated;
-    }
-    const outer = findContainingFunction(fn);
-    return outer ? resolveFunction(outer, seen) : null;
-  }
-
-  function homesOf(testFn) {
-    const homes = new Set();
-    for (let fn = findContainingFunction(testFn); fn; fn = findContainingFunction(fn))
-      homes.add(fn);
-    for (const { call, role } of roles.registrations(testFn)) {
-      if (role !== "test") continue;
-      for (let fn = findContainingFunction(call); fn; fn = findContainingFunction(fn))
-        homes.add(fn);
-    }
-    return homes;
-  }
-
-  return (node, recorded) => {
-    if (named.length === 0) return recorded;
-    const testFn = roles.testAround(node);
-    if (!testFn) return recorded;
-    const stated = statedTestConcurrency(testFn);
-    if (stated !== null) return stated;
-    let suiteMode = null;
-    for (const fn of homesOf(testFn)) {
-      if (suiteCalls(fn).length === 0) continue;
-      const value = resolveFunction(fn, new Set());
-      if (value === true) return true;
-      if (value === false) suiteMode = false;
-    }
-    return suiteMode === false ? false : recorded;
-  };
-}
-
-module.exports = { callConcurrency, createNamedSuiteConcurrency };
+module.exports = { callConcurrency };

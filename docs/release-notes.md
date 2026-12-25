@@ -221,7 +221,7 @@ although the alias is right.
     tsconfig: web/tsconfig.json
     baseDir: . # change to: web
     mappings:
-      - { prefix: '@', root: '' }
+      - { prefix: "@", root: "" }
 ```
 
 ```json
@@ -1018,6 +1018,7 @@ findings are held back. See the
   Remove the reference, or set `relationships` to the edges that the entry is
   about. The saved examples show [the URLs](../test-cases/codebase-analysis/module-url-references/fixture/src)
   and [the `require()` forms](../test-cases/codebase-analysis/literal-require-scopes/fixture/src).
+
 - PostgreSQL rules that report unresolved SQL, such as the
   [lock inventory](rules/postgres-lock-inventory.md) and
   [no OFFSET](rules/postgres-no-offset.md), can now report a query as
@@ -1351,6 +1352,15 @@ findings are held back. See the
   reads these tests too. The
   [saved example](../test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/ordinary-forms/pointer-and-form.spec.ts)
   shows each form.
+- The ESLint rule
+  [`test-no-shared-state`](eslint-rules/test-no-shared-state.md) now reads the tests
+  in a suite that is passed by name, as in `describe("cart", cartSuite)`. It skipped
+  them before, so a test there that changes a module variable is a new finding when no
+  hook resets the variable, or when the suite is concurrent. Hooks inside the named
+  suite count as resets. Reset the variable in `beforeEach`, or declare it in the test.
+  The [named-suite](../test-cases/eslint-snippets/fixture/test-no-shared-state/resets/named-suite.test.ts)
+  and [named-suite-hooks](../test-cases/eslint-snippets/fixture/test-no-shared-state/resets/named-suite-hooks.test.ts)
+  examples show the reported and the quiet forms.
 - [`postgres-lock-reason`](rules/postgres-lock-reason.md) can now report two
   kinds of lock that it missed. A reason above a statement no longer covers an
   arrow inside a larger value, such as an object property: move the reason
@@ -1387,6 +1397,7 @@ findings are held back. See the
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
+
 - [`postgres-catalog-counts`](rules/postgres-catalog-counts.md) no longer names
   SQL statements of a file whose count did not change, and no longer points at
   one. Counts and the format of `baselineFile` stay the same, but the message and
@@ -1464,14 +1475,17 @@ findings are held back. See the
   `list.push(1)` when the only shared assignment can run after that call, such as
   `list.push(1); list = shared`, and the hook assigns a new array, `Map` or `Set`.
   A write that can run first still reports: one earlier in the test, one later in
-  the same loop body, or one in a callback. A write on the other branch of
-  `if` / `else`, `try` / `catch`, or a `switch` that cannot fall through, does not.
-  A test in a named callback of `describe.concurrent` is concurrent, so a reset
-  does not hide its write. The
-  [write-order example](../test-cases/eslint-snippets/fixture/test-no-shared-state/resets/write-order.test.ts)
-  and the
-  [named-suite example](../test-cases/eslint-snippets/fixture/test-no-shared-state/resets/named-suite.test.ts)
-  show each case beside a quiet one.
+  the same loop body, or one in a callback. So does a call in a helper, such as
+  `const add = () => list.push(1)`, because the helper can be called after the write.
+  A write on the other branch of `if` / `else`, or in a `switch` case that cannot
+  fall through, does not report. Neither does a write in `catch` after the call in
+  `try`, but a write in `try` still reports a call in `catch`, which can run after it.
+  The [write-order](../test-cases/eslint-snippets/fixture/test-no-shared-state/resets/write-order.test.ts)
+  and [uncertain-order](../test-cases/eslint-snippets/fixture/test-no-shared-state/resets/uncertain-order.test.ts)
+  examples show each case beside its opposite.
+- [`test-no-shared-state`](eslint-rules/test-no-shared-state.md) no longer reports
+  `count += 1` when each suite that uses `count` assigns it in its own `beforeEach`.
+  Before, one suite had to hold every use.
 
 ## Migration notes
 
@@ -1522,6 +1536,7 @@ findings are held back. See the
   `check` that passed then exits 1. Delete the comment. The
   [saved example](../test-cases/rules/production-dependency-declarations/filtered-suppression)
   has one.
+
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
   Python, C# and Swift: a handler no longer reports a connection that was
   checked out before its `try` or `do` when every error of the body left it

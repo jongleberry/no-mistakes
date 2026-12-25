@@ -9,28 +9,27 @@ const LOOPS = new Set([
   "ForStatement",
   "WhileStatement",
 ]);
+const TERMINATORS = new Set([
+  "BreakStatement",
+  "ContinueStatement",
+  "ReturnStatement",
+  "ThrowStatement",
+]);
 
 function contains(outer, inner) {
   return outer.range[0] <= inner.range[0] && inner.range[1] <= outer.range[1];
 }
 
-function ancestors(node, root) {
-  const found = new Set();
-  for (let current = node; current && current !== root; current = current.parent)
-    found.add(current);
-  return found;
+// The lowest node that holds both. The test holds both, so there is one.
+function sharedParent(write, change) {
+  let current = change;
+  while (!contains(current, write)) current = current.parent;
+  return current;
 }
 
-function sharedParent(write, change, root) {
-  const parents = ancestors(write, root);
-  for (let current = change; current && current !== root; current = current.parent)
-    if (parents.has(current)) return current;
-  return null;
-}
-
-// A nested function can run before a later call, or again on its next pass.
-function nestedWrite(write, root) {
-  for (let current = write.parent; current && current !== root; current = current.parent)
+// A nested function runs where it is called, so its place in the file says nothing about order.
+function isInNestedFunction(node, root) {
+  for (let current = node.parent; current && current !== root; current = current.parent)
     if (isFunction(current)) return true;
   return false;
 }
@@ -41,69 +40,44 @@ function loopHoldsBoth(write, change, root) {
   return false;
 }
 
-function lastStatement(statement) {
-  if (statement?.type !== "BlockStatement") return statement;
-  return statement.body.at(-1) ?? null;
+function terminates(statement) {
+  const last = statement?.type === "BlockStatement" ? statement.body.at(-1) : statement;
+  return TERMINATORS.has(last?.type);
 }
 
-function terminates(statement) {
-  const last = lastStatement(statement);
+// The case whose statements hold the node, or -1. The test of a case can run before a later case.
+function caseOf(parent, node) {
+  return parent.cases.findIndex((item) => item.consequent.some((part) => contains(part, node)));
+}
+
+// `write` stands before `change` here. Can the statement run only one of them? `try` and `catch`
+// can run both, in that order.
+function runsOnlyOne(parent, write, change) {
+  if (parent.type === "IfStatement" || parent.type === "ConditionalExpression")
+    return (
+      contains(parent.consequent, write) &&
+      Boolean(parent.alternate) &&
+      contains(parent.alternate, change)
+    );
+  if (parent.type !== "SwitchStatement") return false;
+  const [from, to] = [caseOf(parent, write), caseOf(parent, change)];
   return (
-    last?.type === "BreakStatement" ||
-    last?.type === "ContinueStatement" ||
-    last?.type === "ReturnStatement" ||
-    last?.type === "ThrowStatement"
+    from >= 0 && parent.cases.slice(from, to).some((item) => terminates(item.consequent.at(-1)))
   );
 }
 
-function branchOf(parent, node) {
-  if (parent.type === "IfStatement" || parent.type === "ConditionalExpression") {
-    if (contains(parent.consequent, node)) return "then";
-    if (parent.alternate && contains(parent.alternate, node)) return "else";
-    return "test";
-  }
-  if (parent.type === "TryStatement") {
-    if (contains(parent.block, node)) return "try";
-    if (parent.handler && contains(parent.handler, node)) return "catch";
-    if (parent.finalizer && contains(parent.finalizer, node)) return "finally";
-  }
-  if (parent.type === "SwitchStatement") {
-    if (contains(parent.discriminant, node)) return "disc";
-    return parent.cases.find((item) => contains(item, node)) ?? null;
-  }
-  return null;
-}
-
-function casesAreSeparate(parent, left, right) {
-  if (left === "disc" || right === "disc" || left === right) return false;
-  const start = parent.cases.indexOf(left);
-  const end = parent.cases.indexOf(right);
-  if (start < 0 || end < 0) return false;
-  const [from, to] = start < end ? [start, end] : [end, start];
-  for (let index = from; index < to; index += 1)
-    if (terminates(parent.cases[index].consequent.at(-1))) return true;
-  return false;
-}
-
-function exclusiveBranches(write, change, root) {
-  const parent = sharedParent(write, change, root);
-  if (!parent) return false;
-  const left = branchOf(parent, write);
-  const right = branchOf(parent, change);
-  if (!left || !right || left === right) return false;
-  if (parent.type === "IfStatement" || parent.type === "ConditionalExpression")
-    return left !== "test" && right !== "test";
-  if (parent.type === "TryStatement")
-    return (left === "try" && right === "catch") || (left === "catch" && right === "try");
-  return parent.type === "SwitchStatement" && casesAreSeparate(parent, left, right);
-}
-
-// Can this write put a shared object into the variable before `change` runs?
+// Can this write put a shared object into the variable before `change` runs? `root` is the test.
+// The answer is yes when the order is not certain.
 function canRunBefore(write, change, root) {
-  if (contains(change, write) || nestedWrite(write, root) || loopHoldsBoth(write, change, root))
+  if (
+    contains(change, write) ||
+    isInNestedFunction(write, root) ||
+    isInNestedFunction(change, root) ||
+    loopHoldsBoth(write, change, root)
+  )
     return true;
-  if (exclusiveBranches(write, change, root)) return false;
-  return write.range[0] < change.range[0];
+  if (write.range[0] > change.range[0]) return false;
+  return !runsOnlyOne(sharedParent(write, change), write, change);
 }
 
 module.exports = { canRunBefore };

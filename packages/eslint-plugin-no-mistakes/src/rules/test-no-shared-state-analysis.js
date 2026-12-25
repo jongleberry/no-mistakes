@@ -62,14 +62,11 @@ function isResetAssignment(node, isMutableInitializer) {
 }
 
 function walkSharedMutations(node, handlers) {
-  // A named suite is not a direct call, so the tests declared inside it are reached on replay.
-  if (
+  const isSkipped =
     isFunctionNode(node) &&
     !isCalledFunction(node, handlers.context) &&
-    !isInlineTestCallback(node)
-  ) {
-    return;
-  }
+    !handlers.entersFunction?.(node);
+  if (isSkipped) return;
   if (node.type === "AssignmentExpression") {
     handlers.onAssignment(node);
   } else if (node.type === "UpdateExpression") {
@@ -77,7 +74,14 @@ function walkSharedMutations(node, handlers) {
   } else if (node.type === "CallExpression") {
     handlers.onCall(node);
   }
-  for (const child of childNodes(node)) walkSharedMutations(child, handlers);
+  const walkChildren = () => {
+    for (const child of childNodes(node)) walkSharedMutations(child, handlers);
+  };
+  if (node.type === "CallExpression" && handlers.aroundCall) {
+    handlers.aroundCall(node, walkChildren);
+  } else {
+    walkChildren();
+  }
 }
 
 function defaultVitestReceiver(node, context, seen = new Set()) {
@@ -141,20 +145,21 @@ function createRegistryReports(
   isCaptured,
   suppressed = () => false,
   resets,
-  concurrentAround = (_node, recorded) => recorded,
 ) {
-  const pending = [];
-  const byNode = new Map();
+  // Each changed node, with every registration of the test that holds it.
+  const pending = new Map();
+
+  function isCovered({ node, name, path, segments, suiteKey, concurrent }) {
+    // Concurrent tests share the value that the last hook call assigned.
+    return cleanupTracker.has(path, suiteKey)
+      ? concurrent || !resets.hidesSharedValue(name, node)
+      : !concurrent && resets.covers(name, segments, node);
+  }
 
   return {
     flush() {
-      for (const { node, name, path, segments, suiteKey, concurrent: recorded } of pending) {
-        // Concurrent tests share the value that the last hook call assigned.
-        const concurrent = concurrentAround(node, recorded);
-        const covered = cleanupTracker.has(path, suiteKey)
-          ? concurrent || !resets.hidesSharedValue(name, node)
-          : !concurrent && resets.covers(name, segments, node);
-        if (!covered && !suppressed(node)) {
+      for (const [node, uses] of pending) {
+        if (!uses.every(isCovered) && !suppressed(node)) {
           context.report({ node, messageId: "shared" });
         }
       }
@@ -171,15 +176,9 @@ function createRegistryReports(
       ) {
         const suiteKey = cleanupTracker.currentSuiteKey();
         const concurrent = cleanupTracker.isConcurrent();
-        const earlier = byNode.get(node);
-        // One registration replayed the same test. Concurrent wins: that run shares the value.
-        if (earlier) {
-          earlier.concurrent = earlier.concurrent || concurrent;
-          return;
-        }
-        const item = { node, name, path, segments, suiteKey, concurrent };
-        byNode.set(node, item);
-        pending.push(item);
+        const uses = pending.get(node) ?? [];
+        pending.set(node, uses);
+        uses.push({ node, name, path, segments, suiteKey, concurrent });
       }
     },
   };

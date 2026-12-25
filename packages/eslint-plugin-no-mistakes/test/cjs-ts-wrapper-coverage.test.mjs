@@ -13,10 +13,8 @@ const {
   hidesComputedKey,
   resolveVariable,
 } = require("../src/rules/test-no-shared-state-aliases.js");
-const {
-  replayPendingCallbacks,
-  reportOpaqueRegistration,
-} = require("../src/rules/test-no-shared-state-imports.js");
+const { reportOpaqueRegistration } = require("../src/rules/test-no-shared-state-imports.js");
+const { replayPendingCallbacks } = require("../src/rules/test-no-shared-state-replay.js");
 const { contextParameter, testBinding } = require("../src/rules/test-no-skips-bindings.js");
 const { requireExport, requireMemberBinding } = require("../src/rules/test-no-skips-members.js");
 const { opaqueFrameworkReceiver } = require("../src/rules/test-no-typed-enqueue-fake-opaque.js");
@@ -269,7 +267,6 @@ describe("CommonJS and TypeScript wrapper edge coverage", () => {
           flushed = true;
         },
       },
-      walkSharedMutations() {},
       pendingNamedSetupCallbacks: [{ declaration: null, suiteKey: "s", kind: "beforeEach" }],
       pendingNamedCallbacks: [{ declaration: null, suiteKey: "s" }],
     });

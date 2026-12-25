@@ -392,6 +392,14 @@
     "repeated_name": {
       "materialized": false,
       "definition": "SELECT b.id FROM base b JOIN related ON related.id = b.id JOIN related ON related.id = b.tenant"
+    },
+    "self_join_unaliased_inner": {
+      "materialized": false,
+      "definition": "SELECT base.id FROM base JOIN base children ON children.tenant = base.id AND base.id = 1"
+    },
+    "self_join_unaliased_left": {
+      "materialized": false,
+      "definition": "SELECT base.id FROM base LEFT JOIN base children ON children.tenant = base.id AND base.id = 1"
     }
   }
 }

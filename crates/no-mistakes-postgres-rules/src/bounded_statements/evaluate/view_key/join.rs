@@ -66,7 +66,6 @@ pub(super) fn joined_tables(
     for join in joins {
         let mut quals = preserves_rows(join, &anchors, catalog, shape)?;
         if shape == Shape::Wide {
-            quals.drain(..quals.len().saturating_sub(1));
             if quals.iter().any(|qual| anchors.contains(qual)) {
                 return None;
             }
@@ -98,8 +97,12 @@ fn preserves_rows(
     let JoinConstraint::On(expr) = constraint else {
         return None;
     };
-    let (name, quals) = plain_table(&join.relation)?;
+    let (name, mut quals) = plain_table(&join.relation)?;
     let strict = shape != Shape::Reportable;
+    if strict {
+        // An alias hides the table name, so an unaliased base table cannot satisfy this join's key.
+        quals.drain(..quals.len().saturating_sub(1));
+    }
     if catalog.view_relation(&name).is_some()
         || (strict && catalog.has_inheritance_descendants(&name))
     {

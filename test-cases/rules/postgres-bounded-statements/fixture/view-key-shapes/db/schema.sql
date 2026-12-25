@@ -32,3 +32,4 @@ CREATE VIEW public.v_inherited AS SELECT i.id, i.root_id FROM public.items i JOI
 CREATE TABLE public.slugs (code text PRIMARY KEY CHECK (code = lower(code)), root_id uuid REFERENCES public.items(id));
 CREATE TABLE public.slug_notes (code text PRIMARY KEY REFERENCES public.slugs(code));
 CREATE VIEW public.v_slug_join AS SELECT s.code AS key, s.root_id FROM public.slugs s JOIN public.slug_notes n ON n.code = s.code;
+CREATE VIEW public.v_self_join_unaliased AS SELECT items.id, items.root_id FROM public.items JOIN public.items children ON children.root_id = items.id AND items.id = '00000000-0000-0000-0000-000000000001';

@@ -96,6 +96,8 @@ fn view_keys_reject_lost_columns_and_unproven_join_cardinality() {
         "chain_unproven",
         "chain_forward",
         "repeated_name",
+        "self_join_unaliased_inner",
+        "self_join_unaliased_left",
     ] {
         assert!(
             catalog.view_query(view).is_some(),

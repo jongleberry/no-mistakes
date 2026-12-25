@@ -231,7 +231,7 @@ or `{ text: string }` — or that passes only those plain values to a function o
 logger of its module (`logger.debug(statement.text.trim())`). Like a literal
 `sql` statement, any other call or unmodeled reference to a helper's statement —
 including storing the statement in an object or array, assigning it to a
-property, reading a property other than `.text`, iterating over it in a loop or
+property, reading a property other than `.text`, `.sql`, or `.values`, iterating over it in a loop or
 array callback, passing it to `new`, or capturing the return value of a helper
 that received it — leaves the query unresolved, so PostgreSQL rules that report
 unresolved SQL report the query, also when it takes no lock. This also includes
@@ -245,7 +245,7 @@ mutating or builder-returning callback, and a call that appends in a callback or
 in a loop that starts after the statement was made. Note that
 `postgres-explain-write-rollback`, `postgres-json-relation-ids`, and any rule
 with `unanalyzableSql: ignore` drop findings for queries that become unresolved.
-Helpers that return a string, direct aliases, `.append(...)`, `.text` reads,
+Helpers that return a string, direct aliases, `.append(...)`, `.text`/`.sql`/`.values` reads,
 SQL template holes, and executors remain read.
 Make the call beside the query and pass it `statement.text`, or make it after the
 query. A helper itself is only read past such a call when the call gets plain

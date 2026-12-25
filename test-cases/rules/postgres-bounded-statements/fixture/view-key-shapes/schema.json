@@ -189,6 +189,10 @@
     "v_inherited": {
       "materialized": false,
       "definition": "SELECT i.id, i.root_id FROM public.items i JOIN public.parents p ON p.item_id = i.id"
+    },
+    "v_self_join_unaliased": {
+      "materialized": false,
+      "definition": "SELECT items.id, items.root_id FROM public.items JOIN public.items children ON children.root_id = items.id AND items.id = '00000000-0000-0000-0000-000000000001'"
     }
   }
 }

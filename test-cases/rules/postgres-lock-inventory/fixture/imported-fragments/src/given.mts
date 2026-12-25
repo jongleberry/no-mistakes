@@ -11,6 +11,7 @@ import {
   debugLocal,
   destructuredLog,
   Locker,
+  lockedById,
   lockedOrderWithTry,
   lockRows,
   lockTail,
@@ -162,6 +163,19 @@ export async function logged(id: string, debug: boolean) {
   log(text.text);
   logger.info({ text: text.text, id });
   await query(text); // CLEAN
+  const params = orderById(id);
+  logger.info({ text: params.text, values: params.values });
+  await query(params); // CLEAN
+  const lockedParams = lockedById(id);
+  logger.info({ text: lockedParams.text, values: lockedParams.values });
+  await query(lockedParams); // LOCK
+  const sqlProp = orderById(id);
+  console.log(sqlProp.text, sqlProp.values);
+  logger.info(sqlProp.sql);
+  await query(sqlProp); // CLEAN
+  const computed = orderById(id);
+  logger.info(computed["values"], computed["sql"]);
+  await query(computed); // CLEAN
   await query(loggedInside(id)); // LOCK
 }
 export async function loggedOnFailure(id: string) {
@@ -312,6 +326,10 @@ export async function escapedHelperStatements(id: string) {
   const constructed = orderById(id);
   new Locker(constructed).lock();
   await query(constructed); // GAP
+
+  const stringsProp = orderById(id);
+  log(stringsProp.strings);
+  await query(stringsProp); // GAP
 
   // A string-returning helper is copied by value, so storing it in an object stays read.
   const names = orderColumns();

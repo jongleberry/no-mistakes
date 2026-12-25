@@ -1,6 +1,6 @@
 import { query } from "@example/db";
 import { log } from "@example/log";
-import { addLimit, debugEntry, debugFields, debugQuery, debugWhole, lockedById, lockRows, logQuery, orderById, sendWith } from "./given-helpers.mts";
+import { addLimit, debugEntry, debugFields, debugQuery, debugWhole, lockedById, lockRows, logQuery, logStatement, orderById, sendWith } from "./given-helpers.mts";
 
 // A logger from a package that gets only the text changes nothing.
 export async function wrappedLogger(id: string, debug: boolean) {
@@ -174,4 +174,81 @@ export async function breaksOut(id: string, ids: string[], exclusive: boolean) {
       addLimit(inCase, 1);
   }
   await query(inCase); // LOCK
+}
+
+// A read-only call inside try/catch/finally preserves a helper's statement.
+export async function inTry(id: string, mayThrow: () => void) {
+  const afterLocked = lockedById(id);
+  try {
+    console.log(afterLocked);
+  } catch {}
+  await query(afterLocked); // LOCK
+
+  const afterClean = orderById(id);
+  try {
+    console.log(afterClean);
+  } catch {}
+  await query(afterClean); // CLEAN
+
+  const catchLocked = lockedById(id);
+  try {
+    logStatement(catchLocked);
+    mayThrow();
+  } catch {
+    await query(catchLocked); // LOCK
+  }
+
+  const catchClean = orderById(id);
+  try {
+    logStatement(catchClean);
+    mayThrow();
+  } catch {
+    await query(catchClean); // CLEAN
+  }
+
+  const finallyLocked = lockedById(id);
+  try {
+    console.log(finallyLocked);
+    mayThrow();
+  } catch {
+    logStatement(finallyLocked);
+  } finally {
+    await query(finallyLocked); // LOCK
+  }
+
+  const tryLockAfter = orderById(id);
+  try {
+    lockRows(tryLockAfter);
+  } catch {}
+  await query(tryLockAfter); // LOCK
+
+  const tryLockCatch = orderById(id);
+  try {
+    lockRows(tryLockCatch);
+    mayThrow();
+  } catch {
+    await query(tryLockCatch); // LOCK
+  }
+
+  const tryLockFinally = orderById(id);
+  try {
+    lockRows(tryLockFinally);
+  } finally {
+    await query(tryLockFinally); // LOCK
+  }
+
+  const tryGapAfter = orderById(id);
+  try {
+    log({ statement: tryGapAfter });
+  } catch {}
+  await query(tryGapAfter); // GAP
+
+  const tryEscapeCatch = orderById(id);
+  try {
+    const holder = { statement: tryEscapeCatch };
+    log(holder);
+    mayThrow();
+  } catch {
+    await query(tryEscapeCatch); // GAP
+  }
 }

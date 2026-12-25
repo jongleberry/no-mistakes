@@ -1,7 +1,7 @@
 //! The plain text of a returned statement before, inside and after a branch.
 
-use super::super::super::ScopeVisitor;
-use crate::embedded::helpers::GivenStep;
+use super::super::super::{BindingState, ScopeVisitor};
+use crate::embedded::helpers::{sentinel, GivenStep, Sites};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 
@@ -96,6 +96,50 @@ impl ScopeVisitor<'_> {
         if *current != text && sites.split(current).0 == sites.split(&text).0 {
             *current = text;
         }
+    }
+
+    /// Keeps the joined `given` steps of a helper-returned statement when an
+    /// exception phase only ran calls or escapes on the same root statement.
+    pub(in crate::embedded::walk) fn join_exception_given(
+        sites: &mut Sites,
+        old: &BindingState,
+        binding: &mut BindingState,
+    ) -> bool {
+        if (old.kind, old.builder_identity, old.builder_effect_revision)
+            != (
+                binding.kind,
+                binding.builder_identity,
+                binding.builder_effect_revision,
+            )
+        {
+            return false;
+        }
+        let (Some(before), Some(after)) = (old.sql.as_deref(), binding.sql.as_deref()) else {
+            return false;
+        };
+        let Some((range, index)) = sentinel::find_all(before).into_iter().next() else {
+            return false;
+        };
+        if range.start != 0 || !sites.returns_statement(index) {
+            return false;
+        }
+        let (before_root, before_steps) = sites.split(before);
+        let (after_root, after_steps) = sites.split(after);
+        if before_root != after_root {
+            return false;
+        }
+        if old
+            .variants
+            .iter()
+            .chain(&binding.variants)
+            .flatten()
+            .any(|value| sites.split(&value.sql).0 != before_root)
+        {
+            return false;
+        }
+        let steps = joined(before_steps, after_steps, (false, false));
+        binding.sql = Some(sites.after(&before_root, steps));
+        true
     }
 }
 

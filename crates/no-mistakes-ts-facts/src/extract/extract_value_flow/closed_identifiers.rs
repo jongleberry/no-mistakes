@@ -9,6 +9,9 @@ mod assignments;
 #[path = "closed_identifier_guards.rs"]
 mod guards;
 
+#[path = "closed_identifier_interfaces.rs"]
+mod interfaces;
+
 #[path = "closed_identifier_types.rs"]
 mod types;
 pub use types::*;

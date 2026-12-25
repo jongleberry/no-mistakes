@@ -45,6 +45,7 @@ impl ValueFlowResolution<'_, '_> {
                 callee,
                 synthetic_callback,
                 callback,
+                top_level: _,
             } = input;
             if callback {
                 if !(synthetic_callback && has_concrete) {

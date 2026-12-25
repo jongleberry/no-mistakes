@@ -1,5 +1,6 @@
 import type { SQLStatement } from "sql-template-strings";
 import { sql } from "@example/db";
+import { log } from "@example/log";
 
 // This tag writes a fragment into the text, and binds any other value.
 export function scoped({ ownerId, filter }: { ownerId: string; filter: SQLStatement }) {
@@ -68,6 +69,109 @@ function each(args: { filters: SQLStatement[] }) {
 }
 export function spreadList(options: Options) {
   return each({ ...options, filters: [sql`active FOR UPDATE`] });
+}
+
+// The caller may replace this fragment, or keep it, and this tag writes it into
+// the text. The helper that uses it may destructure it, or not.
+interface Tail {
+  tail: SQLStatement;
+}
+function appendedTail({ tail }: Tail) {
+  return sql`SELECT id FROM t`.append(tail);
+}
+function replacedTail(args: Tail, others: Tail) {
+  return appendedTail({ ...args, ...others });
+}
+export function appendedDefault(options: Tail) {
+  return replacedTail({ ...options, tail: sql` FOR UPDATE` }, options);
+}
+function wholeTail(args: Tail) {
+  return sql`SELECT id FROM t`.append(args.tail);
+}
+export function appendedWhole(options: Tail) {
+  return wholeTail({ tail: sql` FOR UPDATE`, ...options });
+}
+export function filteredDefault(options: Options) {
+  return filtered({ filter: sql`active FOR UPDATE`, ...options });
+}
+function wholeFilter(args: { filter: SQLStatement }) {
+  return sql`SELECT id FROM members WHERE ${args.filter}`;
+}
+export function filteredWhole(options: Options) {
+  return wholeFilter({ filter: sql`active FOR UPDATE`, ...options });
+}
+export function filteredInPlace(options: Options) {
+  const settings = { filter: sql`active FOR UPDATE`, ...options };
+  return sql`SELECT id FROM members WHERE ${settings.filter}`;
+}
+export function filteredList(options: Options) {
+  const settings = { filter: sql`active FOR UPDATE`, ...options };
+  return sql`SELECT id FROM members WHERE ${[settings.filter]}`;
+}
+function defaultsOf(label: string) {
+  const filter = sql`active FOR UPDATE`;
+  return { label, filter };
+}
+export function filteredResult(label: string) {
+  const settings = defaultsOf(label);
+  return sql`SELECT id FROM members WHERE ${settings.filter}`;
+}
+
+// The fragment is known here, so its lock is read through the same helpers.
+export function filteredKnown() {
+  return filtered({ filter: sql`active FOR UPDATE` });
+}
+export function filteredClean() {
+  return filtered({ filter: sql`active` });
+}
+export function filteredWholeKnown() {
+  return wholeFilter({ filter: sql`active FOR UPDATE` });
+}
+
+// The caller may replace these defaults. The text is known only where the
+// default is tested, not where it is written.
+interface Listing {
+  kind: string;
+}
+export function ordered(listing: Listing) {
+  const settings = { order: sql`created_at DESC`, ...listing };
+  return sql`SELECT id FROM members ORDER BY ${settings.order} FOR UPDATE`;
+}
+export function tested(listing: Listing) {
+  const settings = { lock: sql`x`, ...listing };
+  if (settings.lock) return sql`SELECT id FROM members FOR UPDATE`;
+  return sql`SELECT id FROM members FOR SHARE`;
+}
+function page(args: Listing & { order: unknown }) {
+  return sql`SELECT id FROM members ORDER BY ${args.order} FOR UPDATE`;
+}
+export function paged(listing: Listing) {
+  return page({ order: sql`created_at DESC`, ...listing });
+}
+export function orderedAfterLog(listing: Listing) {
+  const settings = { order: sql`created_at DESC`, ...listing };
+  log(settings);
+  return sql`SELECT id FROM members ORDER BY ${settings.order} FOR UPDATE`;
+}
+export function orderedAfterLoggedValue(listing: Listing) {
+  const settings = { order: sql`created_at DESC`, ...listing };
+  log(settings.order);
+  return sql`SELECT id FROM members ORDER BY ${settings.order} FOR UPDATE`;
+}
+export function pagedAfterLog(listing: Listing) {
+  const settings = { order: sql`created_at DESC`, ...listing };
+  log(settings);
+  return page(settings);
+}
+function picked(listing: Listing) {
+  const settings = { order: sql`created_at DESC`, ...listing };
+  log(settings);
+  if (listing.kind) return sql`id`;
+  return settings.order;
+}
+export function pickedAfterLog(listing: Listing) {
+  log(listing);
+  return sql`SELECT id FROM members ORDER BY ${picked(listing)} FOR UPDATE`;
 }
 
 // The result is a boolean, which must not read as `undefined`.

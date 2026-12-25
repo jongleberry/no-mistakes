@@ -30,7 +30,7 @@ mod go_graph_facts;
 #[doc(hidden)]
 pub mod rust_test_facts;
 pub use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;
-pub use barrel_import_edge::is_barrel_import_edge;
+pub use barrel_import_edge::selects_barrel_exports;
 pub use barrel_index::BarrelReexportIndex;
 pub use barrel_reverse_bfs::ReverseDependencyPaths;
 

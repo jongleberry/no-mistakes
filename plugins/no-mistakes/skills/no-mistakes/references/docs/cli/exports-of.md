@@ -12,9 +12,12 @@ single call. The export list is parsed from the target file; the per-export
 `importers` come from one reverse import scan (no full graph build).
 
 `--no-importers` skips the reverse scan and returns only the export list
-(instant). Re-exports include their resolved source as `resolved`. Namespace
-imports (`import * as ns`) are reported at file granularity by
-[`importers`](importers.md), not per-export here.
+(instant). Re-exports include their resolved source as `resolved`. A namespace
+import (`import * as ns`) is listed for every export.
+
+An export's `importers` list also holds files that load the module with `import()`, a
+whole-module `require()` or an inline `import("./x")` type, by the same rules as
+[`dead-exports`](dead-exports.md).
 
 For just the export/import symbol list without consumers, use
 [`symbols`](symbols.md).
@@ -27,7 +30,7 @@ Node API: `exportsOf(options)`.
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, or `incomplete-cjs-exports`), and a `message`. The
+`computed-created-require`, `computed-import`, or `incomplete-cjs-exports`), and a `message`. The
 list covers the prepared
 TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.

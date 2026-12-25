@@ -4,9 +4,11 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 mod bindings;
 pub(super) mod execution;
 mod expression;
+mod format;
 mod literal;
 mod remap;
 mod routine;
+mod unread;
 pub(super) use remap::{location_offset, remap_fact_lines, remap_search_path_positions};
 use routine::RoutineBody;
 
@@ -116,13 +118,14 @@ impl DynamicSql {
 }
 
 pub(crate) fn extract(sql: &str) -> Vec<DynamicSql> {
-    expression::extract(sql)
+    expression::extract(sql).0
 }
 
 pub(super) fn schema_bodies(sql: &str) -> Vec<DynamicSql> {
     routine::schema_bodies(sql)
 }
 
+pub(super) use expression::extract as extract_with_unread;
 pub(super) use routine::peeled_schema_bodies;
 
 fn tokenize(sql: &str) -> Vec<TokenWithSpan> {

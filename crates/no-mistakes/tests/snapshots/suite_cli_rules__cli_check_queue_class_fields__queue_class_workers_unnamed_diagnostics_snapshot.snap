@@ -1,0 +1,27 @@
+---
+source: crates/no-mistakes/tests/cli_check_queue_class_fields.rs
+expression: "queues_check(\"class-workers-unnamed\")"
+---
+{
+  "findings": [],
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "file": "src/unnamed.ts",
+      "line": 8,
+      "message": "unmatched-producer was not judged because unresolved workers at src/unnamed.ts:14, src/unnamed.ts:18 could handle this queue"
+    },
+    {
+      "severity": "warning",
+      "file": "src/unnamed.ts",
+      "line": 14,
+      "message": "dynamic or unresolved queue worker"
+    },
+    {
+      "severity": "warning",
+      "file": "src/unnamed.ts",
+      "line": 18,
+      "message": "dynamic or unresolved queue worker"
+    }
+  ]
+}

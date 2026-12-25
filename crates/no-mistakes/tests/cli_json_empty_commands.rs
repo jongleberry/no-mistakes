@@ -24,7 +24,10 @@ const ARGUMENTS: &[(&str, &str)] = &[
     ("dependents", "src/lonely.ts"),
     ("dynamodb analyze", ""),
     ("dynamodb budgets", "--metrics metrics.json"),
-    ("effects", "cache --entry src/lonely.ts --config effects.yml"),
+    (
+        "effects",
+        "cache --entry src/lonely.ts --config effects.yml",
+    ),
     ("exports-of", "src/lonely.ts"),
     ("fetches", ""),
     ("flow", "src/lonely.ts"),
@@ -55,7 +58,10 @@ const ARGUMENTS: &[(&str, &str)] = &[
     ("server related", "src/lonely.ts"),
     ("server routes", ""),
     ("skill", ""),
-    ("sql-relations", "--sql-tag sql-template-strings#default src/lonely.ts"),
+    (
+        "sql-relations",
+        "--sql-tag sql-template-strings#default src/lonely.ts",
+    ),
     (
         "static-call-properties",
         "--callee track --property name src/lonely.ts",
@@ -64,7 +70,10 @@ const ARGUMENTS: &[(&str, &str)] = &[
     ("swift importers", "Sources/Quiet/Quiet.swift"),
     ("swift test-targets", "Sources/Quiet/Quiet.swift"),
     ("symbols", "src/lonely.ts"),
-    ("tests audit", "--plan audit-plan.json --observations audit-observations.json"),
+    (
+        "tests audit",
+        "--plan audit-plan.json --observations audit-observations.json",
+    ),
     ("tests graph", "empty-plan.json"),
     ("tests impact", "src/lonely.ts"),
     ("tests plan", "--changed-file src/lonely.ts"),
@@ -77,7 +86,10 @@ const ARGUMENTS: &[(&str, &str)] = &[
 /// `config resolve`, and it needs a configured rule to run.
 const EXCLUDED: &[(&str, &str)] = &[("postgres catalog", "needs a live database")];
 
-fn tables() -> (BTreeMap<&'static str, &'static str>, BTreeMap<&'static str, &'static str>) {
+fn tables() -> (
+    BTreeMap<&'static str, &'static str>,
+    BTreeMap<&'static str, &'static str>,
+) {
     (
         ARGUMENTS.iter().copied().collect(),
         EXCLUDED.iter().copied().collect(),
@@ -120,7 +132,10 @@ fn child_names(help: &str) -> Vec<String> {
             break;
         }
         let word = line.split_whitespace().next().unwrap_or("");
-        if !word.is_empty() && word.chars().all(|c| c.is_ascii_lowercase() || c == '-') && word != "help" {
+        if !word.is_empty()
+            && word.chars().all(|c| c.is_ascii_lowercase() || c == '-')
+            && word != "help"
+        {
             names.push(word.to_owned());
         }
     }

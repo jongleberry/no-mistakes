@@ -26,6 +26,7 @@ pub(super) fn lower(
         result.push(Param {
             name,
             builder: false,
+            scalar: false,
             default,
             fields: None,
         });

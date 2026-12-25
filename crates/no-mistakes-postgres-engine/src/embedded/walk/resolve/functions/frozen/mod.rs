@@ -95,6 +95,7 @@ fn simple_params(params: &ast::FormalParameters<'_>) -> Option<Vec<Param>> {
             Some(Param {
                 name: id.name.to_string(),
                 builder: false,
+                scalar: false,
                 default: None,
                 fields: None,
             })

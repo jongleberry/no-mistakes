@@ -1,7 +1,7 @@
 use super::super::extract_model::{
     FileFacts, JobOptionFinding, JobOptionSite, RetentionValue, UnboundedRetentionPolicy,
 };
-use super::defaults::{resolved_default_queue_name, DefaultsIndex};
+use super::defaults_index::{resolved_default_queue_name, DefaultsIndex};
 use crate::boundary::Allowance;
 use no_mistakes_rule_kernel::config::queues::JobRetentionKey;
 use std::path::{Path, PathBuf};
@@ -30,7 +30,8 @@ pub(super) fn judge_file_defaults(
     mut on_unknown: impl FnMut(usize),
 ) -> Vec<RetentionNote> {
     let mut out = Vec::new();
-    for defaults in &file.queue_defaults {
+    let unbound = &file.class_fields.unbound_defaults;
+    for defaults in file.queue_defaults.iter().chain(unbound) {
         if policy
             .require
             .iter()

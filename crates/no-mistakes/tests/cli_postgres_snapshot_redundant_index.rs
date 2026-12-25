@@ -113,11 +113,7 @@ fn postgres_redundant_index_check_json_snapshot() {
                 config("allowed-case-variant-quoted.yml"),
             ),
             // Some message contains "stale".
-            (
-                "stale_allowed_index",
-                fixture("pass"),
-                config("stale-never.yml"),
-            ),
+            case("stale_allowed_index", "pass", "stale-never.yml"),
             ("custom_allow_directive", fixture("allow"), custom.clone()),
             ("disable_file", fixture("disable-file"), custom.clone()),
             ("disable_lines", fixture("disable-lines"), custom),
@@ -126,7 +122,11 @@ fn postgres_redundant_index_check_json_snapshot() {
             case("drop_index_other_schema", "schema-drop", "migrations-001-0002.yml"),
             case("qualified_drop", "qualified-drop", "qualified-drop.yml"),
             case("qualified_drop_app_schema", "qualified-drop", "qualified-drop-app-schema.yml"),
+            // The entry of the dropped index is reported as stale.
+            case("qualified_drop_stale_allow", "qualified-drop", "qualified-drop-stale-allow.yml"),
             ("drop_table", fixture("dropped-table"), pair.clone()),
+            // One finding: `DROP TABLE Kept` drops kept, not "Kept".
+            ("drop_table_spelling", fixture("dropped-table-spelling"), pair.clone()),
             (
                 "numeric_later_drop",
                 fixture("numeric-order"),

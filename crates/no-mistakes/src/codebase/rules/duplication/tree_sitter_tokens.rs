@@ -10,11 +10,12 @@ pub(crate) fn collect_tree_sitter_tokens(
     source: &str,
 ) -> Result<Vec<SourceToken>, String> {
     let tree = parse_tree(language, source)?;
-    if tree.root_node().has_error() {
-        return Err(format!(
-            "failed to parse {} source",
-            language.display_name()
-        ));
+    if no_mistakes_rule_kernel::syntax::has_syntax_error(tree.root_node()) {
+        if language == DuplicationLanguage::Swift {
+            return Err(no_mistakes_rule_kernel::syntax::SWIFT_PARSE_FAILURE.into());
+        }
+        let name = language.display_name();
+        return Err(format!("failed to parse {name} source"));
     }
 
     let encoder = TokenEncoder::new(source);

@@ -123,7 +123,8 @@ fn skip_ws(b: &[u8], idx: &mut usize) {
     }
 }
 
-pub(super) fn expr_close(body: &str) -> Option<usize> {
+/// The offset of the `}}` that closes the expression `body` starts in.
+pub(crate) fn expr_close(body: &str) -> Option<usize> {
     let bytes = body.as_bytes();
     let mut i = 0;
     while i < bytes.len() {

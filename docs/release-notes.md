@@ -1668,7 +1668,10 @@ findings are held back. See the
   examples show each case beside its opposite.
 - [`test-no-shared-state`](eslint-rules/test-no-shared-state.md) no longer reports
   `count += 1` when each suite that uses `count` assigns it in its own `beforeEach`.
-  Before, one suite had to hold every use.
+  Before, one suite had to hold every use. A suite or test passed by name counts
+  where it is registered, so a hook in the suite around each registration covers it.
+  The [outer-suite-hooks](../test-cases/eslint-snippets/fixture/test-no-shared-state/resets/outer-suite-hooks.test.ts)
+  example shows this beside a registration without the hook.
 
 ## Migration notes
 

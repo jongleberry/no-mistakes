@@ -95,9 +95,10 @@ The same callback-local rewrite applies to direct calls, `.call`, and literal
 An assignment in `beforeEach` or `afterEach` is a reset when the hook runs for
 every test in the file that uses the variable: it stands at the top of the file,
 or directly in a suite that holds every use, or each suite that uses the variable
-has such a hook. A hook in another suite, in an
-unknown wrapper such as `describeDb(...)`, in a helper function, or behind a
-condition is not a reset. Neither is an assignment behind a condition, loop,
+has such a hook. A suite or test that is passed by name counts where it is
+registered, so every call that registers it must stand in such a suite. A hook in
+another suite, in an unknown wrapper such as `describeDb(...)`, in a helper
+function, or behind a condition is not a reset. Neither is an assignment behind a condition, loop,
 `catch`, or earlier `return`, nor `??=`, `list = list.concat(item)`, or a value
 that reads the variable through a local, as in `const next = id + 1; id = next`.
 `beforeAll` is not such a reset, and an assignment in a `describe` body is always

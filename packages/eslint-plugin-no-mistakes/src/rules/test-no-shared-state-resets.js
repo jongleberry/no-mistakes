@@ -4,7 +4,7 @@ const { isTransparentExpression } = require("./async-ast");
 const { findVariable } = require("./async-target-bindings");
 const { rootIdentifier } = require("./import-member");
 const { createFreshness } = require("./test-no-shared-state-fresh");
-const { createResetTimes, plainAssignment } = require("./test-no-shared-state-hooks");
+const { createResetTimes, plainAssignment, referencesTo } = require("./test-no-shared-state-hooks");
 const { canRunBefore } = require("./test-no-shared-state-order");
 
 // These use a value without passing the object on.
@@ -24,15 +24,9 @@ function createResets(context, roles) {
 
   // Does other code also call this test function? Then it can run again before the next reset.
   function isAlsoCalled(test) {
-    const id = test.id ?? test.parent.id;
-    const variable =
-      id?.type === "Identifier" && findVariable(context.sourceCode.getScope(test), id.name);
-    return Boolean(
-      variable &&
-      variable.references.some(
-        ({ identifier }) =>
-          identifier.parent.type === "CallExpression" && identifier.parent.callee === identifier,
-      ),
+    return referencesTo(test, context).some(
+      (identifier) =>
+        identifier.parent.type === "CallExpression" && identifier.parent.callee === identifier,
     );
   }
 

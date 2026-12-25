@@ -2705,6 +2705,53 @@
   {
     "eslint": [
       {
+        "column": 5,
+        "endColumn": 14,
+        "endLine": 69,
+        "file": "outer-suite-hooks.test.ts",
+        "line": 69,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 16,
+        "endLine": 88,
+        "file": "outer-suite-hooks.test.ts",
+        "line": 88,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "69 report",
+        "88 report"
+      ],
+      "oxlint": [
+        "69 report",
+        "88 report"
+      ]
+    },
+    "file": "outer-suite-hooks.test.ts",
+    "reported": {
+      "eslint": [
+        "69 report",
+        "88 report"
+      ],
+      "oxlint": [
+        "69 report",
+        "88 report"
+      ]
+    }
+  },
+  {
+    "eslint": [
+      {
         "column": 3,
         "endColumn": 27,
         "endLine": 80,

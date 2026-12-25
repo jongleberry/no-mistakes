@@ -69,9 +69,11 @@ fn kinds(diagnostics: &Value) -> Vec<&str> {
 }
 
 fn names_ambiguous_file(diagnostics: &Value, file: &str) -> bool {
-    diagnostics.as_array().unwrap().iter().any(|diagnostic| {
-        diagnostic["kind"] == "ambiguous-ownership" && diagnostic["file"] == file
-    })
+    diagnostics
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|diagnostic| diagnostic["kind"] == "ambiguous-ownership" && diagnostic["file"] == file)
 }
 
 fn import_dependencies_report(depth: Option<usize>) -> Value {

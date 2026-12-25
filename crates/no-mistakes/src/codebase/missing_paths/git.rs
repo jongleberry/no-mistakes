@@ -22,9 +22,20 @@ fn git_command(directory: &Path) -> Command {
 }
 
 fn has_git_dir(directory: &Path) -> bool {
-    directory
-        .ancestors()
-        .any(|dir| dir.join(".git").symlink_metadata().is_ok())
+    directory.ancestors().any(|dir| {
+        let git = dir.join(".git");
+        let Ok(meta) = git.symlink_metadata() else {
+            return false;
+        };
+        if meta.is_file() {
+            return true;
+        }
+        meta.is_dir()
+            && !matches!(
+                git.join("HEAD").symlink_metadata(),
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound
+            )
+    })
 }
 
 fn split_nul_paths(stdout: &[u8]) -> Vec<PathBuf> {

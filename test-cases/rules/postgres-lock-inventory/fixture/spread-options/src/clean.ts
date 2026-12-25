@@ -1,4 +1,5 @@
-import { beginTransaction, cursorRows, note, onCommit, query, strip } from "@example/db";
+import * as db from "@example/db";
+import { beginTransaction, cursorRows, note, onCommit, query, strip, withSavepoint } from "@example/db";
 import { archiveItem, lockItem } from "../lib/items";
 import { lockOutside } from "../lib/replaced";
 
@@ -164,4 +165,22 @@ async function notifyInHelper(id: string, query: any, notify: boolean) {
 export async function namedThenReplaced(id: string) {
   await using tx = await beginTransaction();
   await lockItem(id, { query: tx, ...{ query: null } });
+}
+
+export async function savepointsWithoutLock(id: string) {
+  await using tx = await beginTransaction();
+  await withSavepoint(tx, async (inner: any) => inner("SELECT id FROM items"));
+  await withSavepoint({ query: tx }, async (inner: any) => {
+    await inner("SELECT id FROM items WHERE id = $1", [id]);
+  });
+  await db.withSavepoint(tx, async (inner: any) => {
+    await inner("SELECT id FROM items WHERE id = $1", [id]);
+  });
+}
+
+// The callback gets rows, not the transaction.
+export async function readsRows() {
+  await using tx = await beginTransaction();
+  await note(tx, (row: any) => row.id);
+  await note({ query: tx }, (row: any) => row.id);
 }

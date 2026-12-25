@@ -10,18 +10,19 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, Program};
 use oxc_ast_visit::{walk, Visit};
 
-/// Asks the main walk to keep the SQL of each call that can be one of these.
+/// Asks the main walk to keep the SQL of each call that can be one of these. The
+/// callback of any function of the `library` counts, as in `library_call`.
 pub(super) fn request(
     program: &Program<'_>,
-    openers: &FxHashSet<String>,
+    library: &FxHashSet<String>,
     statements: &LibraryStatements,
     out: &mut InventoryHelpers,
 ) {
-    if openers.is_empty() && statements.is_empty() {
+    if library.is_empty() {
         return;
     }
     let mut scan = Scan {
-        openers,
+        library,
         statements,
         joined: Vec::new(),
         out,
@@ -30,7 +31,7 @@ pub(super) fn request(
 }
 
 struct Scan<'s> {
-    openers: &'s FxHashSet<String>,
+    library: &'s FxHashSet<String>,
     statements: &'s LibraryStatements,
     /// The parameters of the transaction callbacks around the current node.
     joined: Vec<String>,
@@ -39,22 +40,23 @@ struct Scan<'s> {
 
 impl<'a> Visit<'a> for Scan<'_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let callee = unwrap_ts_wrappers(&call.callee);
-        let root = match callee {
-            Expression::StaticMemberExpression(member) if member.property.name == "query" => {
-                unwrap_ts_wrappers(&member.object)
-            }
-            callee => callee,
+        let (root, member) = match unwrap_ts_wrappers(&call.callee) {
+            Expression::StaticMemberExpression(member) => (
+                unwrap_ts_wrappers(&member.object),
+                Some(member.property.name.as_str()),
+            ),
+            callee => (callee, None),
         };
         let mut joined = None;
         if let Expression::Identifier(id) = root {
             let name = id.name.as_str();
             let declared = matches!(self.statements.get(name), Some(Some(_)));
-            if declared || self.joined.iter().any(|joined| joined == name) {
+            let runs = declared || self.joined.iter().any(|joined| joined == name);
+            if runs && member.is_none_or(|member| member == "query") {
                 let span = (call.span.start, call.span.end);
                 self.out.queries.entry(span).or_default();
             }
-            if self.openers.contains(name) {
+            if self.library.contains(name) {
                 joined = call.arguments.get(1).and_then(|a| a.as_expression());
             }
         }

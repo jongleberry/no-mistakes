@@ -1,6 +1,7 @@
 // A callback that joins the transaction opened around it, and declared SQL beside a
 // spread. Each function lists one lock; `readsText` keeps a gap.
-import { beginTransaction, cursorRows, getQuery } from "@example/db";
+import * as db from "@example/db";
+import { beginTransaction, cursorRows, getQuery, withSavepoint } from "@example/db";
 import { lockItem } from "../lib/items";
 
 export async function joinsAtTheCall(id: string) {
@@ -95,4 +96,26 @@ export async function joinsUnread(id: string) {
 export async function joinsUnreadOptions(id: string) {
   await using tx = await beginTransaction();
   await joinUnreadOptions(id, { query: tx });
+}
+
+// A function of the library that is not a configured factory.
+export async function savepointItself(id: string) {
+  await using tx = await beginTransaction();
+  await withSavepoint(tx, async (inner: any) =>
+    inner("SELECT id FROM items WHERE id = $1 FOR UPDATE", [id]),
+  );
+}
+
+export async function savepointAtTheCall(id: string) {
+  await using tx = await beginTransaction();
+  await withSavepoint({ query: tx }, async (inner: any) => {
+    await inner.query("SELECT id FROM items WHERE id = $1 FOR UPDATE", [id]);
+  });
+}
+
+export async function savepointOfNamespace(id: string) {
+  await using tx = await beginTransaction();
+  await db.withSavepoint({ query: tx }, async (inner: any) => {
+    await inner("SELECT id FROM items WHERE id = $1 FOR UPDATE", [id]);
+  });
 }

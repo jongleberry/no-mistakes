@@ -68,7 +68,7 @@ pub(in crate::embedded::walk) fn collect<'a>(
             _ => {}
         }
     }
-    super::opened_sql::request(program, &openers, &statements, &mut out);
+    super::opened_sql::request(program, &library, &statements, &mut out);
     out.library = library;
     out.sql_names = scan.sql;
     out.module_objects = module_objects;

@@ -1,19 +1,18 @@
 pub mod coverage_paths;
 mod findings;
 pub mod globs;
+mod uncovered;
 pub mod workflow_filters;
 
 use anyhow::Result;
 use coverage_paths::coverage_paths;
-use findings::missed_path;
 use globs::selected_by_paths_filter;
 use no_mistakes_rule_kernel::finding::{sort_by_file_and_message, RuleFinding};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-pub use workflow_filters::{
-    ci_filters_from_parsed_with_sources, ci_filters_from_paths, CiFilter, WorkflowSelector,
-};
+use uncovered::Uncovered;
+pub use workflow_filters::{ci_filters_from_parsed_with_sources, CiFilter, WorkflowSelector};
 
 pub const RULE_ID: &str = "vitest-ci-path-coverage";
 
@@ -76,6 +75,7 @@ pub fn evaluate_units(
         .first()
         .map(|filter| filter.workflow.as_str())
         .unwrap_or(".github/workflows");
+    let mut uncovered = Uncovered::default();
     for unit in units {
         let paths = coverage_paths(
             root,
@@ -98,10 +98,11 @@ pub fn evaluate_units(
                 filter.workflow_allows(&path.rel)
                     && selected_by_paths_filter(&filter.compiled, filter.quantifier, &path.rel)
             }) {
-                findings.push(missed_path(&matched, unit, path));
+                uncovered.report(&matched, unit, path);
             }
         }
     }
+    findings.extend(uncovered.into_findings());
     sort_by_file_and_message(&mut findings);
     Ok(findings)
 }

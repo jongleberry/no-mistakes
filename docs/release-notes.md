@@ -1219,6 +1219,15 @@ findings are held back. See the
 
 ## Migration notes
 
+- [`vitest-ci-path-coverage`](rules/vitest-ci-path-coverage.md) no longer reports
+  every path of a filter only because it is in a reusable workflow. It reads the
+  events of the workflows that call it. Delete a suppression that this makes
+  unused. A reusable workflow that no workflow calls with `./` or `$/` now gives
+  one finding per project and filter instead of one per path. When a filter selects the path but its workflow does
+  not start for it, the message now also names the event to change. With
+  `severity: advisory` and a `baselineRatchet`, such a finding counts as new:
+  review it, then run `no-mistakes check --write-baseline --allow-growth`. See the
+  [saved examples](../test-cases/rules/vitest-ci-path-coverage/reusable).
 - `dead-exports` now counts `import()` and whole-module `require()`, so it can
   exit 0 where it exited 1, and `exports-of` lists more importers.
 - `dead-exports`, `exports-of`, `importers` and `call-sites` now report

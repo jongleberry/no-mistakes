@@ -12,7 +12,7 @@ pub struct BarrelReexportIndex {
     side_effect_imports: FxHashSet<(FileNode, FileNode)>,
     star_relay_edges: FxHashSet<(FileNode, FileNode)>,
     mixed_reexports: FxHashSet<(FileNode, FileNode)>,
-    pure_barrel_files: Option<FxHashSet<FileNode>>,
+    pub(super) pure_barrel_files: Option<FxHashSet<FileNode>>,
     has_http_owners: bool,
 }
 

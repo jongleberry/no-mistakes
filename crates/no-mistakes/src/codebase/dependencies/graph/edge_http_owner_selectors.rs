@@ -1,7 +1,8 @@
 /// Export-level importer edges for client modules whose `HttpCall` edges leave
-/// from an exported function (`Symbol --HttpCall--> route`). Only those modules
-/// and their direct importers gain symbol nodes; every other module keeps its
-/// whole-module edges. Importers that cannot be narrowed (namespace, dynamic,
+/// from an exported function (`Symbol --HttpCall--> route`). Those modules, a
+/// module that only re-exports an http-linked export, and their direct
+/// importers gain symbol nodes; every other module keeps its whole-module
+/// edges. Importers that cannot be narrowed (namespace, dynamic,
 /// side-effect, unknown names) land in the selector sites and keep the
 /// whole-module fallback.
 fn merge_http_owner_selectors(

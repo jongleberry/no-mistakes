@@ -749,13 +749,16 @@ use the client calling that route.
 The same holds for an ordinary client module. When a helper call sits inside
 an exported top-level `function` or `const` that nothing else in the module
 references, the `http-call` edge starts at that export (`client.ts#getUser`).
-The function may be the initializer, or the first argument of the call that
-initializes the export:
+The function may be the initializer, or the first argument of an identifier
+call that initializes the export:
 `export const getUser = cache(async () => client.get("/user"))`.
 For a named function expression such as
 `export const getUser = function loadUser() { ... }`, the export is `getUser`.
 A call that receives a name (`cache(loadUser)`), or whose first argument is
-another call, stays on the whole module.
+another call, stays on the whole module. A member call such as
+`store.subscribe(async () => client.get("/sync"))` also stays on the whole
+module, because that call runs or keeps the function when the module loads.
+`cache` and `withLog` still name the export.
 A backend change then selects importers of that export, including clients
 that make their own HTTP calls. Importers that cannot be narrowed keep the
 whole module:
@@ -765,16 +768,18 @@ does not run code while it loads relays only that name, so a page that
 imports a different export drops out of the plan. The whole module stays
 selected when the module binds the name, when it runs code at load, or when
 the re-export is `export *`. A spec that reaches that re-export is still a path
-to the change, so the plan does not warn `playwright-backend-unreachable` while
-selecting it. An unread `goto` that can open the page still warns
+to the change, including when the page imports the mixed module through a
+folder barrel, so the plan does not warn `playwright-backend-unreachable` while
+selecting it. A repository with no pure barrel still keeps every importer of
+a changed client file. An unread `goto` that can open the page still warns
 `playwright-navigation-unresolved`. A type-only `import("./client").Name` names that
 type, so a page that only uses it drops out of a plan for a different export.
 A runtime `import()` of the same module keeps the page, and a type reference
 with no proved name keeps the whole module. Calls at module top level, inside a class or
 object member, or inside a function that another declaration references (an
 internal helper, or `export { fn }`) also keep the whole-module edge. Other
-module edges stay whole-module; only a module that holds an http-linked
-export gains export nodes.
+module edges stay whole-module. A module gains export nodes when it holds an
+http-linked export or only re-exports one.
 
 Matching ignores query strings and fragments on request URLs. A `:name?`
 in a server route accepts zero or one path segment. A final

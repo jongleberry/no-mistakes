@@ -81,7 +81,14 @@ impl DepGraph {
                 for intermediate in barrels.intermediate_barrels_for(current) {
                     walk.enqueue(&NodeId::File(intermediate.clone()));
                 }
-                if !has_reexport {
+                // A pure barrel is reached through the names it re-exports.
+                // A mixed module has code of its own, so the file stays on
+                // the path the reverse walk already used.
+                let pure_file = barrels
+                    .pure_barrel_files
+                    .as_ref()
+                    .is_none_or(|pure| pure.contains(file));
+                if !has_reexport || !pure_file {
                     walk.enqueue(&NodeId::File(file.clone()));
                 }
             }

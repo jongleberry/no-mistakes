@@ -103,6 +103,19 @@ export const getCast = (cache(async () => fetch('/v1/cast')) as Loader);
 }
 
 #[test]
+fn member_call_does_not_name_the_export() {
+    // `store.subscribe` runs or keeps the function when the module loads.
+    // A parenthesized identifier call still only wraps it.
+    let names = fetch_owner_names(
+        "\
+export const stopSync = store.subscribe(async () => fetch('/v1/sync'));
+export const getParen = (cache)(async () => fetch('/v1/paren'));
+",
+    );
+    assert_eq!(names, [None, Some("getParen".to_string())]);
+}
+
+#[test]
 fn shared_or_nested_wrapper_does_not_name_the_export() {
     let names = fetch_owner_names(
         "\

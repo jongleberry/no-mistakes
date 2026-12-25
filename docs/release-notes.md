@@ -108,13 +108,22 @@ still selects the page when its names cannot be read, as with
 changed component can act while it loads, as with a top-level call or an
 imported stylesheet.
 
+Vitest and Playwright plans from a diff also select that page when the patch
+only adds an import to the component. A Playwright plan can also newly warn
+`playwright-backend-unreachable` for a backend file that is called only by a
+component that no page renders.
+
 A Playwright plan that sets `tests.playwright.httpClientHelpers` names the
 export when the helper call sits in the function passed as the first argument
-of the call that initializes that export, as in
+of an identifier call that initializes that export, as in
 `export const load = cache(async () => client.get("/news"))`.
 Importers of another export of that file drop out of the plan. A call that
 receives a name (`cache(loadNews)`) or a nested call still starts at the file,
-so every importer stays selected.
+so every importer stays selected. A member call such as
+`store.subscribe(async () => client.get("/sync"))` keeps the whole file,
+because that call runs or keeps the function when the module loads, and a
+plan prefers a test too many to a missed one. `cache` and `withLog` still
+name the export.
 
 The same plan follows a named re-export by that name only. A module that
 re-exports `createCategory` and does not bind that name no longer pulls in a
@@ -123,16 +132,15 @@ binds the name, runs code while it loads, or re-exports with `export *`.
 A spec that reaches that re-export is still a path to the change, so the plan
 does not warn `playwright-backend-unreachable` while selecting it. An unread
 `goto` that can open the page still warns `playwright-navigation-unresolved`.
+That holds when the page imports the mixed module through a folder barrel.
+A repository with no pure barrel still keeps every importer of a changed
+client file: the absence of a barrel is an empty set, not "every file is a
+barrel".
 
 A type-only `import("./client").VoteChoice` is that type's link. A runtime
 route reached through another export of the client no longer selects the
 page. A runtime `import()` beside the type still selects its page, and
 dependents of the type name still list the file.
-
-Vitest and Playwright plans from a diff also select that page when the patch
-only adds an import to the component. A Playwright plan can also newly warn
-`playwright-backend-unreachable` for a backend file that is called only by a
-component that no page renders.
 
 ### `resolve-check` can exit 1 for a missing worker script
 

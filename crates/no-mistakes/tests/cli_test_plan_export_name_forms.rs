@@ -99,6 +99,32 @@ fn wrapped_export_selects_only_its_importers() {
 }
 
 #[test]
+fn changed_client_file_keeps_importers_of_the_mixed_module() {
+    // The fixture has no pure barrel. `my.ts` re-exports `createCategory` and
+    // also defines `updateProfile`. Pages that import another name still load
+    // `categories.ts`. Exact equality keeps community and election specs out.
+    // `export-name-client-barrel` is the same shape beside an unrelated barrel.
+    let plan = plan_changed("web/http/categories.ts");
+    assert_eq!(
+        selected(&plan),
+        [
+            "e2e/boot.spec.ts",
+            "e2e/category.spec.ts",
+            "e2e/profile-calls.spec.ts",
+            "e2e/profile.spec.ts",
+            "e2e/push-calls.spec.ts",
+            "e2e/push.spec.ts",
+            "e2e/star.spec.ts",
+        ]
+    );
+    assert!(plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|warning| warning["type"] != "playwright-backend-unreachable"));
+}
+
+#[test]
 fn wrapper_that_receives_a_name_stays_whole_module() {
     let plan = plan_changed("backend/shared.ts");
     assert_eq!(

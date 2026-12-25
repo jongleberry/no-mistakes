@@ -23,6 +23,7 @@ export function internalRustOnly(changes, selection) {
     // Linux API shard 1 owns the dedicated cross-runtime contract tests.
     !selection.jobs["rust-lockfile"] &&
     !selection.jobs["rust-actions-rules"] &&
+    !selection.direct.has("no-mistakes-core") &&
     !selection.direct.has("no-mistakes") &&
     !selection.direct.has("no-mistakes-napi") &&
     changes.every(({ path }) => /^crates\/[^/]+\/src\/.+\.rs$/.test(path)),

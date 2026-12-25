@@ -6,5 +6,5 @@
 mod cli_invocation;
 
 #[cfg(unix)]
-#[path = "../../no-mistakes/tests/common/saved_fixture.rs"]
+#[path = "../../no-mistakes-cli/tests/common/saved_fixture.rs"]
 mod saved_fixture;

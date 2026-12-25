@@ -1,4 +1,6 @@
 extern crate self as no_mistakes;
+#[cfg(test)]
+extern crate self as no_mistakes_core;
 
 ctor::declarative::ctor! {
     // SAFETY: The constructor only installs an immutable table of function pointers.

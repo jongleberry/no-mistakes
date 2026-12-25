@@ -47,7 +47,7 @@ const CI_SCRIPT =
   /^\.github\/scripts\/(?!fixtures\/)(?![^/]*\.test\.)(?:build-artifact-source|build-native|cargo-|check-coverage-patch|coverage-|discard-coverage-cache|download-native-runtime|native[-_]|drop-rust-test-executables|export-tests-dir-lcov|libtest-argv-runner|nextest|postgres-source-identities|pr-diff-scope|push-diff-base|report-native|rust-|smoke|standalone-|tests-gate|with-resource-samples|workflow-contract|vitest-native-api)[^/]*$/;
 
 const NATIVE_FILES = new Set([
-  "crates/no-mistakes/tests/common/saved_fixture.rs",
+  "crates/no-mistakes-cli/tests/common/saved_fixture.rs",
   ".github/coverage-patch.yml",
   ".github/workflows/ci.yml",
   ".github/workflows/release.yml",

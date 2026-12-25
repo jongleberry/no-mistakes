@@ -75,8 +75,8 @@ git clone https://github.com/jongleberry/no-mistakes.git scopes-candidate
 git -C scopes-before checkout e7d7cb2bcfc17c4d2a59de717c190044f3358686
 git -C scopes-candidate checkout 7002bc1ba5920b550b61854952a4752f97e2f45b
 git -C scopes-before checkout 7002bc1ba5920b550b61854952a4752f97e2f45b -- \
-  crates/no-mistakes/benches/sql_bound_scopes.rs \
-  crates/no-mistakes/benches/core_analysis/postgres_scopes.rs \
+  crates/no-mistakes-cli/benches/sql_bound_scopes.rs \
+  crates/no-mistakes-cli/benches/core_analysis/postgres_scopes.rs \
   fixtures/performance/postgres-scopes
 cat >> scopes-before/crates/no-mistakes/Cargo.toml <<'EOF'
 

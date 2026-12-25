@@ -1,0 +1,14 @@
+---
+source: crates/no-mistakes-cli/tests/cargo_uncertainty_reasons.rs
+expression: "selection(\"unlisted-fixture-reader\",\n&[\"--changed-file\", \"tool/fixtures/read.rs\"],)"
+---
+{
+  "files": [
+    "app/tests/a.rs",
+    "client/tests/a.rs"
+  ],
+  "reasons": [
+    "`tool/fixtures/read.rs` has an unresolved fixture read at line 1",
+    "crate `tool`, which is not in `tests.rust.packages`, owns it, and a test of any crate can read a fixture, so the configured Cargo suite is selected"
+  ]
+}

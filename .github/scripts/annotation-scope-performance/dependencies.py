@@ -12,7 +12,12 @@ output.mkdir()
 with source_tree(variant, revision) as tree:
     manifest = provenance(tree, variant, base, head, revision)
     (tree / "crates/no-mistakes/src/lib.rs").write_text("")
-    (tree / "crates/no-mistakes/src/main.rs").write_text("fn main() {}\n")
+    cli = tree / "crates/no-mistakes-cli/src"
+    if not cli.exists():
+        cli = tree / "crates/no-mistakes/src"
+    else:
+        (cli / "lib.rs").write_text("")
+    (cli / "main.rs").write_text("fn main() {}\n")
     cargo_build(tree)
     remove_root_products(tree / "target")
     archive = output / "dependencies.tar.gz"

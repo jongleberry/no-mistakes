@@ -15,7 +15,7 @@ impl ClientContractCollector<'_> {
         let file = relative_string(self.root, path);
         let matched_route = if let Some(method) = method {
             let matched = matching_route(self.patterns, &route_path, method);
-            if let Some(route) = matched.filter(|route| !is_unextracted_star_route(route)) {
+            if let Some(route) = matched.filter(|route| !is_unextracted_wildcard_route(route)) {
                 let missing = missing_query_params(&query_params, &route.query_params);
                 if !missing.is_empty() {
                     self.mismatches.push(QueryParamMismatch {
@@ -99,8 +99,8 @@ fn is_wildcard_method(method: &str) -> bool {
     method.eq_ignore_ascii_case("all") || method == "*"
 }
 
-fn is_unextracted_star_route(route: &ServerRoute) -> bool {
-    route.method == "*" && route.query_params.is_empty()
+fn is_unextracted_wildcard_route(route: &ServerRoute) -> bool {
+    is_wildcard_method(&route.method) && route.query_params.is_empty()
 }
 
 fn matching_route<'a>(

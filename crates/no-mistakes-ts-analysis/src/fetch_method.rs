@@ -145,7 +145,9 @@ pub fn resolve_fetch_input<'a>(
     let mut current = arguments.first()?;
     let mut lookup = EnvLookup(env);
     for _ in 0..8 {
-        let expr = current.as_expression()?;
+        let Some(expr) = current.as_expression() else {
+            return Some(ResolvedFetchInput::Argument(current));
+        };
         match unwrap_ts_wrappers(expr) {
             Expression::NewExpression(new_expr)
                 if eval_values::is_global_request_new(new_expr, &mut lookup) =>

@@ -285,3 +285,24 @@ fn computed_fetch_keys_respect_property_order() {
         [Some("POST"), None, None, Some("PUT"), Some("GET")]
     );
 }
+
+#[test]
+fn detects_wrapped_literal_paths() {
+    let src = r#"
+fetch(("/api/paren"));
+fetch("/api/as-const" as const);
+client.get("/api/satisfies" satisfies string);
+"#;
+    let calls = extract_http_calls(src, API_PREFIXES);
+    assert_eq!(
+        calls
+            .iter()
+            .map(|call| (call.path.as_str(), call.method.as_deref()))
+            .collect::<Vec<_>>(),
+        [
+            ("/api/paren", Some("GET")),
+            ("/api/as-const", Some("GET")),
+            ("/api/satisfies", Some("GET")),
+        ]
+    );
+}

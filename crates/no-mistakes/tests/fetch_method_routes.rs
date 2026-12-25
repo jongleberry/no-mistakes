@@ -133,6 +133,11 @@ fn server_contracts_puts_catchall_unknown_method_params_in_unjudged() {
         "json",
     ]);
     assert_eq!(
+        json["clientRefs"].as_array().unwrap().len(),
+        3,
+        "expected both unknown-method refs and the plain GET ref: {json}"
+    );
+    assert_eq!(
         json["mismatches"],
         serde_json::json!([]),
         "catch-all all route must not emit false mismatches: {json}"
@@ -147,6 +152,74 @@ fn server_contracts_puts_catchall_unknown_method_params_in_unjudged() {
     assert_eq!(unjudged[1]["route"], "/api/orders");
     assert_eq!(unjudged[1]["queryParams"], serde_json::json!(["sort"]));
     assert_eq!(unjudged[1]["reason"], "unknown-fetch-method");
+}
+
+#[test]
+fn server_contracts_prints_unjudged_lines_in_markdown_and_default_formats() {
+    let root = fixture_root().parent().unwrap().join("catchall");
+    let root_str = root.to_str().unwrap();
+
+    let md = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["server", "contracts", "--root", root_str, "--format", "md"])
+        .output()
+        .expect("run no-mistakes --format md");
+    assert!(md.status.success(), "{md:?}");
+    let md_out = String::from_utf8_lossy(&md.stdout);
+    assert!(
+        md_out.contains(
+            "- unjudged `web/options.ts`:2 `/api/orders` params `page` (unknown-fetch-method)"
+        ),
+        "{md_out}"
+    );
+    assert!(
+        md_out.contains(
+            "- unjudged `web/options.ts`:3 `/api/orders` params `sort` (unknown-fetch-method)"
+        ),
+        "{md_out}"
+    );
+    assert!(!md_out.contains("- mismatch "), "{md_out}");
+
+    let human = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["server", "contracts", "--root", root_str])
+        .output()
+        .expect("run no-mistakes default format");
+    assert!(human.status.success(), "{human:?}");
+    let human_out = String::from_utf8_lossy(&human.stdout);
+    assert!(
+        human_out.contains(
+            "note: web/options.ts:2 /api/orders query params not judged (unknown-fetch-method): page"
+        ),
+        "{human_out}"
+    );
+    assert!(
+        human_out.contains(
+            "note: web/options.ts:3 /api/orders query params not judged (unknown-fetch-method): sort"
+        ),
+        "{human_out}"
+    );
+    assert!(!human_out.contains("warning: "), "{human_out}");
+}
+
+#[test]
+fn wrapped_literal_paths_create_http_dependents() {
+    let root = fixture_root().parent().unwrap().join("wrapped-literal");
+    let json = run_json(&[
+        "dependents",
+        "--root",
+        root.to_str().unwrap(),
+        "--relationship",
+        "http",
+        "--format",
+        "json",
+        "backend/get-widgets.ts",
+    ]);
+    let files: Vec<&str> = json["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|v| v["path"].as_str())
+        .collect();
+    assert!(files.contains(&"web/wrapped.ts"), "{json}");
 }
 
 #[test]

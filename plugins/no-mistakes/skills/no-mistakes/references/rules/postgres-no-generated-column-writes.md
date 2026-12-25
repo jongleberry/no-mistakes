@@ -142,7 +142,7 @@ UPDATE orders SET status = 'paid', updated_at = now() WHERE id = $1;
 The finding says “do not write trigger-maintained column `orders.updated_at`;
 it is listed in triggerMaintainedColumns, so the database sets it — remove it
 from the INSERT/UPDATE”. An unknown configured name produces
-“stale triggerMaintainedColumns entry: `updated_at` matches no column in schema SQL”.
+“stale triggerMaintainedColumns entry: `updated_at` matches no column in schema SQL; remove the entry”.
 Columns introduced by `ALTER TABLE ADD COLUMN` count as schema columns.
 Raw SQL writes are reported separately at each statement's first code line,
 so line suppressions apply to the statement containing the write.

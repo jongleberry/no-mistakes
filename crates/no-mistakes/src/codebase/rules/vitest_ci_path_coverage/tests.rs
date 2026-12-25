@@ -21,6 +21,7 @@ fn scan_with_catalog(
     scan_inputs(ScanInputs {
         root,
         config,
+        rule: &Default::default(),
         opts: inputs.0,
         files: inputs.1,
         all_files: inputs.2,
@@ -385,6 +386,7 @@ fn mapped_filter_names_default_to_project_and_missing_mapping_points_at_project(
 
     let finding = missing_mapping_finding(
         ".github/workflows/ci.yml",
+        1,
         &CoverageUnit {
             project: "backend".to_string(),
             source: CoverageSource::TestInclude,

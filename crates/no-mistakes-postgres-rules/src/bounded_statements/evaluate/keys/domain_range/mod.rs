@@ -114,7 +114,8 @@ pub(super) fn days_from_civil(year: i32, month: u32, day: u32) -> Option<i64> {
     Some(i64::from(era) * 146097 + i64::from(doe) - 719468)
 }
 
-fn check_expr(definition: &str) -> Option<Expr> {
+/// The condition of an enforced `CHECK`, when the whole definition is one.
+pub(super) fn check_expr(definition: &str) -> Option<Expr> {
     let mut parser = Parser::new(&PostgreSqlDialect {})
         .try_with_sql(definition)
         .ok()?;

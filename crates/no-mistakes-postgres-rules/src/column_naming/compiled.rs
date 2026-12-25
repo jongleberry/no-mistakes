@@ -1,4 +1,5 @@
 use no_mistakes_postgres_engine::AllowList;
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use regex::Regex;
 use std::collections::BTreeMap;
 
@@ -19,6 +20,16 @@ pub struct Compiled {
     pub(super) require: Option<RequireCheck>,
     pub(super) allow: AllowList,
     pub(super) message: Option<String>,
+    pub(super) config: ConfigEntries,
+}
+
+impl Compiled {
+    /// Report stale entries at their lines in the config.
+    pub fn with_config_entries(mut self, config: ConfigEntries) -> Self {
+        self.allow = self.allow.with_config_entries(config.clone());
+        self.config = config;
+        self
+    }
 }
 
 pub(super) enum TargetMode {

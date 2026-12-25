@@ -3,6 +3,12 @@
 // Share stateless fixture helpers across the modules in this harness.
 #[path = "common/mod.rs"]
 mod common;
+#[expect(
+    dead_code,
+    reason = "only `materialize_tracked` and `git` are used here"
+)]
+#[path = "common/git_tracked_rule.rs"]
+mod git_tracked_rule;
 #[path = "common/gitignore_fixture.rs"]
 mod gitignore_fixture;
 #[path = "common/saved_fixture.rs"]
@@ -60,6 +66,10 @@ mod cli_invocation_lock;
 mod cli_js_jsx_graph;
 #[path = "cli_js_jsx_reports.rs"]
 mod cli_js_jsx_reports;
+#[path = "cli_json_empty.rs"]
+mod cli_json_empty;
+#[path = "cli_json_empty_commands.rs"]
+mod cli_json_empty_commands;
 #[path = "cli_lockfile.rs"]
 mod cli_lockfile;
 #[path = "cli_lockfile2.rs"]
@@ -131,6 +141,8 @@ mod cli_test_plan_playwright_page_objects;
 mod cli_test_plan_playwright_route_scope;
 #[path = "cli_workspace_tsconfig.rs"]
 mod cli_workspace_tsconfig;
+#[path = "cli_workspace_tsconfig_config_use.rs"]
+mod cli_workspace_tsconfig_config_use;
 #[path = "cli_workspace_tsconfig_covering.rs"]
 mod cli_workspace_tsconfig_covering;
 #[path = "cli_workspace_tsconfig_nested.rs"]

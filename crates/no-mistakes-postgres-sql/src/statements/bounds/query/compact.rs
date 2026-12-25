@@ -110,6 +110,7 @@ pub(super) fn compact(bound: &SqlBoundQuery, at: (usize, usize)) -> SqlBoundQuer
                     capped: false,
                     items: vec![item],
                     outputs: Vec::new(),
+                    item_columns: false,
                     group_constant: false,
                     group_keys: Vec::new(),
                     catalog_limit: None,
@@ -140,6 +141,7 @@ pub(super) fn compact(bound: &SqlBoundQuery, at: (usize, usize)) -> SqlBoundQuer
                 output
             })
             .collect(),
+        item_columns: false,
         capped: bound.capped,
         // Compaction renumbers FROM items, so item indexes in group keys no longer apply.
         group_constant: false,

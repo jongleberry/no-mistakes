@@ -122,7 +122,7 @@ fn resolve_chain(expr: &Expression<'_>, visitor: &ScopeVisitor<'_>) -> Option<St
     resolve_chain_recovered(expr, visitor).map(|value| value.sql)
 }
 
-fn resolve_chain_recovered(
+pub(in crate::embedded::walk) fn resolve_chain_recovered(
     expr: &Expression<'_>,
     visitor: &ScopeVisitor<'_>,
 ) -> Option<functions::provenance::RecoveredSql> {

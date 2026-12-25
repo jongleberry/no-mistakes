@@ -256,7 +256,8 @@ test("check reports expose named prerequisite failure contracts", () => {
 test("Playwright coverage exposes named optional matcher warnings", () => {
   const declarations = readFileSync(join(packageRoot, "report-types.d.ts"), "utf8");
   assert.match(declarations, /export interface PlaywrightCoverageReport/);
-  assert.match(declarations, /warnings\?: string\[\]/);
+  assert.match(declarations, /  warnings\?: string\[\]/);
+  assert.match(declarations, /  browserSettingWarnings\?: string\[\]/);
   const index = readFileSync(join(packageRoot, "index.d.ts"), "utf8");
   assert.match(index, /playwrightCheck\([\s\S]*?Promise<PlaywrightCoverageReport>/);
 });
@@ -898,6 +899,7 @@ test("relational storage options export named type and column exception contract
   assert.match(declarations, /checkSharedPrimaryKeys\?: boolean;/);
   assert.match(declarations, /sharedPrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/);
   assert.match(declarations, /checkCompositePrimaryKeys\?: boolean;/);
+  assert.match(declarations, /checkGeneratedCompositePrimaryKeys\?: boolean;/);
   assert.match(
     declarations,
     /compositePrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/,

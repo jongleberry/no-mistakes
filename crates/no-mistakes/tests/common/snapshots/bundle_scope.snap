@@ -58,7 +58,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "dist/vendor.min.js",
           "import": "import",
           "line": 1,
-          "message": "dist/vendor.min.js reaches forbidden file 'src/app.mts' via import. Reproduce: no-mistakes dependencies 'dist/vendor.min.js' --filter 'src/app.mts' --relationship import --format json",
+          "message": "dist/vendor.min.js reaches forbidden file 'src/app.mts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'dist/vendor.min.js' --filter 'src/app.mts' --relationship import --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import{BundleError as E}from\"../src/app.mjs\";throw new E();",
           "target": "src/app.mts"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "dist/vendor.min.js",
           "import": "import",
           "line": 1,
-          "message": "dist/vendor.min.js reaches forbidden file 'src/app.mts' via import. Reproduce: no-mistakes dependencies 'dist/vendor.min.js' --filter 'src/app.mts' --relationship import --format json",
+          "message": "dist/vendor.min.js reaches forbidden file 'src/app.mts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'dist/vendor.min.js' --filter 'src/app.mts' --relationship import --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import{BundleError as E}from\"../src/app.mjs\";throw new E();",
           "target": "src/app.mts"
@@ -97,7 +97,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lib.rs",
           "line": 1,
-          "message": "src/lib.rs: source has no corresponding test",
+          "message": "src/lib.rs: source has no corresponding test; add one, for example src/lib_tests.rs",
           "rule": "test-correspondence",
           "sourceLine": "pub fn widget() -> bool {"
         }
@@ -176,7 +176,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lib.rs",
           "line": 1,
-          "message": "src/lib.rs: source has no corresponding test",
+          "message": "src/lib.rs: source has no corresponding test; add one, for example src/lib_tests.rs",
           "rule": "test-correspondence",
           "sourceLine": "pub fn widget() -> bool {"
         }

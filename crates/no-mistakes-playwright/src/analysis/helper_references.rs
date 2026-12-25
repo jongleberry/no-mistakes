@@ -1,3 +1,4 @@
+use super::browser_setting_warnings::BrowserSettingUse;
 use crate::analysis::types::Edge;
 use serde::Serialize;
 use std::sync::Arc;
@@ -15,6 +16,7 @@ pub struct TestFileAnalysis {
     pub edges: Vec<Edge>,
     pub possible_edges: Vec<Edge>,
     pub helper_references: Vec<SelectorHelperReferenceWithValue>,
+    pub browser_setting_uses: Vec<BrowserSettingUse>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]

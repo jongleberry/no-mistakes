@@ -140,6 +140,7 @@ pub(super) fn run(
     )?;
     diagnostics.append(lock_reason_diagnostics);
     let config = config.as_ref();
+    let sources = prepared.sources.clone();
     let findings =
         rules::run_filesystem_rules_with_config_snapshot_catalog_sources_facts_and_suppression(
             root,
@@ -154,6 +155,11 @@ pub(super) fn run(
             rules::postgres_unanalyzable_schema::diagnostics(root, config, files, facts)?
                 .advisories,
         );
+        diagnostics
+            .advisories
+            .extend(rules::test_reliability::advisories(
+                root, config, files, &sources, facts,
+            )?);
     }
     diagnostics.findings.sort();
     diagnostics.findings.dedup();

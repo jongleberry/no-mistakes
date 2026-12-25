@@ -16,6 +16,8 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::DotnetMsbuildFallback => "dotnet-msbuild-fallback",
         TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
         TsConfigDiagnosticKind::UnreadableSource => "unreadable-source",
+        TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
+        TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
     }
 }
 
@@ -117,7 +119,7 @@ pub(super) fn apply_vitest_project_warnings(
     configs: &[(std::path::PathBuf, u32)],
     plan: &mut TestPlan,
 ) {
-    let message = "Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.";
+    let message = no_mistakes::codebase::rules::UNRESOLVED_VITEST_PROJECTS;
     let entries = configs
         .iter()
         .map(|(path, line)| (path.as_path(), *line, message.to_string()));
@@ -166,20 +168,13 @@ impl PreparedTestPlanRequest {
             return Ok(Vec::new());
         }
         let discovered = self.discover_tests(TestFramework::Playwright)?;
-        let fallback_project_indices = plan
+        let by_path = &discovered.matcher_fallback_projects_by_path;
+        let warnings: BTreeSet<_> = plan
             .selected_tests
             .iter()
-            .filter_map(|test| {
-                discovered
-                    .matcher_fallback_projects_by_path
-                    .get(&self.root.join(&test.test_file))
-            })
+            .filter_map(|test| by_path.get(&self.root.join(&test.test_file)))
             .flatten()
-            .copied()
-            .collect::<BTreeSet<_>>();
-        let warnings = fallback_project_indices
-            .into_iter()
-            .flat_map(|index| &projects[index].matcher_warnings)
+            .flat_map(|&index| &projects[index].matcher_warnings)
             .map(|pattern| {
                 (
                     super::plan::relative_path(&self.root, &pattern.path),

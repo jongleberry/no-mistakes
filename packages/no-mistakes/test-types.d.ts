@@ -254,6 +254,9 @@ export interface TestPlanWarning {
    * lists the valid projects evaluated statically.
    * `unreadable-source` names a source or manifest that could not be read, so
    * a test connected through it can be missing.
+   * `unreadable-launch-folder` means a changed file could be the one a process
+   * launch names under a folder that cannot be read. The plan selects the tests
+   * behind that launch by a guessed link, with `unreadable-launch` in `via`.
    * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same

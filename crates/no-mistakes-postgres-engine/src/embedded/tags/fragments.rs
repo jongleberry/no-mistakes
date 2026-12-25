@@ -1,10 +1,13 @@
 use super::{is_sql_tag, SqlTagNames};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{ArrayExpressionElement, Expression, IdentifierReference, TemplateLiteral};
+use oxc_ast::ast::{
+    ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind, TemplateLiteral,
+};
 mod collect;
 mod lexical;
 pub(super) use collect::collect_fragment_bindings;
 pub(super) use lexical::FragmentBindings;
+use lexical::{may_be_replaced, read_in_place, Read};
 
 /// Whether a trusted SQL tag's template interpolates another SQL fragment
 /// rather than a parameterized value. Such a template is spliced from
@@ -23,17 +26,70 @@ pub(super) fn interpolates_sql_fragment(
         .any(|expr| is_sql_fragment(expr, is_shadowed, tags))
 }
 
+/// Whether a call hands over an SQL fragment, itself or in an object or array.
+/// Where a tag may write it into the text, so does an imported name that a later
+/// spread may replace.
+pub(in crate::embedded) fn given_to(
+    call: &CallExpression<'_>,
+    is_shadowed: &mut impl FnMut(&str) -> bool,
+    tags: &SqlTagNames,
+) -> bool {
+    let mut arguments = call.arguments.iter();
+    arguments.any(|argument| {
+        let given = argument.as_expression();
+        given.is_some_and(|given| holds_fragment(given, false, is_shadowed, tags))
+    })
+}
+
+fn holds_fragment(
+    expr: &Expression<'_>,
+    replaceable: bool,
+    is_shadowed: &mut impl FnMut(&str) -> bool,
+    tags: &SqlTagNames,
+) -> bool {
+    match unwrap_ts_wrappers(expr) {
+        Expression::ObjectExpression(object) => {
+            object
+                .properties
+                .iter()
+                .enumerate()
+                .any(|(index, property)| {
+                    let replaceable = replaceable || may_be_replaced(object, index);
+                    let value = match property {
+                        ObjectPropertyKind::ObjectProperty(property) => Some(&property.value),
+                        ObjectPropertyKind::SpreadProperty(spread) => Some(&spread.argument),
+                        ObjectPropertyKind::MethodProperty(_) => None,
+                    };
+                    value.is_some_and(|value| holds_fragment(value, replaceable, is_shadowed, tags))
+                })
+        }
+        Expression::ArrayExpression(array) => array.elements.iter().any(|element| {
+            let value = match element {
+                ArrayExpressionElement::SpreadElement(spread) => Some(&spread.argument),
+                element => element.as_expression(),
+            };
+            value.is_some_and(|value| holds_fragment(value, replaceable, is_shadowed, tags))
+        }),
+        other => {
+            is_sql_fragment(other, is_shadowed, tags)
+                || replaceable && tags.writes_fragments() && tags.fragments.is_imported(other)
+        }
+    }
+}
+
 /// A trusted tagged template, a call on the trusted tag (`sql(...)`,
 /// `sql.raw(...)`, `sql.join(...)`), a member call on another fragment
-/// (`sql`…`.append(...)`), a binding known to hold one, or a conditional,
-/// logical, sequence, or array expression that can evaluate to one.
+/// (`sql`…`.append(...)`), a binding known to hold one, a property that an
+/// object literal gave one, or a conditional, logical, sequence, or array
+/// expression that can evaluate to one. A later spread may replace the property,
+/// or keep it.
 pub(in crate::embedded) fn is_sql_fragment(
     expr: &Expression<'_>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
     tags: &SqlTagNames,
 ) -> bool {
-    yields_fragment(expr, is_shadowed, tags, &mut |reference, called| {
-        tags.fragments.contains(reference, called)
+    yields_fragment(expr, is_shadowed, tags, &mut |read| {
+        tags.fragments.contains(read)
     })
 }
 
@@ -41,7 +97,7 @@ fn yields_fragment(
     expr: &Expression<'_>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
     tags: &SqlTagNames,
-    bound_fragment: &mut impl FnMut(&IdentifierReference<'_>, bool) -> bool,
+    bound_fragment: &mut impl FnMut(&Read<'_, '_>) -> bool,
 ) -> bool {
     match unwrap_ts_wrappers(expr) {
         Expression::TaggedTemplateExpression(tagged) => is_sql_tag(&tagged.tag, is_shadowed, tags),
@@ -54,10 +110,10 @@ fn yields_fragment(
                 is_sql_tag(&member.object, is_shadowed, tags)
                     || yields_fragment(&member.object, is_shadowed, tags, bound_fragment)
             }
-            Expression::Identifier(ident) => {
-                is_sql_tag(&call.callee, is_shadowed, tags) || bound_fragment(ident, true)
+            callee => {
+                is_sql_tag(callee, is_shadowed, tags)
+                    || Read::of(expr).is_some_and(|read| bound_fragment(&read))
             }
-            callee => is_sql_tag(callee, is_shadowed, tags),
         },
         Expression::ConditionalExpression(conditional) => {
             yields_fragment(&conditional.consequent, is_shadowed, tags, bound_fragment)
@@ -79,7 +135,9 @@ fn yields_fragment(
                 .as_expression()
                 .is_some_and(|expr| yields_fragment(expr, is_shadowed, tags, bound_fragment)),
         }),
-        Expression::Identifier(ident) => bound_fragment(ident, false),
-        _ => false,
+        other => match read_in_place(other) {
+            Some(value) => yields_fragment(value, is_shadowed, tags, bound_fragment),
+            None => Read::of(other).is_some_and(|read| bound_fragment(&read)),
+        },
     }
 }

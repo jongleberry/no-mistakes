@@ -30,9 +30,15 @@ pub struct Location {
     pub unresolved_reason: Option<&'static str>,
 }
 
+#[derive(Clone, Copy)]
 pub enum Shape {
     Retry(&'static str, Option<u64>),
+    /// A count that another value of the configuration may replace. Only one
+    /// above the cap needs a finding, and which one applies is not known.
+    ReplaceableRetry(&'static str, Option<u64>),
     Serial(&'static str),
+    /// A serial setting that another value of the configuration may replace.
+    ReplaceableSerial(&'static str),
 }
 
 #[derive(Clone, Copy, Default)]
@@ -117,10 +123,11 @@ pub fn finding_details(
     max_retries: u64,
 ) -> Option<(&'static str, String)> {
     match location.shape {
-        Shape::Retry(target, count)
+        Shape::Retry(target, count) | Shape::ReplaceableRetry(target, count)
             if id == TEST_NO_RETRIES && count.is_none_or(|count| count > max_retries) =>
         {
-            let count = count.map_or_else(
+            let proven = count.filter(|_| matches!(location.shape, Shape::Retry(..)));
+            let count = proven.map_or_else(
                 || "an unverified retry count".to_string(),
                 |count| format!("a retry count of {count}"),
             );
@@ -135,6 +142,12 @@ pub fn finding_details(
             target,
             format!(
                 "{target} limits test parallelism. Isolate test state and let Playwright run tests in parallel."
+            ),
+        )),
+        Shape::ReplaceableSerial(target) if id == PLAYWRIGHT_NO_SERIAL => Some((
+            target,
+            format!(
+                "{target} is unverified: a conditional config may replace it. Clear it in the last config, and let Playwright run tests in parallel."
             ),
         )),
         _ => None,

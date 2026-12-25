@@ -3,6 +3,7 @@ pub(crate) mod batch_paths;
 mod children;
 mod continuing;
 mod fields;
+mod untracked;
 pub(crate) use fields::{response_mask, subset_mask, Fields, CURSOR, ITEMS, KEYS};
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -66,6 +67,7 @@ pub(crate) struct Loop {
     pub first_continue: Option<usize>,
     pub bounded: bool,
     pub writes: FxHashMap<Request, usize>,
+    pub untracked_writes: FxHashSet<Request>,
     pub retry: bool,
     pub backoff: bool,
 }
@@ -82,6 +84,7 @@ struct ExitFrame {
 #[derive(Default)]
 pub(crate) struct FlowIndex {
     pub function_base: usize,
+    callback: untracked::Callback,
     pub conditional_depth: usize,
     pub escaped_var_guards: FxHashSet<usize>,
     pub returnable_cursor_aliases: FxHashSet<u32>,
@@ -180,10 +183,6 @@ impl FlowIndex {
         if let Some(response) = self.response(name) {
             response.observe(field);
         }
-    }
-
-    pub fn write(&mut self, name: &str) {
-        self.record_assignment(name, None, None);
     }
 }
 

@@ -23,6 +23,7 @@ fn project(config: Option<&str>, include: &str) -> ConfigProject {
         include: vec![include.to_string()],
         exclude: Vec::new(),
         directory_fallback: None,
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),

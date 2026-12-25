@@ -374,8 +374,7 @@ fn unscoped_domain_fact_context_does_not_collect_config_scoped_facts() {
     let file_facts = &facts[&ts];
 
     assert!(file_facts.backend_routes.is_empty());
-    assert!(file_facts.queue_create_line.is_none());
-    assert!(file_facts.queue_name.is_none());
+    assert!(file_facts.queue_definitions.is_empty());
 }
 
 #[test]
@@ -394,8 +393,7 @@ fn queue_factory_context_requires_specifier_and_function_even_when_glob_matches(
         &context,
     );
 
-    assert!(facts[&ts].queue_create_line.is_none());
-    assert!(facts[&ts].queue_name.is_none());
+    assert!(facts[&ts].queue_definitions.is_empty());
 }
 
 #[path = "tests/collection_regressions.rs"]

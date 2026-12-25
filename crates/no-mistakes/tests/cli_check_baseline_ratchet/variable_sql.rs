@@ -31,11 +31,9 @@ fn new_queries(root: &Path, effort: &str) -> Vec<String> {
         .map(|entry| owner(&source, entry))
         .collect();
     assert_eq!(status, i32::from(!new.is_empty()), "{report}");
-    assert_eq!(
-        report["baselineRatchet"]["counts"]["unanalyzable"]["stale"],
-        new.len(),
-        "{report}"
-    );
+    // An unmatched `unproven-query` row stays, because its file still has an unread query.
+    let counts = &report["baselineRatchet"]["counts"]["unanalyzable"];
+    assert_eq!(counts["stale"], counts["new"], "{report}");
     new
 }
 
@@ -50,7 +48,7 @@ fn owner(source: &str, entry: &Value) -> String {
     declaration.1.split('(').next().unwrap().to_owned()
 }
 
-const NOTICED: [&str; 14] = [
+const NOTICED: [&str; 15] = [
     "inlineText",
     "constText",
     "constTemplate",
@@ -65,15 +63,43 @@ const NOTICED: [&str; 14] = [
     "awaited",
     "cast",
     "objectText",
+    "objectVariable",
 ];
 
 #[test]
 fn changed_sql_behind_a_variable_is_not_covered_by_the_old_row() {
-    let max = with_baseline("changed", "max", true);
-    let expected: Vec<_> = NOTICED.into_iter().chain(["objectVariable"]).collect();
-    assert_eq!(new_queries(max.path(), "max"), expected);
-    let low = with_baseline("changed", "low", true);
-    assert_eq!(new_queries(low.path(), "low"), NOTICED);
+    for effort in ["max", "low"] {
+        let root = with_baseline("changed", effort, true);
+        assert_eq!(new_queries(root.path(), effort), NOTICED, "{effort}");
+    }
+}
+
+/// Low effort follows constants. The old row must also hold what lies behind the last of them.
+#[test]
+fn changed_sql_behind_a_constant_alias_is_not_covered_by_the_old_row() {
+    let root = with_baseline_of("let-alias", "let-alias-replaced", "low", true);
+    let noticed = [
+        "letText",
+        "assignedLater",
+        "appended",
+        "conditional",
+        "objectVariable",
+        "parameterAlias",
+        "importAlias",
+        "memberChoice",
+    ];
+    assert_eq!(new_queries(root.path(), "low"), noticed);
+    let root = with_baseline_of("let-alias", "let-alias", "low", true);
+    assert!(new_queries(root.path(), "low").is_empty());
+}
+
+/// The saved baselines were written by 0.116.0.
+#[test]
+fn a_baseline_from_an_older_version_still_covers_a_constant_alias() {
+    for effort in ["max", "low"] {
+        let root = with_baseline_of("let-alias", "let-alias", effort, false);
+        assert!(new_queries(root.path(), effort).is_empty(), "{effort}");
+    }
 }
 
 #[test]

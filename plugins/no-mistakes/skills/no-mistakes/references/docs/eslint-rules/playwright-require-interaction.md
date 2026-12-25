@@ -56,8 +56,9 @@ Polling a URL string does not satisfy a web-first assertion.
 
 ## Fix
 
-Add a user action such as `click`, `fill`, or `press`. Opening the page,
-inspecting it, and hovering leave the interaction requirement unsatisfied.
+Add an awaited user action such as `click`, `fill`, `clear`, `hover`, `setChecked` or
+`press`. Opening the page, inspecting it, and an action with `trial: true` leave the
+interaction requirement unsatisfied.
 
 ## Suppression
 

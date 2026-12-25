@@ -20,7 +20,11 @@ pub(super) fn push(items: &mut [SqlBoundItem]) {
                 let mut planned: BTreeMap<Vec<usize>, Vec<(String, SqlBoundPin)>> = BTreeMap::new();
                 let mut rejections = Vec::new();
                 for pin in &pins {
-                    let Some(ordinal) = ordinal(query, &aliases, &pin.column) else {
+                    let Some(column) = expression::column(pin) else {
+                        continue;
+                    };
+                    let Some(ordinal) = ordinal(query, &aliases, &column) else {
+                        outputs::wildcard(query, &aliases, &column, pin, &mut planned);
                         continue;
                     };
                     let mut path = Vec::new();
@@ -37,8 +41,7 @@ pub(super) fn push(items: &mut [SqlBoundItem]) {
                 null_arm::apply(query, alternatives, &rejections);
             }
         }
-        // Copied onto the base column. A pin left here is not a separate bound.
-        item.pins.clear();
+        unmapped::keep_queries(item);
     }
 }
 
@@ -60,11 +63,7 @@ fn ordinal(query: &SqlBoundQuery, aliases: &[String], column: &str) -> Option<us
     } else if query.outputs.is_empty() {
         return None;
     } else {
-        query
-            .outputs
-            .iter()
-            .map(|output| output.name.as_deref())
-            .collect()
+        query.outputs.iter().map(outputs::name).collect()
     };
     let mut found = names
         .iter()
@@ -137,11 +136,9 @@ fn projected_query<'a>(
 }
 
 fn set_operation(query: &SqlBoundQuery) -> bool {
+    // Two derived tables in one FROM are not arms, even when no output has a source.
     query.items.len() >= 2
-        && query
-            .items
-            .iter()
-            .all(|item| matches!(item.kind, SqlBoundItemKind::Query(_)))
+        && query.items.iter().all(|item| item.set_operation_arm)
         && query
             .outputs
             .iter()
@@ -165,7 +162,7 @@ fn apply(
         }
         for (column, pin) in pins {
             let mut copy = pin.clone();
-            copy.column = column.clone();
+            expression::project(&mut copy, column);
             copy.unqualified_candidate = false;
             if !item.pins.contains(&copy) {
                 item.pins.push(copy);
@@ -186,7 +183,10 @@ fn item_at<'a>(query: &'a mut SqlBoundQuery, path: &[usize]) -> Option<&'a mut S
     }
 }
 
+mod expression;
 mod null_arm;
+mod outputs;
+mod unmapped;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

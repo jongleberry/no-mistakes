@@ -24,6 +24,12 @@ mod cli_postgres_snapshot_identifier_issue_3501;
 #[path = "cli_postgres_snapshot_issue_3505.rs"]
 mod cli_postgres_snapshot_issue_3505;
 
+#[path = "cli_postgres_snapshot_redundant_index_same_file.rs"]
+mod cli_postgres_snapshot_redundant_index_same_file;
+
+#[path = "cli_postgres_snapshot_redundant_index_names.rs"]
+mod cli_postgres_snapshot_redundant_index_names;
+
 #[path = "cli_postgres_snapshot_shared_columns.rs"]
 mod cli_postgres_snapshot_shared_columns;
 
@@ -67,6 +73,12 @@ mod cli_postgres_snapshot_lock_written_rows_patterns;
 
 #[path = "cli_postgres_snapshot_closed_sql_expansion.rs"]
 mod cli_postgres_snapshot_closed_sql_expansion;
+
+#[path = "cli_postgres_snapshot_skipped_forms.rs"]
+mod cli_postgres_snapshot_skipped_forms;
+
+#[path = "cli_postgres_snapshot_lock_opened.rs"]
+mod cli_postgres_snapshot_lock_opened;
 
 #[path = "cli_postgres_snapshot_sql_closed_values.rs"]
 mod cli_postgres_snapshot_sql_closed_values;

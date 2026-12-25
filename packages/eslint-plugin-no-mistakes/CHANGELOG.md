@@ -32,6 +32,26 @@ timeout of `expect.configure`.
 
 ### Fixes
 
+Four rules that no preset turns on read forms that they passed over, so an upgrade
+can report new findings:
+
+- `playwright-require-exported-component-attribute` judges a component that is
+  passed by name to `memo`, as in `export default memo(Toolbar)` or
+  `export const MemoCard = memo(Card)`.
+- `playwright-assert-after-navigation` and `playwright-require-interaction` read the
+  block of `await expect(async () => { ... }).toPass()`. A navigation is reported when
+  neither the block nor the code after it has the assertion or the user action. A
+  finding goes away when the block has it.
+- `playwright-require-interaction` accepts an awaited `hover()`, `clear()` or
+  `setChecked()` as a user action, unless it has `trial: true`. A test with one of them
+  is no longer reported.
+- `playwright-assert-after-navigation` and `playwright-require-interaction` read a test
+  that calls `clear()`, and one with an action whose options have a spread, such as
+  `click({ ...slow })`. They skipped such a test before, so a navigation without an
+  assertion can be reported there.
+- `pagination-no-exact-limit-has-next` with `rowProperties` reads
+  `const { rows } = await query()` like `result.rows`.
+
 `postgres-no-unbounded-query-fanout`, which no preset turns on, changes in two ways:
 
 - New findings: a `.map` call that is spread into the array, as in

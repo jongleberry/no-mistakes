@@ -37,6 +37,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/lib.rs",
+          "line": 16,
+          "message": "directive names unknown rule `complexty`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line duplication, complexty: the second name of a list is misspelled",
+          "target": "complexty"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 16,
+          "message": "directive names unknown rule `duplication,`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line duplication, complexty: the second name of a list is misspelled",
+          "target": "duplication,"
+        },
+        {
+          "file": "src/lib.rs",
           "line": 2,
           "message": "function `pick` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
           "rule": "complexity",

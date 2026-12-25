@@ -36,8 +36,8 @@ export default {
       {
         extends: './vite-factory.js',
         test: {
-          name: 'unsupported',
-          include: ['unsupported/**/*.test.ts'],
+          name: 'factory',
+          include: ['factory/**/*.test.ts'],
         },
       },
       {

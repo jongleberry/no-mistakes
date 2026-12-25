@@ -40,11 +40,19 @@ For configured Go modules, `dependencies()` and `dependents()` report
 An unreadable or malformed Go file appears in `diagnostics` with kind
 `unanalyzable-go-source`, or `unreadable-source` when only its HTTP, route or
 queue edges were asked for. Results from other files remain available.
+A process launch from a folder that cannot be read appears there with kind
+`unreadable-launch-folder` when it can change the answer.
 
 A source or manifest of another configured language that cannot be read appears
 in `diagnostics` with kind `unreadable-source`, and in the `warnings` of
 `testsPlan()`, `testsImpact()` and `impactedChecks()`. Without it, a missing
 dependent or test would look like proof that nothing else is affected.
+
+For configured Rust packages, the kind `unread-rust-include` names code that
+compiles a file whose path cannot be read, or a file that takes a name from the
+package that compiles it where the name cannot be followed. An edge can then be
+missing. See
+[Names that repeat](graph-edges.md#names-that-repeat).
 
 A shared project analysis can answer several questions about the same source
 snapshot. For example, an editor can show the consumers of a changed file

@@ -82,10 +82,13 @@ fn test_impact(
     // The impact planner consumes its graph. Build the ordinary projection
     // afterwards so the large graph and SymbolIndex are not live together.
     let ordinary_index = build_reverse_index_from_prepared(target, ordinary_reverse, &facts);
-    let diagnostics = super::diagnostics::QueryDiagnostics::from_prepared(
-        ordinary_reverse.graph_files.indexable(),
+    let files = ordinary_reverse.graph_files.indexable();
+    let mut diagnostics =
+        super::diagnostics::QueryDiagnostics::from_prepared(files, &facts, &target.root);
+    diagnostics.record_computed_loads(
+        &ordinary_reverse.glob_inputs(target),
         &facts,
-        &target.root,
+        &target.abs_file,
     );
     Ok((
         TestImpact {

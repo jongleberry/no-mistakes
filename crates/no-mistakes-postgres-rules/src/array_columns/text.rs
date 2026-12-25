@@ -11,5 +11,5 @@ pub(super) fn never_text(element: &str) -> String {
 }
 
 pub(super) fn excuse_text(object: &str, element: &str) -> String {
-    format!("allow entry {object} cannot excuse a {element}[] column")
+    format!("allow entry {object} cannot excuse a {element}[] column; remove the entry")
 }

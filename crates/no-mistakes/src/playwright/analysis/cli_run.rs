@@ -41,14 +41,19 @@ fn run_with_cache(cli: PlaywrightArgs) -> Result<ExitCode> {
             literal_test_ids_only: false,
             literal_html_ids_only: false,
         },
+        cli.app.is_some(),
         &snapshot,
     );
     let analysis = analysis?;
     crate::ast::clear_request_parse_cache();
+    crate::cli::warn_incomplete_files(
+        &analysis.incomplete_files,
+        "the fetch calls it makes are missing",
+    );
     match cli.command {
         Command::Check => {
             if cli.json {
-                crate::cli::print_json(&analysis.coverage);
+                crate::cli::print_json(&analysis.named(&analysis.coverage));
             } else {
                 print_coverage_text(&analysis.coverage);
             }
@@ -64,7 +69,7 @@ fn run_with_cache(cli: PlaywrightArgs) -> Result<ExitCode> {
         }
         Command::Edges => {
             if cli.json {
-                crate::cli::print_json(&analysis.edges);
+                crate::cli::print_json(&analysis.named(&analysis.edges));
             } else {
                 print_edges_text(&analysis.edges);
             }
@@ -73,7 +78,7 @@ fn run_with_cache(cli: PlaywrightArgs) -> Result<ExitCode> {
         Command::Related { files } => {
             let related = build_related_report(&root, analysis.edges.candidates(), &files);
             if cli.json {
-                crate::cli::print_json(&related);
+                crate::cli::print_json(&analysis.named(&related));
             } else {
                 print_related_text(&related);
             }
@@ -82,7 +87,7 @@ fn run_with_cache(cli: PlaywrightArgs) -> Result<ExitCode> {
         Command::Tests { files } => {
             let report = build_tests_report(analysis.edges.candidates(), &files, &root);
             if cli.json {
-                crate::cli::print_json(&report);
+                crate::cli::print_json(&analysis.named(&report));
             } else {
                 print_tests_text(&report);
             }

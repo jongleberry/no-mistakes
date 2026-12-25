@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 108
 ---
 {
   "a_bare_column_that_no_table_of_the_subquery_has_reads_the_row_checked_2": {
@@ -30648,7 +30647,7 @@ assertion_line: 108
         {
           "file": "src/dynamic.ts",
           "line": 4,
-          "message": "src/dynamic.ts:4: executed SQL is not statically recoverable for bounded statements",
+          "message": "src/dynamic.ts:4: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM ${table}`);",
           "target": "unanalyzable"

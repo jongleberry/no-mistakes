@@ -1,4 +1,5 @@
 //! Match lexical heads to their AST anchor, never to another statement's name.
+use super::super::schema::relation_name;
 use sqlparser::{
     ast::Spanned,
     tokenizer::{Location, Token, TokenWithSpan},
@@ -138,4 +139,8 @@ pub(crate) fn qualified_relation(name: &sqlparser::ast::ObjectName) -> String {
         })
         .collect::<Vec<_>>()
         .join(".")
+}
+
+pub(crate) fn relation(name: &sqlparser::ast::ObjectName) -> String {
+    relation_name(name)
 }

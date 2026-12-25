@@ -1,21 +1,22 @@
 use super::super::BaseDir;
 use super::types::{Extracted, PathMatch};
+use no_mistakes_rule_kernel::validate_options::ConfigPath;
 use regex::Regex;
 use serde_yaml::Value;
 
 pub fn workspace_filters(document: &Value) -> Vec<Extracted> {
     run_scripts(document)
         .into_iter()
-        .flat_map(workspace_filters_in_script)
+        .flat_map(|(at, script)| workspace_filters_in_script(&at, script))
         .enumerate()
         .map(|(index, mut extracted)| {
-            extracted.field = format!("pnpm filter {index}");
+            extracted.label = Some(format!("pnpm filter {index}"));
             extracted
         })
         .collect()
 }
 
-fn workspace_filters_in_script(source: &str) -> Vec<Extracted> {
+fn workspace_filters_in_script(at: &ConfigPath, source: &str) -> Vec<Extracted> {
     let filter = Regex::new(r#"--filter\s+(?:\\\s*)?(?:"([^"]+)"|'([^']+)'|([^\s'"]+))"#)
         .expect("pnpm filter pattern is valid");
     let mut extracted = Vec::new();
@@ -37,7 +38,8 @@ fn workspace_filters_in_script(source: &str) -> Vec<Extracted> {
             continue;
         }
         extracted.push(Extracted {
-            field: String::new(),
+            at: at.clone(),
+            label: None,
             matching: PathMatch::from(path.contains(['*', '?', '{'])),
             base_dir: BaseDir::Root,
             value: path,
@@ -67,26 +69,33 @@ fn is_pnpm_invocation(source: &str, filter_offset: usize) -> bool {
     invocation.is_match(command)
 }
 
-fn run_scripts(document: &Value) -> Vec<&str> {
+fn run_scripts(document: &Value) -> Vec<(ConfigPath, &str)> {
     let mut scripts = Vec::new();
     if let Some(jobs) = document.get("jobs").and_then(Value::as_mapping) {
-        for job in jobs.values() {
-            scripts.extend(step_run_scripts(job));
+        for (name, job) in jobs {
+            let at = ConfigPath::default()
+                .key("jobs")
+                .key(name.as_str().unwrap_or_default());
+            scripts.extend(step_run_scripts(&at, job));
         }
     }
     if let Some(runs) = document.get("runs") {
-        scripts.extend(step_run_scripts(runs));
+        scripts.extend(step_run_scripts(&ConfigPath::default().key("runs"), runs));
     }
     scripts
 }
 
-fn step_run_scripts(value: &Value) -> Vec<&str> {
+fn step_run_scripts<'a>(at: &ConfigPath, value: &'a Value) -> Vec<(ConfigPath, &'a str)> {
     value
         .get("steps")
         .and_then(Value::as_sequence)
         .into_iter()
         .flatten()
-        .filter_map(|step| step.get("run").and_then(Value::as_str))
+        .enumerate()
+        .filter_map(|(index, step)| {
+            let script = step.get("run").and_then(Value::as_str)?;
+            Some((at.clone().key("steps").index(index).key("run"), script))
+        })
         .collect()
 }
 

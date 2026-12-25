@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/api/view.ts",
           "import": "load",
           "line": 2,
-          "message": "forbidden call (application #1): module export `src/api/**#*`",
+          "message": "forbidden call (application #1): module export `src/api/**#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => load(), 100);",
           "target": "module export `src/api/**#*`"
@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/api/view.ts",
           "import": "load",
           "line": 2,
-          "message": "forbidden call (application #2): module export `src/api/topics.ts#*`",
+          "message": "forbidden call (application #2): module export `src/api/topics.ts#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => load(), 100);",
           "target": "module export `src/api/topics.ts#*`"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/api/view.ts",
           "import": "load",
           "line": 2,
-          "message": "forbidden call (application #3): module export `./topics#*`",
+          "message": "forbidden call (application #3): module export `./topics#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => load(), 100);",
           "target": "module export `./topics#*`"
@@ -42,7 +42,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/local/view.ts",
           "import": "load",
           "line": 2,
-          "message": "forbidden call (application #3): module export `./topics#*`",
+          "message": "forbidden call (application #3): module export `./topics#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => load(), 100);",
           "target": "module export `./topics#*`"
@@ -51,7 +51,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/view.ts",
           "import": "emit",
           "line": 7,
-          "message": "forbidden call (application #4): module export `events#*`",
+          "message": "forbidden call (application #4): module export `events#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => emit(), 100);",
           "target": "module export `events#*`"
@@ -60,7 +60,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/view.ts",
           "import": "remote",
           "line": 5,
-          "message": "forbidden call (application #1): module export `src/api/**#*`",
+          "message": "forbidden call (application #1): module export `src/api/**#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => remote(), 100);",
           "target": "module export `src/api/**#*`"
@@ -69,7 +69,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/view.ts",
           "import": "remote",
           "line": 5,
-          "message": "forbidden call (application #2): module export `src/api/topics.ts#*`",
+          "message": "forbidden call (application #2): module export `src/api/topics.ts#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => remote(), 100);",
           "target": "module export `src/api/topics.ts#*`"

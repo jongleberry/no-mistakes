@@ -12,6 +12,10 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+mod language;
+use language::language_dead_report;
+pub use language::language_report_with_prepared;
+
 /// `dead-exports`: check whether other files reference exports (imports and
 /// re-exports count conservatively, including TS namespace imports). Exits non-zero if dead.
 #[derive(clap::Parser, Debug)]
@@ -47,6 +51,15 @@ struct DeadResult {
     name: String,
     referenced: bool,
     importer_count: usize,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    uncertain: bool,
+}
+
+impl DeadResult {
+    /// An uncertain export is reported, but it is not a finding.
+    fn dead(&self) -> bool {
+        !self.referenced && !self.uncertain
+    }
 }
 
 #[derive(Serialize)]
@@ -108,11 +121,12 @@ fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
                 name: name.clone(),
                 referenced: !importers.is_empty(),
                 importer_count: importers.len(),
+                uncertain: false,
             }
         })
         .collect();
 
-    let any_dead = results.iter().any(|result| !result.referenced);
+    let any_dead = results.iter().any(DeadResult::dead);
     let mut diagnostics = analysis.diagnostics;
     if symbols.incomplete_cjs_exports {
         diagnostics.record_incomplete_cjs_exports(&target.abs_file, &target.root);
@@ -125,36 +139,6 @@ fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
     })
 }
 
-pub fn language_report_with_prepared(
-    file: &std::path::Path,
-    names: &[String],
-    prepared: super::lang_refs::PreparedLangContext<'_>,
-) -> Result<Option<DeadExportsReport>> {
-    Ok(
-        super::lang_refs::language_dead_rows_with_prepared(file, names, prepared)?
-            .map(language_dead_report),
-    )
-}
-
-fn language_dead_report(rows: super::lang_refs::DeadExportRows) -> DeadExportsReport {
-    let results: Vec<DeadResult> = rows
-        .rows
-        .into_iter()
-        .map(|row| DeadResult {
-            name: row.name,
-            referenced: row.referenced,
-            importer_count: row.importer_count,
-        })
-        .collect();
-    let any_dead = results.iter().any(|result| !result.referenced);
-    DeadExportsReport {
-        file: rows.file,
-        results,
-        any_dead,
-        diagnostics: rows.diagnostics,
-    }
-}
-
 impl Report for DeadExportsReport {
     fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
         writeln!(w, "{}", self.file)?;
@@ -162,6 +146,11 @@ impl Report for DeadExportsReport {
         for result in &self.results {
             let line = if result.referenced {
                 format!("  {}: referenced ({})", result.name, result.importer_count)
+            } else if result.uncertain {
+                format!(
+                    "  {}: no known use, but one cannot be ruled out",
+                    result.name
+                )
             } else if self.diagnostics.is_partial() {
                 format!("  {}: no known importers (partial analysis)", result.name)
             } else {
@@ -174,7 +163,7 @@ impl Report for DeadExportsReport {
 
     fn write_paths(&self, w: &mut dyn Write) -> io::Result<()> {
         for result in &self.results {
-            if !result.referenced {
+            if result.dead() {
                 writeln!(w, "{}", result.name)?;
             }
         }

@@ -14,6 +14,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
     config: &NoMistakesConfig,
     mut impact_graph: crate::tests::impact_graph::ImpactGraph,
 ) -> Result<TestPlan> {
+    super::launch_links::add(root, args, &mut impact_graph);
     let graph = &impact_graph.graph;
     let test_filter = &impact_graph.test_filter;
     let registry_set = compile_registry_globset(&config.tests.impact.registries);

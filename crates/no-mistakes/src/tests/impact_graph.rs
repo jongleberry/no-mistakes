@@ -195,7 +195,7 @@ fn build_test_impact_graph_for_request(
     let excluded_configs = framework_plan.excluded_config_paths(root, config, &visible_paths);
     let graph_files = GraphFiles::from_files_with_resource_candidates_excluding_indexable(
         no_mistakes::codebase::ts_source::discover_files_from_visible(root, &[], &visible_paths),
-        visible.tracked_paths_for(root).as_ref().clone(),
+        visible.paths_for(root).as_ref().clone(),
         &excluded_configs,
     );
     let graph_plan = GraphBuildPlan::test_impact().with_symbols(include_symbols);

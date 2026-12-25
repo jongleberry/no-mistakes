@@ -4,7 +4,8 @@ use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::unused_allow_policies::UnusedAllowPolicies;
 use crate::config::v2::{schema::RuleDef, DisableDirectivePolicy, NoMistakesConfig};
 pub(crate) use no_mistakes_rule_kernel::allow_usage::AllowUsage;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 mod baseline_scope;
 pub(crate) use baseline_scope::baseline_profiles;
@@ -136,10 +137,14 @@ impl AllowAudit {
     }
 
     /// `file` is a path and never a glob.
-    pub(crate) fn lacks_file(&self, file: &str) -> bool {
+    pub(crate) fn is_deleted(
+        &self,
+        file: &str,
+        git_index: impl FnOnce() -> Arc<Vec<PathBuf>>,
+    ) -> bool {
         self.missing
             .as_ref()
-            .is_some_and(|scope| scope.lacks_file(file))
+            .is_some_and(|scope| scope.is_deleted(file, git_index))
     }
 
     pub(crate) fn finish_files(

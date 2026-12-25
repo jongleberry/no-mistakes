@@ -10,21 +10,26 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
     )]
     std::mem::forget(shared);
     for diagnostic in &result.diagnostics {
-        if diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
+        let kind = diagnostic.kind;
+        if kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
         }
-        let missing = match diagnostic.kind {
+        let suffix = match kind {
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder => "",
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource => {
-                "Go interface dependencies may be incomplete"
+                " Go interface dependencies may be incomplete."
+            }
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadRustInclude => {
+                " Rust dependencies may be incomplete."
             }
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableSource => {
-                "Its dependencies are missing from this result"
+                " Its dependencies are missing from this result."
             }
             _ => continue,
         };
         if let Some(file) = &diagnostic.file {
             crate::diagnostics::print_stderr(format_args!(
-                "warning: {}: {}. {missing}.",
+                "warning: {}: {}.{suffix}",
                 file.display(),
                 diagnostic.detail
             ));

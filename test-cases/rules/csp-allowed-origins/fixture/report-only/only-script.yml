@@ -1,0 +1,6 @@
+rules:
+  - rule: csp-allowed-origins
+    scope: repository
+    include: [src/page.tsx]
+    options:
+      cspFiles: [src/only-report.ts]

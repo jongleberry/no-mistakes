@@ -27,13 +27,15 @@ pub fn run(args: WhyArgs) -> Result<ExitCode> {
     let path_steps = why_steps_with_context(&args, &context)?;
     let mut output = String::new();
 
-    if path_steps.is_empty() {
+    if matches!(args.format, WhyFormat::Json) {
+        writeln!(output, "{}", serde_json::to_string(&path_steps)?)?;
+    } else if path_steps.is_empty() {
         writeln!(
             output,
             "No path found connecting changed files to test target `{}`.",
             context.test_rel
         )?;
-    } else if matches!(args.format, WhyFormat::Text) {
+    } else {
         for (changed_file, steps) in &path_steps {
             writeln!(
                 output,
@@ -59,8 +61,6 @@ pub fn run(args: WhyArgs) -> Result<ExitCode> {
                 .collect();
             writeln!(output, "  {}\n", chain.join(" ➔ "))?;
         }
-    } else {
-        writeln!(output, "{}", serde_json::to_string(&path_steps)?)?;
     }
 
     crate::invocation::commit_timeout()?;

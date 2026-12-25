@@ -12,6 +12,8 @@ mod graph;
 mod graph_import_dynamic;
 #[path = "cli_codebase_acceptance/graph_literal_references.rs"]
 mod graph_literal_references;
+#[path = "cli_codebase_acceptance/module_url_specifiers.rs"]
+mod module_url_specifiers;
 #[path = "cli_codebase_acceptance/registry_extension.rs"]
 mod registry_extension;
 #[path = "cli_codebase_acceptance/rsc_callers.rs"]

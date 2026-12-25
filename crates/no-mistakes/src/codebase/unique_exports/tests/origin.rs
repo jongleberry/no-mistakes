@@ -37,7 +37,7 @@ fn source_file(root: &Path, rel: &str, source: &str) -> SourceFile {
         uncounted: Default::default(),
         disabled: false,
         defer_suppression: false,
-        is_nextjs_project: false,
+        nextjs_rel: None,
         is_remix_route_module: false,
     }
 }

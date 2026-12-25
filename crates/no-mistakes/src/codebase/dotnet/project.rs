@@ -1,3 +1,4 @@
+mod project_file_items;
 mod symbols;
 mod test_project;
 mod usings;
@@ -71,9 +72,7 @@ pub(in crate::codebase::dotnet) fn parse_project(
     // Without a framework MSBuild lists only the compile items the project
     // names, not the default ones, so add what the project file gives.
     if facts.without_framework {
-        facts
-            .compile_files
-            .extend(read_project_file().compile_files);
+        project_file_items::add(&mut facts, read_project_file());
     }
     if sdk_unavailable {
         if let Some(store) = sources {

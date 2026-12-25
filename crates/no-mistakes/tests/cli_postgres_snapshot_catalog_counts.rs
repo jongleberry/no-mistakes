@@ -317,3 +317,27 @@ fn catalog_literal_selection_check_json_snapshot() {
         }
     }
 }
+
+#[test]
+fn postgres_catalog_counts_moved_statements_check_json_snapshot() {
+    let root = rules_path("postgres-catalog-counts", "moved", "");
+    let cases = [
+        "added", "new-file", "inserted", "unclear", "mixed", "removed", "equal",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let report = assert_saved_fixture_report("postgres_catalog_counts_moved", &cases, &[], &[]);
+    let place = |case: &str| {
+        let findings = report[case]["report"]["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), 1, "{case}");
+        let file = findings[0]["file"].as_str().unwrap().to_owned();
+        (file, findings[0]["line"].as_u64().unwrap())
+    };
+    assert_eq!(place("added"), ("queries/report.sql".into(), 3));
+    assert_eq!(place("unclear"), ("queries/middle.sql".into(), 9));
+    assert_eq!(place("mixed"), ("queries/middle.sql".into(), 9));
+    assert_eq!(place("new-file"), ("queries/report.sql".into(), 1));
+    // The new statement is on line 3, a position that the baseline has.
+    assert_eq!(place("inserted"), ("queries/insert.sql".into(), 7));
+    assert_eq!(place("removed"), ("schema.json".into(), 1));
+    assert_eq!(report["equal"]["exitCode"], 0);
+}

@@ -9,10 +9,13 @@ pub fn path_from_os_bytes_lossy(bytes: &[u8]) -> PathBuf {
     std::ffi::OsString::from_vec(bytes.to_vec()).into()
 }
 
-/// Decode raw OS bytes from Git output into a `PathBuf`, preserving non-UTF-8 bytes on Unix.
+/// Decode raw OS bytes from Git output into a `PathBuf` with native separators.
+///
+/// Git prints `/` on Windows too. Inventories are searched by exact bytes, so a
+/// path that keeps `/` never matches the same path built by a resolver.
 #[cfg(not(unix))]
 pub fn path_from_os_bytes_lossy(bytes: &[u8]) -> PathBuf {
-    String::from_utf8_lossy(bytes).into_owned().into()
+    normalize_os_path(Path::new(String::from_utf8_lossy(bytes).as_ref()))
 }
 
 /// Decode raw OS bytes from a Git index entry into a `PathBuf`, rejecting invalid UTF-8 on non-Unix.

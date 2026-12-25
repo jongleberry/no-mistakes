@@ -115,7 +115,7 @@ include!("native_fallback_lang_elixir.rs");
 include!("native_fallback_lang_dart.rs");
 include!("native_fallback_lang_deleted.rs");
 
-fn owning_root(
+pub(super) fn owning_root(
     framework: TestFramework,
     root: &Path,
     config: &NoMistakesConfig,

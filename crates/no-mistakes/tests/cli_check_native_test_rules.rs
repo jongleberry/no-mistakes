@@ -11,7 +11,12 @@ fn test_no_skips_mounts_check_json_snapshot() {
 
 #[test]
 fn test_no_skips_child_failures_check_json_snapshot() {
-    let root = rules_path("test-no-skips", "child-failures", "");
+    let source = rules_path("test-no-skips", "child-failures", "");
+    let copy = super::saved_fixture::materialize_path(&source);
+    let root = copy.path().to_path_buf();
+    // Saved under another name, so that no committed module is unreadable.
+    let harness = root.join("unreadable/harness.rs");
+    std::fs::rename(harness.with_extension("rs.fixture"), harness).unwrap();
     assert_saved_fixture(
         "test_no_skips_child_failures",
         &[("default", root.clone(), root.join(".no-mistakes.yml"))],
@@ -64,6 +69,36 @@ fn test_no_duplicate_bodies_native_check_json_snapshot() {
         &[
             ("default", root.clone(), root.join(".no-mistakes.yml")),
             ("partial", root.clone(), root.join("partial.yml")),
+        ],
+    );
+}
+
+#[test]
+fn test_no_skips_xctest_bases_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "xctest-bases", "");
+    assert_saved_fixture(
+        "test_no_skips_xctest_bases",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("report", root.clone(), root.join("report.yml")),
+            (
+                "allow_conditional",
+                root.clone(),
+                root.join("allow-conditional.yml"),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn test_no_duplicate_bodies_xctest_bases_check_json_snapshot() {
+    let root = rules_path("test-no-duplicate-bodies", "xctest-bases", "");
+    assert_saved_fixture(
+        "test_no_duplicate_bodies_xctest_bases",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("report", root.clone(), root.join("report.yml")),
+            ("ignore", root.clone(), root.join("ignore.yml")),
         ],
     );
 }

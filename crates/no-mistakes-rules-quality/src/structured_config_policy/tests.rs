@@ -1,4 +1,4 @@
-use super::fixtures::{check_with_files, config};
+use super::fixtures::{assert_value, check_with_files, config};
 use std::path::PathBuf;
 // Output cases moved to cli_rra_snapshot_structured_config_policy.
 use super::*;

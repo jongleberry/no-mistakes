@@ -105,7 +105,7 @@ pub(super) fn stale_trigger_findings(
         .for_each(|(index, column)| {
             emit("triggerMaintainedColumns",index,
                 format!(
-                    "stale triggerMaintainedColumns entry: `{column}` matches no column in schema SQL"
+                    "stale triggerMaintainedColumns entry: `{column}` matches no column in schema SQL; remove the entry"
                 ),
                 Some(column.clone()),
                 Some(column.clone()),
@@ -143,7 +143,7 @@ pub(super) fn stale_extra_findings_from_tables(
         .for_each(|(index, extra)| {
             emit("extraGeneratedColumns",index,
                 format!(
-                    "stale extraGeneratedColumns entry: `{}.{}` is already a generated column in schema SQL",
+                    "stale extraGeneratedColumns entry: `{}.{}` is already a generated column in schema SQL; remove the entry",
                     extra.table, extra.column
                 ),
                 Some(format!("{}.{}", extra.table, extra.column)),

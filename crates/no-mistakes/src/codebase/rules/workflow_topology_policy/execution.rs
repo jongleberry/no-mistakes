@@ -42,6 +42,8 @@ pub fn diagnostics_prepared(
     for rule in config.rule_applications(RULE_ID) {
         let opts: Options = rule.try_rule_options()?;
         let unanalyzable = resolve_unanalyzable(config, rule)?;
+        let entries =
+            crate::codebase::rules::config_diagnostic::config_entries(root, config, sources, rule);
         check_reusable |= opts.forbid_reusable_workflow_concurrency;
         let first_finding = output.findings.len();
         let topology_findings = evaluate(inputs.topology(), &opts, &availability)?;
@@ -52,13 +54,13 @@ pub fn diagnostics_prepared(
             .transpose()?;
         output
             .findings
-            .extend(locations.locate(root, sources, topology_findings));
+            .extend(locations.locate(root, sources, &entries, topology_findings));
         let call_bindings =
             evaluate_call_bindings(inputs.topology(), &inputs.workflow_documents, &opts);
         output
             .findings
-            .extend(locations.locate(root, sources, call_bindings.findings));
-        for finding in locations.locate(root, sources, call_bindings.unanalyzable) {
+            .extend(locations.locate(root, sources, &entries, call_bindings.findings));
+        for finding in locations.locate(root, sources, &entries, call_bindings.unanalyzable) {
             output.unanalyzable(unanalyzable, finding);
         }
         if let Some(inventory) = inventory {

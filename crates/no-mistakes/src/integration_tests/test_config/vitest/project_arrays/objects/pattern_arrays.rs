@@ -2,6 +2,7 @@ use super::super::imports::literal_require_binding;
 use super::super::{shared, Ctx, ImportBinding};
 use super::static_members::member_chain;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::test_config::vitest::merge::default_include;
 use anyhow::Result;
 use oxc_ast::ast::{ArrayExpressionElement, Expression, StaticMemberExpression};
 use oxc_span::GetSpan;
@@ -10,15 +11,23 @@ use std::collections::BTreeSet;
 mod imports;
 mod static_objects;
 use imports::resolve_imported_pattern;
-use static_objects::static_local_member;
+use static_objects::{is_default_include, static_local_member};
+
+/// The patterns of one list, and whether it spreads a list that was not read.
+#[derive(Default)]
+pub(super) struct Patterns {
+    pub(super) values: Vec<String>,
+    pub(super) unread_spread: bool,
+}
 
 /// Resolve Vitest `include` / `exclude` patterns, expanding static local and imported
-/// array spreads while skipping opaque spreads such as `...configDefaults.exclude`.
+/// array spreads. The caller decides what an unread spread means: `exclude` can skip
+/// it, because fewer exclusions only keep more tests.
 pub(super) fn resolve_pattern_array(
     value: &Expression<'_>,
     ctx: &mut Ctx<'_, '_>,
     name: &str,
-) -> Result<Vec<String>> {
+) -> Result<Patterns> {
     resolve_pattern_expr(value, ctx, name, false)?
         .ok_or_else(|| anyhow::anyhow!("expected string literal or string array for {name}"))
 }
@@ -28,30 +37,35 @@ fn resolve_pattern_expr(
     ctx: &mut Ctx<'_, '_>,
     name: &str,
     in_spread: bool,
-) -> Result<Option<Vec<String>>> {
+) -> Result<Option<Patterns>> {
     let unwrapped = unwrap_ts_wrappers(expression);
     if !in_spread {
         if let Some(value) = shared::optional_string(unwrapped, ctx.source) {
-            return Ok(Some(vec![value]));
+            return Ok(Some(Patterns {
+                values: vec![value],
+                unread_spread: false,
+            }));
         }
     }
     match unwrapped {
         Expression::ArrayExpression(array) => {
-            let mut values = Vec::new();
+            let mut patterns = Patterns::default();
             for element in &array.elements {
                 match element {
                     ArrayExpressionElement::Elision(_) => {}
                     ArrayExpressionElement::SpreadElement(spread) => {
-                        if let Some(expanded) =
-                            resolve_pattern_expr(&spread.argument, ctx, name, true)?
-                        {
-                            values.extend(expanded);
+                        match resolve_pattern_expr(&spread.argument, ctx, name, true)? {
+                            Some(expanded) => {
+                                patterns.values.extend(expanded.values);
+                                patterns.unread_spread |= expanded.unread_spread;
+                            }
+                            None => patterns.unread_spread = true,
                         }
                     }
                     other => {
                         if let Some(elem) = other.as_expression() {
                             if let Some(value) = resolve_element_string(elem, ctx) {
-                                values.push(value);
+                                patterns.values.push(value);
                             } else if in_spread {
                                 return Ok(None);
                             } else {
@@ -61,7 +75,7 @@ fn resolve_pattern_expr(
                     }
                 }
             }
-            Ok(Some(values))
+            Ok(Some(patterns))
         }
         Expression::Identifier(identifier) => {
             resolve_identifier_pattern(identifier.name.as_str(), ctx, name, in_spread)
@@ -73,7 +87,10 @@ fn resolve_pattern_expr(
     }
 }
 
-fn resolve_element_string(expression: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Option<String> {
+pub(super) fn resolve_element_string(
+    expression: &Expression<'_>,
+    ctx: &Ctx<'_, '_>,
+) -> Option<String> {
     let mut cursor = unwrap_ts_wrappers(expression);
     let mut seen = BTreeSet::new();
     while let Expression::Identifier(identifier) = cursor {
@@ -92,7 +109,7 @@ fn resolve_identifier_pattern(
     ctx: &mut Ctx<'_, '_>,
     name: &str,
     in_spread: bool,
-) -> Result<Option<Vec<String>>> {
+) -> Result<Option<Patterns>> {
     if ctx.reassigned.contains(ident) {
         return Ok(None);
     }
@@ -122,12 +139,18 @@ fn resolve_member_pattern(
     ctx: &mut Ctx<'_, '_>,
     name: &str,
     in_spread: bool,
-) -> Result<Option<Vec<String>>> {
+) -> Result<Option<Patterns>> {
     let Some((root, chain)) = member_chain(member) else {
         return Ok(None);
     };
     if ctx.reassigned.contains(&root) {
         return Ok(None);
+    }
+    if is_default_include(&root, &chain, ctx) {
+        return Ok(Some(Patterns {
+            values: default_include(),
+            unread_spread: false,
+        }));
     }
     if let Some(bound) = ctx.bindings.get(&root).copied() {
         if chain.len() == 1 {

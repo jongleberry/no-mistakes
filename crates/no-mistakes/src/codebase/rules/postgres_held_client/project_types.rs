@@ -1,9 +1,10 @@
 //! What type annotations need: imports and exports that have no value, and typed parameters.
 
 use crate::codebase::dependencies::extract::{
-    ExportedBinding, ImportedBinding, ImportedBindingKind, ValueFlowFacts, ValueType,
+    ExportedBinding, ImportedBinding, ImportedBindingKind, ValueBinding, ValueExpression,
+    ValueFlowFacts, ValueType,
 };
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_postgres_rules::held_client::model::{
     ExportBinding, FileId, ImportBinding, ImportKind, TypedParameter,
 };
@@ -53,9 +54,35 @@ pub(super) fn project_exports(
         .collect()
 }
 
+/// The names that are assigned again. A write to a property leaves the name on the same
+/// value.
+pub(super) fn assigned_names(flow: &ValueFlowFacts) -> FxHashSet<(usize, &str)> {
+    flow.identifier_writes
+        .iter()
+        .filter(|write| write.members.is_empty())
+        .map(|write| (write.scope, write.name.as_str()))
+        .collect()
+}
+
+/// Whether the `const` still names one value, also after a write to a property of it.
+/// The parts of an object or an array may be other ones then.
+pub(super) fn keeps_value(binding: &ValueBinding) -> bool {
+    let whole = matches!(
+        binding.value,
+        ValueExpression::Named { .. }
+            | ValueExpression::Member(..)
+            | ValueExpression::Call(..)
+            | ValueExpression::Awaited(_)
+    );
+    binding.immutable && (binding.invalidated_at.is_none() || whole)
+}
+
 /// Plain parameters annotated with a type name. Which of those names a pool is the
 /// rule's question.
-pub(super) fn project_typed_parameters(flow: &ValueFlowFacts) -> Vec<TypedParameter> {
+pub(super) fn project_typed_parameters(
+    flow: &ValueFlowFacts,
+    assigned: &FxHashSet<(usize, &str)>,
+) -> Vec<TypedParameter> {
     flow.parameters
         .iter()
         .filter(|p| p.projection.is_empty())
@@ -67,7 +94,7 @@ pub(super) fn project_typed_parameters(flow: &ValueFlowFacts) -> Vec<TypedParame
                 scope: p.scope,
                 name: p.name.clone(),
                 type_name: type_name.clone(),
-                reassigned: p.invalidated_at.is_some(),
+                reassigned: assigned.contains(&(p.scope, p.name.as_str())),
             })
         })
         .collect()

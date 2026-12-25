@@ -1,4 +1,4 @@
-diff --git a/shop/tests/factories.py b/shop/testing.py
+diff --git a/shop/tests/factories.py b/tools/factories.py
 similarity index 100%
 rename from shop/tests/factories.py
-rename to shop/testing.py
+rename to tools/factories.py

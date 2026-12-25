@@ -118,6 +118,9 @@ fn a_deleted_test_or_a_helper_outside_the_packages_selects_nothing() {
             assert_eq!(plan["selected_tests"], json!([]), "{language}: {diff}");
         }
     }
+    let mocks = plan("dart", "dart-mocks.diff");
+    assert_eq!(mocks["fallback_triggered"], false, "dart: dart-mocks.diff");
+    assert_eq!(mocks["selected_tests"], json!([]), "dart: dart-mocks.diff");
 }
 
 /// The plan leaves out a test of another package, so it has to say so.

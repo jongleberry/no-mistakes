@@ -1,4 +1,4 @@
-use crate::fetch::file_facts::ParsedFileCache;
+use crate::fetch::file_facts::{ParsedFileCache, ParsedFileFacts};
 use crate::fetch::imports::collect_imports;
 use crate::fetch::route_analysis::PreparedImports;
 use anyhow::Result;
@@ -56,10 +56,12 @@ fn route_reaches_target_with_facts_inner(
         return Ok(false);
     }
 
-    let imports = facts
+    let read = facts
         .parsed_files
-        .load_with_session(session, &abs_path, facts.root)?
-        .imports;
+        .load_with_session(session, &abs_path, facts.root)?;
+    let Some(ParsedFileFacts { imports, .. }) = read else {
+        return Ok(false);
+    };
     let lookup = facts.prepared.lookup;
     for import in imports
         .iter()

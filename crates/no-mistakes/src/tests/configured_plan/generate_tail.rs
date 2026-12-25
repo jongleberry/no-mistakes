@@ -144,6 +144,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                     allow_full_suite_fallback: global_config_fallback,
                     unknown_users: (framework == TestFramework::Python)
                         .then_some(UnknownUsers { graph, sources }),
+                    graph: Some(graph),
                 },
                 changed_files, deleted_files, selected_map: &selected_map,
                 extra_traced_changed_files: &native_traceable_changed_files,

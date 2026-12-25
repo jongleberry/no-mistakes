@@ -50,7 +50,10 @@ pub(super) fn vitest_mock_call(call: &CallExpression<'_>, semantic: &Semantic<'_
     else {
         return false;
     };
-    let declaration = semantic.scoping().symbol_declaration(symbol);
+    vitest_binding(semantic.scoping().symbol_declaration(symbol), semantic)
+}
+
+pub(super) fn vitest_binding(declaration: oxc_semantic::NodeId, semantic: &Semantic<'_>) -> bool {
     let AstKind::ImportSpecifier(binding) = semantic.nodes().kind(declaration) else {
         return false;
     };

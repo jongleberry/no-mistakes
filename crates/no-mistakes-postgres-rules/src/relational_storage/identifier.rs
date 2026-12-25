@@ -30,10 +30,14 @@ pub(super) fn resolve_identifier_policy(
             .then_some(Policy::SharedPrimaryKey);
     }
     if compiled.check_composite_primary_keys && is_composite_primary_key(table, &column.name) {
-        let backed = constraints_uncertain(catalog, table, column)
-            || alias::is_foreign_key(table, &column.name)
-            || has_uuid_generator(column);
-        return (!backed).then_some(Policy::CompositePrimaryKey);
+        let needs_reference = compiled.check_generated_composite_primary_keys;
+        // An identity number is the row's own; a generated UUID can stand in for a reference.
+        let own_id = alias::is_identity(&column.identity)
+            || (!needs_reference && has_uuid_generator(column));
+        let quiet = own_id
+            || constraints_uncertain(catalog, table, column)
+            || alias::is_foreign_key(table, &column.name);
+        return (!quiet).then_some(Policy::CompositePrimaryKey { needs_reference });
     }
     let exempt = constraints_uncertain(catalog, table, column)
         || alias::is_identity(&column.identity)

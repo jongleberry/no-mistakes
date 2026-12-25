@@ -146,7 +146,7 @@ Key flags:
 - Deleting a test helper runs the tests of its package in Python, PHP, Rails,
   Java, Kotlin, Elixir and Dart, because a test can still use it. Deleting a file
   with a test name causes no fallback: `*Test.php`, `*Test`, `*Tests` and `*IT`
-  in Java and Kotlin, `*_test.exs`, `*_test.dart`. Pass a diff, such as
+  in Java and Kotlin, `*_test.exs`, `*_test.dart`, `*_test.mocks.dart`. Pass a diff, such as
   `--base origin/main` or `--diff`: `--changed-file` skips a path that no longer
   exists and lists it in `unaccounted_changed_files`.
 - A test of another configured package can use the deleted helper too, and nothing
@@ -161,9 +161,10 @@ Key flags:
   fallback is false.
 - `--limit-percent <N>` / `--limit-files <N>` — override `testPlan` limits.
 - `--global-config-fallback true|false` — run the full suite when a global
-  config file changes (package.json, tsconfig.json, etc.) or when a lockfile
-  diff cannot be parsed; does not trigger for ordinary source files that happen
-  to have no test dependents.
+  config file changes (package.json, tsconfig.json, etc.), when a lockfile
+  diff cannot be parsed, or when a native/package fallback change (including a
+  deleted source file or test helper) has no tests left in its own package or
+  scope.
 - `--format paths|json|commands|explain|markdown|md` — `paths` for shell
   substitution, `json` for agents, `commands` for runnable invocations,
   `explain` for deterministic changed-file inventory (including files with no
@@ -254,6 +255,35 @@ Read a plan by group: `direct` holds changed tests and tests one import hop
 away; `dependencies` holds multi-hop and resource paths. Run every group the
 plan lists (Playwright plans can also carry `coverage` and `sample`).
 
+A Vitest or Playwright plan follows only the names a file imports from a pure
+barrel, a file that does nothing but re-export. This includes components: a
+page that renders `Button` from `@/ui` is not selected when only `Modal`
+changes. When a sibling's tests are selected, look for one of these:
+
+- A namespace import, `import()` or `require()` of the barrel.
+- Code of its own in the barrel.
+- An `export * as Name` in the barrel: a page that imports `Name` is selected for
+  every component behind it.
+- A sibling that can act while it loads, because the page loads it too. Only
+  imports with names, functions, types, and variables set to a function or a
+  plain value do not count. A top-level call such as `register(...)` or
+  `forwardRef(...)`, a class, an `enum`, an assignment such as
+  `Button.displayName = "Button"`, and an import without names, such as
+  `import "./modal.css"`, do. So does a changed stylesheet and, in a Playwright
+  plan, a changed `.json` file. To narrow the plan, import the component from its
+  own file.
+
+A Playwright plan applies the last point only to components that the page
+renders. For another export with top-level effects, such as an API client, list
+the file under `testPlan.playwright.fullSuiteTriggers`.
+
+A plan from `--diff` or `--base` also compares a changed component with its old
+version. It keeps the pages of the siblings when the patch adds or removes an
+import or drops top-level code, and also when the component is new. With
+`--changed-file` and no diff, a plan sees only the current file, so it does not
+select those pages, although such a change can affect them. Use `--diff` or
+`--base` for it.
+
 For Vitest, a `dependencies` reason through a pure barrel can name the
 selected re-export as `file#export`. Use `tests why` to inspect a narrowed
 path. Namespace imports, dynamic imports, literal `vi.importActual` or
@@ -262,7 +292,7 @@ For an initialization path, look for static runtime imports, workspace
 re-exports, or a module-scope `await import()` or `require()` of a local
 file or workspace package. Check both the TypeScript alias and the
 workspace entry when they resolve to different files. Check for imported
-assets, tracked file reads and immediately invoked functions, including
+assets, file reads and immediately invoked functions, including
 `.call` and `.apply`. An immediate call inside a deferred loader runs
 when the loader is called.
 Supply a unified diff to compare the previous initializer and the order
@@ -324,11 +354,84 @@ edits and deletions as owner triggers. Static CommonJS bindings support direct
 members, destructured aliases, and named `module.exports = { ... }` values;
 computed or non-literal forms are not followed.
 
+### Vitest config forms
+
+Configs are read without running them. These forms are read, also through a
+`const`, an import or a re-export, and with `satisfies` or `as`:
+
+- an object, `defineConfig(...)` or `defineProject(...)`;
+- `mergeConfig(a, b)`, nested in any order. As in Vite, `include`, `exclude`,
+  `setupFiles`, `globalSetup` and `projects` are joined, and for other fields the
+  later config wins;
+- a function, async function or arrow function, with or without
+  `({ mode, command })`, that has one `return`;
+- `baseConfig(env)` where `baseConfig` is such a function;
+- a spread of a local or imported object.
+
+`module.exports = ...` accepts the same forms. Anything else that can select
+tests gives the `test-config-fallback` warning "Cannot determine all Vitest
+projects" with the config and line, and `check` lists the config under
+`incomplete` for the rules that need its projects:
+
+- a config from a package outside the repository, or from a call that builds it,
+  such as `createBase({ environment: 'jsdom' })`. A function in the repository is
+  followed. An object with config fields that is passed to an outside function,
+  as in `withPreset({ test: { ... } })`, is read, and is still reported when the
+  call is only a part of the config. When a function in the repository gets such an
+  object, the object is read and the config is always reported, because the function
+  can add a shared base. Export `mergeConfig(base, { ... })` instead. An exported config such as
+  `export default createConfig({ environment: 'jsdom' })` stays planned with its
+  `--config`, for every test that Vitest's default `include` matches below it.
+  So does a package config that is not read, when another entry of `projects` or
+  of `tests.vitest.configs` is read;
+- a callback with more than one `return`, or whose `include`, `exclude`,
+  `projects`, `setupFiles`, `globalSetup`, `name` or `root` reads `mode` or
+  another parameter;
+- a spread or computed key that is not read and can set one of those fields. In
+  `{ ...packageConfig, test: { ... } }` that field is `root`; a `root` written
+  after the spread settles it;
+- an `include` list that spreads an unread list. `...configDefaults.include` from
+  `vitest/config` and spreads of local or imported static lists are read;
+- a `root` other than a literal, `__dirname`, or a path below the config's own
+  folder built with `path.resolve`, `path.join` or
+  `fileURLToPath(new URL('./client', import.meta.url))`. `process.cwd()` is not read;
+- a config or array that a later statement may change, such as
+  `config.test.include.push(...)`, `delete config.test.exclude` or
+  `tune(config)`, also in the module of an imported `projects` entry, and
+  `base.include = [...]` when the config spreads `base`. Writes to fields that do not select tests, such as
+  `config.test.reporters`, and `console` or `JSON` calls are fine. So are calls that
+  only give a `const` its value, such as `configDefaults.exclude.concat([...])` or
+  an imported helper, but not `const count = include.push(...)`, at the top level or
+  in a callback. So are
+  statements that only use `process`, `__dirname`, `__filename`, Node's `path` and
+  `url` modules, or a `const` string, number or path, such as
+  `process.env.TZ = 'UTC'` or `dotenv.config({ path: path.resolve(__dirname, '.env') })`.
+  An imported constant is not among them: a `repoRoot` from `./paths` that is used
+  both in such a statement and in `setupFiles` or `root` makes the config
+  incomplete. Declare the constant in the config, or build the path from
+  `__dirname`.
+
+The parts that were read still apply, also the ones of a partly read `extends` base.
+When `include` or `root` is not read, a plan
+also keeps every test that Vitest's default `include` matches, so it can be too
+broad but does not lose those tests. The same holds when a part that can add
+`include` patterns or projects is not read: an argument of `mergeConfig` in any
+position, a call around the config, a part of an `extends` base, or an entry of
+`projects` next to one that is read. Rules and integration suites judge only the
+patterns that were read, and none when `root` was not read, so a test that only the
+default `include` matches gets no finding. The exception is a plain
+object or `defineConfig(() => ({ ... }))`: with an unread `root` it is still judged as
+if the config's own folder were the root, and it is reported. A parameter in another field, such as `define`,
+`test.env` or `test.retry`, changes nothing, also inside an entry of `projects`.
+An `exclude` list entry that is not
+read only keeps the selection broader.
+
 For `tests plan`, a fallback caused by an unresolved runner declaration prints
 its location, expression, and a static rewrite on stderr and in
 `--format explain`. Set `testPlan.unresolvedConfig: error` in config or pass
 `--unresolved-config error` to fail the plan. The default `warn` returns the
-conservative plan.
+conservative plan. For a Vitest config that is not fully read, `error` fails
+`tests plan vitest` and `impacted-checks` whatever files changed.
 
 Treat `test-config-fallback` for an unresolved Playwright project list as
 incomplete selection, even when the plan is empty. Check the reported config
@@ -526,6 +629,11 @@ before collecting traces. Whole-suite aggregate coverage is unsupported.
 without changed-code hits are investigation candidates. Missing or incomplete
 traces remain unknown. No observed misses, and passing test outcomes, never prove
 completeness. Async `testsAudit()` and `analyzeProject()` expose the same comparison.
+
+A Cargo plan for a changed file also selects the tests of each package that
+compiles the file from another package's folder, or that cannot be proven not to.
+`fallback_reason` then says `is also compiled by the package in …` or
+`may be compiled by …`.
 
 For Cargo module collisions, compare `tests plan cargo --format commands`
 with the command’s output after appending `--list` to its libtest arguments.

@@ -31,6 +31,13 @@ fn is_relative_specifier(specifier: &str) -> bool {
     matches!(specifier, "." | "..") || specifier.starts_with("./") || specifier.starts_with("../")
 }
 
+/// Whether resolving `specifier` reads the config of the importing file. A
+/// relative or absolute one names a path. Any other, also a Node built-in or a
+/// declared dependency, can match `paths` or `baseUrl` first.
+pub fn specifier_reads_config(specifier: &str) -> bool {
+    !is_relative_specifier(specifier) && !Path::new(specifier).is_absolute()
+}
+
 fn is_directory_relative_specifier(specifier: &str) -> bool {
     matches!(specifier, "." | "..") || specifier.ends_with('/')
 }

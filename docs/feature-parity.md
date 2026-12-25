@@ -101,8 +101,9 @@ runner labels, expected assignments, and service or action restrictions through
 the CLI `check` command and Node `check()` API.
 
 The opt-in [`container-image-policy`](rules/container-image-policy.md) checks
-Dockerfile image references, GitHub Actions job and service containers, and
-composite action Docker steps across Rust, CLI `check`, async Node `check()`,
+Dockerfile image references, GitHub Actions job and service containers,
+composite action Docker steps, Docker action `runs.image`, and the BuildKit
+images of `docker/setup-buildx-action` across Rust, CLI `check`, async Node `check()`,
 and `analyzeProject()` check reports. See the rule page for supported Dockerfile
 instructions, static build arguments, and unanalyzable inputs.
 
@@ -996,7 +997,8 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | Queues           | BullMQ job name     | Asynq `NewTask("mail:welcome", …)` / `HandleFunc("mail:welcome", …)`; Kafka static topics |
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |
 
-Go plans run whole packages without a `-run` filter. Workspace membership
+Go plans run whole packages without a `-run` filter. A file that a program uses
+needs a test from another package, or the plan runs the whole module. Workspace membership
 and build filtering are independent opt-ins. By default only listed modules
 participate and imports from all build variants contribute to the graph.
 
@@ -1345,8 +1347,8 @@ same-package type refs without an explicit `import`, `import com.example.*`,
 top-level functions/properties, extra types in the same file, multi-class
 `@RequestMapping` prefixes, and annotation examples inside raw strings are
 non-edges. The Kotlin queue cell is declined because no language-specific producer or
-worker is documented. Native fallback is `build.gradle` / `build.gradle.kts` plus
-non-test `.kt` files; `settings.gradle*` is not a trigger. `--tests` uses the
+worker is documented. Native fallback is `build.gradle` / `build.gradle.kts`,
+non-test `.kt` files, plus deleted helpers under `src/test/`; `settings.gradle*` is not a trigger. `--tests` uses the
 file stem, matching Java `-Dtest`.
 
 ## Elixir, Phoenix
@@ -1402,8 +1404,8 @@ Nested brace aliases, wildcard imports, same-package refs without
 blocks, and `mix.lock` / `config.exs` native fallback are non-edges. The Elixir queue cell is declined because no
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
-`mix.exs` plus non-test `.ex` files under configured apps. Any `.ex`/`.exs`
-under `/test/` is non-production. `*_test.exs` is the test suffix.
+`mix.exs`, non-test `.ex` files under configured apps, plus deleted helpers under
+`/test/`. Existing `.ex`/`.exs` files under `/test/` are non-production. `*_test.exs` is the test suffix.
 
 ## Dart, Flutter
 
@@ -1445,8 +1447,8 @@ Future<void> loadUsers() async {
 and files outside configured packages are non-edges. The Dart queue cell is declined because no
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
-`pubspec.yaml` plus non-test `.dart` files; any `.dart` under `/test/` is
-non-production. v1 emits `dart test`, not `flutter test`.
+`pubspec.yaml`, non-test `.dart` files, plus deleted helpers under `/test/`;
+existing `.dart` files under `/test/` are non-production. v1 emits `dart test`, not `flutter test`.
 
 ## Shared Domain Rules
 

@@ -121,17 +121,18 @@ pub(super) fn nearest<'a>(dirs: &PathSet, path: &'a Path) -> Option<&'a Path> {
     path.ancestors().find(|dir| dirs.contains(*dir))
 }
 
-/// Targets that a manifest takes from another package, or from no package.
+/// Targets that the manifest in a folder takes from another package, or from no
+/// package.
 pub(super) fn borrowed_targets<'a>(
     manifests: impl Iterator<Item = (&'a PathBuf, &'a toml::Value)>,
     package_dirs: &PathSet,
-) -> PathSet {
+) -> Vec<(PathBuf, PathBuf)> {
     manifests
         .filter_map(|(dir, value)| {
             let manifest = Manifest::deserialize(value.clone()).ok()?;
             let mut targets = manifest.declared_paths(dir);
             targets.retain(|path| nearest(package_dirs, path) != Some(dir.as_path()));
-            Some(targets)
+            Some(targets.into_iter().map(|path| (dir.clone(), path)))
         })
         .flatten()
         .collect()
@@ -155,5 +156,12 @@ pub(super) fn package_display_name(
         ".".to_string()
     } else {
         no_mistakes_invocation::RepoPath::slash_os_display(rel)
+    }
+}
+
+impl super::OrdinaryWorkspace {
+    pub(crate) fn name_of(&self, root: &Path, dir: &Path) -> String {
+        let listed = self.packages.get(dir).map(|package| package.name.clone());
+        listed.unwrap_or_else(|| package_display_name(root, dir, &[], &[]))
     }
 }

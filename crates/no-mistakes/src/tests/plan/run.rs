@@ -7,7 +7,10 @@ use std::process::ExitCode;
 /// that the list lacks a test.
 pub(crate) fn beside_paths(warning: &Warning) -> bool {
     let kind = warning.r#type.as_str();
-    matches!(kind, "dotnet-msbuild-fallback" | "python-import-unresolved")
+    matches!(
+        kind,
+        "dotnet-msbuild-fallback" | "python-import-unresolved" | "unreadable-launch-folder"
+    )
 }
 
 pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {

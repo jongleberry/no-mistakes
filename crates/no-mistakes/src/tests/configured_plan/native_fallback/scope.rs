@@ -3,7 +3,7 @@ use super::{
     NoMistakesConfig, Path, PathBuf, TestFramework,
 };
 
-pub(in crate::tests::configured_plan) fn native_fallback_tests(
+pub(super) fn native_fallback_tests(
     scope: NativeFallbackScope<'_>,
     trigger_file: &Path,
     owners: &mut super::super::dotnet_owners::Owners,

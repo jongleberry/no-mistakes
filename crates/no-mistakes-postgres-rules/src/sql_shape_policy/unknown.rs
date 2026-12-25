@@ -1,5 +1,6 @@
 use super::{finding, Policy};
 use no_mistakes_postgres_engine::prepared::fragments::PreparedSqlFragment;
+use no_mistakes_postgres_engine::rule_options::{unparsed_sql, unrecoverable_sql};
 use no_mistakes_postgres_engine::EmbeddedSqlFileFacts;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -19,7 +20,7 @@ pub fn record<A>(
             push(finding(
                 rel,
                 call.line.max(1) as usize,
-                "executed SQL is not statically recoverable for shape policy",
+                &unrecoverable_sql("executed SQL is not statically recoverable for shape policy"),
                 opts.shapes.unanalyzable_target(),
             ));
         }
@@ -30,12 +31,27 @@ pub fn record<A>(
             && file.fragment_variants.get(index).is_none_or(Vec::is_empty)
             && opts.fail_standalone_unanalyzable
         {
-            push(finding(
+            push(builder(
                 rel,
-                fragment.line.max(1) as usize,
-                "builder SQL is not statically recoverable for shape policy",
-                opts.shapes.unanalyzable_target(),
+                fragment.line,
+                &unrecoverable_sql("builder SQL is not statically recoverable for shape policy"),
+                opts,
             ));
         }
     }
+}
+
+/// A builder fragment whose SQL text is known but does not parse.
+pub fn unparsed_builder<A>(rel: &str, line: u32, opts: &Policy<A>) -> RuleFinding {
+    let message = unparsed_sql("builder SQL could not be parsed for shape policy");
+    builder(rel, line, &message, opts)
+}
+
+fn builder<A>(rel: &str, line: u32, message: &str, opts: &Policy<A>) -> RuleFinding {
+    finding(
+        rel,
+        line.max(1) as usize,
+        message,
+        opts.shapes.unanalyzable_target(),
+    )
 }

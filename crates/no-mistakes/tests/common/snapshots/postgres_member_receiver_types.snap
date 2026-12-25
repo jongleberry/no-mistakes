@@ -949,7 +949,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "caller.ts",
           "line": 14,
-          "message": "caller.ts:14: executed SQL is not statically recoverable for statement policy",
+          "message": "caller.ts:14: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "c.db.query('TRUNCATE local_stub')",
           "target": "unanalyzable-sql"
@@ -957,7 +957,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "caller.ts",
           "line": 18,
-          "message": "caller.ts:18: executed SQL is not statically recoverable for statement policy",
+          "message": "caller.ts:18: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "c.db.query('TRUNCATE imported_stub')",
           "target": "unanalyzable-sql"

@@ -1,0 +1,12 @@
+{
+  "name": "root",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "workspaces": {
+    "packages": ["packages/*"],
+    "catalog": {
+      "left": "file:../left",
+      "right": "^1.0.0"
+    }
+  }
+}

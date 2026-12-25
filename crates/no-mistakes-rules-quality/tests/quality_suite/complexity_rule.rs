@@ -327,30 +327,32 @@ fn evaluate_skips_stale_checks_for_unanalyzed_files_and_distinguishes_scoped_sym
     assert_eq!(diag.findings[0].file, "src/scoped.ts");
     assert_eq!(diag.findings[0].target.as_deref(), Some("right::helper"));
 
-    let inline_stale = BaselineIndex::build(
-        RULE_ID,
-        None,
-        &[
-            BaselineEntry {
-                file: "src/inline.ts".to_string(),
-                symbol: "cleanNow".to_string(),
-                max: 20,
-                reason: None,
-            },
-            BaselineEntry {
-                file: "src/inline.ts".to_string(),
-                symbol: "goneNow".to_string(),
-                max: 20,
-                reason: None,
-            },
-            BaselineEntry {
-                file: "src/inline.ts".to_string(),
-                symbol: "regressed".to_string(),
-                max: 12,
-                reason: None,
-            },
-        ],
-    )
+    let exceptions = vec![
+        BaselineEntry {
+            file: "src/inline.ts".to_string(),
+            symbol: "cleanNow".to_string(),
+            max: 20,
+            reason: None,
+        },
+        BaselineEntry {
+            file: "src/inline.ts".to_string(),
+            symbol: "goneNow".to_string(),
+            max: 20,
+            reason: None,
+        },
+        BaselineEntry {
+            file: "src/inline.ts".to_string(),
+            symbol: "regressed".to_string(),
+            max: 12,
+            reason: None,
+        },
+    ];
+    let inline_stale = BaselineIndex::build(RULE_ID, None, &exceptions).unwrap();
+    let options = CompiledComplexityOptions::compile(ComplexityRuleOptions {
+        max: Some(10),
+        exceptions,
+        ..Default::default()
+    })
     .unwrap();
     let inline_inputs = vec![FileComplexityInput {
         file: "src/inline.ts".to_string(),
@@ -375,20 +377,14 @@ fn evaluate_skips_stale_checks_for_unanalyzed_files_and_distinguishes_scoped_sym
     assert!(custom.findings.iter().any(|f| {
         f.target.as_deref() == Some("regressed") && f.message == "custom complexity message"
     }));
-    assert!(custom.findings.iter().any(|f| {
-        f.file == "src/inline.ts"
-            && f.line == 4
-            && f.target.as_deref() == Some("stale-baseline")
-            && f.message
-                .starts_with("custom complexity message: stale baseline entry for `cleanNow`")
-    }));
-    assert!(custom.findings.iter().any(|f| {
-        f.file == "src/inline.ts"
-            && f.line == 1
-            && f.target.as_deref() == Some("stale-baseline")
-            && f.message
-                .starts_with("custom complexity message: stale baseline entry for `goneNow`")
-    }));
+    for symbol in ["cleanNow", "goneNow"] {
+        let message = format!("custom complexity message: stale exceptions entry for `{symbol}`");
+        assert!(custom.findings.iter().any(|f| {
+            (f.file.as_str(), f.line) == (".no-mistakes.yml", 1)
+                && f.target.as_deref() == Some("stale-baseline")
+                && f.message.starts_with(&message)
+        }));
+    }
 }
 
 #[test]

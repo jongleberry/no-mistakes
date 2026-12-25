@@ -16,7 +16,11 @@ pub(super) fn is_deleted_helper(
         TestFramework::Kotlin => name.ends_with(".kt") && !is_junit_name(name, ".kt"),
         // A script outside `test/`, such as `config/config.exs`, is no helper.
         TestFramework::Elixir => is_elixir_test(rel) && !name.ends_with("_test.exs"),
-        TestFramework::Dart => name.ends_with(".dart") && !name.ends_with("_test.dart"),
+        TestFramework::Dart => {
+            name.ends_with(".dart")
+                && !name.ends_with("_test.dart")
+                && !name.ends_with("_test.mocks.dart")
+        }
         _ => false,
     };
     helper && under_roots(rel, configured_roots(framework, config))

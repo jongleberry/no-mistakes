@@ -21,12 +21,19 @@ fn simple(expr: &Expr) -> bool {
     }
 }
 
+pub(super) fn untyped(pat: &Pat) -> &Pat {
+    match pat {
+        Pat::Type(typed) => &typed.pat,
+        pat => pat,
+    }
+}
+
 // In particular, let-else can break before the request is assigned.
 pub(super) fn direct_target(body: &Block) -> Option<String> {
     for stmt in &body.stmts {
         match stmt {
             Stmt::Local(local)
-                if matches!(local.pat, Pat::Ident(_))
+                if matches!(untyped(&local.pat), Pat::Ident(_))
                     && local
                         .init
                         .as_ref()

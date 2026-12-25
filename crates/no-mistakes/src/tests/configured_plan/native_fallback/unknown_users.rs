@@ -1,8 +1,9 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
+use super::relative_path;
 use crate::tests::configured_plan_candidates::dependency_selection_edge_admissible;
 use no_mistakes::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes::codebase::ts_source::SourceStore;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 /// Where the graph is known to miss tests. A test traced through such a file
@@ -38,4 +39,17 @@ impl UnknownUsers<'_> {
         }
         reached
     }
+}
+
+pub(super) fn cause(root: &Path, triggers: &BTreeMap<PathBuf, BTreeSet<PathBuf>>) -> String {
+    let unknown: BTreeSet<_> = triggers.values().flatten().collect();
+    if unknown.is_empty() {
+        return String::new();
+    }
+    let names = unknown
+        .into_iter()
+        .map(|file| format!("`{}`", relative_path(root, file)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(" because not every test that uses {names} is known")
 }

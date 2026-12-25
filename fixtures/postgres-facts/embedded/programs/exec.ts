@@ -611,6 +611,11 @@ export function nullishLocal(after) {
   const afterId = after ?? start;
   return sql`SELECT id FROM orders WHERE id > ${afterId}`;
 }
+// The fallback is a name of another module, so it may be a fragment.
+export function nullishUnknownName(after) {
+  const afterId = after ?? missing;
+  return sql`SELECT id FROM orders WHERE id > ${afterId}`;
+}
 // The left side is an unknown fragment: do not publish the fallback.
 export function nullishFragment() {
   return missing ?? sql`SELECT 1`;

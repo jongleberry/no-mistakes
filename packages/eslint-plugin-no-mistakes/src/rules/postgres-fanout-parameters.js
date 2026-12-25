@@ -137,4 +137,4 @@ function mappedParameterCalls({ callback, source }, context) {
   return calls;
 }
 
-module.exports = { mappedParameterCalls };
+module.exports = { mappedParameterCalls, ownerBinding };

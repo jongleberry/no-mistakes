@@ -381,7 +381,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 4,
-          "message": "src/query.ts:4: executed SQL is not statically recoverable for shape policy",
+          "message": "src/query.ts:4: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${table}`);",
           "target": "correlated-exists-set-operation"
@@ -1020,7 +1020,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/builders.ts",
           "line": 5,
-          "message": "src/builders.ts:5: builder SQL is not statically recoverable for shape policy",
+          "message": "src/builders.ts:5: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return query",
           "target": "correlated-exists-set-operation"
@@ -1187,7 +1187,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/builders.ts",
           "line": 6,
-          "message": "src/builders.ts:6: builder SQL is not statically recoverable for shape policy",
+          "message": "src/builders.ts:6: builder SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "sql`AND true`.append(...runtimeFragments)",
           "target": "correlated-exists-set-operation"
@@ -1490,7 +1490,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/operators.ts",
           "line": 17,
-          "message": "src/operators.ts:17: builder SQL is not statically recoverable for shape policy",
+          "message": "src/operators.ts:17: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return 'FOR UPDATE'",
           "target": "correlated-exists-set-operation"
@@ -1498,7 +1498,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/operators.ts",
           "line": 21,
-          "message": "src/operators.ts:21: builder SQL is not statically recoverable for shape policy",
+          "message": "src/operators.ts:21: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return 'REPEATABLE READ'",
           "target": "correlated-exists-set-operation"
@@ -1506,7 +1506,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/operators.ts",
           "line": 9,
-          "message": "src/operators.ts:9: builder SQL is not statically recoverable for shape policy",
+          "message": "src/operators.ts:9: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return '='",
           "target": "correlated-exists-set-operation"
@@ -1691,7 +1691,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/builders.ts",
           "line": 4,
-          "message": "src/builders.ts:4: builder SQL is not statically recoverable for shape policy",
+          "message": "src/builders.ts:4: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return sql`EXISTS (`",
           "target": "correlated-exists-set-operation"

@@ -75,7 +75,7 @@ fn prepared_call_sites_preserve_ordinary_catalog_and_runner_config_callers() {
         assert_eq!(counts.len(), 5, "mixed={mixed}: {counts:#?}");
         assert!(counts.values().all(|count| *count == 1), "mixed={mixed}: {counts:#?}");
         // Runner config/helper ASTs use the raw parser gateway before session facts.
-        assert_call_batch_work(&observer, if mixed { 3 } else { 5 });
+        assert_call_batch_work(&observer, if mixed { 2 } else { 5 });
     }
 }
 
@@ -118,8 +118,8 @@ fn prepared_call_sites_keep_recovered_exports_from_malformed_runner_helpers() {
     assert_eq!(counts.len(), 3, "{counts:#?}");
     assert!(counts.values().all(|count| *count == 1), "{counts:#?}");
     assert_eq!(results[0], standalone);
-    // The malformed helper is parsed by runner evaluation before session projection.
-    assert_call_batch_work(&observer, 2);
+    // Runner evaluation parses the config and the malformed helper before session projection.
+    assert_call_batch_work(&observer, 1);
 }
 
 #[test]

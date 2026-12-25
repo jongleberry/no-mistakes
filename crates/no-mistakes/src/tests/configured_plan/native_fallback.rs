@@ -4,6 +4,7 @@ use crate::tests::configured_plan_candidates::{
     group_candidates, merge_selected, selected_from_paths, CandidateContext,
 };
 use crate::tests::{SelectedTest, TestFramework, Warning};
+use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use no_mistakes::config::v2::schema::NoMistakesConfig;
 use no_mistakes::config::v2::schema::TestPlanGroupType;
@@ -29,6 +30,7 @@ pub(super) struct NativeFallbackScope<'a> {
     pub(super) visible_paths: &'a [PathBuf],
     pub(super) allow_full_suite_fallback: bool,
     pub(super) unknown_users: Option<UnknownUsers<'a>>,
+    pub(super) graph: Option<&'a DepGraph>,
 }
 
 pub(super) struct NativeFallbackSelectionInputs<'a> {
@@ -74,24 +76,23 @@ pub(super) fn native_fallback_selection(
     let NativeFallbackScope {
         framework, root, ..
     } = scope;
-    let triggers = untraced_native_changes(
+    let mut triggers = go_programs::changes_without_outside_test(scope, changed_files);
+    for (untraced, unknown) in untraced_native_changes(
         scope,
         [changed_files, deleted_files],
         selected_map,
         extra_traced_changed_files,
-    );
+    ) {
+        triggers.entry(untraced).or_default().extend(unknown);
+    }
     if triggers.is_empty() {
         return None;
     }
 
     let mut native_candidates: BTreeMap<String, SelectedTest> = BTreeMap::new();
-    for (trigger_file, unknown) in &triggers {
-        let mut fallback_tests = native_fallback_tests(scope, trigger_file, owners);
-        for file in unknown {
-            fallback_tests.extend(native_fallback_tests(scope, file, owners));
-        }
-        fallback_tests.sort_unstable();
-        fallback_tests.dedup();
+    let mut module_tests = ModuleTests::new(scope, owners);
+    for (trigger_file, extra) in &triggers {
+        let fallback_tests = module_tests.of([trigger_file].into_iter().chain(extra));
         for candidate in selected_from_paths(
             root,
             &fallback_tests,
@@ -111,24 +112,19 @@ pub(super) fn native_fallback_selection(
         return None;
     }
 
-    let list = |files: BTreeSet<&PathBuf>| {
-        let names = files.into_iter();
-        let names = names.map(|file| format!("`{}`", relative_path(root, file)));
-        names.collect::<Vec<_>>().join(", ")
-    };
-    let unknown: BTreeSet<_> = triggers.values().flatten().collect();
-    let cause = if unknown.is_empty() {
-        String::new()
+    let trigger_list = triggers
+        .keys()
+        .map(|trigger| format!("`{}`", relative_path(root, trigger)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let cause = if framework == TestFramework::Go {
+        go_programs::cause(root, &triggers)
     } else {
-        format!(
-            " because not every test that uses {} is known",
-            list(unknown)
-        )
+        unknown_users::cause(root, &triggers)
     };
     let name = framework_name(framework);
     let reason = format!(
-        "{name} source impact for {} could not be determined{cause}; falling back to discovered {name} tests",
-        list(triggers.keys().collect()),
+        "{name} source impact for {trigger_list} could not be determined{cause}; falling back to discovered {name} tests",
     );
     Some((reason, native_candidates.into_values().collect()))
 }
@@ -179,11 +175,14 @@ pub(super) fn untraced_native_changes(
     triggers
 }
 
+mod by_module;
+mod go_programs;
 mod scope;
 mod targets;
 mod unknown_users;
+use by_module::ModuleTests;
 use scope::is_native_source_or_project_change;
-pub(super) use scope::native_fallback_tests;
+use scope::native_fallback_tests;
 use targets::{dotnet_fallback_tests, swift_manifest_fallback_tests, tests_with_target_configs};
 pub(super) use unknown_users::UnknownUsers;
 

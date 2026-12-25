@@ -1,10 +1,18 @@
 //! `.append` chains, recovered by the walk that reads executed SQL.
 use super::units::Chain;
+use crate::embedded::helpers::sentinel;
 use crate::embedded::walk::composed_builders::ComposedBuilder;
 use crate::embedded::{extract_embedded_sql_from_program, EmbeddedSqlOptions, TrustedSqlTag};
-use no_mistakes_postgres_sql::template_relations::sql_statement_relations;
+use no_mistakes_postgres_sql::template_relations::{
+    sql_partial_relations, sql_statement_relations, SqlTemplateRelations, UNREAD_PART,
+};
 use oxc_ast::ast::Program;
+use std::collections::HashMap;
 use std::path::Path;
+
+/// How many texts of one builder are tried, the longest first, before its
+/// templates are left to be read alone.
+const MAX_TRIES: u32 = 4;
 
 pub(super) fn collect(
     path: &Path,
@@ -19,7 +27,59 @@ pub(super) fn collect(
     let mut options = EmbeddedSqlOptions::default().with_trusted_sql_tags(tags);
     options.track_composed_builders = true;
     let facts = extract_embedded_sql_from_program(path, program, source, &options);
-    facts.composed_builders.iter().filter_map(chain).collect()
+    // The mark of an imported name reads as a name, and a text that parses with
+    // it is whole. Relations are read with a gap there, which ends the name
+    // before it. Every other gap leaves the text partial.
+    let builders: Vec<_> = (facts.composed_builders.iter())
+        .map(|builder| {
+            let partial = builder.sql_text.contains(UNREAD_PART)
+                || sql_statement_relations(&builder.sql_text).is_none();
+            (widened(builder), partial)
+        })
+        .collect();
+    let mut chains: Vec<Chain> = (builders.iter())
+        .filter(|(_, partial)| !partial)
+        .filter_map(|(builder, _)| {
+            let found = sql_statement_relations(&builder.sql_text)?;
+            Some(chain(builder, found, false))
+        })
+        .collect();
+    // A builder is kept after each append, so the longest text that is read
+    // says all that the texts it starts with do.
+    let mut unread: HashMap<u32, u32> = HashMap::new();
+    for (builder, _) in builders.iter().rev() {
+        let known = (chains.iter())
+            .any(|chain| chain.line == builder.line && chain.sql.starts_with(&builder.sql_text));
+        let tries = unread.entry(builder.line).or_default();
+        if known || *tries == MAX_TRIES {
+            continue;
+        }
+        match sql_partial_relations(&builder.sql_text) {
+            Some(found) => chains.push(chain(builder, found, true)),
+            None => *tries += 1,
+        }
+    }
+    chains
+}
+
+/// The walk leaves a short mark for an imported constant or helper. Here it is
+/// one more unread part, and what follows it on its line moves along.
+fn widened(builder: &ComposedBuilder) -> ComposedBuilder {
+    let mut builder = builder.clone();
+    while let Some((mark, _)) = sentinel::find_all(&builder.sql_text).into_iter().next() {
+        let before = &builder.sql_text[..mark.start];
+        let line = before.matches('\n').count() as u32 + 1;
+        let column = before.chars().rev().take_while(|c| *c != '\n').count() as u32 + 1;
+        let width = |text: &str| text.chars().count() as u32;
+        let added = width(UNREAD_PART) - width(&builder.sql_text[mark.clone()]);
+        for position in &mut builder.positions {
+            if position.sql_line == line && position.sql_column > column {
+                position.sql_column += added;
+            }
+        }
+        builder.sql_text.replace_range(mark, UNREAD_PART);
+    }
+    builder
 }
 
 /// The source line of a position in the composed text.
@@ -34,8 +94,7 @@ fn source_line(builder: &ComposedBuilder, line: u32, column: u32) -> u32 {
     })
 }
 
-fn chain(builder: &ComposedBuilder) -> Option<Chain> {
-    let found = sql_statement_relations(&builder.sql_text)?;
+fn chain(builder: &ComposedBuilder, found: SqlTemplateRelations, partial: bool) -> Chain {
     let rows = 1..=builder.sql_text.lines().count() as u32;
     let lines = rows
         .map(|line| source_line(builder, line, 1))
@@ -57,23 +116,24 @@ fn chain(builder: &ComposedBuilder) -> Option<Chain> {
             )
         })
         .collect();
+    let dynamic_lines = (found.dynamic_names.into_iter())
+        .chain(found.stand_ins)
+        .filter(|_| !partial)
+        .map(|(line, column)| source_line(builder, line, column))
+        .collect();
     let qualifiers = found
         .qualifiers
         .into_iter()
         .map(|(qualifier, line, column)| (source_line(builder, line, column), qualifier))
         .collect();
-    let dynamic_lines = found
-        .dynamic_names
-        .into_iter()
-        .map(|(line, column)| source_line(builder, line, column))
-        .collect();
-    Some(Chain {
+    Chain {
         sql: builder.sql_text.clone(),
         lines,
         relations,
         line: builder.line,
         qualifiers,
         dynamic_lines,
-        unread_statement: found.unread_statement,
-    })
+        unread_statement: found.unread_statement && !partial,
+        partial,
+    }
 }

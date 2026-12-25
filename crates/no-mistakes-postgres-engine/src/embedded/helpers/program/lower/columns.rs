@@ -71,6 +71,7 @@ fn builds_a_value(value: &Expr) -> bool {
         | Expr::Bool(_)
         | Expr::Null
         | Expr::Undefined
+        | Expr::Num
         | Expr::Number(_)
         | Expr::Ident(_) => true,
         Expr::Template(_, holes) => holes.iter().all(|(hole, _)| builds_a_value(hole)),

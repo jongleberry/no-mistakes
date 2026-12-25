@@ -1,0 +1,17 @@
+# No source here has a test. Each finding names the path where one belongs.
+tests:
+  kotlin: { packages: [app] }
+  java: { packages: [server] }
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["app/**"]
+    options:
+      language: kotlin
+      direction: source-to-test
+  - rule: test-correspondence
+    scope: repository
+    include: ["server/**"]
+    options:
+      language: java
+      direction: source-to-test

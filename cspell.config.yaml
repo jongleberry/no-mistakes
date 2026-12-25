@@ -14,6 +14,8 @@ ignorePaths:
   - "crates/**/target/**"
 words:
   - navigations
+  - moby
+  - buildkit
   - combinators
   - objc
   - typealias
@@ -143,6 +145,7 @@ words:
   - lockfiles
   - markdown
   - maccatalyst
+  - microtask
   - msbuild
   - msvc
   - multibyte
@@ -217,6 +220,7 @@ words:
   - typmods
   - tsconfig
   - tsgolint
+  - tfvars
   - UESCAPE
   - unconstructed
   - ungated

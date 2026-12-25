@@ -1,5 +1,5 @@
 use super::RuleFinding;
-use super::{config, manual_mocks, matching_test_files_with_filter};
+use super::{config, manual_mocks, matching_test_files_with_filter, reachable};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
 use crate::codebase::ts_resolver::ScopedImportResolver;
@@ -84,6 +84,11 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                 &shared.integration_runner_configs,
             )
         })?;
+    super::super::vitest_project_catalog::record_unresolved_vitest_projects(
+        session,
+        super::RULE_ID,
+        prepared.unresolved_vitest(),
+    );
     let effort = setup_low::policy(config)?;
     let prepared_contexts = setup_contexts::prepare(setup_contexts::Request {
         root,
@@ -102,6 +107,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
     let empty_mocks = HashSet::new();
 
     let dependency_cache: DashMap<PathBuf, Arc<Vec<PathBuf>>> = DashMap::new();
+    let named_roots = reachable::named_roots(root, config, &files);
 
     let per_test =
         crate::perf_trace::trace("test_no_unmocked_dynamic_imports.per_test_analysis", || {
@@ -133,6 +139,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                                     shared,
                                     dependency_cache: &dependency_cache,
                                     defer_suppression,
+                                    named_roots: &named_roots,
                                 },
                                 test.file.clone(),
                             )

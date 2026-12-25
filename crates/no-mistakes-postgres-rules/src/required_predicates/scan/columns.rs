@@ -1,7 +1,5 @@
-use super::super::{CompiledOptions, PartitionExemption};
-use super::sql_finding;
+use super::super::PartitionExemption;
 use no_mistakes_postgres_engine::{SchemaCatalog, SqlRelationPredicateFact, SqlSelectFact};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
 mod aliases;
@@ -105,67 +103,8 @@ pub(super) fn exempt(table: &str, exemptions: &[PartitionExemption]) -> bool {
         .any(|entry| table_matches(table, &entry.table))
 }
 
-pub(super) fn textual_require(
-    file: &str,
-    select: &SqlSelectFact,
-    opts: &CompiledOptions,
-    catalog: Option<&SchemaCatalog>,
-) -> Vec<RuleFinding> {
-    let mut findings = Vec::new();
-    for relation in &opts.relations {
-        if !select
-            .tables
-            .iter()
-            .any(|table| table.eq_ignore_ascii_case(&relation.table))
-        {
-            continue;
-        }
-        for required in &relation.require {
-            if !contains_predicate(select, &relation.table, required, catalog) {
-                findings.push(sql_finding(
-                    file,
-                    select.line.max(1),
-                    &format!(
-                        "queries against {} must include `{}`{}",
-                        relation.table,
-                        required,
-                        equality_hint(&select.predicate_sql, required)
-                    ),
-                    Some(relation.table.as_str()),
-                    None,
-                ));
-            }
-        }
-    }
-    findings
-}
-
-/// An equality on a column that must be `IS NULL` selects exactly the
-/// non-NULL rows the requirement excludes, so it never satisfies the
-/// requirement. Explain the right fix instead of weakening the rule.
-fn equality_hint(predicate_sql: &str, required: &str) -> String {
-    let required = normalize(required);
-    let Some(column) = required.strip_suffix(" is null") else {
-        return String::new();
-    };
-    let sql = normalize(predicate_sql);
-    if !(sql.contains(&format!("{column} = ")) || sql.contains(&format!("{column} in "))) {
-        return String::new();
-    }
-    format!(
-        "; an equality on `{column}` selects only rows where it is not NULL, which `{required}` excludes. If this query intentionally reads those rows, add `requireColumns: [{column}]` instead of `require`, or suppress with `no-mistakes-disable-next-line postgres-required-predicates` and a reason"
-    )
-}
-
 mod required;
-pub(super) use required::contains_predicate;
-
-fn normalize(sql: &str) -> String {
-    sql.split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .to_ascii_lowercase()
-}
+pub(super) use required::{contains_predicate, textual_require, Read};
 
 pub(super) fn import_for(relation: &SqlRelationPredicateFact, column: &str) -> String {
     match &relation.alias {

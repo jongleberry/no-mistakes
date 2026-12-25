@@ -9,10 +9,20 @@ pub(in crate::embedded::walk) fn recover_call(
     call: &CallExpression<'_>,
     name: &str,
 ) -> Option<RecoveredSql> {
-    if call.optional
-        || !visitor.is_hole_helper(name)
-        || super::super::closed_values::closed_call(visitor, call)
-    {
+    if !visitor.is_hole_helper(name) {
+        return None;
+    }
+    run_call(visitor, call, name)
+}
+
+/// [`recover_call`] without the test that running the helper is needed: one with
+/// a fixed text is run for a call that gives it a fragment.
+pub(in crate::embedded::walk) fn run_call(
+    visitor: &ScopeVisitor<'_>,
+    call: &CallExpression<'_>,
+    name: &str,
+) -> Option<RecoveredSql> {
+    if call.optional || super::super::closed_values::closed_call(visitor, call) {
         return None;
     }
     let (args, builder) = classify(visitor, call)?;

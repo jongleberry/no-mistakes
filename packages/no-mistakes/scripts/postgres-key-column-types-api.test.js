@@ -31,18 +31,22 @@ test(
       assert.ok(report.rules.length > 0);
       for (const finding of report.rules) {
         assert.equal(finding.rule, "postgres-key-column-types");
-        assert.equal(finding.file, "schema.json");
-        assert.equal(finding.line, 1);
         assert.match(finding.target, /^constraint:/);
         assert.ok(finding.message.includes(finding.target));
       }
       if (scenario === "fail-stale-allow") {
-        assert.ok(
-          report.rules.some((finding) =>
-            finding.message.includes("stale postgres-key-column-types allow entry"),
-          ),
+        const stale = report.rules.filter((finding) =>
+          finding.message.includes("stale postgres-key-column-types allow entry"),
+        );
+        assert.deepEqual(
+          stale.map(({ file, line }) => ({ file, line })),
+          [{ file: ".no-mistakes.yml", line: 8 }],
         );
       } else {
+        for (const finding of report.rules) {
+          assert.equal(finding.file, "schema.json");
+          assert.equal(finding.line, 1);
+        }
         assert.ok(report.rules.some((finding) => finding.message.includes("primary key uses")));
         assert.ok(report.rules.some((finding) => finding.message.includes("foreign key uses")));
         const byTarget = new Map(report.rules.map((finding) => [finding.target, finding]));

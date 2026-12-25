@@ -25,6 +25,10 @@ pub(super) fn coverage_units_with_catalog(
     let mut units = Vec::new();
     if opts.include_vitest_project_globs.unwrap_or(true) {
         for project in vitest_projects(root, config, opts, catalog)? {
+            // An unread config with no pattern to judge proves no need for coverage.
+            if project.include.is_empty() && !project.unproven_include.is_empty() {
+                continue;
+            }
             units.push(CoverageUnit {
                 project: project_name(&project),
                 source: CoverageSource::TestInclude,

@@ -11,10 +11,7 @@ use super::dependencies::{
     },
 };
 use super::playwright_facts::{
-    integration::{PreparedLinks, RouteOccurrence},
-    selectors::AppSelector,
-    text::AppTextTarget,
-    Settings, StaticExportValues,
+    integration::PreparedLinks, selectors::AppSelector, text::AppTextTarget, Settings,
 };
 use super::ts_resolver::{ImportResolution, TsConfig};
 use super::ts_source::{FileIdMap, SourceStore, VisiblePathSnapshot};
@@ -22,16 +19,18 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use dashmap::DashMap;
 use globset::GlobSet;
+use no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingUse;
 use oxc_ast::ast::Program;
 use oxc_semantic::SemanticBuilderReturn;
 use std::{
-    collections::HashMap,
     path::{Path, PathBuf},
     sync::{Arc, OnceLock},
 };
 
 mod navigations;
+mod source;
 pub(crate) use navigations::{PlaywrightNavigations, PlaywrightRouteEdges, UnreadNavigation};
+pub(crate) use source::{SourceFacts, SourceRequest};
 
 pub use no_mistakes_playwright::schema::{
     UnresolvedPlaywrightCause, UnresolvedPlaywrightProject, UnresolvedProjects,
@@ -77,19 +76,15 @@ pub(crate) struct PlaywrightSelectorEdgeInputs<'a> {
     pub(crate) snapshot: &'a VisiblePathSnapshot,
     pub(crate) prepared_settings: PlaywrightGraphScope<'a>,
     pub(crate) interner: &'a PathInterner,
+    // Each app pushes the uses of an unreadable `baseURL`/`testIdAttribute` here;
+    // the builder joins them on the finished graph for plan warnings.
+    pub(crate) browser_setting_uses: &'a std::sync::Mutex<Vec<BrowserSettingUse>>,
 }
 
 impl PlaywrightSelectorEdgeInputs<'_> {
     pub(crate) fn route_import(&self) -> Option<(&DepGraph, &TsConfig)> {
         self.partial_graph.zip(self.graph_tsconfig)
     }
-}
-
-#[derive(Default)]
-pub(crate) struct SourceFacts {
-    pub(crate) selectors: HashMap<(PlaywrightSettingsKey, bool), Vec<AppSelector>>,
-    pub(crate) text_targets: HashMap<PlaywrightSettingsKey, Vec<AppTextTarget>>,
-    pub(crate) integration_routes: Vec<RouteOccurrence>,
 }
 
 pub(crate) type AppSelectorOccurrencesCache =
@@ -137,8 +132,15 @@ type SelectorEdges =
     fn(&Path, Option<&Path>, PlaywrightSelectorEdgeInputs<'_>) -> Result<Vec<Edge>>;
 type SelectorSourceFiles =
     fn(&Path, &Settings, &GlobSet, &GlobSet, bool, &VisiblePathSnapshot) -> Vec<PathBuf>;
-type CollectSourceFacts =
-    fn(&Path, &Path, &str, &Program<'_>, &PlaywrightFactPlan, &[ImportedBinding]) -> SourceFacts;
+type CollectSourceFacts = fn(
+    &Path,
+    &Path,
+    &str,
+    &Program<'_>,
+    &PlaywrightFactPlan,
+    &[ImportedBinding],
+    SourceRequest<'_, '_>,
+) -> SourceFacts;
 type CollectTestFacts = fn(
     &Path,
     &Program<'_>,
@@ -166,7 +168,6 @@ pub(crate) struct Hooks {
     pub(crate) selector_edges: SelectorEdges,
     pub(crate) selector_source_files: SelectorSourceFiles,
     pub(crate) source_facts: CollectSourceFacts,
-    pub(crate) static_exports: fn(&Program<'_>) -> StaticExportValues,
     pub(crate) test_facts: CollectTestFacts,
     pub(crate) aggregate_facts: AggregateFacts,
     pub(crate) runner_plan: RunnerPlan,

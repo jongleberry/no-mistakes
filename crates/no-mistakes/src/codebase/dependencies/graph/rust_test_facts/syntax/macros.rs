@@ -3,11 +3,19 @@ use super::Parsed;
 use syn::parse::{Parse, ParseStream, Parser};
 use syn::{visit, Expr, Pat, Token};
 
+/// The macros of the standard library that take no code from another file.
+pub(super) const STANDARD: &str = "assert assert_eq assert_ne cfg column compile_error concat dbg \
+    debug_assert debug_assert_eq debug_assert_ne env eprint eprintln file format format_args \
+    include_bytes include_str line matches module_path option_env panic print println stringify \
+    thread_local todo unimplemented unreachable vec write writeln";
+
 pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
     // Only complete parses prove that every argument was visited. A path
     // reference to the macro itself says nothing about its expansion.
     if !visit_arguments(visitor, invocation) {
         visitor.opaque_macro(invocation);
+        let spot = visitor.spot();
+        visitor.unexpanded.macro_call(invocation, spot);
     } else if let Some(name) = invocation.path.get_ident() {
         // A glob can shadow only an unqualified call in its lexical scope.
         if visitor.glob == super::imports::Glob::Unknown {

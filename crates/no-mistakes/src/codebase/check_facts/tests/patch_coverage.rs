@@ -31,13 +31,19 @@ fn aggregate_resolves_deferred_selectors_from_precollected_exports() {
     let source = std::fs::read_to_string(&page).unwrap();
     let deferred = crate::ast::with_program(&page, &source, |program, source| {
         crate::playwright::selectors::extract_app_selectors_from_program_from_visible_deferred(
-            &page, source, program, &regexes, &visible, true,
+            &page,
+            source,
+            &crate::playwright::selectors::FileValues::new(&page, program),
+            &regexes,
+            &visible,
+            true,
         )
     })
     .unwrap();
     let exports_source = std::fs::read_to_string(&exports_path).unwrap();
     let static_exports = crate::ast::with_program(&exports_path, &exports_source, |program, _| {
-        crate::playwright::selectors::collect_static_export_values(program)
+        let values = crate::playwright::selectors::FileValues::new(&exports_path, program);
+        crate::playwright::selectors::collect_static_export_values(&values)
     })
     .unwrap();
     let settings = crate::playwright::config::Settings {

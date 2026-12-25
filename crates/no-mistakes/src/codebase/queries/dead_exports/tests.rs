@@ -258,3 +258,100 @@ fn namespace_import_marks_unread_named_export_referenced() {
     assert_eq!(dead_report.results[0].name, "unusedFn");
     assert!(!dead_report.results[0].referenced);
 }
+
+fn glob_args(file: &str) -> DeadExportsArgs {
+    DeadExportsArgs {
+        file: PathBuf::from(file),
+        names: Vec::new(),
+        root: Some(named_fixture("queries-glob")),
+        tsconfig: None,
+        format: None,
+        json: false,
+    }
+}
+
+fn glob_report(file: &str) -> DeadExportsReport {
+    compute(&glob_args(file)).unwrap()
+}
+
+#[test]
+fn import_meta_glob_marks_matched_exports_referenced() {
+    for file in [
+        "lazy/modules/report.ts",
+        "eager/modules/report.ts",
+        "array/modules/first.ts",
+        "array/modules/second.ts",
+        "negated/modules/kept.ts",
+        "star/modules/report.ts",
+        "query/modules/asset.ts",
+        "empty-import/modules/report.ts",
+    ] {
+        let report = glob_report(file);
+        assert!(
+            !report.any_dead,
+            "{file} should be referenced through import.meta.glob"
+        );
+        assert_eq!(report.results[0].importer_count, 1);
+    }
+}
+
+#[test]
+fn import_meta_glob_negation_leaves_excluded_file_dead() {
+    let report = glob_report("negated/modules/skipped.ts");
+    assert!(report.any_dead);
+    assert!(!report.results[0].referenced);
+}
+
+#[test]
+fn import_meta_glob_import_option_reads_only_the_named_export() {
+    let report = glob_report("named/modules/page.ts");
+    assert!(report.any_dead);
+    let title = report.results.iter().find(|r| r.name == "title").unwrap();
+    let unused = report.results.iter().find(|r| r.name == "unused").unwrap();
+    assert!(title.referenced);
+    assert!(!unused.referenced);
+    let report = glob_report("default/modules/page.ts");
+    let referenced = |name| {
+        report
+            .results
+            .iter()
+            .find(|r| r.name == name)
+            .unwrap()
+            .referenced
+    };
+    assert!(referenced("default"));
+    assert!(!referenced("unused"));
+}
+
+#[test]
+fn import_meta_glob_never_matched_file_stays_dead() {
+    let report = glob_report("clean/modules/dead.ts");
+    assert!(report.any_dead);
+    assert!(!report.diagnostics.is_partial());
+}
+
+#[test]
+fn unreadable_glob_pattern_is_partial_not_dead() {
+    let mut query = glob_args("unreadable/modules/hidden.ts");
+    query.root = Some(named_fixture("queries-glob-unreadable"));
+    let report = compute(&query).unwrap();
+    assert!(report.diagnostics.is_partial());
+    let mut human = Vec::new();
+    render(&report, Format::Human, &mut human).unwrap();
+    let text = String::from_utf8(human).unwrap();
+    assert!(text.contains("no known importers (partial analysis)"));
+    assert!(!text.contains(": DEAD"));
+}
+
+#[test]
+fn unresolvable_alias_glob_is_partial_not_dead() {
+    let mut query = glob_args("alias/modules/hidden.ts");
+    query.root = Some(named_fixture("queries-glob-unreadable"));
+    let report = compute(&query).unwrap();
+    assert!(report.diagnostics.is_partial());
+    let mut human = Vec::new();
+    render(&report, Format::Human, &mut human).unwrap();
+    let text = String::from_utf8(human).unwrap();
+    assert!(text.contains("unresolved-glob"));
+    assert!(!text.contains(": DEAD"));
+}

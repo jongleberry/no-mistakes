@@ -156,3 +156,35 @@ test('all object kinds', async ({ page }) => {
         );
     }
 }
+
+#[test]
+fn duplicate_commonjs_exports_sort_stably_preserving_source_order() {
+    let source = "\
+exports.z = '/z';
+exports.dup = '/first';
+module.exports.a = '/a';
+module.exports.dup = '/second';
+";
+    let path = PathBuf::from("dups.js");
+    let facts = with_program(&path, source, lower::collect).expect("source parses");
+    let entries: Vec<(&str, &str)> = facts
+        .exports
+        .iter()
+        .map(|&(name, expr)| {
+            let value = match facts.expressions[expr as usize] {
+                crate::navigation::ir::Expr::Text(text) => facts.text(text),
+                _ => panic!("expected text export"),
+            };
+            (facts.text(name), value)
+        })
+        .collect();
+    assert_eq!(
+        entries,
+        vec![
+            ("a", "/a"),
+            ("dup", "/first"),
+            ("dup", "/second"),
+            ("z", "/z"),
+        ]
+    );
+}

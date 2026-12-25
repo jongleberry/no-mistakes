@@ -171,12 +171,15 @@ impl<'s> Lowerer<'s> {
         self.file.lines.sort_unstable();
         self.file.definitions.sort_unstable();
         self.file.variable_types.sort_unstable();
-        let mut exports = std::mem::take(&mut self.file.exports);
-        exports.sort_unstable_by(|(left, _), (right, _)| {
-            self.file.text(*left).cmp(self.file.text(*right))
-        });
-        self.file.exports = exports;
         self.collect_commonjs_exports();
+        let mut exports = std::mem::take(&mut self.file.exports);
+        exports.sort_by(|(left, _), (right, _)| self.file.text(*left).cmp(self.file.text(*right)));
+        self.file.exports = exports;
+        debug_assert!(self
+            .file
+            .exports
+            .windows(2)
+            .all(|pair| self.file.text(pair[0].0) <= self.file.text(pair[1].0)));
         debug_assert!(matches!(
             self.file.expressions[UNKNOWN as usize],
             Expr::Unknown

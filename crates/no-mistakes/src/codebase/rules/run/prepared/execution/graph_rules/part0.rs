@@ -75,25 +75,7 @@ pub(super) fn collect(
 
                 Ok(())
             })();
-            if let Some(session) = session {
-                forbidden_calls::report_unresolved_vitest(
-                    config,
-                    consumer,
-                    prepared_vitest_projects,
-                    session,
-                );
-                if let Err(error) = result {
-                    session.capture_application_error(
-                        root,
-                        config,
-                        consumer,
-                        shared.graph_file_universe(),
-                        error,
-                    )?;
-                }
-            } else {
-                result?;
-            }
+            settle_vitest_consumer(request, session, consumer, result)?;
         }
     }
     if rule_enabled(
@@ -125,26 +107,37 @@ pub(super) fn collect(
 
                 Ok(())
             })();
-            if let Some(session) = session {
-                forbidden_calls::report_unresolved_vitest(
-                    config,
-                    consumer,
-                    prepared_vitest_projects,
-                    session,
-                );
-                if let Err(error) = result {
-                    session.capture_application_error(
-                        root,
-                        config,
-                        consumer,
-                        shared.graph_file_universe(),
-                        error,
-                    )?;
-                }
-            } else {
-                result?;
-            }
+            settle_vitest_consumer(request, session, consumer, result)?;
         }
+    }
+    Ok(())
+}
+
+/// Records the unresolved Vitest projects and the failure of a rule that reads
+/// them; without a session the failure ends the run.
+fn settle_vitest_consumer(
+    request: &GraphRuleRequest<'_>,
+    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    consumer: &'static str,
+    result: Result<()>,
+) -> Result<()> {
+    let Some(session) = session else {
+        return result;
+    };
+    forbidden_calls::report_unresolved_vitest(
+        request.config,
+        consumer,
+        request.prepared_vitest_projects,
+        session,
+    );
+    if let Err(error) = result {
+        session.capture_application_error(
+            request.root,
+            request.config,
+            consumer,
+            request.shared.graph_file_universe(),
+            error,
+        )?;
     }
     Ok(())
 }

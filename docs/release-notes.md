@@ -596,6 +596,17 @@ findings are held back. See the
   index compared as if it were written at the start of the file, so the earlier
   drop removed it and the finding was lost; a passing check can now exit 1. A
   `DROP TABLE` after the create still removes it.
+- [`postgres-held-client-imported-calls`](rules/postgres-held-client-imported-calls.md)
+  now follows a module-level `const` arrow or function expression declared below
+  its caller, including callback-taking local transaction helpers and arrows
+  wrapped in `satisfies` or `as`. A project can start to fail where a client is
+  held, or the pool is known, through such a `const`: a helper that queries the
+  held pool or makes an external call, a configured transaction helper or
+  factory, or a getter that returns the pool.
+  [`postgres-explain-write-rollback`](rules/postgres-explain-write-rollback.md)
+  reads the same calls, so it now knows a configured transaction factory declared
+  below its caller. A write plan that the handle rolls back is no longer reported
+  there.
 - [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
   (`postgres-explain-write-rollback`) and
   [JSON relation ids](rules/postgres-json-relation-ids.md)

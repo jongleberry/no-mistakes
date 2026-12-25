@@ -11,3 +11,5 @@ export { Button } from "./Button";
 import { Chip } from "./Chip";
 export { Chip };
 export * from "./Tag";
+export * from "./Field";
+export * from "./Hint";

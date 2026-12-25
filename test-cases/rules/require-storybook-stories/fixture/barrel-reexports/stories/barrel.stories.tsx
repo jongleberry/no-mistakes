@@ -3,7 +3,9 @@ import {
   Badge,
   Button,
   Chip,
+  Field,
   Ghost,
+  Hint,
   Note,
   Panel,
   Tabs,
@@ -16,7 +18,9 @@ export const All = () => (
     <Badge />
     <Button />
     <Chip />
+    <Field label="One" />
     <Ghost />
+    <Hint text="Two" />
     <Note />
     <Panel.Panel />
     <Tabs.Tabs label="One" />

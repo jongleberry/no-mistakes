@@ -321,7 +321,9 @@ fn react_usages_and_storybook_agree_on_barrel_reexports() {
         ("Badge", "Badge", true, true),
         ("Button", "Button", true, true),
         ("Chip", "Chip", true, true),
+        ("Field", "Field", true, true),
         ("Ghost", "Ghost", false, false),
+        ("Hint", "Hint", false, false),
         ("Note", "Note", false, false),
         ("Panel", "Panel", true, true),
         ("Tabs", "Tabs", true, true),
@@ -356,5 +358,12 @@ fn react_usages_and_storybook_agree_on_barrel_reexports() {
         };
         assert_eq!(callsites, expected_callsites, "callsites for {target}");
         assert_eq!(stories, expected_stories, "stories for {target}");
+        if symbol == "Field" {
+            assert_eq!(
+                report["callsites"][0]["props"],
+                serde_json::json!(["label"]),
+                "props for {target}"
+            );
+        }
     }
 }

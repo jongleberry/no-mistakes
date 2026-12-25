@@ -14,6 +14,7 @@ use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 include!("ts_symbols/types.rs");
 include!("ts_symbols/imports.rs");
+include!("ts_symbols/local_types.rs");
 include!("ts_symbols/export_named.rs");
 include!("ts_symbols/export_other.rs");
 include!("ts_symbols/commonjs.rs");

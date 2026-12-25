@@ -45,7 +45,7 @@ pub(in crate::codebase::rules::require_storybook_stories) fn resolve_component_k
             ExportOrigin::Named { source, imported } => (source, imported),
             // `export * as Tabs from "./Tabs"` (and `import * as Panel from "./Panel"; export { Panel }`)
             // are rendered in stories as `<Tabs.Tabs />` / `<Panel.Panel />`. The rule does not
-            // track JSX member names here, so keep main's lookup of `export_name` in `source`
+            // track JSX member names here, so look up `export_name` in `source`
             // to avoid false findings on namespace-re-exported components.
             ExportOrigin::Namespace { source } | ExportOrigin::Star { source } => {
                 (source, export_name)

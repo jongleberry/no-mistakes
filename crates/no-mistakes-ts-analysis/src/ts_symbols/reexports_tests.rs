@@ -159,3 +159,23 @@ export * from './c';
     let sources: Vec<_> = runtime_star_sources(&s).collect();
     assert_eq!(sources, ["./a", "./c"]);
 }
+
+#[test]
+fn find_runtime_export_keeps_same_name_value_and_skips_explicit_type_export() {
+    let field = syms(
+        "interface Field { label: string }
+function Field() {}
+export { Field };
+",
+    );
+    let found = find_runtime_export(&field, "Field").expect("runtime export Field");
+    assert!(!found.is_type_only);
+
+    let hint = syms(
+        "interface Hint { text: string }
+function Hint() {}
+export type { Hint };
+",
+    );
+    assert!(find_runtime_export(&hint, "Hint").is_none());
+}

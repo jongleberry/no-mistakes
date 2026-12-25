@@ -227,6 +227,54 @@ export { Public, Shape };
 }
 
 #[test]
+fn local_type_and_value_specifier_export_is_runtime() {
+    let s = syms(
+        r#"
+import { Imported } from './mod';
+interface Field { label: string }
+function Field() {}
+type Item = { id: string };
+const Item = 1;
+interface Widget {}
+class Widget {}
+type Mode = 'a';
+enum Mode { A }
+interface Destructured {}
+const { Destructured } = source;
+type Imported = string;
+export { Field, Item, Widget, Mode, Destructured, Imported };
+"#,
+    );
+    assert_eq!(s.exports.len(), 6);
+    assert!(
+        s.exports.iter().all(|export| !export.is_type_only),
+        "expected runtime exports, got {:?}",
+        s.exports
+    );
+}
+
+#[test]
+fn explicit_type_export_stays_type_only_with_same_named_value() {
+    let s = syms(
+        r#"
+interface Hint { text: string }
+function Hint() {}
+export type { Hint };
+export { type Hint as HintType };
+import type { Imported } from './mod';
+interface Imported {}
+export { Imported };
+"#,
+    );
+    assert_eq!(s.exports.len(), 3);
+    assert!(
+        s.exports.iter().all(|export| export.is_type_only),
+        "expected type-only exports, got {:?}",
+        s.exports
+    );
+}
+
+#[test]
 fn export_renamed_reexport() {
     let s = syms("export { foo as bar } from './foo.mts';");
     assert_eq!(s.exports[0].name, "bar");

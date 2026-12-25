@@ -39,7 +39,8 @@ impl Run<'_, '_> {
     /// The environment a shell started at word `index` begins with.
     pub(super) fn shell_env(&self, index: usize) -> EnvState {
         let at = self.words.prefix + index;
-        let env = self.script.env_before(self.node.start_byte());
+        let mut env = self.script.env_before(self.node.start_byte());
+        env.mark_assigned(&self.script.assigned_runner_vars);
         env.with_assignments(&self.words.lexed, at)
     }
 

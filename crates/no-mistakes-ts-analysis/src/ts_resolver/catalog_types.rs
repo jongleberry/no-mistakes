@@ -1,6 +1,6 @@
 /// A stable, machine-readable problem found while constructing or selecting
-/// the request-local TypeScript configuration catalog, or while reading the Go,
-/// Rust, .NET, Swift and launch sources behind a dependency graph.
+/// the request-local TypeScript configuration catalog, or while reading the
+/// source files, manifests and launch folders behind a dependency graph.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct TsConfigDiagnostic {
@@ -22,6 +22,7 @@ pub enum TsConfigDiagnosticKind {
     InvalidReference,
     UnresolvedPlaywrightProjects,
     UnanalyzableGoSource,
+    UnreadableSource,
     UnreadRustInclude,
     UnreadableLaunchFolder,
     DotnetMsbuildFallback,

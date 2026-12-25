@@ -34,11 +34,11 @@ impl<'a> Reader<'a> {
         let mut safe_callback = false;
         if self.callable_plain(value) {
             self.plain_locals.push(name);
+        } else if self.external_value(value) {
+            return;
         } else if self.plain(value) {
             safe_callback = matches!(value, Expr::Callback(..));
             self.data_locals.push(name);
-        } else if self.external_value(value) {
-            return;
         }
         self.extra_bound.push((name, safe_callback));
     }

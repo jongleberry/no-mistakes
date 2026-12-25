@@ -76,7 +76,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean; this rule compares literal import specifiers with the configured companion specifiers. It does not require imports to resolve to files, so an unresolved literal specifier can satisfy a configured requirement. `options.unanalyzable` has no effect on this rule.
+Nothing is silently treated as clean; this rule compares literal import specifiers with the configured companion specifiers. It does not require imports to resolve to files, so an unresolved literal specifier can satisfy a configured requirement. `options.unanalyzable` has no effect on this rule.
 
 ## Suppression
 

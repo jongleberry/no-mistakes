@@ -16,6 +16,7 @@ mod not_null;
 mod on_key;
 pub(super) use on_key::{key_pins, table_pinned_columns};
 mod predicate;
+mod scalar_subquery;
 pub(in crate::bounded_statements) use domain_apply::Credit;
 pub(super) use domains::{output_domains, prepare as finite_domains, Domains};
 mod view;
@@ -35,7 +36,7 @@ pub(super) fn dependent_on(items: SourceItems) -> Keys {
 }
 
 pub(super) fn prepare(
-    item: &SqlBoundItem,
+    items: &[SqlBoundItem],
     item_index: usize,
     (owners, domains, domain_rows): (&BTreeMap<String, usize>, Option<&Domains>, Option<u64>),
     subqueries: &[Option<Evaluation>],
@@ -43,6 +44,7 @@ pub(super) fn prepare(
     catalog: &SchemaCatalog,
     views: &super::super::view_bounds::ViewBounds,
 ) -> (Keys, Option<Credit>) {
+    let item = &items[item_index];
     let SqlBoundItemKind::Table(name) = &item.kind else {
         return (Vec::new(), None);
     };
@@ -52,7 +54,7 @@ pub(super) fn prepare(
             return (Vec::new(), None);
         }
         return (
-            view::keys_for(item, item_index, owners, subqueries, arrays, catalog, name),
+            view::keys_for(items, item_index, owners, subqueries, arrays, catalog, name),
             None,
         );
     };
@@ -74,21 +76,19 @@ pub(super) fn prepare(
         .iter()
         .enumerate()
         .map(|(index, pin)| {
-            if !arrays[index]
-                || may_read_outer(&pin.reads, catalog)
-                || qualified::reads_outer(&pin.qualified_reads, catalog)
-            {
+            if !arrays[index] || may_read_outer(&pin.reads, catalog) {
                 return None;
             }
+            let extra = scalar_subquery::dependencies(pin, items, item_index, catalog)?;
             match &pin.source {
-                SqlPinSource::Value => Some(Vec::new()),
+                SqlPinSource::Value => Some(extra),
                 SqlPinSource::Items(_)
                     if domains.is_some_and(|domains| domains::supplies(pin, domains)) =>
                 {
-                    Some(Vec::new())
+                    Some(extra)
                 }
                 SqlPinSource::Items(items) | SqlPinSource::Array { items, .. } => {
-                    Some(items.clone())
+                    Some(scalar_subquery::merge(items.clone(), extra))
                 }
                 SqlPinSource::Query(_) => subqueries[index]
                     .as_ref()
@@ -100,7 +100,9 @@ pub(super) fn prepare(
                         evaluation.bounded && super::scalar_output::single(query, catalog)
                     })
                     .map(|_| Vec::new()),
-                SqlPinSource::StoredArray(_) | SqlPinSource::ReadQuery(_) => None,
+                SqlPinSource::StoredArray(_)
+                | SqlPinSource::ReadQuery(_)
+                | SqlPinSource::BareOuter { .. } => None,
             }
         })
         .collect();

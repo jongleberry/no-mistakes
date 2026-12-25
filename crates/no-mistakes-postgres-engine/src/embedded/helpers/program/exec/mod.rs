@@ -62,8 +62,9 @@ pub struct Outcome {
 /// Result of asking for a helper by name.
 pub enum Callee {
     /// No program of that name, or one that destructures a parameter and could
-    /// not be run. It may change SQL, so only a run that is not strict may
-    /// skip the call, and then the text of every builder it can reach is lost.
+    /// not be run. It may change SQL. A statement call is skipped in a strict
+    /// run when `keeps_builders` accepts it, and otherwise only in a run that
+    /// is not strict, losing the text of every builder it can reach.
     Unresolved,
     /// Not run either, but its whole body is known and cannot change any SQL.
     Silent,

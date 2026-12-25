@@ -536,22 +536,17 @@ machine:
 - Delete throwaway target directories as soon as they are no longer needed.
 
 The pre-push hook compares the checkout with where it left the destination's
-`main` (the merge base), so a branch behind `main` can be pushed.
-It runs Clippy on affected Cargo packages and their reverse dependencies
-using the same workspace graph as CI test selection. Any file inside a
-crate counts, including a deleted or renamed asset used by `include_str!`
-or `include_bytes!`. Rust inputs outside a crate include `.rs` files,
-`Cargo.toml`, `Cargo.lock`, `rust-toolchain*`, `clippy.toml`, and `.cargo/`.
-Shared fixtures and other files with recorded Rust owners also count.
-Independent ESLint fixtures skip Clippy.
-Workspace-wide inputs, an unavailable scope, and pushes of `main` or a commit
-other than the checked-out HEAD use workspace-wide Clippy. Changes outside
-the Rust scope skip local Clippy. The hook's other checks always run.
+`main` (the merge base), so a branch behind `main` can be pushed. It runs the
+fast local checks (`ast-grep test`, `ast-grep scan`, the fixture and violation
+count baselines, `cargo fmt --all -- --check`, `oxfmt`, `oxlint`, and CSpell).
+It does not run Clippy; CI's `Rust quality (Clippy)` job runs
+`cargo clippy --locked --workspace --all-targets --all-features -- -D warnings`
+on every pull request that touches Rust inputs and gates the required
+`Tests with coverage` check.
 
-The pre-push hook accepts Cargo's usual `CARGO_TARGET_DIR`. Use one private
-target for a worktree's local validation and pushes so Cargo can reuse matching
-inputs. Running the hook's exact Clippy command locally warms the same cache
-when the profile, features, and environment match.
+Use one private `CARGO_TARGET_DIR` for a worktree's local Cargo validation so
+Cargo can reuse matching inputs across builds, tests, and any manual Clippy
+run.
 
 A lane can hand its private target from a retired checkout to a successor.
 Wait for the old checkout's Cargo processes to finish and keep the target's

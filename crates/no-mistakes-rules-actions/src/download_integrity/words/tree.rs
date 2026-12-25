@@ -143,30 +143,15 @@ pub(super) fn plain_word_text(text: &str, line: usize) -> Word {
 }
 
 fn substitution_body(raw: &str) -> Option<String> {
-    if raw.starts_with('`') && raw.ends_with('`') && raw.len() >= 2 {
-        return Some(unescape_backticks(&raw[1..raw.len() - 1]));
+    if raw.starts_with('`') {
+        let chars: Vec<char> = raw.chars().collect();
+        return super::next_substitution(&chars, 0)
+            .filter(|sub| sub.closed)
+            .map(|sub| sub.body);
     }
     raw.strip_prefix("$(")
         .or_else(|| raw.strip_prefix("<("))
         .or_else(|| raw.strip_prefix(">("))
         .and_then(|rest| rest.strip_suffix(')'))
         .map(str::to_owned)
-}
-
-fn unescape_backticks(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    let mut chars = raw.chars();
-    while let Some(ch) = chars.next() {
-        if ch == '\\' {
-            if let Some(next) = chars.next() {
-                if !matches!(next, '$' | '`' | '\\') {
-                    out.push('\\');
-                }
-                out.push(next);
-                continue;
-            }
-        }
-        out.push(ch);
-    }
-    out
 }

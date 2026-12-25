@@ -24,8 +24,8 @@ rules:
 
 `exact` and `terminal` selector matches still report under `ignore`; the
 option only omits unmatched unknown calls. An application using `ignore` still
-requires at least one target. This option is separate from the shared
-`options.unanalyzable` policy.
+requires at least one target. An unknown call that `unknownCalls: finding`
+keeps then follows the shared `options.unanalyzable` policy.
 
 The saved configurations in
 `test-cases/rules/forbidden-calls/consumer-matrix/fixture/configs/`

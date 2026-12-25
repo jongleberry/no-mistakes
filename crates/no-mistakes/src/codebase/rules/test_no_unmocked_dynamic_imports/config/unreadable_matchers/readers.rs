@@ -2,7 +2,6 @@
 
 use crate::config::v2::schema::RuleDef;
 use crate::config::v2::NoMistakesConfig;
-use anyhow::Result;
 use std::path::Path;
 
 const UNCHECKED: &str = "tests that only it names may not be checked";
@@ -15,11 +14,11 @@ pub(super) fn lost(
     root: &Path,
     config: &NoMistakesConfig,
     folder: Option<&Path>,
-    has_setups: impl FnOnce() -> Result<bool>,
-) -> Result<Option<&'static str>> {
+    has_setups: bool,
+) -> Option<&'static str> {
     let rules = config.rule_applications(super::super::super::RULE_ID);
     if rules.is_empty() {
-        return Ok(Some(UNCHECKED));
+        return Some(UNCHECKED);
     }
     let mut readers = rules
         .iter()
@@ -28,13 +27,11 @@ pub(super) fn lost(
                 && reaches(root, config, rule, folder)
         })
         .peekable();
-    if readers.peek().is_none() {
-        return Ok(None);
-    }
+    readers.peek()?;
     if readers.any(|rule| rule.include.is_empty()) {
-        return Ok(Some(UNCHECKED));
+        return Some(UNCHECKED);
     }
-    Ok(has_setups()?.then_some(UNMOCKED))
+    has_setups.then_some(UNMOCKED)
 }
 
 /// An entry with `projects` reads the matchers of a folder inside a project

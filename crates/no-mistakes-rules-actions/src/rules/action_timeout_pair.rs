@@ -48,18 +48,12 @@ pub fn diagnostics_with_files_and_sources(
         let files = matching_files(root, &opts.include, &selected.files, &opts.target_roots)?;
         let (mut application, input_failures) =
             scan::scan_files(host, &opts, &files, defer_suppression);
-        if let Some(message) = rule
-            .message
-            .as_ref()
-            .filter(|_| opts.nested_below_step_timeout)
+        for finding in application
+            .findings
+            .iter_mut()
+            .chain(&mut application.advisories)
         {
-            for finding in application
-                .findings
-                .iter_mut()
-                .chain(&mut application.advisories)
-            {
-                finding.message.clone_from(message);
-            }
+            finding.message = rule.with_message(std::mem::take(&mut finding.message));
         }
         diagnostics.append(application);
         diagnostics.append(file_diagnostics::application(

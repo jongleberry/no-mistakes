@@ -9,7 +9,8 @@ mod flag_paths;
 mod positional;
 mod sequence;
 
-use args::{is_option_token, takes_value, unwrap_group};
+pub(in crate::run_command_policy) use args::is_option_token;
+use args::{takes_value, unwrap_group};
 pub(super) use evaluate::evaluate_policy;
 use positional::positional_words;
 

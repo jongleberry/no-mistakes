@@ -9,12 +9,20 @@ impl ImportCollector {
         call: &oxc_ast::ast::CallExpression<'_>,
         index: usize,
     ) {
-        let subject = reference::some_subject(call).map(|(name, offset)| ValueExpression::Named {
-            scope: self.callee_binding_scope(&name),
-            name,
-            offset,
-            context: self.current_function_id(),
-        });
+        let subject = reference::some_subject(call)
+            .map(|(name, offset)| ValueExpression::Named {
+                scope: self.callee_binding_scope(&name),
+                name,
+                offset,
+                context: self.current_function_id(),
+            })
+            .or_else(|| {
+                let target = reference::collection(call)
+                    .and_then(|_| call.arguments.first())
+                    .and_then(|arg| arg.as_expression())
+                    .and_then(reference::coalesce_target)?;
+                Some(self.value_expression(target))
+            });
         let collection_scope = match call.callee.get_inner_expression() {
             Expression::StaticMemberExpression(member) => {
                 reference::identifier_name(&member.object)

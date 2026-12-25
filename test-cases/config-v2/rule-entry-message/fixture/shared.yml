@@ -1,0 +1,11 @@
+projects:
+  web:
+    root: web
+    type: nextjs
+  admin:
+    root: admin
+    type: nextjs
+rules:
+  - rule: nextjs-no-api-routes
+    projects: [web, admin]
+    message: Ask the admin team

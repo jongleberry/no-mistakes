@@ -325,9 +325,11 @@ test("release retains the shared all-feature test and doctest scopes", () => {
     assert.equal(value, '"0"');
 });
 
-test("pre-push Clippy preserves the workflow flags with a dynamic package scope", () => {
+test("pre-push skips Clippy and keeps cargo fmt check", () => {
   const hook = readFileSync(path.join(root, ".husky/pre-push"), "utf8");
-  assert.match(hook, /cargo clippy --locked "\$@" --all-targets --all-features -- -D warnings/);
+  assert.doesNotMatch(hook, /cargo clippy/);
+  assert.doesNotMatch(hook, /rust-clippy-scope\.mts/);
+  assert.match(hook, /cargo fmt --all -- --check/);
 });
 
 test("pre-push accepts a branch behind main and compares it from the merge base", () => {
@@ -385,9 +387,13 @@ test("pre-push accepts a branch behind main and compares it from the merge base"
     for (const call of [
       `python3 .ast-grep/check-inline-fixture-writes.py --base ${fork}`,
       `python3 .ast-grep/check-raw-path-strings.py --base ${fork}`,
-      `node .github/scripts/rust-clippy-scope.mts ${fork} ${head}`,
+      "cargo fmt --all -- --check",
     ])
       assert.ok(calls.includes(call), `missing ${call} in:\n${calls.join("\n")}`);
+    for (const call of calls) {
+      assert.doesNotMatch(call, /^cargo clippy\b/, `unexpected clippy call: ${call}`);
+      assert.doesNotMatch(call, /rust-clippy-scope\.mts/, `unexpected scope call: ${call}`);
+    }
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

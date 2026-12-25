@@ -1,0 +1,9 @@
+rules:
+  - rule: banned-paths
+    scope: repository
+    message: Entry text
+    options:
+      bannedPaths:
+        - glob: web/src/legacy.txt
+          message: Item text
+        - glob: admin/src/legacy.txt

@@ -1,0 +1,2 @@
+#!/usr/bin/env -u BASH_ENV zsh
+status=1

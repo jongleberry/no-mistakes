@@ -1,6 +1,6 @@
 use super::{
-    write_targets, BindingPattern, CallExpression, Expression, FxHashMap, ImportCollector,
-    ObjectPropertyKind, ValueCall, ValueExpression,
+    BindingPattern, CallExpression, Expression, FxHashMap, ImportCollector, ValueCall,
+    ValueExpression,
 };
 
 #[path = "identifier_text_origins.rs"]
@@ -23,6 +23,7 @@ type BindingOrigins = FxHashMap<usize, FxHashMap<String, FxHashMap<u32, TextOrig
 pub struct TextOrigins {
     arguments: FxHashMap<(u32, u32), Vec<Option<TextOrigin>>>,
     bindings: BindingOrigins,
+    parameter_defaults: FxHashMap<usize, TextOrigin>,
 }
 
 impl TextOrigins {
@@ -118,33 +119,10 @@ fn origin(expr: &Expression<'_>, value: &ValueExpression) -> Option<TextOrigin> 
             origin(&member.object, value)
         }
         (Expression::ObjectExpression(object), ValueExpression::Object(values, _)) => {
-            let mut fields = FxHashMap::default();
-            for property in &object.properties {
-                let ObjectPropertyKind::ObjectProperty(property) = property else {
-                    fields.clear();
-                    continue;
-                };
-                if property.key.is_computed() {
-                    fields.clear();
-                    continue;
-                }
-                let Some(key) = write_targets::property_key(&property.key) else {
-                    fields.clear();
-                    continue;
-                };
-                if let Some(origin) = values
-                    .get(&key)
-                    .and_then(|value| origin(&property.value, value))
-                {
-                    fields.insert(key, origin);
-                } else {
-                    fields.remove(&key);
-                }
-            }
-            (!fields.is_empty()).then_some(TextOrigin {
-                fields,
-                ..Default::default()
-            })
+            identifier_origins::object_origin(object, values, false)
+        }
+        (Expression::ObjectExpression(object), ValueExpression::OpenObject(values, _, _)) => {
+            identifier_origins::object_origin(object, values, true)
         }
         (Expression::ArrayExpression(array), ValueExpression::Array(values)) => {
             let mut fields = FxHashMap::default();

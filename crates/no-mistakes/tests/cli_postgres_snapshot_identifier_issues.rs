@@ -12,3 +12,9 @@ mod issue_8839;
 
 #[path = "cli_postgres_snapshot_identifier_issue_8849.rs"]
 mod issue_8849;
+
+#[path = "cli_postgres_snapshot_identifier_issue_9166.rs"]
+mod issue_9166;
+
+#[path = "cli_postgres_snapshot_identifier_issue_9248.rs"]
+mod issue_9248;

@@ -114,6 +114,18 @@ fn identifier_projection_keeps_only_scalar_bindings_and_first_composed_arguments
         parts: vec![None, Some(literal.clone()), Some(object.clone())],
         ..Default::default()
     };
+    let composed_object = TextOrigin {
+        fields: [(
+            "fallback".into(),
+            TextOrigin {
+                parts: vec![None, Some(literal.clone())],
+                ..Default::default()
+            },
+        )]
+        .into_iter()
+        .collect(),
+        ..Default::default()
+    };
     let origins = TextOrigins {
         arguments: [
             ((1, 2), vec![Some(composed), Some(literal.clone())]),
@@ -127,14 +139,22 @@ fn identifier_projection_keeps_only_scalar_bindings_and_first_composed_arguments
         bindings: [(
             0,
             [
-                ("literal".into(), [(0, literal)].into_iter().collect()),
+                (
+                    "literal".into(),
+                    [(0, literal.clone())].into_iter().collect(),
+                ),
                 ("object".into(), [(0, object)].into_iter().collect()),
+                (
+                    "composed_object".into(),
+                    [(0, composed_object)].into_iter().collect(),
+                ),
             ]
             .into_iter()
             .collect(),
         )]
         .into_iter()
         .collect(),
+        parameter_defaults: [(0, literal)].into_iter().collect(),
     };
     let selected = origins.identifier_scalars().unwrap();
     assert_eq!(selected.arguments.len(), 1);
@@ -146,5 +166,12 @@ fn identifier_projection_keeps_only_scalar_bindings_and_first_composed_arguments
     assert!(first.parts[2].is_none());
     assert!(selected.binding(0, "literal", 0).unwrap().literal);
     assert!(selected.binding(0, "object", 0).is_none());
+    assert!(
+        selected.binding(0, "composed_object", 0).unwrap().fields["fallback"].parts[1]
+            .as_ref()
+            .unwrap()
+            .literal
+    );
+    assert!(selected.parameter_default(0).unwrap().literal);
     assert!(TextOrigins::default().identifier_scalars().is_none());
 }

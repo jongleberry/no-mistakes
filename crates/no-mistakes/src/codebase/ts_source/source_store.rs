@@ -1,4 +1,5 @@
 use super::{FileId, FileInventory};
+use crate::codebase::lang_frontends::source_text::SourceLanguage;
 use dashmap::{DashMap, DashSet};
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
@@ -37,6 +38,7 @@ type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<y
 #[doc(hidden)]
 pub struct SourceStore {
     pub(crate) python_errors: OnceLock<DashMap<PathBuf, String>>,
+    pub(crate) unread_sources: OnceLock<DashMap<(PathBuf, SourceLanguage), String>>,
     inventory: Arc<FileInventory>,
     complete_inventory: bool,
     inferred_roots: roots::InferredRootSlots,
@@ -87,6 +89,7 @@ impl SourceStore {
             reads: (0..inventory.len()).map(|_| OnceLock::new()).collect(),
             inventory,
             python_errors: OnceLock::new(),
+            unread_sources: OnceLock::new(),
             complete_inventory: false,
             inferred_roots: OnceLock::new(),
             observer,

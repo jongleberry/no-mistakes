@@ -126,7 +126,7 @@ fn scan(
             } = &provenance
             {
                 if bindings.env_alias(&call.file, *scope, name, *offset)
-                    || bindings.flows_unbounded(&call.file, *scope, name, *offset)
+                    || bindings.member_flows_unbounded(&call.file, *scope, name, *offset, members)
                     || (!bindings.row_member_overwritten(
                         &call.file, *scope, name, *offset, members, call.span,
                     ) && bindings.query_projection(&call.file, *scope, name, *offset))
@@ -136,8 +136,16 @@ fn scan(
                     continue;
                 }
             }
-            if let Provenance::Reference { name, scope, .. } = &provenance {
-                if bindings.closed_parameter(&call.file, *scope, name) {
+            if let Provenance::Reference {
+                name,
+                scope,
+                members,
+                ..
+            } = &provenance
+            {
+                if bindings.closed_member(&call.file, *scope, name, members)
+                    || bindings.closed_parameter(&call.file, *scope, name)
+                {
                     continue;
                 }
             }

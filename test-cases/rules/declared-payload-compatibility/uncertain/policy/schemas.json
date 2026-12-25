@@ -1,0 +1,6 @@
+{
+  "limited": { "type": "string", "maxLength": 10 },
+  "text": { "type": "string" },
+  "count": { "type": "integer" },
+  "typo": { "type": "object", "properties": { "name": { "type": "strin" } } }
+}

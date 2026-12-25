@@ -1,0 +1,7 @@
+version: 2
+tests:
+  jest:
+    configs: [config/imported-base.config.mjs]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

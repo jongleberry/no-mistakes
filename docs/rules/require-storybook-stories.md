@@ -48,7 +48,8 @@ interactive, reviewable Storybook scenario before it is consumed by the app.
 
 Each selected exported component must be reachable from a configured story or
 an allowed covered parent. Generated components and intentionally ineligible
-exports should be excluded explicitly.
+exports should be excluded explicitly. Only components in `.tsx` and `.jsx` files
+are selected: a component in a `.js` file needs no story.
 
 ### Incomplete analysis
 
@@ -67,6 +68,14 @@ The message includes the first line of the recorded parser or read error.
 This diagnostic exists because malformed included source cannot be analyzed
 for component exports, so the rule cannot establish Storybook coverage for
 that file.
+
+A story in a folder that `filesystem.skipDirectories` skips is not read, so the
+rule cannot tell which components it covers. When a skipped folder holds a file
+that matches the story patterns, a component without another story is
+unanalyzable and not a missing story. The message names the folder and the
+entry. The rule looks only at the paths of skipped files. A skipped folder
+without such a file changes nothing, so a component without a story is still
+reported as missing one.
 
 ## Valid example
 

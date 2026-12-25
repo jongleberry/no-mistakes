@@ -131,7 +131,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) builder_reference_exemptions: Vec<u32>,
     /// Inner links of a fluent append chain already applied by its outer call.
     pub(super) consumed_links: FxHashSet<u32>,
-    /// Calls that are a whole expression statement: their value is discarded.
+    /// Calls whose result is discarded: whole statements, `await`/`void`,
+    /// logical right-hand sides, ternary arms, and sequence parts (`walk/calls.rs`).
     pub(super) statement_calls: FxHashSet<u32>,
     pub(super) preproof_references: FxHashSet<(u32, String)>,
     pub(super) escaped_forwarded: FxHashSet<(u32, String)>,
@@ -168,8 +169,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) control_depth: usize,
     pub(super) caught_effect_depth: usize,
     pub(super) caught_try: Option<(u32, usize)>,
-    pub(super) try_leaving_given:
-        Vec<Vec<(super::variants::GivenTexts, super::variants::GivenExits)>>,
+    pub(super) try_leaving_given: Vec<super::variants::TryLeaving>,
+    pub(super) break_targets: Vec<super::variants::BreakTarget>,
     pub(crate) loop_depth: usize,
     pub(super) execution_loop: Option<u32>,
     pub(super) innermost_loop: Option<u32>,

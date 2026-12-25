@@ -650,7 +650,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 10,
-          "message": "schema.sql: column:metrics.negative_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.negative_count: metrics.negative_count lacks a validated CHECK proving negative_count >= 0; add and validate CHECK (\"negative_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "negative_count integer,",
           "target": "column:metrics.negative_count"
@@ -658,7 +658,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 11,
-          "message": "schema.sql: column:metrics.missing_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.missing_count: metrics.missing_count lacks a validated CHECK proving missing_count >= 0; add and validate CHECK (\"missing_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "missing_count integer,",
           "target": "column:metrics.missing_count"
@@ -666,7 +666,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 12,
-          "message": "schema.sql: column:metrics.unvalidated_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.unvalidated_count: metrics.unvalidated_count lacks a validated CHECK proving unvalidated_count >= 0; add and validate CHECK (\"unvalidated_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "unvalidated_count integer,",
           "target": "column:metrics.unvalidated_count"
@@ -674,7 +674,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 13,
-          "message": "schema.sql: column:metrics.cast_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.cast_count: metrics.cast_count lacks a validated CHECK proving cast_count >= 0; add and validate CHECK (\"cast_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "cast_count integer,",
           "target": "column:metrics.cast_count"
@@ -682,7 +682,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 15,
-          "message": "schema.sql: column:metrics.case_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.case_count: metrics.case_count lacks a validated CHECK proving case_count >= 0; add and validate CHECK (\"case_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "case_count integer,",
           "target": "column:metrics.case_count"
@@ -690,7 +690,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 16,
-          "message": "schema.sql: column:metrics.broken_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.broken_count: metrics.broken_count lacks a validated CHECK proving broken_count >= 0; add and validate CHECK (\"broken_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "broken_count integer,",
           "target": "column:metrics.broken_count"
@@ -698,7 +698,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 21,
-          "message": "schema.sql: column:metrics.small_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.small_count: metrics.small_count lacks a validated CHECK proving small_count >= 0; add and validate CHECK (\"small_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "small_count smallint,",
           "target": "column:metrics.small_count"
@@ -706,7 +706,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 22,
-          "message": "schema.sql: column:metrics.big_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.big_count: metrics.big_count lacks a validated CHECK proving big_count >= 0; add and validate CHECK (\"big_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "big_count bigint,",
           "target": "column:metrics.big_count"
@@ -714,7 +714,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 23,
-          "message": "schema.sql: column:metrics.alias_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.alias_count: metrics.alias_count lacks a validated CHECK proving alias_count >= 0; add and validate CHECK (\"alias_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "alias_count int8,",
           "target": "column:metrics.alias_count"
@@ -722,7 +722,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 24,
-          "message": "schema.sql: column:metrics.int_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.int_count: metrics.int_count lacks a validated CHECK proving int_count >= 0; add and validate CHECK (\"int_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "int_count int,",
           "target": "column:metrics.int_count"
@@ -730,7 +730,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 27,
-          "message": "schema.sql: column:metrics.wrong_case_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.wrong_case_count: metrics.wrong_case_count lacks a validated CHECK proving wrong_case_count >= 0; add and validate CHECK (\"wrong_case_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "wrong_case_count integer,",
           "target": "column:metrics.wrong_case_count"
@@ -738,7 +738,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 28,
-          "message": "schema.sql: column:metrics.malformed_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.malformed_count: metrics.malformed_count lacks a validated CHECK proving malformed_count >= 0; add and validate CHECK (\"malformed_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "malformed_count integer,",
           "target": "column:metrics.malformed_count"
@@ -746,7 +746,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 29,
-          "message": "schema.sql: column:metrics.trailing_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.trailing_count: metrics.trailing_count lacks a validated CHECK proving trailing_count >= 0; add and validate CHECK (\"trailing_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "trailing_count integer,",
           "target": "column:metrics.trailing_count"
@@ -754,7 +754,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 31,
-          "message": "schema.sql: column:metrics.not_enforced_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.not_enforced_count: metrics.not_enforced_count lacks a validated CHECK proving not_enforced_count >= 0; add and validate CHECK (\"not_enforced_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "not_enforced_count integer,",
           "target": "column:metrics.not_enforced_count"
@@ -762,7 +762,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 32,
-          "message": "schema.sql: column:metrics.invalid_token_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.invalid_token_count: metrics.invalid_token_count lacks a validated CHECK proving invalid_token_count >= 0; add and validate CHECK (\"invalid_token_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "invalid_token_count integer,",
           "target": "column:metrics.invalid_token_count"
@@ -770,7 +770,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 33,
-          "message": "schema.sql: column:metrics.not_check_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.not_check_count: metrics.not_check_count lacks a validated CHECK proving not_check_count >= 0; add and validate CHECK (\"not_check_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "not_check_count integer,",
           "target": "column:metrics.not_check_count"
@@ -778,7 +778,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 34,
-          "message": "schema.sql: column:metrics.string_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.string_count: metrics.string_count lacks a validated CHECK proving string_count >= 0; add and validate CHECK (\"string_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "string_count integer,",
           "target": "column:metrics.string_count"
@@ -786,7 +786,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 35,
-          "message": "schema.sql: column:metrics.function_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.function_count: metrics.function_count lacks a validated CHECK proving function_count >= 0; add and validate CHECK (\"function_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "function_count integer,",
           "target": "column:metrics.function_count"
@@ -794,7 +794,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 36,
-          "message": "schema.sql: column:metrics.overflow_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.overflow_count: metrics.overflow_count lacks a validated CHECK proving overflow_count >= 0; add and validate CHECK (\"overflow_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "overflow_count integer,",
           "target": "column:metrics.overflow_count"
@@ -802,7 +802,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 40,
-          "message": "schema.sql: column:metrics.text_cast_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.text_cast_count: metrics.text_cast_count lacks a validated CHECK proving text_cast_count >= 0; add and validate CHECK (\"text_cast_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "text_cast_count bigint,",
           "target": "column:metrics.text_cast_count"
@@ -810,7 +810,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 45,
-          "message": "schema.sql: column:metrics.negative_equal_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.negative_equal_count: metrics.negative_equal_count lacks a validated CHECK proving negative_equal_count >= 0; add and validate CHECK (\"negative_equal_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "negative_equal_count integer,",
           "target": "column:metrics.negative_equal_count"
@@ -818,7 +818,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 46,
-          "message": "schema.sql: column:metrics.weak_strict_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.weak_strict_count: metrics.weak_strict_count lacks a validated CHECK proving weak_strict_count >= 0; add and validate CHECK (\"weak_strict_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "weak_strict_count integer,",
           "target": "column:metrics.weak_strict_count"
@@ -826,7 +826,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 47,
-          "message": "schema.sql: column:metrics.weak_reverse_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.weak_reverse_count: metrics.weak_reverse_count lacks a validated CHECK proving weak_reverse_count >= 0; add and validate CHECK (\"weak_reverse_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "weak_reverse_count integer,",
           "target": "column:metrics.weak_reverse_count"
@@ -834,7 +834,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 48,
-          "message": "schema.sql: column:metrics.Needs_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.Needs_count: metrics.Needs_count lacks a validated CHECK proving Needs_count >= 0; add and validate CHECK (\"Needs_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "\"Needs_count\" integer",
           "target": "column:metrics.Needs_count"
@@ -842,7 +842,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 7,
-          "message": "schema.sql: column:metrics.or_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.or_count: metrics.or_count lacks a validated CHECK proving or_count >= 0; add and validate CHECK (\"or_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "or_count integer,",
           "target": "column:metrics.or_count"
@@ -850,7 +850,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 8,
-          "message": "schema.sql: column:metrics.not_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.not_count: metrics.not_count lacks a validated CHECK proving not_count >= 0; add and validate CHECK (\"not_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "not_count integer,",
           "target": "column:metrics.not_count"
@@ -858,7 +858,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 9,
-          "message": "schema.sql: column:metrics.wrong_count: Add a schema lower bound.",
+          "message": "Add a schema lower bound. schema.sql: column:metrics.wrong_count: metrics.wrong_count lacks a validated CHECK proving wrong_count >= 0; add and validate CHECK (\"wrong_count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
           "sourceLine": "wrong_count integer,",
           "target": "column:metrics.wrong_count"

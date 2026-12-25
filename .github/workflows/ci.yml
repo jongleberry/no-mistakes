@@ -332,6 +332,8 @@ jobs:
             case "$path:$(git rev-parse --verify ":$path")" in
               fixtures/symbols/signature-impact-encoding/tolerated/binary.mts:e0563b2d6bce0d1f255e8f20befd1e8acd9ca2d9 | \
               test-cases/codebase-analysis/markdown-latin1/fixture/docs/utf16.md:dcd0cc860a61ac3d1ae64d0aa5ef5909b11fb7eb | \
+              test-cases/codebase-analysis/rejected-manifests/fixture/go.mod:28ed1f64e2c2be2f45306845ff7efa4b32917826 | \
+              test-cases/codebase-analysis/rejected-sources/fixture/java/src/test/java/demo/till/Utf16Test.java:0691660f86a17b545f015afbe8fde53152e42e95 | \
               test-cases/codebase-analysis/kafka-latin1/fixture/csharp/Utf16Consumer.cs:6725e5792142dfc95cb7c3702b04c2a11a995967 | \
               test-cases/codebase-analysis/kafka-latin1/fixture/csharp/Utf16Producer.cs:6c59db488209e0dcd5551f6584a1df05f06edd25 | \
               test-cases/dotnet-encoding/utf16-source/tests/App.Tests/WidgetTests.cs:b0c2b63b05e733dc5dfbd87bd7e896296af88579 | \
@@ -785,6 +787,8 @@ jobs:
                !steps.linux-workspace-cache.outputs.cache-matched-key) }}
         timeout-minutes: 2
         shell: bash
+        env:
+          CACHE_RESTORE_OUTCOME: ${{ steps.linux-workspace-cache.outcome }}
         run: node .github/scripts/linux-cache-discard.mts linux
       - name: Restore verified Linux compiler input timestamps
         if: ${{ steps.linux-workspace-cache.outcome == 'success' && steps.linux-workspace-cache.outputs.cache-matched-key }}
@@ -902,6 +906,7 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.5.0
+          no-cache: true
           token: ""
       - name: Run JavaScript tests
         if: ${{ github.event_name == 'pull_request' }}
@@ -1674,6 +1679,8 @@ jobs:
               (steps.native-workspace-cache.outcome != 'success' ||
                !steps.native-workspace-cache.outputs.cache-matched-key) }}
         timeout-minutes: 2
+        env:
+          CACHE_RESTORE_OUTCOME: ${{ steps.native-workspace-cache.outcome }}
         run: node .github/scripts/native-cache-discard.mts
 
       # Linux `tests` owns the full suite. Native jobs only compile/run the
@@ -1955,6 +1962,8 @@ jobs:
               (steps.native-workspace-cache.outcome != 'success' ||
                !steps.native-workspace-cache.outputs.cache-matched-key) }}
         timeout-minutes: 2
+        env:
+          CACHE_RESTORE_OUTCOME: ${{ steps.native-workspace-cache.outcome }}
         run: node .github/scripts/native-cache-discard.mts
 
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.

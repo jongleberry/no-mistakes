@@ -1,7 +1,9 @@
 use super::super::facts::{owning_package, rust_module_from_path, LangFactMap};
+use super::super::source_text::{read_manifest, SourceLanguage};
 use crate::codebase::dependencies::graph::rust_test_facts::{
     resolve_names, target_files, Borrowed, ExternalPaths, LostNames, OrdinaryWorkspace,
 };
+use crate::codebase::ts_source::SourceStore;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -172,4 +174,22 @@ pub(super) fn apply_workspace_facts(
         }
     }
     named.lost
+}
+
+/// Collects unreadable source files and failed manifests, recording manifest read errors.
+pub(super) fn unread_paths(
+    workspace: &OrdinaryWorkspace,
+    unread_files: &[(PathBuf, std::sync::Arc<std::io::Error>)],
+    sources: &SourceStore,
+) -> BTreeSet<PathBuf> {
+    let manifests = workspace.failed_manifests.iter().map(|path| {
+        read_manifest(path.clone(), SourceLanguage::Rust, sources)
+            .err()
+            .unwrap_or_else(|| path.clone())
+    });
+    unread_files
+        .iter()
+        .map(|(path, _)| path.clone())
+        .chain(manifests)
+        .collect()
 }

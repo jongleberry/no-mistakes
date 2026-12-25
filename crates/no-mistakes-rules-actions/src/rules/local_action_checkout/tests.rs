@@ -48,10 +48,9 @@ fn options_are_strict_and_custom_messages_apply() {
     let host = TestActionsHost::new(&root, &config);
     let output = diagnostics_with_files_and_sources(&host, &files, false).unwrap();
     assert_eq!(output.findings.len(), 3);
-    assert!(output
-        .findings
-        .iter()
-        .all(|finding| finding.message == "Check out the action first."));
+    assert!(output.findings.iter().all(|finding| finding
+        .message
+        .starts_with("Check out the action first. .github/")));
     config.rules[0].options = serde_yaml::from_str("unknownOption: true").unwrap();
     let bad_host = TestActionsHost::new(&root, &config);
     assert!(diagnostics_with_files_and_sources(&bad_host, &files, false).is_err());

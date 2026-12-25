@@ -31,16 +31,12 @@ fn program_projects(
 }
 
 #[test]
-fn jest_and_dotnet_program_parse_return_no_projects() {
+fn a_jest_program_is_one_project_and_dotnet_has_none() {
     let root = Path::new("/nm-jest-program-parse");
-    for framework in [Framework::Jest, Framework::Dotnet] {
+    for (framework, expected) in [(Framework::Jest, 1), (Framework::Dotnet, 0)] {
         let projects =
             program_projects(root, "jest.config.js", "module.exports = {};", framework).unwrap();
-        assert!(
-            projects.is_empty(),
-            "{:?} should not parse projects from the oxc program path",
-            framework
-        );
+        assert_eq!(projects.len(), expected, "{framework:?}");
     }
 }
 

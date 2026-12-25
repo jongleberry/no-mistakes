@@ -1,0 +1,8 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-required-comments
+    message: Document each table for agents
+    scope: repository
+    options: {}

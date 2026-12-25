@@ -59,10 +59,10 @@ fn retained(bindings: &Bindings<'_>, file: &Path, item: &Provenance) -> bool {
             name,
             scope,
             offset,
-            ..
+            members,
         } => {
             !bindings.plain_parameter(file, *scope, name)
-                && !bind_value::bind_value(bindings, file, *scope, name, *offset)
+                && !bind_value::bind_value(bindings, file, *scope, name, *offset, members)
         }
         _ => true,
     }

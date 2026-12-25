@@ -1675,6 +1675,16 @@ findings are held back. See the
 
 ## Migration notes
 
+- [`rust-max-lines-per-file`](rules/rust-max-lines-per-file.md) now counts one
+  line less for a Rust file that starts with a `#!` shebang line or a UTF-8 byte
+  order mark before a comment, a `#!` line, or a blank first line (`#![...]`
+  inner attributes still count). A file that was one line over its limit no
+  longer triggers a finding. Where the rule uses `baselineRatchet`, the row for
+  such a finding becomes stale and `check` exits 1 until `--write-baseline`
+  prunes it; a `no-mistakes-disable-file` comment for such a file becomes unused
+  and makes `check` exit 1 under `reportUnusedDisableDirectives: report`. The
+  [saved example](../test-cases/rules/rust-max-lines-per-file/fixture/line-counts/shebang_and_bom.rs)
+  shows a file with both a byte order mark and a `#!` line.
 - [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) no longer
   reports a lookup by a list of lower-case keys that a unique index covers, such as
   `LOWER(handle) = ANY($1)` or `id = ANY($1) OR LOWER(handle) = $2`. A unique column

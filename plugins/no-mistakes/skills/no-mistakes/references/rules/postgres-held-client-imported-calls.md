@@ -653,3 +653,31 @@ that it runs after the deferred release. "Could not prove which pool" marks a
 checkout the rule cannot follow; give the receiver a declared pool type in the
 same file, or in Go in any file of the package. When Go reports `getPool().Exec(ctx, sql)`, run the query on the held
 connection, or release it first. A factory from another package is not followed.
+
+To report Go requests, list `net/http` under `externalModules`. This covers
+`http.Get`, `Head`, `Post` and `PostForm`, and the `Serve` and `ListenAndServe`
+functions, with or without an assigned result. For
+`resp, err := http.Get(url)`, call `conn.Release()` before the request, or make
+the request before `pool.Acquire(ctx)`. `http.NewRequest` can stay where it is
+when its result is assigned. A request through a client, such as
+`http.DefaultClient.Do(req)`, inside a method that the holder calls, or by a helper in another file, is not
+reported, so check those by hand.
+
+"Could not prove whether the pgxpool connection is still held at `http.Get`"
+(with or without "because an earlier call received it") means that either an
+earlier call received the connection and the rule cannot tell whether that call
+released it, an uncalled closure captured and may release it, the connection was
+stored in a field or composite literal (`s.conn, err = s.pool.Acquire(ctx)`,
+`u.tx = tx`, or `u := &unit{tx: tx}`), or the request is inside a non-plain or
+non-adjacent error check (including `switch` error cases where `nil` has not yet
+been excluded). Release it where the reader can see it, with `conn.Release()` or
+`tx.Commit(ctx)` in the same function, or in a function of the same package that
+does so once, with no condition, or with `defer`. A parameter or variable with
+the name of such a function is not read. Inside the function, make the request
+after the release: in a helper of the same file, a request before it is
+reported.
+
+"Could not prove whether the pgxpool connection is held until the goroutine with
+`http.Get` ends" marks an assigned request in a goroutine that starts while its
+function holds a connection. Start the goroutine before the checkout or after the
+release. It follows the `unanalyzable` policy.

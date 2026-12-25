@@ -61,8 +61,7 @@ impl PreparedFactDemand {
         self.dynamodb_access_safety_files =
             plan.dynamodb_access_safety_scans.keys().cloned().collect();
         plan.complexity_paths = r::complexity::required_files(root, config, files, session)?;
-        plan.nested_control_paths =
-            r::nested_controls::required_files(root, config, files, sources)?;
+        plan.nested_control_paths = r::nested_controls::required_files(config, files)?;
         self.nested_control_files = plan.nested_control_paths.iter().cloned().collect();
         plan.test_reliability_paths =
             r::test_reliability::required_files(root, config, files, sources)?;

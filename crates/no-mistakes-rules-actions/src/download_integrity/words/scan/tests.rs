@@ -82,3 +82,79 @@ fn an_escaped_operator_character_leaves_the_next_operator_whole() {
         }
     }
 }
+
+#[test]
+fn plain_subshells_keep_last_argument_and_leave_lookalikes_alone() {
+    let plain = Dialect::Plain { literal: false };
+    let last_arg = |script: &str| {
+        run(script, false, false, false, plain)
+            .commands
+            .iter()
+            .filter_map(|command| {
+                let at = command.words.iter().position(|word| word.text == "tar")?;
+                command.words[at..].last().map(|word| word.text.clone())
+            })
+            .collect::<Vec<_>>()
+    };
+    for script in [
+        "(cd dist && tar -cf ../a.tar --verbose)",
+        "(cd dist && tar -cf ../a.tar --verbose) > log",
+        "(cd dist && tar -cf ../a.tar --verbose )",
+        "(cd dist && tar -cf ../a.tar --verbose;)",
+        "( (cd dist); tar -cf ../a.tar --verbose )",
+        "true && (tar --verbose)",
+        "if (tar --verbose); then :; fi",
+        "! (tar --verbose)",
+        "(tar --verbose > log)",
+        "(case $x in a) tar --verbose;; esac)",
+        "(case $x in a) tar --verbose; esac)",
+        "if (( x > 0 )); then tar --verbose; fi",
+        "[[ ( a == b ) ]] && tar --verbose",
+    ] {
+        assert_eq!(last_arg(script), ["--verbose"], "{script}");
+    }
+    for script in ["tar \"--verbose)\"", "tar '--verbose)'"] {
+        assert_eq!(last_arg(script), ["--verbose)"], "{script}");
+    }
+    assert_eq!(last_arg("tar --verbose\\)"), ["--verbose\\)"]);
+    assert_eq!(last_arg("tar \\( --verbose \\)"), ["\\)"]);
+    let array = run("x=(a b)", false, false, false, plain);
+    assert_eq!(
+        array.commands[0]
+            .words
+            .iter()
+            .map(|word| word.text.as_str())
+            .collect::<Vec<_>>(),
+        ["x=(a", "b)"]
+    );
+    assert_eq!(
+        run("!(b)", false, false, false, plain).commands[0].words[0].text,
+        "!(b)"
+    );
+    assert_eq!(
+        run("echo $(( 1 + 2 ))", false, false, false, plain).commands[0].words[1].text,
+        "$(( 1 + 2 ))"
+    );
+    assert_eq!(
+        run(
+            "diff <(tar --verbose) a",
+            false,
+            false,
+            false,
+            Dialect::Bourne
+        )
+        .process_substitutions
+        .len(),
+        1
+    );
+    assert_eq!(
+        run("echo $(tar --verbose)", false, false, false, plain)
+            .substitutions
+            .len(),
+        1
+    );
+    assert_eq!(
+        last_arg("case $x in a) tar --verbose;; esac"),
+        ["--verbose"]
+    );
+}

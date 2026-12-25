@@ -183,3 +183,62 @@ fn shell_tokens_follow_process_start_info_escaped_quotes() {
         "{trailing_slash:?}"
     );
 }
+
+#[test]
+fn plain_subshells_restore_working_dir_and_keep_outer_if_depth() {
+    let after_cd = scan_script(
+        "(cd scripts && echo hi)\nbash scripts/present.sh\n",
+        WorkingDir::Known(String::new()),
+        &dirs(),
+    );
+    assert!(
+        after_cd.iter().any(invocation("scripts/present.sh")),
+        "{after_cd:?}"
+    );
+
+    let inside_and_after = scan_script(
+        "(cd scripts && bash present.sh)\nbash scripts/present.sh\n",
+        WorkingDir::Known(String::new()),
+        &dirs(),
+    );
+    let paths: Vec<_> = inside_and_after
+        .iter()
+        .filter_map(|hit| match &hit.kind {
+            ScriptHitKind::Invocation { path, .. } => Some(path.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(paths, ["scripts/present.sh", "scripts/present.sh"]);
+
+    let if_subshell = scan_script(
+        "if (cd scripts && false); then cd other; fi\nbash scripts/present.sh\n",
+        WorkingDir::Known(String::new()),
+        &dirs(),
+    );
+    assert!(
+        if_subshell
+            .iter()
+            .any(|hit| matches!(hit.kind, ScriptHitKind::Unanalyzable { .. })),
+        "{if_subshell:?}"
+    );
+
+    for subshell in [
+        "(cd scripts && ./build.sh ${{ matrix.app }})\n./scripts/present.sh\n",
+        "(cd scripts && ./build.sh \"${{ matrix.app }}\")\n./scripts/present.sh\n",
+        "(cd scripts && ./build.sh $APP)\n./scripts/present.sh\n",
+    ] {
+        let hits = scan_script(subshell, WorkingDir::Known(String::new()), &dirs());
+        let paths: Vec<_> = hits
+            .iter()
+            .filter_map(|hit| match &hit.kind {
+                ScriptHitKind::Invocation { path, .. } => Some(path.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            paths,
+            ["scripts/build.sh", "scripts/present.sh"],
+            "{subshell}"
+        );
+    }
+}

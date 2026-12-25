@@ -8,29 +8,36 @@ pub(super) enum WorkflowPathFilters {
     NotFileTriggered,
 }
 
+/// The `paths` or `paths-ignore` list of one file event.
 #[derive(Clone, Debug)]
-pub(super) enum WorkflowPathPredicate {
+pub(super) struct WorkflowPathPredicate {
+    /// The option to edit, such as `on.pull_request.paths`.
+    pub(super) option: String,
+    patterns: EventPatterns,
+}
+
+#[derive(Clone, Debug)]
+enum EventPatterns {
     Paths(Vec<CompiledGlob>),
     PathsIgnore(Vec<CompiledGlob>),
 }
 
-impl WorkflowPathFilters {
-    pub(super) fn allows(&self, path: &str) -> bool {
-        match self {
-            WorkflowPathFilters::Unrestricted => true,
-            WorkflowPathFilters::Restricted(predicates) => {
-                predicates.iter().any(|predicate| predicate.allows(path))
-            }
-            WorkflowPathFilters::NotFileTriggered => false,
+impl WorkflowPathPredicate {
+    fn new(event: &str, patterns: EventPatterns) -> Self {
+        let key = match patterns {
+            EventPatterns::Paths(_) => "paths",
+            EventPatterns::PathsIgnore(_) => "paths-ignore",
+        };
+        Self {
+            option: format!("on.{event}.{key}"),
+            patterns,
         }
     }
-}
 
-impl WorkflowPathPredicate {
-    fn allows(&self, path: &str) -> bool {
-        match self {
-            WorkflowPathPredicate::Paths(patterns) => super::selected_by(patterns, path),
-            WorkflowPathPredicate::PathsIgnore(patterns) => !super::selected_by(patterns, path),
+    pub(super) fn allows(&self, path: &str) -> bool {
+        match &self.patterns {
+            EventPatterns::Paths(patterns) => super::selected_by(patterns, path),
+            EventPatterns::PathsIgnore(patterns) => !super::selected_by(patterns, path),
         }
     }
 }
@@ -51,9 +58,8 @@ pub(super) fn workflow_path_filters(value: &Value) -> WorkflowPathFilters {
         has_file_event = true;
         match event {
             EventPaths::Unrestricted => return WorkflowPathFilters::Unrestricted,
-            EventPaths::Paths(paths) => predicates.push(WorkflowPathPredicate::Paths(paths)),
-            EventPaths::PathsIgnore(paths) => {
-                predicates.push(WorkflowPathPredicate::PathsIgnore(paths));
+            EventPaths::Limited(patterns) => {
+                predicates.push(WorkflowPathPredicate::new(name, patterns));
             }
         }
     }
@@ -82,8 +88,27 @@ impl FileEventKind {
 
 enum EventPaths {
     Unrestricted,
-    Paths(Vec<CompiledGlob>),
-    PathsIgnore(Vec<CompiledGlob>),
+    Limited(EventPatterns),
+}
+
+/// How a workflow can start, apart from its path limits.
+pub(super) struct WorkflowStarts {
+    /// Other workflows can call it.
+    pub(super) by_call: bool,
+    /// Something else than a call can start it, or its `on` cannot be read.
+    pub(super) by_event: bool,
+}
+
+pub(super) fn workflow_starts(value: &Value) -> WorkflowStarts {
+    let events = value.get("on").map(workflow_events).unwrap_or_default();
+    let calls = events
+        .iter()
+        .filter(|(name, _)| *name == "workflow_call")
+        .count();
+    WorkflowStarts {
+        by_call: calls > 0,
+        by_event: calls == 0 || events.len() > calls,
+    }
 }
 
 fn workflow_events(on: &Value) -> Vec<(&str, Option<&Value>)> {
@@ -109,10 +134,10 @@ fn file_event(kind: FileEventKind, event: Option<&Value>) -> Option<EventPaths> 
         return None;
     }
     if let Some(paths) = event_path_patterns(map, "paths") {
-        return Some(EventPaths::Paths(paths));
+        return Some(EventPaths::Limited(EventPatterns::Paths(paths)));
     }
     if let Some(paths) = event_path_patterns(map, "paths-ignore") {
-        return Some(EventPaths::PathsIgnore(paths));
+        return Some(EventPaths::Limited(EventPatterns::PathsIgnore(paths)));
     }
     Some(EventPaths::Unrestricted)
 }

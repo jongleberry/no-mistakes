@@ -10,6 +10,16 @@ use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::config::v2::schema::EffectKindConfig;
 use std::path::PathBuf;
 
+/// A call that the policy leaves out, whatever it passes.
+pub(super) fn skips(site: &ResolvedCallSite, effect: &EffectKindConfig, excluded: &[NodeId]) -> bool {
+    exempt(effect, &site.source_callee)
+        || excluded.binary_search(&source_node(site)).is_ok()
+        || (!site.targets().is_empty()
+            && site
+                .targets()
+                .all(|c| c.node.is_some_and(|n| excluded.binary_search(n).is_ok())))
+}
+
 type TargetParam = (usize, (PathBuf, CallableId), super::Routes);
 
 impl EffectParamIndex<'_> {
@@ -68,12 +78,7 @@ impl EffectParamIndex<'_> {
         let mut candidates = Vec::new();
         for site in graph.resolved_call_sites() {
             if !filter.is_match(&site.file)
-                || exempt(effect, &site.source_callee)
-                || excluded.binary_search(&source_node(site)).is_ok()
-                || (!site.targets().is_empty()
-                    && site
-                        .targets()
-                        .all(|c| c.node.is_some_and(|n| excluded.binary_search(n).is_ok())))
+                || skips(site, effect, excluded)
             {
                 continue;
             }
@@ -102,7 +107,7 @@ impl EffectParamIndex<'_> {
                 sinks,
                 effect,
                 excluded,
-                mutated_exported_objects: &self.shared.mutated_exported_objects,
+                mutated_exported_objects: &self.shared.mutated_exports.changed,
                 depth: 0,
                 await_result: false,
             };

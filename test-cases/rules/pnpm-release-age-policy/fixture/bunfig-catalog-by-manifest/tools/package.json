@@ -1,0 +1,12 @@
+{
+  "name": "@acme/tools",
+  "private": true,
+  "workspaces": {
+    "packages": ["cli"],
+    "catalog": {
+      "@acme/ui": "workspace:*",
+      "@acme/kit": "^1.0.0",
+      "@acme/only-root": "^1.0.0"
+    }
+  }
+}

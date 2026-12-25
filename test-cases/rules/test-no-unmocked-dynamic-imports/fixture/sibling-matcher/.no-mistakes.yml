@@ -1,0 +1,11 @@
+# The config folder neither is in `web` nor contains it. Its `rootDir` does.
+version: 2
+tests:
+  jest:
+    configs: ["config/jest.config.js"]
+projects:
+  web:
+    root: web
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [web]

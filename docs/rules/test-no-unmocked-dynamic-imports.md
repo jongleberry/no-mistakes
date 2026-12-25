@@ -28,6 +28,9 @@ Scoping the rule to a project limits which tests it checks. Production files of
 that project stay production files, for this rule and for every other rule and
 command.
 
+A test that no matcher names would go unchecked without a word, so a Jest
+matcher that is written but cannot be read is reported.
+
 ## Valid example
 
 ```ts

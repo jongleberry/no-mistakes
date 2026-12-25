@@ -104,3 +104,79 @@ fn skipped_objects_suppress_only_the_count_inputs_they_affect() {
         &shape(options::Kind::TriggerCrossTableWrite)
     ));
 }
+
+#[test]
+fn parse_key_supports_optional_hash_suffix_and_scoped_paths() {
+    use super::sql_counts::parse_key;
+
+    let hashed = parse_key("@scope/pkg/queries.sql:12#3@a1b2c3d4e5f6").unwrap();
+    assert_eq!(hashed.file, "@scope/pkg/queries.sql");
+    assert_eq!(hashed.line, 12);
+    assert_eq!(hashed.position, "@scope/pkg/queries.sql:12#3");
+    assert_eq!(hashed.hash, Some("a1b2c3d4e5f6"));
+
+    let plain = parse_key("queries/report.sql:3#2").unwrap();
+    assert_eq!(plain.file, "queries/report.sql");
+    assert_eq!(plain.line, 3);
+    assert_eq!(plain.position, "queries/report.sql:3#2");
+    assert_eq!(plain.hash, None);
+
+    assert!(parse_key("queries/report.sql:3#2@").is_none());
+    assert!(parse_key("queries/report.sql:3#2@nothex").is_none());
+    assert!(parse_key("queries/report.sql:3#").is_none());
+}
+
+#[test]
+fn positions_matches_hashed_multisets_and_mixed_baselines() {
+    use super::file_changes::positions;
+    use std::collections::BTreeSet;
+
+    let set = |items: &[&str]| {
+        items
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect::<BTreeSet<_>>()
+    };
+
+    // Duplicate statement moved down plus a new distinct statement inserted above.
+    let before = set(&["a.sql:1#1@111111111111", "a.sql:3#2@222222222222"]);
+    let after = set(&[
+        "a.sql:1#1@111111111111",
+        "a.sql:3#2@111111111111",
+        "a.sql:5#3@222222222222",
+    ]);
+    let surplus = positions(&after, &before);
+    assert_eq!(surplus.added(), "added objects: a.sql:3#2@111111111111");
+    assert_eq!(
+        surplus.iter().map(String::as_str).collect::<Vec<_>>(),
+        ["a.sql:3#2@111111111111"]
+    );
+
+    // Mixed file: unhashed entries keep unclear message, but moved hashed entry is dropped.
+    let mixed_before = set(&["m.sql:1#1", "m.sql:3#2", "m.sql:5#3@aaaaaaaaaaaa"]);
+    let mixed_after = set(&[
+        "m.sql:1#1@111111111111",
+        "m.sql:3#2@222222222222",
+        "m.sql:5#3@333333333333",
+        "m.sql:7#4@aaaaaaaaaaaa",
+    ]);
+    let mixed = positions(&mixed_after, &mixed_before);
+    assert_eq!(
+        mixed.added(),
+        "m.sql rose from 3 to 4 (not in the baseline: m.sql:5#3@333333333333; a new statement can also be at another line, usually just above)"
+    );
+
+    // Mixed across files: hashed file is certain, unhashed file stays unclear.
+    let cross_before = set(&["h.sql:1#1@111111111111", "u.sql:1#1"]);
+    let cross_after = set(&[
+        "h.sql:1#1@222222222222",
+        "h.sql:3#2@111111111111",
+        "u.sql:1#1@333333333333",
+        "u.sql:3#2@444444444444",
+    ]);
+    let cross = positions(&cross_after, &cross_before);
+    assert_eq!(
+        cross.added(),
+        "added objects: h.sql:1#1@222222222222; u.sql rose from 1 to 2 (not in the baseline: u.sql:3#2@444444444444; a new statement can also be at another line, usually just above)"
+    );
+}

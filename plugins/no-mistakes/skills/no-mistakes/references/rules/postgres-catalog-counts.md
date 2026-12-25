@@ -171,30 +171,45 @@ This baseline has no cursor tables, but the catalog contains `search_cursors`.
 
 ### Statements that moved
 
-`sql-shape` and `sql-unanalyzable` keys are positions
-(`queries/report.sql:3#2`), and an edit above a statement changes its key. These
-selectors are compared per file:
+`sql-shape` and `sql-unanalyzable` keys record the relative path, starting line,
+occurrence number, and (in new findings) a 12-hex-character hash of the
+statement's normalized text: `queries/report.sql:3#2@a1b2c3d4e5f6`. The key
+printed in a finding is the exact key to paste into the baseline. A baseline may
+mix hashed keys and legacy `queries/report.sql:3#2` keys without a hash.
+
+Selectors are compared per file:
 
 - A file whose count did not change is not listed, even when its keys differ or
   one statement replaced another. Its old baseline keys stay valid.
   This holds also when the count of another file rises.
 - In a file without a key in the baseline, every statement is new and is listed
   under `added objects`.
-- In any other file whose count rose, the message reads `queries/insert.sql rose
-  from 3 to 4`. Because the baseline holds positions and not SQL text, it does
-  not list or point at individual statement positions that may only have moved.
-  Compare the file with its last reviewed version to find the new statement.
+- When every unmatched entry in the file carries a hash (and no baseline entry
+  in that file is unhashed), statements are matched first by `(position, hash)`
+  and then by `hash` as a multiset. Statements that only moved inside the file
+  are omitted, and the new appended, inserted, shifted, or duplicate statement
+  is listed under `added objects` with its exact line and pasteable key.
+- When a file still relies on unhashed baseline keys, the message reads
+  `queries/insert.sql rose from 3 to 4 (not in the baseline:
+  queries/insert.sql:7#4@<hash>; a new statement can also be at another line,
+  usually just above)`. Compare the file with its last reviewed version to find
+  the new statement.
 
-A falling count lists `removed objects` for a file that has no statement left,
-and otherwise names the file with its old and new count
-(`queries/trimmed.sql fell from 2 to 1`). A statement moved to another file is
+A falling count lists `removed objects` when removed entries are matched by
+hash or the file has no statement left, and otherwise the keys that are `only in
+the baseline`, with their old positions. A statement moved to another file is
 listed as added there.
 
-To accept a rise with only `added objects`, add those keys to the baseline. When
-the message says that a file `rose from` one count to another, replace that
-file's keys with its current ones: set the shape's array to `[]` for one run, and
-the finding lists every current key. Keys of files that the message does not name can stay, unless
-the next run reports that one of those counts fell.
+`no-mistakes` `0.118.0` reads baselines containing `@<short-hash>` keys with the
+same pass or fail result, and lists every position of a rising file for such
+keys.
+
+To accept a rise with only `added objects`, paste those exact keys into the
+baseline. When the message says that a file `rose from` one count to another,
+replace that file's keys with its current ones: set the shape's array to `[]`
+for one run, and the finding lists every current key. Keys of files that the
+message does not name can stay, unless the next run reports that one of those
+counts fell.
 
 ## Suppression
 
@@ -205,10 +220,12 @@ suppresses findings anchored to that migration.
 
 An increased count points to an added object's defining migration line when
 available. For SQL statements it points to a key under `added objects`, or else to
-line 1 of the first file whose count rose. A count change with no added object points to
-line 1 of the first migration. A baseline shape that is no longer configured is
-reported at its line in the baseline file. Use the reported line for a line directive. Prefer a targeted `exclude` for a
-generated object family that should stay outside the count.
+the first key, in line order, that the baseline lacks in a file whose count rose
+(which can be a moved statement when that file uses unhashed baseline keys). A
+count change with no added object points to line 1 of the first migration. A
+baseline shape that is no longer configured is reported at its line in the
+baseline file. Use the reported line for a line directive. Prefer a targeted
+`exclude` for a generated object family that should stay outside the count.
 
 ## Analysis
 

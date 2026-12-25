@@ -40,7 +40,10 @@ test(
     const [finding] = reportData.rules;
     assert.equal(finding.file, "queries/report.sql");
     assert.equal(finding.line, 1);
-    assert.match(finding.message, /; added objects: .+; queries\/middle\.sql rose from 3 to 4$/);
+    assert.match(
+      finding.message,
+      /; added objects: queries\/report\.sql:1#1@[0-9a-f]{12}, queries\/report\.sql:3#2@[0-9a-f]{12}; queries\/middle\.sql rose from 3 to 4 \(not in the baseline: /,
+    );
 
     if (addon?.endsWith(".node")) {
       const { check } = require("../../index.js");

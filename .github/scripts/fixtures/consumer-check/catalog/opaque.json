@@ -8,7 +8,7 @@
     {
       "rule": "postgres-catalog-counts",
       "target": "buds",
-      "message": "buds: count increased from 1 to 2; sprout.mts rose from 1 to 2"
+      "message": "buds: count increased from 1 to 2; sprout.mts rose from 1 to 2 (not in the baseline: sprout.mts:1#1, sprout.mts:3#2; a new statement can also be at another line, usually just above)"
     }
   ],
   "sqlVerdicts": [

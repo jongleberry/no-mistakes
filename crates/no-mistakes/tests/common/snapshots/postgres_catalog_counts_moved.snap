@@ -13,10 +13,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "queries/report.sql",
-          "line": 1,
-          "message": "distinct: count increased from 3 to 4; queries/report.sql rose from 1 to 2",
+          "line": 3,
+          "message": "distinct: count increased from 3 to 4; queries/report.sql rose from 1 to 2 (not in the baseline: queries/report.sql:3#2@6d41a72e3eb7; a new statement can also be at another line, usually just above)",
           "rule": "postgres-catalog-counts",
-          "sourceLine": "SELECT DISTINCT carrier FROM parcels;",
+          "sourceLine": "SELECT DISTINCT weight FROM parcels;",
+          "target": "distinct"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "added-hashed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/report.sql",
+          "line": 3,
+          "message": "distinct: count increased from 3 to 4; added objects: queries/report.sql:3#2@6d41a72e3eb7",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "SELECT DISTINCT weight FROM parcels;",
           "target": "distinct"
         }
       ],
@@ -43,9 +72,67 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/report.sql",
           "line": 1,
-          "message": "distinct: count increased from 3 to 6; added objects: queries/report.sql:1#1, queries/report.sql:3#2; queries/middle.sql rose from 3 to 4",
+          "message": "distinct: count increased from 3 to 6; added objects: queries/report.sql:1#1@1d1d8d8ba494, queries/report.sql:3#2@6d41a72e3eb7; queries/middle.sql rose from 3 to 4 (not in the baseline: queries/middle.sql:9#3@1d1d8d8ba494, queries/middle.sql:12#4@6d41a72e3eb7; a new statement can also be at another line, usually just above)",
           "rule": "postgres-catalog-counts",
           "sourceLine": "SELECT DISTINCT carrier FROM parcels;",
+          "target": "distinct"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "duplicate-hashed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/duplicate.sql",
+          "line": 3,
+          "message": "distinct: count increased from 1 to 2; added objects: queries/duplicate.sql:3#2@0568f4fbe8f4",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "SELECT DISTINCT depot FROM parcels;",
+          "target": "distinct"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "duplicate-old": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/duplicate.sql",
+          "line": 3,
+          "message": "distinct: count increased from 1 to 2; queries/duplicate.sql rose from 1 to 2 (not in the baseline: queries/duplicate.sql:3#2@0568f4fbe8f4; a new statement can also be at another line, usually just above)",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "SELECT DISTINCT depot FROM parcels;",
           "target": "distinct"
         }
       ],
@@ -72,6 +159,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "equal-hashed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "inserted": {
     "exitCode": 1,
     "report": {
@@ -83,10 +182,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "queries/insert.sql",
-          "line": 1,
-          "message": "distinct: count increased from 3 to 4; queries/insert.sql rose from 3 to 4",
+          "line": 7,
+          "message": "distinct: count increased from 3 to 4; queries/insert.sql rose from 3 to 4 (not in the baseline: queries/insert.sql:7#4@6d41a72e3eb7; a new statement can also be at another line, usually just above)",
           "rule": "postgres-catalog-counts",
-          "sourceLine": "SELECT DISTINCT depot FROM parcels;",
+          "sourceLine": "SELECT DISTINCT weight FROM parcels;",
+          "target": "distinct"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "inserted-hashed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/insert.sql",
+          "line": 3,
+          "message": "distinct: count increased from 3 to 4; added objects: queries/insert.sql:3#2@1d1d8d8ba494",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "SELECT DISTINCT carrier FROM parcels;",
           "target": "distinct"
         }
       ],
@@ -112,10 +240,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "queries/middle.sql",
-          "line": 1,
-          "message": "distinct: count increased from 4 to 6; queries/middle.sql rose from 3 to 4; queries/report.sql rose from 1 to 2",
+          "line": 9,
+          "message": "distinct: count increased from 4 to 6; queries/middle.sql rose from 3 to 4 (not in the baseline: queries/middle.sql:9#3@1d1d8d8ba494, queries/middle.sql:12#4@6d41a72e3eb7; a new statement can also be at another line, usually just above); queries/report.sql rose from 1 to 2 (not in the baseline: queries/report.sql:3#2@6d41a72e3eb7; a new statement can also be at another line, usually just above)",
           "rule": "postgres-catalog-counts",
-          "sourceLine": "SELECT DISTINCT depot",
+          "sourceLine": "SELECT DISTINCT carrier",
+          "target": "distinct"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed-hashes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/insert.sql",
+          "line": 5,
+          "message": "distinct: count increased from 3 to 4; queries/insert.sql rose from 3 to 4 (not in the baseline: queries/insert.sql:5#3@1375b3c2ebd5; a new statement can also be at another line, usually just above)",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "SELECT DISTINCT route FROM parcels;",
           "target": "distinct"
         }
       ],
@@ -142,9 +299,67 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/report.sql",
           "line": 1,
-          "message": "distinct: count increased from 2 to 4; added objects: queries/report.sql:1#1, queries/report.sql:3#2",
+          "message": "distinct: count increased from 2 to 4; added objects: queries/report.sql:1#1@1d1d8d8ba494, queries/report.sql:3#2@6d41a72e3eb7",
           "rule": "postgres-catalog-counts",
           "sourceLine": "SELECT DISTINCT carrier FROM parcels;",
+          "target": "distinct"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "relocated-hashed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/relocated.sql",
+          "line": 3,
+          "message": "distinct: count increased from 3 to 4; added objects: queries/relocated.sql:3#2@1375b3c2ebd5",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "SELECT DISTINCT route FROM parcels;",
+          "target": "distinct"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "relocated-old": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/relocated.sql",
+          "line": 3,
+          "message": "distinct: count increased from 3 to 4; queries/relocated.sql rose from 1 to 2 (not in the baseline: queries/relocated.sql:3#2@1375b3c2ebd5; a new statement can also be at another line, usually just above)",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "SELECT DISTINCT route FROM parcels;",
           "target": "distinct"
         }
       ],
@@ -171,7 +386,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "distinct: count decreased from 4 to 3; lower the baseline; queries/trimmed.sql fell from 2 to 1",
+          "message": "distinct: count decreased from 4 to 3; lower the baseline; queries/trimmed.sql fell from 2 to 1 (only in the baseline: queries/trimmed.sql:2#2; a removed statement can also have been at another line, usually just above)",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{\"formatVersion\":2,\"coverage\":\"complete\",\"tables\":{}}",
+          "target": "distinct"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "removed-hashed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "distinct: count decreased from 4 to 3; lower the baseline; removed objects: queries/trimmed.sql:2#2@6d41a72e3eb7",
           "rule": "postgres-catalog-counts",
           "sourceLine": "{\"formatVersion\":2,\"coverage\":\"complete\",\"tables\":{}}",
           "target": "distinct"
@@ -199,10 +443,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "queries/shifted.sql",
-          "line": 1,
-          "message": "distinct: count increased from 2 to 3; queries/shifted.sql rose from 2 to 3",
+          "line": 7,
+          "message": "distinct: count increased from 2 to 3; queries/shifted.sql rose from 2 to 3 (not in the baseline: queries/shifted.sql:7#3@1375b3c2ebd5; a new statement can also be at another line, usually just above)",
           "rule": "postgres-catalog-counts",
-          "sourceLine": "-- Parcel lookup queries.",
+          "sourceLine": "SELECT DISTINCT route FROM parcels;",
+          "target": "distinct"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shifted-hashed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/shifted.sql",
+          "line": 5,
+          "message": "distinct: count increased from 2 to 3; added objects: queries/shifted.sql:5#2@1d1d8d8ba494",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "SELECT DISTINCT carrier FROM parcels;",
           "target": "distinct"
         }
       ],
@@ -228,10 +501,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "queries/middle.sql",
-          "line": 1,
-          "message": "distinct: count increased from 3 to 4; queries/middle.sql rose from 3 to 4",
+          "line": 9,
+          "message": "distinct: count increased from 3 to 4; queries/middle.sql rose from 3 to 4 (not in the baseline: queries/middle.sql:9#3@1d1d8d8ba494, queries/middle.sql:12#4@6d41a72e3eb7; a new statement can also be at another line, usually just above)",
           "rule": "postgres-catalog-counts",
-          "sourceLine": "SELECT DISTINCT depot",
+          "sourceLine": "SELECT DISTINCT carrier",
           "target": "distinct"
         }
       ],

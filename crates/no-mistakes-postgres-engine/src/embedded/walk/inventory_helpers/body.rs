@@ -15,6 +15,9 @@ pub(super) struct ModuleContext<'a> {
 
     pub imported_namespaces: &'a crate::fx::FxHashSet<String>,
     pub library: &'a crate::fx::FxHashSet<String>,
+    pub library_statements: &'a super::library_statements::LibraryStatements,
+    /// Local names of library functions that open a transaction.
+    pub openers: &'a crate::fx::FxHashSet<String>,
     /// Declaration starts of the transactions to track, empty for helper summaries.
     pub opened: &'a crate::fx::FxHashSet<u32>,
     pub module_objects: &'a super::ModuleObjects,
@@ -22,6 +25,7 @@ pub(super) struct ModuleContext<'a> {
     pub derived: &'a crate::fx::FxHashSet<String>,
     pub unused_results: &'a crate::fx::FxHashSet<(u32, u32)>,
     pub sql_names: &'a super::SqlNames,
+    pub value_uses: &'a crate::fx::FxHashSet<(u32, u32)>,
 }
 
 #[derive(Clone)]
@@ -35,7 +39,8 @@ pub(super) enum ScopeBinding {
     Tracked(TrackedBinding),
     LocalFn(u32),
     Imported(super::HelperCallee),
-    Options(super::body_spread::Fields),
+    /// An object built once whose properties are known.
+    Options(super::library_built::Built),
     Statement(Option<(ExecutorOrigin, (u32, u32))>),
     /// A parameter whose value is older than any transaction in scope.
     Parameter,

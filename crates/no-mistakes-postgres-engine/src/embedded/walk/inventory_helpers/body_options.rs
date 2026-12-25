@@ -1,5 +1,6 @@
 use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
+use super::body_proof::Held;
 use super::body_spread::{static_name, Later};
 use super::model::{ExecutorSlot, HelperCallee, InventoryEffect};
 use super::opened::property;
@@ -95,8 +96,16 @@ pub(super) fn forward_known<'a>(
         return false;
     };
     for (key, held) in fields {
-        let Some(origin) = held.executor().map(|binding| binding.origin.clone()) else {
-            continue;
+        let (origin, slot) = match held {
+            Held::Executor(binding) => (
+                binding.origin,
+                ExecutorSlot::OptionProperty(arg_index, key.clone()),
+            ),
+            Held::Holder(binding) => (
+                binding.origin,
+                ExecutorSlot::OptionHolder(arg_index, key.clone()),
+            ),
+            Held::Another | Held::Unread => continue,
         };
         match walker.later(rest, &key) {
             Later::Replaces => {}
@@ -106,7 +115,7 @@ pub(super) fn forward_known<'a>(
                 origin,
                 call_span: (call.span.start, call.span.end),
                 callee: callee.clone(),
-                target_slot: ExecutorSlot::OptionProperty(arg_index, key),
+                target_slot: slot,
                 passthrough_options: false,
             }),
         }

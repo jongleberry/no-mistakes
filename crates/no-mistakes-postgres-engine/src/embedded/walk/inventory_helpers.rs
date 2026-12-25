@@ -31,7 +31,12 @@ mod body_stmts;
 mod body_unread;
 mod collect;
 mod invocation;
+mod invocation_callee;
+mod library_built;
+mod library_sql;
+mod library_statements;
 mod model;
+mod model_slot;
 mod opened;
 mod opened_calls;
 mod opened_derived;
@@ -40,6 +45,7 @@ mod sql_concat;
 mod sql_scan;
 mod sql_summary;
 mod sql_text;
+mod value_uses;
 
 pub use body_copy::ModuleObjects;
 pub(in crate::embedded::walk) use collect::collect;
@@ -66,8 +72,11 @@ pub struct InventoryHelpers {
     pub scoped: FxHashMap<u32, InventoryHelper>,
     pub imports: FxHashMap<u32, HelperCallee>,
     pub library: FxHashSet<String>,
+    pub library_statements: library_statements::LibraryStatements,
     pub sql_names: SqlNames,
     pub module_objects: ModuleObjects,
+    /// Spans of the arguments that only hand over a value.
+    pub value_uses: FxHashSet<(u32, u32)>,
     /// Line of each followed call, by span.
     pub call_lines: FxHashMap<(u32, u32), u32>,
     pub queries: std::collections::BTreeMap<(u32, u32), EmbeddedSqlCall>,

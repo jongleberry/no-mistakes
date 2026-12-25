@@ -39,7 +39,12 @@ impl ScopeVisitor<'_> {
         // Only `UnreadUse` effects depend on dropped results, and none is a gap.
         let unused_results = FxHashSet::default();
         let derived = super::opened_derived::derived_names(program, &opened);
+        // The same tables as a helper summary, so what is quiet there is quiet here.
+        let openers = super::library_statements::openers(program, self.executor_options);
         let ctx = ModuleContext {
+            openers: &openers,
+            library_statements: &self.inventory_helpers.library_statements,
+            value_uses: &self.inventory_helpers.value_uses,
             executor_bindings: self.bindings,
             imported_namespaces: &self.constant_namespaces,
             library: &self.inventory_helpers.library,
@@ -147,10 +152,11 @@ impl<'a> BodyWalker<'a, '_> {
         let Expression::Identifier(object) = &member.object else {
             return None;
         };
-        let Some(ScopeBinding::Options(fields)) = self.lookup_binding(object.name.as_str()) else {
+        let Some(ScopeBinding::Options(built)) = self.lookup_binding(object.name.as_str()) else {
             return None;
         };
-        fields
+        built
+            .fields
             .iter()
             .find(|(key, _)| key == member.property.name.as_str())
             .and_then(|(_, held)| held.executor().cloned())

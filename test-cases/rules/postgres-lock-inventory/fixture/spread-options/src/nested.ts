@@ -32,3 +32,29 @@ export async function twoLevels(id: string) {
   const input = { queryOptions: options };
   await lockNested(id, input);
 }
+
+// The lock runs through the inner object and not through the `query` beside it.
+export async function besideQuery(id: string) {
+  await using tx = await beginTransaction();
+  const options = { query: tx };
+  const input = { query: tx, queryOptions: options };
+  await lockNested(id, input);
+}
+
+export async function besideQueryInHelper(id: string) {
+  await using tx = await beginTransaction();
+  await lockNestedBeside(id, tx);
+}
+
+async function lockNestedBeside(id: string, query: any) {
+  const options = { query };
+  const input = { query, queryOptions: options };
+  await lockNested(id, { ...input, notify: false });
+}
+
+export async function besideOtherKey(id: string) {
+  await using tx = await beginTransaction();
+  const options = { client: tx };
+  const input = { query: tx, queryOptions: options };
+  await lockNestedClient(id, input);
+}

@@ -16,6 +16,8 @@ use oxc_ast::ast::Expression;
 #[derive(Clone)]
 pub(super) enum Held {
     Executor(TrackedBinding),
+    /// An options object built before, whose `query` is this executor.
+    Holder(TrackedBinding),
     /// Known to be no transaction that the walk follows.
     Another,
     Unread,
@@ -25,6 +27,14 @@ impl Held {
     pub(super) fn executor(&self) -> Option<&TrackedBinding> {
         match self {
             Self::Executor(binding) => Some(binding),
+            Self::Holder(_) | Self::Another | Self::Unread => None,
+        }
+    }
+
+    /// The executor held directly or one level further down.
+    pub(super) fn any_executor(&self) -> Option<&TrackedBinding> {
+        match self {
+            Self::Executor(binding) | Self::Holder(binding) => Some(binding),
             Self::Another | Self::Unread => None,
         }
     }
@@ -66,7 +76,7 @@ impl<'a> BodyWalker<'a, '_> {
                 !self.ctx.opened.is_empty()
                     && property(&binding.origin).is_none_or(|name| name == "query")
             }
-            Held::Unread => false,
+            Held::Holder(_) | Held::Unread => false,
         };
         if replaces {
             Later::Replaces
@@ -80,9 +90,7 @@ impl<'a> BodyWalker<'a, '_> {
     pub(super) fn mark_parameters(&mut self) {
         let followed = |binding: &ScopeBinding| match binding {
             ScopeBinding::Tracked(_) => true,
-            ScopeBinding::Options(fields) => {
-                fields.iter().any(|(_, held)| held.executor().is_some())
-            }
+            ScopeBinding::Options(built) => built.executors().next().is_some(),
             _ => false,
         };
         if self.ctx.opened.is_empty() || self.scopes.iter().flat_map(|s| s.values()).any(followed) {

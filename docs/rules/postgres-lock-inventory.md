@@ -36,7 +36,9 @@ be made from the same transaction. The rule then lists the lock behind the call 
 A later spread or computed key that may replace the executor also leaves a gap. Passing a
 transaction to a function imported from
 `importSpecifier` does not by itself add a gap. The rule trusts that library
-boundary and does not inspect the library's implementation. Queries in a
+boundary and does not inspect the library's implementation. A project can
+declare which argument of a library function is SQL, so the locks written there
+are listed and a key or a label is never read as a statement. Queries in a
 visible transaction callback still count.
 
 When a partially parsed SQL file contains a recovered routine or procedural

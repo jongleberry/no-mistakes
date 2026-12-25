@@ -1,5 +1,6 @@
 //! What an effect of a helper means for the executor that a call passes to it.
 
+use super::super::model_slot::{origin_matches_slot, passes_on};
 use super::{ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,7 +35,9 @@ impl InventoryEffect {
             }
         }
         if let (
-            ExecutorOrigin::ParamProp(_, prop) | ExecutorOrigin::ParamUnmodeled(_, Some(prop)),
+            ExecutorOrigin::ParamProp(_, prop)
+            | ExecutorOrigin::ParamMember(_, prop)
+            | ExecutorOrigin::ParamUnmodeled(_, Some(prop)),
             Some(slot_prop),
         ) = (origin, slot.property())
         {
@@ -82,7 +85,7 @@ impl InventoryEffect {
                 callee: Some(callee),
                 target_slot,
                 ..
-            } if origin_matches_slot(origin, slot) => EffectResolution::ForwardCall {
+            } if passes_on(origin, slot, target_slot) => EffectResolution::ForwardCall {
                 callee,
                 target_slot: target_slot.clone(),
             },
@@ -96,7 +99,7 @@ fn stays_whole(origin: &ExecutorOrigin, slot: &ExecutorSlot) -> bool {
     match origin {
         ExecutorOrigin::Param(_) | ExecutorOrigin::Rest(..) => true,
         ExecutorOrigin::ParamProp(..) => matches!(slot, ExecutorSlot::OptionHolder(..)),
-        ExecutorOrigin::ParamUnmodeled(..) => false,
+        ExecutorOrigin::ParamMember(..) | ExecutorOrigin::ParamUnmodeled(..) => false,
     }
 }
 
@@ -133,17 +136,5 @@ fn whole_object(
             Some(ExecutorSlot::OptionHolder(*arg, key.clone()))
         }
         _ => None,
-    }
-}
-
-fn origin_matches_slot(origin: &ExecutorOrigin, slot: &ExecutorSlot) -> bool {
-    match (origin, slot) {
-        (ExecutorOrigin::Param(_), ExecutorSlot::Positional(_)) => true,
-        (ExecutorOrigin::ParamProp(_, prop), ExecutorSlot::Positional(_)) => prop == "query",
-        (
-            ExecutorOrigin::ParamProp(_, prop),
-            ExecutorSlot::OptionProperty(_, slot_prop) | ExecutorSlot::OptionHolder(_, slot_prop),
-        ) => prop == slot_prop,
-        _ => false,
     }
 }

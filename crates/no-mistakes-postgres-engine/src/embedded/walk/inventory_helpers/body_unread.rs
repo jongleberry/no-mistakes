@@ -78,9 +78,9 @@ impl<'a> BodyWalker<'a, '_> {
             value => {
                 let origins = match value {
                     Expression::Identifier(id) => match self.lookup_binding(id.name.as_str()) {
-                        Some(ScopeBinding::Options(fields)) => fields
-                            .iter()
-                            .filter_map(|(_, held)| Some(held.executor()?.origin.clone()))
+                        Some(ScopeBinding::Options(built)) => built
+                            .executors()
+                            .map(|(_, binding)| binding.origin.clone())
                             .collect(),
                         _ => self.tracked_origins(value),
                     },

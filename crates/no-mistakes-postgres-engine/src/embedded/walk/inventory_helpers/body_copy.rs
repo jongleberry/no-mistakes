@@ -1,8 +1,9 @@
 //! Copies of an options object that a helper receives.
 
-use super::body::{BodyWalker, TrackedBinding};
+use super::body::{BodyWalker, ScopeBinding, TrackedBinding};
 use super::body_alias::resolve_tracked_expr;
 use super::body_spread::{static_name, Later};
+use super::library_built::Built;
 use super::model::{ExecutorOrigin, InventoryEffect};
 use super::opened::property;
 use crate::fx::{FxHashMap, FxHashSet};
@@ -78,6 +79,29 @@ impl<'a> BodyWalker<'a, '_> {
         let name = id.name.as_str();
         let visible = self.lookup_binding(name).is_none() || self.module_level(name);
         self.ctx.module_objects.get(name).filter(|_| visible)
+    }
+
+    /// Bind the `const` object literal `init`: its known properties, or the
+    /// options parameter that it copies.
+    pub(super) fn bind_object(
+        &mut self,
+        name: &str,
+        object: &ObjectExpression<'a>,
+        init: &Expression<'a>,
+    ) -> bool {
+        let binding = if let Some(fields) = self.object_fields(object) {
+            let built = Built::new(object, fields);
+            if built.executors().next().is_none() {
+                self.visit_other_fields(init);
+            }
+            ScopeBinding::Options(built)
+        } else if let Some(copy) = self.copy_parameter(object) {
+            ScopeBinding::Tracked(copy)
+        } else {
+            return false;
+        };
+        self.bind_in_scope(name.to_owned(), binding);
+        true
     }
 
     /// `const quiet = { ...options, notify: false }` in a helper: what `quiet`

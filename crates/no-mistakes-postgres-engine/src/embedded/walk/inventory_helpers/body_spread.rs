@@ -1,7 +1,8 @@
 //! Options objects whose properties are all known, and spreads of them.
 
-use super::body::{BodyWalker, ScopeBinding};
+use super::body::BodyWalker;
 use super::body_proof::Held;
+use super::library_built::built;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     Expression, LogicalOperator, ObjectExpression, ObjectPropertyKind, PropertyKey,
@@ -42,13 +43,7 @@ pub(super) fn static_name(key: &PropertyKey<'_>) -> Option<String> {
 impl<'a> BodyWalker<'a, '_> {
     /// The properties of the object that `value` names, when all are known.
     pub(super) fn known_fields(&self, value: &Expression<'a>) -> Option<&Fields> {
-        let Expression::Identifier(id) = unwrap_ts_wrappers(value) else {
-            return None;
-        };
-        match self.lookup_binding(id.name.as_str()) {
-            Some(ScopeBinding::Options(fields)) => Some(fields),
-            _ => None,
-        }
+        built(self, value).map(|built| &built.fields)
     }
 
     /// The properties of an object literal, `None` when one cannot be read or when
@@ -75,8 +70,8 @@ impl<'a> BodyWalker<'a, '_> {
             };
             for (key, held) in &added {
                 let executor =
-                    |(name, old): &(String, Held)| name == key && old.executor().is_some();
-                if matches!(held, Held::Unread) && fields.iter().any(executor) {
+                    |(name, old): &(String, Held)| name == key && old.any_executor().is_some();
+                if matches!(held, Held::Holder(_) | Held::Unread) && fields.iter().any(executor) {
                     return None;
                 }
             }
@@ -88,13 +83,18 @@ impl<'a> BodyWalker<'a, '_> {
 
     fn field_value(&self, value: &Expression<'a>) -> Option<Held> {
         let held = self.held(value);
-        // An executor one level further down is not tracked.
-        let readable = !matches!(held, Held::Unread)
-            || matches!(unwrap_ts_wrappers(value), Expression::Identifier(_))
-                && self.known_fields(value).is_none_or(|nested| {
-                    nested.iter().all(|(_, inner)| inner.executor().is_none())
-                });
-        readable.then_some(held)
+        if !matches!(held, Held::Unread) {
+            return Some(held);
+        }
+        if !matches!(unwrap_ts_wrappers(value), Expression::Identifier(_)) {
+            return None;
+        }
+        let nested = built(self, value).is_some_and(|built| built.executors().next().is_some());
+        if nested {
+            // Only `{ query: tx }` is followed as an object inside this one.
+            return self.query_holder(value).map(Held::Holder);
+        }
+        Some(held)
     }
 
     /// What `properties` do to a `key` that was set before them.

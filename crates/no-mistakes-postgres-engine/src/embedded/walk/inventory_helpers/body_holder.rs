@@ -2,6 +2,7 @@
 
 use super::body::{BodyWalker, TrackedBinding};
 use super::body_alias::resolve_tracked_expr;
+use super::body_proof::Held;
 use super::body_spread::{static_name, Later};
 use super::model::ExecutorOrigin;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -47,9 +48,11 @@ impl<'a> BodyWalker<'a, '_> {
         };
         let mut held = fields
             .iter()
-            .filter_map(|(key, held)| Some((key, held.executor()?)));
+            .filter_map(|(key, held)| Some((key, held.any_executor()?, held)));
         match (held.next(), held.next()) {
-            (Some((key, binding)), None) if key == "query" => Some(binding.clone()),
+            (Some((key, binding, Held::Executor(_))), None) if key == "query" => {
+                Some(binding.clone())
+            }
             _ => None,
         }
     }

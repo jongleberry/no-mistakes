@@ -389,10 +389,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/nested.ts",
-          "line": 32,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 33,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#3). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const input = { queryOptions: options };",
+          "sourceLine": "await lockNested(id, input);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 41,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNested(id, input);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 46,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNestedBeside(id, tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const input = { query: tx, queryOptions: options };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const input = { query: tx, queryOptions: options };",
           "target": "unanalyzable"
         },
         {
@@ -919,10 +951,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/nested.ts",
-          "line": 32,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 33,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#3). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const input = { queryOptions: options };",
+          "sourceLine": "await lockNested(id, input);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 41,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNested(id, input);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 46,
+          "message": "new PostgreSQL lock site (for-update, 2e669659046c53d84933b514e6a239b3#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockNestedBeside(id, tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const input = { query: tx, queryOptions: options };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const input = { query: tx, queryOptions: options };",
           "target": "unanalyzable"
         },
         {
@@ -1268,10 +1332,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/nested.ts",
-          "line": 32,
-          "message": "src/nested.ts:32: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "line": 58,
+          "message": "src/nested.ts:58: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
-          "sourceLine": "const input = { queryOptions: options };",
+          "sourceLine": "const input = { query: tx, queryOptions: options };",
           "target": "unanalyzable"
         },
         {

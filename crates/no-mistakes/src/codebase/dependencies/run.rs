@@ -14,6 +14,25 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
         if kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
         }
+        if matches!(
+            kind,
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftManifestIncomplete
+                | crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftXcodeIncomplete
+        ) {
+            if let Some(file) = &diagnostic.file {
+                let line = diagnostic
+                    .line
+                    .map(|line| format!(":{line}"))
+                    .unwrap_or_default();
+                crate::diagnostics::print_stderr(format_args!(
+                    "warning: {}{}: {}",
+                    file.display(),
+                    line,
+                    diagnostic.detail
+                ));
+            }
+            continue;
+        }
         let suffix = match kind {
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder => "",
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource => {

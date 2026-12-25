@@ -46,6 +46,9 @@ command again.
 
 An unread file is not named in these cases:
 
+- An unread Swift file is not reported as `unreadable-source` by `dependencies`,
+  `dependents`, or plans, and Swift and .NET plans name no unread sources
+  (including queue sources).
 - A plan names only files of its own language and queue sources. A Vitest or
   Playwright plan names none, although a test can reach a page through a backend
   file. Check with `dependents` on the changed file.

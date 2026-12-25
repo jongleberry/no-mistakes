@@ -4,13 +4,12 @@ use super::{
 };
 use crate::analysis::app_text::controls::{input_type_uses_value_text, is_labelable};
 
-impl AppTextVisitor<'_> {
+impl AppTextVisitor<'_, '_, '_> {
     pub(super) fn element_selector_refs(
         &self,
         opening: &oxc_ast::ast::JSXOpeningElement<'_>,
     ) -> Vec<SelectorRef> {
-        let defs = self.scoped_static_identifier_defaults;
-        selector_refs(opening, self.source, self.settings, defs)
+        selector_refs(opening, self.source, self.settings, self.scoped_defaults)
     }
 
     pub(super) fn element_role(
@@ -18,8 +17,7 @@ impl AppTextVisitor<'_> {
         opening: &oxc_ast::ast::JSXOpeningElement<'_>,
         tag: Option<&str>,
     ) -> Option<String> {
-        let defs = self.scoped_static_identifier_defaults;
-        element_role(opening, tag, self.source, defs)
+        element_role(opening, tag, self.source, self.scoped_defaults)
     }
 
     pub(super) fn collect_control_by_id(
@@ -29,12 +27,7 @@ impl AppTextVisitor<'_> {
         role: Option<String>,
         refs: &[SelectorRef],
     ) {
-        let labelable = is_labelable(
-            opening,
-            tag,
-            self.source,
-            self.scoped_static_identifier_defaults,
-        );
+        let labelable = is_labelable(opening, tag, self.source, self.scoped_defaults);
         if !labelable && role.is_none() {
             return;
         }
@@ -149,12 +142,7 @@ impl AppTextVisitor<'_> {
         let target_control = target_control_id.is_none().then(|| ControlTextTarget {
             role,
             hidden: self.hidden_depth > 0,
-            labelable: is_labelable(
-                opening,
-                tag,
-                self.source,
-                self.scoped_static_identifier_defaults,
-            ),
+            labelable: is_labelable(opening, tag, self.source, self.scoped_defaults),
             selector_refs: refs.to_vec(),
         });
         self.pending_labels.push(PendingLabel {
@@ -172,11 +160,7 @@ impl AppTextVisitor<'_> {
         refs: &[SelectorRef],
     ) {
         if tag != Some("input")
-            || !input_type_uses_value_text(
-                opening,
-                self.source,
-                self.scoped_static_identifier_defaults,
-            )
+            || !input_type_uses_value_text(opening, self.source, self.scoped_defaults)
         {
             return;
         }

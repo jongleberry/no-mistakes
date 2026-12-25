@@ -18,6 +18,12 @@ A language source that cannot be read appears in `diagnostics` as
 its encoding or permissions; see
 [source encodings](../../limits-and-fallbacks.md#source-encodings).
 
+When a scanned Swift package manifest cannot be read completely, JSON and YAML
+reports include a `swift-manifest-incomplete` diagnostic naming the manifest
+and, where known, the line of the unreadable declaration. Known edges remain
+visible; the exit code is unchanged. Every format also prints the gaps on
+stderr. See [`dependents`](dependents.md).
+
 ```sh
 no-mistakes dependencies src/api.mts --root . --format json
 ```

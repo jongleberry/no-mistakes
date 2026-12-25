@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/opaque.rs",
           "line": 15,
-          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 15, column 20; repair source syntax so this check can verify the file",
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 15, column 20; the file is valid Rust, so move the branches out of the macro, or add a suppression with a reason, so this check can verify the file",
           "rule": "complexity",
           "sourceLine": "let _matched = matches!(candidate, Some(flag) if flag);",
           "target": "unanalyzable"
@@ -45,7 +45,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "domain": "filesystem",
           "file": "src/opaque.rs",
           "line": 2,
-          "reason": "cannot verify complexity: could not analyze Rust macro arguments on line 2, column 20; repair source syntax so this check can verify the file",
+          "reason": "cannot verify complexity: could not analyze Rust macro arguments on line 2, column 20; the file is valid Rust, so move the branches out of the macro, or add a suppression with a reason, so this check can verify the file",
           "rule": "complexity",
           "sourceFile": "src/opaque.rs",
           "sourceLine": "let _matched = matches!(candidate, Some(flag) if flag); // no-mistakes-disable-line complexity"
@@ -79,7 +79,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/two_macros.rs",
           "line": 2,
-          "message": "Review opaque Rust macros.: cannot verify complexity: could not analyze Rust macro arguments on line 2, column 42; repair source syntax so this check can verify the file",
+          "message": "Review opaque Rust macros.: cannot verify complexity: could not analyze Rust macro arguments on line 2, column 42; the file is valid Rust, so move the branches out of the macro, or add a suppression with a reason, so this check can verify the file",
           "rule": "complexity",
           "sourceLine": "(matches!(left, Some(flag) if flag), matches!(right, Some(flag) if flag))",
           "target": "unanalyzable"
@@ -87,7 +87,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/two_macros.rs",
           "line": 2,
-          "message": "Review opaque Rust macros.: cannot verify complexity: could not analyze Rust macro arguments on line 2, column 6; repair source syntax so this check can verify the file",
+          "message": "Review opaque Rust macros.: cannot verify complexity: could not analyze Rust macro arguments on line 2, column 6; the file is valid Rust, so move the branches out of the macro, or add a suppression with a reason, so this check can verify the file",
           "rule": "complexity",
           "sourceLine": "(matches!(left, Some(flag) if flag), matches!(right, Some(flag) if flag))",
           "target": "unanalyzable"

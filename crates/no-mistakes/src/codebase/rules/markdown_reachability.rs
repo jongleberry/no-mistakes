@@ -1,6 +1,7 @@
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::suppression::file_disabled;
 pub use no_mistakes_rules_quality::markdown_reachability::validate_options;
 use no_mistakes_rules_quality::markdown_reachability::Scope;
 pub use no_mistakes_rules_quality::markdown_reachability::RULE_ID;
@@ -12,9 +13,11 @@ pub(crate) fn check_with_files_sources_and_facts(
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
     facts: &super::markdown_facts::MarkdownFactMap,
+    sources: &crate::codebase::ts_source::SourceStore,
 ) -> Result<Vec<RuleFinding>> {
     let markdown = super::markdown_scope::markdown_files(all_files);
     let mut findings = Vec::new();
+    let disabled = |file: &str| file_disabled(root, file, RULE_ID, sources);
     for rule in config.rule_applications(RULE_ID) {
         let options: Options = rule.try_rule_options()?;
         let policy = compile(&options)?;
@@ -29,6 +32,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                 roots: &scope_roots,
                 markdown: &markdown,
                 all_files,
+                disabled: &disabled,
             },
             facts,
         )?);

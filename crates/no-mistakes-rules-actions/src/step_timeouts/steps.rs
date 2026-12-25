@@ -121,12 +121,7 @@ impl StepScan<'_> {
     ) {
         let allowed = self.opts.allow.get(key);
         if allowed.is_some_and(|entry| entry.reason.trim().is_empty()) {
-            self.diag.findings.push(finding(
-                self.rel,
-                line,
-                format!("{}: allow entry `{key}` needs a reason", self.rel),
-                Some(key),
-            ));
+            self.diag.findings.push(self.opts.reasonless_allow(key));
         }
         let raw = step.get("timeout-minutes");
         let minutes = raw.and_then(timeout_minutes);

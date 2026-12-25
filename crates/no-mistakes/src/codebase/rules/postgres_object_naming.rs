@@ -18,7 +18,9 @@ pub(crate) fn check_with_files_sources_and_facts(
     let mut findings = Vec::new();
     for rule in config.rule_applications(RULE_ID) {
         let options: Options = rule.try_rule_options()?;
-        let compiled = compile(&options, rule.message.clone())?;
+        let compiled = compile(&options, rule.message.clone())?.with_config_entries(
+            super::config_diagnostic::config_entries(root, config, sources, rule),
+        );
         let catalog_path = options.schema_catalog_path();
         let ignore_patterns = options.plural_ignore_patterns();
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;

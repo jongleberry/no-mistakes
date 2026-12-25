@@ -243,8 +243,8 @@ policy.
 delete action explicit; [`postgres-redundant-index`](postgres-redundant-index.md)
 prevents the new index from duplicating a wider one.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
+A stale allow entry is reported at its own line in the config file, with the
+severity of the rule. Remove the entry to clear the finding. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 

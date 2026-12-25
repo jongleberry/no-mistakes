@@ -1,5 +1,6 @@
 use super::types::{GlobMatcher, Options};
 use super::RULE_ID;
+use no_mistakes_rule_kernel::config_entries::{ConfigEntries, Entry};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
@@ -58,7 +59,7 @@ pub(super) fn stale_or_blank_allow_findings(
     project_root: &Path,
     opts: &Options,
     component_keys: &HashSet<String>,
-    _allow_files: &GlobMatcher,
+    (config, in_scope): (&ConfigEntries, &dyn Fn(&str) -> bool),
     shared: &CheckFactMap,
     audit: Option<(
         &super::super::allow_audit::CheckedScope,
@@ -69,19 +70,27 @@ pub(super) fn stale_or_blank_allow_findings(
     let mut findings = Vec::new();
     for (key, reason) in &opts.allow_components {
         let file = key.split_once('#').map_or(key.as_str(), |(file, _)| file);
+        let resolved = crate::config::resolve(project_root, Path::new(file));
+        let relative = relative_slash_path(root, &resolved);
         let eligible = audit.is_none_or(|(scope, selected, catalog)| {
-            let resolved = crate::config::resolve(project_root, Path::new(file));
-            scope.exact(&relative_slash_path(root, &resolved))
-                && !selected.failed_file(&resolved)
-                && !catalog.failed()
+            scope.exact(&relative) && !selected.failed_file(&resolved) && !catalog.failed()
         });
-        if reason.trim().is_empty() || (eligible && !component_keys.contains(key)) {
-            findings.push(component_allow_finding(root, project_root, key, reason));
+        // Beside a file directive, the opt-out is what keeps the component quiet. Calling both
+        // redundant would lead the reader to remove both.
+        let eligible = eligible && !super::selection::file_disabled(shared, &resolved);
+        if in_scope(&relative)
+            && (reason.trim().is_empty() || (eligible && !component_keys.contains(key)))
+        {
+            findings.push(component_allow_finding(config, key, reason));
         }
     }
-    for (pattern, reason) in &opts.allow_files {
+    for (pattern, reason) in opts.allow_files.iter().filter(|(pattern, _)| in_scope(pattern)) {
         if reason.trim().is_empty() {
-            findings.push(file_allow_finding(pattern, "must include a reason"));
+            findings.push(file_allow_finding(
+                config,
+                pattern,
+                "must include a reason",
+            ));
             continue;
         }
         let matcher = GlobMatcher::new(std::iter::once(pattern))
@@ -100,47 +109,38 @@ pub(super) fn stale_or_blank_allow_findings(
             })
         {
             findings.push(file_allow_finding(
+                config,
                 pattern,
-                "does not match any project file",
+                "does not match any project file; remove the entry",
             ));
         }
     }
     findings
 }
 
-fn component_allow_finding(
-    root: &Path,
-    project_root: &Path,
-    key: &str,
-    reason: &str,
-) -> RuleFinding {
-    let file = key.split_once('#').map(|(file, _)| file).unwrap_or(key);
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: relative_slash_path(root, &crate::config::resolve(project_root, Path::new(file))),
-        line: 1,
-        message: if reason.trim().is_empty() {
-            format!("Storybook component opt-out `{key}` must include a reason.")
-        } else {
-            format!("Storybook component opt-out `{key}` does not match a selected component.")
-        },
-        import: None,
-        target: Some(key.to_string()),
-    }
+fn component_allow_finding(config: &ConfigEntries, key: &str, reason: &str) -> RuleFinding {
+    let problem = if reason.trim().is_empty() {
+        "must include a reason"
+    } else {
+        "does not match a selected component; remove the entry"
+    };
+    config.finding(
+        RULE_ID,
+        ("allowComponents", Entry::Key(key)),
+        format!("Storybook component opt-out `{key}` {problem}."),
+        key.to_string(),
+    )
 }
 
-fn file_allow_finding(pattern: &str, reason: &str) -> RuleFinding {
+fn file_allow_finding(config: &ConfigEntries, pattern: &str, reason: &str) -> RuleFinding {
     RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: pattern.to_string(),
-        line: 1,
-        message: format!("Storybook file opt-out `{pattern}` {reason}."),
-        import: None,
         target: None,
+        ..config.finding(
+            RULE_ID,
+            ("allowFiles", Entry::Key(pattern)),
+            format!("Storybook file opt-out `{pattern}` {reason}."),
+            String::new(),
+        )
     }
 }
 

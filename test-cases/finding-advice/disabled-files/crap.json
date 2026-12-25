@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "entries": [
+    { "file": "src/legacy.ts", "symbol": "parse", "max": 90 },
+    { "file": "src/legacy.ts", "symbol": "removed", "max": 90 },
+    { "file": "src/current.ts", "symbol": "format", "max": 90 },
+    { "file": "src/current.ts", "symbol": "removed", "max": 90 }
+  ]
+}

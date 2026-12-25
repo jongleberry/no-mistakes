@@ -29,6 +29,11 @@ fn markdown_eval_tests_json_matches_snapshot() {
                 rules_path(RULE, "fixture", "pass"),
                 rules_path(RULE, "configs", "stale-allow.yml"),
             ),
+            (
+                "unneeded_allow",
+                rules_path(RULE, "fixture", "pass"),
+                rules_path(RULE, "configs", "unneeded-allow.yml"),
+            ),
         ],
     );
 }

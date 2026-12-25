@@ -3,8 +3,8 @@ use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_rule_kernel::config::analysis_policy::EffectiveRuleAnalysis;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::path_filter::RulePathFilter;
+use no_mistakes_rule_kernel::{config_entries::ConfigEntries, finding::RuleFinding};
 use no_mistakes_rules_actions::rules::host::{
     ActionsRuleHost, ApplicationOrigin, FileSelection, PositionalYaml, SelectedRuleFiles,
     YamlParseError,
@@ -180,6 +180,9 @@ impl ActionsRuleHost for NoMistakesActionsHost<'_> {
             .allow_shrink_explicit_config
             .then_some(self.config.loaded_config_path.0.as_deref())
             .flatten()
+    }
+    fn config_entries(&self, rule: &RuleDef) -> ConfigEntries {
+        super::config_diagnostic::config_entries(self.root, self.config, self.sources, rule)
     }
     fn allow_item_line(&self, rule: &RuleDef, index: usize) -> usize {
         super::config_diagnostic::ConfigAnchor::resolve(

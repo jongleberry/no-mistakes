@@ -253,7 +253,7 @@ text but not the id):
 | `foreign-subject` | test subject lives in another package; move the test to `<package>` |
 | `subject-parse-failure` | could not analyze test subject: `<reason>` |
 | `test-location` | test has no corresponding source in its expected location |
-| `source-location` | source has no corresponding test |
+| `source-location` | source has no corresponding test; add one, for example `<path>` |
 | `manifest-parse-failure` | could not parse Cargo.toml, so its crate is not checked |
 | `source-parse-failure` | could not parse Rust test correspondence source |
 

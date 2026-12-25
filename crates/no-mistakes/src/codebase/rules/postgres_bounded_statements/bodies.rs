@@ -66,8 +66,7 @@ pub(super) fn finish(
     });
     findings.extend(advice);
     findings.sort();
-    let mut findings = crate::codebase::rules::PostgresFindings(opts.allow.clone().apply_with(
-        &opts.schema_catalog_path,
+    let mut findings = crate::codebase::rules::PostgresFindings(redundant.allow.apply_with(
         findings.0,
         |located| &located.finding,
         crate::codebase::rules::LocatedRuleFinding::from,

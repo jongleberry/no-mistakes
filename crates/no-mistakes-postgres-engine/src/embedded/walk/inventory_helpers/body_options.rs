@@ -76,7 +76,10 @@ pub(super) fn properties(
         if let Some(binding) = resolve_tracked_expr(walker, &prop.value) {
             plain &= matches!(value, Expression::Identifier(_));
             fields.push((key.as_str()?.to_owned(), binding));
-        } else if matches!(value, Expression::Identifier(_)) {
+        } else if let Expression::Identifier(id) = value {
+            if id.name == "arguments" && walker.nested_fn_depth == 0 {
+                return None;
+            }
             plain = false;
         } else if !matches!(
             value,

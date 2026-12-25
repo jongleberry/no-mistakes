@@ -1,4 +1,9 @@
-import { beginTransaction, query, type QueryExecutor } from "@example/db";
+import {
+  beginTransaction,
+  query,
+  transaction,
+  type QueryExecutor,
+} from "@example/db";
 import { opaqueFactory } from "@other/pkg";
 import {
   logRest,
@@ -7,6 +12,7 @@ import {
   patchNested,
   restTrailing,
   stub,
+  stubArgsInObject,
   stubArguments,
   stubArrowArguments,
   stubDestruct,
@@ -206,4 +212,33 @@ export async function afterOverriddenCtxSpread(
 
 export function keepSavedCtx() {
   return savedCtx;
+}
+
+export async function callbackLoopOpaque(ids: string[]) {
+  for (const id of ids) {
+    void id;
+    await transaction(async (tx) => {
+      for (let i = 0; i < 2; i++) {
+        await tx.query("SELECT 1");
+        tx = opaqueFactory();
+      }
+    });
+  }
+}
+
+export async function afterArgsInObject() {
+  await using tx = await beginTransaction();
+  await stubArgsInObject(tx);
+  await tx.query("SELECT 1");
+}
+
+export async function afterMutatedCtxProperty(
+  id: string,
+  other: QueryExecutor,
+) {
+  await using tx = await beginTransaction();
+  const ctx = { id, tx };
+  ctx.tx = other;
+  await touchTx(ctx);
+  await tx.query("SELECT 1");
 }

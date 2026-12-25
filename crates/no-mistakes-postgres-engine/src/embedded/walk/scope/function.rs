@@ -26,6 +26,9 @@ impl ScopeVisitor<'_> {
             );
         }
         proof.function_ids.push(proof.next_function_id);
+        if let Some(&scope_id) = proof.scope_ids.last() {
+            proof.scope_loop_depths.insert(scope_id, 0);
+        }
         self.var_scopes.push(self.scopes.len().saturating_sub(1));
         self.function_scopes
             .push(self.scopes.len().saturating_sub(1));

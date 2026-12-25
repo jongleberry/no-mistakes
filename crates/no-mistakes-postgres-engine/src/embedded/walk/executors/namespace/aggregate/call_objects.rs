@@ -108,10 +108,8 @@ impl ScopeVisitor<'_> {
                     let (value, span) = match property {
                         ObjectPropertyKind::ObjectProperty(prop) => {
                             let span = entry.as_ref().and_then(|(call_span, keys)| {
-                                let name = prop
-                                    .key
-                                    .static_name()
-                                    .filter(|_| !prop.key.is_computed())?;
+                                let name =
+                                    prop.key.static_name().filter(|_| !prop.key.is_computed())?;
                                 let key = name.as_str()?;
                                 keys.contains(key).then_some(*call_span)
                             });

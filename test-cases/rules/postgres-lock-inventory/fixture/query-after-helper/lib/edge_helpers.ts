@@ -71,3 +71,8 @@ export async function touchTx(ctx: { id: string; tx: QueryExecutor }) {
 export function keepSavedArgs() {
   return savedArgs;
 }
+
+export async function stubArgsInObject(_tx: QueryExecutor) {
+  const ctx = { tx: _tx, args: arguments };
+  void ctx;
+}

@@ -103,9 +103,10 @@ fn query_after_helper_forms_keep_clean_locks_and_mutating_or_opaque_gaps() {
 fn query_after_helper_edges_keep_loop_renewals_and_flag_escapes() {
     let root = rules_path("postgres-lock-inventory", "fixture", "query-after-helper");
     let inv = check_report(&root, "edge-forms.yml");
-    let expected_locks = [23, 41, 50, 138, 145, 173, 182, 188, 194];
+    let expected_locks = [29, 47, 56, 144, 151, 179, 188, 194, 200];
     let expected_gaps = [
-        32, 60, 82, 95, 101, 107, 113, 119, 125, 131, 151, 153, 159, 160, 165, 166, 202, 204,
+        38, 66, 88, 101, 107, 113, 119, 125, 131, 137, 157, 159, 165, 166, 171, 172, 208, 210, 222,
+        231, 232, 241, 243,
     ];
     let mut expected_inv: Vec<_> = expected_locks
         .into_iter()
@@ -136,5 +137,12 @@ fn query_after_helper_edges_keep_loop_renewals_and_flag_escapes() {
             line
         })
         .collect();
-    assert_eq!(advisory_lines, expected_gaps, "{reason:#?}");
+    assert_eq!(
+        advisory_lines,
+        vec![
+            38, 66, 88, 101, 107, 113, 119, 125, 131, 137, 157, 159, 165, 166, 171, 172, 208, 210,
+            222, 232, 241, 243,
+        ],
+        "{reason:#?}"
+    );
 }

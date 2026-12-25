@@ -179,7 +179,11 @@ impl BodyWalker<'_, '_> {
     pub(super) fn note_arguments_read(&mut self, name: &str) {
         if name == "arguments"
             && self.nested_fn_depth == 0
-            && self.lookup_binding("arguments").is_none()
+            && !self
+                .scopes
+                .iter()
+                .skip(self.own_scope_index)
+                .any(|scope| scope.contains_key("arguments"))
         {
             self.helper.reads_arguments = true;
         }

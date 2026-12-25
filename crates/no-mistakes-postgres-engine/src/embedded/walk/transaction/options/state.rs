@@ -165,6 +165,15 @@ impl ScopeVisitor<'_> {
         }
     }
 
+    pub(in crate::embedded::walk) fn invalidate_inventory_object(&mut self, name: &str) {
+        if self.transaction_options.inventory_objects.is_empty() {
+            return;
+        }
+        if let Some(identity) = self.lookup(name).and_then(|b| b.value_identity) {
+            self.transaction_options.inventory_objects.remove(&identity);
+        }
+    }
+
     pub(in crate::embedded::walk) fn poison_transaction_options(
         &mut self,
         id: &IdentifierReference<'_>,

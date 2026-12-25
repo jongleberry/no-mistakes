@@ -59,6 +59,7 @@ impl<'a> ScopeVisitor<'a> {
         };
         if let Some(ast::Expression::Identifier(id)) = object.map(unwrap_ts_wrappers) {
             self.invalidate_record_object(id.name.as_str());
+            self.invalidate_inventory_object(id.name.as_str());
         }
         if let Some(path) = path {
             self.revoke_parameter_property(path, member);

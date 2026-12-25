@@ -243,6 +243,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "opened[kind]",
+              "detail": "a key picks the called function at run time",
+              "file": "src/reported.ts",
+              "kind": "unresolved-dispatch",
+              "line": 72,
+              "sourceLine": "for (const id of ids) await opened[kind]?.(id);"
+            }
+          ],
+          "file": "src/reported.ts",
+          "import": "opened[kind]",
+          "line": 72,
+          "message": "per-item call is unanalyzable: for-of `opened[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await opened[kind]?.(id);"
+        },
+        {
+          "causes": [
+            {
               "callee": "patched[kind]",
               "detail": "a key picks the called function at run time",
               "file": "src/reported.ts",
@@ -290,7 +308,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/reported.ts",
           "import": "queued[index]",
           "line": 97,
-          "message": "per-item call is unanalyzable: for `queued[index]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "message": "per-item call is unanalyzable: for `queued[index]` picks its function at run time, and one of its choices reaches `store` via <anonymous:3> → read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "for (let index = 0; index < queued.length; index += 1) await queued[index](id);"
         },
@@ -347,24 +365,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item call is unanalyzable: for-of `table[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "for (const id of ids) await table[kind](id);"
-        },
-        {
-          "causes": [
-            {
-              "callee": "table[kind]",
-              "detail": "a key picks the called function at run time",
-              "file": "src/reported.ts",
-              "kind": "unresolved-dispatch",
-              "line": 72,
-              "sourceLine": "for (const id of ids) await table[kind]?.(id);"
-            }
-          ],
-          "file": "src/reported.ts",
-          "import": "table[kind]",
-          "line": 72,
-          "message": "per-item call is unanalyzable: for-of `table[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
-          "rule": "query-reached-per-item",
-          "sourceLine": "for (const id of ids) await table[kind]?.(id);"
         },
         {
           "causes": [
@@ -558,6 +558,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/reported.ts",
+          "import": "opened[kind]",
+          "line": 72,
+          "message": "per-item call is unanalyzable: for-of `opened[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await opened[kind]?.(id);"
+        },
+        {
+          "file": "src/reported.ts",
           "import": "patched[kind]",
           "line": 46,
           "message": "per-item call is unanalyzable: for-of `patched[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
@@ -576,7 +584,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/reported.ts",
           "import": "queued[index]",
           "line": 97,
-          "message": "per-item call is unanalyzable: for `queued[index]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "message": "per-item call is unanalyzable: for `queued[index]` picks its function at run time, and one of its choices reaches `store` via <anonymous:3> → read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "for (let index = 0; index < queued.length; index += 1) await queued[index](id);"
         },
@@ -603,14 +611,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item call is unanalyzable: for-of `table[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "for (const id of ids) await table[kind](id);"
-        },
-        {
-          "file": "src/reported.ts",
-          "import": "table[kind]",
-          "line": 72,
-          "message": "per-item call is unanalyzable: for-of `table[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
-          "rule": "query-reached-per-item",
-          "sourceLine": "for (const id of ids) await table[kind]?.(id);"
         },
         {
           "file": "src/reported.ts",

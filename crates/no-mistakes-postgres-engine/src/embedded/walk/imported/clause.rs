@@ -41,6 +41,7 @@ pub(in crate::embedded::walk) fn piece(
             value_used: true,
             line,
             constant: None,
+            given: Vec::new(),
         },
     );
     Some(sentinel::encode(index))

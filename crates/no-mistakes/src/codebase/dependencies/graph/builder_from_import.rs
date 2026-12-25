@@ -29,6 +29,7 @@ impl DepGraph {
             vitest_setup_projects: Vec::new(),
             effective_edges: OnceLock::new(),
             go: Default::default(),
+            swift_warnings: Vec::new(),
             launch_gaps: Vec::new(),
             native_syntax_gaps: fx_map(),
             parse_errors: HashMap::new(),

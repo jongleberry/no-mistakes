@@ -55,7 +55,7 @@ export function tableMembers(
   for (const id of ids) {
     instanceLoaders[kind](id); // reported
     staticLoaders[kind](id); // reported
-    paramLoaders[kind](id); // reported
+    paramLoaders[kind](id);
     factoryLoaders[kind](id); // reported
     nestedLoaders[kind](id); // reported
     pkgLoaders[kind](id);

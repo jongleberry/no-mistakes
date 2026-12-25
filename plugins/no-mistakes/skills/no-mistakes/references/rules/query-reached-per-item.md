@@ -746,10 +746,14 @@ member or the table cannot be read. It is never an ordinary finding.
   `const store = stores[kind]`, the rule judges `load` of every store it can read.
   A method named in `functions` or `transactionFunctions` is matched by name, so
   `rows[index].save()` is reported with `functions: [save]`.
-- A table cannot be read when it is a parameter, a `this` field, built by a
-  function of this repository, or changed after its declaration. The rule reads
-  the argument of `Object.freeze` and `Object.seal`. A function that a CommonJS
-  file of this repository exports, `exports.fetchOne = ..`, cannot be read either.
+- A table that is a parameter is judged at the calls that pass it, like one
+  callback. See [a table as a parameter](#a-table-as-a-parameter).
+- A table cannot be read when it is a `this` field, built by a function of this
+  repository, or changed after its declaration. The rule does read
+  `ids.map((id) => () => load(id))`, `tasks.push(run)`, a copy such as
+  `[...tasks]` or `tasks.slice()`, and the argument of `Object.freeze`,
+  `Object.seal` and `Object.values`. A function that a CommonJS file of this
+  repository exports, `exports.fetchOne = ..`, cannot be read either.
 - A package's own object is no table: `app[route.method](path, run)` with
   `const app = express()`, or `logger[level](text)` with `const logger = pino()`.
   This covers an `import` or a `require(..)`, and what a call or `new` of it
@@ -773,15 +777,51 @@ To fix one, call the function by name in each branch, move the choice out of the
 loop into one batch call, or make the table a `const` object of named functions.
 For `allow`, write the callee as the code does: `callee: loaders[kind]`.
 
+#### A table as a parameter
+
+```ts
+async function withConcurrency(tasks: (() => Promise<unknown>)[], limit: number) {
+  let next = 0;
+  async function worker() {
+    while (next < tasks.length) await tasks[next++]();
+  }
+  await Promise.all(Array.from({ length: limit }, worker));
+}
+
+await withConcurrency(ids.map((id) => () => load(id)), 5); // reported when load queries
+```
+
+The helper itself is not reported. Each call that passes the table gets the answer that
+a [callback argument](#what-it-catchesrequires) gets:
+
+- An ordinary finding when a function of the table reaches a sink. It names the
+  path, `withConcurrency → tasks[next] (src/pool.ts:4) → load → read`. As for a
+  callback, `options.unanalyzable` does not change it.
+- An `unresolved-dispatch` advisory when a call made the table or one of its
+  functions, `withConcurrency(makeTasks(ids), 5)`, or a spread hides the argument.
+- Nothing when all functions are clean, or when the argument is a `let`, a `this`
+  field or a changed table. One function that is passed this way is quiet too.
+
+A helper that only passes the table on is not reported either: its callers are. A
+rest parameter, a destructured one, a default, a copy, `{ ...table, own }` and
+`for (const plugin of plugins) plugin[hook]()` are followed in the same way. A
+justified directive at `tasks[next]()` covers the callers. `allow` matches the
+call that passes the table, `callee: withConcurrency`. A call in a file that the
+rule does not check, such as an excluded test, is not judged.
+
+A default that a destructured parameter has, `{ tasks = [load] }`, stands in the
+helper and is judged there. A method named in `functions`, `given[kind].query(id)`,
+is also reported in the helper.
+
 These stay quiet although the function is not known:
 
 - A `Map` lookup, `handlers.get(kind)(id)`.
 - `stores[kind].load(id)` for a store that the rule cannot read, as for
-  `store.load(id)`: a parameter, or an object that a call or `new` made, as in
-  `queues[kind].add(id)`. Also `const { load } = stores[kind]`, and
-  `loaders[kind].call(self, id)`. This holds unless the method name is listed in
-  `functions` or `transactionFunctions` (matched by name, so
-  `rows[index].save()` is reported with `functions: [save]`).
+  `store.load(id)`: an object that a call or `new` made, as in
+  `queues[kind].add(id)`, or a parameter whose callers pass such an object. Also
+  `const { load } = stores[kind]`, and `loaders[kind].call(self, id)`. This holds
+  unless the method name is listed in `functions` or `transactionFunctions`
+  (matched by name, so `rows[index].save()` is reported with `functions: [save]`).
 - A table call inside a helper function that the loop calls, such as
   `const dispatch = (kind, id) => loaders[kind](id)` called from the loop.
 - `users.find(filters[kind])` when `users` has no array type or array literal and

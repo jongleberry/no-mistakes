@@ -1,6 +1,6 @@
 //! The members of a table, or `None` when some of them cannot be listed.
 use super::super::resolve_member::has_receiver_mutation;
-use super::bound::{bound_value, frozen_object, grows};
+use super::bound::{bound_value, grown_by, mapped, same_members};
 use super::changed::{has_member_mutation, is_changed};
 use super::import::{import_of, import_value, required};
 use super::judge::Origin;
@@ -55,7 +55,10 @@ pub(super) fn members<'a>(
         ValueExpression::Null | ValueExpression::Undefined => Some(Vec::new()),
         ValueExpression::Call(start, end) => match required(origin, *start, *end) {
             Some(module) => imported(scope, origin, &module),
-            None => members(scope, origin, frozen_object(origin, *start, *end)?),
+            None => match mapped(scope, origin, *start, *end) {
+                Some(elements) => Some(unnamed(origin, elements)),
+                None => members(scope, origin, same_members(origin, *start, *end)?),
+            },
         },
         ValueExpression::Named {
             name,
@@ -118,7 +121,7 @@ fn spread<'a>(
     Some(found)
 }
 
-fn listed<'a, 'v>(
+pub(super) fn listed<'a, 'v>(
     origin: Origin<'a>,
     fields: impl Iterator<Item = (&'v String, &'v ValueExpression)>,
 ) -> Vec<Member<'a>> {
@@ -137,8 +140,20 @@ pub(super) fn local<'a>(
     name: &str,
     binding: usize,
 ) -> Option<Vec<Member<'a>>> {
-    if is_changed(scope, origin, name, binding) || grows(origin, name, binding) {
+    if is_changed(scope, origin, name, binding) {
         return None;
     }
-    members(scope, origin, bound_value(origin, name, binding)?)
+    let added = grown_by(origin, name, binding)?;
+    let mut found = members(scope, origin, bound_value(origin, name, binding)?)?;
+    found.extend(unnamed(origin, added));
+    Some(found)
+}
+
+fn unnamed<'a>(origin: Origin<'a>, values: Vec<&ValueExpression>) -> Vec<Member<'a>> {
+    let any = |value: &ValueExpression| Member {
+        origin,
+        key: ANY_KEY.to_string(),
+        value: value.clone(),
+    };
+    values.into_iter().map(any).collect()
 }

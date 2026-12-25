@@ -66,7 +66,7 @@ export function ownFunctions(ids: string[], kind: string, parameter: App) {
     mixed[kind][kind](id); // reported
     sharedApp[kind](id); // reported
     appRoutes[kind](id); // reported
-    parameter[kind](id); // reported
+    parameter[kind](id);
     missing[kind](id); // reported
   }
 }

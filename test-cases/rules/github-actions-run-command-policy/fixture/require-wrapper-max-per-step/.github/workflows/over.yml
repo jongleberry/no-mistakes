@@ -1,0 +1,104 @@
+name: over
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: two-lines
+        run: |
+          timeout 5 ./a.sh
+          timeout 5 ./b.sh
+      - name: and
+        run: timeout 5 ./a.sh && timeout 5 ./b.sh
+      - name: or-runs-both-sides-when-the-first-fails
+        run: |
+          timeout 5 ./a.sh ||
+            timeout 5 ./b.sh
+      - name: condition-then-branch
+        run: |
+          if timeout 5 ./a.sh; then
+            echo ok
+          elif timeout 5 ./b.sh; then
+            echo b
+          fi
+      - name: branch-with-two
+        run: |
+          if [ -n "$CI" ]; then
+            timeout 5 ./a.sh
+          else
+            timeout 5 ./b.sh
+            timeout 5 ./c.sh
+          fi
+      - name: function-called-twice
+        run: |
+          build() { timeout 5 ./build.sh "$1"; }
+          build a
+          build b
+      - name: function-that-calls-a-function
+        run: |
+          one() { timeout 5 ./a.sh; }
+          two() { one; one; }
+          two
+      - name: substitution-runs-first
+        run: |
+          timeout 5 ./a.sh "$(timeout 5 ./b.sh)"
+      - name: shell-script-argument
+        run: |
+          bash -c 'timeout 5 ./a.sh; timeout 5 ./b.sh'
+      - name: trap
+        run: |
+          trap 'timeout 5 ./clean.sh' EXIT
+          timeout 5 ./a.sh
+      - name: trap-calls-a-function
+        run: |
+          clean() { timeout 5 ./clean.sh; }
+          trap clean EXIT
+          timeout 5 ./a.sh
+      - name: here-document
+        run: |
+          timeout 5 ./a.sh <<EOF
+          $(timeout 5 ./b.sh)
+          EOF
+      - name: after-the-jobs-are-done
+        run: |
+          timeout 5 ./a.sh &
+          timeout 5 ./b.sh &
+          wait
+          timeout 5 ./c.sh
+      - name: guard-before-two
+        run: |
+          [ -n "$TOKEN" ] || exit 1
+          timeout 5 ./a.sh
+          timeout 5 ./b.sh
+      - name: branch-that-exits-after-two
+        run: |
+          if [ -z "$TOKEN" ]; then
+            timeout 5 ./a.sh
+            timeout 5 ./b.sh
+            exit 0
+          fi
+          timeout 5 ./c.sh
+      - name: retry
+        run: |
+          for attempt in 1 2 3; do
+            if timeout 60 ./fetch.sh; then
+              break
+            fi
+            read -r -t 5 || true
+          done
+      - name: stop-at-the-first-failure
+        run: |
+          main() {
+            if ! timeout 5 ./build.sh; then
+              exit 1
+            fi
+            if ! timeout 5 ./test.sh; then
+              exit 1
+            fi
+          }
+          main
+      - name: lock-file
+        run: |
+          exec {lock}>build.lock
+          timeout 5 ./a.sh
+          timeout 5 ./b.sh

@@ -48,7 +48,10 @@ impl ImportCollector {
         if self.is_plain_data(&assignment.right)
             || !(assignment.operator.is_assign() || assignment.operator.is_logical())
         {
-            self.table_calls.data_writes.insert(assignment.span.start);
+            self.table_calls
+                .facts
+                .data_writes
+                .insert(assignment.span.start);
         }
         self.record_table_alias_assignment(assignment);
     }

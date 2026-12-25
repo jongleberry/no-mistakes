@@ -3,7 +3,7 @@
 use super::super::super::config::{exempt, sink};
 use super::import::import_value;
 use super::judge::{judge_value, Origin};
-use super::{foreign, named, read, Choices, TableScope};
+use super::{foreign, named, passed, read, Choices, TableScope};
 use crate::codebase::dependencies::extract::ValueExpression;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -30,6 +30,10 @@ pub(super) fn judge_member(
         return;
     }
     if named::judge_import_member(scope, origin, table, key, out) {
+        return;
+    }
+    let own = ValueExpression::Member(table.clone().into(), key.to_string());
+    if passed::record(scope, origin, &own, mode, out) {
         return;
     }
     if let ValueExpression::Either(left, right) = table {

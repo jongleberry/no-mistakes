@@ -1,0 +1,11 @@
+on: pull_request
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [web]
+    steps:
+      - run: pnpm --filter ./${{ matrix.app }} build
+      - run: pnpm --filter ./apps/${{ matrix.app }} --filter ./apps/gone build
+      - run: pnpm --filter "{./apps/${{ matrix.app || 'web' }}}..." build

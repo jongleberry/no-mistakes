@@ -78,14 +78,14 @@ fn query_reached_per_item_table_calls_exemptions_check_json_snapshot() {
         places(&result["none"]["report"], "rules"),
         [
             ("src/allowed.ts".to_owned(), 7),
-            (run.clone(), 10),
-            (run.clone(), 14),
-            (run.clone(), 18),
-            (run.clone(), 24),
-            (run.clone(), 31),
+            (run.clone(), 11),
+            (run.clone(), 15),
+            (run.clone(), 19),
+            (run.clone(), 25),
+            (run.clone(), 32),
         ]
     );
-    assert_eq!(places(&result["exempt"]["report"], "rules"), [(run, 31)]);
+    assert_eq!(places(&result["exempt"]["report"], "rules"), [(run, 32)]);
 }
 
 /// Each line that ends in `// reported` in the fixtures, and no other line.
@@ -99,6 +99,12 @@ fn query_reached_per_item_table_shapes_check_json_snapshot() {
         &[],
     );
     let sources = [
+        (
+            "src/built.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/built.ts"
+            ),
+        ),
         (
             "src/created.mjs",
             include_str!(
@@ -148,15 +154,73 @@ fn query_reached_per_item_table_shapes_check_json_snapshot() {
             ),
         ),
     ];
-    let expected: Vec<_> = sources
+    assert_eq!(
+        places(&result["shapes"]["report"], "rules"),
+        marked(&sources, "// reported")
+    );
+}
+
+/// The lines of the sources that end in `mark`.
+fn marked(sources: &[(&str, &str)], mark: &str) -> Vec<(String, u64)> {
+    sources
         .iter()
         .flat_map(|(file, source)| {
             source
                 .lines()
                 .zip(1..)
-                .filter(|(line, _)| line.ends_with("// reported"))
+                .filter(|(line, _)| line.ends_with(mark))
                 .map(|(_, line)| ((*file).to_owned(), line))
         })
-        .collect();
-    assert_eq!(places(&result["shapes"]["report"], "rules"), expected);
+        .collect()
+}
+
+/// A table that is a parameter is judged at the calls that pass it, with the
+/// answer that one function gets there. No line of a helper is reported.
+#[test]
+fn query_reached_per_item_passed_tables_check_json_snapshot() {
+    let dir = "query-reached-per-item/table-calls/passed";
+    let result = assert_saved_fixture_report(
+        "query_reached_per_item_passed_tables",
+        &[
+            rule("report", dir, "report.yml"),
+            rule("ignore", dir, "ignore.yml"),
+        ],
+        &[],
+        &[],
+    );
+    let sources = [
+        (
+            "src/helper-callers.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/passed/src/helper-callers.ts"
+            ),
+        ),
+        (
+            "src/pages.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/passed/src/pages.ts"
+            ),
+        ),
+        (
+            "src/pool-callers.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/passed/src/pool-callers.ts"
+            ),
+        ),
+        (
+            "src/unknown.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/passed/src/unknown.ts"
+            ),
+        ),
+    ];
+    // `unanalyzable` changes nothing here, as for a callback parameter.
+    for policy in ["report", "ignore"] {
+        let report = &result[policy]["report"];
+        assert_eq!(places(report, "rules"), marked(&sources, "// finding"));
+        assert_eq!(
+            places(report, "advisories"),
+            marked(&sources, "// advisory")
+        );
+    }
 }

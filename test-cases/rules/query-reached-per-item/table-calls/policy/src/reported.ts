@@ -68,8 +68,8 @@ export async function guardedAlias(ids: string[], kind: string) {
   }
 }
 
-export async function optionalCall(ids: string[], table: Partial<Record<string, Load>>, kind: string) {
-  for (const id of ids) await table[kind]?.(id);
+export async function optionalCall(ids: string[], kind: string) {
+  for (const id of ids) await opened[kind]?.(id);
 }
 
 export async function spreadTable(ids: string[], kind: "raw" | "item" | "extra") {
@@ -115,3 +115,6 @@ export class Dispatcher {
     for (const id of ids) await this.handlers[kind](id);
   }
 }
+
+declare function openTable(): Partial<Record<string, Load>>;
+const opened = openTable();

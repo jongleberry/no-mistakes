@@ -2773,7 +2773,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "invalid.sql",
           "line": 4,
-          "message": "invalid.sql:4: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "message": "invalid.sql:4: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT id FROM accounts WHERE (;",
           "target": "unanalyzable"
@@ -2802,7 +2802,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "invalid.sql",
           "line": 4,
-          "message": "invalid.sql:4: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "message": "invalid.sql:4: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT id FROM accounts WHERE (;",
           "target": "unanalyzable"
@@ -2850,7 +2850,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "invalid.ts",
           "line": 2,
-          "message": "invalid.ts:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: SQL is unanalyzable at effort low; pass a literal string or interpolation-free template directly to the imported executor or through one local const, or use effort max",
+          "message": "invalid.ts:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: invalid-sql",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT id FROM accounts WHERE (\");",
           "target": "uuid-predicates"
@@ -2913,7 +2913,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "invalid.ts",
           "line": 2,
-          "message": "invalid.ts:2: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "message": "invalid.ts:2: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT id FROM accounts WHERE (\");",
           "target": "unanalyzable"
@@ -2942,7 +2942,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "invalid.ts",
           "line": 2,
-          "message": "invalid.ts:2: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "message": "invalid.ts:2: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT id FROM accounts WHERE (\");",
           "target": "unanalyzable"

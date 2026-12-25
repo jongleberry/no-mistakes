@@ -5,7 +5,7 @@ use super::super::{exact_local_callable, is_reassigned_local, local_callable_nod
 use super::import::{import_of, import_value, Import};
 use super::judge::{judge_value, push_node, Origin};
 use super::member::MemberMode;
-use super::{bound::bound_value, Choices, TableScope};
+use super::{bound::bound_value, passed, Choices, TableScope};
 use crate::codebase::dependencies::extract::{ImportKind, ValueExpression};
 use crate::codebase::dependencies::graph::ImportTarget;
 
@@ -36,6 +36,15 @@ pub(super) fn judge_named(
         out.unread |= name == "this";
         return;
     };
+    let own = ValueExpression::Named {
+        name: name.to_string(),
+        scope: Some(binding),
+        offset: 0,
+        context: None,
+    };
+    if passed::record(scope, origin, &own, mode, out) {
+        return;
+    }
     if is_reassigned_local(origin.ts, name, binding) {
         out.unread = true;
         return;

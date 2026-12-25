@@ -56,6 +56,12 @@ a package that no effect names is not such a table: `app[method](path, run)` on 
 web server or `logger[level](text)` runs the package's code, not a query of this
 repository. Setting it up, as `app.locals.title = title` does, does not change that.
 
+A helper that receives the table cannot know what it holds. A concurrency pool that
+runs `tasks[index]()` is correct code, and nobody can fix a round trip at that line.
+The rule therefore judges the calls that pass the table, as it does for one
+callback: `withConcurrency(ids.map((id) => () => load(id)), 5)` is reported when
+`load` queries, and the pool itself is not.
+
 TypeScript and JavaScript use the shared call graph. Additional language
 frontends can trace supported loop and callback forms under their configured
 test roots. Those frontends match explicit effect targets, so their findings

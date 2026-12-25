@@ -11,7 +11,9 @@ use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::config::v2::schema::EffectKindConfig;
 use std::path::Path;
 
+mod argument;
 mod bound;
+mod callers;
 mod changed;
 mod emit;
 mod foreign;
@@ -20,8 +22,11 @@ mod judge;
 mod member;
 mod module;
 mod named;
+mod parts;
+mod passed;
 mod read;
 
+pub(in super::super) use callers::Receivers;
 pub(super) use changed::{has_any_builtin_mutator, path_prefix, record_export_mutations};
 pub(in super::super) use emit::emit_table_calls;
 
@@ -34,8 +39,12 @@ struct Choices {
     sink: Option<String>,
     /// Some choice, or the table itself, could not be read.
     unread: bool,
+    /// What a parameter supplies. The callers are judged for it.
+    passed: Vec<passed::Passed>,
 }
 
+/// Table calls with the file of each.
+pub(in super::super) type TableCalls<'a> = [(&'a Path, &'a PerItemTableCall)];
 pub(in super::super) struct TableCandidate<'a> {
     file: &'a Path,
     table: &'a PerItemTableCall,
@@ -48,20 +57,17 @@ impl TableCandidate<'_> {
     }
 }
 
-/// The table calls of the checked files that can run.
+/// The table calls that can run. The callers of a helper are checked for its
+/// table calls even when the rule does not check the helper itself.
 pub(in super::super) fn select_table_calls<'a>(
     graph: &DepGraph,
     facts: &'a CheckFactMap,
-    filter: &RulePathFilter,
 ) -> Vec<(&'a Path, &'a PerItemTableCall)> {
     let mut selected = Vec::new();
     for file in facts.graph_file_universe() {
         let Some(ts) = usable_ts(facts, file) else {
             continue;
         };
-        if ts.table_calls.calls.is_empty() || !filter.is_match(file) {
-            continue;
-        }
         let replaced = graph.replaced_callers(file);
         selected.extend(
             ts.table_calls
@@ -97,21 +103,26 @@ pub(in super::super) struct TableScope<'a> {
 }
 
 impl TableScope<'_> {
+    /// The calls to report where they stand, and by place in `calls` what the
+    /// callers of a helper pass to it.
     pub(in super::super) fn candidates<'c>(
         &self,
-        calls: &[(&'c Path, &'c PerItemTableCall)],
+        calls: &TableCalls<'c>,
         options: &Options,
-    ) -> Vec<TableCandidate<'c>> {
-        calls
+        filter: &RulePathFilter,
+    ) -> (Vec<TableCandidate<'c>>, Vec<(usize, Vec<passed::Passed>)>) {
+        let mut received = Vec::new();
+        let candidates = calls
             .iter()
-            .filter(|(_, table)| {
+            .enumerate()
+            .filter(|(_, (_, table))| {
                 !(options.exempt_capped_cursor_page_reads && table.call.capped_cursor_page_read)
                     && !table
                         .caller
                         .as_deref()
                         .is_some_and(|caller| exempt(self.effect, caller))
             })
-            .filter_map(|&(file, table)| {
+            .filter_map(|(call, &(file, table))| {
                 let mut choices = judge::judge(self, file, &table.callee);
                 if table.call.keyset_page_read {
                     // One read per page: a sink the loop calls itself is bounded.
@@ -122,14 +133,17 @@ impl TableScope<'_> {
                     // Only a function proves that `find` is the array method.
                     choices.unread = false;
                 }
-                (choices.unread || choices.sink.is_some() || !choices.nodes.is_empty()).then_some(
-                    TableCandidate {
-                        file,
-                        table,
-                        choices,
-                    },
-                )
+                if !choices.passed.is_empty() {
+                    received.push((call, std::mem::take(&mut choices.passed)));
+                }
+                let known = !(choices.unread || choices.sink.is_some() || !choices.nodes.is_empty());
+                (!known && filter.is_match(file)).then_some(TableCandidate {
+                    file,
+                    table,
+                    choices,
+                })
             })
-            .collect()
+            .collect();
+        (candidates, received)
     }
 }

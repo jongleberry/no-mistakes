@@ -8,14 +8,18 @@ use crate::fetch::route_analysis::{
 };
 use crate::playwright::analysis::types::FetchIndex;
 use crate::routes::Route;
+use no_mistakes_ts_facts::unread::IncompleteFile;
 use std::path::Path;
+
+/// The fetch calls of each route file, and the files whose calls are unknown.
+pub(crate) type RouteFetches = (FetchIndex, Vec<IncompleteFile>);
 
 pub(crate) fn collect_fetches_for_routes_from_snapshot(
     routes: &[Route],
     frontend_root: &Path,
     root: &Path,
     snapshot: &crate::playwright::fsutil::VisiblePathSnapshot,
-) -> anyhow::Result<FetchIndex> {
+) -> anyhow::Result<RouteFetches> {
     let parsed_files = ParsedFileCache::default();
     let session = AnalysisSession::new(crate::diagnostics::current());
     let request = (&*session, None);
@@ -29,16 +33,13 @@ pub(crate) fn collect_fetches_for_routes_from_snapshot_with_facts(
     snapshot: &crate::playwright::fsutil::VisiblePathSnapshot,
     facts: &dyn crate::codebase::dependencies::graph::TsFactLookup,
     session: Option<&AnalysisSession>,
-) -> anyhow::Result<FetchIndex> {
+) -> anyhow::Result<RouteFetches> {
     let mut parsed_files = ParsedFileCache::default();
     for path in facts.playwright_source_files().unwrap_or_default() {
         match facts.get_playwright_fetch_facts(path) {
             Some(Ok(file_facts)) => parsed_files.insert(path.clone(), file_facts),
-            Some(Err(error)) => parsed_files.insert_error(path.clone(), error),
-            None => parsed_files.insert_error(
-                path.clone(),
-                format!("missing prepared Playwright facts for {}", path.display()),
-            ),
+            Some(Err(failure)) => parsed_files.insert_failure(path.clone(), failure),
+            None => parsed_files.insert_missing(path.clone()),
         }
     }
     let own_session;
@@ -60,7 +61,7 @@ fn collect(
     snapshot: &crate::playwright::fsutil::VisiblePathSnapshot,
     mut parsed_files: ParsedFileCache,
     (session, prepared_imports): (&AnalysisSession, Option<PreparedImportParts>),
-) -> anyhow::Result<FetchIndex> {
+) -> anyhow::Result<RouteFetches> {
     let visible_paths = snapshot.paths_for(root);
     let visible_files = visible_paths
         .iter()
@@ -90,5 +91,5 @@ fn collect(
         );
         index.insert(relative_string(root, &route.file), fetches?);
     }
-    Ok(index)
+    Ok((index, parsed_files.incomplete_files(root)))
 }

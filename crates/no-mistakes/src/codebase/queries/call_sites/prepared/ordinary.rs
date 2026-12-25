@@ -1,5 +1,5 @@
 use super::{build_graph, for_target, shared_diagnostics, ReversePrepared, Target};
-use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
+use crate::codebase::dependencies::graph::{DepGraph, GlobMatchInputs, GraphFiles};
 use crate::codebase::ts_source::facts::TsFactMap;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
@@ -125,8 +125,14 @@ impl OrdinaryCallSitesPlan {
             .iter()
             .map(|target| {
                 let index = self.projection_by_target[&target.abs_file];
-                let files = &projections[index].files;
-                let diagnostics = for_target(&gaps[index], target, files, facts);
+                let catalog = &self.catalog.tsconfig_catalog;
+                let inputs = GlobMatchInputs::new(
+                    &target.root,
+                    catalog.config_for(&target.abs_file),
+                    Some(catalog),
+                    &projections[index].files,
+                );
+                let diagnostics = for_target(&gaps[index], target, &inputs, facts);
                 (target.abs_file.clone(), diagnostics)
             })
             .collect();

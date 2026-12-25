@@ -41,6 +41,7 @@ oxc_span = "0.163.0"
 oxc_syntax = { version = "0.163.0", features = ["to_js_string"] }
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 pulldown-cmark = { version = "0.13", default-features = false }
+ra-ap-rustc_lexer = "=0.186.0"
 rayon = "1.10"
 regex = "1"
 ruff_python_ast = "0.0.24"

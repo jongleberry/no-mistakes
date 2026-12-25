@@ -2046,6 +2046,7 @@ dependencies = [
  "oxc_syntax",
  "proc-macro2",
  "pulldown-cmark",
+ "ra-ap-rustc_lexer",
  "rayon",
  "regex",
  "ruff_python_ast",

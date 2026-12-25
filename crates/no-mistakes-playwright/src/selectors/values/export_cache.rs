@@ -40,3 +40,6 @@ impl StaticExportCache {
         )
     }
 }
+
+#[cfg(test)]
+mod tests;

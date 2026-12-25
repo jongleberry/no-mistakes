@@ -138,3 +138,6 @@ fn jsx_attribute_name<'a>(name: &'a oxc_ast::ast::JSXAttributeName<'a>) -> Optio
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -17,8 +17,6 @@ mod sources;
 mod writes;
 
 #[cfg(test)]
-mod follow_up_tests;
-#[cfg(test)]
 mod tests;
 
 pub use crate::facts::static_exports::{Access, StaticValue};

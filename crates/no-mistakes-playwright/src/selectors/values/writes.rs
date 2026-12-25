@@ -186,3 +186,6 @@ fn writes_member(semantic: &Semantic<'_>, reference: NodeId) -> bool {
         _ => false,
     }
 }
+
+#[cfg(test)]
+mod tests;

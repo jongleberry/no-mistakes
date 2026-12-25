@@ -148,3 +148,6 @@ fn expression_string(expression: &Expression<'_>) -> Option<String> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests;

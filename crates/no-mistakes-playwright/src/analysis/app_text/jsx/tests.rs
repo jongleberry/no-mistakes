@@ -1,4 +1,5 @@
-use super::*;
+use crate::analysis::app_text::{extract_app_text_targets, AppTextOptions};
+use std::collections::BTreeMap;
 
 #[test]
 fn shadowed_prop_default_is_not_attached_to_app_text_target() {

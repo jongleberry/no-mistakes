@@ -1,4 +1,4 @@
-# This rule's include glob feeds TestFileFilter during tests-plan preparation.
+# This rule's include glob narrows what the rule checks, so no plan changes.
 projects:
   database-resources: { root: . }
   union-resources: { root: . }

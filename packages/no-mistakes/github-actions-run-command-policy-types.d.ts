@@ -42,6 +42,8 @@ export interface GithubActionsRunCommandRequireWrapper {
    * The first token is a file name, which also matches under a variable folder: "$DIR/name.sh".
    */
   except?: string[][];
+  /** Most commands one `run` step may start under it one after another, at least 1. Defaults to no limit. */
+  maxPerStep?: number;
 }
 
 export interface GithubActionsRunCommandPolicyOptions {

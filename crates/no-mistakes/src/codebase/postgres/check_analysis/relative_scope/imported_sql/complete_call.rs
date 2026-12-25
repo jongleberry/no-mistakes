@@ -48,7 +48,7 @@ fn fill_holes(
     let mut replaced = FxHashMap::default();
     let mut lines = Vec::new();
     for (index, site) in &pending.sites {
-        let filled = shared.fill(profile, options, path, site)?;
+        let filled = shared.fill_given(profile, options, path, site, &pending.sites)?;
         if filled.contributes_sql {
             lines.push(site.line);
         }

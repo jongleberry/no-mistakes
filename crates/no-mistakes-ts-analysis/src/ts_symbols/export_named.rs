@@ -1,7 +1,7 @@
 fn process_export_named_declaration(
     export: &ExportNamedDeclaration<'_>,
     source: &str,
-    local_type_names: &HashSet<String>,
+    local_types: &LocalTypes,
     out: &mut FileSymbols,
 ) {
     let line = byte_offset_to_line(source, export.span.start as usize);
@@ -11,17 +11,25 @@ fn process_export_named_declaration(
     for spec in &export.specifiers {
         let name = no_mistakes_ts_facts::ast::module_export_name(&spec.exported).into_owned();
         let local = no_mistakes_ts_facts::ast::module_export_name(&spec.local).into_owned();
-        out.exports.push(Export {
+        let says_type = export_is_type || spec.export_kind.is_type();
+        let type_kind = local_types.beside_value(&local).filter(|_| !says_type);
+        let is_type_only = says_type || local_types.is_only_type(&local);
+        let export = Export {
+            local: (local != name).then_some(local),
             name,
-            local: (local != no_mistakes_ts_facts::ast::module_export_name(&spec.exported).as_ref())
-                .then_some(local),
             kind: ExportKind::Const,
             line,
-            is_type_only: export_is_type
-                || spec.export_kind.is_type()
-                || local_type_names.contains(no_mistakes_ts_facts::ast::module_export_name(&spec.local).as_ref()),
+            is_type_only,
             is_require: false,
+        };
+        // As for `export const X; export type X`: one entry for the value, one for the type.
+        let type_side = type_kind.map(|kind| Export {
+            kind: kind.clone(),
+            is_type_only: true,
+            ..export.clone()
         });
+        out.exports.push(export);
+        out.exports.extend(type_side);
     }
 }
 

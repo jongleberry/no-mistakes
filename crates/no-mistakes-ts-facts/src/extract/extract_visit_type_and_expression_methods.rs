@@ -52,6 +52,7 @@ macro_rules! visit_type_and_expression_methods {
 
         fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
             self.record_default_value(export);
+            self.note_default_type_export(export);
             if let ExportDefaultDeclarationKind::Identifier(name) = &export.declaration {
                 // As in `export { name }`, this alone uses nothing.
                 self.reference_object = Some(name.span);

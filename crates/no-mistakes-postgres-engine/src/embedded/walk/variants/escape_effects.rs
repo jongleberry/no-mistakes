@@ -7,6 +7,66 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::Visit;
 
+pub(in crate::embedded::walk) fn arguments<'c, 'a>(
+    call: &'c CallExpression<'a>,
+) -> Vec<&'c Expression<'a>> {
+    call.arguments
+        .iter()
+        .filter_map(|argument| match argument {
+            Argument::SpreadElement(spread) => Some(&spread.argument),
+            argument => argument.as_expression(),
+        })
+        .collect()
+}
+
+/// Every value that `pending` hands over, also inside objects, arrays and
+/// choices. A plain assignment comes before the value it assigns.
+pub(in crate::embedded::walk) fn handed_values<'c, 'a>(
+    mut pending: Vec<&'c Expression<'a>>,
+) -> Vec<&'c Expression<'a>> {
+    let mut found = Vec::new();
+    while let Some(expression) = pending.pop() {
+        let expression = unwrap_ts_wrappers(expression);
+        match expression {
+            Expression::ArrayExpression(array) => {
+                pending.extend(array.elements.iter().filter_map(|element| match element {
+                    ArrayExpressionElement::SpreadElement(spread) => Some(&spread.argument),
+                    element => element.as_expression(),
+                }));
+            }
+            Expression::ObjectExpression(object) => {
+                pending.extend(
+                    object
+                        .properties
+                        .iter()
+                        .filter_map(|property| match property {
+                            ObjectPropertyKind::ObjectProperty(property) => Some(&property.value),
+                            ObjectPropertyKind::MethodProperty(_) => None,
+                            ObjectPropertyKind::SpreadProperty(spread) => Some(&spread.argument),
+                        }),
+                );
+            }
+            Expression::ConditionalExpression(branch) => {
+                pending.extend([&branch.consequent, &branch.alternate]);
+            }
+            Expression::LogicalExpression(branch) => {
+                pending.extend([&branch.left, &branch.right]);
+            }
+            Expression::SequenceExpression(sequence) => {
+                pending.extend(sequence.expressions.last());
+            }
+            Expression::AssignmentExpression(assignment)
+                if assignment.operator == AssignmentOperator::Assign =>
+            {
+                found.push(expression);
+                pending.push(&assignment.right);
+            }
+            _ => found.push(expression),
+        }
+    }
+    found
+}
+
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn visit_variant_guard<'a>(&mut self, expression: &Expression<'a>)
     where
@@ -26,69 +86,31 @@ impl ScopeVisitor<'_> {
         if self.known_builder_consumer(call) {
             return Vec::new();
         }
-        let mut pending = call
-            .arguments
-            .iter()
-            .filter_map(|argument| match argument {
-                Argument::SpreadElement(spread) => Some(&spread.argument),
-                argument => argument.as_expression(),
-            })
-            .collect::<Vec<_>>();
         let mut effects = Vec::new();
-        while let Some(expression) = pending.pop() {
-            match unwrap_ts_wrappers(expression) {
-                Expression::ArrayExpression(array) => {
-                    pending.extend(array.elements.iter().filter_map(|element| match element {
-                        ArrayExpressionElement::SpreadElement(spread) => Some(&spread.argument),
-                        element => element.as_expression(),
-                    }));
-                }
-                Expression::ObjectExpression(object) => {
-                    pending.extend(object.properties.iter().filter_map(
-                        |property| match property {
-                            ObjectPropertyKind::ObjectProperty(property) => Some(&property.value),
-                            ObjectPropertyKind::MethodProperty(_) => None,
-                            ObjectPropertyKind::SpreadProperty(spread) => Some(&spread.argument),
-                        },
-                    ));
-                }
-                Expression::ConditionalExpression(branch) => {
-                    pending.extend([&branch.consequent, &branch.alternate]);
-                }
-                Expression::LogicalExpression(branch) => {
-                    pending.extend([&branch.left, &branch.right]);
-                }
-                Expression::SequenceExpression(sequence) => {
-                    pending.extend(sequence.expressions.last());
-                }
-                Expression::AssignmentExpression(assignment)
-                    if assignment.operator == AssignmentOperator::Assign =>
-                {
-                    if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left {
-                        if let Some(identity) = self.builder_identity_for_init(&assignment.right) {
-                            effects.push((id.name.to_string(), Some(identity)));
-                        }
+        for value in handed_values(arguments(call)) {
+            if let Expression::AssignmentExpression(assignment) = value {
+                if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left {
+                    if let Some(identity) = self.builder_identity_for_init(&assignment.right) {
+                        effects.push((id.name.to_string(), Some(identity)));
                     }
-                    pending.push(&assignment.right);
                 }
-                _ => {
-                    effects.extend(
-                        self.builder_result_names(expression)
-                            .into_iter()
-                            .filter_map(|name| {
-                                let binding = self.lookup(&name)?;
-                                // SQL strings are copied by value. Only a tracked mutable
-                                // statement object can escape through an unknown call.
-                                (binding.initialized
-                                    && (binding.builder_identity.is_some()
-                                        || binding.variants.as_ref().is_some_and(|values| {
-                                            values.iter().any(|value| value.fragment)
-                                        })))
-                                .then_some((name, binding.builder_identity))
-                            }),
-                    );
-                }
+                continue;
             }
+            effects.extend(
+                self.builder_result_names(value)
+                    .into_iter()
+                    .filter_map(|name| {
+                        let binding = self.lookup(&name)?;
+                        // SQL strings are copied by value. Only a tracked mutable
+                        // statement object can escape through an unknown call.
+                        (binding.initialized
+                            && (binding.builder_identity.is_some()
+                                || binding.variants.as_ref().is_some_and(|values| {
+                                    values.iter().any(|value| value.fragment)
+                                })))
+                        .then_some((name, binding.builder_identity))
+                    }),
+            );
         }
         effects
     }

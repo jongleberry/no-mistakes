@@ -1,0 +1,8 @@
+queues:
+  factories:
+    enqueue:
+      - callee: enqueueJob
+        queue: 0
+        job: 1
+        options: 3
+  requiredJobOptions: [attempts]

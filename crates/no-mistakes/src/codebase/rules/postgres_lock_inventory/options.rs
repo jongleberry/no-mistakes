@@ -1,3 +1,6 @@
+mod input;
+pub(crate) use input::LockScanInput;
+
 use super::{baseline, DEFAULT_BASELINE_FILE, RULE_ID};
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::postgres::{
@@ -8,28 +11,11 @@ use crate::codebase::rules::RuleGlobFilter;
 use anyhow::{ensure, Result};
 use globset::GlobSet;
 use no_mistakes_postgres_engine::lock_inventory::{reasons, LockHelperNames};
+use no_mistakes_postgres_engine::options::LibraryFunction;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::ops::Deref;
 use std::path::Path;
-
-#[derive(Default)]
-pub(crate) struct LockScanInput {
-    pub(crate) include: Vec<String>,
-    pub(crate) exclude: Vec<String>,
-    pub(crate) sql_include: Vec<String>,
-    pub(crate) sql_include_locked: bool,
-    pub(crate) import_specifier: String,
-    pub(crate) executor_names: Vec<String>,
-    pub(crate) extra_executor_names: Option<Vec<String>>,
-    pub(crate) exclude_executor_names: Vec<String>,
-    pub(crate) executor_factory_names: Vec<String>,
-    pub(crate) executor_type_names: Vec<String>,
-    pub(crate) executor_option_properties: Vec<String>,
-    pub(crate) executor_options: Vec<ExecutorOption>,
-    pub(crate) trusted_sql_tags: Vec<TrustedSqlTag>,
-    pub(crate) helpers: Vec<String>,
-}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum LockScanTarget {
@@ -52,6 +38,8 @@ impl LockScanOptions {
             helpers.iter().all(|name| !name.trim().is_empty()),
             "{rule_id} helpers must be non-empty names"
         );
+        let functions = &input.library_functions;
+        input::validate_library_functions(rule_id, &input.import_specifier, functions)?;
         let mut embedded =
             EmbeddedSqlOptions::configured(&input.import_specifier, &input.executor_names)
                 .with_extra_executor_names(input.extra_executor_names.as_deref())
@@ -60,6 +48,7 @@ impl LockScanOptions {
                 .with_executor_option_properties(&input.executor_option_properties)
                 .with_executor_options(&input.executor_options)
                 .with_trusted_sql_tags(&input.trusted_sql_tags)
+                .with_library_functions(&input.library_functions)
                 .with_exact_constant_origins();
         embedded.track_transaction_helpers = true;
         embedded.preserve_sql_receiver_identity = true;
@@ -126,6 +115,7 @@ pub(in crate::codebase::rules) struct Options {
     executor_option_properties: Vec<String>,
     executor_options: Vec<ExecutorOption>,
     trusted_sql_tags: Vec<TrustedSqlTag>,
+    library_functions: Vec<LibraryFunction>,
     #[serde(alias = "baseline")]
     baseline_file: Option<String>,
     baseline_unanalyzed: bool,
@@ -184,6 +174,7 @@ impl CompiledOptions {
                 executor_option_properties: opts.executor_option_properties,
                 executor_options: opts.executor_options,
                 trusted_sql_tags: opts.trusted_sql_tags,
+                library_functions: opts.library_functions,
                 helpers: opts.helpers,
             },
         )?;

@@ -7,6 +7,7 @@ use crate::codebase::ts_source::facts::{
 };
 use crate::config::v2::NoMistakesConfig;
 use crate::queue::extract::FileFacts;
+use oxc_ast::ast::Program;
 use rayon::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -26,6 +27,8 @@ pub(in crate::queue) fn read_again(
         queue_factory_roles: config.queue_factory_roles(),
         ..TsFactContext::default()
     };
+    // The queue facts depend on the factories, and so on the report's configuration.
+    let settings = format!("{:?}", context.queue_factory_roles);
     let plan = TsFactPlan {
         queue_project: true,
         ..TsFactPlan::default()
@@ -33,13 +36,15 @@ pub(in crate::queue) fn read_again(
     let read = unread
         .into_par_iter()
         .map(|file| {
-            let read = session.reread_program(root, &file.path, &file.failure, |program, text| {
+            let collect = |program: &Program<'_>, text: &str| {
                 collect_file_facts_from_program(
                     &file.path, plan, &context, text, program, None, None,
                 )
                 .queue_project
                 .unwrap_or_default()
-            });
+            };
+            let read =
+                session.reread_program_with(root, &file.path, &file.failure, &settings, collect);
             (file, read)
         })
         .collect::<Vec<_>>();

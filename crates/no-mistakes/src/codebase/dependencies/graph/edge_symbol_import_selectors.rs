@@ -1,5 +1,6 @@
 include!("edge_symbol_import_selectors_unknown.rs");
 include!("selector_requires.rs");
+include!("selector_glob_loads.rs");
 
 include!("selector_exported_symbols.rs");
 
@@ -70,7 +71,7 @@ fn collect_symbol_import_selectors(
                 graph_files: input.graph_files,
                 interner: &input.interner,
             };
-            Some(collect_symbol_import_selectors_file(
+            let (mut edges, mut sites) = collect_symbol_import_selectors_file(
                 inputs,
                 file_facts,
                 export_edges
@@ -79,7 +80,10 @@ fn collect_symbol_import_selectors(
                     .unwrap_or_default(),
                 &exported,
                 input.plan.imports,
-            ))
+            );
+            let loads = &mut sites.glob_loads;
+            collect_glob_selectors(input, path, file_facts, &exported, &mut edges, loads);
+            Some((edges, sites))
         })
         .collect();
     let mut edges = Vec::new();

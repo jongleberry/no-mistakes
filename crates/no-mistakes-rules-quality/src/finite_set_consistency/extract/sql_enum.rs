@@ -1,12 +1,20 @@
+//! SQL enums by name.
+//!
+//! The SQL parser reads every `CREATE TYPE … AS ENUM` that is a statement of its
+//! own. The text search below is only for what it leaves unread. The body of a
+//! `DO` block is procedural code, and a statement that does not parse, such as
+//! one with a psql command or a template placeholder, has no syntax tree.
 use super::{strip_sql_comments, BTreeSet};
+use no_mistakes_postgres_sql::schema_state::{enum_declarations, SqlEnumDeclaration};
 use regex::{Captures, Regex};
 use std::sync::LazyLock;
 
 const IDENTIFIER: &str = r#""(?:[^"]|"")+"|[\w$]+"#;
 
+/// A string is matched first, so that a declaration quoted in it is not found.
 static DECLARATION: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!(
-        r"(?i)\bCREATE\s+TYPE\s+(?:({IDENTIFIER})\s*\.\s*)?({IDENTIFIER})\s+AS\s+ENUM\s*\("
+        r"(?i)'(?:[^']|'')*'|\bCREATE\s+TYPE\s+(?:({IDENTIFIER})\s*\.\s*)?({IDENTIFIER})\s+AS\s+ENUM\s*\("
     ))
     .expect("enum declaration pattern is valid")
 });
@@ -29,14 +37,14 @@ pub struct SqlEnum {
 struct Candidate {
     schema: Option<String>,
     name: String,
-    start: usize,
-    body: usize,
+    line: usize,
+    labels: BTreeSet<String>,
 }
 
-/// The target is a plain name in configuration, so letter case is a preference
-/// and not a requirement: PostgreSQL folds an unquoted name to lowercase.
+/// The target is a name in configuration, optionally schema-qualified or quoted.
+/// Letter case is a preference and not a requirement: PostgreSQL folds an
+/// unquoted name to lowercase.
 pub fn extract(source: &str, target: &str) -> SqlEnum {
-    let source = strip_sql_comments(source);
     let (schema, name) = TARGET.captures(target).map_or_else(
         || (None, target.to_string()),
         |found| {
@@ -46,46 +54,65 @@ pub fn extract(source: &str, target: &str) -> SqlEnum {
             )
         },
     );
-    let mut found: Vec<_> = DECLARATION
-        .captures_iter(&source)
-        .filter_map(|found| {
-            let whole = found.get(0)?;
-            Some(Candidate {
-                schema: part(&found, 1, true),
-                name: part(&found, 2, true)?,
-                start: whole.start(),
-                body: whole.end(),
+    let mut found = candidates(source);
+    found.retain(|candidate| {
+        candidate.name.eq_ignore_ascii_case(&name)
+            && schema.as_ref().is_none_or(|schema| {
+                let written = candidate.schema.as_ref();
+                written.is_some_and(|written| written.eq_ignore_ascii_case(schema))
             })
-        })
-        .filter(|candidate| {
-            candidate.name.eq_ignore_ascii_case(&name)
-                && schema.as_ref().is_none_or(|schema| {
-                    let written = candidate.schema.as_ref();
-                    written.is_some_and(|written| written.eq_ignore_ascii_case(schema))
-                })
-        })
-        .collect();
+    });
     prefer(&mut found, |candidate| candidate.name == name);
     prefer(&mut found, |candidate| candidate.schema == schema);
     let names: BTreeSet<_> = found.iter().map(Candidate::qualified).collect();
-    let Some(first) = found.first() else {
+    let Some(first) = found.into_iter().next() else {
         return SqlEnum {
             line: 1,
             ..Default::default()
         };
     };
-    let line = source[..first.start].matches('\n').count() + 1;
     if names.len() > 1 {
         return SqlEnum {
-            line,
+            line: first.line,
             ambiguous: names,
             ..Default::default()
         };
     }
     SqlEnum {
-        line,
-        values: labels(&source[first.body..]),
+        line: first.line,
+        values: first.labels,
         ..Default::default()
+    }
+}
+
+/// Every enum of the source, in source order.
+fn candidates(source: &str) -> Vec<Candidate> {
+    let read = enum_declarations(source);
+    let mut found: Vec<_> = read.declared.into_iter().map(Candidate::from).collect();
+    for span in read.unread {
+        let text = strip_sql_comments(&source[span.start.offset..span.end.offset]);
+        found.extend(DECLARATION.captures_iter(&text).filter_map(|found| {
+            let whole = found.get(0)?;
+            Some(Candidate {
+                schema: part(&found, 1, true),
+                name: part(&found, 2, true)?,
+                line: span.start.line + text[..whole.start()].matches('\n').count(),
+                labels: labels(&text[whole.end()..]),
+            })
+        }));
+    }
+    found.sort_by_key(|candidate| candidate.line);
+    found
+}
+
+impl From<SqlEnumDeclaration> for Candidate {
+    fn from(declared: SqlEnumDeclaration) -> Self {
+        Self {
+            schema: declared.name.schema,
+            name: declared.name.name,
+            line: declared.line,
+            labels: declared.labels.into_iter().collect(),
+        }
     }
 }
 

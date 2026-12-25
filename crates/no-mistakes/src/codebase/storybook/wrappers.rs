@@ -1,20 +1,23 @@
 //! Exported values that a call produces, such as `withAuth(Card)`.
 mod body;
+mod calls;
 mod reader;
 mod shape;
 
 use crate::react_traits::analyze::components::is_component_name;
+use calls::{is_list, is_react_wrapper, written};
 use oxc_ast::ast::{
     Argument, BindingPattern, CallExpression, Declaration, Expression, Program, Statement,
 };
-use reader::{is_react_wrapper, Reader};
+use reader::Reader;
 pub(crate) use shape::Shape;
 use shape::{Scope, Value};
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct WrapperFacts {
     pub(crate) exports: Vec<WrappedExport>,
-    /// Exported functions of the module, by public name.
+    /// Exports of the module that are known to be a component, a component
+    /// factory or neither, by public name.
     pub(crate) functions: Vec<(String, Shape)>,
 }
 
@@ -32,13 +35,14 @@ pub(crate) struct WrappedExport {
     pub(crate) calls: usize,
     /// An argument is a component that this file declares.
     pub(crate) component_argument: bool,
-    /// Capitalized arguments that this module does not declare.
+    /// Capitalized arguments that this module does not declare: `Card`, or
+    /// `views.Card`.
     pub(crate) undeclared_arguments: Vec<String>,
 }
 
 pub(super) fn extract(program: &Program<'_>) -> WrapperFacts {
     let scope = Scope::module(program);
-    let reader = Reader::default();
+    let reader = Reader::new(program);
     let mut facts = WrapperFacts::default();
     for (name, value) in exports(program, &scope) {
         let shape = reader.read(value, &scope);
@@ -67,6 +71,7 @@ fn wrapped<'b, 'a>(
 ) -> Option<WrappedExport> {
     // `memo(Card)` and the other React calls are in the component facts.
     if is_react_wrapper(call.callee.get_inner_expression())
+        || is_list(call)
         || !matches!(shape, Shape::Unknown | Shape::Component(0))
     {
         return None;
@@ -114,20 +119,17 @@ fn arguments<'b, 'a>(
             {
                 export.undeclared_arguments.push(id.name.to_string());
             }
-            Expression::CallExpression(inner) => arguments(reader, scope, inner, export),
+            Expression::StaticMemberExpression(member)
+                if is_component_name(member.property.name.as_str())
+                    && matches!(&member.object, Expression::Identifier(it) if scope.find(it.name.as_str()).is_none()) =>
+            {
+                export.undeclared_arguments.push(written(value));
+            }
+            Expression::CallExpression(inner) if !is_list(inner) => {
+                arguments(reader, scope, inner, export);
+            }
             _ => {}
         }
-    }
-}
-
-fn written(callee: &Expression<'_>) -> String {
-    match callee {
-        Expression::Identifier(id) => id.name.to_string(),
-        Expression::StaticMemberExpression(member) => match &member.object {
-            Expression::Identifier(object) => format!("{}.{}", object.name, member.property.name),
-            _ => member.property.name.to_string(),
-        },
-        _ => "a call".to_string(),
     }
 }
 

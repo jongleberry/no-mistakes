@@ -1,4 +1,4 @@
-//! Ordinary forms that these rules once passed over without a word, each with a clean twin.
+//! Ordinary forms of what these rules check, each with a clean twin.
 use super::check_json_case::case;
 use super::check_json_snapshot::assert_saved_fixture;
 

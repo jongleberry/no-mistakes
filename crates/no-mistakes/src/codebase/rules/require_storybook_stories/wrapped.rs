@@ -1,5 +1,5 @@
 //! Exported components that a custom wrapper returns, such as `withAuth(Card)`.
-use super::coverage::{all_react_component_keys, resolve_component_key};
+use super::coverage::resolve_component_key;
 use super::types::{component_key, Component};
 use super::RULE_ID;
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
@@ -7,8 +7,12 @@ use crate::codebase::storybook::{Shape, WrappedExport};
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
 use crate::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+
+mod index;
+pub(super) use index::WrapperIndex;
 
 /// The exports of one file that the component facts leave out, by public name. The
 /// value names the wrapper when no code shows that it returns a component.
@@ -23,6 +27,7 @@ impl WrappedComponents {
         project_root: &Path,
         shared: &CheckFactMap,
         resolver: &dyn ImportResolution,
+        index: &OnceCell<WrapperIndex>,
     ) -> Self {
         let exporting = || {
             shared.ts.iter().filter_map(|(path, facts)| {
@@ -34,15 +39,11 @@ impl WrappedComponents {
         if exporting().next().is_none() {
             return Self::default();
         }
-        // Wrappers are often in a shared package, outside the project.
-        let functions = function_shapes(root, shared);
         let lookup = Lookup {
             root,
             shared,
             resolver,
-            function_keys: functions.keys().cloned().collect(),
-            functions,
-            components: all_react_component_keys(root, shared),
+            index: index.get_or_init(|| WrapperIndex::new(root, shared)),
         };
         let files = exporting().map(|(path, facts, exports)| {
             let found = exports.iter().filter_map(|export| {
@@ -93,9 +94,7 @@ struct Lookup<'a> {
     root: &'a Path,
     shared: &'a CheckFactMap,
     resolver: &'a dyn ImportResolution,
-    functions: HashMap<String, Shape>,
-    function_keys: HashSet<String>,
-    components: HashSet<String>,
+    index: &'a WrapperIndex,
 }
 
 impl Lookup<'_> {
@@ -112,8 +111,8 @@ impl Lookup<'_> {
         let shape = export
             .undeclared
             .as_deref()
-            .and_then(|name| self.imported(path, facts, name, &self.function_keys))
-            .and_then(|key| self.functions.get(&key));
+            .and_then(|name| self.imported(path, facts, name, &self.index.function_keys))
+            .and_then(|key| self.index.functions.get(&key));
         match shape {
             Some(Shape::Component(calls)) if *calls == export.calls => return Some(None),
             Some(_) => return None,
@@ -123,46 +122,39 @@ impl Lookup<'_> {
             || export
                 .undeclared_arguments
                 .iter()
-                .any(|name| self.imported(path, facts, name, &self.components).is_some());
+                .any(|name| self.imported(path, facts, name, &self.index.components).is_some());
         component.then(|| Some(export.wrapper.clone()))
     }
 
+    /// `written` is an imported name, or a member of an imported namespace.
     fn imported(
         &self,
         path: &Path,
         facts: &CheckFileFacts,
-        local: &str,
+        written: &str,
         keys: &HashSet<String>,
     ) -> Option<String> {
+        let (local, member) = match written.split_once('.') {
+            Some((local, member)) => (local, Some(member)),
+            None => (written, None),
+        };
         let imports = &facts.symbols.as_ref()?.imports;
-        let import = imports
-            .iter()
-            .find(|import| import.local == local && !import.is_type_only)?;
+        let import = imports.iter().find(|import| {
+            import.local == local
+                && !import.is_type_only
+                && (import.imported == "*") == member.is_some()
+        })?;
         let target = normalize_path(&self.resolver.resolve(&import.source, path)?);
         resolve_component_key(
             self.root,
             self.shared,
             &target,
-            &import.imported,
+            member.unwrap_or(&import.imported),
             keys,
             self.resolver,
             (&mut HashSet::new(), None),
         )
     }
-}
-
-fn function_shapes(root: &Path, shared: &CheckFactMap) -> HashMap<String, Shape> {
-    let mut shapes = HashMap::new();
-    for (path, facts) in &shared.ts {
-        let Some(storybook) = &facts.storybook else {
-            continue;
-        };
-        let file = relative_slash_path(root, path);
-        for (name, shape) in &storybook.wrappers.functions {
-            shapes.insert(component_key(&file, name), *shape);
-        }
-    }
-    shapes
 }
 
 fn unproven(component: Component, wrapper: &str) -> RuleFinding {

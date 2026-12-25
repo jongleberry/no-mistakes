@@ -1,21 +1,33 @@
 //! Reads the shape of a value by following the code of one module.
 use super::body::Body;
+use super::calls::{is_react_wrapper, react_name};
 use super::shape::{Scope, Shape, Value};
+use crate::codebase::storybook::dynamic::syntax::{callee_text, react_callees};
 use crate::react_traits::analyze::components::{is_class_component, is_component_name};
 use oxc_ast::ast::{
     CallExpression, Class, ClassElement, Expression, FormalParameters, Function, LogicalOperator,
+    Program,
 };
 use std::cell::Cell;
+use std::collections::HashSet;
 
 /// Limits the work for code that calls itself or branches a lot.
 const STEPS: u32 = 400;
 
-#[derive(Default)]
 pub(super) struct Reader {
     steps: Cell<u32>,
+    /// The names of React's `createContext` in this module.
+    contexts: HashSet<String>,
 }
 
 impl Reader {
+    pub(super) fn new(program: &Program<'_>) -> Self {
+        Self {
+            steps: Cell::default(),
+            contexts: react_callees(program, "createContext"),
+        }
+    }
+
     /// Reads one value with the full number of steps.
     pub(super) fn read<'b, 'a>(&self, value: Value<'b, 'a>, scope: &Scope<'_, 'b, 'a>) -> Shape {
         self.steps.set(STEPS);
@@ -109,10 +121,11 @@ impl Reader {
         if is_react_wrapper(callee) {
             return Shape::Component(0);
         }
-        match react_name(callee) {
-            Some("createElement") => return Shape::Element,
-            Some(name @ "createContext") if scope.resolve(name).is_none() => return Shape::Other,
-            _ => {}
+        if react_name(callee) == Some("createElement") {
+            return Shape::Element;
+        }
+        if callee_text(callee).is_some_and(|name| self.contexts.contains(&name)) {
+            return Shape::Other;
         }
         if callee.is_specific_member_access("Object", "assign") {
             let target = call.arguments.first().and_then(|it| it.as_expression());
@@ -178,23 +191,5 @@ fn class_shape(class: &Class<'_>) -> Shape {
         Some(_) if renders => Shape::Component(0),
         Some(_) => Shape::Unknown,
         None => Shape::Other,
-    }
-}
-
-/// `memo`, `React.memo`: the calls that component facts already read.
-pub(super) fn is_react_wrapper(callee: &Expression<'_>) -> bool {
-    matches!(
-        react_name(callee),
-        Some("memo" | "forwardRef" | "lazy" | "dynamic")
-    )
-}
-
-fn react_name<'e>(callee: &'e Expression<'_>) -> Option<&'e str> {
-    match callee {
-        Expression::Identifier(id) => Some(id.name.as_str()),
-        Expression::StaticMemberExpression(member) if matches!(&member.object, Expression::Identifier(it) if it.name == "React") => {
-            Some(member.property.name.as_str())
-        }
-        _ => None,
     }
 }

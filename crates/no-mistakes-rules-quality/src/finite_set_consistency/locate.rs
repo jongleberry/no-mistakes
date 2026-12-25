@@ -1,7 +1,7 @@
-//! Best-effort 1-based source line of the key or declaration a set was read
-//! from, so findings point at the compared YAML/JSON key or TS declaration
-//! instead of line 1. An unresolved key falls back to the nearest resolved
-//! ancestor, then line 1; it is never matched at the wrong depth.
+//! Best-effort 1-based source line of the YAML/JSON key a set was read from, so
+//! findings point at the compared key instead of line 1. An unresolved key
+//! falls back to the nearest resolved ancestor, then line 1; it is never
+//! matched at the wrong depth.
 
 mod entries;
 mod json_walk;

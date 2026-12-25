@@ -138,6 +138,38 @@ fn an_sql_enum_in_two_schemas_is_ambiguous_without_a_schema() {
 }
 
 #[test]
+fn an_sql_enum_in_a_string_is_no_declaration() {
+    let source = r#"
+COMMENT ON TYPE status IS 'Was CREATE TYPE legacy.status AS ENUM (''old'')';
+CREATE TYPE public.status AS ENUM ('open');
+SELECT $$CREATE TYPE audit.status AS ENUM ('read')$$;
+DO $$ BEGIN RAISE NOTICE 'Was CREATE TYPE billing.status AS ENUM ('; END $$;
+"#;
+    let open = BTreeSet::from(["open".to_string()]);
+    assert_eq!(extract_sql_enum(source, "status"), open);
+    assert!(extract_sql_enum(source, "legacy.status").is_empty());
+}
+
+#[test]
+fn an_sql_enum_that_the_parser_leaves_unread_is_found_in_the_text() {
+    let source = r#"\connect app
+CREATE TYPE status AS ENUM ('open');
+CREATE TYPE {{schema}}.other AS ENUM ('a');
+DO $$ BEGIN
+  -- CREATE TYPE kind AS ENUM ('commented');
+  CREATE TYPE app.kind AS ENUM ('it''s');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+"#;
+    let found = sql_enum::extract(source, "status");
+    assert_eq!(found.line, 2);
+    assert_eq!(found.values, BTreeSet::from(["open".to_string()]));
+    let found = sql_enum::extract(source, "kind");
+    assert_eq!(found.line, 6);
+    assert_eq!(found.values, BTreeSet::from(["it's".to_string()]));
+}
+
+#[test]
 fn an_unclosed_sql_enum_proves_no_label() {
     assert!(extract_sql_enum("CREATE TYPE status AS ENUM ('open'", "status").is_empty());
 }

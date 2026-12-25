@@ -16,12 +16,21 @@ An export made by a custom wrapper counts as a component when the wrapper is in
 the same file or is imported from this repository, and its code returns a
 function or class component: `withSession(AccountView)`, or
 `withTheme('dark')(ProfileView)` for a wrapper that is called twice. When the
-wrapper's code is not in the repository, as with `observer(MenuView)`, or does
-not show what it returns, and an argument is a component, the export follows
-`options.unanalyzable` unless a story covers it. Without a component argument,
-as in `makeTable({ columns: 2 })`, the export is not selected, and neither is
-the result of React's `createContext`. A tagged template, such as
-``styled(Card)`...` ``, is not read.
+wrapper's code is not in the repository, as with `observer(MenuView)` or
+`observer(views.Menu)`, or does not show what it returns, and an argument is a
+component, the export follows `options.unanalyzable` unless a story covers it.
+
+A compound component, `Object.assign(CardRoot, { Header })`, is a component when
+`CardRoot` is one in the same file. When `CardRoot` is imported, the export
+follows `options.unanalyzable`.
+
+These exports are not selected:
+
+- a call without a component argument, as in `makeTable({ columns: 2 })`
+- a list of elements, such as `fields.map((field) => <th key={field} />)`, or
+  one built with `flatMap` or `Array.from`
+- the result of `createContext` imported from `react`
+- a tagged template, such as ``styled(Card)`...` ``, which is not read
 
 ```yaml
 projects:

@@ -9,6 +9,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         rule,
         shared,
         resolvers,
+        wrapper_index,
         inferred_roots,
         defer_suppression,
         sources,
@@ -37,7 +38,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
     let selected_sources = super::super::source_failures::SourceFailures::new(shared);
     let catalog_sources = super::super::source_failures::SourceFailures::new(shared);
     let test_filter = super::story_filter(root, config, shared, sources, session);
-    let wrapped = super::super::wrapped::WrappedComponents::find(root, project_root, shared, resolvers.component);
+    let wrapped = super::super::wrapped::WrappedComponents::find(root, project_root, shared, resolvers.component, wrapper_index);
     let (components, mut unanalyzable) = selected_components(
         root,
         project_root,

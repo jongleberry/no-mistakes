@@ -27,7 +27,8 @@ export function reactAnalyze(
  * Violated component policies. Rejects when a target file cannot be read, or
  * when a component without a violation has an unreadable component below it. A
  * file that exports one component with a violation and one that could not be
- * judged rejects too. `includeDiagnostics: true` lets the result name the file.
+ * judged rejects too. Pass `includeDiagnostics: true` to get
+ * `{ findings, incompleteFiles }` instead of rejecting.
  */
 export function reactCheck(
   options: WithInvocationOptions<ReactReportOptions & { includeDiagnostics: true }>,

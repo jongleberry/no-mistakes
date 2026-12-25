@@ -54,6 +54,14 @@ pub(super) fn pin_queries(
                     {
                         None
                     }
+                    // `pin_query` does not project qualified outer reads into `ReadQuery`, so a
+                    // correlated `= ANY((SELECT ...)::type[])` on a derived item must stay unjudged.
+                    SqlPinSource::ReadQuery(_)
+                        if matches!(item.kind, SqlBoundItemKind::Query(_))
+                            && !pin.qualified_reads.is_empty() =>
+                    {
+                        None
+                    }
                     SqlPinSource::Query(inner)
                     | SqlPinSource::ReadQuery(inner)
                     | SqlPinSource::ArrayQuery(inner) => Some(pin_query(

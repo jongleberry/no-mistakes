@@ -3,15 +3,20 @@ use crate::statements::{SqlBoundItem, SqlBoundItemKind, SqlBoundQuery, SqlPinSou
 
 /// A pin that was copied onto its base column is not a separate bound here. The subquery of one
 /// that was copied nowhere still runs, so its pin stays to have it judged.
-pub(super) fn keep_queries(item: &mut SqlBoundItem) {
+pub(super) fn keep_queries(item: &mut SqlBoundItem, null_rejected: &[usize]) {
     let SqlBoundItemKind::Query(query) = &item.kind else {
         return;
     };
+    let mut index = 0;
     item.pins.retain(|pin| {
-        matches!(
-            pin.source,
-            SqlPinSource::Query(_) | SqlPinSource::ReadQuery(_) | SqlPinSource::ArrayQuery(_)
-        ) && !copied(query, &pin.source)
+        let current = index;
+        index += 1;
+        !null_rejected.contains(&current)
+            && matches!(
+                pin.source,
+                SqlPinSource::Query(_) | SqlPinSource::ReadQuery(_) | SqlPinSource::ArrayQuery(_)
+            )
+            && !copied(query, &pin.source)
     });
 }
 

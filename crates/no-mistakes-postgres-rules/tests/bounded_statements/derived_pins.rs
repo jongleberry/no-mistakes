@@ -9,7 +9,7 @@ fn bounded_subqueries_compared_with_derived_columns_stay_quiet() {
     let sql = sql("derived-pin-quiet.sql");
     let facts = extract_sql_statement_facts(&sql);
     assert!(!facts.parse_failed);
-    assert_eq!(facts.bounds.len(), 7);
+    assert_eq!(facts.bounds.len(), 9);
     let catalog = super::catalog();
     for (index, fact) in facts.bounds.iter().enumerate() {
         assert_eq!(
@@ -41,7 +41,7 @@ fn a_group_follows_an_unnamed_derived_column_to_its_single_value() {
     let sql = sql("derived-group-follow.sql");
     let facts = extract_sql_statement_facts(&sql);
     assert!(!facts.parse_failed);
-    assert_eq!(facts.bounds.len(), 2);
+    assert_eq!(facts.bounds.len(), 3);
     let catalog = super::catalog();
     for (index, fact) in facts.bounds.iter().enumerate() {
         assert_eq!(
@@ -71,7 +71,7 @@ fn an_unbounded_subquery_compared_with_a_computed_derived_column_is_judged() {
     let sql = sql("derived-pin-computed.sql");
     let facts = extract_sql_statement_facts(&sql);
     assert!(!facts.parse_failed);
-    assert_eq!(facts.bounds.len(), 3);
+    assert_eq!(facts.bounds.len(), 5);
     let catalog = super::catalog();
     for (index, fact) in facts.bounds.iter().enumerate() {
         let offenders = super::offenders(fact, &catalog);

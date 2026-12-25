@@ -1405,7 +1405,8 @@ findings are held back. See the
   [casts](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/arguments-reported.mts).
 - The `pnpm-workspace-filters` preset of
   [`config-path-references`](rules/config-path-references.md) now reads
-  `--filter=./x`, `-F ./x`, `--filter-prod ./x` and selectors in braces, so a
+  `--filter=./x`, `-F ./x`, `--filter-prod ./x`, leading-`...` selectors
+  (`..../x`, `...^./x`) and selectors in braces, so a
   folder that does not exist is reported there too. pnpm matches no project and
   exits 0 for it. False findings go away for `./x^...`, `{./x}[ref]`, folder
   globs such as `./apps/*-service`, flags that pnpm passes on to a script, and
@@ -1420,15 +1421,15 @@ findings are held back. See the
   [`github-actions-download-integrity`](rules/github-actions-download-integrity.md),
   [`github-actions-env-policy`](rules/github-actions-env-policy.md),
   [`github-actions-no-insta-snapshot-updates`](rules/github-actions-no-insta-snapshot-updates.md) and
-  [`github-actions-workflow-script-paths`](rules/github-actions-workflow-script-paths.md)
-  (and adds a regression guard for
-  [`github-actions-pr-diff-range`](rules/github-actions-pr-diff-range.md)).
+  [`github-actions-workflow-script-paths`](rules/github-actions-workflow-script-paths.md).
   Commands such as `(cd dist && tar -cf ../a.tar --verbose)` no longer trigger
   missing-argument findings, while `(cd dist && git push)` and
   `(cargo insta accept)` are now reported as findings instead of being missed or
   advisories. `github-actions-workflow-script-paths` also restores the working
   directory after a plain subshell in Bash steps (including subshells containing
-  `${{ ... }}` expressions) and keeps an outer `if`/`while`/`until` open after
+  `${{ ... }}` expressions), so a relative script such as `./build.sh` after
+  `(cd scripts && true)` now resolves from the repository root and can newly
+  fail if missing there, and keeps an outer `if`/`while`/`until` open after
   `if ( ... )`.
 - Four PostgreSQL rules now report forms that they passed, so a repository that
   already configures one can get new findings:
@@ -1558,10 +1559,13 @@ findings are held back. See the
 - [`vitest-ci-path-coverage`](rules/vitest-ci-path-coverage.md) no longer reports
   every path of a filter only because it is in a reusable workflow. It reads the
   events of the workflows that call it. Delete a suppression that this makes
-  unused. A reusable workflow that no workflow calls with `./` or `$/` now gives
-  one finding per project and filter instead of one per path. When a filter
-  selects the path but its workflow does not start for it, the message now also
-  names the event to change. With
+  unused. A reusable workflow with no file event of its own that no workflow
+  calls with `./` or `$/` (directly, through another uncalled workflow, or in a
+  cycle) now goes through `options.unanalyzable` (default `advise`: one advisory
+  per project and filter; `report` turns it into a blocking finding; `ignore`
+  drops it). Callable workflows with their own `pull_request.paths`, and paths
+  also selected by a filter with known callers, keep per-path findings naming
+  the event to change. With
   `severity: advisory` and a `baselineRatchet`, such a finding counts as new:
   review it, then run `no-mistakes check --write-baseline --allow-growth`. See the
   [saved examples](../test-cases/rules/vitest-ci-path-coverage/reusable).

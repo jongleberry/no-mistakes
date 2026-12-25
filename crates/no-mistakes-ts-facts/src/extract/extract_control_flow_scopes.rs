@@ -22,6 +22,7 @@ fn visit_switch_statement_with_scope(
     let pushed = collector.push_lexical_scope();
     for case in &switch.cases {
         predeclare_function_declarations(collector, &case.consequent);
+        collector.note_exit_guards(&case.consequent);
     }
     let mut previous_test_may_match = false;
     for case in &switch.cases {
@@ -61,6 +62,7 @@ fn visit_while_statement_per_item(
     collector: &mut ImportCollector,
     statement: &oxc_ast::ast::WhileStatement<'_>,
 ) {
+    collector.note_loop(statement.span);
     #[cfg(feature = "keyset-sql")]
     collector.record_keyset_page_reads(statement);
     collector.record_per_item_range(
@@ -89,6 +91,7 @@ fn visit_do_while_statement_per_item(
     collector: &mut ImportCollector,
     statement: &oxc_ast::ast::DoWhileStatement<'_>,
 ) {
+    collector.note_loop(statement.span);
     collector.record_per_item_range(statement.body.span(), collector.current_function_id(), "do");
     with_conditional_receiver_write(collector, |collector| {
         with_replacement_region(

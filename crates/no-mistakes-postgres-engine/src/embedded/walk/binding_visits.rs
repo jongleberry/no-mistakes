@@ -122,9 +122,8 @@ impl<'a> ScopeVisitor<'a> {
     ) {
         super::stable_binds::remember_const(self, declaration);
         let tracked_closed = matches!(&declaration.id,ast::BindingPattern::BindingIdentifier(name) if self.literal_objects.closed.has(&self.scopes,name.name.as_str()));
-        let forwarded = declaration
-            .init
-            .as_ref()
+        let init = declaration.init.as_ref();
+        let forwarded = init
             .filter(|_| {
                 self.declaring_plain_const
                     && matches!(declaration.id, ast::BindingPattern::BindingIdentifier(_))
@@ -132,20 +131,12 @@ impl<'a> ScopeVisitor<'a> {
             .and_then(|init| self.forwarded_executor_wrapper(init));
         // Earlier declarators in this same statement are now initialized.
         self.remember_executor_choice(declaration);
-        let executor = forwarded.is_some()
-            || declaration
-                .init
-                .as_ref()
-                .is_some_and(|init| self.proven_executor(init));
-        let namespace = declaration
-            .init
-            .as_ref()
-            .is_some_and(|init| self.namespace_expression(init));
+        let executor = forwarded.is_some() || init.is_some_and(|init| self.proven_executor(init));
+        let namespace = init.is_some_and(|init| self.namespace_expression(init));
         self.refresh_builder_identity(declaration);
-        let variants = declaration
-            .init
-            .as_ref()
-            .and_then(|init| self.recover_variants(init));
+        let (variants, variants_limit) = crate::embedded::forms_limit::capture(|| {
+            init.and_then(|init| self.recover_variants(init))
+        });
         let exemptions = self.builder_reference_exemptions.len();
         if matches!(declaration.id, ast::BindingPattern::BindingIdentifier(_)) {
             if let Some(init) = &declaration.init {
@@ -169,7 +160,7 @@ impl<'a> ScopeVisitor<'a> {
         self.literal_objects.read_spans.truncate(literal_reads);
         self.literal_objects.member_uses.truncate(member_reads);
         self.builder_reference_exemptions.truncate(exemptions);
-        self.initialize_variants(declaration, variants);
+        self.initialize_variants(declaration, variants, variants_limit);
         self.initialize_executor_alias(declaration, executor, namespace);
         resolve::bind_query_property(declaration, self.declaring_const, self);
         self.initialize_detached_query(declaration, self.declaring_const);

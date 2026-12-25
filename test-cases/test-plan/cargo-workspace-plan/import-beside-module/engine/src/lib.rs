@@ -1,4 +1,5 @@
-// An import and a module share each name, under different platforms.
+// An import and a module share each name. `paths` and `files` pick one of them
+// for each platform.
 pub mod posix;
 #[cfg(not(windows))]
 pub use self::posix as paths;

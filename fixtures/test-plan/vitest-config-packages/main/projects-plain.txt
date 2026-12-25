@@ -1,0 +1,9 @@
+check: exit 1
+  packages/api/src/order.test.ts: Vitest test file does not map to any Vitest project
+  packages/jobs/src/mail.test.ts: Vitest test file does not map to any Vitest project
+  packages/web/src/cart.test.ts: Vitest test file does not map to any Vitest project
+packages/web/src/cart.ts: fallback=false
+packages/api/src/order.ts: fallback=false
+packages/jobs/src/mail.ts: fallback=false
+tools/lint/src/rule.ts: fallback=false
+  --config vitest.plain.config.ts --project lint tools/lint/src/rule.test.ts

@@ -1,18 +1,13 @@
 use super::variants::Recovered;
 use super::{resolve, ScopeVisitor};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression};
+use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
+use oxc_ast::ast::{CallExpression, Expression, ExpressionStatement};
 use oxc_span::GetSpan;
 
 impl<'a> ScopeVisitor<'a> {
     /// Remembers a call that is a whole expression statement, whose value is discarded.
-    pub(super) fn note_statement_call(
-        &mut self,
-        statement: &oxc_ast::ast::ExpressionStatement<'a>,
-    ) {
-        if let oxc_ast::ast::Expression::CallExpression(call) =
-            no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&statement.expression)
-        {
+    pub(super) fn note_statement_call(&mut self, statement: &ExpressionStatement<'a>) {
+        if let Expression::CallExpression(call) = unwrap_ts_wrappers(&statement.expression) {
             self.statement_calls.insert(call.span.start);
         }
     }
@@ -58,10 +53,7 @@ impl<'a> ScopeVisitor<'a> {
                 let sql_text = resolve::appended_builder_fragment(call, self);
                 if sql_text.is_some() || resolve::is_builder_append(call, self) {
                     self.push_fragment(
-                        no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
-                            self.source,
-                            argument.span().start as usize,
-                        ),
+                        byte_offset_to_line(self.source, argument.span().start as usize),
                         sql_text,
                         argument.as_expression(),
                         Some(call.span.start),
@@ -185,7 +177,11 @@ impl ScopeVisitor<'_> {
 
     /// The alternatives of the root after each link, in order.
     pub(super) fn chain_variants(&self, chain: &Chain<'_>) -> Option<Vec<Recovered>> {
-        let mut current = self.lookup(&chain.root)?.variants;
+        let binding = self.lookup(&chain.root)?;
+        if binding.variants_limit {
+            crate::embedded::forms_limit::note();
+        }
+        let mut current = binding.variants;
         for link in &chain.links {
             current = current.and_then(|prefix| self.append_step(&chain.root, prefix, link));
         }

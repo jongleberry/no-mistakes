@@ -43,6 +43,7 @@ fn other_domain_str(kind: &EdgeKind) -> &'static str {
         EdgeKind::TrpcProcedure => "trpc-procedure",
         EdgeKind::HttpCall => "http",
         EdgeKind::ProcessSpawn => "process",
+        EdgeKind::UnreadableLaunch => "unreadable-launch",
         EdgeKind::AssetImport => "asset",
         EdgeKind::Resource => "resource",
         EdgeKind::ReactRender => "react-render",

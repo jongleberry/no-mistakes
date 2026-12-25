@@ -56,6 +56,8 @@ mod cli_integration_route_coverage;
 mod cli_invocation;
 #[path = "cli_invocation_lock.rs"]
 mod cli_invocation_lock;
+#[path = "cli_js_jsx_reports.rs"]
+mod cli_js_jsx_reports;
 #[path = "cli_lockfile.rs"]
 mod cli_lockfile;
 #[path = "cli_lockfile2.rs"]
@@ -127,6 +129,8 @@ mod cli_test_plan_playwright_page_objects;
 mod cli_test_plan_playwright_route_scope;
 #[path = "cli_workspace_tsconfig.rs"]
 mod cli_workspace_tsconfig;
+#[path = "cli_workspace_tsconfig_config_use.rs"]
+mod cli_workspace_tsconfig_config_use;
 #[path = "cli_workspace_tsconfig_covering.rs"]
 mod cli_workspace_tsconfig_covering;
 #[path = "cli_workspace_tsconfig_nested.rs"]

@@ -54,7 +54,11 @@ fn queue<'a>(
     let EnqueueSelector::Positional(index) = selector else {
         return Queue::Unknown;
     };
-    let Some(expr @ Expression::Identifier(id)) = Selected::argument(call, *index).value() else {
+    let argument = Selected::argument(call, *index).value();
+    if let Some(field) = argument.and_then(|expr| visitor.field_binding(expr)) {
+        return Queue::Binding(field);
+    }
+    let Some(expr @ Expression::Identifier(id)) = argument else {
         return Queue::Unknown;
     };
     if const_value(visitor, expr).is_none() {

@@ -316,3 +316,84 @@ test("pruning a real multi-crate Cargo build removes stale hashes while preservi
     fs.rmSync(scratch, { recursive: true, force: true });
   }
 });
+
+test("the Linux and merge-queue jobs prune from their own Cargo messages before saving on main", () => {
+  const { jobs } = readWorkflow(path.join(root, ".github/workflows/ci.yml"));
+  for (const [jobName, buildName, pruneName, target, messages] of [
+    [
+      "linux-runtime",
+      "Build Linux CLI and N-API addon",
+      "Prune stale Linux build units",
+      "target",
+      '"$RUNNER_TEMP/linux-cargo-messages.jsonl"',
+    ],
+    [
+      "rust-tests-merge-group-build",
+      "Build and archive merge-queue Rust tests",
+      "Prune stale merge-queue build units",
+      '"$CARGO_TARGET_DIR"',
+      "target/merge-queue-bundle/cargo-messages.jsonl",
+    ],
+  ]) {
+    const { steps } = jobs[jobName];
+    const index = (name) => steps.findIndex((step) => step.name === name);
+    const prune = steps[index(pruneName)];
+    const capture = steps.findIndex((step) => step.run?.includes("cargo-cache-inputs.mts capture"));
+    assert.ok(index(buildName) < index(pruneName) && index(pruneName) < capture, jobName);
+    assert.ok(capture < index("Save verified workspace artifacts"), jobName);
+    assert.equal(
+      prune.run,
+      `node .github/scripts/native-cache-prune.mts prune-messages ${target} ${messages}`,
+    );
+    assert.equal(prune.if, steps[capture].if, jobName);
+    assert.equal(prune["continue-on-error"], true, jobName);
+  }
+});
+
+test("prune-messages keeps the units of every invocation that shares the message file", () => {
+  requireCargo1100OrNewer();
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "native-cache-prune-messages-"));
+  const script = path.join(import.meta.dirname, "native-cache-prune.mts");
+  const messages = path.join(scratch, "messages.jsonl");
+  const prune = () => {
+    const result = spawnSync(process.execPath, [script, "prune-messages", "target", messages], {
+      cwd: scratch,
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  const build = () => {
+    const outputs = ["core-pkg", "napi-pkg"].map((name) => {
+      const result = spawnSync(
+        "cargo",
+        ["test", "--no-run", "-p", name, "--message-format=json-render-diagnostics"],
+        { cwd: scratch, env: { ...process.env, CARGO_INCREMENTAL: "0" }, encoding: "utf8" },
+      );
+      assert.equal(result.status, 0, result.stderr);
+      return result.stdout;
+    });
+    fs.writeFileSync(messages, outputs.join(""));
+    return collectCargoUnits(outputs.join(""), { root: scratch }).counts;
+  };
+  try {
+    fs.cpSync(path.join(fixturesRoot, "cargo-workspace"), scratch, { recursive: true });
+    build();
+    fs.cpSync(path.join(scratch, "dep-v2.toml"), path.join(scratch, "dep/Cargo.toml"));
+    build();
+    const hashes = () => fs.readdirSync(path.join(scratch, "target/debug/build/dep"));
+    assert.equal(hashes().length, 2);
+
+    const saved = fs.readFileSync(messages);
+    fs.rmSync(messages);
+    assert.match(prune(), /::warning::Skipping native cache prune \(missing Cargo messages\)/);
+    assert.equal(hashes().length, 2);
+
+    fs.writeFileSync(messages, saved);
+    assert.match(prune(), /\[native-cache\] pruned:/);
+    assert.equal(hashes().length, 1);
+    assert.equal(build().compiled, 0);
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});

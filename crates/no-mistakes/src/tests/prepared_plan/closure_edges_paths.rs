@@ -1,9 +1,12 @@
-//! Targets that a path names, without module resolution.
+//! Targets that a path names, without the extensions that an import may leave out.
 
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::GraphFiles;
-use crate::codebase::ts_resolver::{emitted_module_paths, normalize_path};
+use crate::codebase::ts_resolver::{
+    emitted_module_paths, module_url_candidates, normalize_path, ScopedImportResolver,
+};
 use crate::codebase::ts_source::facts::TsFileFacts;
+use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::path::{Path, PathBuf};
 
 pub(super) fn existing_relative_asset(importer: &Path, specifier: &str) -> Option<PathBuf> {
@@ -22,13 +25,18 @@ pub(super) fn existing_relative_asset(importer: &Path, specifier: &str) -> Optio
 pub(super) fn module_url_scripts<'a>(
     importer: &'a Path,
     facts: &'a TsFileFacts,
+    resolver: &'a ScopedImportResolver<'_>,
+    workspace: &'a IndexedWorkspaceMap,
     lookup: &'a GraphFiles,
 ) -> impl Iterator<Item = PathBuf> + 'a {
-    let urls = facts
-        .resource_calls
-        .iter()
-        .filter_map(|call| call.module_url_path(importer));
-    urls.filter(|path| is_indexable(path))
-        .flat_map(|path| emitted_module_paths(&path))
-        .filter_map(|path| lookup.visible_path(&path).map(Path::to_path_buf))
+    let targets = facts.resource_calls.iter().flat_map(move |call| {
+        let places = module_url_candidates(call, importer, resolver, workspace);
+        let mut found = places.iter().map(|place| {
+            let paths = emitted_module_paths(place);
+            let visible = paths.iter().filter_map(|path| lookup.visible_path(path));
+            visible.map(Path::to_path_buf).collect::<Vec<_>>()
+        });
+        found.find(|files| !files.is_empty()).unwrap_or_default()
+    });
+    targets.filter(|path| is_indexable(path))
 }

@@ -4,32 +4,28 @@ use tree_sitter::Node;
 impl Walker<'_> {
     pub(super) fn walk_heredoc(&mut self, node: Node<'_>) {
         let mut cursor = node.walk();
-        let children: Vec<_> = node.named_children(&mut cursor).collect();
-        let quoted = children.iter().any(|child| {
+        let quoted = node.named_children(&mut cursor).any(|child| {
             child.kind() == "heredoc_start"
                 && self.script[child.byte_range()].contains(['\'', '"', '\\'])
         });
         let operator = self.char_offset(node.start_byte());
-        let strip_tabs = self.script[node.byte_range()]
-            .trim_start_matches(|ch: char| ch.is_ascii_digit())
-            .starts_with("<<-");
-        for child in children {
-            if child.kind() == "heredoc_body" {
-                let range =
-                    self.char_offset(child.start_byte())..self.char_offset(child.end_byte());
-                self.record_heredoc(range, quoted);
-                if !quoted {
-                    if !strip_tabs && child.named_child_count() > 0 {
-                        self.walk_nested(child);
-                    } else {
+        let mut cursor = node.walk();
+        for (index, child) in (0u32..).zip(node.children(&mut cursor)) {
+            if !child.is_named() || node.field_name_for_child(index) == Some("argument") {
+                continue;
+            }
+            match child.kind() {
+                "heredoc_body" => {
+                    let range =
+                        self.char_offset(child.start_byte())..self.char_offset(child.end_byte());
+                    self.record_heredoc(range, quoted);
+                    if !quoted {
                         self.scan_heredoc_substitutions(child, operator);
                     }
                 }
-            } else if matches!(
-                child.kind(),
-                "file_redirect" | "herestring_redirect" | "heredoc_redirect"
-            ) {
-                self.walk_nested(child);
+                "file_redirect" | "herestring_redirect" => self.walk_nested(child),
+                "heredoc_start" | "heredoc_end" | "file_descriptor" => {}
+                _ => self.walk(child, false, false),
             }
         }
     }

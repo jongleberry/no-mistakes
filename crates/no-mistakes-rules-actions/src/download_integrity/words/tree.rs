@@ -4,6 +4,7 @@ use std::ops::Range;
 use tree_sitter::{Node, Parser};
 
 mod heredoc;
+mod statements;
 #[cfg(test)]
 mod tests;
 mod walk;
@@ -12,26 +13,23 @@ mod word;
 /// Parses a Bourne shell script with `tree-sitter-bash`, falling back to the
 /// hand scanner when GitHub expressions are unclosed or the tree has errors.
 pub(super) fn parse_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
-    let Some(masked) = mask_github_expressions(script) else {
+    let Some(tree) = mask_github_expressions(script).and_then(|masked| parse_tree(&masked)) else {
         return super::parse_ordered(script, strict, collect_skips);
     };
-    let mut parser = Parser::new();
-    if parser
-        .set_language(&tree_sitter_bash::LANGUAGE.into())
-        .is_err()
-    {
-        return super::parse_ordered(script, strict, collect_skips);
-    }
-    let Some(tree) = parser.parse(&masked, None) else {
-        return super::parse_ordered(script, strict, collect_skips);
-    };
-    let root = tree.root_node();
-    if root.has_error() {
-        return super::parse_ordered(script, strict, collect_skips);
-    }
     let mut walker = Walker::new(script);
-    walker.walk(root, false, false);
-    walker.finish()
+    walker.walk(tree.root_node(), false, false);
+    walker
+        .finish()
+        .unwrap_or_else(|| super::parse_ordered(script, strict, collect_skips))
+}
+
+fn parse_tree(source: &str) -> Option<tree_sitter::Tree> {
+    let mut parser = Parser::new();
+    parser
+        .set_language(&tree_sitter_bash::LANGUAGE.into())
+        .expect("tree-sitter-bash grammar");
+    let tree = parser.parse(source, None)?;
+    (!tree.root_node().has_error()).then_some(tree)
 }
 
 pub(super) struct Walker<'a> {
@@ -43,6 +41,7 @@ pub(super) struct Walker<'a> {
     heredoc_ranges: Vec<Range<usize>>,
     heredoc_bodies: Vec<HeredocBody>,
     unread_heredoc_substitution: Option<usize>,
+    pub(super) unsupported: bool,
 }
 
 impl<'a> Walker<'a> {
@@ -58,11 +57,12 @@ impl<'a> Walker<'a> {
             heredoc_ranges: Vec::new(),
             heredoc_bodies: Vec::new(),
             unread_heredoc_substitution: None,
+            unsupported: false,
         }
     }
 
-    fn finish(self) -> Parse {
-        Parse {
+    fn finish(self) -> Option<Parse> {
+        (!self.unsupported).then_some(Parse {
             commands: self.commands,
             unterminated_heredoc: false,
             unterminated_quote: false,
@@ -74,7 +74,7 @@ impl<'a> Walker<'a> {
             heredoc_bodies: self.heredoc_bodies,
             arithmetic_ranges: Vec::new(),
             unread_heredoc_substitution: self.unread_heredoc_substitution,
-        }
+        })
     }
 
     pub(super) fn char_offset(&self, byte: usize) -> usize {
@@ -84,25 +84,14 @@ impl<'a> Walker<'a> {
     }
 
     pub(super) fn record_substitution(&mut self, node: Node<'_>, process: bool) {
-        let raw = &self.script[node.byte_range()];
-        let line = node.start_position().row + 1;
-        let offset = self.char_offset(node.start_byte());
-        let body = if raw.starts_with('`') && raw.ends_with('`') && raw.len() >= 2 {
-            unescape_backticks(&raw[1..raw.len() - 1])
-        } else if let Some(inner) = raw
-            .strip_prefix("$(")
-            .or_else(|| raw.strip_prefix("<("))
-            .or_else(|| raw.strip_prefix(">("))
-            .and_then(|rest| rest.strip_suffix(')'))
-        {
-            inner.to_owned()
-        } else {
-            return;
-        };
-        if process {
-            self.process_substitutions.push(offset);
+        if let Some(body) = substitution_body(&self.script[node.byte_range()]) {
+            let line = node.start_position().row + 1;
+            let offset = self.char_offset(node.start_byte());
+            if process {
+                self.process_substitutions.push(offset);
+            }
+            self.substitutions.push((line, offset, body));
         }
-        self.substitutions.push((line, offset, body));
     }
 
     pub(super) fn push_substitution(&mut self, line: usize, offset: usize, body: String) {
@@ -126,9 +115,6 @@ impl<'a> Walker<'a> {
         pipeline: bool,
         pipes_to_next: bool,
     ) {
-        if words.is_empty() && !dynamic {
-            return;
-        }
         self.commands.push(Command {
             anchor: self.char_offset(node.start_byte()),
             dynamic,
@@ -154,6 +140,17 @@ pub(super) fn plain_word_text(text: &str, line: usize) -> Word {
         header: false,
         quotes: Default::default(),
     }
+}
+
+fn substitution_body(raw: &str) -> Option<String> {
+    if raw.starts_with('`') && raw.ends_with('`') && raw.len() >= 2 {
+        return Some(unescape_backticks(&raw[1..raw.len() - 1]));
+    }
+    raw.strip_prefix("$(")
+        .or_else(|| raw.strip_prefix("<("))
+        .or_else(|| raw.strip_prefix(">("))
+        .and_then(|rest| rest.strip_suffix(')'))
+        .map(str::to_owned)
 }
 
 fn unescape_backticks(raw: &str) -> String {

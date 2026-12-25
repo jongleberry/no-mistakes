@@ -242,10 +242,110 @@ fn saved_no_insta_fixtures_old_vs_new_differences() {
         "command-forms/.github/workflows/clean.yml build step 5",
         "dynamic-commands/.github/workflows/check.yml tools step 1",
         "escaped-quotes/.github/workflows/ci.yml build step 1",
+        "heredoc-and-time/.github/workflows/bad.yml build step 5",
+        "heredoc-and-time/.github/workflows/clean.yml build step 5",
         "ordinary-runs/.github/workflows/check.yml shell step 6",
         "unanalyzable/.github/workflows/run.yml unit step 10",
         "unanalyzable/.github/workflows/run.yml unit step 11",
         "unanalyzable/.github/workflows/run.yml unit step 23",
     ];
     assert_eq!(diffs, expected);
+}
+
+const CONTROL_FLOW_FIXTURE: &str =
+    include_str!("../../../../fixtures/bash-tree-adapter/control-flow.sh");
+const WORD_FORMS_FIXTURE: &str =
+    include_str!("../../../../fixtures/bash-tree-adapter/word-forms.sh");
+const UNCLOSED_HEREDOC_FIXTURE: &str =
+    include_str!("../../../../fixtures/bash-tree-adapter/unclosed-heredoc-sub.sh");
+
+#[test]
+fn saved_control_flow_fixture_walks_ordinary_bash_nodes() {
+    assert!(super::parse_tree(CONTROL_FLOW_FIXTURE).is_some());
+    let parsed = super::parse_ordered(CONTROL_FLOW_FIXTURE, true, false);
+    assert_eq!(
+        command_words(&parsed),
+        vec![
+            vec!["echo", "hi"],
+            vec!["cargo", "insta", "accept"],
+            vec!["echo", "ok"],
+            vec!["for", "x", "in", "a", "b"],
+            vec!["echo", "$x"],
+            vec!["select", "x", "in", "a", "b"],
+            vec!["echo", "$x"],
+            vec!["for"],
+            vec!["echo", "$i"],
+            vec!["echo", "hi"],
+            vec!["cat"],
+            vec!["false"],
+            vec!["echo", "hi"],
+            vec!["read", "-r", "line"],
+            vec!["echo", "$line"],
+        ]
+    );
+    assert!(parsed.commands[0].pipeline && parsed.commands[0].pipes_to_next);
+    assert!(parsed.commands[1].pipeline && !parsed.commands[1].pipes_to_next);
+    assert_eq!(parsed.heredoc_ranges.len(), 1);
+    assert_eq!(parsed.process_substitutions.len(), 1);
+    assert_eq!(
+        substitution_bodies(&parsed),
+        vec![
+            (5, "echo 0".to_owned()),
+            (6, "echo out".to_owned()),
+            (8, "echo body".to_owned()),
+            (11, "echo out".to_owned()),
+            (12, "echo 1".to_owned()),
+            (13, "echo a".to_owned()),
+        ]
+    );
+}
+
+#[test]
+fn saved_word_forms_and_unclosed_heredoc_fixtures() {
+    let masked =
+        crate::docker_build_secrets::secret_expr::mask_github_expressions(WORD_FORMS_FIXTURE)
+            .expect("closed expressions");
+    assert!(super::parse_tree(&masked).is_some());
+    let forms = super::parse_ordered(WORD_FORMS_FIXTURE, true, false);
+    assert_eq!(
+        command_words(&forms),
+        vec![
+            vec!["cat", "<(echo a)", ">(cat)"],
+            vec!["echo", r"`printf '%s' \$a \`b\` \\c \d`"],
+            vec!["echo", r"it's\ok", "${{ vars.A }}"],
+            vec!["echo", "${FOO:-bar}"],
+            vec!["echo", "$((1 + 2))", "$((3 + 4))"],
+            vec!["cat"],
+        ]
+    );
+    assert_eq!(forms.process_substitutions.len(), 2);
+    assert!(forms.commands[3].dynamic);
+    assert!(forms.commands[4].dynamic);
+    assert!(forms.commands[4].words[1].expansion_may_split);
+    assert_eq!(
+        forms.commands[4].words[2].quoted_expansion,
+        Some((0, "$((3 + 4))".len()))
+    );
+    assert_eq!(forms.heredoc_ranges.len(), 1);
+    assert_eq!(
+        substitution_bodies(&forms),
+        vec![
+            (1, "echo a".to_owned()),
+            (1, "cat".to_owned()),
+            (2, r"printf '%s' $a `b` \c \d".to_owned()),
+            (6, "echo out".to_owned()),
+            (7, "echo body".to_owned()),
+        ]
+    );
+
+    assert!(super::parse_tree(UNCLOSED_HEREDOC_FIXTURE).is_some());
+    let unread = super::parse_ordered(UNCLOSED_HEREDOC_FIXTURE, true, false);
+    assert_eq!(command_words(&unread), vec![vec!["cat"]]);
+    assert_eq!(unread.heredoc_ranges.len(), 1);
+    assert_eq!(unread.unread_heredoc_substitution, Some(2));
+
+    let piped = super::parse_ordered("cat <<'EOF' | bash\ncargo insta accept\nEOF\n", true, false);
+    assert_eq!(command_words(&piped), vec![vec!["cat"], vec!["bash"]]);
+    assert!(piped.commands[0].pipeline && piped.commands[0].pipes_to_next);
+    assert!(piped.commands[1].pipeline && !piped.commands[1].pipes_to_next);
 }

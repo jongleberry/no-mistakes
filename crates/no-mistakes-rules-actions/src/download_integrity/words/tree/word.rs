@@ -76,27 +76,11 @@ fn decode_into(
             walker.walk_nested(node);
         }
         "command_substitution" | "process_substitution" => {
-            let at = word.text.len();
-            word.text.push_str(raw);
-            word.quotes.expansion(quoting);
-            *cmd_dynamic = true;
-            if quoting.is_none() {
-                word.expansion_may_split = true;
-            } else {
-                word.quoted_expansion = word.quoted_expansion.or(Some((at, raw.len())));
-            }
+            push_dynamic_expansion(word, raw, quoting, cmd_dynamic);
             walker.record_substitution(node, node.kind() == "process_substitution");
         }
         "arithmetic_expansion" => {
-            let at = word.text.len();
-            word.text.push_str(raw);
-            word.quotes.expansion(quoting);
-            *cmd_dynamic = true;
-            if quoting.is_none() {
-                word.expansion_may_split = true;
-            } else {
-                word.quoted_expansion = word.quoted_expansion.or(Some((at, raw.len())));
-            }
+            push_dynamic_expansion(word, raw, quoting, cmd_dynamic);
             walker.walk_nested(node);
         }
         _ => {
@@ -152,18 +136,32 @@ fn mark_kept(word: &mut Word, quote: char, text: &str) {
     }
 }
 
+fn push_dynamic_expansion(
+    word: &mut Word,
+    raw: &str,
+    quoting: Option<char>,
+    cmd_dynamic: &mut bool,
+) {
+    let at = word.text.len();
+    word.text.push_str(raw);
+    word.quotes.expansion(quoting);
+    *cmd_dynamic = true;
+    if quoting.is_none() {
+        word.expansion_may_split = true;
+    } else {
+        word.quoted_expansion = word.quoted_expansion.or(Some((at, raw.len())));
+    }
+}
+
 fn is_simple_expansion(raw: &str) -> bool {
-    let Some(rest) = raw.strip_prefix('$') else {
-        return false;
-    };
-    let Some(inner) = rest.strip_prefix('{').and_then(|s| s.strip_suffix('}')) else {
-        return !rest.is_empty()
-            && rest
+    raw.strip_prefix('$').is_some_and(|rest| {
+        let name = rest
+            .strip_prefix('{')
+            .and_then(|s| s.strip_suffix('}'))
+            .unwrap_or(rest);
+        !name.is_empty()
+            && name
                 .chars()
-                .all(|ch| ch.is_ascii_alphanumeric() || ch == '_');
-    };
-    !inner.is_empty()
-        && inner
-            .chars()
-            .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+                .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+    })
 }

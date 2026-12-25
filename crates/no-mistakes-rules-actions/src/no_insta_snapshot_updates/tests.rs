@@ -146,3 +146,27 @@ fn opaque_shell_scripts_report_unanalyzable() {
         "{found:?}"
     );
 }
+
+#[test]
+fn heredoc_trailing_commands_time_subshells_and_backticks_report_findings() {
+    let root = rule_root().join("fixture/heredoc-and-time");
+    let bad = findings(&root, ".github/workflows/bad.yml");
+    let rows: Vec<_> = bad
+        .iter()
+        .map(|f| (f.line, f.target.as_deref().unwrap_or_default()))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            (8, "accept"),
+            (13, "--accept"),
+            (18, "unanalyzable"),
+            (23, "unanalyzable"),
+            (28, "accept"),
+            (30, "accept"),
+        ],
+        "{bad:?}"
+    );
+    let clean = findings(&root, ".github/workflows/clean.yml");
+    assert!(clean.is_empty(), "{clean:?}");
+}

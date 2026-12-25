@@ -98,8 +98,11 @@ pub fn parse_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
 }
 
 /// Reads a Bourne shell script via `tree-sitter-bash`, falling back to
-/// `parse_ordered` when GitHub expressions are unclosed or the grammar
-/// reports syntax errors.
+/// `parse_ordered` on unclosed GitHub expressions, syntax errors, or unknown
+/// AST node kinds. On the tree path, `strict`/`collect_skips` do not apply
+/// (`skip_lines` and `arithmetic_ranges` stay empty), `Command::anchor` is the
+/// command start, substitution offsets point at `$(`, `` ` ``, `<(`, or `>(`,
+/// and `heredoc_ranges` cover the body only.
 pub(crate) fn parse_bourne_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
     tree::parse_ordered(script, strict, collect_skips)
 }

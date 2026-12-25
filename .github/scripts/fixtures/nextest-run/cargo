@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
+if [[ -n ${NEXTEST_STARTS:-} ]]; then echo start >> "$NEXTEST_STARTS"; fi
 echo "sample stdout"
 echo "sample stderr" >&2
+echo "    Starting 1 test across 1 binary" >&2
 read -r _ < "${NEXTEST_SAMPLE_FIFO:?sample FIFO path missing}"
 exit 7

@@ -1034,11 +1034,15 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
     without `packageRoots` reports workspace entries that match no package and
     `packages` conflicts, and lists an unreadable workspace configuration as
     incomplete.
-  - [`pnpm-overrides-ban`](rules/pnpm-overrides-ban.md) reports a top-level
-    `resolutions` in `package.json`.
+  - [`pnpm-overrides-ban`](rules/pnpm-overrides-ban.md) reports `resolutions`
+    in a root `package.json`, which pnpm 10 applies as overrides. A workspace
+    member's `resolutions` is not reported.
   - [`pnpm-release-age-policy`](rules/pnpm-release-age-policy.md) checks the
-    policy when `scopedPrefixes` is the only option. Listed release-age
-    exclusions are then reported as unregistered.
+    policy when `scopedPrefixes` is the only option. Every active package under
+    a prefix is then reported as missing from `permanentPackages`, with or
+    without an exclusion list, not counting `workspace:`, `link:` and `file:`
+    dependencies. Listed release-age exclusions are reported as unregistered,
+    and so is an exclusion glob such as `@acme/*`.
   - [`file-extension-policy`](rules/file-extension-policy.md) matches an entry
     with more than one dot, such as `.test.js`.
   - [`banned-renamed-files`](rules/banned-renamed-files.md) matches an entry with
@@ -1047,7 +1051,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
     reports a file that holds only a byte order mark, and comment-only Python,
     shell, YAML, HTML and SCSS files whose extensions you list in `extensions`.
   - [`terraform-iam-no-undocumented-wildcards`](rules/terraform-iam-no-undocumented-wildcards.md)
-    analyzes `.tofu` and `.tofu.json` files.
+    analyzes `.tofu` files. A `.tofu.json` file is not analyzed: like
+    `.tf.json`, it gets the `unanalyzable` finding.
 
 ## Comments that are now read
 

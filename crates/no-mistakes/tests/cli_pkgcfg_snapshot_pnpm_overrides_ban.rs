@@ -70,6 +70,7 @@ fn pnpm_overrides_ban_json_matches_snapshot() {
             "pass-nested-resolutions",
             "repository.yml",
         ),
+        case("member_resolutions", "member-resolutions", "repository.yml"),
     ];
     assert_saved_fixture("pnpm_overrides_ban", &cases);
 }

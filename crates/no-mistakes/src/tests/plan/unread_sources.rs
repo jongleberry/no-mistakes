@@ -19,7 +19,12 @@ pub(crate) fn for_plan(
     plan: &TestPlan,
 ) -> Vec<Warning> {
     match args.framework {
-        None => language_warnings(&prepared.root, None, prepared.source_store(), &plan.warnings),
+        None => language_warnings(
+            &prepared.root,
+            None,
+            prepared.source_store(),
+            &plan.warnings,
+        ),
         Some(framework) => match planned_language(framework) {
             Some(language) => language_warnings(
                 &prepared.root,
@@ -40,7 +45,12 @@ pub(crate) fn warnings(
     sources: &SourceStore,
     reported: &[Warning],
 ) -> Vec<Warning> {
-    language_warnings(root, framework.and_then(planned_language), sources, reported)
+    language_warnings(
+        root,
+        framework.and_then(planned_language),
+        sources,
+        reported,
+    )
 }
 
 fn planned_language(framework: TestFramework) -> Option<SourceLanguage> {
@@ -76,7 +86,11 @@ fn language_warnings(
     to_warnings(root, unread, reported)
 }
 
-fn to_warnings(root: &Path, unread: BTreeMap<PathBuf, String>, reported: &[Warning]) -> Vec<Warning> {
+fn to_warnings(
+    root: &Path,
+    unread: BTreeMap<PathBuf, String>,
+    reported: &[Warning],
+) -> Vec<Warning> {
     unread
         .into_iter()
         .map(|(path, error)| Warning {

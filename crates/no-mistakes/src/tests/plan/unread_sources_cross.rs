@@ -142,7 +142,10 @@ fn is_framework_file(framework: TestFramework, path: &Path) -> bool {
     match framework {
         TestFramework::Swift => ext == Some("swift"),
         TestFramework::Dotnet => ext == Some("cs"),
-        _ => matches!(ext, Some("ts" | "tsx" | "mts" | "cts" | "js" | "jsx" | "mjs" | "cjs")),
+        _ => matches!(
+            ext,
+            Some("ts" | "tsx" | "mts" | "cts" | "js" | "jsx" | "mjs" | "cjs")
+        ),
     }
 }
 

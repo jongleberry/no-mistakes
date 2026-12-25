@@ -295,6 +295,44 @@ fn a_worker_is_linked_to_the_processors_its_handler_uses() {
         ("loop", both),
         ("destructured", both),
         ("default", both),
+        // What a call puts into a member stays in the binding of that member.
+        ("member-passed", both),
+        ("deep-member-passed", both),
+        ("optional-member-passed", both),
+        ("shared-member", email),
+        ("shared-member-sms", sms),
+        // Another member does not have it, unless the file does not show that.
+        ("other-member", email),
+        ("both-members", both),
+        ("any-member", both),
+        ("whole-binding", both),
+        ("read-by-a-member", both),
+        ("not-a-literal", both),
+        // A member that is read as a value is only that member.
+        ("passed-member", email),
+        ("guarded-member", email),
+        ("factory-member", email),
+        ("method-of-member", email),
+        ("unknown-method", both),
+        ("shared-logger", email),
+        // The whole path is compared.
+        ("deeper-member", email),
+        ("deeper-passed", email),
+        ("outer-member", both),
+        // The declaration of the whole object is always followed.
+        ("same-deeper-member", both),
+        // A call on what a member's call returns reads that member only.
+        ("chained-catch", email),
+        ("chained-then", email),
+        ("chained-deeper", email),
+        ("chained-new", email),
+        ("chained-whole", both),
+        ("tagged-method", both),
+        // What a call was given as a member only adds.
+        ("unnamed-member", both),
+        ("unnamed-literal-member", both),
+        ("member-to-helper", both),
+        ("member-filled-by-the-callee", both),
     ];
     let expected: Vec<_> = expected.map(|(q, m)| (q, m.to_string())).to_vec();
     assert_eq!(linked, expected);

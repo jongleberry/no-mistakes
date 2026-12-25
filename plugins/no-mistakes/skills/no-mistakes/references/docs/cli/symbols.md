@@ -54,6 +54,11 @@ The default `symbols` output is unchanged unless `--mode signature-impact` is se
 Unrelated failures return exit 0; potentially relevant failures return exit 2.
 Use JSON or YAML to inspect completeness before consuming `--format paths`.
 
+For Rust, a warning of the type `unread-include` names code that compiles a file
+which cannot be told, or a re-export that cannot be followed. A caller or a test
+can then be missing: open the file that the warning names before you change the
+signature. `--format paths` leaves the warnings out.
+
 Node API: `symbols(options)`.
 
 ## Language files

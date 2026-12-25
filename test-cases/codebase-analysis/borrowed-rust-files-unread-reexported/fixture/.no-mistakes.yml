@@ -1,0 +1,10 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/filled
+      - crates/folder
+      - crates/kit
+      - crates/outside
+      - crates/quoted
+      - crates/torn

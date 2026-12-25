@@ -118,13 +118,16 @@ fn postgres_lock_inventory_check_json_snapshot() {
     assert_eq!(alternatives.len(), 2);
     assert!(alternatives.iter().all(|finding| finding["line"] == 5));
     let callbacks = reports["callbacks"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(callbacks.len(), 2);
+    assert_eq!(callbacks.len(), 3);
     assert!(callbacks
         .iter()
         .any(|finding| finding["line"] == 5 && finding["target"] == "for-update"));
-    assert!(callbacks
-        .iter()
-        .any(|finding| finding["line"] == 12 && finding["target"] == "unanalyzable"));
+    // Line 11 replaces the callback's own query method, which is a gap too.
+    for line in [11, 12] {
+        assert!(callbacks
+            .iter()
+            .any(|finding| finding["line"] == line && finding["target"] == "unanalyzable"));
+    }
     assert_eq!(reports["suppressed"]["exitCode"], 0);
     assert_eq!(reports["moved"]["exitCode"], 0);
     assert_eq!(reports["removed"]["exitCode"], 1);

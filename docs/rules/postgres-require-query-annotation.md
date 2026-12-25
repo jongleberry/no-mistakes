@@ -20,7 +20,7 @@ execution, so a missing leading comment stays a finding.
 Dynamic SQL follows `unanalyzableSql`. Other drivers stay on their own executors.
 
 Executed PostgreSQL SQL must begin with a non-empty block comment. At `max`,
-`BEGIN`, `COMMIT`, and `ROLLBACK` are exempt; line comments do not satisfy the contract.
+batches of only `BEGIN`, `COMMIT`, and `ROLLBACK` are exempt; line comments do not satisfy the contract.
 
 At `low`, an ordinary template can interpolate the annotation name when its
 literal text opens the first `/*` comment and a later literal part closes it

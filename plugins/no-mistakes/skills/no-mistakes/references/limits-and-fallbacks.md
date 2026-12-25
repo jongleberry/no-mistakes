@@ -58,9 +58,14 @@ A literal relative URL with a direct `import.meta.url` base is a `resource` edge
 file it names, for example a worker script or an image. `--relationship resource`
 selects it, and an unfiltered traversal includes it. A `.js` URL also has an edge to the
 TypeScript source that emits the file, whether or not the `.js` file exists. Write the
-URL in this form:
-`new globalThis.URL(...)`, a base stored in a variable, a computed path, and a worker
-path without its extension give no edge.
+URL in this form: `new globalThis.URL(...)`, a base stored in a variable, a computed path,
+and a worker path without its extension give no edge.
+
+A path without `./` or `../` is looked up beside the module, then through the tsconfig
+`paths` and `baseUrl` of the module, then as a workspace package. The first place that has
+the `.js` file or its TypeScript source is used. A file of an installed package gives no
+edge, and neither does an alias that only the bundler config declares: declare it in
+tsconfig `paths` too.
 
 ## CJS require()
 

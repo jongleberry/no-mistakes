@@ -28,6 +28,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#3"
         },
         {
+          "file": "src/blocks.tsx",
+          "line": 30,
+          "message": "directive for `postgres-no-offset` shares its line with code, so it cannot apply to the next line; put it on its own line above the finding, or use `no-mistakes-disable-line`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/* no-mistakes-disable-next-line postgres-no-offset: code follows */ const db = pool;",
+          "target": "postgres-no-offset"
+        },
+        {
+          "file": "src/blocks.tsx",
+          "line": 33,
+          "message": "src/blocks.tsx:33: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "ORDER BY id LIMIT 5 OFFSET 5`,",
+          "target": "offset#4"
+        },
+        {
           "file": "src/stale.tsx",
           "line": 4,
           "message": "directive for `postgres-no-offset` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",

@@ -13,6 +13,7 @@ pub(super) fn run_analyze_inner(
     let session = AnalysisSession::disabled();
     let request = (&*session, None, None);
     run_analyze_inner_from_visible(&root, file_config, targets, depth, &visible_paths, request)
+        .map(|reported| reported.items)
 }
 
 pub(super) fn aggregate_children(
@@ -52,6 +53,8 @@ pub(super) fn aggregate_children_from_visible(
         visible_files,
         sources: None,
         lookup: &lookup,
+        session: &session,
+        unread: &RefCell::default(),
     };
-    aggregate_children_inner(facts, file_cache, root, &inputs, visited).unwrap()
+    aggregate_children_inner(facts, file_cache, root, &inputs, visited)
 }

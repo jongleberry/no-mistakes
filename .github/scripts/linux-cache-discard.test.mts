@@ -11,12 +11,11 @@ const root = join(import.meta.dirname, "../..");
 const fixture = join(root, "fixtures/ci-native-cache/discard");
 
 test("rejects unknown layouts before attempting removal", async () => {
-  await assert.rejects(discardLinuxCache("other"), /Expected linux or consumer-check/);
+  await assert.rejects(discardLinuxCache("other"), /Expected linux for/);
 });
 
 for (const [file, job, prefix, profile] of [
   ["ci", "linux-runtime", "linux", "debug"],
-  ["consumer-check", "build", "consumer-check", "consumer-check"],
 ]) {
   const { steps } = readWorkflow(join(root, ".github/workflows", file + ".yml")).jobs[job];
   const id = prefix + "-workspace-cache";
@@ -54,12 +53,6 @@ for (const [file, job, prefix, profile] of [
     }
     assert.equal(save.with.path, restore.with.path);
   });
-
-  if (prefix === "consumer-check") {
-    test("historical refs without extractor cleanup skip the workspace restore", () => {
-      assert.equal(restore.if, "${{ hashFiles('.github/scripts/linux-cache-discard.mts') != '' }}");
-    });
-  }
 
   test(
     prefix + " discards partial workspace artifacts",

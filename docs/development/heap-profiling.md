@@ -1,4 +1,5 @@
 <!-- cspell:ignore rustup rustc heaptrack unprofiled -->
+
 # Heap profiling
 
 Start with `--verbose-timings` to locate expensive phases and files. Phase RSS
@@ -15,7 +16,6 @@ Enable debug information for stack attribution without disabling optimization.
 The release profile strips symbols, so also turn stripping off:
 
 ```sh
-rustup update stable
 rustc --version
 CARGO_PROFILE_RELEASE_DEBUG=1 CARGO_PROFILE_RELEASE_STRIP=none \
   cargo build --release --locked -p no-mistakes --bin no-mistakes

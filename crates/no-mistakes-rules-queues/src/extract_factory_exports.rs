@@ -115,6 +115,7 @@ pub(crate) fn note_export_default(
                 if let Expression::Identifier(id) = expr.get_inner_expression() {
                     visitor.facts.default_export_alias = Some(id.name.to_string());
                 } else {
+                    visitor.note_default_queue(expr.get_inner_expression());
                     visitor.facts.exported_values.insert("default".to_string());
                 }
             }

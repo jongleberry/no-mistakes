@@ -30,8 +30,8 @@ function workspace(key, version) {
 function retiredStandaloneWorkspace(key) {
   return /^standalone-lib-workspace-v\d+-/.test(key);
 }
-function consumerCheckWorkspace(key) {
-  return key.startsWith("consumer-check-workspace-v1-");
+function retiredConsumerCheckWorkspace(key) {
+  return key.startsWith("consumer-check-workspace-");
 }
 function coverageWorkspaceV3(key) {
   return /^coverage-workspace-v3-Linux-X64-/.test(key);
@@ -52,7 +52,7 @@ function coverageExecutableWorkspace(key) {
 }
 // Eviction order is ascending queue-path minutes saved per GiB held (docs/development/ci-builds.md#cache-capacity-and-cold-build-validation).
 function evictionRank(key) {
-  if (key.startsWith("linux-runtime-workspace-v2-") || consumerCheckWorkspace(key)) return 0;
+  if (key.startsWith("linux-runtime-workspace-v2-")) return 0;
   if (/-(x86_64-pc-windows-msvc|Windows_NT)-/.test(key)) return 1;
   if (coverageWorkspaceV3(key) || coverageLibraryExecutable(key) || mergeQueueWorkspace(key))
     return 2;
@@ -108,7 +108,6 @@ function family(key, common = new Set()) {
       name: "merge-queue-workspace-Linux-X64",
       preferred: mergeQueueWorkspaceV2(key) ? 2 : 1,
     };
-  if (consumerCheckWorkspace(key)) return { name: "consumer-check-workspace-v1", preferred: 1 };
   let match = workspace(key, 2);
   if (match) return { name: match[1], preferred: 1 };
   match = sharedIdentity(key);
@@ -160,7 +159,8 @@ function mainRetirementReason(cache, newestShared, currentCoverage) {
   if (
     obsoleteDependency(cache.key) ||
     workspace(cache.key, 1) ||
-    retiredStandaloneWorkspace(cache.key)
+    retiredStandaloneWorkspace(cache.key) ||
+    retiredConsumerCheckWorkspace(cache.key)
   )
     return "retired producer cache generation";
   const shared = sharedIdentity(cache.key);
@@ -240,7 +240,6 @@ function deduplicatePnpmRuntimes(winners, remove) {
 function isExpendableKey(key) {
   return Boolean(
     workspace(key, 2) ||
-    consumerCheckWorkspace(key) ||
     coverageWorkspaceV3(key) ||
     mergeQueueWorkspace(key) ||
     coverageLibraryExecutable(key) ||

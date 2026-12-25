@@ -306,7 +306,9 @@ call when the body spreads it (`...options`), passes
 defaults, or destructures `{ defaultJobOptions }`. A default value of the
 parameter counts for a call that leaves the argument out. The same defaults
 decide `unbounded-job-retention`; a value that the body itself keeps without a
-bound, and that no call can replace, is reported once, at its `new Queue(...)`. A body can also build the options
+bound, and that no call can replace, is reported once, at its `new Queue(...)`. When
+a later spread such as `...(isTest && { prefix: "t" })` hides the value there, each
+call of the factory reports it instead. A body can also build the options
 in a way that is not followed: it writes to the options parameter, or fills a
 local object with `Object.assign`, an assignment or a function that it is passed
 to, or spreads its arguments (`new Queue(...args)`). What the call sets then still counts, and an option that it does not set is

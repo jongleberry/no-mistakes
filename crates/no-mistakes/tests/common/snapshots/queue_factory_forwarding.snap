@@ -47,6 +47,76 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "hidden-retention": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "mail.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 10,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "mail.ts",
+          "queueName": "conditional",
+          "sourceLine": "const conditional = createConditionalQueue(\"conditional\");"
+        },
+        {
+          "file": "mail.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 11,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "mail.ts",
+          "queueName": "ternary",
+          "sourceLine": "const ternary = createTernaryQueue(\"ternary\");"
+        },
+        {
+          "file": "mail.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 12,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "mail.ts",
+          "queueName": "rest",
+          "sourceLine": "const rest = createRestQueue(\"rest\", { prefix: \"mail\" });"
+        },
+        {
+          "file": "mail.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 13,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "mail.ts",
+          "queueName": "merged",
+          "sourceLine": "const merged = createMergedQueue(\"merged\", { defaultJobOptions: { attempts: 3 } });"
+        },
+        {
+          "file": "mail.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 14,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "mail.ts",
+          "queueName": "forwarding",
+          "sourceLine": "const forwarding = createForwardingQueue(\"forwarding\", { prefix: \"mail\" });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: create-queue.ts:15 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: create-queue.ts:26 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: create-queue.ts:34 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: create-queue.ts:46 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: create-queue.ts:54 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: create-queue.ts:7 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known"
+      ]
+    }
+  },
   "own-retention": {
     "exitCode": 1,
     "report": {

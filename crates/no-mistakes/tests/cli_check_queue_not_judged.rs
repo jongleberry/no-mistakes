@@ -326,11 +326,17 @@ fn queue_factory_unread_body_check_json_snapshot() {
 /// `spread-arguments`: `new Queue(...args)` can bring the options of the call.
 /// `both-policies`: a key that both policies name is judged by one of them.
 /// `own-retention`: a value that no call can change is reported at the body only.
+/// `hidden-retention`: a later spread hides it there, so each call reports it.
 #[test]
 fn queue_factory_forwarding_check_json_snapshot() {
     let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/check/queue-factory-body-defaults");
-    let names = ["spread-arguments", "both-policies", "own-retention"];
+    let names = [
+        "spread-arguments",
+        "both-policies",
+        "own-retention",
+        "hidden-retention",
+    ];
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "queue_factory_forwarding",
         &names.map(|name| (name, base.join(name), PathBuf::new())),
@@ -342,6 +348,17 @@ fn queue_factory_forwarding_check_json_snapshot() {
         (
             "both-policies",
             vec!["reported.ts:8", "reported.ts:9", "reported.ts:10"],
+            vec![],
+        ),
+        (
+            "hidden-retention",
+            vec![
+                "mail.ts:10",
+                "mail.ts:11",
+                "mail.ts:12",
+                "mail.ts:13",
+                "mail.ts:14",
+            ],
             vec![],
         ),
         (
@@ -370,4 +387,15 @@ fn queue_factory_forwarding_check_json_snapshot() {
             .collect::<Vec<_>>();
         assert_eq!(open, advisories, "{name}: {report}");
     }
+
+    let source = std::fs::read_to_string(base.join("hidden-retention/create-queue.ts")).unwrap();
+    let written = source.matches("removeOnFail: false").count();
+    let reported = reports["hidden-retention"]["report"]["queues"]
+        .as_array()
+        .unwrap();
+    assert_eq!(
+        reported.len(),
+        written,
+        "each unbounded value needs a finding"
+    );
 }

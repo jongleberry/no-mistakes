@@ -34,7 +34,8 @@ retention for all of them. The policies read that function, so a call is not
 reported for an option that the factory sets, and is reported when the factory
 drops an option that the call passes. A value that the factory itself gets wrong,
 such as `removeOnFail: false`, is one mistake in one place, so it is reported there
-and not again for every queue.
+and not again for every queue. Only when it cannot be read there does each queue
+report it, so that it is never lost.
 
 ## Single-flight sweeps
 

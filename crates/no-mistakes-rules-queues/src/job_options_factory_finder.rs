@@ -64,21 +64,11 @@ fn read_new_defaults(
         }
         _ => known(own.clone(), None),
     };
-    body.settled = settled(&body, own.retention);
+    // Only what the row of the `new Queue(...)` can judge is settled there. It reads
+    // a spread that is followed here as unknown, and then each call has to report.
+    body.settled = own.retention;
+    body.settled.forget_unknown();
     body
-}
-
-/// The retention values that no call can change. `own` is what the row of the
-/// `new Queue(...)` itself is judged by.
-fn settled(body: &FactoryBodyDefaults, mut own: RetentionEvidence) -> RetentionEvidence {
-    if body.passthrough.is_none() && !body.evidence.open {
-        return body.evidence.retention.clone();
-    }
-    own.forget_unknown();
-    if let Some(passed) = &body.passthrough {
-        own.absorb(&passed.after, false);
-    }
-    own
 }
 
 pub(super) struct QueueNewFinder<'a, 'b> {

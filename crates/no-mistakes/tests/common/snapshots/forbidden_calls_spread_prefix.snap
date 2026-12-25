@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "spread.mjs",
           "import": "call",
           "line": 1,
-          "message": "forbidden call (spread-policy, application #1): exact `call`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call (spread-policy): exact `call`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "call([\"banned\", ...rest]);",
           "target": "exact `call`"

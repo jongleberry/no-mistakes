@@ -10,6 +10,26 @@ use std::path::Path;
 mod occurrences;
 pub(in crate::codebase::rules::forbidden_calls) use occurrences::finish;
 
+pub(super) fn application_label(
+    config: &crate::config::v2::NoMistakesConfig,
+    application: &RuleDef,
+    index: usize,
+) -> String {
+    let numbered = config
+        .rules
+        .iter()
+        .filter(|r| r.enabled && r.rule == RULE_ID && config.rule_has_effective_target(r))
+        .count()
+        > 1;
+    let index = numbered.then(|| application.resolved_application_index.unwrap_or(index + 1));
+    match (index, application.name.as_deref()) {
+        (Some(index), Some(name)) => format!("{name}, application #{index}"),
+        (Some(index), None) => format!("application #{index}"),
+        (None, Some(name)) => name.to_string(),
+        (None, None) => String::new(),
+    }
+}
+
 pub(super) fn finding_for_site_with_arguments(
     root: &Path,
     application: &RuleDef,
@@ -42,13 +62,18 @@ pub(super) fn render(
         Some(message) => (message, ""),
         None => ("forbidden call", next_step(&target)),
     };
+    let qualifier = if application_label.is_empty() {
+        String::new()
+    } else {
+        format!(" ({application_label})")
+    };
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, &site.file),
         line: site.line as usize,
-        message: format!("{message} ({application_label}): {target}{fix}"),
+        message: format!("{message}{qualifier}: {target}{fix}"),
         import: Some(site.source_callee.clone()),
         target: Some(target),
     }

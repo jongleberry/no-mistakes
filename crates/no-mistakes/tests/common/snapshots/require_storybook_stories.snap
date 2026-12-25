@@ -1215,7 +1215,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "outside/Valid.tsx",
           "line": 1,
-          "message": "Storybook coverage of `Valid` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.",
+          "message": "Storybook coverage of `Valid` is unknown because `components/Allowed.tsx` could not be analyzed. Fix the syntax or read error in `components/Allowed.tsx` and rerun the check to establish coverage, or add a documented component exemption.",
           "rule": "require-storybook-stories",
           "sourceLine": "export function Valid() { return <button />; }",
           "target": "unanalyzable"
@@ -1564,7 +1564,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/components/Unknown.tsx",
           "line": 1,
-          "message": "Storybook coverage of `Unknown` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.",
+          "message": "Storybook coverage of `Unknown` is unknown because selected story `web/stories/Broken.stories.tsx` could not be analyzed. Fix the syntax or read error in `web/stories/Broken.stories.tsx` and rerun the check to establish coverage, or add a documented component exemption.",
           "rule": "require-storybook-stories",
           "sourceLine": "export const Unknown = () => <div />;",
           "target": "unanalyzable"
@@ -1610,7 +1610,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/components/Unknown.tsx",
           "line": 1,
-          "message": "Storybook coverage of `Unknown` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.",
+          "message": "Storybook coverage of `Unknown` is unknown because selected story `web/stories/Broken.stories.tsx` could not be analyzed. Fix the syntax or read error in `web/stories/Broken.stories.tsx` and rerun the check to establish coverage, or add a documented component exemption.",
           "rule": "require-storybook-stories",
           "sourceLine": "export const Unknown = () => <div />;",
           "target": "unanalyzable"
@@ -1702,7 +1702,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/components/Unknown.tsx",
           "line": 1,
-          "message": "Storybook coverage of `Unknown` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.",
+          "message": "Storybook coverage of `Unknown` is unknown because selected story `web/stories/Broken.stories.tsx` could not be analyzed. Fix the syntax or read error in `web/stories/Broken.stories.tsx` and rerun the check to establish coverage, or add a documented component exemption.",
           "rule": "require-storybook-stories",
           "sourceLine": "export const Unknown = () => <div />;",
           "target": "unanalyzable"
@@ -2010,7 +2010,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/components/Unknown.tsx",
           "line": 1,
-          "message": "Storybook coverage of `Unknown` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.",
+          "message": "Storybook coverage of `Unknown` is unknown because selected story `web/stories/Broken.stories.tsx` could not be analyzed. Fix the syntax or read error in `web/stories/Broken.stories.tsx` and rerun the check to establish coverage, or add a documented component exemption.",
           "rule": "require-storybook-stories",
           "sourceLine": "export const Unknown = () => <div />;",
           "target": "unanalyzable"
@@ -2056,7 +2056,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/components/Unknown.tsx",
           "line": 1,
-          "message": "Storybook coverage of `Unknown` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.",
+          "message": "Storybook coverage of `Unknown` is unknown because selected story `web/stories/Broken.stories.tsx` could not be analyzed. Fix the syntax or read error in `web/stories/Broken.stories.tsx` and rerun the check to establish coverage, or add a documented component exemption.",
           "rule": "require-storybook-stories",
           "sourceLine": "export const Unknown = () => <div />;",
           "target": "unanalyzable"
@@ -2102,7 +2102,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/components/Unknown.tsx",
           "line": 1,
-          "message": "Storybook coverage of `Unknown` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.",
+          "message": "Storybook coverage of `Unknown` is unknown because selected story `web/stories/Broken.stories.tsx` could not be analyzed. Fix the syntax or read error in `web/stories/Broken.stories.tsx` and rerun the check to establish coverage, or add a documented component exemption.",
           "rule": "require-storybook-stories",
           "sourceLine": "export const Unknown = () => <div />;",
           "target": "unanalyzable"
@@ -2148,7 +2148,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/components/Unknown.tsx",
           "line": 1,
-          "message": "Storybook coverage of `Unknown` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.",
+          "message": "Storybook coverage of `Unknown` is unknown because selected story `web/stories/Broken.stories.tsx` could not be analyzed. Fix the syntax or read error in `web/stories/Broken.stories.tsx` and rerun the check to establish coverage, or add a documented component exemption.",
           "rule": "require-storybook-stories",
           "sourceLine": "export const Unknown = () => <div />;",
           "target": "unanalyzable"
@@ -2194,7 +2194,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/components/Unknown.tsx",
           "line": 1,
-          "message": "Storybook coverage of `Unknown` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.",
+          "message": "Storybook coverage of `Unknown` is unknown because selected story `web/stories/Broken.stories.tsx` could not be analyzed. Fix the syntax or read error in `web/stories/Broken.stories.tsx` and rerun the check to establish coverage, or add a documented component exemption.",
           "rule": "require-storybook-stories",
           "sourceLine": "export const Unknown = () => <div />;",
           "target": "unanalyzable"
@@ -2240,7 +2240,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/components/Unknown.tsx",
           "line": 1,
-          "message": "Storybook coverage of `Unknown` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.",
+          "message": "Storybook coverage of `Unknown` is unknown because selected story `web/stories/Broken.stories.tsx` could not be analyzed. Fix the syntax or read error in `web/stories/Broken.stories.tsx` and rerun the check to establish coverage, or add a documented component exemption.",
           "rule": "require-storybook-stories",
           "sourceLine": "export const Unknown = () => <div />;",
           "target": "unanalyzable"
@@ -2281,7 +2281,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/components/Unknown.tsx",
           "line": 1,
-          "message": "Storybook coverage of `Unknown` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.",
+          "message": "Storybook coverage of `Unknown` is unknown because selected story `web/stories/FileDisabled.stories.tsx` could not be analyzed. Fix the syntax or read error in `web/stories/FileDisabled.stories.tsx` and rerun the check to establish coverage, or add a documented component exemption.",
           "rule": "require-storybook-stories",
           "sourceLine": "export const Unknown = () => <div />;",
           "target": "unanalyzable"

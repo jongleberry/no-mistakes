@@ -120,7 +120,7 @@ impl SharedCheckContext {
         let facts = baseline_facts.as_ref().unwrap_or(facts);
         let owned_graph = dependency_graph
             .is_none()
-            .then(|| build_check_legacy_graph_if_needed(self, facts, session.clone()))
+            .then(|| build_check_graph_if_needed(self, facts, session.clone()))
             .flatten();
         let dependency_graph = dependency_graph.or(owned_graph.as_ref());
         let domain_checks = run_domain_checks_with_catalogs(DomainCheckInputs {

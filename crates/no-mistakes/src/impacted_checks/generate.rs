@@ -52,7 +52,7 @@ fn generate_impacted_checks_with_timing_and_cache(
     let frameworks = prepared.frameworks.clone();
 
     let mut checks: Vec<CheckCommand> = Vec::new();
-    let mut warnings: Vec<Warning> = Vec::new();
+    let mut warnings: Vec<Warning> = prepared.unknown_files().to_vec();
     let mut fallback_triggered = false;
     let mut framework_files: Vec<(crate::tests::TestFramework, Vec<String>)> = Vec::new();
 

@@ -25,8 +25,7 @@ pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
         }
         if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {
             for warning in &plan.warnings {
-                let kind = warning.r#type.as_str();
-                if matches!(kind, "dotnet-msbuild-fallback" | "unreadable-launch-folder") {
+                if warning.belongs_on_stderr() {
                     eprintln!("warning: {}: {}", warning.file, warning.message);
                 }
             }

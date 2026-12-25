@@ -16,6 +16,10 @@ project or imported MSBuild file is missing, unreadable or invalid,
 `dotnet-msbuild-fallback` entries in `warnings` (and prints them on `stderr` for
 `--format paths`).
 
+An `unknown-changed-file` warning names a changed file that is neither on disk
+nor known to Git. `--format paths` prints it on `stderr`. See
+[paths that do not exist](README.md#paths-that-do-not-exist).
+
 Generic checks are explicit: the command does not infer lint or formatting
 commands from `package.json`, linter configuration, or CI workflows. A selected
 test command does not imply that lint has been covered. Configure each local

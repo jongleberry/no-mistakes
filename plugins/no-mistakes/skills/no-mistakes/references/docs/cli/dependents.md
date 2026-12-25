@@ -18,6 +18,9 @@ no-mistakes dependents src/utils.mts --test vitest --format paths
 no-mistakes dependents src/api.mts#handler --format json
 ```
 
+A file or export that does not exist is an error with exit code 2. See
+[paths that do not exist](README.md#paths-that-do-not-exist).
+
 Use this for change impact, targeted test selection, and named-export usage.
 `FILE#SYMBOL` narrows to dependents of a named export. A namespace import
 counts for the members the file reads as `ns.name`, and for every symbol when

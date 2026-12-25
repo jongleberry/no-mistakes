@@ -101,13 +101,8 @@ fn dependencies_acceptance_basic_cli_behaviors() {
             "nonexistent_xyz.mts",
         ],
     );
-    assert_success(&missing);
-    assert!(
-        serde_json::from_str::<Value>(&stdout(&missing)).unwrap()["files"]
-            .as_array()
-            .unwrap()
-            .is_empty()
-    );
+    assert_eq!(missing.status.code(), Some(2));
+    assert!(stdout(&missing).is_empty());
 
     let relative_root = run(&[
         "dependencies",
@@ -240,13 +235,8 @@ fn dependents_acceptance_basic_cli_behaviors() {
             "nonexistent_xyz_97.mts",
         ],
     );
-    assert_success(&missing);
-    assert!(
-        serde_json::from_str::<Value>(&stdout(&missing)).unwrap()["files"]
-            .as_array()
-            .unwrap()
-            .is_empty()
-    );
+    assert_eq!(missing.status.code(), Some(2));
+    assert!(stdout(&missing).is_empty());
 
     let relative = run_json(
         &root,

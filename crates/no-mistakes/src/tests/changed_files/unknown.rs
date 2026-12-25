@@ -1,0 +1,42 @@
+use crate::codebase::missing_paths::{unknown_paths, UNKNOWN_CHANGED_FILE};
+use crate::tests::Warning;
+use anyhow::Result;
+use std::path::{Path, PathBuf};
+
+const UNKNOWN_CHANGED_FILE_TYPE: &str = "unknown-changed-file";
+
+impl Warning {
+    /// Whether formats without a place for warnings print this one to stderr.
+    pub(crate) fn belongs_on_stderr(&self) -> bool {
+        matches!(
+            self.r#type.as_str(),
+            "dotnet-msbuild-fallback" | "unreadable-launch-folder"
+        ) || self.is_unknown_changed_file()
+    }
+
+    pub(crate) fn is_unknown_changed_file(&self) -> bool {
+        self.r#type == UNKNOWN_CHANGED_FILE_TYPE
+    }
+}
+
+/// Warn about each file the caller named that is neither on disk nor known to
+/// Git. `explained` holds the files that a diff reports.
+pub(super) fn unknown_file_warnings(
+    root: &Path,
+    named: &[PathBuf],
+    explained: &[&[PathBuf]],
+    base: Option<&str>,
+) -> Result<Vec<Warning>> {
+    let is_explained = |file: &PathBuf| explained.iter().any(|files| files.contains(file));
+    let candidates = named.iter().filter(|file| !is_explained(file)).cloned();
+    let unknown = unknown_paths(root, candidates, base)?;
+    let warnings = named.iter().filter(|file| unknown.contains(*file));
+    Ok(warnings
+        .map(|file| Warning {
+            r#type: UNKNOWN_CHANGED_FILE_TYPE.into(),
+            message: UNKNOWN_CHANGED_FILE.into(),
+            file: crate::codebase::ts_source::relative_slash_path(root, file),
+            line: None,
+        })
+        .collect())
+}

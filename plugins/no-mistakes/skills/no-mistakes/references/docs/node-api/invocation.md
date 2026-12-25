@@ -162,8 +162,9 @@ const report = await analyzeProject({
 The lock is shared by CLI and Node/N-API analyses for the current OS user across
 all repositories. While waiting, stderr reports `waiting for lock held by pid
 <pid> for <n>s`. Successful return values keep their existing shapes, and lock
-or timeout failures reject the returned Promise with an actionable error. For
-`analyzeProject()`, put these options at the top level,
+or timeout failures reject the returned Promise with an actionable error. A
+`root` that is not a directory also rejects, including the `root` of one report
+in `analyzeProject()`. For `analyzeProject()`, put these options at the top level,
 not inside individual report requests:
 
 ```js

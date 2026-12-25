@@ -1,9 +1,11 @@
+mod existing_root;
 mod incomplete;
 mod json_write;
 pub mod output_format;
 mod root_arguments;
 pub mod traversal;
 
+pub use existing_root::ensure_root_directory;
 pub use incomplete::warn_incomplete_files;
 pub use json_write::json_value;
 pub use json_write::{json_pretty, json_string, print_json, yaml_string};

@@ -24,6 +24,9 @@ no-mistakes import-usages [FILE]... [--root <PATH>] [--scan-root <PATH>]...
 
 Omitted `--format` is human when stdout is a terminal and JSON otherwise.
 
+A `FILE` that does not exist is an error with exit code 2. See
+[paths that do not exist](README.md#paths-that-do-not-exist).
+
 JSON output:
 
 ```json

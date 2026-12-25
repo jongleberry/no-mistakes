@@ -1,5 +1,5 @@
 use super::{run_command, Cli, Command};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use no_mistakes::cli::init_rayon_threads;
 use no_mistakes::diagnostics::{InvocationGuard, ProgressGuard, TimingKind};
 use no_mistakes::invocation::{CliErrorOutput, InvocationGuard as ExecutionGuard};
@@ -18,6 +18,19 @@ pub(super) fn wants_json(matches: &clap::ArgMatches) -> bool {
         || matches
             .subcommand()
             .is_some_and(|(_, child)| wants_json(child))
+}
+
+/// Check `--root` once for every command, before any of them reads a file.
+pub(super) fn ensure_root(matches: &clap::ArgMatches) -> Result<()> {
+    if let Some(mut roots) = matches.try_get_raw("root").ok().flatten() {
+        if let Some(root) = roots.next() {
+            no_mistakes::cli::ensure_root_directory(root.as_ref()).context("invalid --root")?;
+        }
+    }
+    match matches.subcommand() {
+        Some((_, child)) => ensure_root(child),
+        None => Ok(()),
+    }
 }
 
 /// Print the error, plus a JSON error object when JSON output was requested, and pick the exit code.

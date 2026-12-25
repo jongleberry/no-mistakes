@@ -42,10 +42,16 @@ fn run_live_analysis(
         let plan = generate_plan_with_prepared(prepared.args(), &prepared, None)?;
         Ok((plan, prepared))
     })?;
-    if args.framework.is_some() && (!plan.warnings.is_empty() || !plan.incomplete.is_empty()) {
+    // An unknown changed file says nothing against the paths of the other files.
+    let diagnostics: Vec<_> = plan
+        .warnings
+        .iter()
+        .filter(|warning| !warning.is_unknown_changed_file())
+        .collect();
+    if args.framework.is_some() && (!diagnostics.is_empty() || !plan.incomplete.is_empty()) {
         anyhow::bail!(
             "Cargo explanation has planner diagnostics: {}",
-            serde_json::to_string(&(&plan.warnings, &plan.incomplete))?
+            serde_json::to_string(&(&diagnostics, &plan.incomplete))?
         );
     }
     Ok((plan, prepared))

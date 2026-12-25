@@ -50,6 +50,38 @@ or after the command name:
   `profile: "ci"` clears any supplied `timeout` / `lockTimeout` the same way.
   Each `ciTopology()` call reads the current workflow and configuration files.
 
+## Paths that do not exist
+
+An empty result means that nothing was found. A path that does not exist gets
+an error or a warning instead:
+
+| Input | Result |
+| --- | --- |
+| `--root` that is not a directory, for any command | `invalid --root: …`, exit 2 |
+| A file for `dependents`, `dependencies`, `related`, `flow` or `import-usages` | `not a file: scr/b.ts`, exit 2 |
+| `FILE#NAME` for `dependents`, `related` or `flow`, when `FILE` does not export `NAME` | ``src/b.ts exports no `nope` ``, exit 2 |
+| A changed file for `ci impact`, `impacted-checks` or `tests plan` | a warning that names the file, exit 0 |
+
+- A deleted file is valid while the Git index or `HEAD` has it. `tests plan` and
+  `impacted-checks` also look in `--base`. Outside a Git repository, a deleted
+  file counts as missing.
+- The warning means that the file was deleted earlier or that its path is
+  misspelled. Correct the path. If an earlier commit deleted the file, ignore the
+  warning, or pass the `--base` that still has it. `ci impact` has no `--base`.
+- `dependents`, `dependencies` and `related` also take package names. A missing
+  name is a path if it starts with `.` or `/`, or ends in a source extension
+  such as `.ts` or `.js`. A declared or imported package such as `chart.js` or
+  `lodash/fp.js` stays valid. A missing name without an extension, such as
+  `scr/utils`, counts as a package and gives an empty result.
+- An unknown export is accepted when the file's exports cannot be listed in
+  full: it has `export *`, builds its CommonJS exports at run time, or does not
+  parse. With `--relationship call`, `NAME` can be a function that is not
+  exported, so it is not checked.
+- The Node API functions reject or warn in the same cases. Their root error
+  starts with `invalid root: `.
+- `tests impact` and the queue, server, React, Swift and Playwright commands
+  check only `--root`. Check their file arguments yourself.
+
 ## Exit-code contract
 
 | Status | Meaning | JSON `error.kind` |

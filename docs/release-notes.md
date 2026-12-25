@@ -830,6 +830,12 @@ findings are held back. See the
   index compared as if it were written at the start of the file, so the earlier
   drop removed it and the finding was lost; a passing check can now exit 1. A
   `DROP TABLE` after the create still removes it.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) now
+  follows a `transactionHelpers` or `transactionFactories` entry that names a
+  package when the helper is imported by a relative path, or called in its own
+  file. An external call or a pool query while that client is held used to pass,
+  so `check` can go from exit 0 to exit 1. Move the call, use the client that is
+  given, or release it first.
 - [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
   (`postgres-explain-write-rollback`) and
   [JSON relation ids](rules/postgres-json-relation-ids.md)

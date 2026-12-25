@@ -1,3 +1,4 @@
+use super::unexpanded::Directory;
 use super::{Binding, Decl, GlobUse};
 use std::path::PathBuf;
 
@@ -20,6 +21,17 @@ pub(in super::super) struct ScopedPath {
     pub(in super::super) macro_call: bool,
 }
 
+/// The module that a call or a declaration stands in.
+#[derive(Clone, Default)]
+pub(in super::super) struct Spot {
+    /// The inline modules that the syntax tree holds.
+    pub(in super::super) scope: Vec<String>,
+    /// The inline modules below them that only tokens hold.
+    pub(in super::super) below: Vec<String>,
+    /// In a function, where no path from outside leads to it.
+    pub(in super::super) in_block: bool,
+}
+
 #[derive(Clone)]
 pub(in super::super) struct Module {
     pub(in super::super) scope: Vec<String>,
@@ -30,6 +42,28 @@ pub(in super::super) struct Module {
     /// Paths a `cfg_attr` may give instead, and whether only tests take each.
     pub(in super::super) conditional_paths: Vec<(PathBuf, bool)>,
     pub(in super::super) test_only: bool,
+}
+
+impl Module {
+    /// A module file that is not one of [`super::Parsed::modules`].
+    pub(super) fn in_directory(
+        name: &str,
+        (directory, source_relative): &Directory,
+        path: Option<PathBuf>,
+        conditional_paths: Vec<(PathBuf, bool)>,
+    ) -> Self {
+        // Only whether an inline module is around it counts here.
+        let nested = usize::from(*directory != PathBuf::new());
+        Self {
+            scope: vec![String::new(); nested],
+            name: name.to_string(),
+            directory: directory.clone(),
+            source_relative: *source_relative,
+            path,
+            conditional_paths,
+            test_only: false,
+        }
+    }
 }
 
 pub(in super::super) struct Inline {

@@ -1,0 +1,7 @@
+version: 2
+projects:
+  shop: { type: nextjs, root: apps/shop }
+  admin: { type: nextjs, root: apps/admin }
+tests:
+  playwright:
+    configs: [playwright.config.ts]

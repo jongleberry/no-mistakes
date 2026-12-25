@@ -1,4 +1,6 @@
 use super::extract::{is_indexable, ExtractedImport, FunctionCall, ImportKind};
+use crate::codebase::analysis_session::{parsing::unread::failure, PathInterner};
+use crate::codebase::package_analysis::load_indexed_from_files;
 use crate::codebase::ts_resolver::{
     is_declaration_path, ImportResolution, TsConfig, WorkspaceFallbackResolver,
 };
@@ -9,18 +11,16 @@ use crate::codebase::ts_source::facts::{
 use crate::codebase::ts_symbols::ExportKind;
 use crate::codebase::workspace_resolution::WorkspaceLoadKind;
 use crate::config::v2::{load_v2_config, ConfigView};
+use crate::edge_index::{CanonicalEdge, EdgeIndex};
+use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 use anyhow::Result;
 use globset::{Glob, GlobBuilder, GlobSet, GlobSetBuilder};
+use no_mistakes_ts_facts::unread::Unread;
 use rayon::prelude::*;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
-
-use crate::codebase::analysis_session::PathInterner;
-use crate::codebase::package_analysis::load_indexed_from_files;
-use crate::edge_index::{CanonicalEdge, EdgeIndex};
-use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 
 mod barrel_bfs;
 mod barrel_import_edge;
@@ -48,7 +48,6 @@ include!("files_config_fact_context.rs");
 include!("files_config_routes.rs");
 include!("edge_maps.rs");
 include!("fact_lookup.rs");
-
 include!("selector_import_sites.rs");
 include!("selector_mock_imports.rs");
 include!("selector_dynamic_imports.rs");
@@ -76,6 +75,7 @@ include!("builder_remaining_edges.rs");
 include!("builder_remaining_edges_independent.rs");
 include!("builder_remaining_edges_fact_domain.rs");
 include!("builder_helpers.rs");
+include!("builder_playwright_selectors.rs");
 include!("edge_lang_frontends.rs");
 include!("edge_lang_http.rs");
 include!("edge_lang_frontends_emit.rs");

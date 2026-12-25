@@ -26,7 +26,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "build",
           "kind": "unbounded-job-retention",
           "line": 8,
-          "message": "unbounded job retention: removeOnFail unset",
+          "message": "unbounded job retention: removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "enqueue.ts",
           "queueName": "widgets",
           "sourceLine": "await widgets.add(\"build\", {});"
@@ -61,7 +61,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "build",
           "kind": "unbounded-job-retention",
           "line": 8,
-          "message": "unbounded job retention: removeOnFail unset",
+          "message": "unbounded job retention: removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "enqueue.ts",
           "queueName": "widgets",
           "sourceLine": "await widgets.add(\"build\", {});"

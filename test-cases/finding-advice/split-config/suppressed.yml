@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-fk-index
+    scope: repository
+    options:
+      sqlInclude: ["db/migrations/*.sql"]
+      allowedColumns:
+        - comments.post_id
+        # no-mistakes-disable-next-line postgres-fk-index: the column returns next week
+        - comments.suppressed_removed

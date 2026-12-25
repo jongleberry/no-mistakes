@@ -2,6 +2,7 @@ use super::keys::Selector;
 use super::{AssertionKind, MatchMode, ValueAssertion, RULE_ID};
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::validate_options::ConfigPath;
 use serde_yaml::Value;
 
 mod kinds;
@@ -11,10 +12,17 @@ pub(crate) mod selector;
 use kinds::kind_violation;
 use selector::{any_groups, values_at_selector};
 
+/// ` on line N`, or nothing when the line of the key is not known. The finding itself
+/// stays on line 1, where existing `disable-line` comments are.
+pub(super) fn on_line(line: Option<usize>) -> String {
+    line.map_or_else(String::new, |line| format!(" on line {line}"))
+}
+
 pub(super) fn assert_value(
     rel: &str,
     root: &Value,
     assertion: &ValueAssertion,
+    key_line: &dyn Fn(&ConfigPath) -> Option<usize>,
 ) -> Result<Vec<RuleFinding>> {
     let Some(kind) = assertion.kind else {
         return Ok(Vec::new());
@@ -45,13 +53,14 @@ pub(super) fn assert_value(
     if selected.values.is_empty() {
         return Ok(findings);
     }
-    for value in selected.values {
-        if let Some(reason) = kind_violation(value, assertion, kind) {
+    for selected in selected.values {
+        if let Some(reason) = kind_violation(selected.value, assertion, kind) {
+            let line = on_line(key_line(&selected.at));
             findings.push(assertion_finding(
                 rel,
                 assertion,
                 &label,
-                format!("{rel}: config value `{label}` {reason}"),
+                format!("{rel}: config value `{label}`{line} {reason}"),
             ));
         }
     }

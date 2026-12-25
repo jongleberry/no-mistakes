@@ -6,8 +6,8 @@ fn prerequisite_failure_preserves_legacy_error_and_partial_consumer() {
     let file = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/queue-ast-hop/partial-failures/fixture/src/broken.ts");
     assert!(file.exists());
-    let invoke =
-        |session: Option<&AnalysisSession>| accept(session, &[(file.clone(), "invalid source")]);
+    let unread = Unread::syntax("invalid source");
+    let invoke = |session: Option<&AnalysisSession>| accept(session, &[(file.clone(), &unread)]);
     let session = AnalysisSession::disabled();
     for error in [
         invoke(None).unwrap_err(),
@@ -62,14 +62,14 @@ fn child_prerequisites_tolerate_duplicate_references_and_unprepared_children() {
         })
         .collect::<HashMap<_, _>>();
     let child_path_index = super::super::child_path_index(&root, &file_cache);
-    let parse_errors = shared
+    let unread = shared
         .ts
         .iter()
         .filter_map(|(path, file)| {
             let path = crate::codebase::ts_source::normalize_discovery_path(path);
-            Some((path, file.parse_error.as_ref()?))
+            Some((path, Unread::syntax(file.parse_error.as_ref()?)))
         })
-        .collect::<ParseErrors<'_>>();
+        .collect::<HashMap<_, _>>();
     let mut parent = file_cache
         .iter()
         .find(|(path, _)| path.ends_with("app/components/Parent.tsx"))
@@ -84,13 +84,7 @@ fn child_prerequisites_tolerate_duplicate_references_and_unprepared_children() {
             file: "../outside.tsx".to_string(),
             name: "Outside".to_string(),
         });
-    let failures = child_failures(
-        &parent,
-        &root,
-        &file_cache,
-        &child_path_index,
-        &parse_errors,
-    );
+    let failures = child_failures(&parent, &root, &file_cache, &child_path_index, &unread);
     assert_eq!(failures.len(), 1);
     assert!(failures[0].0.ends_with("Child.tsx"));
     let none = HashMap::new();
@@ -104,8 +98,8 @@ fn child_prerequisites_resolve_parent_relative_child_refs() {
     let button_path = crate::codebase::ts_source::normalize_discovery_path(
         &app_root.join("../shared/Button.tsx"),
     );
-    let error = "button parse error".to_string();
-    let parse_errors = ParseErrors::from([(button_path.clone(), &error)]);
+    let error = Unread::syntax("button parse error");
+    let unread = HashMap::from([(button_path.clone(), error.clone())]);
     let parent = crate::react_traits::report::types::ComponentFacts {
         name: "Home".to_string(),
         file: "Home.tsx".to_string(),
@@ -132,7 +126,7 @@ fn child_prerequisites_resolve_parent_relative_child_refs() {
         &app_root,
         &HashMap::new(),
         &HashMap::new(),
-        &parse_errors,
+        &unread,
     );
-    assert_eq!(failures, vec![(button_path, "button parse error")]);
+    assert_eq!(failures, vec![(button_path, &error)]);
 }

@@ -36,7 +36,7 @@ fn run(
     let mut plan = super::super::markdown_facts::MarkdownFactPlan::default();
     plan.request_pulldown(super::super::markdown_scope::markdown_files(&files));
     let facts = super::super::markdown_facts::MarkdownFactMap::prepare(&plan, &sources);
-    check_with_files_sources_and_facts(root, config, &files, &facts)
+    check_with_files_sources_and_facts(root, config, &files, &facts, &sources)
 }
 
 fn fixture(name: &str) -> PathBuf {

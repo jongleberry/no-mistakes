@@ -1,0 +1,6 @@
+filesystem:
+  skipDirectories: [web/gen]
+rules:
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    include: ["web/gen/**"]

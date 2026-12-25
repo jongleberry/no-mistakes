@@ -29,7 +29,15 @@ impl Row {
         }
         match &self.matcher {
             RowMatch::Kind(kind) => *kind == entry.kind,
-            RowMatch::LegacyMessage(message) => *message == entry.finding.message,
+            RowMatch::LegacyMessage(message) => entry
+                .finding
+                .message
+                .strip_prefix(message.as_str())
+                .is_some_and(|rest| {
+                    rest.is_empty()
+                        || (entry.kind == FindingKind::SourceLocation
+                            && rest.starts_with(messages::SOURCE_LOCATION_FIX))
+                }),
         }
     }
 

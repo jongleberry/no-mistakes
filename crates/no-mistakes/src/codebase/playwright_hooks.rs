@@ -22,6 +22,7 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use dashmap::DashMap;
 use globset::GlobSet;
+use no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingUse;
 use oxc_ast::ast::Program;
 use oxc_semantic::SemanticBuilderReturn;
 use std::{
@@ -77,6 +78,9 @@ pub(crate) struct PlaywrightSelectorEdgeInputs<'a> {
     pub(crate) snapshot: &'a VisiblePathSnapshot,
     pub(crate) prepared_settings: PlaywrightGraphScope<'a>,
     pub(crate) interner: &'a PathInterner,
+    // Each app pushes the uses of an unreadable `baseURL`/`testIdAttribute` here;
+    // the builder joins them on the finished graph for plan warnings.
+    pub(crate) browser_setting_uses: &'a std::sync::Mutex<Vec<BrowserSettingUse>>,
 }
 
 impl PlaywrightSelectorEdgeInputs<'_> {

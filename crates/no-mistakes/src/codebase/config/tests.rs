@@ -40,6 +40,7 @@ fn augment_from_gitignore_adds_plain_directory_names_once() {
     let mut config = Config {
         filesystem: FilesystemConfig {
             skip_directories: vec!["dist".to_string()],
+            ..Default::default()
         },
         projects: HashMap::new(),
         repository_rules: HashSet::new(),

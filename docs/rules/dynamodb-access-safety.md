@@ -219,7 +219,8 @@ receives the whole response, such as `cursorOf(res)`, or follow the key through
 
 Only a `const` counts as a name for a value that holds the key. A `let` or `var`
 is reported, except in `let next; if (key) next = encode(key);` with the return
-right after. A `const` object stops counting when one of its members is assigned
+right after, when the returned object holds nothing but `next`, `res.Items` and
+literals. A `const` object stops counting when one of its members is assigned
 or deleted directly. A change made through a helper, an alias,
 `Reflect.deleteProperty` or `pop()` is not seen, so the object still counts.
 

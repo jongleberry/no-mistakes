@@ -31,6 +31,11 @@ pub fn collect<'ast>(
             })
             .collect(),
         newlines: source.match_indices('\n').map(|(index, _)| index).collect(),
+        hook_objects: if tests {
+            hooks::collect_hook_objects(program, semantic)
+        } else {
+            Default::default()
+        },
     };
     let mut visitor = Collector {
         syntax,
@@ -182,4 +187,5 @@ impl<'ast> Collector<'_, 'ast> {
     }
 }
 mod consts;
+mod hooks;
 mod registrar;

@@ -87,6 +87,10 @@ impl<'a> NavPass<'a, '_, '_> {
             NavValue::Registrar if method == "step" => {
                 Err("could not analyze Playwright operations inside test.step")
             }
+            NavValue::OpaqueFixture => {
+                check_unknown_args(args)?;
+                Ok((NavValue::OpaqueFixture, NavCount::Exact(0)))
+            }
             NavValue::Assertion => {
                 if args.iter().any(|arg| matches!(arg, NavValue::UnknownEvent)) {
                     return Err("could not resolve the Playwright event name");

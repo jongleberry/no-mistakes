@@ -67,12 +67,14 @@ of stopping before evaluation: proved findings before an uncertain branch, loop,
 or `try`/`catch` (and non-navigating branches/loops or `try`/`finally` without
 `catch`) can now report, while navigations pending before an uncertain branch,
 loop, or `try`/`catch` that may confirm or navigate stay `incomplete` rather
-than becoming findings. When a test callback contains a statement or expression
-that cannot be lowered, the `incomplete` entry names that construct and its
-line. If `Promise.all([...])` both navigates and confirms a destination (in
-either order, waiter first or navigation first), the rule reports `incomplete`
-because concurrent completion order cannot be established. `test.step(...)`
-stays `incomplete`.
+than becoming findings. Calls and assertions on custom test fixtures or
+hook-constructed untracked page objects also stay `incomplete` when they may
+perform a user action or confirm a navigation. When a test callback contains a
+statement or expression that cannot be lowered, the `incomplete` entry names
+that construct and its line. If `Promise.all([...])` both navigates and confirms
+a destination (in either order, waiter first or navigation first), the rule
+reports `incomplete` because concurrent completion order cannot be established.
+`test.step(...)` stays `incomplete`.
 
 A locator field initialized in a page-object constructor can use either
 `{ name: "Panel" }` or `` { name: `Panel` } ``. Both let the check follow the

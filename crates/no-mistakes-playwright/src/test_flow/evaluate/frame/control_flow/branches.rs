@@ -57,11 +57,10 @@ impl<'a> Frame<'a> {
             call_line: self.call_line,
             depth: self.depth,
             helper: self.helper.clone(),
-            custom_fixtures: self.custom_fixtures,
         };
         let mut body_effects = effects.clone();
         let outcome = child.run_flow(body, modules, &mut body_effects);
-        sync_shared(effects, &body_effects);
+        effects.merge_nested(&body_effects);
         outcome?;
         if body_effects.navigations != effects.navigations {
             effects
@@ -71,7 +70,6 @@ impl<'a> Frame<'a> {
         } else if non_empty {
             effects.pending = body_effects.pending;
             effects.acts = body_effects.acts;
-            effects.uncertain_action = body_effects.uncertain_action;
         } else {
             if body_effects.pending != effects.pending {
                 effects.deferred_failure.get_or_insert((
@@ -109,11 +107,10 @@ impl<'a> Frame<'a> {
                 call_line: self.call_line,
                 depth: self.depth,
                 helper: self.helper.clone(),
-                custom_fixtures: self.custom_fixtures,
             };
             let mut branch_effects = base.clone();
             let outcome = child.run_flow(body, modules, &mut branch_effects);
-            sync_shared(effects, &branch_effects);
+            effects.merge_nested(&branch_effects);
             outcome?;
             if branch_effects.navigations != base.navigations
                 || branch_effects.pending != base.pending
@@ -133,16 +130,5 @@ impl<'a> Frame<'a> {
             effects.pending.clear();
         }
         Ok(())
-    }
-}
-
-fn sync_shared(target: &mut Effects, source: &Effects) {
-    target.cross_file |= source.cross_file;
-    target.confirmations = target.confirmations.max(source.confirmations);
-    target.next_page = target.next_page.max(source.next_page);
-    target.object_expansions = target.object_expansions.max(source.object_expansions);
-    target.deferred_failure = target.deferred_failure.or(source.deferred_failure);
-    if target.call.is_none() {
-        target.call.clone_from(&source.call);
     }
 }

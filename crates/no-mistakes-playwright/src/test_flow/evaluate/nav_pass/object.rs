@@ -54,6 +54,7 @@ impl<'a> NavPass<'a, '_, '_> {
                 (NavValue::Keyboard(id), NavCount::Exact(0))
             }
             NavValue::Page(id) if name == "mouse" => (NavValue::Mouse(id), NavCount::Exact(0)),
+            NavValue::OpaqueFixture => (NavValue::OpaqueFixture, NavCount::Exact(0)),
             NavValue::Assertion if name == "not" => (NavValue::Assertion, NavCount::Exact(0)),
             _ => (NavValue::Other, NavCount::Exact(0)),
         })
@@ -113,7 +114,6 @@ impl<'a> NavPass<'a, '_, '_> {
             call_line: Some(line),
             depth: frame.depth + 1,
             helper: frame.helper.clone(),
-            custom_fixtures: frame.custom_fixtures,
         })
     }
 }

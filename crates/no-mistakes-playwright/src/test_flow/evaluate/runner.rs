@@ -42,13 +42,15 @@ pub(super) fn check_body<'a>(
         call_line: None,
         depth: 0,
         helper: None,
-        custom_fixtures: &test.custom_fixtures,
     };
     if let Some(context) = test.context {
         frame.bindings.insert(context, Runtime::Context);
     }
     if let Some(registrar) = test.registrar_binding {
         frame.bindings.insert(registrar, Runtime::Registrar);
+    }
+    for &fixture in &test.custom_fixtures {
+        frame.bindings.insert(fixture, Runtime::OpaqueFixture);
     }
     let mut result = frame.run(body, modules, &mut effects);
     if result.is_ok() && effects.cross_file {

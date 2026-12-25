@@ -394,3 +394,24 @@ fn nav_pass_matches_main_evaluator_across_existing_fixtures() {
         "unexpected extra incomplete entries when nav options are enabled"
     );
 }
+
+#[test]
+fn uncertain_nested_blocks_always_report_incomplete_never_findings() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-runner/playwright-test-flow/nested-uncertain")
+        .canonicalize()
+        .unwrap();
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let (findings, incomplete) = run_flow_fixture(&root, &config);
+    assert!(
+        findings.is_empty(),
+        "nested uncertain blocks must never emit findings: {findings:?}"
+    );
+    assert_eq!(
+        incomplete.len(),
+        72,
+        "expected every one of the 72 nested uncertain tests (6x6 actions + 6x6 assertions) to report incomplete, got {}: {incomplete:?}",
+        incomplete.len()
+    );
+}

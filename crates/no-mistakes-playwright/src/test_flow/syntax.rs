@@ -18,6 +18,7 @@ pub(super) struct Syntax<'a, 'ast> {
     pub semantic: &'a Semantic<'ast>,
     pub imports: FxHashMap<SymbolId, ImportRef>,
     pub newlines: Vec<usize>,
+    pub hook_objects: no_mistakes_ts_facts::fx::FxHashSet<SymbolId>,
 }
 
 impl Syntax<'_, '_> {
@@ -25,6 +26,13 @@ impl Syntax<'_, '_> {
         let scope = self.semantic.scoping();
         let symbol = scope.get_reference(id.reference_id.get()?).symbol_id()?;
         (!scope.symbol_is_mutated(symbol)).then_some(symbol)
+    }
+
+    pub fn is_hook_object(&self, id: &IdentifierReference<'_>) -> bool {
+        id.reference_id
+            .get()
+            .and_then(|ref_id| self.semantic.scoping().get_reference(ref_id).symbol_id())
+            .is_some_and(|symbol| self.hook_objects.contains(&symbol))
     }
 
     pub fn line(&self, offset: u32) -> u32 {
@@ -92,13 +100,16 @@ impl Syntax<'_, '_> {
 
     fn expression(&self, expression: &Expression<'_>, awaited: bool) -> Result<Value, LowerError> {
         Ok(match expression {
-            Expression::Identifier(id) => self.symbol(id).map_or(Value::Other, |symbol| {
-                self.imports
+            Expression::Identifier(id) => match self.symbol(id) {
+                Some(symbol) => self
+                    .imports
                     .get(&symbol)
                     .map_or(Value::Binding(symbol), |import| {
                         Value::Import(import.clone())
-                    })
-            }),
+                    }),
+                None if self.is_hook_object(id) => Value::OpaqueFixture,
+                None => Value::Other,
+            },
             Expression::ThisExpression(_) => Value::This,
             Expression::StaticMemberExpression(member) if !member.optional => Value::Member(
                 Box::new(self.value(&member.object)?),

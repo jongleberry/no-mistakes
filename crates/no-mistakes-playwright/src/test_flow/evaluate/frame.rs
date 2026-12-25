@@ -49,18 +49,14 @@ impl<'a> Frame<'a> {
                 self.eval_container(container, line, modules, effects)?
             }
             Value::Callback(references) => {
-                if self.references_fixture(references)
-                    || references
-                        .bindings
-                        .iter()
-                        .any(|id| self.custom_fixtures.contains(id))
-                {
+                if self.references_fixture(references) {
                     return Err(
                         "could not analyze Playwright operations inside an inline callback",
                     );
                 }
                 Runtime::Other
             }
+            Value::OpaqueFixture => Runtime::OpaqueFixture,
             Value::PromiseAll(elements, awaited) => {
                 self.eval_promise_all(elements, *awaited, line, modules, effects)?
             }
@@ -152,7 +148,8 @@ impl<'a> Frame<'a> {
     }
 
     pub(super) fn references_fixture(&self, references: &ContainerReferences) -> bool {
-        (references.uses_this && self.object.is_some())
+        references.uses_hook_object
+            || (references.uses_this && self.object.is_some())
             || references.bindings.iter().any(|id| {
                 self.bindings
                     .get(id)
@@ -180,7 +177,6 @@ impl<'a> Frame<'a> {
             call_line: line,
             depth: self.depth + 1,
             helper: self.helper.clone(),
-            custom_fixtures: self.custom_fixtures,
         })
     }
 }

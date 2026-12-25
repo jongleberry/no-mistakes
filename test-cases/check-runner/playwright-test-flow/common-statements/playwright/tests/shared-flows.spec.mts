@@ -1,7 +1,26 @@
 import { expect, test } from '../fixtures.mts';
-import { checkInBranch } from '../helpers/branch.mts';
+import { checkInBranch, clickAll, openMenu } from '../helpers/branch.mts';
 
 const TABS = ['Open', 'Closed'];
+const NAMES = ['Alpha', 'Beta'];
+const COLUMNS = [
+  { label: 'Total', toggle: true },
+  { label: 'Status', toggle: false },
+];
+
+declare function log(value: unknown): void;
+declare class OrdersPage {
+  constructor(page: unknown);
+  openMenu(): Promise<void>;
+  filter(status: string): Promise<void>;
+  expectRows(count: number): Promise<void>;
+}
+
+let orders: OrdersPage;
+
+test.beforeEach(async ({ page }) => {
+  orders = new OrdersPage(page);
+});
 
 test('branch asserts before second goto', async ({ page, isMobile }) => {
   await page.goto('/orders');
@@ -85,4 +104,67 @@ test('page route inline callback twin', async ({ page }) => {
 test('helper error inside branch', async ({ page, isMobile }) => {
   await page.goto('/orders');
   await checkInBranch(page, isMobile);
+});
+
+test('shows every column', async ({ page }) => {
+  await page.goto('/orders');
+  await expect(page.getByRole('table')).toBeVisible();
+  for (const column of COLUMNS) {
+    if (column.toggle) await page.getByLabel(column.label).check();
+  }
+});
+
+test('else if action on project', async ({ page }, testInfo) => {
+  await page.goto('/orders');
+  if (testInfo.project.name === 'desktop') {
+    await expect(page.getByRole('navigation')).toBeVisible();
+  } else if (testInfo.project.name === 'phone') {
+    await page.getByRole('button', { name: 'Menu' }).click();
+  }
+});
+
+test('try catch click inside loop', async ({ page }) => {
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  for (const name of NAMES) {
+    try {
+      await page.getByRole('button', { name }).click();
+    } catch {
+      log(name);
+    }
+  }
+});
+
+test('conditional helper that may click', async ({ page, isMobile }) => {
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  if (isMobile) await openMenu(page);
+});
+
+test('conditional rest helper with loop click', async ({ page }, testInfo) => {
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  if (testInfo.project.name === 'phone') await clickAll(page, 'Menu', 'Archive');
+});
+
+test('filters by each status on custom fixture', async ({ page, ordersPage }) => {
+  await page.goto('/orders');
+  for (const status of ['open', 'closed']) {
+    await ordersPage.filter(status);
+    await ordersPage.expectRows(2);
+  }
+});
+
+test('destructured locator from custom fixture', async ({ page, ordersPage }) => {
+  await Promise.all([page.waitForResponse('**/api'), page.goto('/orders')]);
+  const { rows } = ordersPage;
+  await expect(rows).toHaveCount(3);
+  await page.getByRole('button').click();
+});
+
+test('hook page object with condition', async ({ page, isMobile }) => {
+  await page.goto('/orders');
+  if (isMobile) await orders.openMenu();
+  await orders.filter('open');
+  await orders.expectRows(2);
 });

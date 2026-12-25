@@ -76,6 +76,21 @@ page object and report missing assertions and actions. A substitution such
 as `` { name: `Panel ${page.url()}` } `` makes the flow `incomplete` because
 evaluating the option can run code.
 
+Common test-callback forms are lowered directly: `Promise.all([...])`,
+inline callbacks that do not capture a tracked or custom test fixture (such as
+`page.route` handlers), simple `const` array and object destructuring
+(without nested or rest patterns), `for…of` loops over non-empty literal
+arrays, and `try`/`finally` without `catch`. Tests with `if`, `switch`,
+`try`/`catch`, and other loops are also lowered and evaluated instead of
+stopping before evaluation: proved findings before an uncertain control-flow
+block (and non-navigating branches/loops or `try`/`finally` without `catch`)
+can now report, while navigations pending before an uncertain branch, loop,
+or `try`/`catch` that may confirm or navigate stay `incomplete`. Calls and
+assertions on custom test fixtures or hook-constructed untracked page objects
+stay `incomplete` when they may perform a user action or confirm a navigation.
+When a statement or expression cannot be lowered, the `incomplete` entry names
+it and its line.
+
 ### Helper functions
 
 A call that hands a page, context, locator, or page object to a plain
@@ -88,18 +103,6 @@ call helpers, 16 deep.
   object literal of names, literals, and templates passes its properties. An
   identifier rest parameter (`...args`) forwards its remaining arguments as a
   sequence to nested calls.
-- Common test-callback forms are lowered directly: `Promise.all([...])`,
-  inline callbacks that do not capture a tracked or custom test fixture (such as
-  `page.route` handlers), simple `const` array and object destructuring
-  (without nested or rest patterns), `for…of` loops over non-empty literal
-  arrays, and `try`/`finally` without `catch`. Tests with `if`, `switch`,
-  `try`/`catch`, and other loops are also lowered and evaluated instead of
-  stopping before evaluation: proved findings before an uncertain control-flow
-  block (and non-navigating branches/loops or `try`/`finally` without `catch`)
-  can now report, while navigations pending before an uncertain branch, loop,
-  or `try`/`catch` that may confirm or navigate stay `incomplete`. When a
-  statement or expression cannot be lowered, the `incomplete` entry names it
-  and its line.
 - `maxNavigationsPerTest` and `disallowedNavigationTargetPatterns` follow
   branches, loops, `switch`, and `try` inside a helper. A target that is still
   unknown behaves like `page.goto(unknown)`.

@@ -141,5 +141,6 @@ pub enum Value {
     New(Option<ImportRef>, Vec<Value>),
     Template(ContainerReferences, Vec<TemplatePart>),
     Container(containers::ContainerFacts),
+    OpaqueFixture,
     Other,
 }

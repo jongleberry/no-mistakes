@@ -122,8 +122,13 @@ pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
                 }
             } else {
                 reject_opaque_destructure(&value)?;
+                let fill = if value.is_opaque_fixture() {
+                    T::opaque_fixture
+                } else {
+                    T::unknown
+                };
                 for id in slots.iter().flatten() {
-                    bindings.insert(*id, T::unknown());
+                    bindings.insert(*id, fill());
                 }
             }
         }
@@ -140,8 +145,13 @@ pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
                 }
             } else {
                 reject_opaque_destructure(&value)?;
+                let fill = if value.is_opaque_fixture() {
+                    T::opaque_fixture
+                } else {
+                    T::unknown
+                };
                 for (_, id) in fields {
-                    bindings.insert(*id, T::unknown());
+                    bindings.insert(*id, fill());
                 }
             }
         }

@@ -57,6 +57,8 @@ enum Runtime<'a> {
     Object(Rc<Object<'a>>),
     Expect,
     Registrar,
+    OpaqueFixture,
+    OpaqueAssertion,
     Assertion(Option<(u32, bool)>),
     Boolean(bool),
     Text(std::sync::Arc<str>),
@@ -82,7 +84,6 @@ struct Frame<'a> {
     call_line: Option<u32>,
     depth: u8,
     helper: Option<std::sync::Arc<str>>,
-    custom_fixtures: &'a [SymbolId],
 }
 
 pub fn check_tests<'a>(

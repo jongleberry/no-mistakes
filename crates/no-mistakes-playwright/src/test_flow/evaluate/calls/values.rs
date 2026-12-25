@@ -37,7 +37,56 @@ pub(in crate::test_flow::evaluate) fn carries_fixture(value: &Runtime<'_>) -> bo
 }
 
 pub(in crate::test_flow::evaluate) fn container_fixture(binding: &Runtime<'_>) -> bool {
-    carries_fixture(binding) || matches!(binding, Runtime::Assertion(Some(_)))
+    carries_fixture(binding)
+        || matches!(
+            binding,
+            Runtime::Assertion(Some(_)) | Runtime::OpaqueFixture | Runtime::OpaqueAssertion
+        )
+}
+
+pub(super) fn expect_value<'a>(arg: Option<&Runtime<'a>>) -> Runtime<'a> {
+    if matches!(arg, Some(Runtime::OpaqueFixture)) {
+        Runtime::OpaqueAssertion
+    } else {
+        Runtime::Assertion(arg.and_then(assertion_subject))
+    }
+}
+
+pub(super) fn any_opaque(args: &[Runtime<'_>]) -> bool {
+    args.iter().any(|arg| matches!(arg, Runtime::OpaqueFixture))
+}
+
+pub(super) fn record_user_action(
+    effects: &mut crate::test_flow::evaluate::Effects,
+    receiver: &Runtime<'_>,
+    method: &str,
+    args: &[Runtime<'_>],
+    line: Option<u32>,
+    helper: &Option<std::sync::Arc<str>>,
+) {
+    match crate::test_flow::evaluate::trial::trial_action(receiver, method, args) {
+        Some(false) => effects.acts = true,
+        Some(true) => {}
+        None => {
+            let reason = "could not resolve the Playwright trial option";
+            let uncertain = line.map(|line| (line, reason, helper.clone()));
+            effects.uncertain_action = effects.uncertain_action.take().or(uncertain);
+        }
+    }
+}
+
+pub(super) fn is_tracked(value: &Runtime<'_>) -> bool {
+    !matches!(
+        value,
+        Runtime::Other
+            | Runtime::Options(_)
+            | Runtime::Text(_)
+            | Runtime::Number(_)
+            | Runtime::Boolean(_)
+            | Runtime::Absent
+            | Runtime::Registrar
+            | Runtime::OpaqueFixture
+    )
 }
 
 pub(in crate::test_flow::evaluate) fn unknown<'a>(

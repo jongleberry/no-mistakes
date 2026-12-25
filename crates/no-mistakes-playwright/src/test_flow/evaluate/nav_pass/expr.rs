@@ -44,18 +44,14 @@ impl<'a> NavPass<'a, '_, '_> {
                 Ok((val, NavCount::Exact(0)))
             }
             Value::Callback(references) => {
-                if frame.references_fixture(references)
-                    || references
-                        .bindings
-                        .iter()
-                        .any(|id| frame.custom_fixtures.contains(id))
-                {
+                if frame.references_fixture(references) {
                     return Err(
                         "could not analyze Playwright operations inside an inline callback",
                     );
                 }
                 Ok((NavValue::Other, NavCount::Exact(0)))
             }
+            Value::OpaqueFixture => Ok((NavValue::OpaqueFixture, NavCount::Exact(0))),
             Value::PromiseAll(elements, awaited) => {
                 let (values, nav) = self.eval_args(frame, elements, line)?;
                 let value = if *awaited {
@@ -133,7 +129,8 @@ impl NavFrame<'_> {
     }
 
     pub(super) fn references_fixture(&self, references: &ContainerReferences) -> bool {
-        (references.uses_this && self.object.is_some())
+        references.uses_hook_object
+            || (references.uses_this && self.object.is_some())
             || references
                 .bindings
                 .iter()
@@ -157,7 +154,7 @@ pub(super) fn carries_fixture(value: &NavValue<'_>) -> bool {
 }
 
 fn container_fixture(value: &NavValue<'_>) -> bool {
-    carries_fixture(value) || matches!(value, NavValue::Assertion)
+    carries_fixture(value) || matches!(value, NavValue::Assertion | NavValue::OpaqueFixture)
 }
 
 pub(super) fn check_unknown_args(args: &[NavValue<'_>]) -> Result<(), &'static str> {

@@ -128,6 +128,7 @@ const BUILTIN_FIXTURES: &[&str] = &[
     "acceptDownloads",
     "actionTimeout",
     "baseURL",
+    "browser",
     "browserName",
     "bypassCSP",
     "channel",

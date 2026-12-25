@@ -62,7 +62,6 @@ impl<'a> Frame<'a> {
             call_line: line,
             depth: self.depth + 1,
             helper: Some(name.clone()),
-            custom_fixtures: &[],
         };
         let result = frame
             .run_helper(&function.body, modules, effects)

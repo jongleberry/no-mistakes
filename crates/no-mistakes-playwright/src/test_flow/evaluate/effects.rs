@@ -30,4 +30,60 @@ impl Effects {
     pub(super) fn snapshot(&self) -> (u32, bool, FxHashMap<u32, Navigation>) {
         (self.navigations, self.acts, self.pending.clone())
     }
+
+    /// Carries monotonic and uncertain state out of any nested block
+    /// (branch, switch, try/catch, loop, or helper control-flow tail).
+    pub(super) fn merge_nested(&mut self, child: &Effects) {
+        self.cross_file |= child.cross_file;
+        self.confirmations = self.confirmations.max(child.confirmations);
+        self.next_page = self.next_page.max(child.next_page);
+        self.object_expansions = self.object_expansions.max(child.object_expansions);
+        self.deferred_failure = self.deferred_failure.or(child.deferred_failure);
+        if child.deferred_failure.is_some() {
+            self.pending.clear();
+        }
+        if self.uncertain_action.is_none() {
+            self.uncertain_action.clone_from(&child.uncertain_action);
+        }
+        if self.call.is_none() {
+            self.call.clone_from(&child.call);
+        }
+    }
+
+    pub(super) fn note_opaque_call(
+        &mut self,
+        line: Option<u32>,
+        helper: Option<&std::sync::Arc<str>>,
+    ) {
+        self.confirmations += 1;
+        if let Some(line) = line {
+            if self.uncertain_action.is_none() {
+                self.uncertain_action = Some((
+                    line,
+                    "could not establish whether a call on an untracked fixture performs a user action",
+                    helper.cloned(),
+                ));
+            }
+            if !self.pending.is_empty() {
+                self.deferred_failure.get_or_insert((
+                    line,
+                    "could not establish whether a call on an untracked fixture confirms the navigation",
+                ));
+                self.pending.clear();
+            }
+        }
+    }
+
+    pub(super) fn note_opaque_confirmation(&mut self, line: Option<u32>) {
+        self.confirmations += 1;
+        if let Some(line) = line {
+            if !self.pending.is_empty() {
+                self.deferred_failure.get_or_insert((
+                    line,
+                    "could not establish whether an assertion on an untracked fixture confirms the navigation",
+                ));
+                self.pending.clear();
+            }
+        }
+    }
 }

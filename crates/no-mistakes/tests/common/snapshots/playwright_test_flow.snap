@@ -787,42 +787,82 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 15: could not follow a navigation or assertion inside a try/catch at the statement on line 17"
+          "message": "test on line 104: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 106, in the call to `unknownCheck`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 27: could not establish whether an assertion inside a loop runs at the statement on line 29"
+          "message": "test on line 109: could not establish whether a user action inside a branch runs at the statement on line 113"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 47: could not follow a navigation or assertion inside a branch at the statement on line 50"
+          "message": "test on line 117: could not follow a navigation or assertion inside a branch at the statement on line 119"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 55: could not establish the order of navigation and assertion inside Promise.all at the statement on line 56"
+          "message": "test on line 126: could not establish whether a user action inside a try/catch runs at the statement on line 130"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 60: could not establish the order of navigation and assertion inside Promise.all at the statement on line 61"
+          "message": "test on line 138: could not establish whether a user action inside the helper runs at the statement on line 141, in the call to `openMenu`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 6: could not follow a navigation or assertion inside a branch at the statement on line 8"
+          "message": "test on line 144: could not establish whether a user action inside the helper runs at the statement on line 147, in the call to `clickAll`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 70: could not analyze Playwright operations inside an inline callback at the statement on line 72"
+          "message": "test on line 150: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 153"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 85: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 87, in the call to `unknownCheck`"
+          "message": "test on line 158: could not establish whether an assertion on an untracked fixture confirms the navigation at the statement on line 161"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 165: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 167"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 25: could not follow a navigation or assertion inside a branch at the statement on line 27"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 34: could not follow a navigation or assertion inside a try/catch at the statement on line 36"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 46: could not establish whether an assertion inside a loop runs at the statement on line 48"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 66: could not follow a navigation or assertion inside a branch at the statement on line 69"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 74: could not establish the order of navigation and assertion inside Promise.all at the statement on line 75"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 79: could not establish the order of navigation and assertion inside Promise.all at the statement on line 80"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 89: could not analyze Playwright operations inside an inline callback at the statement on line 91"
         },
         {
           "consumer": "playwright-test-flow",
@@ -943,45 +983,45 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "playwright/tests/shared-flows.spec.mts",
-          "line": 15,
+          "line": 25,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('branch asserts before second goto', async ({ page, isMobile }) => {"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 34,
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test('try catch asserts before second goto', async ({ page }) => {"
         },
         {
           "file": "playwright/tests/shared-flows.spec.mts",
-          "line": 27,
+          "line": 46,
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test('const array loop asserts before second goto', async ({ page }) => {"
         },
         {
           "file": "playwright/tests/shared-flows.spec.mts",
-          "line": 37,
+          "line": 56,
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test('inline array loop asserts before second goto', async ({ page }) => {"
         },
         {
           "file": "playwright/tests/shared-flows.spec.mts",
-          "line": 47,
+          "line": 66,
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test('unchecked goto before branch', async ({ page, isMobile }) => {"
         },
         {
           "file": "playwright/tests/shared-flows.spec.mts",
-          "line": 48,
+          "line": 67,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto('/orders');"
-        },
-        {
-          "file": "playwright/tests/shared-flows.spec.mts",
-          "line": 6,
-          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
-          "rule": "playwright-test-flow",
-          "sourceLine": "test('branch asserts before second goto', async ({ page, isMobile }) => {"
         },
         {
           "file": "playwright/tests/tryfinally.spec.mts",
@@ -1019,42 +1059,82 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 15: could not follow a navigation or assertion inside a try/catch at the statement on line 17"
+          "message": "test on line 104: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 106, in the call to `unknownCheck`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 27: could not establish whether an assertion inside a loop runs at the statement on line 29"
+          "message": "test on line 109: could not establish whether a user action inside a branch runs at the statement on line 113"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 47: could not follow a navigation or assertion inside a branch at the statement on line 50"
+          "message": "test on line 117: could not follow a navigation or assertion inside a branch at the statement on line 119"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 55: could not establish the order of navigation and assertion inside Promise.all at the statement on line 56"
+          "message": "test on line 126: could not establish whether a user action inside a try/catch runs at the statement on line 130"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 60: could not establish the order of navigation and assertion inside Promise.all at the statement on line 61"
+          "message": "test on line 138: could not establish whether a user action inside the helper runs at the statement on line 141, in the call to `openMenu`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 6: could not follow a navigation or assertion inside a branch at the statement on line 8"
+          "message": "test on line 144: could not establish whether a user action inside the helper runs at the statement on line 147, in the call to `clickAll`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 70: could not analyze Playwright operations inside an inline callback at the statement on line 72"
+          "message": "test on line 150: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 153"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 85: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 87, in the call to `unknownCheck`"
+          "message": "test on line 158: could not establish whether an assertion on an untracked fixture confirms the navigation at the statement on line 161"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 165: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 167"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 25: could not follow a navigation or assertion inside a branch at the statement on line 27"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 34: could not follow a navigation or assertion inside a try/catch at the statement on line 36"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 46: could not establish whether an assertion inside a loop runs at the statement on line 48"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 66: could not follow a navigation or assertion inside a branch at the statement on line 69"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 74: could not establish the order of navigation and assertion inside Promise.all at the statement on line 75"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 79: could not establish the order of navigation and assertion inside Promise.all at the statement on line 80"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 89: could not analyze Playwright operations inside an inline callback at the statement on line 91"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1119,7 +1199,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "playwright/tests/shared-flows.spec.mts",
-          "line": 48,
+          "line": 67,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto('/orders');"
@@ -1146,42 +1226,82 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 15: could not follow a navigation or assertion inside a try/catch at the statement on line 17"
+          "message": "test on line 104: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 106, in the call to `unknownCheck`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 27: could not establish whether an assertion inside a loop runs at the statement on line 29"
+          "message": "test on line 109: could not establish whether a user action inside a branch runs at the statement on line 113"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 47: could not follow a navigation or assertion inside a branch at the statement on line 50"
+          "message": "test on line 117: could not follow a navigation or assertion inside a branch at the statement on line 119"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 55: could not establish the order of navigation and assertion inside Promise.all at the statement on line 56"
+          "message": "test on line 126: could not establish whether a user action inside a try/catch runs at the statement on line 130"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 60: could not establish the order of navigation and assertion inside Promise.all at the statement on line 61"
+          "message": "test on line 138: could not establish whether a user action inside the helper runs at the statement on line 141, in the call to `openMenu`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 6: could not follow a navigation or assertion inside a branch at the statement on line 8"
+          "message": "test on line 144: could not establish whether a user action inside the helper runs at the statement on line 147, in the call to `clickAll`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 70: could not analyze Playwright operations inside an inline callback at the statement on line 72"
+          "message": "test on line 150: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 153"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
-          "message": "test on line 85: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 87, in the call to `unknownCheck`"
+          "message": "test on line 158: could not establish whether an assertion on an untracked fixture confirms the navigation at the statement on line 161"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 165: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 167"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 25: could not follow a navigation or assertion inside a branch at the statement on line 27"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 34: could not follow a navigation or assertion inside a try/catch at the statement on line 36"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 46: could not establish whether an assertion inside a loop runs at the statement on line 48"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 66: could not follow a navigation or assertion inside a branch at the statement on line 69"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 74: could not establish the order of navigation and assertion inside Promise.all at the statement on line 75"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 79: could not establish the order of navigation and assertion inside Promise.all at the statement on line 80"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 89: could not analyze Playwright operations inside an inline callback at the statement on line 91"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1358,45 +1478,45 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "playwright/tests/shared-flows.spec.mts",
-          "line": 15,
+          "line": 25,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('branch asserts before second goto', async ({ page, isMobile }) => {"
+        },
+        {
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "line": 34,
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test('try catch asserts before second goto', async ({ page }) => {"
         },
         {
           "file": "playwright/tests/shared-flows.spec.mts",
-          "line": 27,
+          "line": 46,
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test('const array loop asserts before second goto', async ({ page }) => {"
         },
         {
           "file": "playwright/tests/shared-flows.spec.mts",
-          "line": 37,
+          "line": 56,
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test('inline array loop asserts before second goto', async ({ page }) => {"
         },
         {
           "file": "playwright/tests/shared-flows.spec.mts",
-          "line": 47,
+          "line": 66,
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test('unchecked goto before branch', async ({ page, isMobile }) => {"
         },
         {
           "file": "playwright/tests/shared-flows.spec.mts",
-          "line": 48,
+          "line": 67,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto('/orders');"
-        },
-        {
-          "file": "playwright/tests/shared-flows.spec.mts",
-          "line": 6,
-          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
-          "rule": "playwright-test-flow",
-          "sourceLine": "test('branch asserts before second goto', async ({ page, isMobile }) => {"
         },
         {
           "file": "playwright/tests/tryfinally.spec.mts",

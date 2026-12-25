@@ -36,6 +36,7 @@ pub struct ContainerFacts {
 pub struct ContainerReferences {
     pub bindings: Vec<SymbolId>,
     pub uses_this: bool,
+    pub uses_hook_object: bool,
     /// Calls something other than a locator or a state read.
     pub calls_other: bool,
     /// The bindings those reads are made on, which must be pages or locators.
@@ -46,6 +47,7 @@ impl ContainerReferences {
     pub fn extend(&mut self, other: Self) {
         self.bindings.extend(other.bindings);
         self.uses_this |= other.uses_this;
+        self.uses_hook_object |= other.uses_hook_object;
         self.calls_other |= other.calls_other;
         self.read_roots.extend(other.read_roots);
     }
@@ -123,6 +125,8 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
                     if self.operation_depth != 0 {
                         self.facts.operations.bindings.push(symbol);
                     }
+                } else if self.syntax.is_hook_object(id) {
+                    self.facts.references.uses_hook_object = true;
                 }
             }
             AstKind::ThisExpression(_) => {

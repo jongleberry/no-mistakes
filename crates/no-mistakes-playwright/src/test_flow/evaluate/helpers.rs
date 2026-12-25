@@ -50,6 +50,8 @@ pub(super) trait HelperValue: Clone {
     fn absent() -> Self;
     fn is_absent(&self) -> bool;
     fn is_unknown_event(&self) -> bool;
+    fn opaque_fixture() -> Self;
+    fn is_opaque_fixture(&self) -> bool;
     fn literal(value: &Value) -> Self;
     fn record(record: Rc<Record<Self>>) -> Self;
     fn as_record(&self) -> Option<&Record<Self>>;
@@ -83,6 +85,12 @@ macro_rules! impl_helper_value {
             }
             fn is_unknown_event(&self) -> bool {
                 matches!(self, Self::UnknownEvent)
+            }
+            fn opaque_fixture() -> Self {
+                Self::OpaqueFixture
+            }
+            fn is_opaque_fixture(&self) -> bool {
+                matches!(self, Self::OpaqueFixture)
             }
             fn literal(value: &$crate::test_flow::Value) -> Self {
                 match value {

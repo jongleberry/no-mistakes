@@ -24,26 +24,21 @@ impl<'a> Frame<'a> {
         self.run(&body[..split], modules, effects)
             .map_err(|(_, reason)| reason)?;
         let mut paths = effects.clone();
-        self.run_paths(&body[split..], modules, &mut paths)
-            .inspect_err(|_| effects.note_call(paths.call.as_ref()))?;
+        let outcome = self.run_paths(&body[split..], modules, &mut paths);
+        let conditional = self.call_line.filter(|_| paths.acts && !effects.acts);
+        let conditional = conditional.map(|line| {
+            let reason = "could not establish whether a user action inside the helper runs";
+            (line, reason, self.helper.clone())
+        });
+        effects.uncertain_action = effects.uncertain_action.take().or(conditional);
+        effects.merge_nested(&paths);
+        outcome?;
         if paths.navigations != effects.navigations {
             return Err("could not follow a navigation inside a branch, loop or try");
         }
         if paths.pending != effects.pending {
             return Err("could not establish whether an assertion inside the helper runs");
         }
-        let conditional = self.call_line.filter(|_| paths.acts && !effects.acts);
-        let conditional = conditional.map(|line| {
-            let reason = "could not establish whether a user action inside the helper runs";
-            (line, reason, self.helper.clone())
-        });
-        effects.uncertain_action = effects
-            .uncertain_action
-            .take()
-            .or(conditional)
-            .or(paths.uncertain_action);
-        effects.next_page = paths.next_page;
-        effects.object_expansions = paths.object_expansions;
         Ok(Runtime::Other)
     }
 

@@ -47,6 +47,8 @@ impl<'a> Frame<'a> {
             Runtime::UnknownEvent => Runtime::UnknownEvent,
             Runtime::Page(id) if name == "keyboard" => Runtime::Keyboard(id),
             Runtime::Page(id) if name == "mouse" => Runtime::Mouse(id),
+            Runtime::OpaqueFixture => Runtime::OpaqueFixture,
+            Runtime::OpaqueAssertion if name == "not" => Runtime::OpaqueAssertion,
             assertion @ Runtime::Assertion(_) if name == "not" => assertion,
             _ => Runtime::Other,
         })

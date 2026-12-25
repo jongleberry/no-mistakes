@@ -159,7 +159,7 @@ impl Machine<'_> {
                     }
                     (Entry::Spread(_), Val::Null | Val::Undef) => {}
                     (Entry::Spread(_), Val::Unknown | Val::Plain) => {
-                        self.unknown_props(&mut object)
+                        self.unknown_props(&mut object);
                     }
                     (Entry::Spread(_), value @ Val::Hidden(_)) => {
                         self.unknown_props(&mut object);

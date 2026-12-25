@@ -108,8 +108,8 @@ fn keeps_builders_with_respects_call_site_argument_shapes() {
         ],
         false,
     );
-    assert!(prog("logEntryWithContext").keeps_builders_with(&[closed_entry.clone()]));
-    assert!(!prog("logEntryWithContext").keeps_builders_with(&[open_entry.clone()]));
+    assert!(prog("logEntryWithContext").keeps_builders_with(std::slice::from_ref(&closed_entry)));
+    assert!(!prog("logEntryWithContext").keeps_builders_with(std::slice::from_ref(&open_entry)));
     assert!(prog("logEntryWhole").keeps_builders_with(&[closed_entry]));
     assert!(!prog("logEntryWhole").keeps_builders_with(&[open_entry]));
     assert!(!prog("logEntryWhole").keeps_builders_with(&[leaked_entry]));

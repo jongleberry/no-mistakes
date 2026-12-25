@@ -1,5 +1,6 @@
 mod collected;
-use super::super::{helpers, relative::*, scoped_bindings::ScopedExecutors};
+use super::super::relative::{PendingRelativeCall, PendingRelativeSpan};
+use super::super::{helpers, scoped_bindings::ScopedExecutors};
 use super::executors::MemberQueryProof;
 use super::resolve;
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlFragment, EmbeddedSqlKind};

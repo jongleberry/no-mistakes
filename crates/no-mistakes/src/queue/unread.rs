@@ -17,11 +17,9 @@ use std::path::{Path, PathBuf};
 
 mod disprove;
 mod files;
-mod jsx;
 mod relevance;
 use disprove::{Disprovable, Verdict};
 pub(super) use files::{collect, failures, with_source_failures, UnreadFile};
-pub(super) use jsx::read_again;
 use relevance::Relevance;
 
 const SKIPPED: &str = "the queue checks skipped this file because it does not parse. No link to a queue was found in its text, so the other files are judged without it. This file itself is not checked until it parses.";

@@ -34,7 +34,8 @@ pub(super) fn join_handles<H>(
 }
 
 /// Notes the checkouts that a statement may release. A call that receives a connection may release
-/// it. Only the deferred bodies that follow depend on that: a direct call after it is reported.
+/// it. The deferred bodies that follow depend on that, and so does a Go request: see `handoff`.
+/// Any other direct call after it is reported.
 pub(super) fn note_release<S: FlowState>(st: &mut S, stmt: &StmtIr) {
     match stmt {
         StmtIr::Release { handle, .. } if st.deferred_mut().running => {
@@ -43,6 +44,12 @@ pub(super) fn note_release<S: FlowState>(st: &mut S, stmt: &StmtIr) {
         }
         StmtIr::Call(call) => {
             for name in call.passed_names() {
+                let ids = targets(st, name);
+                st.deferred_mut().unsure.extend(ids);
+            }
+        }
+        StmtIr::Handoff { args } => {
+            for name in args {
                 let ids = targets(st, name);
                 st.deferred_mut().unsure.extend(ids);
             }
@@ -71,7 +78,10 @@ pub(super) fn run_deferred<E: Engine>(engine: &mut E, st: &mut E::S) {
     set_aside(st, &mut undecided);
     for entry in pending.into_iter().rev() {
         st.deferred_mut().returns_nil.clone_from(&nil);
-        if matches!(entry.body[..], [StmtIr::Release { .. }]) {
+        if matches!(
+            entry.body[..],
+            [StmtIr::Release { .. }] | [StmtIr::Release { .. }, StmtIr::Handoff { .. }]
+        ) {
             st.held_mut().append(&mut undecided);
         }
         let before = entry.ends.is_some().then(|| st.held_mut().clone());

@@ -125,6 +125,7 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
         imports_driver,
         init,
         funcs,
+        handoffs: Default::default(),
     })
 }
 

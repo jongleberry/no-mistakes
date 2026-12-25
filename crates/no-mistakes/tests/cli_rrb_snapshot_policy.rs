@@ -365,3 +365,32 @@ fn coverage_producer_assertion_owner_builtins_require_runtime_class_fields() {
     assert_eq!(callback_proof("this.opaque.map"), None);
     assert_eq!(callback_proof("this.rows.map"), None);
 }
+
+#[test]
+fn finite_set_consistency_forms_json_matches_snapshot() {
+    let dir = "finite-set-consistency/forms";
+    assert_saved_fixture(
+        "finite_set_consistency_forms",
+        &[
+            rule("known", dir, "known.yml"),
+            rule("known_stale", dir, "known-stale.yml"),
+            rule("helpers", dir, "helpers.yml"),
+            rule("helpers_stale", dir, "helpers-stale.yml"),
+            rule("helpers_unknown", dir, "helpers-unknown.yml"),
+            rule("unknown", dir, "unknown.yml"),
+            rule("unknown_advise", dir, "unknown-advise.yml"),
+        ],
+    );
+}
+
+#[test]
+fn forbidden_calls_global_objects_json_matches_snapshot() {
+    assert_saved_fixture(
+        "forbidden_calls_global_objects",
+        &[rule(
+            "global_objects",
+            "forbidden-calls/global-objects",
+            "check.yml",
+        )],
+    );
+}

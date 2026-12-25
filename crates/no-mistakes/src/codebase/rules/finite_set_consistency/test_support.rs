@@ -14,3 +14,17 @@ pub(super) fn extract_yaml_string_selector(source: &str, selector: &str) -> BTre
     };
     extract_yaml_string_selector_value(&value, selector)
 }
+
+/// Run the rule as the dispatcher does, with its TypeScript facts prepared.
+pub(super) fn check_prepared(
+    root: &std::path::Path,
+    config: &crate::config::v2::NoMistakesConfig,
+    files: &[std::path::PathBuf],
+) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+    let sources = crate::codebase::rules::source_store_for_files(files);
+    let mut plan = crate::codebase::check_facts::CheckFactPlan::default();
+    plan.graph.call_sites = true;
+    let paths = super::configure_sources(root, config, &mut plan)?;
+    let facts = crate::codebase::check_facts::collect_check_facts(root, paths, plan);
+    super::check_with_files_sources_and_facts(root, config, files, &sources, Some(&facts))
+}

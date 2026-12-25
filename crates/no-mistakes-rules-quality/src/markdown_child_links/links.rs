@@ -3,6 +3,7 @@ use no_mistakes_ts_analysis::path_remapper::FrozenPathRemapper;
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
+/// A link to a known file, or to a path that may be a folder.
 #[derive(Debug)]
 pub(super) struct ResolvedLink {
     pub(super) path: PathBuf,
@@ -33,9 +34,11 @@ pub(super) fn resolve_parent_links(
         let Some(path) = normalize_inside(root, &base.join(decoded.trim_start_matches('/'))) else {
             continue;
         };
-        if let Some(path) = remapper.remap(&path).filter(|path| known.contains(path)) {
-            links.push(ResolvedLink { path, whole_file });
-        }
+        let file = remapper.remap(&path).filter(|path| known.contains(path));
+        links.push(ResolvedLink {
+            path: file.unwrap_or(path),
+            whole_file,
+        });
     }
     links
 }

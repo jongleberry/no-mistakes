@@ -1,5 +1,6 @@
 use super::super::Target;
 use super::{relative_slash_path, BTreeSet, ExtractionIssue, FiniteSetInputs, Path};
+use no_mistakes_ts_facts::extract::is_indexable;
 
 pub(super) fn extract(
     root: &Path,
@@ -9,25 +10,28 @@ pub(super) fn extract(
     values: &mut BTreeSet<String>,
     issues: &mut Vec<ExtractionIssue>,
 ) -> usize {
-    let (target, expected) = match &key {
-        Target::Alias(name) => (name, "string literal type alias"),
-        Target::Object(name) => (
-            name,
-            "const object with static keys and string literal values",
-        ),
-    };
+    let (target, expected) = (key.name(), key.expected());
     let mut report = |line, reason: &str| {
         issues.push(ExtractionIssue {
             file: relative_slash_path(root, path),
             line,
-            message: format!(
-                "`{target}` is unanalyzable: {reason}. Provide a top-level {expected}."
-            ),
-            target: Some(target.clone()),
+            message: format!("`{target}` is unanalyzable: {reason}. Provide a {expected}."),
+            target: Some(target.to_string()),
         });
     };
     let Some(file) = inputs.literal_set(path, &key) else {
-        report(1, "missing prepared TypeScript facts");
+        if is_indexable(path) {
+            report(1, "missing prepared TypeScript facts");
+        } else {
+            issues.push(ExtractionIssue {
+                file: relative_slash_path(root, path),
+                line: 1,
+                message: format!(
+                    "`{target}` is unanalyzable: only TypeScript and JavaScript files are read. Move the declaration to such a file and point `file` at it."
+                ),
+                target: Some(target.to_string()),
+            });
+        }
         return 1;
     };
     if let Some(error) = file.error {

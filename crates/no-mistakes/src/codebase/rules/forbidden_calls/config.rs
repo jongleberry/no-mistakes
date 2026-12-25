@@ -130,6 +130,15 @@ pub(in crate::codebase::rules) fn validate(options: &Options) -> Result<()> {
     Ok(())
 }
 
+/// The call graph gives a global target this name only when nothing in scope
+/// shadows the global object, so a local `window` never reaches this match.
+pub(super) fn names_global(name: &str, selected: &str) -> bool {
+    name == selected
+        || name.split_once('.').is_some_and(|(object, member)| {
+            matches!(object, "window" | "globalThis" | "self" | "global") && member == selected
+        })
+}
+
 impl Target {
     pub(super) fn arguments(&self) -> Option<&ArgumentConditions> {
         match self {

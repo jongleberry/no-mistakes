@@ -97,13 +97,15 @@ fn diagnostics(
             );
         }
         let factory_at = factories::lookup(projected, &compiled.transaction_factories);
+        let helper_matches =
+            factories::rollback_helper_lookup(projected, &compiled.rollback_helpers);
         for path in selected_embedded_for_rule(root, config, rule, &compiled, files, sources)? {
             let file = relative_slash_path(root, &path);
             let embedded = facts.embedded_sql(&path, &compiled.embedded)?;
             no_mistakes_postgres_rules::explain_write_rollback::evaluate_embedded(
                 &file,
                 embedded,
-                &compiled.rollback_helpers,
+                &|span, arg| helper_matches(&path, span, arg),
                 &|offset| factory_at(&path, offset),
                 &mut findings,
                 &mut unanalyzable,

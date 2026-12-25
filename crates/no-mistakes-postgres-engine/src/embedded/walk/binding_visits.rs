@@ -152,7 +152,7 @@ impl<'a> ScopeVisitor<'a> {
         let outer = self.enter_iife(declaration);
         let saved_plain = self.arm_plain_binding(declaration);
         self.record_forwarded_body(declaration, forwarded);
-        walk::walk_variable_declarator(self, declaration);
+        let copied = self.walk_copied_options(declaration);
         self.restore_plain_binding(saved_plain);
         self.literal_objects.read_spans.truncate(literal_reads);
         self.literal_objects.member_uses.truncate(member_reads);
@@ -162,7 +162,7 @@ impl<'a> ScopeVisitor<'a> {
         resolve::bind_query_property(declaration, self.declaring_const, self);
         self.initialize_detached_query(declaration, self.declaring_const);
         if self.executor_options.track_transaction_helpers {
-            self.note_transaction_options(declaration);
+            self.note_transaction_options(declaration, copied);
             self.note_transaction_candidates(declaration);
         }
         if let ast::BindingPattern::BindingIdentifier(name) = &declaration.id {

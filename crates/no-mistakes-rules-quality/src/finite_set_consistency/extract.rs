@@ -1,11 +1,8 @@
-use super::comments::{strip_comments, strip_sql_comments};
-use super::literals::{quoted_strings_sql, quoted_strings_ts};
+use super::comments::strip_sql_comments;
 use super::locate::set_line;
 pub use super::markdown::extract_markdown_table_code_cells;
-use super::object::{const_object_body, top_level_object_keys, top_level_property_values};
-pub use super::ts_array::{extract_ts_array_literal, extract_ts_const_array_property};
 use super::FiniteSetInputs;
-use super::{ts_union, SetSpec, TS_CALL_FIRST_STRING_ARGUMENT};
+use super::{SetSpec, TS_CALL_FIRST_STRING_ARGUMENT};
 use anyhow::Result;
 use no_mistakes_rule_kernel::input_failure::CheckInputFailure;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
@@ -17,11 +14,10 @@ mod call;
 mod literal;
 mod path;
 mod prefix_transform;
-mod sql_enum;
+pub(super) mod sql_enum;
 use call::extract_call_first_string_argument;
 pub use path::{extract_path_regex_set, PATH_REGEX_CAPTURE};
 use prefix_transform::apply_prefix_transform;
-pub use sql_enum::extract_sql_enum;
 
 #[derive(Debug, Clone)]
 pub struct ExtractedSet {
@@ -78,19 +74,30 @@ pub fn extract_set_with_sources(
             let source = inputs.read_path(path).map_err(|error| {
                 CheckInputFailure::source(relative_slash_path(root, path), error.to_string())
             })?;
+            if spec.kind == "sql-enum" {
+                let found = sql_enum::extract(&source, &spec.target);
+                if index == 0 {
+                    line = found.line;
+                }
+                if !found.ambiguous.is_empty() {
+                    issues.push(ExtractionIssue {
+                        file: relative_slash_path(root, path),
+                        line: found.line,
+                        message: format!(
+                            "`{}` is unanalyzable: it matches more than one enum ({}). Set `target` to one of them.",
+                            spec.target,
+                            found.ambiguous.into_iter().collect::<Vec<_>>().join(", ")
+                        ),
+                        target: Some(spec.target.clone()),
+                    });
+                }
+                values.extend(found.values);
+                continue;
+            }
             if index == 0 {
                 line = set_line(spec, &source);
             }
             values.extend(match spec.kind.as_str() {
-                "ts-string-union" => extract_ts_string_union(&source, &spec.target),
-                "ts-const-object-keys" => extract_ts_const_object_keys(&source, &spec.target),
-                "ts-const-object-property" => {
-                    extract_ts_const_object_property(&source, &spec.target, &spec.property)
-                }
-                "ts-array-literal" => extract_ts_array_literal(&source, &spec.target),
-                "ts-const-array-property" => {
-                    extract_ts_const_array_property(&source, &spec.target, &spec.property)
-                }
                 "yaml-sequence" | "yaml-string-selector" => {
                     let value = inputs.parse_yaml_path(path).map_err(|error| CheckInputFailure::source(relative_slash_path(root, path), format!("finite set '{}': could not parse {} as YAML: {error}; repair the configured YAML source", spec.name, relative_slash_path(root, path))))?;
                     if spec.kind == "yaml-sequence" {
@@ -100,7 +107,6 @@ pub fn extract_set_with_sources(
                     }
                 },
                 "markdown-table-code-cells" => extract_markdown_table_code_cells(&source),
-                "sql-enum" => extract_sql_enum(&source, &spec.target),
                 _ => BTreeSet::new(),
             });
         }
@@ -134,36 +140,6 @@ pub fn resolve_spec_files(root: &Path, file: &str, target_roots: &[PathBuf]) -> 
     } else {
         paths
     }
-}
-
-pub fn extract_ts_string_union(source: &str, target: &str) -> BTreeSet<String> {
-    let source = strip_comments(source);
-    let pattern = format!(r#"\btype\s+{}\s*=\s*"#, regex::escape(target));
-    let Some(start) = Regex::new(&pattern)
-        .ok()
-        .and_then(|regex| super::object::unquoted_match_end(&source, &regex))
-    else {
-        return BTreeSet::new();
-    };
-    quoted_strings_ts(&strip_comments(ts_union::body(&source[start..])))
-}
-
-pub fn extract_ts_const_object_keys(source: &str, target: &str) -> BTreeSet<String> {
-    let Some(body) = const_object_body(source, target) else {
-        return BTreeSet::new();
-    };
-    top_level_object_keys(&body)
-}
-
-pub fn extract_ts_const_object_property(
-    source: &str,
-    target: &str,
-    property: &str,
-) -> BTreeSet<String> {
-    let Some(body) = const_object_body(source, target) else {
-        return BTreeSet::new();
-    };
-    top_level_property_values(&body, property)
 }
 
 pub use super::yaml::{extract_yaml_sequence_value, extract_yaml_string_selector_value};

@@ -72,6 +72,7 @@ pub(super) fn scan_bunfig(
         None => None,
     };
 
+    let lockfile = no_mistakes_invocation::RepoPath::resolve_os_path(root, opts.lockfile_path());
     let mut manifest_findings = Vec::new();
     let manifest_names = active_names(
         root,
@@ -79,7 +80,7 @@ pub(super) fn scan_bunfig(
         sources,
         &mut manifest_findings,
         &mut origins,
-        &super::catalogs::bun(root, sources),
+        &super::catalogs::bun(&lockfile, sources),
     );
     let complete_names = manifest_findings.is_empty()
         && !findings

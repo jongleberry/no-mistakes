@@ -270,6 +270,11 @@ fn pnpm_release_age_policy_bunfig_matches_snapshot() {
             "bunfig-scoped-only.yml",
         ),
         case(
+            "nested_local_dependencies",
+            "bunfig-nested-local-dependencies",
+            "bunfig-nested-scoped-only.yml",
+        ),
+        case(
             "invalid_toml",
             "bunfig-invalid-toml",
             "bunfig-registered.yml",

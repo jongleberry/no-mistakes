@@ -26,9 +26,10 @@ pub(super) fn pnpm(workspace: &Path, yaml: &str, sources: &SourceStore) -> Catal
     })
 }
 
-/// Bun's catalogs, in the root `package.json` or its `workspaces` table.
-pub(super) fn bun(root: &Path, sources: &SourceStore) -> Catalogs {
-    let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, "package.json");
+/// Bun's catalogs, in the `package.json` beside the lockfile or its `workspaces` table.
+pub(super) fn bun(lockfile: &Path, sources: &SourceStore) -> Catalogs {
+    let dir = lockfile.parent().unwrap_or(lockfile);
+    let path = no_mistakes_invocation::RepoPath::resolve_os_path(dir, "package.json");
     let manifest = sources.parse_json_path(&path).ok();
     Box::new(move |name, catalog| {
         let manifest = manifest.as_deref()?;

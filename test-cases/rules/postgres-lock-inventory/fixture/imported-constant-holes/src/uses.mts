@@ -3,7 +3,7 @@ import { ACTIVE_LOCKED, MAX_PAGE_SIZE, PAGE_SIZE, PLAIN_TEXT, DAY_MS, STATUSES, 
 import { DAY_MS as BARREL_DAY_MS } from "./barrel.mts";
 import * as limits from "./constants.mts";
 import { PAGE_SIZE as PACKAGE_PAGE_SIZE } from "@acme/limits";
-import { activeMembers, firstMembers, byAge, quietByAge, byStatuses, quietByStatuses, byLimit, quietByLimit, byStatus, quietByStatus, byEnabled, quietByEnabled, byBarrelAge, quietByBarrelAge, byPackageLimit, quietByPackageLimit, byOwner, quietByOwner } from "./helpers.mts";
+import { activeMembers, firstMembers, byAge, quietByAge, byStatuses, quietByStatuses, byLimit, quietByLimit, byStatus, quietByStatus, byEnabled, quietByEnabled, byBarrelAge, quietByBarrelAge, byPackageLimit, quietByPackageLimit, byOwner, quietByOwner, byNamedOptions, quietByNamedOptions, byArrayOptions, quietByArrayOptions, byCalculated, quietByCalculated, byLike, quietByLike, byRelation, quietByRelation } from "./helpers.mts";
 
 // A hole naming an imported constant may splice a fragment into the text.
 export async function constants() {
@@ -96,4 +96,36 @@ export async function chainedConstants(ids: number[]) {
     await query(sql`SELECT id FROM members WHERE id = ${id} LIMIT ${PAGE_SIZE}`.append(sql` FOR UPDATE`)); // LOCK
     await query(sql`SELECT id FROM members WHERE id = ${id} LIMIT ${PAGE_SIZE}`.append(sql` OFFSET 0`));
   }
+}
+
+// Blocking forms of the second reading, each beside its twin without the lock:
+// a destructured parameter of a named or array type, a calculated value, a
+// template-string value and a relation name, all beside an imported constant.
+export async function blockingHelperForms(page: number, ids: string[]) {
+  await query(byNamedOptions({ id: "a" })); // LOCK
+  await query(quietByNamedOptions({ id: "a" }));
+  await query(byArrayOptions({ ids })); // LOCK
+  await query(quietByArrayOptions({ ids }));
+  await query(byCalculated(page)); // LOCK
+  await query(quietByCalculated(page));
+  await query(byLike("a")); // LOCK
+  await query(quietByLike("a"));
+  await query(byRelation("a")); // LOCK
+  await query(quietByRelation("a"));
+}
+
+// A builder whose base text binds an imported constant, an append under an
+// if, the lock in a final append, and the query of the variable. The twin
+// ends without the lock.
+export async function blockingConditionalAppend(owner: string) {
+  const statement = sql`SELECT id FROM members WHERE age_ms > ${DAY_MS}`;
+  if (owner) statement.append(sql` AND owner_id = ${owner}`);
+  statement.append(sql` FOR UPDATE`); // LOCK
+  await query(statement);
+}
+export async function quietConditionalAppend(owner: string) {
+  const statement = sql`SELECT id FROM members WHERE age_ms > ${DAY_MS}`;
+  if (owner) statement.append(sql` AND owner_id = ${owner}`);
+  statement.append(sql` OFFSET 0`);
+  await query(statement);
 }

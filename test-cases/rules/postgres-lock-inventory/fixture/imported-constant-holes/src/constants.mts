@@ -11,3 +11,4 @@ export const ENABLED = true;
 export let threshold = 5;
 export const NEGATIVE_OFFSET = -5;
 export const ROW_SHAPES = [{ id: 1, name: "a" }];
+export const TABLES = { members: "members" };

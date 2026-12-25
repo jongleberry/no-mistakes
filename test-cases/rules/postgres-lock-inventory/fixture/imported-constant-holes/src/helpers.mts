@@ -1,5 +1,5 @@
 import { sql } from "@example/db";
-import { ACTIVE_LOCKED, MAX_PAGE_SIZE, DAY_MS, STATUSES, LIMITS, Status, ENABLED } from "./constants.mts";
+import { ACTIVE_LOCKED, MAX_PAGE_SIZE, PAGE_SIZE, DAY_MS, STATUSES, LIMITS, TABLES, Status, ENABLED } from "./constants.mts";
 import { DAY_MS as BARREL_DAY_MS } from "./barrel.mts";
 import { PAGE_SIZE as PACKAGE_PAGE_SIZE } from "@acme/limits";
 export function activeMembers() {
@@ -55,4 +55,42 @@ export function byOwner({ id }: { id: string }) {
 }
 export function quietByOwner({ id }: { id: string }) {
   return sql`SELECT id FROM members WHERE owner_id = ${id} LIMIT ${MAX_PAGE_SIZE}`;
+}
+
+interface OwnerOptions {
+  id: string;
+}
+// A destructured parameter with a named type binds beside the imported value.
+export function byNamedOptions({ id }: OwnerOptions) {
+  return sql`SELECT id FROM members WHERE owner_id = ${id} LIMIT ${MAX_PAGE_SIZE} FOR UPDATE`;
+}
+export function quietByNamedOptions({ id }: OwnerOptions) {
+  return sql`SELECT id FROM members WHERE owner_id = ${id} LIMIT ${MAX_PAGE_SIZE}`;
+}
+// A destructured parameter with an array type binds beside the imported value.
+export function byArrayOptions({ ids }: { ids: string[] }) {
+  return sql`SELECT id FROM members WHERE owner_id = ANY(${ids}) LIMIT ${MAX_PAGE_SIZE} FOR UPDATE`;
+}
+export function quietByArrayOptions({ ids }: { ids: string[] }) {
+  return sql`SELECT id FROM members WHERE owner_id = ANY(${ids}) LIMIT ${MAX_PAGE_SIZE}`;
+}
+// A calculated value beside the imported one binds as a value.
+export function byCalculated(page: number) {
+  return sql`SELECT id FROM members LIMIT ${PAGE_SIZE} OFFSET ${page * PAGE_SIZE} FOR UPDATE`;
+}
+export function quietByCalculated(page: number) {
+  return sql`SELECT id FROM members LIMIT ${PAGE_SIZE} OFFSET ${page * PAGE_SIZE}`;
+}
+export function byLike(owner: string) {
+  return sql`SELECT id FROM members WHERE name LIKE ${`%${owner}%`} LIMIT ${PAGE_SIZE} FOR UPDATE`;
+}
+export function quietByLike(owner: string) {
+  return sql`SELECT id FROM members WHERE name LIKE ${`%${owner}%`} LIMIT ${PAGE_SIZE}`;
+}
+// A relation name from an imported record stays identifier text.
+export function byRelation(id: string) {
+  return sql`SELECT id FROM ${TABLES.members} WHERE id = ${id} FOR UPDATE`;
+}
+export function quietByRelation(id: string) {
+  return sql`SELECT id FROM ${TABLES.members} WHERE id = ${id}`;
 }

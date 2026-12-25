@@ -90,7 +90,10 @@ fn tsconfig_alias_folder_mapping_reports_config_dir_extends_via_unanalyzable() {
             .unwrap(),
         )
         .unwrap();
-        assert_eq!(project["reports"][0]["result"], report, "{fixture}/{config}");
+        assert_eq!(
+            project["reports"][0]["result"], report,
+            "{fixture}/{config}"
+        );
         report
     };
 
@@ -106,7 +109,11 @@ fn tsconfig_alias_folder_mapping_reports_config_dir_extends_via_unanalyzable() {
 
     let advise = run("config-dir-extends", "agents-advise.yml");
     assert_eq!(advise["rules"], json!([]));
-    assert_eq!(advise["advisories"].as_array().unwrap().len(), 1, "{advise}");
+    assert_eq!(
+        advise["advisories"].as_array().unwrap().len(),
+        1,
+        "{advise}"
+    );
 
     let ignore = run("config-dir-extends", "agents-ignore.yml");
     assert_eq!(ignore["rules"], json!([]));

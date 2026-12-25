@@ -161,7 +161,10 @@ fn automatic_configs_read_a_linked_package_where_it_is() {
 
 #[test]
 fn a_package_that_is_not_read_is_named_only_without_other_paths() {
-    let absent = ("@acme/absent".to_string(), UnloadedBaseReason::PackageNotInstalled);
+    let absent = (
+        "@acme/absent".to_string(),
+        UnloadedBaseReason::PackageNotInstalled,
+    );
     assert_eq!(unloaded("missing-in-base"), [absent.clone(), absent]);
     assert_eq!(
         unloaded("missing-file"),

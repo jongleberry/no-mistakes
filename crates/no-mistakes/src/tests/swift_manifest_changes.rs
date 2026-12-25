@@ -91,7 +91,7 @@ pub(crate) fn analyze_swift_manifest_changes(
                     // declaration can hide further impact, and the full-suite
                     // fallback remains available as global opt-in.
                     analysis.seeds.push(manifest);
-                    warning(&mut analysis, "swift-manifest-unsupported-dynamic", format!("`{file}` has an unsupported dynamic dependency declaration; full-suite selection requires global fallback opt-in"), file);
+                    warning(&mut analysis, "swift-manifest-unsupported-dynamic", format!("`{file}` has an unsupported dynamic dependency declaration. The tests of its package and of the packages that depend on it stay selected; the full suite needs a matching `fullSuiteTriggers` pattern or the global fallback opt-in. Write names, paths, URLs, and versions as string literals."), file);
                 }
             }
         }

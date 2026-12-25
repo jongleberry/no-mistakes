@@ -28,7 +28,7 @@ fn load_tsconfig_preserves_decoded_utf8_string_identity() {
             ("@plain/*".into(), vec!["./normal/*".into()]),
         ]
     );
-    let (located, locations) = load_tsconfig_with_path_locations(&path).unwrap();
+    let (located, locations, _) = load_tsconfig_with_path_locations(&path).unwrap();
     assert_eq!(located, config);
     assert_eq!(locations.unwrap().lines["@replacement/*"], 4);
 }

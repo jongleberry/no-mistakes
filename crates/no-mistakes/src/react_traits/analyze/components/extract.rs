@@ -2,7 +2,7 @@ mod local_vars;
 
 use super::{is_class_component, is_component_expr, is_component_name, ComponentDef};
 use local_vars::collect_component_declarations;
-pub(super) use local_vars::collect_local_vars;
+pub(crate) use local_vars::collect_local_vars;
 use oxc_ast::ast::{
     Declaration, ExportDefaultDeclaration, ExportDefaultDeclarationKind, ExportNamedDeclaration,
     Expression,

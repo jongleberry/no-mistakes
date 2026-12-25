@@ -1106,8 +1106,8 @@ place for it, so they write a warning to stderr. Pass
 of `analyzeProject()`, to get `ReactAnalyzeReport`
 (`{ components, incompleteFiles }`) or `ReactCheckReport`
 (`{ findings, incompleteFiles }`). Without it, `reactCheck()` rejects when a
-target cannot be judged, because an empty array would look like a pass: the
-target itself cannot be read, or it has no violation and a component below it
+component cannot be judged, because an empty array would look like a pass: a
+target file cannot be read, or a component has no violation and one below it
 cannot be read. The
 Playwright calls still reject for a file that does not parse when it is under the
 selector roots, or when a route reaches it and a test uses a text locator that
@@ -1140,6 +1140,11 @@ Route, selector and fetch rows expose optional `possibleTests: string[]` for
 files with uncertain selection. These files contribute no confirmed coverage.
 `playwrightEdges()` returns `PlaywrightEdgesReport` with optional
 `possibleEdges: PlaywrightEdge[]` alongside confirmed `edges`.
+A selector row has `uncertain: true` when a call, a computed key or a later
+write decides whether the element gets the value. Such values that repeat
+another only if their element gets them are in the optional
+`possibleDuplicateSelectors: PlaywrightDuplicateSelector[]`, not in
+`duplicateSelectors`.
 
 **Breaking change for Playwright consumers.** A test selected only by an
 unresolved matcher moves out of `edges` and `tests`. A row it previously

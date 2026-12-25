@@ -13,18 +13,13 @@ pub(crate) fn named_roots(
     let mut roots = Vec::new();
     for rule in config.rule_applications(super::super::RULE_ID) {
         let targets = crate::codebase::rules::target_roots(root, config, rule);
-        for base in std::iter::once(root).chain(targets.iter().map(PathBuf::as_path)) {
-            for include in &rule.include {
-                crate::check_discovery::preserved_roots::push_include_preserved_roots_from_files(
-                    &mut roots,
-                    base,
-                    include,
-                    &config.filesystem.skip_directories,
-                    files,
-                );
-            }
-        }
-        roots.extend(targets);
+        roots.extend(crate::codebase::ts_source::roots_with_own_include(
+            root,
+            &targets,
+            &rule.include,
+            &config.filesystem.skip_directories,
+            files,
+        ));
     }
     roots.sort();
     roots.dedup();

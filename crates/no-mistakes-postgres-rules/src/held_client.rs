@@ -10,6 +10,7 @@ mod external;
 mod factory_calls;
 mod factory_holds;
 pub(crate) mod factory_options;
+mod field_pools;
 mod helpers;
 mod holds;
 mod local_sites;
@@ -18,6 +19,7 @@ mod mappers;
 mod pool_ctor;
 mod pool_exports;
 mod pool_factory;
+mod pool_use;
 mod pools;
 mod summaries;
 mod typed_pools;
@@ -33,6 +35,10 @@ mod pool_ctor_tests;
 #[cfg(test)]
 #[path = "held_client/helpers_tests.rs"]
 mod helpers_tests;
+
+#[cfg(test)]
+#[path = "held_client/pool_use_tests.rs"]
+mod pool_use_tests;
 
 #[cfg(test)]
 #[path = "held_client/pools_tests.rs"]

@@ -15,6 +15,9 @@ pub struct CoverageReport {
     pub routes: Vec<CoverageRoute>,
     pub selectors: Vec<CoverageSelector>,
     pub duplicate_selectors: Vec<DuplicateSelector>,
+    /// Values that repeat another only if their element really gets them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub possible_duplicate_selectors: Vec<DuplicateSelector>,
     pub fetch_apis: Vec<CoverageFetch>,
 }
 

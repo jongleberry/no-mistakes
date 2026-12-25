@@ -1,0 +1,8 @@
+projects:
+  shop:
+    root: .
+    queues:
+      enqueues: ["src/**", "web/**"]
+      workers: ["src/**"]
+queues:
+  requiredJobOptions: [attempts]

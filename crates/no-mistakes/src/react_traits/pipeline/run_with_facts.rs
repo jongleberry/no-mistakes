@@ -141,7 +141,12 @@ pub(super) fn lookup_child_component<'a>(
         .get(&child_ref.file)
         .or_else(|| child_path_index.get(&RepoPath::slash_os_display(&normalized_child_file)))
         .and_then(|path| file_cache.get(path))
-        .and_then(|comps| comps.iter().find(|c| c.name == child_ref.name))
+        .and_then(|comps| {
+            crate::codebase::ts_source::facts::react_analysis::component::find_component(
+                comps,
+                &child_ref.name,
+            )
+        })
 }
 
 #[derive(Default)]

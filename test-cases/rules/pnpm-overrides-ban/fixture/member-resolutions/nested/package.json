@@ -1,0 +1,6 @@
+{
+  "name": "acme-nested-root",
+  "resolutions": {
+    "acme-lib": "1.0.0"
+  }
+}

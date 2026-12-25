@@ -60,6 +60,8 @@ pub struct CompareInputs<'a> {
     pub previous: BTreeMap<String, BTreeSet<String>>,
     pub schema_catalog_path: &'a str,
     pub baseline_file: &'a Path,
+    /// The line of a shape in the baseline file.
+    pub baseline_line: &'a dyn Fn(&str) -> usize,
 }
 
 pub fn compare(inputs: CompareInputs<'_>) -> Result<Vec<RuleFinding>> {
@@ -72,10 +74,12 @@ pub fn compare(inputs: CompareInputs<'_>) -> Result<Vec<RuleFinding>> {
         mut previous,
         schema_catalog_path,
         baseline_file,
+        baseline_line,
     } = inputs;
+    let baseline = || no_mistakes_invocation::RepoPath::slash_os_display(baseline_file);
     let fallback = || match catalog {
         Some(_) => schema_catalog_path.to_owned(),
-        None => no_mistakes_invocation::RepoPath::slash_os_display(baseline_file),
+        None => baseline(),
     };
     let mut findings = Vec::new();
     for shape in shapes {
@@ -142,12 +146,8 @@ pub fn compare(inputs: CompareInputs<'_>) -> Result<Vec<RuleFinding>> {
     }
     findings.extend(previous.into_keys().map(|name| RuleFinding {
         rule: RULE_ID.to_string(),
-        file: if catalog.and_then(|catalog| catalog.migration_anchor()).is_some() {
-            no_mistakes_invocation::RepoPath::slash_os_display(baseline_file)
-        } else {
-            fallback()
-        },
-        line: 1,
+        file: baseline(),
+        line: baseline_line(&name),
         message: format!("Baseline shape {name} is no longer configured. Restore the shape or remove its baseline entry."),
         import: None,
         target: Some(name),

@@ -54,8 +54,9 @@ fn each_source_of_a_name_keeps_its_users_when_both_go_through_one_file() {
 
 #[test]
 fn imports_through_the_module_of_their_own_name_are_followed_once() {
-    // Three of them once multiplied at each step, so no plan was ever ready.
+    // They once multiplied at each step, so a plan with three was never ready.
     assert_eq!(users("clock"), [CLOCK]);
+    assert_eq!(users("sleep"), ["app/tests/sleep.rs"]);
     assert_eq!(users("clock/linux"), [""; 0]);
 }
 

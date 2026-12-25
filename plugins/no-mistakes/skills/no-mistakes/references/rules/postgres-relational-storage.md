@@ -80,6 +80,7 @@ rules:
       checkSharedPrimaryKeys: false
       sharedPrimaryKeys: []
       checkCompositePrimaryKeys: false
+      checkGeneratedCompositePrimaryKeys: false
       compositePrimaryKeys: []
 ```
 
@@ -121,6 +122,13 @@ rules:
   `gen_random_uuid()`). Other defaults, such as `uuid_generate_v4()`, a cast, or
   `nextval(...)`, and stored generated columns do not count. Setting
   `compositePrimaryKeys` while `checkCompositePrimaryKeys` is `false` fails at
+  startup.
+- `checkGeneratedCompositePrimaryKeys` (optional, default `false`): set to
+  `true` to also report those members when their default is `uuidv7()` or
+  `gen_random_uuid()`. An identity member and a member in a foreign key stay
+  quiet. The rule cannot tell a row's own id from a reference, so it reports
+  both; list own ids in `compositePrimaryKeys`, for example with the pattern
+  `\.id$`. Setting it while `checkCompositePrimaryKeys` is `false` fails at
   startup.
 - Application-level `message` replaces the policy text only. Stale and
   mismatched-alias text stay fixed. The default severity is `error`. Set
@@ -224,6 +232,9 @@ policy finding, in this order:
    - When `checkCompositePrimaryKeys` is `true` and the column is a composite
      primary key member with no foreign key and no generator:
      `column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason`.
+     With `checkGeneratedCompositePrimaryKeys: true`, only an identity counts as
+     a generator, and the message is
+     `column is a composite primary key member with no foreign key, and checkGeneratedCompositePrimaryKeys does not accept a uuidv7() or gen_random_uuid() default in its place; add a foreign key, or list it under compositePrimaryKeys with a reason if it is the row's own id`.
    - Otherwise, when it is not the table's primary key, not part of any foreign
      key, and not an identity column:
      `column is a <type> identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason`.
@@ -325,7 +336,9 @@ without per-column review. For a sole UUID primary key flagged by
 `gen_random_uuid()`), or list it in `sharedPrimaryKeys` with a reason. For a
 composite primary-key member flagged by `checkCompositePrimaryKeys`, add a
 foreign key, add a generator if it is the row's own id, or list it in
-`compositePrimaryKeys` with a reason. For a
+`compositePrimaryKeys` with a reason. With
+`checkGeneratedCompositePrimaryKeys`, a generator is not a fix: add the foreign
+key or the exception. For a
 generated copy of a key, a `COALESCE` alias with foreign keys and a validated
 exactly-one `CHECK`, a `CASE` self-root alias with a validated self-reference
 foreign key and sole primary key, or a `CHECK` with a direct `=` to the primary
@@ -353,6 +366,7 @@ suppresses findings anchored to that migration.
 `pattern` regex matched against `<table>.<column>`, plus a nonempty `reason`.
 Conflicting options (`checkJson: false` with `opaqueJson`, `sharedPrimaryKeys`
 without `checkSharedPrimaryKeys: true`, `compositePrimaryKeys` without
+`checkCompositePrimaryKeys: true`, `checkGeneratedCompositePrimaryKeys` without
 `checkCompositePrimaryKeys: true`, or an entry with both `object` and
 `pattern`), duplicate entries, invalid regexes, empty reasons, and non-scalar
 type names are configuration errors. Unused entries are reported as stale so

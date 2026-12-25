@@ -178,6 +178,12 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because it judges dependency edges in the canonical graph, where unresolved specifiers are already explicit graph facts, so `options.unanalyzable` has no effect on it.
 
+One gap is not reported: a process launch whose folder cannot be read, such as
+`env -C $DIR node x.mjs`, has no `process` edge, and the check passes over it.
+A forbidden file reached only through that launch gives no finding. To have it
+checked, write the folder as a literal relative path. `no-mistakes dependencies`
+on the file that launches reports these launches as `unreadable-launch-folder`.
+
 ## Related rules
 
 [`forbidden-workspace-closure`](forbidden-workspace-closure.md) checks package

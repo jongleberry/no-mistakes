@@ -17,6 +17,7 @@ pub struct Compiled {
     pub(super) check_shared_primary_keys: bool,
     pub(super) shared_primary_keys: Vec<CompiledEntry>,
     pub(super) check_composite_primary_keys: bool,
+    pub(super) check_generated_composite_primary_keys: bool,
     pub(super) composite_primary_keys: Vec<CompiledEntry>,
     pub(super) message: Option<String>,
     pub(super) config: ConfigEntries,
@@ -72,6 +73,9 @@ pub fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
     if !options.check_composite_primary_keys && !options.composite_primary_keys.is_empty() {
         bail!("{RULE_ID} option compositePrimaryKeys: requires checkCompositePrimaryKeys: true");
     }
+    if options.check_generated_composite_primary_keys && !options.check_composite_primary_keys {
+        bail!("{RULE_ID} option checkGeneratedCompositePrimaryKeys: requires checkCompositePrimaryKeys: true");
+    }
     Ok(Compiled {
         allowed: compile_types("allowedTypes", &options.allowed_types)?,
         encoded: compile_types("encodedIdTypes", &options.encoded_id_types)?,
@@ -86,6 +90,7 @@ pub fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
         check_shared_primary_keys: options.check_shared_primary_keys,
         shared_primary_keys: compile_entries("sharedPrimaryKeys", &options.shared_primary_keys)?,
         check_composite_primary_keys: options.check_composite_primary_keys,
+        check_generated_composite_primary_keys: options.check_generated_composite_primary_keys,
         composite_primary_keys: compile_entries(
             "compositePrimaryKeys",
             &options.composite_primary_keys,

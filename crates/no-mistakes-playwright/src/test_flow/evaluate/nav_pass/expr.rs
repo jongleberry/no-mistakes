@@ -18,6 +18,9 @@ impl<'a> NavPass<'a, '_, '_> {
             Value::Import(import) if self.modules.expect(frame.file, import) => {
                 Ok((NavValue::Expect, NavCount::Exact(0)))
             }
+            Value::Import(import) if self.modules.registrar(frame.file, import) == Ok(true) => {
+                Ok((NavValue::Registrar, NavCount::Exact(0)))
+            }
             Value::Text(text) => Ok((NavValue::Text(text.clone()), NavCount::Exact(0))),
             Value::Number(number) => Ok((NavValue::Number(*number), NavCount::Exact(0))),
             Value::This => Ok((
@@ -41,7 +44,12 @@ impl<'a> NavPass<'a, '_, '_> {
                 Ok((val, NavCount::Exact(0)))
             }
             Value::Callback(references) => {
-                if frame.references_fixture(references) {
+                if frame.references_fixture(references)
+                    || references
+                        .bindings
+                        .iter()
+                        .any(|id| frame.custom_fixtures.contains(id))
+                {
                     return Err(
                         "could not analyze Playwright operations inside an inline callback",
                     );

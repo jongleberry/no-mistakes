@@ -38,6 +38,9 @@ impl<'a> Frame<'a> {
         Ok(match value {
             Value::Binding(id) => self.bindings.get(id).cloned().unwrap_or(Runtime::Other),
             Value::Import(import) if modules.expect(self.file, import) => Runtime::Expect,
+            Value::Import(import) if modules.registrar(self.file, import) == Ok(true) => {
+                Runtime::Registrar
+            }
             Value::Boolean(value) => Runtime::Boolean(*value),
             Value::Text(text) => Runtime::Text(text.clone()),
             Value::Number(number) => Runtime::Number(*number),
@@ -59,7 +62,12 @@ impl<'a> Frame<'a> {
                 }
             }
             Value::Callback(references) => {
-                if self.references_fixture(references) {
+                if self.references_fixture(references)
+                    || references
+                        .bindings
+                        .iter()
+                        .any(|id| self.custom_fixtures.contains(id))
+                {
                     return Err(
                         "could not analyze Playwright operations inside an inline callback",
                     );
@@ -68,17 +76,15 @@ impl<'a> Frame<'a> {
             }
             Value::PromiseAll(elements, awaited) => {
                 let navs_before = effects.navigations;
-                let pending_before = effects.pending.len();
+                let confirmations_before = effects.confirmations;
                 let unchecked_before = effects.unchecked.len();
                 let values = elements
                     .iter()
                     .map(|element| self.value(element, line, modules, effects))
                     .collect::<Result<Vec<_>, _>>()?;
-                let navs_delta = (effects.navigations - navs_before) as usize;
-                if navs_delta > 0
-                    && effects.pending.len() + effects.unchecked.len()
-                        < pending_before + unchecked_before + navs_delta
+                if effects.navigations > navs_before && effects.confirmations > confirmations_before
                 {
+                    effects.unchecked.truncate(unchecked_before);
                     return Err(
                         "could not establish the order of navigation and assertion inside Promise.all",
                     );
@@ -154,6 +160,7 @@ impl<'a> Frame<'a> {
             call_line: line,
             depth: self.depth + 1,
             helper: self.helper.clone(),
+            custom_fixtures: self.custom_fixtures,
         })
     }
 }

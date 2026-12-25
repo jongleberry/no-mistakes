@@ -197,6 +197,11 @@ fn playwright_test_flow_json_matches_snapshot() {
                 ".no-mistakes.yml",
             ),
             c(
+                "common_statements_default",
+                "playwright-test-flow/common-statements",
+                ".no-mistakes-default.yml",
+            ),
+            c(
                 "common_statements_patterns",
                 "playwright-test-flow/common-statements",
                 ".no-mistakes-patterns.yml",

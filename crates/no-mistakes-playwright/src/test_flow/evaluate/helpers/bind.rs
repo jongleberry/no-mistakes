@@ -93,6 +93,16 @@ pub(in crate::test_flow::evaluate) fn bind<T: HelperValue>(
     Ok(bindings)
 }
 
+fn reject_opaque_destructure<T: HelperValue>(value: &T) -> Result<(), &'static str> {
+    if value.carries() {
+        Err("could not follow destructuring of a value holding a Playwright fixture")
+    } else if value.is_unknown_event() {
+        Err("could not resolve the Playwright event name")
+    } else {
+        Ok(())
+    }
+}
+
 pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
     bindings: &mut FxHashMap<SymbolId, T>,
     target: &BindingTarget,
@@ -110,13 +120,8 @@ pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
                         bindings.insert(*id, item);
                     }
                 }
-            } else if value.carries() {
-                return Err(
-                    "could not follow destructuring of a value holding a Playwright fixture",
-                );
-            } else if value.is_unknown_event() {
-                return Err("could not resolve the Playwright event name");
             } else {
+                reject_opaque_destructure(&value)?;
                 for id in slots.iter().flatten() {
                     bindings.insert(*id, T::unknown());
                 }
@@ -133,13 +138,8 @@ pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
                     let item = record.get(key).unwrap_or_else(T::unknown);
                     bindings.insert(*id, item);
                 }
-            } else if value.carries() {
-                return Err(
-                    "could not follow destructuring of a value holding a Playwright fixture",
-                );
-            } else if value.is_unknown_event() {
-                return Err("could not resolve the Playwright event name");
             } else {
+                reject_opaque_destructure(&value)?;
                 for (_, id) in fields {
                     bindings.insert(*id, T::unknown());
                 }

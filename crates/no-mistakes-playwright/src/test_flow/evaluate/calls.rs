@@ -111,6 +111,7 @@ impl<'a> Frame<'a> {
                 }
             }
             Runtime::Page(page) if method == "waitForURL" && awaited => {
+                effects.confirmations += 1;
                 effects.pending.remove(&page);
             }
             Runtime::Page(page) if method == "waitForEvent" => {
@@ -137,7 +138,11 @@ impl<'a> Frame<'a> {
                 return Ok(effects.new_page());
             }
             Runtime::Assertion(Some((page, locator))) if awaited && web_first(method, locator) => {
+                effects.confirmations += 1;
                 effects.pending.remove(&page);
+            }
+            Runtime::Registrar if method == "step" => {
+                return Err("could not analyze Playwright operations inside test.step");
             }
             Runtime::Object(object) => {
                 let body = object
@@ -186,5 +191,6 @@ fn is_tracked(value: &Runtime<'_>) -> bool {
             | Runtime::Number(_)
             | Runtime::Boolean(_)
             | Runtime::Absent
+            | Runtime::Registrar
     )
 }

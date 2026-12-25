@@ -26,7 +26,7 @@ pub const RULE_ID: &str = "playwright-test-flow";
 pub trait Modules<'a> {
     fn expect(&self, importer: &'a Path, import: &ImportRef) -> bool;
     fn class(&self, importer: &'a Path, import: &ImportRef) -> Option<(&'a Path, &'a Class)>;
-    fn registrar(&self, importer: &Path, import: &'a ImportRef) -> Result<bool, &'static str>;
+    fn registrar(&self, importer: &Path, import: &ImportRef) -> Result<bool, &'static str>;
     fn file_facts(&self, _file: &'a Path) -> Option<&'a FileFacts> {
         None
     }
@@ -56,6 +56,7 @@ enum Runtime<'a> {
     Mouse(u32),
     Object(Rc<Object<'a>>),
     Expect,
+    Registrar,
     Assertion(Option<(u32, bool)>),
     Boolean(bool),
     Text(std::sync::Arc<str>),
@@ -81,6 +82,7 @@ struct Frame<'a> {
     call_line: Option<u32>,
     depth: u8,
     helper: Option<std::sync::Arc<str>>,
+    custom_fixtures: &'a [SymbolId],
 }
 
 pub fn check_tests<'a>(

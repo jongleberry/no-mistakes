@@ -34,6 +34,7 @@ enum NavValue<'a> {
     Mouse(u32),
     Object(Rc<NavObject<'a>>),
     Expect,
+    Registrar,
     Assertion,
     Text(Arc<str>),
     Number(f64),
@@ -89,6 +90,7 @@ struct NavFrame<'a> {
     call_line: Option<u32>,
     depth: u8,
     helper: Option<Arc<str>>,
+    custom_fixtures: &'a [SymbolId],
 }
 
 pub(super) struct NavTarget<'r, 'a> {
@@ -133,6 +135,9 @@ pub(super) fn run_nav_pass<'a>(
     if let Some(context) = test.context {
         bindings.insert(context, NavValue::Context);
     }
+    if let Some(registrar) = test.registrar_binding {
+        bindings.insert(registrar, NavValue::Registrar);
+    }
     let mut frame = NavFrame {
         file,
         bindings,
@@ -140,6 +145,7 @@ pub(super) fn run_nav_pass<'a>(
         call_line: None,
         depth: 0,
         helper: None,
+        custom_fixtures: &test.custom_fixtures,
     };
     let result = pass.run_block(&mut frame, body);
     for (line, target, pattern, helper) in pass.disallowed_targets {

@@ -113,6 +113,7 @@ impl<'a> NavPass<'a, '_, '_> {
             call_line: Some(line),
             depth: frame.depth + 1,
             helper: frame.helper.clone(),
+            custom_fixtures: frame.custom_fixtures,
         })
     }
 }

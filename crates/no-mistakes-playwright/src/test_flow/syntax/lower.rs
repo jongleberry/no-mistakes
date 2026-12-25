@@ -16,6 +16,24 @@ impl Syntax<'_, '_> {
         }
     }
 
+    fn immutable_symbol(
+        &self,
+        id: &oxc_ast::ast::BindingIdentifier<'_>,
+        line: u32,
+    ) -> Result<oxc_semantic::SymbolId, LowerError> {
+        let symbol = id.symbol_id.get().ok_or(LowerError {
+            line,
+            reason: DESTRUCTURE_ERR,
+        })?;
+        if self.semantic.scoping().symbol_is_mutated(symbol) {
+            return Err(LowerError {
+                line,
+                reason: "could not lower a mutable variable declaration",
+            });
+        }
+        Ok(symbol)
+    }
+
     pub(super) fn binding_target(
         &self,
         pattern: &BindingPattern<'_>,
@@ -27,14 +45,7 @@ impl Syntax<'_, '_> {
         };
         match pattern {
             BindingPattern::BindingIdentifier(id) => {
-                let symbol = id.symbol_id.get().ok_or_else(fail)?;
-                if self.semantic.scoping().symbol_is_mutated(symbol) {
-                    return Err(LowerError {
-                        line,
-                        reason: "could not lower a mutable variable declaration",
-                    });
-                }
-                Ok(BindingTarget::Name(symbol))
+                self.immutable_symbol(id, line).map(BindingTarget::Name)
             }
             BindingPattern::ArrayPattern(array) if array.rest.is_none() => array
                 .elements
@@ -42,14 +53,7 @@ impl Syntax<'_, '_> {
                 .map(|slot| match slot {
                     oxc_ast::ast::ArrayPatternElement::Elision(_) => Ok(None),
                     oxc_ast::ast::ArrayPatternElement::BindingIdentifier(id) => {
-                        let symbol = id.symbol_id.get().ok_or_else(fail)?;
-                        if self.semantic.scoping().symbol_is_mutated(symbol) {
-                            return Err(LowerError {
-                                line,
-                                reason: "could not lower a mutable variable declaration",
-                            });
-                        }
-                        Ok(Some(symbol))
+                        self.immutable_symbol(id, line).map(Some)
                     }
                     _ => Err(fail()),
                 })
@@ -64,14 +68,7 @@ impl Syntax<'_, '_> {
                     let BindingPattern::BindingIdentifier(id) = &property.value else {
                         return Err(fail());
                     };
-                    let symbol = id.symbol_id.get().ok_or_else(fail)?;
-                    if self.semantic.scoping().symbol_is_mutated(symbol) {
-                        return Err(LowerError {
-                            line,
-                            reason: "could not lower a mutable variable declaration",
-                        });
-                    }
-                    Ok((Arc::from(key), symbol))
+                    Ok((Arc::from(key), self.immutable_symbol(id, line)?))
                 })
                 .collect::<Result<Vec<_>, _>>()
                 .map(BindingTarget::Object),
@@ -99,21 +96,14 @@ impl Syntax<'_, '_> {
         let [Argument::ArrayExpression(array)] = call.arguments.as_slice() else {
             return None;
         };
-        if array
-            .elements
-            .iter()
-            .any(|el| matches!(el, ArrayExpressionElement::SpreadElement(_)))
-        {
-            return None;
-        }
         let mut elements = Vec::with_capacity(array.elements.len());
         for element in &array.elements {
             let value = match element {
                 ArrayExpressionElement::Elision(_) => Value::Other,
                 ArrayExpressionElement::SpreadElement(_) => return None,
                 _ => {
-                    let expr = element.as_expression()?;
-                    match self.expression(expr.get_inner_expression(), awaited) {
+                    match self.expression(element.as_expression()?.get_inner_expression(), awaited)
+                    {
                         Ok(val) => val,
                         Err(err) => return Some(Err(err)),
                     }
@@ -131,10 +121,6 @@ impl Syntax<'_, '_> {
             Statement::BreakStatement(_) | Statement::ContinueStatement(_) => {
                 "could not lower a break or continue statement"
             }
-            Statement::BlockStatement(_) => "could not lower a block statement",
-            Statement::LabeledStatement(_) => "could not lower a labeled statement",
-            Statement::WithStatement(_) => "could not lower a with statement",
-            Statement::DebuggerStatement(_) => "could not lower a debugger statement",
             _ => "could not lower a statement to supported forms",
         }
     }
@@ -152,21 +138,11 @@ impl Syntax<'_, '_> {
             }
             Expression::ChainExpression(_) => "could not lower an optional chaining expression",
             Expression::AssignmentExpression(_) => "could not lower an assignment expression",
-            Expression::ConditionalExpression(_) => "could not lower a conditional expression",
-            Expression::BinaryExpression(_) => "could not lower a binary expression",
-            Expression::LogicalExpression(_) => "could not lower a logical expression",
             Expression::UnaryExpression(_) => "could not lower a unary expression",
-            Expression::UpdateExpression(_) => "could not lower an update expression",
-            Expression::SequenceExpression(_) => "could not lower a sequence expression",
-            Expression::TaggedTemplateExpression(_) => {
-                "could not lower a tagged template expression"
-            }
             Expression::TSAsExpression(_)
             | Expression::TSSatisfiesExpression(_)
             | Expression::TSTypeAssertion(_)
             | Expression::TSNonNullExpression(_) => "could not lower a TypeScript assertion",
-            Expression::YieldExpression(_) => "could not lower a yield expression",
-            Expression::ClassExpression(_) => "could not lower a class expression",
             _ => "could not lower an expression to supported forms",
         }
     }

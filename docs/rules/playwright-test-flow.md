@@ -58,14 +58,21 @@ Assertions on another page and generic boolean assertions leave the
 navigation unchecked.
 
 Common test-callback statements are lowered directly: `Promise.all([...])`,
-inline callbacks that do not capture a tracked fixture (such as `page.route`
-handlers), simple `const` array and object destructuring (preserving plain
-element and field values), `for…of` loops over non-empty literal arrays, and
-`try`/`finally` without `catch`. When a test callback contains a statement or
-expression that cannot be lowered, the `incomplete` entry names that construct
-and its line. If `Promise.all([...])` both navigates and clears a pending
-navigation, the rule reports `incomplete` because concurrent completion order
-cannot be established.
+inline callbacks that do not capture a tracked or custom test fixture (such as
+`page.route` handlers), simple `const` array and object destructuring
+(preserving plain element and field values), `for…of` loops over non-empty
+literal arrays, and `try`/`finally` without `catch`. Tests containing `if`,
+`switch`, `try`/`catch`, and other loops are also lowered and evaluated instead
+of stopping before evaluation: proved findings before an uncertain branch, loop,
+or `try`/`catch` (and non-navigating branches/loops or `try`/`finally` without
+`catch`) can now report, while navigations pending before an uncertain branch,
+loop, or `try`/`catch` that may confirm or navigate stay `incomplete` rather
+than becoming findings. When a test callback contains a statement or expression
+that cannot be lowered, the `incomplete` entry names that construct and its
+line. If `Promise.all([...])` both navigates and confirms a destination (in
+either order, waiter first or navigation first), the rule reports `incomplete`
+because concurrent completion order cannot be established. `test.step(...)`
+stays `incomplete`.
 
 A locator field initialized in a page-object constructor can use either
 `{ name: "Panel" }` or `` { name: `Panel` } ``. Both let the check follow the

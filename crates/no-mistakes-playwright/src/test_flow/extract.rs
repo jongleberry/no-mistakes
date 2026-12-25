@@ -1,4 +1,4 @@
-use super::syntax::{fixture, Syntax};
+use super::syntax::{custom_fixtures, fixture, Syntax};
 use super::tags::{call_is_smoke, named_suite, smoke_suite};
 use super::{FileFacts, Test, TestBody};
 use crate::schema::ImportRef;
@@ -153,6 +153,10 @@ impl<'ast> Collector<'_, 'ast> {
             expression => expression,
         };
         let (registrar, registrar_factory) = self.registrar(callee)?;
+        let registrar_binding = match self.syntax.value(callee).ok() {
+            Some(super::Value::Binding(sym)) => Some(sym),
+            _ => None,
+        };
         let callback = call
             .arguments
             .last()?
@@ -166,8 +170,10 @@ impl<'ast> Collector<'_, 'ast> {
         Some(Test {
             registrar,
             registrar_factory,
+            registrar_binding,
             page,
             context,
+            custom_fixtures: custom_fixtures(pattern),
             line: self.syntax.line(call.span.start),
             smoke: call_is_smoke(call),
             smoke_suites: self.smoke_suites.clone(),

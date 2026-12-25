@@ -9,6 +9,7 @@ pub(super) struct Effects {
     pub(super) acts: bool,
     pub(super) uncertain_action: Option<(u32, &'static str, Option<std::sync::Arc<str>>)>,
     pub(super) navigations: u32,
+    pub(super) confirmations: u32,
     /// The call a failure happened in.
     pub(super) call: Option<std::sync::Arc<str>>,
     pub(super) next_page: u32,

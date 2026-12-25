@@ -63,6 +63,7 @@ impl<'a> NavPass<'a, '_, '_> {
             call_line: Some(line),
             depth: frame.depth + 1,
             helper: Some(name.clone()),
+            custom_fixtures: &[],
         };
         let outcome = self
             .run_block(&mut child, &function.body)

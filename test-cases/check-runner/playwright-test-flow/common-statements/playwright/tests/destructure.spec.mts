@@ -15,3 +15,14 @@ test('destructure object', async ({ page }) => {
   await page.goto(second);
   await expect(page.locator('h1')).toBeVisible();
 });
+
+declare function getItems(): string[];
+declare function getMeta(): { label: string };
+
+test('destructure opaque values', async ({ page }) => {
+  const [first] = getItems();
+  const { label } = getMeta();
+  await page.goto('/a');
+  await expect(page.getByRole('heading', { name: label })).toBeVisible();
+  await page.getByRole('button', { name: first }).click();
+});

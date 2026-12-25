@@ -84,6 +84,9 @@ impl<'a> NavPass<'a, '_, '_> {
             NavValue::Expect if matches!(method, "soft" | "poll") => {
                 Ok((NavValue::Assertion, NavCount::Exact(0)))
             }
+            NavValue::Registrar if method == "step" => {
+                Err("could not analyze Playwright operations inside test.step")
+            }
             NavValue::Assertion => {
                 if args.iter().any(|arg| matches!(arg, NavValue::UnknownEvent)) {
                     return Err("could not resolve the Playwright event name");

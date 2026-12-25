@@ -89,11 +89,17 @@ call helpers, 16 deep.
   identifier rest parameter (`...args`) forwards its remaining arguments as a
   sequence to nested calls.
 - Common test-callback forms are lowered directly: `Promise.all([...])`,
-  inline callbacks that do not capture a tracked fixture (such as `page.route`
-  handlers), simple `const` array and object destructuring (without nested or
-  rest patterns), `for…of` loops over non-empty literal arrays, and
-  `try`/`finally` without `catch`. When a statement or expression cannot be
-  lowered, the `incomplete` entry names it and its line.
+  inline callbacks that do not capture a tracked or custom test fixture (such as
+  `page.route` handlers), simple `const` array and object destructuring
+  (without nested or rest patterns), `for…of` loops over non-empty literal
+  arrays, and `try`/`finally` without `catch`. Tests with `if`, `switch`,
+  `try`/`catch`, and other loops are also lowered and evaluated instead of
+  stopping before evaluation: proved findings before an uncertain control-flow
+  block (and non-navigating branches/loops or `try`/`finally` without `catch`)
+  can now report, while navigations pending before an uncertain branch, loop,
+  or `try`/`catch` that may confirm or navigate stay `incomplete`. When a
+  statement or expression cannot be lowered, the `incomplete` entry names it
+  and its line.
 - `maxNavigationsPerTest` and `disallowedNavigationTargetPatterns` follow
   branches, loops, `switch`, and `try` inside a helper. A target that is still
   unknown behaves like `page.goto(unknown)`.
@@ -118,8 +124,9 @@ nested function declaration, a `for` loop over anything holding a fixture, a
 method call on an options object that holds a page, a route to a page or locator that
 the check does not track (`opener()`, `frames()`, `context.pages()`,
 `context.browser()`, `page.$()`, `locator.all()`, a `page.on()` listener,
-`dialog.page()`), a `Promise.all([...])` that both navigates and clears a
-pending navigation, and a navigating helper that is not awaited.
+`dialog.page()`), a `Promise.all([...])` that both navigates and confirms a destination (in
+either order), `test.step(...)`, an inline callback capturing a tracked or
+custom test fixture, and a navigating helper that is not awaited.
 `locator.page()` is the locator's own page, in helpers and test bodies. Write the helper as a top-level function with `const` bindings,
 and `await` it.
 

@@ -11,7 +11,7 @@ mod record;
 mod registrar;
 use record::literal;
 pub(super) use record::static_key;
-pub(super) use registrar::fixture;
+pub(super) use registrar::{custom_fixtures, fixture};
 
 pub(super) struct Syntax<'a, 'ast> {
     pub packages: Option<&'a std::collections::BTreeSet<String>>,

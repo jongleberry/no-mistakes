@@ -39,3 +39,7 @@ test('unknown spread', async ({ page }) => {
   await rest(page, ...unknownArgs);
   await expect(page.locator('h1')).toBeVisible();
 });
+
+test('unknown spread on page method', async ({ page }) => {
+  await page.goto(...unknownArgs);
+});

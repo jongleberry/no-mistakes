@@ -69,7 +69,11 @@ impl<'a> NavPass<'a, '_, '_> {
 pub(super) fn is_tracked(value: &NavValue<'_>) -> bool {
     !matches!(
         value,
-        NavValue::Other | NavValue::Text(_) | NavValue::Number(_) | NavValue::Absent
+        NavValue::Other
+            | NavValue::Text(_)
+            | NavValue::Number(_)
+            | NavValue::Absent
+            | NavValue::Registrar
     )
 }
 

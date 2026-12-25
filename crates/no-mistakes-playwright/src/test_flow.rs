@@ -58,8 +58,10 @@ pub enum BindingTarget {
 pub struct Test {
     pub registrar: ImportRef,
     pub registrar_factory: bool,
+    pub registrar_binding: Option<SymbolId>,
     pub page: Option<SymbolId>,
     pub context: Option<SymbolId>,
+    pub custom_fixtures: Vec<SymbolId>,
     pub line: u32,
     pub smoke: bool,
     pub smoke_suites: Vec<ImportRef>,

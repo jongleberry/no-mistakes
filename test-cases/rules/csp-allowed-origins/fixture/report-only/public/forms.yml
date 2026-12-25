@@ -1,0 +1,16 @@
+pairs:
+  - [Content-Security-Policy-Report-Only, "img-src https://next.example.com"]
+  - [Content-Security-Policy, "img-src https://cdn.example.com"]
+nested:
+  Content-Security-Policy-Report-Only:
+    override: true
+    max-age: 60
+    value: img-src https://next.example.com
+tagged:
+  Content-Security-Policy: !Sub "img-src https://cdn.example.com https://tagged.example.com"
+lines:
+  - "Content-Security-Policy-Report-Only: img-src https://next.example.com"
+snippet: |
+  # nginx
+  add_header Content-Security-Policy-Report-Only "img-src https://next.example.com";
+  add_header Content-Security-Policy "img-src https://cdn.example.com https://snippet.example.com";

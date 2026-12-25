@@ -9,7 +9,8 @@ use std::sync::Arc;
 
 pub(super) enum Selection {
     Project,
-    Files(BTreeSet<PathBuf>),
+    /// Each path of `scope.paths` with its index in the option list.
+    Files(BTreeMap<PathBuf, usize>),
     Diff(Arc<BTreeMap<String, ChangedLines>>),
 }
 
@@ -22,7 +23,13 @@ impl Selection {
     ) -> Result<Self> {
         Ok(match scope {
             CrapScope::Project => Self::Project,
-            CrapScope::File { paths } => Self::Files(paths.iter().map(PathBuf::from).collect()),
+            CrapScope::File { paths } => {
+                let mut requested = BTreeMap::new();
+                for (index, path) in paths.iter().enumerate() {
+                    requested.entry(PathBuf::from(path)).or_insert(index);
+                }
+                Self::Files(requested)
+            }
             CrapScope::Diff { base } => Self::Diff(changed_lines_cached(
                 session,
                 root,
@@ -36,12 +43,12 @@ impl Selection {
     pub(super) fn includes_file(&self, path: &str) -> bool {
         match self {
             Self::Project => true,
-            Self::Files(paths) => paths.contains(Path::new(path)),
+            Self::Files(paths) => paths.contains_key(Path::new(path)),
             Self::Diff(lines) => lines.contains_key(path),
         }
     }
 
-    pub(super) fn unmatched_files(&self, root: &Path, files: &[PathBuf]) -> Vec<PathBuf> {
+    pub(super) fn unmatched_files(&self, root: &Path, files: &[PathBuf]) -> Vec<(&Path, usize)> {
         let Self::Files(requested) = self else {
             return Vec::new();
         };
@@ -49,7 +56,11 @@ impl Selection {
             .iter()
             .map(|path| PathBuf::from(crate::codebase::ts_source::relative_slash_path(root, path)))
             .collect::<BTreeSet<_>>();
-        requested.difference(&matched).cloned().collect()
+        requested
+            .iter()
+            .filter(|(path, _)| !matched.contains(*path))
+            .map(|(path, index)| (path.as_path(), *index))
+            .collect()
     }
 
     pub(super) fn includes(&self, function: &FunctionComplexity) -> bool {

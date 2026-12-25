@@ -207,6 +207,48 @@ is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
 
+### Playwright selector rules read more values and report uncertain ones
+
+[Playwright coverage](rules/playwright-coverage.md),
+[unique test ids](rules/playwright-unique-test-ids.md) and
+[unique HTML ids](rules/playwright-unique-html-ids.md) can now fail where they
+passed. They also read:
+
+- a constant at the top of a file, and one written in backticks
+- a member of an object map: `IDS.save`, `IDS[KEY]` or `const { save } = IDS`
+- a direct call of a helper, and what a helper returns inside `switch`, a loop
+  or `try`
+- a name exported with `export { NAME }`
+
+Give the element a locator or its own id, as for any other value.
+
+Inside a function or block, a write that always runs now starts the name again
+from what it gives. After `let id = "draft"; id = "final"`, only `final` is read,
+so a test plan no longer selects a spec that looks for `draft`. A string stays
+when the name may keep it, as in the head of a loop, or when the new value is
+made from it, as in `id += "-x"`, where it is uncertain.
+
+An element may never get one of several results of a call with parameters, a
+member picked by an imported key, or the first value of a name at the top of a
+module that something writes. Such a value is now reported as unanalyzable, also
+at `effort: max`. The first message is from the coverage rule, the second from
+the two unique rules:
+
+```text
+selector [data-testid="row-empty"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant
+selector [data-testid="row-empty"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant
+```
+
+Use a literal, or set `options.unanalyzable` to `advise` or `ignore`. Some of
+these values were ordinary findings before. A constant that a prop or parameter
+of the same name shadows is no longer read. A baseline keyed on a target such as
+`{makeId()}` needs updating.
+
+`playwright check --assert-unique-test-ids` and `--assert-unique-html-ids` read
+the same values. They can list more repeats in `duplicateSelectors` and exit 1
+where they exited 0. An uncertain repeat is in `possibleDuplicateSelectors`
+instead. They exit 0 for it, where some of them exited 1.
+
 ### `tsconfig-alias-folder-mapping` reads `baseDir` from the repository root
 
 The rule now compares the folder that a `paths` target names, not its text. An
@@ -413,14 +455,23 @@ the config file or the baseline file that holds it:
   `postgres-redundant-index`, `postgres-relational-storage`,
   `postgres-required-comments`, `postgres-required-predicates`,
   `postgres-status-with-lifecycle-timestamps` and `postgres-table-shape`
+- `crap`: a `scope.paths` entry that matches no file, which was reported at the
+  missing file. A custom `message` now stands before the problem and no longer
+  replaces it
+- `postgres-catalog-counts`: a baseline shape that is no longer configured, now
+  at its line in the baseline file
+- `pnpm-release-age-policy`: a selector in `temporaryGroups`, at its own line and
+  not at the group
 
 To update, run `no-mistakes check` and move each comment that it reports as
 unused to the new line of the finding. For an entry in the config, put
 `no-mistakes-disable-next-line <rule>` above the entry, or remove the entry.
 JSON takes no comment. For `complexity`, `crap`, `markdown-reachability` and
 `markdown-structure-budget`, a `no-mistakes-disable-file` comment in the file
-that an entry names still hides its stale entry. Then run the same check with
-`--write-baseline`, review the diff and commit it.
+that an entry names still hides its stale entry. It does not hide the
+`scope.paths` finding of `crap`: correct or remove that path, or put
+`no-mistakes-disable-next-line crap` above it in the config. Then run the same
+check with `--write-baseline`, review the diff and commit it.
 
 Code that reads the JSON or N-API report must also handle these changes:
 
@@ -428,6 +479,8 @@ Code that reads the JSON or N-API report must also handle these changes:
   `forbidden-workspace-closure` names the package. It was
   `stale <kind> permission: <dependency>` and is now
   `stale <kind> permission: <package> -> <dependency>`.
+- The `target` of a `postgres-array-columns` finding about an `allow` entry that
+  cannot excuse its column is now the entry as the config spells it.
 - Invalid entries of `pnpm-release-age-policy` that shared one location, and so
   appeared as one finding, now appear one by one.
 - `file` is an absolute path when the finding is in a config that `--config`
@@ -798,6 +851,12 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
+- [`assert-no-fetch`](rules/assert-no-fetch.md) now follows a component of the
+  same file that is not exported. It also follows `createElement`,
+  `const Body = Loader`, `memo(Loader)`, `forwardRef(Loader)`, and `lazy` or
+  `dynamic` around an `import()`. A page with a `fetch` behind one of these
+  passed before and now exits 1. `react analyze` lists these in `children` and in
+  `inheritedFromChildren`. A child that is not exported has no entry of its own.
 - [`test-no-skips`](rules/test-no-skips.md) and
   [`test-no-duplicate-bodies`](rules/test-no-duplicate-bodies.md) now find Swift
   tests in a class that inherits `XCTestCase` through another class or a type
@@ -916,6 +975,19 @@ findings are held back. See the
   `resize.worker.ts` too, which emits it. Remove the reference, or allow the
   file under `exceptions`. The
   [saved example](../fixtures/test-plan/module-url-beside-source) has both files.
+- [`pnpm-release-age-policy`](rules/pnpm-release-age-policy.md) now compares
+  every npm Dependabot update entry that covers the repository root, including
+  an entry that uses `directories` with `/` or a root-matching glob. It also
+  reads `.github/dependabot.yaml` when `.github/dependabot.yml` is absent. A
+  repository using one of these forms can newly fail when any covering entry
+  leaves a registered package out of `cooldown.exclude`. YAML merge keys are
+  applied, so a cooldown supplied through `<<` no longer counts as empty. An
+  entry with `open-pull-requests-limit: 0` is not compared, because it turns
+  version updates off. Nor is one with `default-days: 0`, which delays nothing,
+  unless a `semver-*-days` value above 0 still delays some updates.
+  `cooldown.include` is read, so a registered package
+  that no `include` entry names is no longer reported when the entry uses
+  `include`.
 - [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
   now judges a `-p` written after a redirect, such as
   `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read
@@ -970,7 +1042,17 @@ findings are held back. See the
   [the last two](../fixtures/check/queue-standalone-policies). An `allowPaths`
   entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
   is now reported as an advisory too, and fails the check with
-  `reportUnusedAllowEntries: report`.
+  `reportUnusedAllowEntries: report`. A file that does not parse never hides
+  the findings of other files. Without globs it is a warning, or an `incomplete`
+  entry with exit 1 when it can change the answer, such as a file that names
+  `bullmq`. A configured test file is only a warning, unless
+  `queues.includeTests` selects it. The warning also means that nothing in that
+  file is checked. With
+  producer or worker globs, such a file is still an `incomplete` entry with exit
+  1, and the findings of the other files are now reported beside it. A finding
+  that the file could disprove, such as a producer without a worker, is a
+  warning. JSX in `.js`, `.mjs` and `.cjs` files is read. The
+  [saved examples](../fixtures/check/queue-unread-files) hold each case.
 - [Queue checks](cli/queues-check.md) now see a BullMQ queue that a class
   holds in a field, as in `this.queue.add("send", {})`. They also read a worker
   declared as a class: `extends Worker` and a NestJS `@Processor`. A `const` or
@@ -1290,7 +1372,10 @@ findings are held back. See the
   `#[rustfmt::skip]` or `#[cfg_attr(unix, allow(dead_code))]` does not count as
   a test. A change to a file that replaces a module in unit tests runs the
   package's tests also when an integration test mounts that file. A module that
-  an `include!`d file declares again keeps the tests that use it.
+  an `include!`d file declares again keeps the tests that use it. So does an
+  import that shares its name with a module under another `cfg`. A change to one
+  of two files of a module keeps its tests also when both reach the used item
+  through the same glob re-export.
 - [Go test plans](cli/tests-plan.md) can now select more tests, and in some cases
   fewer:
   - **More.** When a program (`package main`) uses the changed file, the tests of
@@ -1320,7 +1405,18 @@ findings are held back. See the
   `transactionHelpers` entry now also counts as held when the rule does not know
   the pool argument, as in `withTransaction(getPool(), async () => fetch(url))`.
   Query on the checked-out client, move the external call, or release the client
-  first.
+  first. A write to a property of the parameter, or of a `const` alias of a
+  pool, such as `db.options.max = 1`, does not stop these reports. A `Pool` type
+  that comes through `export * from "pg"` counts too; `new Pool()` imported that
+  way is still not read. A configured helper is still not reported where it runs
+  its own callback, also when the entry names its package or the helper reassigns
+  its pool parameter.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) now
+  treat a class field that holds a `pg` pool, such as `this.pool` or
+  `this.#pool`, as a pool. A method that runs `await this.pool.connect()` and
+  then queries `this.pool`, calls a helper that does, or calls `fetch()` before
+  the release used to pass. Query on the checked-out client, move the external
+  call, or release the client first.
 - `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
   such as `./components/button.tsx`, an absolute path, or the exact path of a
   dynamic page such as `app/[slug]/page.tsx` used to match no file, so its
@@ -1328,6 +1424,40 @@ findings are held back. See the
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- [`csp-allowed-origins`](rules/csp-allowed-origins.md) can now fail a `check`
+  that passed. The
+  [saved examples](../test-cases/rules/csp-allowed-origins/fixture/report-only)
+  hold each case:
+  - A file in `cspFiles` with only `Content-Security-Policy-Report-Only`
+    policies is an incomplete input, because browsers enforce none of them. The
+    rule then judges no file, also when `cspFiles` lists others. If the file
+    sets the enforced policy from a variable, write that policy there as text.
+    Otherwise remove the file from `cspFiles`.
+  - In JS/TS, a policy in a constant, function or variable is followed to the
+    headers that read it. One that only report-only headers read no longer counts
+    as enforced, so origins are judged by the other policies alone. If it is also
+    exported or passed on, or if the name of its header cannot be read, the policy
+    is unanalyzable and the rule judges no origin. Set the header in the file that
+    holds the policy, with a name that is a string or a constant of that file, or
+    set `unanalyzable: advise`.
+  - Outside JS/TS, a policy is now read from its first directive to its last. The
+    first directives used to be skipped, so an origin that they forbid passed, in
+    a quoted policy of several lines, in single quotes, after `<name>=`, and in a
+    string with escaped quotes. The rule page says
+    [where a policy starts and ends](rules/csp-allowed-origins.md) in each
+    format, and the
+    [saved files](../test-cases/rules/csp-allowed-origins/fixture/header-forms/edge)
+    show them.
+  - In a chain such as `res.set(name, policy).set(name, policy)`, every call is
+    now read, not only the last. See the
+    [saved example](../test-cases/rules/csp-allowed-origins/fixture/header-forms/src/chain.ts).
+  - A JSON, TOML or Terraform file whose only policy is a map with directive
+    names as keys, such as `"img-src": ["https://cdn.example.com"]`, is an
+    incomplete input. Each key used to count as a policy without any source.
+    Write the policy as one string.
+  - `rel="apple-touch-icon"` and `rel="mask-icon"` links are judged by
+    `img-src`, as browsers do, and no longer by `default-src`. Add the origin to
+    `img-src`.
 - Allow entries of PostgreSQL rules can now be reported as stale. The rules no
   longer report some correct SQL, so an entry that silenced such a report has
   nothing left to allow, and a check that passed can fail. Delete the entry.
@@ -1527,6 +1657,32 @@ findings are held back. See the
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
+- Seven file-selection rules now report a spelling they skipped, so a repository
+  that already configures one can go from exit 0 to exit 1:
+  - [`package-json-workspace-coverage`](rules/package-json-workspace-coverage.md)
+    without `packageRoots` reports workspace entries that match no package and
+    `packages` conflicts, and lists an unreadable workspace configuration as
+    incomplete.
+  - [`pnpm-overrides-ban`](rules/pnpm-overrides-ban.md) reports `resolutions`
+    in a root `package.json`, which pnpm 10 applies as overrides. A workspace
+    member's `resolutions` is not reported.
+  - [`pnpm-release-age-policy`](rules/pnpm-release-age-policy.md) checks the
+    policy when `scopedPrefixes` is the only option. Every active package under
+    a prefix is then reported as missing from `permanentPackages`, with or
+    without an exclusion list, not counting `workspace:`, `link:` and `file:`
+    dependencies, named directly or through a catalog. Listed release-age
+    exclusions are reported as unregistered, and so is an exclusion glob such
+    as `@acme/*`.
+  - [`file-extension-policy`](rules/file-extension-policy.md) matches an entry
+    with more than one dot, such as `.test.js`.
+  - [`banned-renamed-files`](rules/banned-renamed-files.md) matches an entry with
+    no `extensions`, its own or rule-wide, with any single extension or none.
+  - [`no-empty-or-comments-only-files`](rules/no-empty-or-comments-only-files.md)
+    reports a file that holds only a byte order mark, and comment-only Python,
+    shell, YAML, HTML and SCSS files whose extensions you list in `extensions`.
+  - [`terraform-iam-no-undocumented-wildcards`](rules/terraform-iam-no-undocumented-wildcards.md)
+    analyzes `.tofu` files. A `.tofu.json` file is not analyzed: like
+    `.tf.json`, it gets the `unanalyzable` finding.
 - [`tsconfig-alias-folder-mapping`](rules/tsconfig-alias-folder-mapping.md) now
   reports a package in `extends` that is not installed or cannot be loaded, when
   no config that was read defines `paths`. A package without `paths`, such as
@@ -1614,6 +1770,16 @@ findings are held back. See the
 
 ## Migration notes
 
+- [`rust-max-lines-per-file`](rules/rust-max-lines-per-file.md) now counts one
+  line less for a Rust file that starts with a `#!` shebang line or a UTF-8 byte
+  order mark before a comment, a `#!` line, or a blank first line (`#![...]`
+  inner attributes still count). A file that was one line over its limit no
+  longer triggers a finding. Where the rule uses `baselineRatchet`, the row for
+  such a finding becomes stale and `check` exits 1 until `--write-baseline`
+  prunes it; a `no-mistakes-disable-file` comment for such a file becomes unused
+  and makes `check` exit 1 under `reportUnusedDisableDirectives: report`. The
+  [saved example](../test-cases/rules/rust-max-lines-per-file/fixture/line-counts/shebang_and_bom.rs)
+  shows a file with both a byte order mark and a `#!` line.
 - [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) no longer
   reports a lookup by a list of lower-case keys that a unique index covers, such as
   `LOWER(handle) = ANY($1)` or `id = ANY($1) OR LOWER(handle) = $2`. A unique column
@@ -1661,6 +1827,18 @@ findings are held back. See the
   `check` that passed then exits 1. Delete the comment. The
   [saved example](../test-cases/rules/production-dependency-declarations/filtered-suppression)
   has one.
+- [`package-json-nested-workspace-coverage`](rules/package-json-nested-workspace-coverage.md)
+  now applies `include` and `exclude`, which it ignored before. Findings go away
+  for a root `package.json` that the filters of the entry or of its project leave
+  out, or that is outside the entry's `projects`, and a `check` can exit 0 where
+  it exited 1. To keep such a finding, change the filter or add the project. A
+  manifest that is left out is still read, so the other roots keep their
+  findings. One that cannot be read or parsed is reported below every reported
+  root, also when `include` names only the root. `exclude` and `projects` still
+  leave it out, and an unreadable manifest of a root that is not reported is no
+  longer reported. The
+  [saved example](../test-cases/rules/package-json-nested-workspace-coverage/filters)
+  has one root for each side.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
   Python, C# and Swift: a handler no longer reports a connection that was
   checked out before its `try` or `do` when every error of the body left it

@@ -1,5 +1,5 @@
 use crate::codebase::check_facts::PlaywrightFactPlan;
-use crate::codebase::playwright_hooks::SourceFacts;
+use crate::codebase::playwright_hooks::{SourceFacts, SourceRequest};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -10,7 +10,10 @@ pub(super) fn collect(
     program: &oxc_ast::ast::Program<'_>,
     plan: &PlaywrightFactPlan,
     imports: &[crate::codebase::dependencies::extract::ImportedBinding],
+    request: SourceRequest<'_, '_>,
 ) -> SourceFacts {
+    let values =
+        crate::playwright::selectors::FileValues::with_prepared(path, program, request.semantic);
     let mut selectors = HashMap::new();
     let mut text_targets = HashMap::new();
     let mut integration_routes = Vec::new();
@@ -28,7 +31,7 @@ pub(super) fn collect(
             .extend(crate::playwright::selectors::extract_app_selectors_from_program_from_visible_deferred(
                 path,
                 source,
-                program,
+                &values,
                 &source_plan.selector_regexes,
                 &source_plan.visible_files,
                 !plan.skip_dynamic_recovery,
@@ -63,5 +66,8 @@ pub(super) fn collect(
         selectors,
         text_targets,
         integration_routes,
+        static_exports: request
+            .collect_exports
+            .then(|| crate::playwright::selectors::collect_static_export_values(&values)),
     }
 }

@@ -56,6 +56,11 @@ fn file_extension_policy_json_matches_snapshot() {
             "scope-src-parent-src.yml",
         ),
         ("scope_src_slash", "dot-prefix-fail", "scope-src-slash.yml"),
+        (
+            "compound_extension",
+            "cases/compound-extension",
+            "compound.yml",
+        ),
     ]
     .map(|(label, fixture, config)| {
         (

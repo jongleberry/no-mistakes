@@ -1,4 +1,5 @@
 use super::project_bound::effective_arguments;
+use super::project_types::keeps_value;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::extract::{
     CallableId, InvocationKind, ValueCall, ValueExpression, ValueFlowFacts,
@@ -32,7 +33,7 @@ pub(super) fn project_call_sites(
     let bindings: FxHashMap<(usize, &str), &ValueExpression> = flow
         .bindings
         .iter()
-        .filter(|b| b.immutable && b.invalidated_at.is_none())
+        .filter(|b| keeps_value(b))
         .map(|b| ((b.scope, b.name.as_str()), &b.value))
         .collect();
     let mut cursors: FxHashMap<(u32, &str), usize> = FxHashMap::default();

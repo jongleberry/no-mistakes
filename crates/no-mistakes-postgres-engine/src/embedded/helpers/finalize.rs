@@ -62,9 +62,9 @@ fn template_sites_are_constants(call: &EmbeddedSqlCall, sites: &[ImportedSite]) 
         .collect();
     !indices.is_empty()
         && indices.iter().all(|index| {
-            sites.get(*index).is_some_and(|site| {
-                site.kind == crate::embedded::helpers::SiteKind::ConstantHole
-            })
+            sites
+                .get(*index)
+                .is_some_and(|site| site.kind == crate::embedded::helpers::SiteKind::ConstantHole)
         })
 }
 

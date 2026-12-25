@@ -4,10 +4,10 @@ use super::super::{Expr, Mark};
 use super::alias::may_hold_sql;
 use super::val::{empty_sql, Path, Text, Val};
 use super::Machine;
-use crate::embedded::MAX_EMBEDDED_SQL_VARIANTS;
 use crate::embedded::helpers::split::{compose, plain, Marker};
 use crate::embedded::placeholders::{internal_bind, internal_placeholder};
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
+use crate::embedded::MAX_EMBEDDED_SQL_VARIANTS;
 
 /// A spliced literal keeps the physical line map exact only when it is one
 /// line and cannot forge an internal marker.
@@ -203,14 +203,19 @@ impl Machine<'_> {
         let mut out = Vec::new();
         for (mut path, values) in states {
             let mut parts = Vec::with_capacity(values.len());
-            let mut prefix = pieces.first().map_or_else(String::new, |piece| piece.sql.clone());
+            let mut prefix = pieces
+                .first()
+                .map_or_else(String::new, |piece| piece.sql.clone());
             for (index, (value, (_, mark))) in values.iter().zip(holes).enumerate() {
-                let relation = crate::embedded::helpers::sentinel::in_relation_slot(&prefix, prefix.len());
+                let relation =
+                    crate::embedded::helpers::sentinel::in_relation_slot(&prefix, prefix.len());
                 let part = if parameterizes_all {
                     self.bind(*mark, index + 1, true)
                 } else {
                     match value {
-                        Some(value) => self.spliced(value, &path, *mark, index + 1, relation, legacy)?,
+                        Some(value) => {
+                            self.spliced(value, &path, *mark, index + 1, relation, legacy)?
+                        }
                         None => self.bind(*mark, index + 1, !relation),
                     }
                 };

@@ -45,7 +45,7 @@ pub fn contains(text: &str) -> bool {
 /// later fills that copy. Give each marker a fresh ordinary placeholder number,
 /// leaving the call template's own markers untouched for projection.
 pub fn replace_with_placeholders(text: &str) -> String {
-    let mut next = crate::embedded::placeholders::markers(text)
+    let next = crate::embedded::placeholders::markers(text)
         .filter(|(_, internal, _)| *internal == crate::embedded::placeholders::INTERNAL_PLACEHOLDER)
         .filter_map(|(at, internal, _)| {
             let after = &text[at + internal.len()..];
@@ -57,10 +57,11 @@ pub fn replace_with_placeholders(text: &str) -> String {
         + 1;
     let mut out = String::with_capacity(text.len());
     let mut cursor = 0;
-    for (range, _) in find_all(text) {
+    for (offset, (range, _)) in find_all(text).into_iter().enumerate() {
         out.push_str(&text[cursor..range.start]);
-        out.push_str(&crate::embedded::placeholders::internal_placeholder(next));
-        next += 1;
+        out.push_str(&crate::embedded::placeholders::internal_placeholder(
+            next + offset,
+        ));
         cursor = range.end;
     }
     out.push_str(&text[cursor..]);

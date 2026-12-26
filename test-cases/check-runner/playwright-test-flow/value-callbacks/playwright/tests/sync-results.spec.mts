@@ -217,3 +217,12 @@ test('deferred page-object call from stored and assigned new awaited later stays
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('deferred waitForEvent promise chain awaited later stays incomplete', async ({ page }) => {
+  const open = (p: Page) => p.waitForEvent('popup').then((popup) => popup.goto('/restricted'));
+  const pending = open(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

@@ -75,7 +75,10 @@ fn is_playwright_op_method(name: &str) -> bool {
         || crate::test_flow::evaluate::handles::is_listener(name)
         || matches!(
             name,
-            "down"
+            "then"
+                | "catch"
+                | "finally"
+                | "down"
                 | "up"
                 | "insertText"
                 | "wheel"

@@ -6,6 +6,12 @@ use std::path::{Path, PathBuf};
 
 mod setup;
 
+type Output<'a> = (
+    &'a mut HashMap<PathBuf, SelectedTest>,
+    &'a mut Vec<super::Warning>,
+    Option<&'a crate::codebase::rules::path_filter::GlobMatcher>,
+);
+
 pub(super) fn entry_files<'a>(
     root: &'a Path,
     inputs: &'a [String],
@@ -24,10 +30,7 @@ pub(super) fn for_plan(
     prepared: &super::prepared_plan::PreparedTestPlanRequest,
     args: &super::PlanArgs,
     changed: &[PathBuf],
-    output: (
-        &mut HashMap<PathBuf, SelectedTest>,
-        &mut Vec<super::Warning>,
-    ),
+    output: Output<'_>,
 ) -> anyhow::Result<()> {
     let files = entry_files(&prepared.root, &args.entrypoints, &args.entrypoint_symbols)
         .chain(changed.iter().cloned())
@@ -48,10 +51,7 @@ pub(super) fn extend(
     root: &Path,
     graph: &DepGraph,
     filter: &TestFileFilter,
-    (selected, warnings): (
-        &mut HashMap<PathBuf, SelectedTest>,
-        &mut Vec<super::Warning>,
-    ),
+    mut output: Output<'_>,
     files: impl Iterator<Item = PathBuf>,
 ) {
     if graph.playwright_setup_projects().next().is_none() {
@@ -78,14 +78,15 @@ pub(super) fn extend(
     }
     let opaque = graph
         .playwright_setup_projects()
-        .any(|(_, setup)| setup.name.is_none() || setup.dependencies.iter().any(Option::is_none));
+        .any(|(_, setup)| setup.name.is_none() || setup.dependencies.contains(&None));
     if seeds.is_empty() && !opaque {
         return;
     }
     let index = super::configured_plan::ProjectConsumers::new(graph);
     if opaque {
-        setup::select(root, &index, filter, selected, warnings, &requested);
+        setup::select(root, &index, filter, &mut output, &requested);
     }
+    let (selected, _, _) = output;
     for (file, (mut starts, confirmed)) in seeds {
         starts.sort();
         starts.dedup();

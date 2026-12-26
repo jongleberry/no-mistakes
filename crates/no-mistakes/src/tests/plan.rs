@@ -152,7 +152,7 @@ fn generate_plan_with_prepared_inner(
             &mut selected_map,
             args.include_symbols,
         )?;
-        let output = (&mut selected_map, &mut warnings);
+        let output = (&mut selected_map, &mut warnings, Some(include_glob));
         super::storage_dependents::for_plan(prepared, args, &changed_files, output)
     })?;
 

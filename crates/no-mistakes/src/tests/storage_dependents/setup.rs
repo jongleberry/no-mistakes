@@ -1,4 +1,4 @@
-use super::{plan, Confidence, HashMap, ImpactReason, Path, PathBuf, SelectedTest, TestFileFilter};
+use super::{plan, Confidence, ImpactReason, Path, PathBuf, SelectedTest, TestFileFilter};
 use crate::tests::{configured_plan, Warning};
 use std::collections::HashSet;
 
@@ -6,8 +6,7 @@ pub(super) fn select(
     root: &Path,
     index: &configured_plan::ProjectConsumers<'_>,
     filter: &TestFileFilter,
-    selected: &mut HashMap<PathBuf, SelectedTest>,
-    warnings: &mut Vec<Warning>,
+    (selected, warnings, include): &mut super::Output<'_>,
     requested: &HashSet<PathBuf>,
 ) {
     let mut files = requested.iter().collect::<Vec<_>>();
@@ -28,6 +27,9 @@ pub(super) fn select(
                 continue;
             }
             let test_file = plan::relative_path(root, test);
+            if include.is_some_and(|matcher| !matcher.is_empty() && !matcher.is_match(&test_file)) {
+                continue;
+            }
             let reason = ImpactReason {
                 path: vec![changed_file.clone(), test_file.clone()],
                 changed_file,

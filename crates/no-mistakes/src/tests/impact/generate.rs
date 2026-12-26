@@ -187,7 +187,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
         }
     }
     let files = storage_dependents::entry_files(root, &args.entrypoints, &args.entrypoint_symbols);
-    let output = (&mut selected_map, &mut warnings);
+    let output = (&mut selected_map, &mut warnings, None);
     storage_dependents::extend(root, graph, test_filter, output, files);
     Ok(finish::finish(
         (root, config),

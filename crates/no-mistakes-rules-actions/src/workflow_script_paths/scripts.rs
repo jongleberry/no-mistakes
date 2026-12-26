@@ -48,7 +48,10 @@ impl ScriptHit {
     }
 }
 
+type DirectoryFunctions = std::collections::BTreeMap<String, usize>;
+
 struct ScanState<'a> {
+    inherited: &'a DirectoryFunctions,
     script_dirs: &'a [String],
     line_offset: usize,
     depth: usize,
@@ -108,6 +111,7 @@ fn scan_mode(
         pipeline.uncertain(UncertainOption::Monitor);
     }
     let state = ScanState {
+        inherited: &DirectoryFunctions::new(),
         script_dirs,
         line_offset: 0,
         depth: 0,

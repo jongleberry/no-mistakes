@@ -1,5 +1,5 @@
 use crate::tests::configured_plan_candidates::{first_take, merge_selected, stable_take};
-use crate::tests::{SelectedTest, TestPlan, TestPlanGroupResult, Warning};
+use crate::tests::{push_unique_warnings, SelectedTest, TestPlan, TestPlanGroupResult, Warning};
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -13,6 +13,17 @@ pub(super) fn attach_targets(plan: &mut TestPlan, root: &Path, discovered: &Disc
             }
         }
     }
+    let command_warnings = plan.selected_tests.iter().filter_map(|test| {
+        let path = crate::config::resolve(root, Path::new(&test.test_file));
+        let warning = discovered.command_warnings.get(&path)?;
+        Some(Warning {
+            r#type: warning.r#type.clone(),
+            message: warning.message.clone(),
+            file: warning.file.clone(),
+            line: None,
+        })
+    });
+    push_unique_warnings(&mut plan.warnings, command_warnings);
 }
 
 pub(super) fn sorted_selected_tests(

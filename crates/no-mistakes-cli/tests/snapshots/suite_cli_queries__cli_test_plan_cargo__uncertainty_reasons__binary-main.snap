@@ -1,0 +1,14 @@
+---
+source: crates/no-mistakes-cli/tests/cargo_uncertainty_reasons.rs
+expression: "selection(\"unlisted-binary\", &[\"--changed-file\", changed])"
+---
+{
+  "files": [
+    "other/tests/unit.rs",
+    "starts/tests/cli.rs"
+  ],
+  "reasons": [
+    "`tool/src/main.rs` contains a macro invocation Cargo cannot judge statically at line 2",
+    "crate `tool`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected"
+  ]
+}

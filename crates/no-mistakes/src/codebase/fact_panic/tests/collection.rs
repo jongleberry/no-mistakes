@@ -119,9 +119,9 @@ fn fact_panic_discards_all_facts_in_check_and_graph_collection() {
     });
 }
 
-#[path = "../../../../tests/common/check_json_normalize.rs"]
+#[path = "../../../../../no-mistakes-cli/tests/common/check_json_normalize.rs"]
 mod normalize;
-#[path = "../../../../tests/common/check_json_source_lines.rs"]
+#[path = "../../../../../no-mistakes-cli/tests/common/check_json_source_lines.rs"]
 mod source_lines;
 
 fn normalize(report: crate::check_runner::CheckResults) -> String {

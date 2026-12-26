@@ -9,12 +9,18 @@ mod conditions;
 mod context;
 #[path = "package_exports.rs"]
 mod exports;
+#[path = "package_installed.rs"]
+mod installed_package;
 #[path = "package_mode.rs"]
 mod mode;
+#[path = "package_name.rs"]
+mod name;
 #[path = "package_paths.rs"]
 mod paths;
 #[path = "package_source.rs"]
 mod source;
+pub use installed_package::{installed_package, InstalledPackage};
+use name::package_name;
 pub use source::{matches_runtime_export, resolve_source};
 
 pub fn resolve_in_context(
@@ -174,30 +180,6 @@ fn contained(root: &Path, target: &str, export: bool) -> Result<PathBuf, ()> {
         return Err(());
     }
     Ok(RepoPath::resolve_os_path(root, target))
-}
-
-fn package_name(specifier: &str) -> Option<(String, String, String)> {
-    if specifier.contains(['\\', ':', '#', '?']) {
-        return None;
-    }
-    let parts: Vec<_> = specifier.split('/').collect();
-    if parts
-        .iter()
-        .any(|part| part.is_empty() || matches!(*part, "." | ".."))
-    {
-        return None;
-    }
-    let count = if specifier.starts_with('@') { 2 } else { 1 };
-    if parts.len() < count || parts.first() == Some(&"@") {
-        return None;
-    }
-    let name = parts[..count].join("/");
-    let types_name = if count == 2 {
-        format!("{}__{}", parts[0].strip_prefix('@')?, parts[1])
-    } else {
-        name.clone()
-    };
-    Some((name, parts[count..].join("/"), types_name))
 }
 
 fn required(path: &Path, sources: &dyn SourceAccess) -> Result<Option<PathBuf>, ()> {

@@ -137,6 +137,7 @@ pub(super) fn try_shell_c(
         name == "bash",
         // The shell that the command starts is a Bourne one.
         &ScanState {
+            inherited: &super::DirectoryFunctions::new(),
             literal_backslash: false,
             ..*state
         },
@@ -145,29 +146,8 @@ pub(super) fn try_shell_c(
     true
 }
 
-pub(super) fn scan_substitutions(
-    substitutions: &[(usize, usize, String)],
-    timeline: &[(usize, WorkingDir, PipelineSettings)],
-    state: &ScanState<'_>,
-    hits: &mut Vec<ScriptHit>,
-) {
-    for (sub_line, start, body) in substitutions {
-        let (_, active, pipeline) = timeline
-            .iter()
-            .filter(|(anchor, _, _)| *anchor <= *start)
-            .max_by_key(|(anchor, _, _)| *anchor)
-            .unwrap_or(&timeline[0]);
-        descend(
-            body,
-            active.clone(),
-            state.line_offset + sub_line,
-            *pipeline,
-            state.bash,
-            state,
-            hits,
-        );
-    }
-}
+mod substitutions;
+pub(super) use substitutions::scan_substitutions;
 
 fn descend(
     body: &str,
@@ -187,13 +167,11 @@ fn descend(
         return;
     }
     let nested = ScanState {
-        script_dirs: state.script_dirs,
         line_offset: line.saturating_sub(1),
         depth: state.depth + 1,
         pipeline,
         bash,
-        literal_backslash: state.literal_backslash,
-        all_scripts: state.all_scripts,
+        ..*state
     };
     super::scan_nested(body, dir, &nested, hits);
 }

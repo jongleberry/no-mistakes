@@ -1,0 +1,7 @@
+---
+source: crates/no-mistakes-cli/tests/postgres_rules_contract/idempotent_insert.rs
+expression: "lines.join(\"\\n\")"
+---
+findings line 1: sql/002_in_string.sql:1: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 1: sql/005_plain.sql:1: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+diagnostics line 2: sql/004_unread.sql:2: SQL statement `INSERT INTO items VALUES (` could not be parsed for postgres-idempotent-insert

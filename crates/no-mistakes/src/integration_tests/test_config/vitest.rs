@@ -173,6 +173,7 @@ fn to_project(
         matcher_warnings: Vec::new(),
         vitest_concurrent: options.concurrent.unwrap_or(false),
         module_name_mapper: Vec::new(),
+        playwright_storage_state: None,
         vitest_setup: options
             .setup_files
             .into_iter()

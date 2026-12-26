@@ -1,0 +1,239 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "custom": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  },
+  "dropped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  },
+  "external": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  },
+  "indexes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict index:public.cloned.cloned_tenant_id_order_id_idx (structure), operator-indexes.sql:5: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict index:public.cloned.cloned_tenant_id_order_id_idx (structure), operator-indexes.sql:5: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), operator-mixed.sql:5: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), operator-mixed.sql:6: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), operator-mixed.sql:5: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), operator-mixed.sql:6: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  },
+  "opaque": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  },
+  "prior": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  },
+  "rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  },
+  "schema": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "stock": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  },
+  "unverified": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict constraint:public.sales.early (definition), 02-exact.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.sales.unrelated (definition), 02-exact.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.sales.wide (structure), 02-exact.sql:5: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  }
+}

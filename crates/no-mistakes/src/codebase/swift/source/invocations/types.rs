@@ -18,16 +18,18 @@ pub(super) enum SwiftLookup {
     NotFound,
 }
 
-pub(super) type SwiftDeclIndex =
-    crate::fx::FxHashMap<(Option<String>, String), Vec<(PathBuf, String)>>;
-pub(super) type SwiftTypeIndex = crate::fx::FxHashMap<(Option<String>, String), Vec<PathBuf>>;
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SwiftCallableDecl {
     pub owner_type: Option<String>,
-    pub name: String,
+    pub block_id: usize,
+    pub base: String,
+    pub(super) params: Vec<super::signature::Parameter>,
+    pub fixed: bool,
+    pub private: bool,
+    pub dynamic: bool,
+    pub extension_member: bool,
     pub canonical_scope: String,
-    pub is_init: bool,
+    pub is_static: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,7 +40,10 @@ pub(crate) struct SwiftScopedImport {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SwiftTypeAlias {
+    pub(super) file_only: bool,
+    pub(super) exported: bool,
     pub block_id: usize,
+    pub closure: bool,
     pub alias: String,
     pub target: String,
 }
@@ -59,6 +64,7 @@ pub(crate) enum SwiftCallKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SwiftInvocation {
+    pub(super) static_context: Option<bool>,
     pub start_byte: usize,
     pub end_byte: usize,
     pub line: u32,
@@ -67,13 +73,15 @@ pub(crate) struct SwiftInvocation {
     pub block_id: usize,
     pub source_callee: String,
     pub kind: SwiftCallKind,
+    pub(super) args: Vec<super::signature::Argument>,
     pub in_error_node: bool,
 }
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct SwiftFileInvocations {
     pub decls: Vec<SwiftCallableDecl>,
-    pub type_decls: Vec<String>,
+    pub(super) type_decls: Vec<(String, Dispatch)>,
+    pub type_blocks: crate::fx::FxHashMap<usize, String>,
     pub whole_module_imports: Vec<String>,
     pub exported_imports: Vec<String>,
     pub scoped_imports: Vec<SwiftScopedImport>,
@@ -82,4 +90,30 @@ pub(crate) struct SwiftFileInvocations {
     pub locals: Vec<SwiftLocalBinding>,
     pub invocations: Vec<SwiftInvocation>,
     pub syntax_gaps: Vec<NativeSyntaxGap>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Dispatch {
+    Fixed,
+    Class,
+    Dynamic,
+    Protocol(crate::fx::FxHashSet<String>),
+}
+
+impl Dispatch {
+    pub fn proven(&self, decl: &SwiftCallableDecl) -> bool {
+        if decl.dynamic {
+            return false;
+        }
+        match self {
+            Self::Protocol(requirements) => {
+                decl.extension_member
+                    && !requirements
+                        .contains(&super::signature::signature(&decl.base, &decl.params))
+            }
+            Self::Fixed => true,
+            Self::Class => decl.fixed || decl.extension_member,
+            Self::Dynamic => decl.fixed,
+        }
+    }
 }

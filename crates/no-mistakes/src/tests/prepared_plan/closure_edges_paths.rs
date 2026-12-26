@@ -3,7 +3,7 @@
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::GraphFiles;
 use crate::codebase::ts_resolver::{
-    emitted_module_paths, module_url_candidates, normalize_path, ScopedImportResolver,
+    emitted_module_paths, module_url_candidates, normalize_path, ImportResolution,
 };
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
@@ -25,7 +25,7 @@ pub(super) fn existing_relative_asset(importer: &Path, specifier: &str) -> Optio
 pub(super) fn module_url_scripts<'a>(
     importer: &'a Path,
     facts: &'a TsFileFacts,
-    resolver: &'a ScopedImportResolver<'_>,
+    resolver: &'a dyn ImportResolution,
     workspace: &'a IndexedWorkspaceMap,
     lookup: &'a GraphFiles,
 ) -> impl Iterator<Item = PathBuf> + 'a {

@@ -33,6 +33,7 @@ pub(crate) struct ClassifiedPath {
 #[doc(hidden)]
 pub struct FileInventory {
     paths: Arc<Vec<PathBuf>>,
+    path_slots: Box<[FileId]>,
     classifications: Arc<Vec<FileClassification>>,
     metadata_stats: usize,
     checkout_candidates: std::sync::OnceLock<std::collections::HashSet<PathBuf>>,
@@ -65,6 +66,7 @@ impl FileInventory {
             .map(|entry| (entry.path, entry.classification))
             .unzip();
         Self {
+            path_slots: Self::index_paths(&paths),
             paths: Arc::new(paths),
             classifications: Arc::new(classifications),
             metadata_stats,
@@ -136,6 +138,12 @@ impl FileInventory {
     /// boundary without allocating another `PathBuf`.
     #[doc(hidden)]
     pub fn id_for_normalized_path(&self, path: &Path) -> Option<FileId> {
+        let candidate = self.path_slots[Self::slot(path, self.path_slots.len())];
+        let known = self.paths.get(candidate.index())?;
+        if known.as_os_str() == path.as_os_str() {
+            return Some(candidate);
+        }
+        // The slot may belong to a different path with the same hash.
         self.paths
             .binary_search_by(|candidate| cmp_os_str_paths(candidate, path))
             .ok()

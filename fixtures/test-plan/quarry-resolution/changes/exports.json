@@ -1,1 +1,1 @@
-{"name":"fog-pebble","version":"1.0.0","exports":"./red.ts"}
+{"name":"fog-pebble","version":"1.0.0","exports":{".":"./red.ts","./colors":"./colors.ts"}}

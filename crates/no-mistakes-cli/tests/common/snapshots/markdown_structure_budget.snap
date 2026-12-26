@@ -1,0 +1,202 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "baseline_changed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale baseline entry for doc.md: the file now has 3 tables and 0 Mermaid blocks; reduce them and remove the entry, or correct its counts",
+          "rule": "markdown-structure-budget",
+          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "baseline_exact": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "baseline_excluded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale baseline entry for doc.md: the file is deleted or excluded; remove the entry",
+          "rule": "markdown-structure-budget",
+          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "baseline_resolved": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale baseline entry for doc.md: the file is within the structure budget; remove the entry",
+          "rule": "markdown-structure-budget",
+          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "cr_line_endings": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "exact-cr.md",
+          "line": 1,
+          "message": "oversized Markdown has 1 tables (max 0) and 0 Mermaid blocks (max 1)",
+          "rule": "markdown-structure-budget",
+          "sourceLine": "| a |"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disable_file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale baseline entry for control.md: the file now has 3 tables and 0 Mermaid blocks; reduce them and remove the entry, or correct its counts",
+          "rule": "markdown-structure-budget",
+          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0},\"control.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "external_stale": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale baseline entry for ../external-project/stale.md: the file is deleted or excluded; remove the entry",
+          "rule": "markdown-structure-budget",
+          "sourceLine": "{\"stale.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "strict_thresholds": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "over-budget.md",
+          "line": 1,
+          "message": "oversized Markdown has 2 tables (max 1) and 2 Mermaid blocks (max 1)",
+          "rule": "markdown-structure-budget",
+          "sourceLine": "| a |"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "table_and_mermaid_counts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "over-budget.md",
+          "line": 1,
+          "message": "oversized Markdown has 2 tables (max 1) and 2 Mermaid blocks (max 1)",
+          "rule": "markdown-structure-budget",
+          "sourceLine": "| a |"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unicode_scalars": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unicode.md",
+          "line": 1,
+          "message": "oversized Markdown has 2 tables (max 1) and 0 Mermaid blocks (max 1)",
+          "rule": "markdown-structure-budget",
+          "sourceLine": "éé"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

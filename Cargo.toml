@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/no-mistakes",
+    "crates/no-mistakes-cli",
     "crates/no-mistakes-napi",
     "crates/no-mistakes-invocation",
     "crates/no-mistakes-lockfile",
@@ -32,6 +33,7 @@ license = "MIT"
 repository = "https://github.com/jongleberry/no-mistakes"
 
 [workspace.dependencies]
+no-mistakes-core = { version = "=0.118.0", path = "crates/no-mistakes", default-features = false }
 no-mistakes-metrics = { version = "=0.118.0", path = "crates/no-mistakes-metrics" }
 no-mistakes-rule-kernel = { version = "=0.118.0", path = "crates/no-mistakes-rule-kernel" }
 no-mistakes-coverage = { version = "=0.118.0", path = "crates/no-mistakes-coverage" }

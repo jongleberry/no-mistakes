@@ -115,3 +115,39 @@ jest.unstable_mockModule(import('./b.mts'), () => ({}))
         Some("./b.mts")
     );
 }
+
+#[test]
+fn commonjs_mock_bindings_distinguish_the_runner_from_other_receivers() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-unmocked-dynamic-imports/fixture/mock-bindings");
+    for (file, expected) in [
+        ("commonjs.test.ts", &["one", "two"][..]),
+        ("awaited.ts", &["two"][..]),
+        ("awaited-local.ts", &[][..]),
+        ("namespace.test.ts", &["two"][..]),
+        ("destructure.test.ts", &["two"][..]),
+        ("namespace-local.ts", &[][..]),
+        ("destructure-local.ts", &[][..]),
+        ("split-local.ts", &[][..]),
+        ("setup.cjs", &["setup"][..]),
+        ("commonjs-local.test.ts", &[][..]),
+    ] {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        let facts = extract(&path, &source).unwrap();
+        assert_eq!(facts.mock_specifiers, expected, "{file}");
+        // doMock registers in tests, but is not hoisted as a setup mock.
+        let setup = match file {
+            "namespace.test.ts" | "destructure.test.ts" | "awaited.ts" => &[][..],
+            _ => expected,
+        };
+        assert_eq!(facts.setup_reachability.accepted_mocks, setup, "{file}");
+        if file == "commonjs-local.test.ts" {
+            assert!(facts
+                .setup_reachability
+                .rejected
+                .iter()
+                .any(|shape| shape.line == 6 && shape.target == "require"));
+        }
+    }
+}

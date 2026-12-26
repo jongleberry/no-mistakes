@@ -1,5 +1,5 @@
 use super::checkout::CheckoutState;
-use super::exprs::extract;
+use super::diff::Script;
 use super::options::CompiledRevisionPair;
 use super::pairs_locate::{emit, env_pair_line, extract_flag_pair, field_line, with_pair_line};
 use super::revisions::{classify_token, classify_value, Revision};
@@ -9,7 +9,6 @@ use super::yaml_shapes::get;
 use crate::job_lines::document::Document;
 use crate::script_expressions::StepRun;
 use crate::script_line::yaml_line;
-use crate::shell_words::commands;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::{Mapping, Value};
 use std::cell::OnceCell;
@@ -150,7 +149,7 @@ pub(super) fn check_with_pairs(
 
 pub(super) fn check_flag_pairs(
     ctx: &PairContext<'_>,
-    script: &str,
+    script: &Script<'_>,
     env: &BTreeMap<String, String>,
     pairs: &[CompiledRevisionPair],
     out: &mut PairOutput<'_>,
@@ -161,23 +160,22 @@ pub(super) fn check_flag_pairs(
     {
         return;
     }
-    let (text, exprs) = extract(script);
-    for command in commands(&text).commands {
+    for command in script.commands.iter().chain(&script.nested) {
         for pair in pairs {
             let CompiledRevisionPair::Flag { base, head } = pair else {
                 continue;
             };
-            let Some((base_tok, head_tok)) = extract_flag_pair(&command, base, head) else {
+            let Some((base_tok, head_tok)) = extract_flag_pair(command, base, head) else {
                 continue;
             };
             let base_rev = base_tok.map_or(Revision::Unknown, |tok| {
-                classify_token(tok, &exprs, env, ctx.checkout)
+                classify_token(tok, &script.exprs, env, ctx.checkout)
             });
             let head_rev = head_tok.map_or(Revision::Unknown, |tok| {
-                classify_token(tok, &exprs, env, ctx.checkout)
+                classify_token(tok, &script.exprs, env, ctx.checkout)
             });
             let verdict = judge(ctx, base_rev, head_rev);
-            let line = yaml_line(ctx.located, script, command[0].line, base);
+            let line = yaml_line(ctx.located, script.source, command[0].line, base);
             emit(
                 ctx,
                 line,

@@ -37,22 +37,18 @@ pub(super) fn resolve_file_location<'a>(
     let src_root = owner_pkg
         .and_then(|p| p.library.as_deref()?.parent().map(Path::to_path_buf))
         .or_else(|| {
-            package_root.as_ref().map(|pkg| {
-                let src = pkg.join("src");
-                if src.is_dir() {
-                    src
+            package_root.as_ref().map(|p| {
+                if p.join("src").is_dir() {
+                    p.join("src")
                 } else {
-                    pkg.clone()
+                    p.clone()
                 }
             })
         });
-    let module = if is_custom_lib {
-        None
-    } else {
-        src_root
-            .as_ref()
-            .and_then(|pkg| rust_module_from_path(pkg, path))
-    };
+    let module = src_root
+        .as_ref()
+        .filter(|_| !is_custom_lib)
+        .and_then(|pkg| rust_module_from_path(pkg, path));
     FileLocation {
         package,
         package_root,
@@ -68,20 +64,16 @@ fn record_packages(workspace: &OrdinaryWorkspace, facts: &mut LangFactMap) {
         if let Some(lib) = &pkg.library {
             facts.package_roots.insert(pkg.name.clone(), lib.clone());
         }
-        if let Some(reachable) = &pkg.reachable {
-            let names = reachable
-                .iter()
-                .filter_map(|dir| workspace.packages.get(dir));
-            let names = names.map(|target| target.name.clone()).collect();
+        if let Some(r) = &pkg.reachable {
+            let names = r.iter().filter_map(|d| workspace.packages.get(d));
+            let names = names.map(|t| t.name.clone()).collect();
             facts.crate_reach.insert(pkg.name.clone(), names);
         }
-        for target_dir in &pkg.dep_packages {
-            if let Some(target_pkg) = workspace.packages.get(target_dir) {
-                if target_pkg.name != pkg.name {
-                    facts
-                        .package_path_deps
-                        .insert((pkg.name.clone(), target_pkg.name.clone()));
-                }
+        for dir in &pkg.dep_packages {
+            if let Some(target) = workspace.packages.get(dir).filter(|t| t.name != pkg.name) {
+                facts
+                    .package_path_deps
+                    .insert((pkg.name.clone(), target.name.clone()));
             }
         }
     }
@@ -94,7 +86,8 @@ pub(super) fn apply_workspace_facts(
     facts: &mut LangFactMap,
 ) -> Vec<LostNames> {
     record_packages(workspace, facts);
-    let (builds, ordinary) = target_files(workspace, external_by_file, &mut facts.unread_files);
+    let gaps = &mut facts.build_target_gaps;
+    let (builds, ordinary) = target_files(workspace, external_by_file, &facts.unread_files, gaps);
     for (file_path, external_paths) in external_by_file {
         let owner = workspace
             .owner_dir(file_path)
@@ -172,13 +165,17 @@ pub(super) fn apply_workspace_facts(
     let named = crate::perf_trace::trace("rust.resolve_names", || {
         resolve_names(workspace, external_by_file, borrowed)
     });
-    for (file_path, mut targets) in named.links {
+    for (file_path, targets) in named.links {
+        if let Some(members) = facts.rust_members.get_mut(&file_path) {
+            members.named_items = targets.items;
+        }
         if let Some(file) = facts.files.get_mut(&file_path) {
             if let Some(paths) = named.path_modules.get(&file_path) {
                 super::super::declaration_lines::bind_path_modules(file, paths);
             }
-            targets.retain(|target| file.resolved_imports.binary_search(target).is_err());
-            file.named_imports = targets;
+            let mut files = targets.files;
+            files.retain(|target| file.resolved_imports.binary_search(target).is_err());
+            file.named_imports = files;
         }
     }
     named.lost

@@ -31,7 +31,8 @@ CORE_RUNTIME_FILES = {
 def is_excluded(path: PurePosixPath, is_directory: bool) -> bool:
     crate_root, *relative = path.parts
     directories = relative if is_directory else relative[:-1]
-    if re.match(r"no-mistakes-\d+\.", crate_root):
+    # Resumed releases before the split packaged the analyzer in no-mistakes.
+    if re.match(r"no-mistakes(?:-core)?-\d+\.", crate_root):
         if "/".join(relative) in CORE_RUNTIME_FILES:
             return False
         # Judge the paths inside these runtime trees by the usual exclusions.

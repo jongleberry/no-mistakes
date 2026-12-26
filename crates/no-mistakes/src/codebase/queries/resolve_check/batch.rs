@@ -1,11 +1,13 @@
 use super::{
     classify, classify_resolution_operations, ignored, module_url_rows, unresolved_glob_alias_rows,
-    ImportRow, ResolveCheckArgs, ResolveCheckReport, Status,
+    ImportRow, Importer, ResolveCheckArgs, ResolveCheckReport, Status,
 };
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::queries::render::Report;
 use crate::codebase::ts_resolver::{module_url_candidates, ImportResolver};
 use anyhow::Result;
+mod emit;
+use emit::import_configs;
 use rayon::prelude::*;
 use serde::Serialize;
 use std::process::ExitCode;
@@ -24,13 +26,27 @@ pub struct BatchResolveCheckReport {
 fn compute_target(
     target: &super::super::shared::Target,
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    emit: &crate::codebase::ts_resolver::EmitOptions,
     resolver: &ImportResolver<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 ) -> Result<(String, Vec<ImportRow>)> {
+    let importer = Importer {
+        file: &target.abs_file,
+        root: &target.root,
+        facts,
+        emit,
+        sources: &target.sources,
+    };
     let mut rows = Vec::new();
     for imp in &facts.imports {
         rows.extend(classify_resolution_operations(imp, |operation| {
-            classify(operation, target, resolver, workspace)
+            classify(
+                operation,
+                importer,
+                resolver,
+                workspace,
+                target.visible_files(),
+            )
         }));
     }
     rows.extend(unresolved_glob_alias_rows(
@@ -95,37 +111,35 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     let workspace = targets[0].session.workspace(&targets[0].root);
     let first = &targets[0];
     let visible = first.session.prepared_visible(first.visible_files());
+    let configs = import_configs(
+        &first.root,
+        &first.session,
+        args.tsconfig.as_deref(),
+        targets.iter().map(|target| target.abs_file.as_path()),
+        first.visible_files(),
+    )?;
     let mut policies = crate::fx::fx_map();
     let mut resolvers = Vec::new();
-    let mut assignments = Vec::with_capacity(targets.len());
-    for target in &targets {
-        // Without a config the importer itself defines the fallback directory.
-        let key = args
-            .tsconfig
-            .clone()
-            .or_else(|| {
-                crate::codebase::ts_resolver::find_tsconfig_from_normalized_visible(
-                    &target.abs_file,
-                    first.visible_files(),
-                )
-            })
-            .unwrap_or_else(|| target.abs_file.clone());
-        let index = *policies.entry(key).or_insert_with(|| {
-            resolvers.push(target.tsconfig().map(|config| {
-                ImportResolver::new_in_session(config, Some(visible.as_ref()), &first.session)
-            }));
+    let mut assignments = Vec::new();
+    for (config, emit) in &configs {
+        let index = *policies.entry(config).or_insert_with(|| {
+            resolvers.push(ImportResolver::new_in_session(
+                config,
+                Some(visible.as_ref()),
+                &first.session,
+            ));
             resolvers.len() - 1
         });
-        assignments.push(index);
+        assignments.push((index, emit));
     }
-    let resolvers = resolvers.into_iter().collect::<Result<Vec<_>>>()?;
     let rows = targets
         .par_iter()
         .zip(assignments)
-        .map(|(target, index)| {
+        .map(|(target, (index, emit))| {
             compute_target(
                 target,
                 target_imports(target, &facts)?,
+                emit,
                 &resolvers[index],
                 &workspace,
             )

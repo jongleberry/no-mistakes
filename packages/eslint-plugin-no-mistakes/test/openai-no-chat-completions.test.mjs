@@ -422,7 +422,6 @@ const cases = [
       `16:${unknown}`,
       `22:${unknown}`,
       `27:${unknown}`,
-      `34:${unknown}`,
       `36:${unknown}`,
       `49:${unknown}`,
     ],
@@ -442,6 +441,7 @@ const cases = [
   ["require.cjs", [`2:${violation}`]],
   ["responses.mjs", []],
   ["rest.mjs", [`4:${unknown}`, `5:${unknown}`, `6:${unknown}`, `9:${unknown}`]],
+  ["rest-parameters.mjs", [`6:${unknown}`, `9:${unknown}`]],
   ["shadow.mjs", [`3:${violation}`, `9:${unknown}`]],
   ["short-tail.mjs", []],
   [

@@ -69,6 +69,7 @@ fn visit_variable_declarator_with_scope(
                 record_object_resource_scopes(collector, &name, object);
                 visit_exported_variable_declarator_reference(collector, declarator, Some(name));
             } else {
+                walk_variable_type_annotation(collector, declarator);
                 record_object_value_references(collector, &member_scope, object);
                 walk_object_values_with_parent_scope(collector, &name, object);
             }

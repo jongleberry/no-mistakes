@@ -22,6 +22,22 @@ pub struct NativeFrontendSummary {
     pub physical_reads: usize,
 }
 
+impl NativeFrontendSummary {
+    /// Saved Swift fixture counts shared by the collector test and benchmark preflight.
+    pub const EXPECTED_SWIFT: Self = Self {
+        files: 15,
+        parsed_files: 5,
+        physical_reads: 7,
+    };
+
+    /// Saved .NET fixture counts shared by the collector test and benchmark preflight.
+    pub const EXPECTED_DOTNET: Self = Self {
+        files: 12,
+        parsed_files: 5,
+        physical_reads: 7,
+    };
+}
+
 pub fn native_frontend_fixture() -> NativeFrontendFixture {
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let test_cases = no_mistakes_invocation::RepoPath::resolve_os_path(

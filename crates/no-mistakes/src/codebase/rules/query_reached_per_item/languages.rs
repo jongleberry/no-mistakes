@@ -63,6 +63,7 @@ pub(super) fn collect(
     let ctx = Ctx {
         sinks: &sinks,
         message: &message,
+        rule_message: application.message.as_deref(),
         unanalyzable: policy.unanalyzable,
         allow: &options.allow,
         usage: Some(&audit.usage),

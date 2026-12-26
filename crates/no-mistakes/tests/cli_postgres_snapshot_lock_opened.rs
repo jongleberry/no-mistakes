@@ -38,3 +38,36 @@ fn postgres_named_callback_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_lock_written_rows_destructured_callback_check_json_snapshot() {
+    let root = check_json_snapshot::rules_path(
+        "postgres-lock-written-rows-only",
+        "fixture",
+        "destructured-callback",
+    );
+    let config = root.join(".no-mistakes.yml");
+    let report = check_json_snapshot::assert_saved_fixture_report(
+        "postgres_lock_written_rows_destructured_callback",
+        &[("destructured_callback", root, config)],
+        &[],
+        &[],
+    );
+    let findings = report["destructured_callback"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let mut summary: Vec<_> = findings
+        .iter()
+        .map(|f| (f["line"].as_u64().unwrap(), f["target"].as_str().unwrap()))
+        .collect();
+    summary.sort_unstable();
+    assert_eq!(
+        summary,
+        vec![
+            (6, "table-lock"),
+            (13, "constant-advisory-lock"),
+            (20, "unanalyzable"),
+            (27, "unanalyzable"),
+        ]
+    );
+}

@@ -62,6 +62,11 @@ impl Collector<'_, '_> {
             true,
             line,
             |source, target, _, bindings, set| {
+                // A type parameter can shadow a module alias of the same name.
+                if alias.type_parameters.is_some() {
+                    set.unsupported.insert(line);
+                    return;
+                }
                 bindings::from_type(source, target, bindings, &alias.type_annotation, set);
             },
         );

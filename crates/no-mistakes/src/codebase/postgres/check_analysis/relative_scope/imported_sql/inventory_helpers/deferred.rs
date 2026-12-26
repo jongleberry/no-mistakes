@@ -1,9 +1,44 @@
+use super::resolve::ResolveCtx;
 use crate::codebase::check_facts::CheckFileFacts;
-use crate::codebase::postgres::embedded::walk::inventory_helpers::downgrade_call_to_dynamic;
-use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind};
+use crate::codebase::postgres::embedded::walk::inventory_helpers::{
+    downgrade_call_to_dynamic, InventoryHelperCall,
+};
+use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlKind};
 use crate::codebase::ts_source::FileIdMap;
 use crate::fx::{FxHashMap, FxHashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+pub(super) fn record_direct_sql(
+    embedded: &EmbeddedSqlFileFacts,
+    target_path: &Path,
+    call_span: (u32, u32),
+    ctx: &mut ResolveCtx<'_>,
+) {
+    if !ctx.seen_sql.insert((target_path.to_path_buf(), call_span)) {
+        return;
+    }
+    let direct = super::recorded_call(embedded, call_span);
+    let query_span = embedded
+        .inventory_helpers
+        .repeated
+        .get(&call_span)
+        .unwrap_or(&call_span);
+    if let Some(call) = direct.or_else(|| embedded.inventory_helpers.queries.get(query_span)) {
+        if call.is_unanalyzable() && call.variants.is_empty() {
+            ctx.gaps.push(ctx.route.clone());
+            return;
+        }
+        ctx.out.push(InventoryHelperCall {
+            call: anchor_call(call, ctx.template),
+            origin_file: direct.map(|_| target_path.to_path_buf()),
+            sql_file: target_path.to_path_buf(),
+            sql_span: *query_span,
+        });
+    } else {
+        *ctx.receiver_escaped = true;
+        ctx.gaps.push(ctx.route.clone());
+    }
+}
 
 pub(super) fn apply(
     files: &mut FileIdMap<CheckFileFacts>,

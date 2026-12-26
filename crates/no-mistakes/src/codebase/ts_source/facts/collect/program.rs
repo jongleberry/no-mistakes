@@ -1,6 +1,6 @@
 use super::super::{domain, TsFactContext, TsFactPlan, TsFileFacts};
 use crate::codebase::dependencies::extract::extract_import_facts_with_forwarders;
-use crate::codebase::ts_source::{builtin_receivers, module_facts};
+use crate::codebase::ts_source::builtin_receivers;
 use crate::codebase::ts_symbols::{extract_planned_symbols, is_pure_reexport_program};
 use std::{path::Path, sync::Arc};
 mod ancestry;
@@ -21,6 +21,10 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     let inert_module_body = plan.module_initialization
         && parse_error.is_none()
         && module_initialization::is_inert(program);
+    let playwright_navigation = parse_error
+        .is_none()
+        .then(|| domain::collect_playwright_navigation(plan, program, source))
+        .flatten();
     let needs_semantic = semantic.is_none();
     let (record_waits, build_queue_semantic) =
         super::queue_semantic_demand(path, context, source, plan.queue_project, needs_semantic);
@@ -43,15 +47,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         modules::collect(program, semantic, plan, full, parse_error.is_none());
     let mocks = manual_mocks::specifiers(program, plan, semantic, module_bindings.as_deref());
     let import_facts = if plan.needs_import_facts() {
-        let forwarders = module_bindings
-            .as_ref()
-            .map(|facts| Arc::clone(&facts.transparent_receiver_writes))
-            .unwrap_or_else(|| match semantic {
-                Some(built) => Arc::new(module_facts::arguments::transparent_receiver_writes(
-                    &built.semantic,
-                )),
-                None => module_facts::arguments::transparent_receiver_writes_from_program(program),
-            });
+        let forwarders = modules::forwarders(module_bindings.as_deref(), program, semantic);
         crate::diagnostics::hot_files::with_file(path, || {
             let mapper_bindings = mapper::binding_spans(semantic, mapper_bindings_needed);
             extract_import_facts_with_forwarders(
@@ -88,7 +84,13 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         Vec::new()
     };
     let react_components = if plan.react {
-        (super::super::react_analysis::hooks().extract_components)(path, source, program, context)
+        (super::super::react_analysis::hooks().extract_components)(
+            path,
+            source,
+            program,
+            context,
+            semantic.map(|s| s.semantic.scoping()),
+        )
     } else {
         Default::default()
     };
@@ -166,6 +168,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         has_unknown_top_level_call: import_facts.has_unknown_top_level_call,
         is_pure_reexport_module,
         inert_module_body,
+        has_goto_member: import_facts.has_goto_member,
         symbols,
         cross_module,
         route_refs: domain.route_refs,
@@ -186,7 +189,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         rsc_environment: domain.rsc_environment,
         trpc_procedures: domain.trpc_procedures,
         trpc_calls: domain.trpc_calls,
-        playwright_navigation: domain::collect_playwright_navigation(plan, program, source),
+        playwright_navigation,
         call_demand: Default::default(),
     };
     facts.apply_call_demand(plan, context.injected_require);

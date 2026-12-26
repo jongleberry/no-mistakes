@@ -33,7 +33,7 @@ pub(super) fn collect(
         })
         .map(PathBuf::as_path)
         .collect();
-    let followed = Followed::collect(options, facts, &scanned_ts)?;
+    let followed = Followed::collect(options, sources, facts, &scanned_ts)?;
     let rows = files
         .par_iter()
         .filter_map(|path| {
@@ -43,7 +43,9 @@ pub(super) fn collect(
                 LockScanTarget::TypeScript => {
                     Some(typescript(options, path, &rel, sources, facts, &followed))
                 }
-                LockScanTarget::Rust => Some(super::rust::scan(options, path, &rel, sources, facts)),
+                LockScanTarget::Rust => {
+                    Some(super::rust::scan(options, path, &rel, sources, facts))
+                }
             }
         })
         .collect::<Result<Vec<_>>>()?;

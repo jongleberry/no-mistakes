@@ -20,10 +20,10 @@ pub(super) fn forward_known<'a>(
     call: &CallExpression<'a>,
     callee: &Option<HelperCallee>,
 ) -> bool {
-    let Some(fields) = walker.known_fields(value).cloned() else {
+    let Some(built) = super::library_built::built(walker, value).cloned() else {
         return false;
     };
-    for (key, held) in fields {
+    for (key, held) in built.fields {
         let (binding, slot) = match held {
             Held::Executor(binding) => (
                 binding,
@@ -35,6 +35,14 @@ pub(super) fn forward_known<'a>(
         let (binding, later) = match rest {
             Some(rest) => (binding.passed_by(value), walker.later(rest, &key)),
             None => (binding, Later::Keeps),
+        };
+        let later = if later == Later::Unread
+            && rest.is_some_and(|r| {
+                super::body_options_spread::later_same_executor(walker, r, &key, &binding.origin)
+            }) {
+            Later::Replaces
+        } else {
+            later
         };
         match later {
             Later::Replaces => {}
@@ -49,6 +57,43 @@ pub(super) fn forward_known<'a>(
                 passthrough_options: false,
             }),
         }
+    }
+    for (binding, excluded) in built.spreads {
+        let origin = super::body_options_build::with_excluded(binding.origin, &excluded);
+        let spread_binding = TrackedBinding {
+            origin: origin.clone(),
+            ..binding
+        };
+        if !positioned {
+            walker.mark_unresolved(spread_binding, call.span);
+            continue;
+        }
+        let next_origin = match rest {
+            Some(rest)
+                if super::opened::property(&origin).is_some()
+                    && walker.later(rest, "query") != Later::Keeps =>
+            {
+                if walker.later(rest, "query") == Later::Unread
+                    && super::body_options_spread::later_same_executor(
+                        walker, rest, "query", &origin,
+                    )
+                {
+                    continue;
+                }
+                walker.mark_unresolved(spread_binding, call.span);
+                continue;
+            }
+            Some(rest) => walker.without_replaced(origin, rest, true),
+            None => origin,
+        };
+        walker.helper.effects.push(InventoryEffect::ForwardCall {
+            origin: next_origin,
+            call_span: (call.span.start, call.span.end),
+            gap: binding.gap,
+            callee: callee.clone(),
+            target_slot: ExecutorSlot::Positional(arg_index),
+            passthrough_options: true,
+        });
     }
     true
 }
@@ -91,7 +136,11 @@ impl<'a> BodyWalker<'a, '_> {
         let mut passed_by = value;
         let fields = match unwrap_ts_wrappers(value) {
             Expression::ObjectExpression(object) => {
-                inline = self.object_fields(object, true)?;
+                let (fields, spreads, _) = self.object_fields(object, true)?;
+                if !spreads.is_empty() {
+                    return None;
+                }
+                inline = fields;
                 for property in &object.properties {
                     if let ObjectPropertyKind::ObjectProperty(p) = property {
                         if static_name(&p.key).is_some_and(|key| key == "query") {

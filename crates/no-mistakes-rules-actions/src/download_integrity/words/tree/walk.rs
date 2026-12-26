@@ -1,32 +1,51 @@
-use super::Walker;
+use super::{word, Walker};
 use tree_sitter::Node;
 
 impl Walker<'_> {
     pub(super) fn walk(&mut self, node: Node<'_>, in_pipeline: bool, pipes_to_next: bool) {
         match node.kind() {
             "comment" => {}
-            "program"
-            | "list"
-            | "subshell"
-            | "if_statement"
-            | "elif_clause"
-            | "else_clause"
-            | "while_statement"
-            | "do_group"
-            | "variable_assignments" => self.walk_children(node, false, false),
+            "program" | "list" | "subshell" | "if_statement" | "elif_clause" | "else_clause"
+            | "while_statement" | "do_group" => self.walk_children(node, false, false),
+            "variable_assignments" => self.walk_assignments(node, in_pipeline, pipes_to_next),
+            "variable_assignment" => {
+                let mut dynamic = false;
+                let mut word = word::decode(self, node, &mut dynamic);
+                word.header = true;
+                self.push_command(node, vec![word], dynamic, in_pipeline, pipes_to_next);
+            }
+            "test_command" => self.walk_test_command(node, in_pipeline, pipes_to_next),
             "compound_statement" => self.walk_compound(node),
             "pipeline" => self.walk_pipeline(node),
             "redirected_statement" => self.walk_redirected(node, in_pipeline, pipes_to_next),
             "negated_command" => self.walk_children(node, in_pipeline, pipes_to_next),
             "function_definition" => self.walk_function(node),
-            "variable_assignment" | "test_command" => self.walk_nested(node),
             _ if self.walk_statement(node, in_pipeline, pipes_to_next) => {}
             _ => self.unsupported = true,
         }
     }
 
+    fn walk_assignments(&mut self, node: Node<'_>, in_pipeline: bool, pipes_to_next: bool) {
+        let mut dynamic = false;
+        let mut words = Vec::new();
+        let mut cursor = node.walk();
+        for child in node.named_children(&mut cursor) {
+            if child.kind() == "variable_assignment" {
+                let mut word = word::decode(self, child, &mut dynamic);
+                word.header = true;
+                words.push(word);
+            } else if child.kind() != "comment" {
+                self.walk_nested(child);
+            }
+        }
+        if !words.is_empty() {
+            self.push_command(node, words, dynamic, in_pipeline, pipes_to_next);
+        }
+    }
+
     fn walk_compound(&mut self, node: Node<'_>) {
         if self.script[node.byte_range()].starts_with("((") {
+            self.record_arithmetic(node);
             self.walk_nested(node);
         } else {
             self.walk_children(node, false, false);
@@ -108,7 +127,10 @@ impl Walker<'_> {
 
     pub(super) fn walk_nested(&mut self, node: Node<'_>) {
         match node.kind() {
-            "command_substitution" => self.record_substitution(node, false),
+            "command_substitution" => {
+                let dquote = node.parent().is_some_and(|p| p.kind() == "string");
+                self.record_substitution_quoted(node, false, dquote);
+            }
             "process_substitution" => self.record_substitution(node, true),
             "heredoc_redirect" => self.walk_heredoc(node),
             _ => {

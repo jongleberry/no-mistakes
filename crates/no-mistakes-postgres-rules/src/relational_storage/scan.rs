@@ -8,6 +8,7 @@ use super::{
 };
 use no_mistakes_postgres_engine::{CatalogColumn, CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -56,6 +57,11 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
                 used_name_patterns: &state.used_name_patterns,
             },
         ));
+    }
+    if let Some(message) = compiled.message.as_deref() {
+        for finding in &mut findings {
+            finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
+        }
     }
     sort_findings(&mut findings);
     findings

@@ -1,4 +1,5 @@
-use super::{module_facts, TsFactPlan};
+use super::TsFactPlan;
+use crate::codebase::ts_source::module_facts;
 use oxc_ast::ast::{Expression, Program, Statement};
 use oxc_semantic::SemanticBuilderReturn;
 

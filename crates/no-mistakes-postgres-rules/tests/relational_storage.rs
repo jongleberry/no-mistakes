@@ -149,7 +149,8 @@ fn stale_exceptions_keep_policy_text_and_name_the_list() {
     assert!(messages
         .iter()
         .filter(|message| message.contains("stale postgres-relational-storage"))
-        .all(|message| !message.contains("reviewed relational storage")));
+        .all(|message| message
+            .starts_with("reviewed relational storage: stale postgres-relational-storage ")));
     assert_eq!(messages.len(), 8, "{messages:#?}");
 }
 
@@ -160,9 +161,11 @@ fn mismatched_alias_is_separate_from_a_stale_alias_covered_by_opaque_ids() {
         .iter()
         .any(|message| message
             .starts_with("use a foreign key: schema.json: column:orders.owner_id: ")));
-    assert!(mismatch.iter().any(|message| message.contains(
-        "alias entry column:orders.owner_id is not a generated foreign-key or self-root alias"
-    ) && !message.contains("use a foreign key")));
+    assert!(mismatch.iter().any(|message| message
+        .starts_with("use a foreign key: schema.json: column:orders.owner_id: ")
+        && message.contains(
+            "alias entry column:orders.owner_id is not a generated foreign-key or self-root alias"
+        )));
     assert!(mismatch.iter().all(|message| !message.contains("stale")));
     let opaque = messages("opaque-alias", "opaque-alias");
     assert_eq!(opaque.len(), 1, "{opaque:#?}");

@@ -1,6 +1,11 @@
 import type { ImpactEdgeDetail, TestPlan } from "./test-types";
 
-export interface TestsWhyOptions {
+/** A saved plan: a file path or the document, never both. */
+export type SavedPlanInput =
+  | { plan?: string; planJson?: never }
+  | { plan?: never; planJson?: SavedTestPlan | string };
+
+export type TestsWhyOptions = SavedPlanInput & {
   /** Live Cargo planning requires changed and excludes plan, planJson and tsconfig. */
   framework?: "cargo";
   /** Project root. Defaults to the current working directory. */
@@ -11,9 +16,7 @@ export interface TestsWhyOptions {
   tsconfig?: string;
   test: string;
   changed?: string;
-  plan?: string;
-  planJson?: SavedTestPlan | string;
-}
+};
 
 export interface WhyStep {
   fallbackReason?: string;
@@ -27,10 +30,7 @@ export type SavedTestPlan = Omit<TestPlan, "changedFiles"> & {
   changedFiles?: string[];
 };
 
-export interface TestsPlanDocumentOptions {
-  plan?: string;
-  planJson?: SavedTestPlan | string;
-}
+export type TestsPlanDocumentOptions = SavedPlanInput;
 
 export interface TestGraph {
   nodes: Array<{ name: string; type: "changed" | "test" | "intermediate" }>;

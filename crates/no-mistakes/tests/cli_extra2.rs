@@ -53,7 +53,7 @@ fn dependencies_cli_covers_relative_roots_cwd_root_and_absolute_entrypoint() {
             "dependencies",
             "a.mts",
             "--root",
-            "simple",
+            "fixture",
             "--format",
             "json",
         ],

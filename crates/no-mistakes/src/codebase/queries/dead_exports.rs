@@ -117,14 +117,25 @@ fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
                     direct_importer_paths(&analysis.index, &target.abs_file, name, &target.root)
                 }
             };
-            DeadResult {
+            // A removed export can still have explicit importers. A wildcard
+            // importer alone cannot establish that a requested name existed.
+            if export.is_none()
+                && importers.is_empty()
+                && !crate::codebase::dependencies::may_export(&symbols, &target.abs_file, name)
+            {
+                anyhow::bail!(
+                    "{} exports no `{name}`",
+                    rel_str(&target.abs_file, &target.root)
+                );
+            }
+            Ok(DeadResult {
                 name: name.clone(),
                 referenced: !importers.is_empty(),
                 importer_count: importers.len(),
-                uncertain: false,
-            }
+                uncertain: export.is_none() && importers.is_empty(),
+            })
         })
-        .collect();
+        .collect::<Result<_>>()?;
 
     let any_dead = results.iter().any(DeadResult::dead);
     let mut diagnostics = analysis.diagnostics;

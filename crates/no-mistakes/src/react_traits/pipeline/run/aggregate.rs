@@ -3,7 +3,7 @@ use crate::codebase::import_lookup::ImportLookup;
 use crate::codebase::ts_source::facts::react_analysis::component::find_component;
 use crate::imports::relative_string;
 use crate::react_traits::analyze::file::analyze_file;
-use crate::react_traits::analyze::link::link_components;
+use crate::react_traits::analyze::link::link_file;
 use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts};
 use no_mistakes_ts_facts::unread::IncompleteFile;
 use std::cell::RefCell;
@@ -31,7 +31,7 @@ pub(super) fn aggregate_children_inner(
     inputs: &ChildInputs<'_>,
     visited: &mut HashSet<String>,
 ) -> AggregatedFacts {
-    let mut agg = AggregatedFacts::default();
+    let mut agg = facts.inherited_from_children.clone().unwrap_or_default();
     for child_ref in &facts.children {
         let key = format!("{}#{}", child_ref.file, child_ref.name);
         if visited.contains(&key) {
@@ -52,8 +52,7 @@ pub(super) fn aggregate_children_inner(
             }
             match analyze_file(&child_path, root, inputs.sources, inputs.session) {
                 Ok(analysis) => {
-                    let components =
-                        link_components(&analysis.components, root, &child_path, inputs.lookup);
+                    let components = link_file(&analysis, root, &child_path, inputs.lookup);
                     file_cache.insert(child_path.clone(), components);
                 }
                 Err(unread) => {

@@ -83,14 +83,19 @@ pub fn run(options: &FlowOptions) -> Result<FlowReport> {
     if let Some(path) = resolve_target(&root, &options.target).as_file() {
         framework_plan.retain_indexable_path(path.to_path_buf());
     }
-    let traversal =
-        crate::codebase::dependencies::SharedTraversalContext::prepare_with_framework_plan(
-            root,
-            options.tsconfig.as_deref(),
-            options.config.as_deref(),
-            plan,
-            framework_plan,
-        );
+    use crate::codebase::dependencies::{Direction, SharedTraversalContext};
+    let direction = match options.direction {
+        FlowDirection::Deps => Direction::Deps,
+        FlowDirection::Both | FlowDirection::Dependents => Direction::Dependents,
+    };
+    let traversal = SharedTraversalContext::prepare_with_framework_plan_for_direction(
+        root,
+        options.tsconfig.as_deref(),
+        options.config.as_deref(),
+        plan,
+        framework_plan,
+        direction,
+    );
     let mut traversal = traversal?;
     traversal.ensure_facts();
     traversal.flow_report(options)
@@ -143,7 +148,7 @@ fn resolve_target(root: &Path, raw: &str) -> NodeId {
     )
 }
 
-fn resolve_target_in(
+pub(crate) fn resolve_target_in(
     interner: &crate::codebase::analysis_session::PathInterner,
     root: &Path,
     raw: &str,

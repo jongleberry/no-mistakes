@@ -1,5 +1,7 @@
 import type { TsConfigDiagnostic, TsConfigProvenance } from "./traversal-diagnostics";
+import type { ProjectScopeOptions } from "./project-option-types";
 export type * from "./traversal-diagnostics";
+export type * from "./project-option-types";
 
 export type Relationship =
   | "call"
@@ -125,29 +127,28 @@ export type ExportKind =
 export type SymbolsMode = "list" | "signature-impact";
 export type SymbolsInclude = "exports" | "imports" | "both";
 
-export interface SymbolsOptions {
+/** Options for `symbols()` in list mode. `config` is accepted for a shared project object; only signature-impact mode reads it. */
+export interface SymbolsListOptions extends ProjectScopeOptions {
   files: string[];
-  /** Project root. Defaults to the current working directory. */
-  root?: string;
-  /** Path to tsconfig.json for alias resolution. Searched upward if omitted. */
-  tsconfig?: string;
-  /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
-  config?: string;
-  mode?: SymbolsMode;
-  symbol?: string;
+  mode?: "list";
   kinds?: ExportKind[];
   include?: SymbolsInclude;
+  /** Only for `mode: "signature-impact"`. */
+  symbol?: never;
 }
 
-export type SymbolsListOptions = Omit<SymbolsOptions, "mode" | "symbol"> & {
-  mode?: "list";
-  symbol?: string;
-};
-
-export type SymbolsSignatureImpactOptions = SymbolsOptions & {
+/** Options for `symbols()` in signature-impact mode. */
+export interface SymbolsSignatureImpactOptions extends ProjectScopeOptions {
+  files: string[];
   mode: "signature-impact";
   symbol: string;
-};
+  /** Only for list mode. */
+  kinds?: never;
+  /** Only for list mode. */
+  include?: never;
+}
+
+export type SymbolsOptions = SymbolsListOptions | SymbolsSignatureImpactOptions;
 
 export type {
   SymbolExport,
@@ -163,29 +164,6 @@ export type {
 } from "./symbol-traversal-types";
 
 export type TraversalDirection = "deps" | "dependents" | "both";
-
-export interface ProjectOptions {
-  /** Accepted by shared N-API options; applies to check reports and is ignored by other commands. */
-  effort?: Effort;
-  /** Project root. Defaults to the current working directory. */
-  root?: string;
-  /** Path to tsconfig.json for alias resolution. Searched upward if omitted. */
-  tsconfig?: string;
-  /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
-  config?: string;
-  filters?: string[];
-  /** Paths in `targets`, `files` and `roots` are relative to `root` or absolute. */
-  targets?: string[];
-  files?: string[];
-  roots?: string[];
-  depth?: number;
-  assertNoFetch?: boolean;
-  direction?: TraversalDirection;
-  /** `reactUsages` target component (`path` or `path#Symbol`). */
-  target?: string;
-  /** `reactUsages` `--include` spec: comma-separated `stories,tests,props`. */
-  include?: string;
-}
 
 /** Analysis effort for configured rules. `max` preserves the current analysis. */
 export type Effort = "low" | "max";
@@ -232,7 +210,7 @@ export type CheckRuleSelector =
 export type CatalogConflicts = "warn" | "error";
 export type CatalogConflictTreatment = "skip" | "both" | "sql" | "database";
 
-export interface CheckOptions extends ProjectOptions {
+export interface CheckOptions extends ProjectScopeOptions {
   /**
    * Merge-base ref for shrink-only allow lists. Same as `check --base`.
    * A missing base or an unreadable base config fails the check before findings.

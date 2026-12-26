@@ -4,7 +4,6 @@ use super::{
     RULE_ID,
 };
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef};
-use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -32,7 +31,7 @@ pub(super) fn policy_findings(
 ) -> Vec<RuleFinding> {
     raw.iter()
         .filter(|(object, column)| !excused(compiled, object, &column.policy, shaped))
-        .map(|(_, column)| policy_finding(path, column, compiled.message.as_deref()))
+        .map(|(_, column)| policy_finding(path, column))
         .collect()
 }
 
@@ -166,14 +165,13 @@ fn excused(compiled: &Compiled, object: &str, policy: &Policy, shaped: &BTreeSet
     }
 }
 
-fn policy_finding(path: &str, column: &RawColumn, custom: Option<&str>) -> RuleFinding {
+fn policy_finding(path: &str, column: &RawColumn) -> RuleFinding {
     let mut finding = catalog_finding(
         RULE_ID,
         path,
         &column_ref(&column.table, &column.column),
         &policy_text(&column.policy),
     );
-    finding.message = with_message(custom, finding.message);
     finding.line = column.line;
     finding
 }

@@ -5,7 +5,7 @@ impl PreparedScope {
             .as_ref()
             .context("server analysis was not prepared")?;
         let root = self.traversal.root();
-        let filters = server_filters(report_type, root, options);
+        let filters = server_filters(report_type, root, options)?;
         let key = canonical_filter_key(&filters)?;
         let traversal = matches!(report_type, "serverRouteEdges" | "serverRouteRelated")
             || self.server_traversal_keys.contains(&key);
@@ -39,6 +39,7 @@ impl PreparedScope {
     }
 
     fn react_report(&self, report_type: &str, options: &ProjectOptions) -> Result<Box<RawValue>> {
+        let targets = crate::options::react_targets(options);
         let session = self.traversal.session_arc();
         let resolution = no_mistakes::codebase::import_lookup::ImportInputs {
             catalog: self.traversal.tsconfig_catalog(),
@@ -57,7 +58,7 @@ impl PreparedScope {
                     self.traversal.root(),
                     self.traversal.config(),
                     target,
-                    &options.targets,
+                    &targets,
                     &include,
                     self.domain_facts(),
                     &resolution,
@@ -65,20 +66,20 @@ impl PreparedScope {
             let usages = usages?;
             return Ok(json_raw_report(&usages));
         }
-        let key = canonical_filter_key(&options.targets)?;
-        let analysis = cached_once(&self.react_analyses, &key, &|| {
-            no_mistakes::react_traits::pipeline::run_with_facts::run_analyze_with_loaded_config_and_facts(
-                self.traversal.root(),
-                self.traversal.config(),
-                &options.targets,
-                self.domain_facts(),
-                &resolution,
-            )
-        })?;
-        if report_type == "reactAnalyze" && options.include_diagnostics {
-            return Ok(json_raw_report(&analysis.report()));
-        }
         if report_type == "reactAnalyze" {
+            let key = canonical_filter_key(&targets)?;
+            let analysis = cached_once(&self.react_analyses, &key, &|| {
+                no_mistakes::react_traits::pipeline::run_with_facts::run_analyze_with_loaded_config_and_facts(
+                    self.traversal.root(),
+                    self.traversal.config(),
+                    &targets,
+                    self.domain_facts(),
+                    &resolution,
+                )
+            })?;
+            if options.include_diagnostics {
+                return Ok(json_raw_report(&analysis.report()));
+            }
             return Ok(json_raw_report(analysis.components()));
         }
         let prepared = no_mistakes::react_traits::prepare_check_from_loaded_config(
@@ -87,7 +88,7 @@ impl PreparedScope {
         );
         let findings = no_mistakes::react_traits::run_check_with_prepared_facts(
             self.traversal.root(),
-            &options.targets,
+            &targets,
             self.domain_facts(),
             &prepared,
             &resolution,

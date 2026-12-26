@@ -13,7 +13,15 @@ fn hits_for(source: &str) -> super::FileTraitHits {
         let imports = build_import_table(program);
         let same_file =
             crate::react_traits::analyze::same_file::SameFile::collect(program, &imports, &defs);
-        collect_file_trait_hits(program, &defs, &dynamic_names, &imports, path, &same_file)
+        collect_file_trait_hits(
+            program,
+            &defs,
+            &dynamic_names,
+            &imports,
+            path,
+            &same_file,
+            None,
+        )
     })
     .expect("source should parse")
 }

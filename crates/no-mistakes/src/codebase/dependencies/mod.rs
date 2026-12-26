@@ -1,6 +1,8 @@
 pub mod config_use;
 pub mod extract;
 pub mod graph;
+mod missing_entrypoints;
+pub(crate) use missing_entrypoints::may_export;
 mod module_matcher;
 pub mod output;
 pub mod query;
@@ -41,6 +43,7 @@ include!("shared_traversal_reports.rs");
 include!("output_results.rs");
 include!("shared_graph_cache.rs");
 include!("shared_traversal_graph.rs");
+include!("shared_traversal_playwright_nav.rs");
 include!("shared_traversal_graph_shared.rs");
 include!("shared_traversal_collect.rs");
 include!("shared_traversal_collect_diagnostics.rs");

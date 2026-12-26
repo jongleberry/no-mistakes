@@ -19,7 +19,8 @@ Computed route paths stay out.
 | [`server related`](server-related.md) | Print files related through route edges. |
 | [`server contracts`](server-contracts.md) | Compare static client query params with route handler usage. |
 
-Shared options: `--root`, `--tsconfig`, repeatable `--filter`, `--depth`
+Shared options: `--root`, `--tsconfig`, `--config <path>` (relative to the
+project root; discovered there when omitted), repeatable `--filter`, `--depth`
 (alias `--max-depth`; with roots and no depth, edges default to depth 1, and
 with no roots an omitted depth prints every edge), `--format` (default
 `human`), `--json`, and `--timings`.

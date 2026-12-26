@@ -21,6 +21,7 @@ pub(in super::super) struct EmitContext<'a> {
     pub audit: &'a AllowAudit,
     pub kind: &'a str,
     pub message: &'a str,
+    pub rule_message: Option<&'a str>,
     pub excluded: &'a [NodeId],
     pub reachable: &'a BTreeMap<NodeId, Option<Reach>>,
     pub reported_offsets: &'a BTreeSet<(PathBuf, u32)>,
@@ -102,10 +103,11 @@ pub(in super::super) fn emit_findings(
                 let mut finding =
                     unresolved_finding(site, file.clone(), candidate.uncertain && !route.repeated);
                 if route.origin.is_some() {
-                    finding
-                        .message
-                        .push_str(&format!(" via {}", path.join(" → ")));
+                    finding.message.push_str(&format!(" via {}", path.join(" → ")));
                 }
+                finding.message = no_mistakes_rule_kernel::config::rules::entry_message::with_message(
+                    ctx.rule_message, finding.message,
+                );
                 Pending::new(site.offset, finding)
             };
             item.invocation = route.origin.map(|id| ctx.invocation(id).2);

@@ -51,6 +51,10 @@ impl<'a> ServerRouteVisitor<'a> {
             Statement::ExportDeclaration(export) => match &export.declaration {
                 oxc_ast::ast::Declaration::FunctionDeclaration(function) => {
                     if let (Some(id), Some(body)) = (&function.id, &function.body) {
+                        self.facts.hono_exports.insert(
+                            id.name.to_string(),
+                            crate::server_routes_extract::model::HonoExport::Handler,
+                        );
                         handlers.insert(
                             id.name.to_string(),
                             HandlerShape {

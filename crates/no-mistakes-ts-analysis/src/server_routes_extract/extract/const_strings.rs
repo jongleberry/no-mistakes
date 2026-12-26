@@ -6,6 +6,7 @@ use std::collections::HashMap;
 enum LocalValue {
     Text(String),
     SearchParams,
+    Hono(usize),
     Unknown,
 }
 
@@ -41,6 +42,23 @@ impl ConstStringScopes {
             LocalValue::Text(value) => Some(value.clone()),
             _ => None,
         }
+    }
+
+    pub(super) fn bind_hono(&mut self, name: &str, index: usize) {
+        if let Some(scope) = self.scopes.last_mut() {
+            scope.insert(name.to_owned(), LocalValue::Hono(index));
+        }
+    }
+
+    pub(super) fn hono(&self, name: &str) -> Option<usize> {
+        match self.lookup(name)? {
+            LocalValue::Hono(index) => Some(*index),
+            _ => None,
+        }
+    }
+
+    pub(super) fn module_scope(&self) -> bool {
+        self.scopes.len() == 1
     }
 
     pub(super) fn is_search_params(&self, name: &str) -> bool {

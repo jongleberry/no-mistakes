@@ -156,9 +156,20 @@ impl ServerRouteVisitor<'_> {
         method: &str,
         path: &str,
     ) {
+        let site = self.route_site(call, binding, method, path);
+        self.facts.routes.push(site);
+    }
+
+    pub(super) fn route_site(
+        &self,
+        call: &CallExpression<'_>,
+        binding: &str,
+        method: &str,
+        path: &str,
+    ) -> RouteSite {
         let framework = self.framework_for(binding);
         let query_params = self.query_params_from_call(call, &self.named_handler_query_params);
-        self.facts.routes.push(RouteSite {
+        RouteSite {
             file: self.path.to_path_buf(),
             line: line_number(self.source, self.hono.registration_start(call)),
             binding: binding.to_string(),
@@ -168,7 +179,7 @@ impl ServerRouteVisitor<'_> {
             query_params,
             framework,
             implicit_head: false,
-        });
+        }
     }
 
     fn framework_for(&self, binding: &str) -> Framework {

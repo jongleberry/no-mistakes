@@ -3,6 +3,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
 
+require("./api-tests/merge-joins-native");
 require("./postgres-boolean-stringification-api.test.js");
 require("./postgres-conditional-executors-api.test.js");
 require("./api-tests/view-collation-native");

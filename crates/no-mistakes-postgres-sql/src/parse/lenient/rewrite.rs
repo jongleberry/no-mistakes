@@ -18,7 +18,7 @@ use members::action_list_matches_foreign_key;
 /// `SET DEFAULT (expression)` stay, so invalid SQL is not rewritten into a
 /// constraint PostgreSQL would accept.
 pub(super) fn rewrite_referential_set_column_lists(tokens: &mut Vec<Token>) {
-    for (open, end) in referential_set_column_list_ranges(tokens).into_iter().rev() {
+    for (_, open, end) in referential_set_column_list_ranges(tokens).into_iter().rev() {
         tokens.drain(open..end);
     }
 }
@@ -27,23 +27,43 @@ pub(super) fn rewrite_referential_set_column_lists(tokens: &mut Vec<Token>) {
 /// the structured procedural parser. The original source and occurrence tokens
 /// remain available for reporting.
 pub(crate) fn rewrite_referential_set_column_lists_located(tokens: &mut [TokenWithSpan]) {
+    rewrite_located(tokens, false);
+}
+
+/// The projected action ends at its validated list's closing parenthesis.
+/// Otherwise trimming whitespace would truncate the final constraint in a
+/// definition or ALTER action at the NULL or DEFAULT keyword.
+pub(crate) fn prepare_source_referential_actions(tokens: &mut [TokenWithSpan]) {
+    rewrite_located(tokens, true);
+}
+
+fn rewrite_located(tokens: &mut [TokenWithSpan], project_action_span: bool) {
+    if !tokens
+        .iter()
+        .any(|token| keyword_of(&token.token) == Some(Keyword::REFERENCES))
+    {
+        return;
+    }
     let plain = tokens
         .iter()
         .map(|token| token.token.clone())
         .collect::<Vec<_>>();
-    for (open, end) in referential_set_column_list_ranges(&plain) {
+    for (value, open, end) in referential_set_column_list_ranges(&plain) {
+        if project_action_span {
+            tokens[value].span.end = tokens[end - 1].span.end;
+        }
         for token in &mut tokens[open..end] {
             token.token = Token::Whitespace(Whitespace::Space);
         }
     }
 }
 
-fn referential_set_column_list_ranges(tokens: &[Token]) -> Vec<(usize, usize)> {
+fn referential_set_column_list_ranges(tokens: &[Token]) -> Vec<(usize, usize, usize)> {
     let mut ranges = Vec::new();
     let mut index = 0;
     while index < tokens.len() {
-        if let Some((open, end)) = referential_set_column_list_at(tokens, index) {
-            ranges.push((open, end));
+        if let Some((value, open, end)) = referential_set_column_list_at(tokens, index) {
+            ranges.push((value, open, end));
             index = end;
             continue;
         }
@@ -52,7 +72,7 @@ fn referential_set_column_list_ranges(tokens: &[Token]) -> Vec<(usize, usize)> {
     ranges
 }
 
-fn referential_set_column_list_at(tokens: &[Token], on_at: usize) -> Option<(usize, usize)> {
+fn referential_set_column_list_at(tokens: &[Token], on_at: usize) -> Option<(usize, usize, usize)> {
     if keyword_of(tokens.get(on_at)?) != Some(Keyword::ON) {
         return None;
     }
@@ -74,7 +94,7 @@ fn referential_set_column_list_at(tokens: &[Token], on_at: usize) -> Option<(usi
         return None;
     }
     let end = super::skip_balanced_parens(tokens, open)?;
-    action_list_matches_foreign_key(tokens, open, end, on_at).then_some((open, end))
+    action_list_matches_foreign_key(tokens, open, end, on_at).then_some((value_at, open, end))
 }
 
 pub(super) fn rewrite_drop_index_concurrently(tokens: &mut Vec<Token>) {

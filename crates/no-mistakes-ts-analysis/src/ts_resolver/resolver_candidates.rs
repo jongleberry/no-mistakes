@@ -17,6 +17,49 @@ impl ImportResolver<'_> {
         candidates
     }
 
+    /// Visit, in the order they are tried, the local files that would have
+    /// satisfied an unresolved specifier. A workspace package specifier also
+    /// gets the files its manifest names.
+    pub fn visit_unresolved_candidates(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+        visible_files: &dyn VisiblePathLookup,
+        kind: ImportKind,
+        mut visit: impl FnMut(&Path),
+    ) {
+        self.resolve_matching(specifier, importing_file, &mut |candidate, _| {
+            visit(candidate);
+            false
+        });
+        if !self.matches_alias(specifier)
+            && workspace.recognizes_specifier_from(specifier, importing_file)
+        {
+            workspace.visit_candidates_before_target(
+                specifier,
+                (importing_file, &[]),
+                None,
+                visible_files,
+                kind.into(),
+                visit,
+            );
+        }
+    }
+
+    /// TypeScript reads a type import from the declaration beside the module it
+    /// names. Ask only when nothing else matched: a value import loads the
+    /// module itself, so a declaration never satisfies it.
+    fn type_declaration(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
+        let mut found = None;
+        self.resolve_matching(specifier, importing_file, &mut |candidate, _| {
+            found = declaration_sibling(candidate)
+                .filter(|declaration| CandidateKind::File.matches(self, declaration));
+            found.is_some()
+        });
+        found
+    }
+
     fn path_alias_candidates(&self, specifier: &str) -> std::collections::BTreeSet<PathBuf> {
         let mut candidates = std::collections::BTreeSet::new();
         for (capture, replacements) in self.matching_aliases(specifier) {
@@ -101,4 +144,29 @@ impl ScopedImportResolver<'_> {
             visit_with(&self.resolver_for(importer));
         }
     }
+}
+
+impl ScopedImportResolver<'_> {
+    fn type_declaration(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
+        if let Some(resolver) = self.fixed_resolver_for(importing_file) {
+            return resolver.type_declaration(specifier, importing_file);
+        }
+        self.resolver_for(importing_file)
+            .type_declaration(specifier, importing_file)
+    }
+}
+
+/// The declaration file TypeScript reads for a module file: `x.d.mts` beside
+/// `x.mts` or `x.mjs`, `x.d.cts` beside `x.cts` or `x.cjs`, otherwise `x.d.ts`.
+pub fn declaration_sibling(path: &Path) -> Option<PathBuf> {
+    if is_declaration_path(path) {
+        return None;
+    }
+    let declaration = match path.extension()?.to_str()? {
+        "mts" | "mjs" => "d.mts",
+        "cts" | "cjs" => "d.cts",
+        "ts" | "tsx" | "js" | "jsx" => "d.ts",
+        _ => return None,
+    };
+    Some(path.with_extension(declaration))
 }

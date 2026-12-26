@@ -18,14 +18,20 @@ mod parse_path;
 mod parse_scope;
 mod parse_use;
 mod resolve;
+mod resolve_cargo_deps;
+mod resolve_cargo_manifest;
+mod resolve_cargo_workspace;
+mod resolve_generics;
 mod resolve_glob_targets;
 mod resolve_globs;
 mod resolve_helpers;
 mod resolve_index;
 mod resolve_items;
 mod resolve_methods;
+mod resolve_mod_links;
 mod resolve_modules;
 mod resolve_paths;
+mod resolve_paths_head;
 mod resolve_state;
 mod resolve_target;
 mod resolve_targets;
@@ -96,15 +102,21 @@ pub(crate) fn collect_rust_invocations(
             }
         }
     }
-    let (crate_roots, target_roots) =
-        resolve_targets::discover_target_roots(&package_roots, &files, sources);
+    let (packages, target_info) = resolve_cargo_deps::discover_package_deps(
+        root,
+        &package_roots,
+        &files,
+        sources,
+        &mut parse_errors,
+    );
     let (child_mod_files, parent_mod_files) =
-        resolve_helpers::build_mod_links(&files, &target_roots);
-    let file_crates = resolve_targets::map_file_crates(&files, &target_roots, &parent_mod_files);
+        resolve_mod_links::build_mod_links(&files, &target_info);
+    let file_crates = resolve_targets::map_file_crates(&files, &target_info, &parent_mod_files);
     let index = resolve_index::RustCallIndex::new(
         &files,
         file_crates,
-        crate_roots,
+        packages,
+        target_info,
         child_mod_files,
         parent_mod_files,
     );

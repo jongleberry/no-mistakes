@@ -100,13 +100,19 @@ pub(crate) fn check(
             };
             matched.record(file);
         }
-        findings.extend(unmatched_executors::check(
+        let mut app_findings = unmatched_executors::check(
             rule_id,
             &config_file,
             opts.import_specifier.as_deref().unwrap_or_default(),
             &profile,
             &matched,
-        ));
+        );
+        if super::entry_messages::applies_entry_message_itself(rule_id) {
+            for finding in &mut app_findings {
+                finding.message = rule.with_message(std::mem::take(&mut finding.message));
+            }
+        }
+        findings.extend(app_findings);
     }
     super::sort_findings(&mut findings);
     Ok(findings)

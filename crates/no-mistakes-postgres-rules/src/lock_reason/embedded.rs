@@ -31,17 +31,25 @@ pub struct FileFacts<'a> {
     pub followed: Option<HandOffs<'a>>,
 }
 
+pub(super) struct CallList<'a> {
+    pub(super) calls: &'a [EmbeddedSqlCall],
+    pub(super) call_spans: &'a [(u32, u32)],
+    pub(super) statements: &'a [SqlStatementFileFacts],
+    pub(super) followed: Option<HandOffs<'a>>,
+    pub(super) only_span: Option<(u32, u32)>,
+}
+
 pub fn collect(
     options: &Policy,
     rel: &str,
     facts: FileFacts<'_>,
     ts_comments: &mut TsComments<'_>,
     out: &mut FileOutcome,
-    mut record_gap: impl FnMut((u32, u32), &EmbeddedSqlCall),
+    record_gap: impl FnMut((u32, u32), &EmbeddedSqlCall),
 ) {
     let FileFacts {
         embedded,
-        mut statements,
+        statements,
         followed,
     } = facts;
     push_undeclared_executors(
@@ -49,6 +57,31 @@ pub fn collect(
         &embedded.undeclared_executor_types,
         &mut out.rule_local_gaps,
     );
+    let list = CallList {
+        calls: &embedded.calls,
+        call_spans: &embedded.call_spans,
+        statements,
+        followed,
+        only_span: None,
+    };
+    check_call_list(options, rel, list, ts_comments, out, record_gap);
+}
+
+pub(super) fn check_call_list(
+    options: &Policy,
+    rel: &str,
+    list: CallList<'_>,
+    ts_comments: &mut TsComments<'_>,
+    out: &mut FileOutcome,
+    mut record_gap: impl FnMut((u32, u32), &EmbeddedSqlCall),
+) {
+    let CallList {
+        calls,
+        call_spans,
+        mut statements,
+        followed,
+        only_span,
+    } = list;
     let mut ctx = EmbeddedCtx {
         options,
         rel,
@@ -56,8 +89,8 @@ pub fn collect(
         out,
     };
     let mut transactions = transaction::Isolation::default();
-    let mut prepared_calls = Vec::with_capacity(embedded.calls.len());
-    for (call, &span) in embedded.calls.iter().zip(&embedded.call_spans) {
+    let mut prepared_calls = Vec::with_capacity(calls.len());
+    for (call, &span) in calls.iter().zip(call_spans) {
         let (versions, remaining) = statements.split_at(variant_count(call));
         statements = remaining;
         let unresolved = is_unresolved_call(call);
@@ -75,6 +108,9 @@ pub fn collect(
     for (call, versions, unresolved, effect, span, positions) in prepared_calls {
         let prior_gaps = ctx.out.unanalyzable.len();
         let inherited = transactions.record(call, effect);
+        if only_span.is_some_and(|target| span != target) {
+            continue;
+        }
         if unresolved {
             let silent = followed.as_ref().map(|hand_offs| hand_offs.silent);
             if !silent.is_some_and(|spans| spans.contains(&call.execution_range)) {

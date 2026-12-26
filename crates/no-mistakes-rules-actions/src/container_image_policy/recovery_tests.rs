@@ -6,6 +6,7 @@ fn workflow_recovery_and_missing_sources() {
     let pinned_root = crate::rules::tests::rule_fixture_root("github-actions-pinned-hash");
     let malformed = pinned_root.join("malformed/.github/workflows/malformed.yml");
     let many_comments = pinned_root.join("cases/many-comments/.github/workflows/ci.yml");
+    let buffered_clean = pinned_root.join("cases/buffered-comments-clean/.github/workflows/ci.yml");
     let missing_wf = pinned_root.join("missing/.github/workflows/nope.yml");
     let missing_dockerfile = pinned_root.join("missing/Dockerfile");
     let sources = crate::rules::tests::TestActionsHost::new(&pinned_root, &Default::default());
@@ -24,6 +25,20 @@ fn workflow_recovery_and_missing_sources() {
         );
         assert!(!d.advisories.is_empty(), "expected advisory for {r}");
     }
+    let clean_buffered = super::workflow::test_support::scan_workflow_file(
+        &pinned_root,
+        &buffered_clean,
+        ".github/workflows/ci.yml",
+        &sources,
+        &opts,
+        Unanalyzable::Advise,
+    );
+    assert!(
+        clean_buffered.findings.is_empty() && clean_buffered.advisories.is_empty(),
+        "{:?} {:?}",
+        clean_buffered.findings,
+        clean_buffered.advisories
+    );
     let df_d = super::dockerfile::test_support::scan_dockerfile(
         &pinned_root,
         &missing_dockerfile,

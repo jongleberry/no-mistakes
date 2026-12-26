@@ -1,0 +1,3 @@
+[workspace]
+members = ["fern", "moss", "opal"]
+resolver = "2"

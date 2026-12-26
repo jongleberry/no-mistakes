@@ -39,6 +39,7 @@ fn public_call_versions_are_readable_and_legacy_construction_is_explicit() {
     let explicit = EmbeddedSqlCall {
         identifier_members: Vec::new(),
         poisoned_member: false,
+        poisoned_member_position: None,
         deferred_template: None,
         identifier_failure: None,
         unproven_receiver_evidence: None,

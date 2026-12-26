@@ -129,6 +129,38 @@ fn every_relationship_filter_that_reads_swift_facts_reports_manifest_gaps() {
 }
 
 #[test]
+fn dependents_name_a_mistyped_folder_even_when_no_package_loads() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-missing-package/fixture");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let query = |config| {
+        std::fs::copy(root.join(config), root.join(".no-mistakes.yml")).unwrap();
+        dependents_json(&root, "garden/Sources/Garden/Seed.swift", Vec::new())
+    };
+    for (config, folder) in [("mistyped.yml", "gardne"), ("root.yml", ".")] {
+        let value = query(config);
+        let diagnostics = value["diagnostics"].as_array().unwrap();
+        assert_eq!(diagnostics.len(), 1, "{value}");
+        assert_eq!(diagnostics[0]["kind"], "swift-manifest-incomplete");
+        assert_eq!(diagnostics[0]["file"], folder);
+        assert!(diagnostics[0]["detail"]
+            .as_str()
+            .unwrap()
+            .contains("tests.swift.packages"));
+    }
+    let clean = query("correct.yml");
+    assert!(
+        clean["diagnostics"].as_array().unwrap().is_empty(),
+        "{clean}"
+    );
+    assert_eq!(
+        clean["files"][0]["path"],
+        "garden/Tests/GardenTests/SeedTests.swift"
+    );
+}
+
+#[test]
 fn dependents_report_a_manifest_that_cannot_be_read() {
     let fixture = changed_root("store-not-utf8.swift.fixture");
     let root = fixture.path().canonicalize().unwrap();

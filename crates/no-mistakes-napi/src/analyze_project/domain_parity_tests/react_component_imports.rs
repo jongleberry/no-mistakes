@@ -2,13 +2,15 @@
 fn prepared_react_reports_resolve_imports_like_standalone() {
     let root = category_fixture("nextjs-fetches", "alias-imports");
     let targets = json!(["app/**/*.tsx"]);
-    let options = json!({ "root": root, "targets": targets, "assertNoFetch": true });
+    let options = json!({ "root": root, "targets": targets });
+    let check_options = json!({ "root": root, "targets": targets, "assertNoFetch": true });
 
     let analyze = parse_json(
         crate::react_analyze_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
     );
     let check = parse_json(
-        crate::react_check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+        crate::react_check_json_impl(crate::options::test_json_arg(check_options.to_string()))
+            .unwrap(),
     );
     let fetches = parse_json(
         crate::fetches_json_impl(crate::options::test_json_arg(
@@ -47,9 +49,10 @@ fn react_reports_resolve_with_a_forced_tsconfig_like_prepared() {
     let options = json!({
         "root": root,
         "targets": targets,
-        "assertNoFetch": true,
         "tsconfig": "tsconfig.app.json"
     });
+    let mut check_options = options.clone();
+    check_options["assertNoFetch"] = json!(true);
     let request = json!({
         "root": root,
         "tsconfig": "tsconfig.app.json",
@@ -63,7 +66,8 @@ fn react_reports_resolve_with_a_forced_tsconfig_like_prepared() {
         crate::react_analyze_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
     );
     let check = parse_json(
-        crate::react_check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+        crate::react_check_json_impl(crate::options::test_json_arg(check_options.to_string()))
+            .unwrap(),
     );
     let output =
         analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();

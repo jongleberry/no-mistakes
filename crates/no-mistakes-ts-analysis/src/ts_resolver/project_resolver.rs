@@ -108,4 +108,11 @@ impl ImportResolution for ProjectImportResolver<'_> {
             Self::Legacy(resolver) => resolver.mapped_paths(specifier),
         }
     }
+
+    fn mapped_prefix_paths(&self, prefix: &str, importing_file: &Path) -> Vec<PathBuf> {
+        match self {
+            Self::Scoped(resolver) => resolver.mapped_prefix_paths(prefix, importing_file),
+            Self::Legacy(resolver) => resolver.mapped_prefix_paths(prefix),
+        }
+    }
 }

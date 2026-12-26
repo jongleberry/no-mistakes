@@ -1,0 +1,9 @@
+version: 2
+projects:
+  mail:
+    root: .
+    queues:
+      enqueues: [enqueue.ts]
+      workers: [worker.ts]
+queues:
+  requiredJobOptions: [attempts]

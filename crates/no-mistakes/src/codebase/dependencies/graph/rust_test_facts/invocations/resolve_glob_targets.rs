@@ -3,13 +3,26 @@ use super::resolve_index::RustCallIndex;
 use super::resolve_state::ResolveState;
 use super::resolve_type_paths::{TypeLookup, TypeTarget};
 use super::resolve_visibility::{ModuleLookupInput, RustVisibilityCheck};
-use super::types::{ResolveScope, RustUseBinding};
+use super::types::{ResolveScope, RustFileInvocations, RustUseBinding};
 use crate::fx::{fx_map, FxHashMap};
 use std::path::Path;
 
+pub(super) type GlobUseIndex<'a> = FxHashMap<usize, Vec<&'a RustUseBinding>>;
+
+pub(super) fn build_glob_use_index(parsed: &RustFileInvocations) -> GlobUseIndex<'_> {
+    let mut by_block = fx_map();
+    for binding in parsed.uses.iter().filter(|u| u.is_glob) {
+        by_block
+            .entry(binding.block_id)
+            .or_insert_with(Vec::new)
+            .push(binding);
+    }
+    by_block
+}
+
 type PendingGlob<'a> = (&'a Path, &'a RustUseBinding);
 
-impl RustCallIndex<'_> {
+impl<'a> RustCallIndex<'a> {
     /// Resolve what every glob import names. The path of a glob can start at a
     /// name that another glob brings in, so this repeats until nothing new
     /// resolves. Each round reads only the results of the rounds before it,
@@ -103,14 +116,12 @@ impl RustCallIndex<'_> {
                 continue;
             }
             let outcome = match self.glob_targets.get(&std::ptr::from_ref(*binding)) {
-                Some(TypeTarget::Module((file, mod_path))) => {
+                Some(TypeTarget::Modules(modules)) => {
                     let target = ModuleLookupInput {
-                        file,
-                        mod_path,
                         gated: true,
                         ..input
                     };
-                    self.type_in_module(target, std::slice::from_ref(name), depth - 1, state)
+                    self.agreed_type(target, modules, std::slice::from_ref(name), depth, state)
                 }
                 Some(TypeTarget::Enum(_)) => TypeLookup::Missing,
                 None if state.assume_unrelated => TypeLookup::Missing,
@@ -124,7 +135,9 @@ impl RustCallIndex<'_> {
                     found = Some(target);
                 }
                 TypeLookup::Missing => {}
-                TypeLookup::Found(_) | TypeLookup::Undecided => undecided = true,
+                TypeLookup::Found(_) | TypeLookup::External | TypeLookup::Undecided => {
+                    undecided = true;
+                }
             }
         }
         match found {
@@ -132,5 +145,39 @@ impl RustCallIndex<'_> {
             None if undecided => TypeLookup::Undecided,
             None => TypeLookup::Missing,
         }
+    }
+
+    /// The glob imports of one module block that the viewer can see through.
+    pub(super) fn block_globs(
+        &self,
+        input: ModuleLookupInput<'_>,
+        block: usize,
+    ) -> Vec<VisibleGlob<'a>> {
+        let Some(globs) = self.glob_uses_by_file.get(input.file) else {
+            return Vec::new();
+        };
+        globs
+            .get(&block)
+            .into_iter()
+            .flatten()
+            .filter(|binding| binding.mod_path == input.mod_path)
+            .map(|binding| {
+                let owner = (input.file, input.mod_path);
+                let check = self.visible_from(input.viewer, owner, &binding.visibility);
+                (*binding, check)
+            })
+            .filter(|(_, check)| *check != RustVisibilityCheck::Hidden)
+            .collect()
+    }
+
+    /// The glob imports of a module that the viewer can see through.
+    pub(super) fn module_globs(&self, input: ModuleLookupInput<'_>) -> Vec<VisibleGlob<'a>> {
+        let Some(parsed) = self.files.get(input.file) else {
+            return Vec::new();
+        };
+        self.module_blocks(parsed, input.mod_path)
+            .into_iter()
+            .flat_map(|block| self.block_globs(input, block))
+            .collect()
     }
 }

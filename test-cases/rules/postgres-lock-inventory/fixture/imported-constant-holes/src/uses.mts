@@ -3,7 +3,7 @@ import { ACTIVE_LOCKED, MAX_PAGE_SIZE, PAGE_SIZE, PLAIN_TEXT, DAY_MS, STATUSES, 
 import { DAY_MS as BARREL_DAY_MS } from "./barrel.mts";
 import * as limits from "./constants.mts";
 import { PAGE_SIZE as PACKAGE_PAGE_SIZE } from "@acme/limits";
-import { activeMembers, firstMembers, byAge, quietByAge, byStatuses, quietByStatuses, byLimit, quietByLimit, byStatus, quietByStatus, byEnabled, quietByEnabled, byBarrelAge, quietByBarrelAge, byPackageLimit, quietByPackageLimit, byOwner, quietByOwner, byNamedOptions, quietByNamedOptions, byArrayOptions, quietByArrayOptions, byCalculated, quietByCalculated, byLike, quietByLike, byRelation, quietByRelation, holeOpaqueMethod, holeImportedCall, holeUnprovenCalc } from "./helpers.mts";
+import { activeMembers, firstMembers, byAge, quietByAge, byStatuses, quietByStatuses, byLimit, quietByLimit, byStatus, quietByStatus, byEnabled, quietByEnabled, byBarrelAge, quietByBarrelAge, byPackageLimit, quietByPackageLimit, byOwner, quietByOwner, byNamedOptions, quietByNamedOptions, byArrayOptions, quietByArrayOptions, byCalculated, quietByCalculated, byLike, quietByLike, byRelation, quietByRelation, holeOpaqueMethod, holeImportedCall, holeUnprovenCalc, byOverwrittenSpread, quietByOverwrittenSpread, bySpreadSettings } from "./helpers.mts";
 
 // A hole naming an imported constant may splice a fragment into the text.
 export async function constants() {
@@ -164,4 +164,13 @@ export async function unprovableHoles() {
   await query(holeOpaqueMethod()); // GAP
   await query(holeImportedCall()); // GAP
   await query(holeUnprovenCalc(2)); // GAP
+}
+
+// Spreading an imported object in a helper makes what it holds unknown: the
+// fragment it may overwrite is neither read nor bound away, and a lock behind
+// a member test is no longer missed.
+export async function spreadImportedObjects() {
+  await query(byOverwrittenSpread()); // GAP
+  await query(quietByOverwrittenSpread()); // GAP
+  await query(bySpreadSettings()); // LOCK
 }

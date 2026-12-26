@@ -59,6 +59,8 @@ as one navigation, and does not stop checking the rest of the test.
 
 The check follows named imports and re-exports of a shared registrar derived
 from `@playwright/test`, such as a fixture module exporting `base.extend({})`.
+It also follows a fixture module that combines those tests with `mergeTests`
+imported from `@playwright/test`, including under a local alias.
 Registrations that resolve to the same module and export share a proof within
 the check's resolver projection. Flow analysis follows the exports used by
 registrars, assertions, and page objects. A setup-only import adds no flow work.
@@ -76,6 +78,32 @@ page object and report missing assertions and actions. A substitution such
 as `` { name: `Panel ${page.url()}` } `` makes the flow `incomplete` because
 evaluating the option can run code.
 
+Common test-callback forms are lowered directly: `Promise.all([...])`,
+inline callbacks that do not capture a tracked or custom test fixture (and do
+not navigate on their own parameter, pass it to an async helper, derive a new
+page from it, or listen for page `popup` / context `page` events, such as
+`page.route` handlers), simple `const` array and object destructuring
+(without nested or rest patterns), `for…of` loops over non-empty literal
+arrays, and `try`/`finally` without `catch`. Tests with `if`, `switch`,
+`try`/`catch`, and other loops are also lowered and evaluated: proved findings
+before an uncertain control-flow block (and non-navigating branches/loops or
+`try`/`finally` without `catch`) report, while navigations pending before an
+uncertain branch, loop, or `try`/`catch` that may confirm or navigate stay
+`incomplete`. `for…of` loops over non-literal iterables bind every name in the
+loop head as an untracked value (including defaults, nested patterns, rest,
+reassigned variables, and bare assignment targets) so awaited calls or
+assertions on them stay `incomplete` rather than emitting false findings. A
+conditional early `return` inside an `if`, `switch`, loop, or `try`/`catch`
+after a navigation leaves later assertions and user actions conditional, so the
+test reports `incomplete`; a conditional `throw` aborts the test instead, so a
+guard that throws before an assertion or action stays clean. To avoid
+`incomplete`, guard with `test.skip(...)` before navigating or `throw` when a
+precondition fails. Calls and assertions on custom test fixtures or
+hook-constructed untracked page objects stay `incomplete` when they may perform
+a user action or confirm a navigation. When a test callback contains a
+statement or expression that cannot be lowered, the `incomplete` entry names it
+and its line.
+
 ### Helper functions
 
 A call that hands a page, context, locator, or page object to a plain
@@ -85,7 +113,9 @@ same file or imported through re-exports and `tsconfig` aliases. Helpers can
 call helpers, 16 deep.
 
 - A parameter takes the value the call passes, or its literal default. An
-  object literal of names, literals, and templates passes its properties.
+  object literal of names, literals, and templates passes its properties. An
+  identifier rest parameter (`...args`) forwards its remaining arguments as a
+  sequence to nested calls.
 - `maxNavigationsPerTest` and `disallowedNavigationTargetPatterns` follow
   branches, loops, `switch`, and `try` inside a helper. A target that is still
   unknown behaves like `page.goto(unknown)`.
@@ -102,13 +132,17 @@ call helpers, 16 deep.
 
 These stay `incomplete`: a namespace or object member (`nav.open(page)`), a
 wrapped function (`retry(async (page) => {})`), a function declared inside a
-`describe` or a test, a generator, rest parameters, a reassigned parameter, a
-parameter default that is not a literal, a body with `let`, destructuring, or a
+`describe` or a test, a generator, a destructured rest parameter or an
+unresolved spread argument, a reassigned parameter, a
+parameter default that is not a literal, a body with `let`, destructuring with
+rest or nesting, or a
 nested function declaration, a `for` loop over anything holding a fixture, a
 method call on an options object that holds a page, a route to a page or locator that
 the check does not track (`opener()`, `frames()`, `context.pages()`,
 `context.browser()`, `page.$()`, `locator.all()`, a `page.on()` listener,
-`dialog.page()`), and a navigating helper that is not awaited.
+`dialog.page()`), a `Promise.all([...])` that both navigates and confirms a destination (in
+either order), `test.step(...)`, an inline callback capturing a tracked or
+custom test fixture, and a navigating helper that is not awaited.
 `locator.page()` is the locator's own page, in helpers and test bodies. Write the helper as a top-level function with `const` bindings,
 and `await` it.
 
@@ -174,7 +208,9 @@ test("filters orders", async ({ page }) => {
 ## Fix
 
 Add the missing web-first assertion or user action. Use direct, ordered
-statements with static property names and stable bindings.
+statements with static property names and stable bindings. For a conditional
+early `return` after a navigation, guard with `test.skip(...)` before
+navigating or `throw` when a precondition fails.
 
 ## Options
 

@@ -1,3 +1,23 @@
+#[test]
+fn prepared_react_usages_keep_unsupported_target_errors_local() {
+    let root = category_fixture("react-traits-usages", "unsupported-target");
+    let targets = ["src/Pebble.rs", "src/Pebble.tsx"];
+    let reports = targets.map(|target| json!({ "type": "reactUsages", "target": target }));
+    let request = json!({ "root": root, "reports": reports });
+    let output =
+        analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+    let expected = targets.map(|target| {
+        let options = json!({ "root": root, "target": target });
+        parse_json(
+            crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string()))
+                .unwrap(),
+        )
+    });
+    assert_eq!(expected[0]["incompleteFiles"][0]["reason"], "parse-error");
+    assert!(expected[1].get("incompleteFiles").is_none());
+    assert_eq!(report_results(&output), expected);
+}
+
 // Components that a file does not export are followed the same way by the
 // separate call and the batch.
 
@@ -24,7 +44,7 @@ fn react_reports_follow_components_of_the_same_file_both_ways() {
         "react-same-file-child",
         "reactCheck",
         crate::react_check_json_impl,
-        options.clone(),
+        options,
     );
     let failed: std::collections::BTreeSet<&str> = findings
         .as_array()
@@ -52,7 +72,7 @@ fn react_reports_follow_components_of_the_same_file_both_ways() {
         "react-same-file-child",
         "reactAnalyze",
         crate::react_analyze_json_impl,
-        options,
+        json!({ "targets": targets }),
     );
     let collision = components
         .as_array()

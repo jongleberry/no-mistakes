@@ -146,8 +146,8 @@ impl Machine<'_> {
                         object.props.extend(inner.props);
                         object.open |= inner.open;
                     }
-                    (Entry::Spread(_), Val::Null | Val::Undef | Val::Scalar) => {}
-                    (Entry::Spread(_), Val::Unknown | Val::Plain) => {
+                    (Entry::Spread(_), Val::Null | Val::Undef) => {}
+                    (Entry::Spread(_), Val::Unknown | Val::Scalar | Val::Plain) => {
                         self.unknown_props(&mut object);
                     }
                     (Entry::Spread(_), value @ Val::Hidden(_)) => {

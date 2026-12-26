@@ -1,12 +1,10 @@
 use super::common_graph_args::GraphCommandArgs;
 use anyhow::{Context, Result};
 use clap::{Args, Subcommand};
-use no_mistakes::cli::{
-    print_json, resolve_root, root_scoped_edge_depth, with_root_relative_spellings, Format,
-};
+use no_mistakes::cli::{print_json, resolve_root, root_scoped_edge_depth, Format};
 use no_mistakes::server_routes::{
-    analyze_project_with_prepared, analyze_project_with_prepared_indexed, prepare_analysis, Edge,
-    ProjectReport, RelatedDirection,
+    analyze_project_with_prepared, analyze_project_with_prepared_indexed,
+    prepare_analysis_with_config, Edge, ProjectReport, RelatedDirection,
 };
 use std::collections::BTreeSet;
 use std::process::ExitCode;
@@ -72,31 +70,35 @@ pub(crate) fn run(args: ServerArgs) -> Result<ExitCode> {
     };
     let _ = args.common.timings;
     let prepared = trace_server_analysis("analysis.prepare", || {
-        prepare_analysis(&root, args.common.tsconfig.as_deref())
+        prepare_analysis_with_config(
+            &root,
+            args.common.tsconfig.as_deref(),
+            args.common.config.as_deref(),
+        )
     })?;
     match &args.command {
         ServerCommand::Routes { files } => {
             let report = trace_server_analysis("analysis.server", || {
                 analyze_project_with_prepared(&prepared, &args.common.filters)
             })?;
-            print_routes(&report, &with_root_relative_spellings(&root, files), format)?;
+            let files = report.resolve_roots(&root, files)?;
+            print_routes(&report, &files, format)?;
         }
         ServerCommand::Edges { roots } => {
             let report = trace_server_analysis("analysis.server", || {
                 analyze_project_with_prepared_indexed(&prepared, &args.common.filters)
             })?;
             let depth = root_scoped_edge_depth(roots, args.common.depth);
-            let edges = report.edge_view(&with_root_relative_spellings(&root, roots), depth);
+            let spellings = report.resolve_roots(&root, roots)?;
+            let edges = report.edge_view(&spellings, depth);
             print_edges(&edges, format)?;
         }
         ServerCommand::Related { roots, direction } => {
             let report = trace_server_analysis("analysis.server", || {
                 analyze_project_with_prepared_indexed(&prepared, &args.common.filters)
             })?;
-            let edges = report.related(
-                &with_root_relative_spellings(&root, roots),
-                (*direction).into(),
-            );
+            let spellings = report.resolve_roots(&root, roots)?;
+            let edges = report.related(&spellings, (*direction).into());
             print_related(roots, &edges, format)?;
         }
         ServerCommand::Contracts => {

@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/concat.rs",
           "line": 6,
-          "message": "src/concat.rs:6: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "message": "src/concat.rs:6: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "::sqlx::query!(\"SELECT id FROM accounts \" + sql);",
           "target": "offset"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.rs",
           "line": 14,
-          "message": "src/queries.rs:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "message": "src/queries.rs:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "::sqlx::query!(dynamic);",
           "target": "offset"

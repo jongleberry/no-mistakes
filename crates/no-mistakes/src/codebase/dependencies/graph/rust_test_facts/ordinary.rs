@@ -1,9 +1,9 @@
 use super::syntax;
 use crate::codebase::ts_resolver::normalize_path;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-pub(crate) struct RustProjection(pub(super) syntax::Parsed);
+pub(crate) struct RustProjection(pub(super) syntax::Parsed, BTreeMap<String, u32>);
 
 pub(crate) struct OrdinaryRustLinks {
     pub(crate) imports: Vec<String>,
@@ -20,6 +20,7 @@ pub(crate) fn ordinary_links(
 ) -> OrdinaryRustLinks {
     let parsed = syntax::project(file);
     let mut imports = BTreeSet::new();
+    let mut import_lines = BTreeMap::new();
     let mut external_paths = BTreeSet::new();
     for path in parsed
         .paths
@@ -30,34 +31,7 @@ pub(crate) fn ordinary_links(
             continue;
         }
         if !path.absolute && matches!(path.segments[0].as_str(), "crate" | "self" | "super") {
-            let mut parts: Vec<_> = module
-                .into_iter()
-                .flat_map(|m| m.split('.'))
-                .chain(path.scope.iter().map(String::as_str))
-                .collect();
-            let mut rest = path.segments.as_slice();
-            match rest[0].as_str() {
-                "crate" => {
-                    parts.clear();
-                    rest = &rest[1..];
-                }
-                "self" => rest = &rest[1..],
-                "super" => {
-                    while rest.first().is_some_and(|s| s == "super") {
-                        parts.pop();
-                        rest = &rest[1..];
-                    }
-                }
-                _ => unreachable!(),
-            }
-            parts.extend(rest.iter().map(String::as_str));
-            if path.import != Some(true) {
-                parts.pop();
-            }
-            while !parts.is_empty() {
-                imports.insert(parts.join("."));
-                parts.pop();
-            }
+            local::record_local_path(path, module, &mut imports, &mut import_lines);
             continue;
         }
         let (expanded, is_abs) = expand_external_binding(path, &parsed.bindings);
@@ -103,7 +77,7 @@ pub(crate) fn ordinary_links(
         external_paths: ExternalPaths {
             paths: external_paths.into_iter().collect(),
             includes,
-            projection: Some(RustProjection(parsed)),
+            projection: Some(RustProjection(parsed, import_lines)),
             unparsed: None,
         },
     }
@@ -151,6 +125,14 @@ pub(crate) struct ExternalPaths {
 }
 
 impl ExternalPaths {
+    /// Move the local use sites into the file facts before Cargo takes the syntax.
+    pub(crate) fn take_import_lines(&mut self) -> BTreeMap<String, u32> {
+        self.projection
+            .as_mut()
+            .map(|projection| std::mem::take(&mut projection.1))
+            .unwrap_or_default()
+    }
+
     /// Hand the projection to Cargo ownership, which must not parse again.
     pub(crate) fn into_projection(self) -> Option<RustProjection> {
         self.projection
@@ -161,12 +143,29 @@ impl ExternalPaths {
         self.projection.is_some()
     }
 
+    /// Top-level `use` bindings, keeping the first binding for each name.
+    pub(crate) fn top_bindings(&self) -> Option<crate::fx::FxHashMap<&str, &[String]>> {
+        let mut map = crate::fx::fx_map();
+        for binding in &self.parsed()?.bindings {
+            if binding.path.block.is_none()
+                && binding.path.scope.is_empty()
+                && !binding.path.segments.is_empty()
+                && binding.path.segments[0] != binding.name
+            {
+                map.entry(binding.name.as_str())
+                    .or_insert(binding.path.segments.as_slice());
+            }
+        }
+        Some(map)
+    }
+
     fn parsed(&self) -> Option<&syntax::Parsed> {
         self.projection.as_ref().map(|projection| &projection.0)
     }
 }
 
 mod borrowed;
+mod local;
 mod names;
 mod resolve;
 mod targets;

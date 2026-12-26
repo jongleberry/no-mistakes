@@ -45,7 +45,9 @@ pub fn route_from_page_relative(relative: &Path) -> Option<String> {
             continue;
         };
         let segment = segment.to_str()?;
-        if segment.starts_with('_') {
+        // A redirect loads the canonical page. A parallel slot that intercepts
+        // soft navigation cannot provide a standalone destination.
+        if segment.starts_with('_') || crate::routes::intercepted(segment) {
             return None;
         }
         if segment.starts_with('@') || (segment.starts_with('(') && segment.ends_with(')')) {

@@ -142,3 +142,19 @@ fn comment_parser_failure_falls_back_and_reports_unanalyzable() {
         "expected unanalyzable diagnostic, got {findings:?}"
     );
 }
+
+#[test]
+fn buffered_comments_within_limit_parse_cleanly() {
+    let root = case_root("buffered-comments-clean");
+    let path = root.join(".github/workflows/ci.yml");
+    let (uses_re, sha_re, version_re) = build_patterns();
+    let findings = check_file(
+        &path,
+        &root,
+        &build_exclude_globset(&[]),
+        &uses_re,
+        &sha_re,
+        &version_re,
+    );
+    assert!(findings.is_empty(), "unexpected findings: {findings:?}");
+}

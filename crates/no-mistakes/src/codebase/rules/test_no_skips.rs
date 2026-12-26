@@ -149,6 +149,7 @@ pub fn diagnostics_prepared(
                     gap = Some(reason);
                     Vec::new()
                 });
+                if gap.is_none() { gap = mounts::manifest_gap(root, targets, path); }
                 if let Some(reason) = gap {
                     let message = no_mistakes_rule_kernel::syntax::unparsed_file_message(&reason, &format!("{RULE_ID} can check it"));
                     if let Some(session) =
@@ -166,7 +167,7 @@ pub fn diagnostics_prepared(
                     }
                 }
                 if let Some(message) = &rule.message {
-                    for finding in &mut file_findings {
+                    for finding in file_findings.iter_mut().chain(&mut unknown) {
                         finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
                     }
                 }

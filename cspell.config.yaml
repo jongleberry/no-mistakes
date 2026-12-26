@@ -100,6 +100,7 @@ words:
   - cmark
   - emnapi
   - eprintln
+  - println
   - evals
   - errexit
   - errcode
@@ -131,6 +132,7 @@ words:
   - btrim
   - greppable
   - gomod
+  - gopkg
   - guardrailsrc
   - inout
   - invalidators

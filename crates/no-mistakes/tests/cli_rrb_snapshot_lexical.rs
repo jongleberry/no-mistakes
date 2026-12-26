@@ -94,6 +94,21 @@ fn csharp_no_async_void_delegate_json_matches_snapshot() {
         &[
             c("fail", fail, ".no-mistakes.yml"),
             c(
+                "broken",
+                "csharp-no-async-void-delegate/fixture/broken",
+                "../fail/.no-mistakes.yml",
+            ),
+            c(
+                "ordinary",
+                "csharp-no-async-void-delegate/fixture/ordinary",
+                "../fail/.no-mistakes.yml",
+            ),
+            c(
+                "ordinary_clean",
+                "csharp-no-async-void-delegate/fixture/ordinary-clean",
+                "../fail/.no-mistakes.yml",
+            ),
+            c(
                 "cli_config",
                 fail,
                 "../../config/csharp_no_async_void_delegate_cli_fails.yml",

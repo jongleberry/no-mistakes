@@ -1,0 +1,9 @@
+rules:
+  - rule: github-actions-workflow-script-paths
+    scope: repository
+    message: Keep script paths synced.
+    options:
+      scriptDirs:
+        - scripts
+        - tools/ci
+      unanalyzable: report

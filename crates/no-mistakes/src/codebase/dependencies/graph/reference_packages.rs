@@ -1,11 +1,13 @@
 // Which packages a referenced name is judged by.
 /// How a referenced name can lead from one file to another.
-#[derive(PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum NameMatch {
     /// By module, and by a name found anywhere in the imports.
     Open,
-    /// By module only: the same Rust package, or one in its closure.
+    /// By module only, inside the same Rust package.
     Module,
+    /// Along something the file writes that leads into another package.
+    Reached,
     /// Never: no package that compiles the source can use the target.
     Never,
 }
@@ -50,7 +52,7 @@ fn name_match(
             return NameMatch::Open;
         };
         if target.iter().any(|package| reach.contains(*package)) {
-            found = NameMatch::Module;
+            found = NameMatch::Reached;
         }
     }
     found
@@ -64,6 +66,11 @@ fn reference_target_allowed(
     reference: &str,
     (unread, target_unread): (&[rust_test_facts::UnreadInclude], &[rust_test_facts::UnreadInclude]),
 ) -> bool {
+    if kind == EdgeKind::DartReference {
+        return facts.dart_references.get(&file.path)
+            .and_then(|names| names.get(reference))
+            .is_some_and(|paths| paths.contains(&target.path));
+    }
     let imports = ReferenceImports::for_kind(kind, file, facts);
     let source_packages = compiling_packages(kind, facts, file, unread);
     let target_packages = compiling_packages(kind, facts, target, target_unread);
@@ -79,6 +86,16 @@ fn reference_target_allowed(
         NameMatch::Open => imports.allows(file, target, reference, true),
         NameMatch::Module => {
             written() || imports.allows(file, target, reference, false) || lost()
+        }
+        NameMatch::Reached => {
+            written()
+                || lost()
+                || Written::new(facts, file).links(
+                    target,
+                    facts.rust_members.get(&target.path),
+                    &imports,
+                    reference,
+                )
         }
         NameMatch::Never => written(),
     }
@@ -125,4 +142,16 @@ pub(crate) fn declared_lost_names(
     let hiding = lost.names.iter();
     let hiding = hiding.filter(|name| user.references.contains(name) && hides(name));
     hiding.cloned().collect()
+}
+
+// Dart resolves both written URIs and visible names to files in the frontend.
+// The import strings retained for symbol reports are not unique across packages.
+fn emit_dart_edges(facts: &LangFactMap, edges: &mut Vec<Edge>, interner: &PathInterner) {
+    for file in facts.files.values() {
+        push_file_edges(edges, &file.path, &file.resolved_imports, EdgeKind::DartImport, interner);
+    }
+    for (path, names) in &facts.dart_references {
+        let targets: BTreeSet<_> = names.values().flatten().collect();
+        push_file_edges(edges, path, targets, EdgeKind::DartReference, interner);
+    }
 }

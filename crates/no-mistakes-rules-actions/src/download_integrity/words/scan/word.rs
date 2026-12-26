@@ -7,7 +7,7 @@ use super::super::shell_syntax::{
     quoted_special_len,
 };
 use super::Scan;
-use variadic::is_braced_variadic;
+pub(in crate::download_integrity::words) use variadic::is_braced_variadic;
 
 impl Scan<'_> {
     pub(super) fn quoted(&mut self, ch: char) -> bool {

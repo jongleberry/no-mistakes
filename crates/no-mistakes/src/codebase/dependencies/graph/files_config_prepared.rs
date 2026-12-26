@@ -9,6 +9,7 @@ pub struct PreparedGraphConfig {
     playwright_preparation_failures: Vec<PlaywrightPreparationFailure>,
     playwright_settings: Vec<crate::codebase::playwright_facts::Settings>,
     no_page_specs: bool,
+    navigation_closure: bool,
     workspace: std::sync::Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
     workflow_documents: Option<std::sync::Arc<crate::codebase::ci_workflows::ParsedWorkflowSet>>,
     workflow_inputs:
@@ -63,6 +64,7 @@ impl PreparedGraphConfig {
             catalog.map(std::sync::Arc::as_ref),
         )?;
         if let Some(plan) = merged.as_mut() {
+            plan.navigation_closure = self.navigation_closure;
             let workspace = std::sync::Arc::clone(&self.workspace);
             if let Some(catalog) = catalog {
                 plan.configure_module_resolution_with_catalog(
@@ -163,6 +165,7 @@ fn prepare_graph_config_inner(
         playwright_preparation_failures,
         playwright_settings,
         no_page_specs,
+        navigation_closure: plan.playwright_routes && !no_page_specs,
         workspace: workspace.unwrap_or_else(|| {
             std::sync::Arc::new(
                 crate::codebase::package_analysis::load_indexed_from_source_store(
@@ -184,10 +187,12 @@ pub fn ts_fact_plan_and_context_for_plan_with_prepared(
     prepared: &PreparedGraphConfig,
 ) -> (TsFactPlan, TsFactContext) {
     (
-        scoped_ts_fact_plan(plan, prepared.options.as_ref(), prepared.playwright_scope()),
+        effective_ts_fact_plan(plan, prepared.options.as_ref()),
         ts_fact_context_from_options(root, plan, prepared.options.as_ref()),
     )
 }
+
+include!("files_config_prepared/cross_language.rs");
 
 include!("files_config_prepared/partial.rs");
 

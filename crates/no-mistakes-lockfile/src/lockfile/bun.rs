@@ -4,6 +4,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 
 pub(in crate::lockfile) mod jsonc;
+mod patches;
 use jsonc::parse_document;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,14 +24,12 @@ pub fn parse_checked(content: &str) -> Result<Vec<ResolvedPackage>, BunValidatio
 
 fn parse_inner(content: &str, strict: bool) -> Result<Vec<ResolvedPackage>, BunValidationError> {
     let root = parse_document(content)?;
-    if strict {
-        if let Some(overrides) = root.get("overrides") {
-            if !overrides.is_object() {
-                return Err(BunValidationError::Malformed);
-            }
-        }
+    let overrides = root.get("overrides");
+    if strict && overrides.is_some_and(|value| !value.is_object()) {
+        return Err(BunValidationError::Malformed);
     }
     let workspaces = parse_workspaces(root.get("workspaces"), strict)?;
+    let patches = patches::paths(&root, strict)?;
     let Some(packages) = root.get("packages").and_then(Value::as_object) else {
         return if strict {
             Err(BunValidationError::Malformed)
@@ -41,7 +40,14 @@ fn parse_inner(content: &str, strict: bool) -> Result<Vec<ResolvedPackage>, BunV
     let mut emitted_workspaces = HashSet::new();
     let mut resolved = Vec::new();
     for (name, entry) in packages {
-        match parse_entry(name, entry, &workspaces, &mut emitted_workspaces, strict) {
+        match parse_entry(
+            name,
+            entry,
+            &workspaces,
+            &mut emitted_workspaces,
+            patches,
+            strict,
+        ) {
             Some(pkg) => resolved.push(pkg),
             None if strict => return Err(BunValidationError::Malformed),
             None => {}
@@ -110,6 +116,7 @@ fn parse_entry(
     entry: &Value,
     workspaces: &WorkspaceMap,
     emitted_workspaces: &mut HashSet<String>,
+    patches: Option<&serde_json::Map<String, Value>>,
     strict: bool,
 ) -> Option<ResolvedPackage> {
     if name.is_empty() {
@@ -153,6 +160,7 @@ fn parse_entry(
     if fingerprint.is_empty() && kind != ResolutionKind::Registry {
         fingerprint = raw_ref.to_string();
     }
+    patches::include_path(&mut fingerprint, specifier, patches);
     Some(ResolvedPackage {
         name: pkg_name.to_string(),
         version,

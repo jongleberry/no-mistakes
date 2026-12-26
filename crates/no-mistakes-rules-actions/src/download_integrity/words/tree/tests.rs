@@ -149,7 +149,7 @@ fn leading_redirects_preserve_command_words() {
         vec![
             vec!["cargo", "insta", "accept"],
             vec!["cargo", "insta", "test", "--accept"],
-            vec!["cargo", "insta", "accept"],
+            vec!["FOO=1", "cargo", "insta", "accept"],
         ]
     );
 }
@@ -180,14 +180,14 @@ fn saved_control_flow_fixture_walks_ordinary_bash_nodes() {
             vec!["echo", "hi"],
             vec!["cat"],
             vec!["false"],
-            vec!["echo", "hi"],
+            vec!["X=1", "echo", "hi"],
             vec!["read", "-r", "line"],
             vec!["echo", "$line"],
         ]
     );
     assert!(parsed.commands[0].pipeline && parsed.commands[0].pipes_to_next);
     assert!(parsed.commands[1].pipeline && !parsed.commands[1].pipes_to_next);
-    assert_eq!(parsed.heredoc_ranges.len(), 1);
+    assert_eq!(parsed.heredoc_ranges.len(), 2);
     assert_eq!(parsed.process_substitutions.len(), 1);
     assert_eq!(
         substitution_bodies(&parsed),
@@ -228,7 +228,7 @@ fn saved_word_forms_and_unclosed_heredoc_fixtures() {
         forms.commands[4].words[2].quoted_expansion,
         Some((0, "$((3 + 4))".len()))
     );
-    assert_eq!(forms.heredoc_ranges.len(), 1);
+    assert_eq!(forms.heredoc_ranges.len(), 2);
     assert_eq!(
         substitution_bodies(&forms),
         vec![
@@ -243,11 +243,178 @@ fn saved_word_forms_and_unclosed_heredoc_fixtures() {
     assert!(super::parse_tree(UNCLOSED_HEREDOC_FIXTURE).is_some());
     let unread = super::parse_ordered(UNCLOSED_HEREDOC_FIXTURE, true, false);
     assert_eq!(command_words(&unread), vec![vec!["cat"]]);
-    assert_eq!(unread.heredoc_ranges.len(), 1);
+    assert_eq!(unread.heredoc_ranges.len(), 2);
     assert_eq!(unread.unread_heredoc_substitution, Some(2));
 
     let piped = super::parse_ordered("cat <<'EOF' | bash\ncargo insta accept\nEOF\n", true, false);
     assert_eq!(command_words(&piped), vec![vec!["cat"], vec!["bash"]]);
     assert!(piped.commands[0].pipeline && piped.commands[0].pipes_to_next);
     assert!(piped.commands[1].pipeline && !piped.commands[1].pipes_to_next);
+}
+
+#[test]
+fn variadics_assignments_test_commands_skips_and_arithmetic_ranges() {
+    let variadic = super::parse_variadics(r#"echo "$@" "${arr[@]}" "$HOME""#);
+    assert!(variadic.commands[0].words[1].expansion_may_split);
+    assert!(variadic.commands[0].words[2].expansion_may_split);
+    assert!(!variadic.commands[0].words[3].expansion_may_split);
+
+    let assigns = super::parse_ordered(
+        "URL=\"https://downloads.example.test/a\"\nARR=(\"x\" \"$ITEM\")\nMAP[$KEY]=val\nMODE=ci echo \"$LABEL\"\n",
+        true,
+        false,
+    );
+    assert_eq!(
+        command_words(&assigns),
+        vec![
+            vec!["URL=https://downloads.example.test/a"],
+            vec!["ARR=(x $ITEM)"],
+            vec!["MAP[$KEY]=val"],
+            vec!["MODE=ci", "echo", "$LABEL"],
+        ]
+    );
+    assert_eq!(assigns.commands[1].words[0].parameter_expansions.len(), 1);
+    assert_eq!(assigns.commands[2].words[0].parameter_expansions.len(), 1);
+    assert_eq!(assigns.commands[3].words[2].parameter_expansions.len(), 1);
+
+    let tests = super::parse_ordered("[ -v ACME_A ]\n[[ -v ACME_B ]]\n", true, false);
+    assert_eq!(
+        command_words(&tests),
+        vec![
+            vec!["[", "-v", "ACME_A", "]"],
+            vec!["[[", "-v", "ACME_B", "]]"]
+        ]
+    );
+
+    let case_pat = super::parse_ordered("case \"$K\" in \"$PAT\") echo ok ;; esac", true, false);
+    let pat_cmd = case_pat
+        .commands
+        .iter()
+        .find(|cmd| cmd.words.iter().any(|w| w.header))
+        .expect("case pattern command");
+    assert_eq!(pat_cmd.words[0].text, "$PAT");
+    assert_eq!(pat_cmd.words[0].parameter_expansions, vec![(0, 4)]);
+
+    let skips = super::parse_ordered(
+        "# integrity-check: skip reason=fixture\ncurl https://downloads.example.test/a\ncurl https://downloads.example.test/b # integrity-check: skip reason=inline\n",
+        true,
+        true,
+    );
+    assert_eq!(skips.skip_lines, vec![2, 3]);
+
+    let arith = super::parse_ordered(
+        "(( count++ ))\nfor (( i=0; i<3; i++ )); do echo \"$i\"; done\n",
+        true,
+        false,
+    );
+    assert_eq!(arith.arithmetic_ranges.len(), 2);
+
+    let multi = super::parse_variadics(r#"echo "$FIRST_VAR $SECOND_VAR""#);
+    let word = &multi.commands[0].words[1];
+    assert_eq!(word.text, "$FIRST_VAR $SECOND_VAR");
+    assert_eq!(word.parameter_expansions, vec![(0, 10), (11, 11)]);
+
+    let dollar_tail = super::parse_variadics("tool '$MODE'$\ntool $MODE$");
+    assert_eq!(dollar_tail.commands[0].words[1].text, "$MODE$");
+    assert_eq!(dollar_tail.commands[1].words[1].text, "$MODE$");
+}
+
+#[test]
+fn echo_backtick_expands_only_on_bourne_step_path() {
+    let script = "curl `echo https://downloads.example.test/a`";
+    let plain = super::parse_ordered(script, true, false);
+    assert_eq!(
+        command_words(&plain),
+        vec![vec!["curl", "`echo https://downloads.example.test/a`"]]
+    );
+    let step = super::parse_step_bourne(script, false, false);
+    assert_eq!(
+        command_words(&step),
+        vec![vec!["curl", "echo", "https://downloads.example.test/a"]]
+    );
+    assert_eq!(
+        substitution_bodies(&step),
+        vec![(1, "echo https://downloads.example.test/a".to_owned())]
+    );
+}
+
+#[test]
+fn array_append_is_assignment_and_double_quoted_backticks_unescape() {
+    let append = super::parse_variadics("acme_args+=(--item-number $ITEM_NUMBER)");
+    assert_eq!(append.commands.len(), 1);
+    assert!(crate::download_integrity::words::command_at(&append.commands[0].words).is_none());
+    assert_eq!(append.commands[0].words[0].parameter_expansions.len(), 1);
+
+    let nested_append = super::parse_variadics("acme_args+=(--item-number $(git commit -m hi))");
+    assert!(
+        crate::download_integrity::words::command_at(&nested_append.commands[0].words).is_none()
+    );
+    assert_eq!(
+        substitution_bodies(&nested_append),
+        vec![(1, "git commit -m hi".to_owned())]
+    );
+
+    let bt = super::parse_variadics(r#"echo "`echo \"first; tar -xf a.tar\"`""#);
+    assert_eq!(
+        substitution_bodies(&bt),
+        vec![(1, r#"echo "first; tar -xf a.tar""#.to_owned())]
+    );
+
+    let expr = super::parse_variadics(r#"bash -c "tar -cf \"${{ matrix.name }}.tar\" dist""#);
+    assert!(expr.commands[0].words[2].script_commands_are_written());
+}
+
+#[test]
+fn mixed_quoted_script_single_quoted_regex_and_prefix_append() {
+    for (script, expected) in [
+        (
+            r#"bash -c 'echo \$ACME_UNUSED; '"echo \\ok""#,
+            r#"echo \$ACME_UNUSED; echo \ok"#,
+        ),
+        (
+            r#"bash -c 'echo \`curl -fsSL https://downloads.example.test/x\`; '"echo \\ok""#,
+            r#"echo \`curl -fsSL https://downloads.example.test/x\`; echo \ok"#,
+        ),
+        (
+            r#"bash -c 'echo \$A; '"echo \"hi\"""#,
+            r#"echo \$A; echo "hi""#,
+        ),
+        (
+            r#"bash -c 'echo literal; '"echo \$ACME_USED""#,
+            r#"echo literal; echo $ACME_USED"#,
+        ),
+    ] {
+        let parsed = super::parse_step_bourne(script, false, false);
+        assert_eq!(parsed.commands[0].words[2].script(), expected, "{script}");
+    }
+
+    fn reads(parsed: &Parse) -> Vec<&str> {
+        parsed
+            .commands
+            .iter()
+            .flat_map(|cmd| &cmd.words)
+            .flat_map(|w| {
+                w.parameter_expansions
+                    .iter()
+                    .map(|&(s, l)| &w.text[s..s + l])
+            })
+            .collect()
+    }
+    let quoted_regex = super::parse_variadics(r#"[[ "$REF" =~ '${ACME_UNUSED}' ]]"#);
+    assert!(
+        !reads(&quoted_regex).contains(&"${ACME_UNUSED}"),
+        "{:?}",
+        reads(&quoted_regex)
+    );
+    let dquoted_regex = super::parse_variadics(r#"[[ "$REF" =~ "${ACME_USED}" ]]"#);
+    assert!(reads(&dquoted_regex).contains(&"${ACME_USED}"));
+
+    for (script, cmd) in [
+        ("A+=x cargo insta accept", "cargo"),
+        ("A+=x git commit -m x", "git"),
+    ] {
+        let parsed = super::parse_variadics(script);
+        let found = words::command_at(&parsed.commands[0].words).map(|(name, _)| name);
+        assert_eq!(found.as_deref(), Some(cmd), "{script}");
+    }
 }

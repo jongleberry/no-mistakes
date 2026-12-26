@@ -31,16 +31,15 @@ pub trait ImportResolverFacade: Sync {
         )
     }
 
-    /// Resolve one runtime import operation. TypeScript-only resolution does
-    /// not depend on the operation, but workspace package fallbacks use it to
-    /// select the matching conditional export.
+    /// A type-only import can read a declaration beside the JavaScript
+    /// implementation. Keep the shared raw lookup independent of load kind.
     fn resolve_for_load(
         &self,
         specifier: &str,
         importing_file: &Path,
-        _kind: ImportKind,
+        kind: ImportKind,
     ) -> Option<PathBuf> {
-        self.resolve(specifier, importing_file)
+        local_target(self, self.resolve(specifier, importing_file), kind)
     }
 
     /// True when the importing file's project uses `verbatimModuleSyntax`,
@@ -84,8 +83,13 @@ pub trait ImportResolverFacade: Sync {
 
     /// The paths that `paths` and `baseUrl` of the importer's tsconfig give, best
     /// first, without the extensions and index files that an import may leave out.
-    /// Empty by default: only a facade that a module URL lookup uses has to answer.
+    /// Empty by default: a facade used for module URL lookups or graph building has to answer.
     fn mapped_paths(&self, _specifier: &str, _importing_file: &Path) -> Vec<PathBuf> {
+        Vec::new()
+    }
+
+    /// Exact and narrower wildcard tsconfig `paths` entries whose alias prefix starts with `prefix`.
+    fn mapped_prefix_paths(&self, _prefix: &str, _importing_file: &Path) -> Vec<PathBuf> {
         Vec::new()
     }
 }
@@ -133,9 +137,14 @@ impl ImportResolverFacade for ImportResolver<'_> {
     fn mapped_paths(&self, specifier: &str, _importing_file: &Path) -> Vec<PathBuf> {
         ImportResolver::mapped_paths(self, specifier)
     }
+
+    fn mapped_prefix_paths(&self, prefix: &str, _importing_file: &Path) -> Vec<PathBuf> {
+        ImportResolver::mapped_prefix_paths(self, prefix)
+    }
 }
 
 include!("scoped_facade/scoped_impl.rs");
+include!("scoped_facade/local_target.rs");
 
 /// Falls back to workspace package manifests for specifiers the wrapped
 /// resolver leaves unresolved, so `@scope/package`, its `exports` subpaths, and

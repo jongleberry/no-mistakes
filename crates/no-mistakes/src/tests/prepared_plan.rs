@@ -169,6 +169,14 @@ pub(crate) fn javascript_dependency_framework(framework: Option<TestFramework>) 
     )
 }
 
+impl PreparedTestPlanRequest {
+    pub(crate) fn prepared_graph_config(
+        &self,
+    ) -> &no_mistakes::codebase::dependencies::graph::PreparedGraphConfig {
+        &self.prepared_graph_config
+    }
+}
+
 #[path = "prepared_plan_discovery.rs"]
 mod prepared_plan_discovery;
 

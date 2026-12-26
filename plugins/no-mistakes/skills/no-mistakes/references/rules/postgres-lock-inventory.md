@@ -138,10 +138,13 @@ That SQL, with only the transaction and literal values beside it, is read like
 executor SQL, so its locks are listed. An undeclared function is not read, and
 passing it a value adds no gap. Queries in a visible transaction callback still
 count, also when the callback joins the open transaction:
-`beginTransaction({ query: tx }, async (inner) => ...)`. In that callback, SQL that
-cannot be read is a gap. The options object may be written at the call, built
-before it, or made with a spread, as in `{ ...settings }`, in a helper and in the
-function that opens the transaction.
+`beginTransaction({ query: tx }, async (inner) => ...)`, when the callback is
+passed by name, or when it takes a destructured `{ query }` parameter. In that
+callback, SQL that cannot be read is a gap, and a callback passed to a
+configured executor factory that cannot be read leaves a gap instead; non-opener
+hooks such as `onCommit` stay quiet. The options object may be written at the
+call, built before it, or made with a spread, as in `{ ...settings }`, in a
+helper and in the function that opens the transaction.
 
 Some declared SQL is left out with no gap, so a missing lock site is not proof
 that there is no lock. See "What is still not seen" in

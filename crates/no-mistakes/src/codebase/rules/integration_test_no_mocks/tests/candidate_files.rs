@@ -58,7 +58,7 @@ fn project_scoped_test_target_rules_intersect_project_and_test_filters() {
         &skip,
         &target_roots,
         &config.rules[0],
-        &VisiblePathSnapshot::new(&root),
+        Some(&VisiblePathSnapshot::new(&root)),
     );
 
     assert_eq!(files, vec![integration]);

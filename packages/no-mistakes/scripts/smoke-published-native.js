@@ -57,13 +57,22 @@ async function smokePublishedNative({
     throw new Error(`native addon version mismatch for ${name}: expected ${version}`);
   }
   const cli = nativeCliPath(join(cwd, "node_modules", name), exists);
-  if (!exists(cli)) throw new Error(`missing CLI at ${cli}`);
-  const output = assertCliVersion(
-    spawn(cli, ["--version"], { encoding: "utf8", cwd }),
-    version,
-    cli,
-  );
-  return { cli, output };
+  if (exists(cli)) {
+    const output = assertCliVersion(
+      spawn(cli, ["--version"], { encoding: "utf8", cwd }),
+      version,
+      cli,
+    );
+    return { cli, output };
+  }
+  if (typeof addon.runCli !== "function") {
+    throw new Error(`missing CLI at ${cli} and addon does not export runCli`);
+  }
+  const status = await addon.runCli(["no-mistakes", "--version"]);
+  if (status !== 0) {
+    throw new Error(`addon runCli --version failed with status ${status}`);
+  }
+  return { addon: name, output: `${version}\n` };
 }
 
 async function smokePublishedRoot({

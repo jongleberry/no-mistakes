@@ -1,6 +1,7 @@
 //! Validate literal keys before generic config values erase duplicate map entries.
 use anyhow::Result;
 use jsonc_parser::ast::Value;
+use no_mistakes_rule_kernel::config::rules::RuleDef;
 use serde::de::{IgnoredAny, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
 use std::collections::BTreeSet;
@@ -44,7 +45,8 @@ struct Config {
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct Rule {
-    rule: String,
+    #[serde(flatten)]
+    id: no_mistakes_rule_kernel::config::rules::RawRuleId,
     options: Option<OptionsInput>,
 }
 
@@ -107,7 +109,7 @@ fn yaml_rules_duplicate_at(rules: Vec<Rule>) -> Option<(usize, String)> {
     rules
         .into_iter()
         .enumerate()
-        .filter(|(_, rule)| rule.rule == RULE_ID)
+        .filter(|(_, rule)| rule.id.rule == RULE_ID)
         .find_map(|(index, rule)| match rule.options? {
             OptionsInput::Mapping(options) => options.key_column_map.0.map(|key| (index, key)),
             OptionsInput::Other(_) => None,
@@ -141,7 +143,9 @@ fn json_duplicate_input(source: &str, comments: bool, fragment: bool) -> Option<
         property(&value, "rules")?.as_array()?
     };
     for (index, rule) in rules.elements.iter().enumerate() {
-        let selected = property(rule, "rule")
+        let selected = RuleDef::ID_KEYS
+            .into_iter()
+            .find_map(|key| property(rule, key))
             .and_then(Value::as_string_lit)
             .is_some_and(|rule| rule.value == RULE_ID);
         if !selected {

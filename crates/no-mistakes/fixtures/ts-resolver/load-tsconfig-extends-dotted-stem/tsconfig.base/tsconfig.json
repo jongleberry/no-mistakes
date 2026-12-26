@@ -1,0 +1,1 @@
+{ "compilerOptions": { "paths": { "@directory": ["../src/app.ts"] } } }

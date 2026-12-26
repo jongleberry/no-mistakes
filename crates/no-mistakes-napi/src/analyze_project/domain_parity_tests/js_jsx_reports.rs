@@ -81,7 +81,10 @@ fn react_reports_keep_their_arrays_and_name_the_unread_file_on_request() {
             "ui/Broken.tsx",
         ),
     ] {
-        let mut options = json!({ "targets": [target], "assertNoFetch": true });
+        let mut options = json!({ "targets": [target] });
+        if report == "reactCheck" {
+            options["assertNoFetch"] = json!(true);
+        }
         let array = same_both_ways(fixture, report, call, options.clone());
         options["includeDiagnostics"] = json!(true);
         let object = same_both_ways(fixture, report, call, options);
@@ -89,6 +92,22 @@ fn react_reports_keep_their_arrays_and_name_the_unread_file_on_request() {
         assert_eq!(unread(&object), [file], "{report}");
         assert!(!array.as_array().unwrap().is_empty(), "{report}");
     }
+}
+
+#[test]
+fn react_check_validates_unmatched_targets_only_when_enabled() {
+    let root = category_fixture("nextjs-fetches", "disabled-react-check");
+    let call = crate::react_check_json_impl;
+    let mut options = json!({ "targets": ["MissingBloom.tsx"] });
+    let standalone = parse_json(separate(call, &root, &options).unwrap());
+    assert_eq!(standalone, json!([]));
+    assert_eq!(batched(&root, "reactCheck", &options).unwrap(), [standalone]);
+
+    options["assertNoFetch"] = json!(true);
+    let error = separate(call, &root, &options).unwrap_err().reason.clone();
+    assert!(error.contains("frontend root not found"), "{error}");
+    let batch = batched(&root, "reactCheck", &options).unwrap_err().reason.clone();
+    assert_eq!(batch, error);
 }
 
 #[test]
@@ -148,8 +167,10 @@ fn files_that_are_not_js_are_named_both_ways() {
             ("reactAnalyze", crate::react_analyze_json_impl as Call),
             ("reactCheck", crate::react_check_json_impl),
         ] {
-            let options =
-                json!({ "targets": targets, "assertNoFetch": true, "includeDiagnostics": true });
+            let mut options = json!({ "targets": targets, "includeDiagnostics": true });
+            if report == "reactCheck" {
+                options["assertNoFetch"] = json!(true);
+            }
             let value = same_both_ways(fixture, report, call, options);
             assert!(unread(&value).iter().any(|file| file.ends_with(broken)), "{fixture}");
         }

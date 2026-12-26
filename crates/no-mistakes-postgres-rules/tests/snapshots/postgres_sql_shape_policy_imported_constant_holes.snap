@@ -157,6 +157,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
+          "line": 173,
+          "message": "src/uses.mts:173: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "await query(byOverwrittenSpread()); // GAP",
+          "target": "not-in-subquery"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 174,
+          "message": "src/uses.mts:174: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "await query(quietByOverwrittenSpread()); // GAP",
+          "target": "not-in-subquery"
+        },
+        {
+          "file": "src/uses.mts",
           "line": 96,
           "message": "src/uses.mts:96: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",

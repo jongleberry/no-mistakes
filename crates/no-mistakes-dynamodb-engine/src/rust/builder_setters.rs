@@ -14,7 +14,6 @@ pub(super) fn apply_structured_setter(
     chain_step: &ChainStep<'_>,
     fact: &mut DynamoOperationFact,
     attrs: &mut BTreeSet<String>,
-    dynamic_item: &mut bool,
     accum: &mut BuilderAccum,
     local_vecs: &[FxHashMap<String, Option<usize>>],
 ) {
@@ -28,15 +27,18 @@ pub(super) fn apply_structured_setter(
                 {
                     fact.partition_key_literal = lit.clone();
                 }
-                if let Some(val) = lit {
-                    fact.written_string_attributes.insert(k.clone(), val);
-                }
+                // This call replaces what the paths before it wrote.
+                fact.path_string_attributes.remove(&k);
+                match lit {
+                    Some(val) => fact.written_string_attributes.insert(k.clone(), val),
+                    None => fact.written_string_attributes.remove(&k),
+                };
                 attrs.insert(k);
             } else {
-                *dynamic_item = true;
+                accum.dynamic_item = true;
             }
         }
-        "set_item" | "set_key" => *dynamic_item = true,
+        "set_item" | "set_key" => accum.dynamic_item = true,
         "request_items" => {
             let table = args.first().and_then(|e| eval_rust_str(e));
             let count = args.get(1).and_then(|e| count_keys_or_writes(e));

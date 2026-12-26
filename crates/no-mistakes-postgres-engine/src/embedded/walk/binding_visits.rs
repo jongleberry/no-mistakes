@@ -178,7 +178,7 @@ impl<'a> ScopeVisitor<'a> {
                 }
                 self.bind_receiver_alias(name.name.as_str(), init);
                 if self.declaring_plain_const {
-                    self.bind_aggregate_receivers(name.name.as_str(), init);
+                    self.bind_aggregate_receivers(name.name.as_str(), start, init);
                 }
             }
         }

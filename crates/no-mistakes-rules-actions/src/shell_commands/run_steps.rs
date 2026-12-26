@@ -1,6 +1,7 @@
 //! The `run` scripts of a workflow or composite action that a POSIX shell runs.
 
 use crate::docker_build_secrets::secret_expr::mask_github_expressions;
+use crate::run_scripts::{is_bourne_shell, is_bourne_step};
 use crate::yaml_document::{Document, Kind};
 use std::ops::Range;
 
@@ -11,6 +12,19 @@ pub struct RunStep {
     pub text: String,
     /// The bytes of the YAML scalar that holds the script.
     pub span: Range<usize>,
+    /// The job key, or empty for a composite action.
+    pub job: String,
+    /// The index of the step in its job.
+    pub step: usize,
+    pub(crate) root: usize,
+    pub(crate) job_node: Option<usize>,
+    pub(crate) step_node: usize,
+}
+
+struct Scope {
+    job: String,
+    job_node: Option<usize>,
+    root: usize,
 }
 
 /// Every `jobs.*.steps[*].run` and `runs.steps[*].run`, leaving out steps for
@@ -19,17 +33,40 @@ pub fn run_steps(source: &str) -> Vec<RunStep> {
     let Some(document) = Document::parse_with_scalars(source) else {
         return Vec::new();
     };
+    let mut steps = run_step_occurrences(&document, source, 0);
+    steps.sort_by_key(|step| step.span.start);
+    // An aliased step or script is one piece of source.
+    steps.dedup_by_key(|step| step.span.start);
+    steps
+}
+
+pub(crate) fn run_step_occurrences(
+    document: &Document,
+    source: &str,
+    start_root: usize,
+) -> Vec<RunStep> {
     let mut steps = Vec::new();
-    for &root in document.roots() {
+    for &root in document.roots().iter().skip(start_root) {
         if let Some(runs) = document.field(root, "runs") {
-            collect(&document, source, runs, None, &mut steps);
+            collect(
+                &document,
+                source,
+                runs,
+                None,
+                Scope {
+                    job: String::new(),
+                    job_node: None,
+                    root,
+                },
+                &mut steps,
+            );
         }
         let workflow_shell = default_shell(&document, root);
         let jobs = document
             .field(root, "jobs")
             .and_then(|id| document.mapping(id))
             .unwrap_or_default();
-        for &[_, job] in jobs.as_chunks::<2>().0 {
+        for &[key, job] in jobs.as_chunks::<2>().0 {
             let shell = default_shell(&document, job)
                 .or(workflow_shell)
                 .map(posix_template);
@@ -38,12 +75,20 @@ pub fn run_steps(source: &str) -> Vec<RunStep> {
                     .field(job, "runs-on")
                     .is_some_and(|id| names_windows(&document, id));
             let fallback = shell.or(windows.then_some(false));
-            collect(&document, source, job, fallback, &mut steps);
+            collect(
+                &document,
+                source,
+                job,
+                fallback,
+                Scope {
+                    job: key_name(&document, key),
+                    job_node: Some(job),
+                    root,
+                },
+                &mut steps,
+            );
         }
     }
-    steps.sort_by_key(|step| step.span.start);
-    // An aliased step or script is one piece of source.
-    steps.dedup_by_key(|step| step.span.start);
     steps
 }
 
@@ -52,25 +97,26 @@ fn collect(
     source: &str,
     owner: usize,
     default_posix: Option<bool>,
+    scope: Scope,
     out: &mut Vec<RunStep>,
 ) {
     let steps = document
         .field(owner, "steps")
         .and_then(|id| document.sequence(id));
-    for &step in steps.unwrap_or_default() {
+    for (index, &step) in steps.unwrap_or_default().iter().enumerate() {
         let Some(run) = document.field(step, "run") else {
             continue;
         };
         let shell = document
             .field(step, "shell")
             .and_then(|id| document.scalar(id));
-        if !shell.map(posix_template).or(default_posix).unwrap_or(true) {
-            continue;
-        }
         let node = document.resolved(run);
         let (Kind::String(text), Some(span)) = (&node.kind, node.bytes.clone()) else {
             continue;
         };
+        if !is_bourne_step(shell, default_posix.unwrap_or(true)) {
+            continue;
+        }
         let Some(script) = mask_github_expressions(text) else {
             continue;
         };
@@ -79,9 +125,21 @@ fn collect(
                 script,
                 text: text.clone(),
                 span,
+                job: scope.job.clone(),
+                step: index,
+                root: scope.root,
+                job_node: scope.job_node,
+                step_node: step,
             });
         }
     }
+}
+
+fn key_name(document: &Document, key: usize) -> String {
+    document
+        .scalar_or_primitive(key)
+        .unwrap_or_default()
+        .to_owned()
 }
 
 fn default_shell(document: &Document, owner: usize) -> Option<&str> {
@@ -90,8 +148,7 @@ fn default_shell(document: &Document, owner: usize) -> Option<&str> {
 }
 
 fn posix_template(shell: &str) -> bool {
-    let head = shell.split_whitespace().next().unwrap_or(shell);
-    super::nested::is_shell(head.rsplit(['/', '\\']).next().unwrap_or(head))
+    is_bourne_shell(shell)
 }
 
 fn names_windows(document: &Document, id: usize) -> bool {

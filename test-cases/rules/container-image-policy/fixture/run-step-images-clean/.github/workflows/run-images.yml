@@ -1,0 +1,25 @@
+name: Run step images clean
+on: push
+env:
+  CLEAN_IMAGE: ghcr.io/acme/env-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build local image
+        run: docker build -t registry.example.test/local-clean:1 .
+      - name: Quiet image commands
+        run: |
+          docker run registry.example.test/local-clean:1
+          docker run "$CLEAN_IMAGE"
+          docker run '${{ matrix.approved_image }}'
+          docker run ghcr.io/acme/literal-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef echo registry.example.test/not-image:1
+          echo "docker run registry.example.test/echoed:1"
+          docker compose run registry.example.test/composed:1
+      - name: Build action image
+        uses: docker/build-push-action@v6
+        with:
+          load: true
+          tags: registry.example.test/action-clean:1
+      - name: Use action image
+        run: docker create registry.example.test/action-clean:1

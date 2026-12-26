@@ -1,0 +1,43 @@
+name: Run step images
+on: push
+env:
+  GLOBAL_IMAGE: registry.example.test/global:1
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull external
+        run: docker pull registry.example.test/pulled:1
+      - name: Run external
+        run: |
+          docker run --name cache -v input:/data registry.example.test/runner:1
+          docker create registry.example.test/created:1
+      - name: Resolve env
+        run: docker run "$GLOBAL_IMAGE"
+      - name: Unresolved env
+        run: docker run "$MISSING_IMAGE"
+      - name: Unknown option
+        run: docker run --mystery value registry.example.test/unknown:1
+  local:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build and use local images
+        run: |
+          docker build -t registry.example.test/built:1 .
+          docker run registry.example.test/built:1
+          docker run --pull=always registry.example.test/built:1
+          docker buildx build --load -t registry.example.test/loaded:1 .
+          docker create registry.example.test/loaded:1
+          docker buildx build -t registry.example.test/pushed:1 .
+          docker run registry.example.test/pushed:1
+          docker tag registry.example.test/built:1 registry.example.test/copied:1
+          docker run registry.example.test/copied:1
+      - name: Build action image
+        uses: docker/build-push-action@v6
+        with:
+          load: true
+          tags: registry.example.test/action-local:1
+      - name: Use action image
+        run: |
+          docker run registry.example.test/action-local:1
+          docker pull registry.example.test/action-local:1

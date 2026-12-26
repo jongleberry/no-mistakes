@@ -15,6 +15,7 @@ mod stdin;
 mod text;
 mod word;
 
+pub(crate) use run_steps::run_step_occurrences;
 pub use run_steps::{run_steps, RunStep};
 pub use text::Text;
 
@@ -29,6 +30,8 @@ pub struct Word {
     splits: bool,
     /// Byte offset of the word in the script.
     pub offset: usize,
+    /// Byte range of the word as written in the top-level script.
+    pub span: Range<usize>,
 }
 
 impl Word {

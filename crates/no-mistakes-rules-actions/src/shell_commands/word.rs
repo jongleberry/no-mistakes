@@ -6,11 +6,18 @@ use std::ops::Range;
 use tree_sitter::Node;
 
 pub(super) fn decode(source: &Text, node: Node<'_>) -> Word {
+    let start = source.offset(node.start_byte());
+    let end = if node.end_byte() == node.start_byte() {
+        start
+    } else {
+        source.offset(node.end_byte() - 1) + 1
+    };
     let mut word = Word {
         value: Text::default(),
         literal: true,
         splits: splits(source, node),
-        offset: source.offset(node.start_byte()),
+        offset: start,
+        span: start..end,
     };
     decode_into(source, node, &mut word);
     word

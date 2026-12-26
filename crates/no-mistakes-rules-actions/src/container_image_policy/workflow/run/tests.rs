@@ -1,0 +1,193 @@
+use super::scan_document_runs;
+use crate::container_image_policy::tests::compiled;
+use crate::yaml_document::Document;
+use no_mistakes_rule_kernel::allow_usage::AuditContext;
+use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
+
+fn scan(source: &str) -> AnalysisDiagnostics {
+    scan_kind(source, false)
+}
+
+fn scan_kind(source: &str, action: bool) -> AnalysisDiagnostics {
+    let (document, incomplete) = Document::parse_with_comments(source);
+    assert_eq!(incomplete, None);
+    let mut diagnostics = AnalysisDiagnostics::default();
+    scan_document_runs(
+        &document,
+        0,
+        source,
+        action,
+        ".github/workflows/ci.yml",
+        &compiled(&["ghcr.io/acme/"], false),
+        AuditContext::new(Unanalyzable::Report, None, None),
+        &mut diagnostics,
+    );
+    diagnostics
+}
+
+fn workflow(script: &str) -> String {
+    format!("on: push\njobs:\n  test:\n    steps:\n      - run: |\n{script}")
+}
+
+fn indented(script: &str) -> String {
+    script
+        .lines()
+        .map(|line| format!("          {line}\n"))
+        .collect()
+}
+
+#[test]
+fn docker_run_pull_and_create_images_are_checked() {
+    let source = workflow(&indented(
+        "docker run ghcr.io/acme/runner:1\n\
+         docker pull redis:7\n\
+         docker create --name cache -v a:b redis:7\n",
+    ));
+    let diagnostics = scan(&source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .all(|finding| finding.target.as_deref() == Some("redis:7")));
+    assert!(diagnostics.findings[0].message.contains("docker pull"));
+    assert!(diagnostics.findings[1]
+        .message
+        .contains("docker run/create"));
+}
+
+#[test]
+fn local_tags_built_earlier_in_the_same_job_stay_quiet() {
+    let source = workflow(&indented(
+        "docker build -t local.test/app:1 .\n\
+         docker run local.test/app:1\n\
+         docker run --pull=always local.test/app:1\n\
+         docker buildx build --load -t local.test/tool:2 .\n\
+         docker create local.test/tool:2\n\
+         docker buildx build -t local.test/pushed:3 .\n\
+         docker run local.test/pushed:3\n\
+         docker tag local.test/app:1 local.test/copy:1\n\
+         docker run local.test/copy:1\n",
+    ));
+    let diagnostics = scan(&source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("local.test/app:1")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("local.test/pushed:3")));
+}
+
+#[test]
+fn local_tags_do_not_cross_job_boundaries() {
+    let source = concat!(
+        "on: push\njobs:\n  build:\n    steps:\n",
+        "      - run: docker build -t local.test/app:1 .\n",
+        "  test:\n    steps:\n",
+        "      - run: docker run local.test/app:1\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("local.test/app:1")
+    );
+}
+
+#[test]
+fn build_push_action_load_tags_are_local_but_pulls_are_not() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - uses: docker/build-push-action@v6\n",
+        "        with:\n",
+        "          load: true\n",
+        "          tags: local.test/action:1\n",
+        "      - run: docker run local.test/action:1\n",
+        "      - run: docker pull local.test/action:1\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("local.test/action:1")
+    );
+    assert!(diagnostics.findings[0].message.contains("docker pull"));
+}
+
+#[test]
+fn literal_env_is_resolved_and_unknown_values_follow_unanalyzable() {
+    let source = concat!(
+        "env:\n  GLOBAL_IMAGE: redis:7\n",
+        "on: push\njobs:\n  test:\n    env:\n      JOB_IMAGE: ghcr.io/acme/job:1\n      MATRIX_IMAGE: ${{ matrix.approved }}\n",
+        "    steps:\n",
+        "      - env:\n          STEP_IMAGE: ghcr.io/acme/step:1\n",
+        "        run: |\n",
+        "          docker run $STEP_IMAGE\n",
+        "          docker run ${JOB_IMAGE}\n",
+        "          docker run $GLOBAL_IMAGE\n",
+        "          docker run $MATRIX_IMAGE\n",
+        "          docker run $MISSING_IMAGE\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 3, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:7")));
+    assert!(diagnostics.findings.iter().any(|finding| {
+        finding.target.as_deref() == Some("unanalyzable")
+            && finding.message.contains("$MISSING_IMAGE")
+    }));
+    assert!(diagnostics.findings.iter().any(|finding| {
+        finding.target.as_deref() == Some("unanalyzable")
+            && finding.message.contains("$MATRIX_IMAGE")
+    }));
+}
+
+#[test]
+fn expressions_echo_compose_and_unknown_options_behave_as_specified() {
+    let source = workflow(&indented(
+        "echo \"docker run redis:7\"\n\
+         docker compose run redis:7\n\
+         docker run '${{ matrix.approved }}' echo redis:7\n\
+         docker run --mystery value redis:7\n\
+         docker $SUBCOMMAND redis:7\n\
+         docker --mystery=x run redis:7\n",
+    ));
+    let diagnostics = scan(&source);
+    assert_eq!(diagnostics.findings.len(), 3, "{:?}", diagnostics.findings);
+    let finding = &diagnostics.findings[0];
+    assert_eq!(finding.target.as_deref(), Some("unanalyzable"));
+    assert!(finding.message.contains("--mystery"));
+}
+
+#[test]
+fn nested_shell_commands_are_checked() {
+    let source = workflow(&indented(
+        "sh -c 'docker pull redis:7'\n\
+         sudo -E docker pull registry.example.test/wrapped:1\n\
+         if true; then docker run ghcr.io/acme/ok:1; fi\n",
+    ));
+    let diagnostics = scan(&source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:7"));
+    assert_eq!(
+        diagnostics.findings[1].target.as_deref(),
+        Some("registry.example.test/wrapped:1")
+    );
+}
+
+#[test]
+fn composite_action_run_steps_are_checked() {
+    let source = concat!(
+        "runs:\n",
+        "  using: composite\n",
+        "  steps:\n",
+        "    - run: docker pull redis:7\n",
+    );
+    let diagnostics = scan_kind(source, true);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].line, 4);
+}

@@ -44,11 +44,18 @@ pub(super) fn read_redirect(source: &Text, redirect: Node<'_>, place: Place, scr
     if quoted {
         return run(source.slice(body.byte_range()), place, script);
     }
+    let start = source.offset(body.start_byte());
+    let end = if body.end_byte() == body.start_byte() {
+        start
+    } else {
+        source.offset(body.end_byte() - 1) + 1
+    };
     let mut text = Word {
         value: Text::default(),
         literal: true,
         splits: false,
-        offset: source.offset(body.start_byte()),
+        offset: start,
+        span: start..end,
     };
     word::expanded(source, *body, body.byte_range(), &mut text);
     run(text.value, place, script);

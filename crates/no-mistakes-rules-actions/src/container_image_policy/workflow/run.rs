@@ -1,0 +1,85 @@
+//! Docker image references in workflow `run:` shell scripts.
+
+mod action_builds;
+mod docker;
+mod env;
+mod judge;
+
+use super::super::options::CompiledOptions;
+use super::super::policy::canonicalize_image;
+use crate::script_expressions::step_run_lines;
+use crate::shell_commands::{run_step_occurrences, RunStep};
+use crate::yaml_document::Document;
+use action_builds::ActionBuild;
+use no_mistakes_rule_kernel::allow_usage::AuditContext;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use rustc_hash::FxHashSet;
+use std::collections::BTreeMap;
+
+enum Event {
+    Run(RunStep),
+    Build(ActionBuild),
+}
+
+impl Event {
+    fn step(&self) -> usize {
+        match self {
+            Self::Run(step) => step.step,
+            Self::Build(build) => build.step,
+        }
+    }
+}
+
+pub(super) fn scan_document_runs(
+    document: &Document,
+    start_root: usize,
+    source: &str,
+    action: bool,
+    rel: &str,
+    opts: &CompiledOptions,
+    audit: AuditContext<'_>,
+    diagnostics: &mut AnalysisDiagnostics,
+) -> bool {
+    let mut groups: BTreeMap<(usize, String), Vec<Event>> = BTreeMap::new();
+    for step in run_step_occurrences(document, source, start_root) {
+        groups
+            .entry((step.root, step.job.clone()))
+            .or_default()
+            .push(Event::Run(step));
+    }
+    for build in action_builds::collect(document, start_root) {
+        groups
+            .entry((build.root, build.job.clone()))
+            .or_default()
+            .push(Event::Build(build));
+    }
+    let located = step_run_lines(source, action);
+    let mut complete = true;
+    for (_, mut events) in groups {
+        events.sort_by_key(Event::step);
+        let mut built = FxHashSet::default();
+        for event in events {
+            match event {
+                Event::Build(build) => {
+                    built.extend(build.tags.iter().map(|tag| canonicalize_image(tag)));
+                }
+                Event::Run(step) => {
+                    complete &= judge::scan_step(
+                        document,
+                        &step,
+                        &located,
+                        rel,
+                        opts,
+                        audit,
+                        diagnostics,
+                        &mut built,
+                    );
+                }
+            }
+        }
+    }
+    complete
+}
+
+#[cfg(test)]
+mod tests;

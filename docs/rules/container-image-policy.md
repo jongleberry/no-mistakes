@@ -21,6 +21,17 @@ container builds.
   Docker action) image references outside `allowedRegistries` or missing
   `@sha256:` digests when `requireDigest: true`. A `runs.image` that names a
   Dockerfile is not an image reference.
+- The image operands of `docker run`, `docker create`, and `docker pull` in
+  POSIX-shell `run:` steps, including shell commands nested in another shell.
+  Option values such as `--name cache` and `-v input:/data` are not images, an
+  unknown option form follows `options.unanalyzable`, `docker compose`
+  is not Docker Engine image use, and words after the image are its command.
+  Simple `$NAME` and `${NAME}` references are resolved from literal step, job,
+  and workflow `env` values; an unresolved or otherwise dynamic reference
+  follows `options.unanalyzable`. A tag written earlier in the same job by
+  `docker build -t`, `docker buildx build --load -t`, `docker tag`, or
+  `docker/build-push-action` with `load: true` is local and stays quiet unless
+  the command is `docker pull` or uses `--pull=always`.
 - The BuildKit images of `docker/setup-buildx-action` steps: every `image=` in
   `driver-opts` and in the `driver-opts` of `append` nodes. With no `image=`,
   the `docker-container` driver (the default) and the `kubernetes` driver run
@@ -72,6 +83,7 @@ jobs:
         image: redis:7
     steps:
       - uses: docker://alpine:3.20
+      - run: docker run --rm postgres:18 psql --version
 ```
 
 ## Valid example
@@ -97,7 +109,10 @@ jobs:
           - ghcr.io/acme/ci:1.0@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
     container: ${{ matrix.approved_image }}
     steps:
-      - run: echo ok
+      - run: >-
+          docker run --rm
+          ghcr.io/acme/ci:1.0@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          echo ok
 ```
 
 ```dockerfile

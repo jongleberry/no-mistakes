@@ -39,7 +39,7 @@ pub(super) fn normalize_host_case(reference: &str) -> String {
     }
 }
 
-fn canonicalize_image(image: &str) -> String {
+pub(super) fn canonicalize_image(image: &str) -> String {
     match image.split_once('/') {
         Some((first, rest))
             if first.contains('.')

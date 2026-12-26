@@ -18,8 +18,27 @@ pub(super) fn candidates<'a>(
     let changed = changed.collect::<BTreeSet<_>>();
     let mut owners = BTreeMap::new();
     let mut selected = Vec::new();
+    let mut proven = BTreeMap::new();
+    let mut possible = BTreeMap::new();
+    let has_dependencies = graph.playwright_setup_projects().next().is_some();
     for (project, state) in projects {
         if changed.contains(&state.file) {
+            // Configured planning suppresses storage edges. A reader may also
+            // be a prerequisite elsewhere, even outside the output scope.
+            if has_dependencies {
+                for test in &project.tests {
+                    let starts =
+                        if state.certain && project.matches_setup(&relative_path(root, test)) {
+                            &mut proven
+                        } else {
+                            &mut possible
+                        };
+                    starts
+                        .entry(&state.file)
+                        .or_insert_with(BTreeSet::new)
+                        .insert(test);
+                }
+            }
             if !project.any_folder_tests.is_empty() {
                 selected.extend(directory_candidates(
                     root,
@@ -80,6 +99,18 @@ pub(super) fn candidates<'a>(
             reasons,
             targets,
         });
+    }
+    for (starts, confidence) in [(proven, Confidence::High), (possible, Confidence::Low)] {
+        if !starts.is_empty() {
+            selected.extend(super::project_traversal::continuation(
+                root,
+                graph,
+                discovered,
+                starts,
+                "playwright-storage-state",
+                confidence,
+            ));
+        }
     }
     selected
 }

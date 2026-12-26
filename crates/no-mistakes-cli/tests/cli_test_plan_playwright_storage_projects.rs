@@ -3,6 +3,55 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_storage_state_traces_direct_readers_across_configs() {
+    let root = fixture("grebe-projects");
+    for (config, confidence) in [("direct.yml", "high"), ("uncertain.yml", "low")] {
+        for scoped in [false, true] {
+            let mut args = vec![
+                "tests",
+                "plan",
+                "playwright",
+                "--root",
+                root.to_str().unwrap(),
+                "--config",
+                config,
+                "--changed-file",
+                "state.json",
+                "--format",
+                "json",
+            ];
+            if scoped {
+                args.extend(["--include-glob", "delta/**"]);
+            }
+            let output = run(&args);
+            assert!(output.status.success(), "{output:?}");
+            let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+            let selected = plan["selected_tests"].as_array().unwrap();
+            assert!(!selected
+                .iter()
+                .any(|test| test["test_file"] == "shore/island.spec.ts"));
+            if scoped {
+                assert_eq!(selected.len(), 1, "{plan}");
+            }
+            let leaf = selected
+                .iter()
+                .find(|test| test["test_file"] == "delta/leaf.spec.ts")
+                .unwrap_or_else(|| panic!("{plan}"));
+            assert_eq!(leaf["confidence"], confidence, "{plan}");
+            assert_eq!(leaf["targets"][0]["project"], "leaf");
+            assert_eq!(
+                leaf["reasons"][0]["path"],
+                json!(["state.json", "start/seed.spec.ts", "delta/leaf.spec.ts"])
+            );
+            assert_eq!(
+                leaf["reasons"][0]["via"],
+                json!(["playwright-storage-state", "playwright-project-dependency"])
+            );
+        }
+    }
+}
+
+#[test]
 fn changed_playwright_setup_configured_consumers_keep_their_owner_and_scope() {
     let root = fixture("grebe-projects");
     for (config, changed, scope, project) in [

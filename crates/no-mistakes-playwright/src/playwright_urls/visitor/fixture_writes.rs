@@ -110,6 +110,10 @@ impl<'a> Visit<'a> for Visitor<'_> {
                         self.helpers.register(alias, &f.params);
                     }
                     Expression::FunctionExpression(f) => self.helpers.register(alias, &f.params),
+                    Expression::ArrayExpression(array) => {
+                        let slots = self.array_sources(array);
+                        self.helpers.arrays.insert(alias, slots);
+                    }
                     _ => self.alias(alias, init),
                 }
             }
@@ -129,13 +133,7 @@ impl<'a> Visit<'a> for Visitor<'_> {
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
         if let Expression::Identifier(id) = call.callee.get_inner_expression() {
             if let Some(callee) = self.symbol(id) {
-                for (index, arg) in call.arguments.iter().enumerate() {
-                    if let Some(value) = arg.as_expression() {
-                        for source in self.sources(value) {
-                            self.helpers.calls.push((callee, index, source));
-                        }
-                    }
-                }
+                self.link_arguments(callee, call);
             }
         }
         if crate::property_writes::mutates(call, "page") {

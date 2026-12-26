@@ -3,7 +3,9 @@ use super::{BTreeMap, BTreeSet, Expression, Statement};
 use oxc_ast::ast::{BindingPattern, Declaration};
 
 mod rest;
+mod supplied;
 pub(super) use rest::bind_rest;
+pub(super) use supplied::supplied;
 
 /// A binding pattern selects a config in the same way as a member read.
 pub(super) fn collect<'a>(
@@ -146,14 +148,6 @@ fn selected<'a>(
         return Some((&default.left, supplied.unwrap_or(&default.right)));
     }
     Some((pattern, value?))
-}
-
-pub(super) fn supplied<'a>(
-    value: &'a Expression<'a>,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
-) -> Option<&'a Expression<'a>> {
-    let value = resolve(value, bindings);
-    (!value.is_undefined() && !value.is_void()).then_some(value)
 }
 
 pub(super) fn resolve<'a>(

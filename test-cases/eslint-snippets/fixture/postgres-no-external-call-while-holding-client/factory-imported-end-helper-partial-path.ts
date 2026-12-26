@@ -61,3 +61,22 @@ export async function sameFilePartialFinalize(shouldCommit: boolean) {
   await maybeFinalize(query, shouldCommit);
   await send();
 }
+
+export async function tryOnlyFinalizeSwallowsCatch() {
+  await using query = await beginTransaction();
+  try {
+    await finalize(query);
+  } catch {
+    // finalize may have rejected before committing
+  }
+  await send();
+}
+
+export async function tryOnlyFinalizeCatchExternalCall() {
+  await using query = await beginTransaction();
+  try {
+    await finalize(query);
+  } catch {
+    await send();
+  }
+}

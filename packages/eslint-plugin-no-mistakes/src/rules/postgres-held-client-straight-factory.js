@@ -111,9 +111,10 @@ function matchingEndIds(node, holds, ctx) {
   let current = outerCall;
   while (current && current.type === "CallExpression" && !current.optional) {
     args.push(...(current.arguments ?? []));
-    const ids =
-      directEndIds(current, holds, awaited, ctx) ?? endHelperIds(current, holds, awaited, ctx);
-    if (ids) return { ids, call: outerCall, args };
+    const directIds = directEndIds(current, holds, awaited, ctx);
+    if (directIds) return { ids: directIds, call: outerCall, args, isHelper: false };
+    const helperIds = endHelperIds(current, holds, awaited, ctx);
+    if (helperIds) return { ids: helperIds, call: outerCall, args, isHelper: true };
     if (!awaited) return null;
     const callee = unwrap(current.callee);
     if (callee?.type !== "MemberExpression" || callee.optional) return null;

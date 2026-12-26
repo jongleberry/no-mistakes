@@ -1,7 +1,12 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import tsParser from "@typescript-eslint/parser";
 import { expect, it } from "vitest";
 import { snapshotDocument, snapshotSuite } from "./diagnostic-snapshot.mjs";
-import { fixture, messages, plugin } from "./helpers.mjs";
+import { __dirname, fixture, messages, plugin } from "./helpers.mjs";
 
 const rule = "postgres-no-external-call-while-holding-client";
 const languageOptions = { ecmaVersion: 2024, sourceType: "module" };
@@ -241,4 +246,66 @@ it("validates external-call options", () => {
   ).not.toThrow();
   expect(() => messages(code, rule, { transactionHelpers: [1] })).toThrow(/should be string/);
   expect(() => messages(code, rule, { modules: ["pg"] })).toThrow(/unexpected property/i);
+});
+
+it("keeps partial paths, unawaited forms, other transactions, and shadowed bindings held in oxlint", () => {
+  const root = mkdtempSync(join(tmpdir(), "pac-oxlint-end-helpers-"));
+  try {
+    const fixtureDir = resolve(
+      __dirname,
+      "../../../test-cases/eslint-snippets/fixture/postgres-no-external-call-while-holding-client",
+    );
+    const expected = {
+      "factory-imported-end-helper-partial-path.ts": 9,
+      "factory-imported-end-helper-unawaited-forms.ts": 5,
+      "factory-imported-end-helper-other-tx.ts": 8,
+      "factory-imported-end-helper-partial-path-clean.ts": 0,
+      "factory-imported-end-helper-other-tx-clean.ts": 0,
+    };
+    const files = Object.keys(expected);
+    for (const file of files) {
+      copyFileSync(join(fixtureDir, file), join(root, file));
+    }
+    writeFileSync(
+      join(root, ".oxlintrc.json"),
+      JSON.stringify({
+        jsPlugins: [{ name: "no-mistakes", specifier: resolve(__dirname, "../src/index.js") }],
+        rules: {
+          "no-mistakes/postgres-no-external-call-while-holding-client": [
+            "error",
+            {
+              externalModules: ["vendor-sdk"],
+              transactionEndHelpers: [{ module: "./finalize", export: "finalize" }],
+              transactionHelpers: ["runWithTransaction"],
+              transactionFactories: [{ module: "./db", export: "beginTransaction" }],
+            },
+          ],
+        },
+      }),
+    );
+    const result = spawnSync(
+      process.execPath,
+      [
+        resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"),
+        "--config",
+        ".oxlintrc.json",
+        "--format",
+        "json",
+        ...files,
+      ],
+      { cwd: root, encoding: "utf8" },
+    );
+    assert.notEqual(result.status, 0);
+    const code = `no-mistakes(${rule})`;
+    const diags = JSON.parse(result.stdout).diagnostics.filter((d) => d.code === code);
+    for (const [file, count] of Object.entries(expected)) {
+      assert.equal(
+        diags.filter((d) => d.filename === file).length,
+        count,
+        `expected ${count} oxlint findings in ${file}`,
+      );
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

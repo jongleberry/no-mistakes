@@ -47,3 +47,23 @@ export async function awaitedChainFinalize() {
   await closeTx(query).then(() => {});
   await send();
 }
+
+export async function tryFinalizeCatchRethrows() {
+  await using query = await beginTransaction();
+  try {
+    await closeTx(query);
+  } catch (err) {
+    throw err;
+  }
+  await send();
+}
+
+export async function tryFinalizeFinallyFallthrough() {
+  await using query = await beginTransaction();
+  try {
+    await closeTx(query);
+  } finally {
+    void query;
+  }
+  await send();
+}

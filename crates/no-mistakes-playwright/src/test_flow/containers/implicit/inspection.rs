@@ -20,6 +20,31 @@ fn custom_key(key: &PropertyKey<'_>) -> bool {
 }
 
 impl<'ast> References<'_, '_, 'ast> {
+    // String.raw reads a nested array-like, then converts each segment.
+    pub(in crate::test_flow::containers) fn raw_template(&mut self, input: &Expression<'ast>) {
+        let Expression::ObjectExpression(template) = input.get_inner_expression() else {
+            return;
+        };
+        for item in &template.properties {
+            let ObjectPropertyKind::ObjectProperty(field) = item else {
+                continue;
+            };
+            if field.key.static_name().is_some_and(|name| name != "raw") {
+                continue;
+            }
+            let raw = field.value.get_inner_expression();
+            self.array_like(raw);
+            self.coerce(raw);
+            if let Expression::ObjectExpression(object) = raw {
+                for entry in &object.properties {
+                    if let ObjectPropertyKind::ObjectProperty(segment) = entry {
+                        self.coerce(&segment.value);
+                    }
+                }
+            }
+        }
+    }
+
     // Array.from falls back to reading length and indexed properties.
     pub(in crate::test_flow::containers) fn array_like(&mut self, input: &Expression<'ast>) {
         self.literal_member(input.get_inner_expression(), None, false);

@@ -223,6 +223,10 @@ can run a custom inspection hook. Similarly, `Array.from` can read
 length and indexed getters when its input has no iterator.
 Returning a callback from a simple synchronous factory leaves it
 deferred until a caller invokes it.
+A computed key can name `then`, and `String.raw` can read getters on
+its nested array of segments. The rule treats numeric array indexes
+as plain values even when the elements themselves are page objects.
+A sort comparator receives two elements and has no index parameter.
 
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.

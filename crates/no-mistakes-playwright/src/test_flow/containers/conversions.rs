@@ -24,6 +24,9 @@ impl<'ast> References<'_, '_, 'ast> {
             return;
         }
         if let Some(first) = call.arguments.first().and_then(Argument::as_expression) {
+            if callee.is_specific_member_access("String", "raw") {
+                self.raw_template(first);
+            }
             if callee.is_specific_member_access("Object", "fromEntries") {
                 self.iterate(first);
                 self.entry_keys(first);

@@ -79,14 +79,7 @@ pub(super) fn value_parameters(
     let nodes = semantic.nodes();
     let function = nodes.parent_id(params.node_id());
     let mapper = match nodes.parent_kind(function) {
-        AstKind::CallExpression(call)
-            if matches!(call.callee.get_inner_expression(),
-            Expression::StaticMemberExpression(member)
-            if crate::test_flow::containers::is_collection_method(member.property.name.as_str())
-                && maps_data(&member.object, semantic)) =>
-        {
-            Some(call)
-        }
+        AstKind::CallExpression(call) => mapper_parameters(call, semantic),
         _ => None,
     };
     params
@@ -100,7 +93,9 @@ pub(super) fn value_parameters(
             let annotation = param.type_annotation.as_deref();
             if annotation.is_some_and(|ty| plain_data(&ty.type_annotation))
                 || (annotation.is_none()
-                    && mapper.is_some_and(|call| index != 0 || !opaque_seed(call)))
+                    && mapper.is_some_and(|(numeric, plain, seed)| {
+                        numeric == Some(index) || (plain && (index != 0 || !seed))
+                    }))
             {
                 id.symbol_id.get()
             } else {
@@ -108,6 +103,28 @@ pub(super) fn value_parameters(
             }
         })
         .collect()
+}
+
+// Unlike the element type, the index position is fixed by the array method.
+// Comparators take two elements and reducers take the accumulator first.
+fn mapper_parameters(
+    call: &oxc_ast::ast::CallExpression<'_>,
+    semantic: &Semantic<'_>,
+) -> Option<(Option<usize>, bool, bool)> {
+    let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
+        return None;
+    };
+    let index = match member.property.name.as_str() {
+        "sort" | "toSorted" => None,
+        "reduce" | "reduceRight" => Some(2),
+        name if crate::test_flow::containers::is_collection_method(name) => Some(1),
+        _ => return None,
+    };
+    Some((
+        index,
+        maps_data(&member.object, semantic)?,
+        opaque_seed(call),
+    ))
 }
 
 // A reducer can start with a value unrelated to the element type.
@@ -123,35 +140,31 @@ pub(super) fn opaque_seed(call: &oxc_ast::ast::CallExpression<'_>) -> bool {
 
 // An unannotated mapper receives elements, which may themselves be page
 // objects. Only infer data from a declared array of plain values.
-fn maps_data(receiver: &Expression<'_>, semantic: &Semantic<'_>) -> bool {
+fn maps_data(receiver: &Expression<'_>, semantic: &Semantic<'_>) -> Option<bool> {
     let Expression::Identifier(id) = receiver.get_inner_expression() else {
-        return false;
+        return None;
     };
-    let Some(symbol) = id
-        .reference_id
-        .get()
-        .and_then(|id| semantic.scoping().get_reference(id).symbol_id())
-    else {
-        return false;
-    };
+    let symbol = semantic
+        .scoping()
+        .get_reference(id.reference_id.get()?)
+        .symbol_id()?;
     let AstKind::VariableDeclarator(decl) = semantic.symbol_declaration(symbol).kind() else {
-        return false;
+        return None;
     };
-    let Some(annotation) = &decl.type_annotation else {
-        return false;
-    };
+    let annotation = decl.type_annotation.as_ref()?;
     match &annotation.type_annotation {
-        TSType::TSArrayType(array) => plain_data(&array.element_type),
+        TSType::TSArrayType(array) => Some(plain_data(&array.element_type)),
         TSType::TSTypeReference(reference)
             if matches!(&reference.type_name,
             oxc_ast::ast::TSTypeName::IdentifierReference(name) if name.name == "Array") =>
         {
-            reference
-                .type_arguments
-                .as_ref()
-                .is_some_and(|args| matches!(args.params.as_slice(), [item] if plain_data(item)))
+            Some(
+                reference.type_arguments.as_ref().is_some_and(
+                    |args| matches!(args.params.as_slice(), [item] if plain_data(item)),
+                ),
+            )
         }
-        _ => false,
+        _ => None,
     }
 }
 

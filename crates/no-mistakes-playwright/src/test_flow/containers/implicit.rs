@@ -86,13 +86,12 @@ pub(in crate::test_flow) fn has_thenable<'ast>(
                 for item in &object.properties {
                     match item {
                         ObjectPropertyKind::MethodProperty(method)
-                            if method.key.is_specific_static_name("then") =>
+                            if maybe_then(syntax, &method.key) =>
                         {
                             return true
                         }
                         ObjectPropertyKind::ObjectProperty(field)
-                            if field.key.is_specific_static_name("then")
-                                && !field.value.is_literal() =>
+                            if maybe_then(syntax, &field.key) && !field.value.is_literal() =>
                         {
                             return true
                         }
@@ -115,6 +114,17 @@ pub(in crate::test_flow) fn has_thenable<'ast>(
         }
     }
     false
+}
+
+// An unresolved computed key could select the promise resolution hook.
+fn maybe_then<'ast>(syntax: &Syntax<'_, 'ast>, key: &oxc_ast::ast::PropertyKey<'ast>) -> bool {
+    if let Some(name) = key.static_name() {
+        return name == "then";
+    }
+    match key.as_expression().map(|expr| resolve(syntax, expr)) {
+        Some(Expression::StringLiteral(text)) => text.value == "then",
+        _ => true,
+    }
 }
 
 use oxc_span::GetSpan;

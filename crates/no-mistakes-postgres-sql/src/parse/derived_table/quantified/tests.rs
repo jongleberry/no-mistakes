@@ -24,3 +24,34 @@ fn quantified_values_keep_both_rows() {
         );
     }
 }
+
+#[test]
+fn parser_leftovers_nested_values() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/sql-relations/parser-leftovers/nested_values.sql"
+    ));
+    let statements = crate::parse_postgres_sql(sql).unwrap();
+    let rendered = statements[0].to_string();
+    assert_eq!(
+        rendered.matches("SELECT * FROM (VALUES").count(),
+        2,
+        "{rendered}"
+    );
+    assert!(rendered.contains("VALUES (1), (2)"));
+    let facts = crate::template_relations::sql_statement_relations(sql).unwrap();
+    assert!(!facts.unread_statement);
+    assert!(facts
+        .relations
+        .iter()
+        .any(|r| r.name == "iris_flags" && r.access == crate::access::SqlAccess::Write));
+}
+
+#[test]
+fn malformed_nested_values_stay_invalid() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/sql-relations/parser-leftovers/malformed.sql"
+    ));
+    assert!(crate::parse_postgres_sql(sql).is_err());
+}

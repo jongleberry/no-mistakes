@@ -62,10 +62,22 @@ fn sites_for_file(
         .filter(|site| site.target_nodes().any(|node| targets.contains(node)))
         .map(|site| (site.offset, site.source_callee.as_str()))
         .collect();
+    if invocations.is_empty() {
+        return Vec::new();
+    }
+    // Value flow and the graph share normalized names (including call/apply).
+    // Match the raw argument shapes by the complete expression span.
+    let spans: crate::fx::FxHashSet<_> = facts
+        .value_flow
+        .calls
+        .iter()
+        .filter(|call| invocations.contains(&(call.offset, call.source_callee.as_str())))
+        .map(|call| (call.offset, call.end))
+        .collect();
     facts
         .call_sites
         .iter()
-        .filter(|raw| invocations.contains(&(raw.offset, raw.callee.as_str())))
+        .filter(|raw| spans.contains(&(raw.offset, raw.end)))
         .map(|raw| CallSite {
             file: rel_str(path, root),
             line: raw.line,

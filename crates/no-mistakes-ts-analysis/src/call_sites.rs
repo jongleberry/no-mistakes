@@ -8,8 +8,9 @@ use oxc_ast::ast::{Argument, CallExpression, Expression};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CallSiteFact {
     pub callee: String,
-    /// Zero-based source byte identifying this invocation in resolved call facts.
+    /// Half-open byte span. Nested calls can share the same start.
     pub offset: u32,
+    pub end: u32,
     pub callee_reference_offset: Option<u32>,
     /// Whether invocation is conditional through an optional call or member chain.
     pub is_optional: bool,
@@ -72,6 +73,7 @@ pub fn record_call_site(
     sites.push(CallSiteFact {
         callee: function_name,
         offset: call.span.start,
+        end: call.span.end,
         callee_reference_offset: callee_reference_offset(&call.callee),
         is_optional,
         line: byte_offset_to_line(source, call.span.start as usize),

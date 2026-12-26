@@ -354,8 +354,15 @@ fn chained_method_arguments_belong_only_to_the_method() {
         "harvest",
     ))
     .unwrap();
-    assert_eq!(report.call_sites.len(), 1);
-    assert_eq!(report.call_sites[0].arg_count, 0);
+    let calls: Vec<_> = report
+        .call_sites
+        .iter()
+        .map(|site| (site.file.as_str(), site.line, site.arg_count))
+        .collect();
+    assert_eq!(
+        calls,
+        [("basket.ts", 2, 0), ("press.ts", 2, 1), ("press.ts", 3, 2)]
+    );
 }
 
 #[test]

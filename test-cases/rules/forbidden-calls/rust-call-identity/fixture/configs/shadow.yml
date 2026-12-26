@@ -1,0 +1,22 @@
+version: 2
+tests:
+  rust:
+    packages: [., local, patched]
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      rust: true
+      unknownCalls: finding
+      roots:
+        - function: { file: src/shadow.rs, symbol: check }
+        - function: { file: src/lib.rs, symbol: suppressed_entry }
+        - function: { file: src/lib.rs, symbol: extension_entry }
+      targets:
+        - function: { file: src/shadow.rs, symbol: Ok }
+        - function: { file: src/forbidden.rs, symbol: forbidden }
+        - function: { file: src/shadow.rs, symbol: 'Vec::new' }
+        - function: { file: src/shadow.rs, symbol: 'std::run' }
+        - function: { file: src/shadow.rs, symbol: 'serde_json::to_string' }
+        - function: { file: local/src/lib.rs, symbol: send }
+        - function: { file: patched/src/lib.rs, symbol: send }

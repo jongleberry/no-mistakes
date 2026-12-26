@@ -4,6 +4,8 @@ pub struct DepGraph {
     pub(crate) dotnet_configured_projects: Vec<(PathBuf, bool)>,
     dotnet_solution_errors: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     dotnet_project_diagnostics: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
+    /// Edges whose only evidence is a parsed correspondence reference.
+    supplemental_references: FxHashSet<Edge>,
     /// Base canonical graph built from source facts. Vitest setup edges stay
     /// compact until a graph traversal requests adjacency.
     edges: EdgeIndex<NodeId, EdgeKind>,
@@ -33,6 +35,7 @@ pub struct DepGraph {
     pub(crate) swift_warnings: Vec<crate::swift_api::SwiftWarning>,
     launch_gaps: Vec<crate::codebase::ts_process_spawn::LaunchGap>,
     name_gaps: Vec<NameGap>,
+    native_unknowns: NativeUnknowns,
     native_syntax_gaps: FxHashMap<PathBuf, Vec<crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap>>,
     parse_errors: HashMap<PathBuf, String>,
     resource_edge_details: ResourceEdgeDetails,

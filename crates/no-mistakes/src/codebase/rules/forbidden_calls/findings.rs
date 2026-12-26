@@ -109,7 +109,7 @@ fn target_label(
         && unknown_calls == &UnknownCalls::Finding)
         .then(|| "unknown call".to_string())
 }
-fn target_matches(root: &Path, selector: &Target, site: &ResolvedCallSite, graph: Option<&DepGraph>) -> bool {
+pub(super) fn target_matches(root: &Path, selector: &Target, site: &ResolvedCallSite, graph: Option<&DepGraph>) -> bool {
     if let Target::Exact(selector) = selector {
         return site.source_callee == selector.exact;
     }

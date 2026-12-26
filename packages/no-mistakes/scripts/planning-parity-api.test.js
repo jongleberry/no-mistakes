@@ -322,6 +322,38 @@ test(
   },
 );
 
+test("only impact honors a suite-excluded snapshot override", { skip: !compiled }, async () => {
+  const { testsImpact, testsPlan } = require("../index.js");
+  const { camelizeValue } = require("../planning-artifact-inputs");
+  const cli =
+    process.env.NO_MISTAKES_TEST_CLI_PATH ||
+    join(dirname(addonPath), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+  const root = join(repository, "fixtures/test-plan/external-snapshot-owner");
+  const snapshot = "__snapshots__/excluded.test.ts.snap";
+  for (const file of [".no-mistakes.yml", "override.yml"]) {
+    const config = join(root, file);
+    const common = ["--root", root, "--config", config, "--format", "json"];
+    const plan = await testsPlan({ root, config, framework: "vitest", changedFiles: [snapshot] });
+    const planned = await execute(cli, [
+      "tests",
+      "plan",
+      "vitest",
+      "--changed-file",
+      snapshot,
+      ...common,
+    ]);
+    assert.deepEqual(plan, camelizeValue(JSON.parse(planned.stdout)));
+    assert.deepEqual(plan.selectedTests, []);
+    const impact = await testsImpact({ root, config, entrypoints: [snapshot] });
+    const impacted = await execute(cli, ["tests", "impact", snapshot, ...common]);
+    assert.deepEqual(impact, camelizeValue(JSON.parse(impacted.stdout)));
+    assert.deepEqual(
+      impact.selectedTests.map((test) => test.testFile),
+      file === "override.yml" ? ["excluded.test.ts"] : [],
+    );
+  }
+});
+
 test(
   "testsPlan forwards diffStdin and diffCommand with CLI parity",
   { skip: !compiled },

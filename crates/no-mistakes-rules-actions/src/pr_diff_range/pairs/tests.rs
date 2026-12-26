@@ -268,3 +268,13 @@ jobs:
     assert!(undecidable[3].contains("job `step_shapes` step 1"));
     assert!(undecidable[4].contains("job `step_shapes` step 2"));
 }
+
+#[test]
+fn nested_revision_flags() {
+    let (findings, unknown) = check(
+        "revisionPairs:\n  - baseFlag: --base\n    headFlag: --head\n",
+        include_str!("../../../fixtures/nested-flags.yml"),
+    );
+    assert_eq!(findings.len(), 3, "{findings:?}");
+    assert!(unknown.is_empty());
+}

@@ -84,7 +84,7 @@ export interface DeadExportResult {
   name: string;
   referenced: boolean;
   importerCount: number;
-  /** Set when no use is known, but unread code could be one. Not counted in anyDead. */
+  /** Set when no use is known, but unread code or an incomplete export index prevents ruling one out. Not counted in anyDead. */
   uncertain?: boolean;
 }
 

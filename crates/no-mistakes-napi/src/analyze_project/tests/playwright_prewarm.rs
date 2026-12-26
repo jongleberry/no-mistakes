@@ -5,6 +5,70 @@ use std::process::Command;
 use std::time::Duration;
 use wait_timeout::ChildExt;
 
+type Binding = fn(Value) -> napi::Result<String>;
+
+fn verify(binding: Binding, kind: &str, fixture: &str, options: Value) {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(fixture);
+    let mut direct = options.clone();
+    direct["root"] = json!(root);
+    let mut report = options;
+    report["type"] = json!(kind);
+    let batch = json!({"root": root, "reports": [report]});
+    let calls: [(Binding, Value); 2] = [
+        (binding, direct),
+        (crate::analyze_project::analyze_project_value_impl, batch),
+    ];
+    for (api, args) in calls {
+        let input = napi::bindgen_prelude::Buffer::from(args.to_string().into_bytes());
+        let Err(error) = crate::async_task::observed::execute_json(&input, api, false) else {
+            panic!("{kind} accepted a missing file");
+        };
+        assert!(
+            error.reason.contains("not a file: Missing.tsx"),
+            "{kind}: {}",
+            error.reason
+        );
+    }
+}
+
+#[test]
+fn frontend_missing_paths_reach_direct_and_batched_bindings() {
+    let react = "../../test-cases/react-traits-components/nested/fixture";
+    let playwright = "../../fixtures/parser-count/playwright";
+    let files = json!({"files": ["Missing.tsx"]});
+    verify(
+        crate::playwright_related_json_impl,
+        "playwrightRelated",
+        playwright,
+        files.clone(),
+    );
+    verify(
+        crate::playwright_tests_json_impl,
+        "playwrightTests",
+        playwright,
+        files.clone(),
+    );
+    verify(
+        crate::react_analyze_json_impl,
+        "reactAnalyze",
+        react,
+        files.clone(),
+    );
+    verify(crate::react_check_json_impl, "reactCheck", react, files);
+    verify(
+        crate::react_usages_json_impl,
+        "reactUsages",
+        react,
+        json!({"target": "app/components/Parent.tsx", "targets": ["Missing.tsx"]}),
+    );
+    verify(
+        crate::data_pw_json_impl,
+        "dataPw",
+        "../../test-cases/codebase-analysis/data-pw/fixture",
+        json!({"value": "search-bar", "scan": ["Missing.tsx"]}),
+    );
+}
+
 fn playwright_prewarm_fixture() -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/parser-count/playwright"),

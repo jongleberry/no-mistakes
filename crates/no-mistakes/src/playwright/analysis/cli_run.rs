@@ -16,6 +16,9 @@ pub fn run(cli: PlaywrightArgs) -> Result<ExitCode> {
 
 fn run_with_cache(cli: PlaywrightArgs) -> Result<ExitCode> {
     let root = absolutize(&cli.root).context("failed to resolve --root")?;
+    if let Command::Related { files } | Command::Tests { files } = &cli.command {
+        crate::playwright::validate_files(&root, files)?;
+    }
     let snapshot = crate::playwright::fsutil::VisiblePathSnapshot::new(&root);
     let settings = config::load_settings_from_visible(
         &root,

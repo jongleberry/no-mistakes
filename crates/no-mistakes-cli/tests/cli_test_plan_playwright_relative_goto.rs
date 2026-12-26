@@ -30,6 +30,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
         (
             "app/photo/tools/page.tsx",
             vec![
+                "specs/assign-label.spec.ts",
                 "specs/clean-extend.spec.ts",
                 "specs/computed-clean.spec.ts",
                 "specs/derived-locale.spec.ts",
@@ -91,6 +92,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             "specs/shadowed-test.spec.ts",
             "specs/written-page.spec.ts",
             "specs/fixture-write.spec.ts",
+            "specs/assign-page.spec.ts",
             "specs/derived-use.spec.ts",
             "specs/mixed-page.spec.ts",
             "specs/custom-page.spec.ts",
@@ -368,6 +370,7 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
     for case in [
         "orchard-known",
         "orchard-other",
+        "orchard-sibling",
         "orchard-arrow",
         "orchard-local-return",
         "orchard-unrelated",
@@ -395,6 +398,7 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "orchard-assigned",
         "orchard-renamed",
         "orchard-combined",
+        "orchard-common",
         "orchard-setting",
     ] {
         let plan = report_for(case, &args);

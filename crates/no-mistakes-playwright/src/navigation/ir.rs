@@ -98,6 +98,7 @@ pub(super) enum Expr {
     Typed(ExprId, ExprId),
     /// `object.name = value`.
     Assign(ExprId, Text, ExprId),
+    FixturePageWrite(ExprId),
 }
 
 #[derive(Clone, Copy, Debug)]

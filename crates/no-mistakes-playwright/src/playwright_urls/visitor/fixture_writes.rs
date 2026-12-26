@@ -60,6 +60,15 @@ impl<'a> Visit<'a> for Visitor<'_> {
         walk::walk_variable_declarator(self, node);
     }
 
+    fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
+        if crate::property_writes::mutates(call, "page") {
+            if let Some(target) = call.arguments.first().and_then(|arg| arg.as_expression()) {
+                self.written.extend(stable_symbol(target, self.scope));
+            }
+        }
+        walk::walk_call_expression(self, call);
+    }
+
     fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
         if let Some(member) = target.as_member_expression().or_else(|| {
             target

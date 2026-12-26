@@ -5,6 +5,7 @@ use oxc_ast::ast::{ArrowFunctionBody, ExportDefaultDeclarationKind, FunctionBody
 
 use oxc_ast::ast::VariableDeclarationKind;
 use oxc_ast_visit::Visit;
+mod commonjs;
 mod evidence;
 use evidence::Evidence;
 
@@ -47,6 +48,10 @@ pub fn mount_object<'a>(
     written: &BTreeSet<String>,
     evidence: &mut Option<u32>,
 ) -> Option<(&'a ObjectExpression<'a>, bool)> {
+    if let Some(start) = commonjs::written(program) {
+        *evidence = Some(start);
+        return None;
+    }
     let declared = |name: Option<&str>, evidence: &mut Option<u32>| {
         program.body.iter().find_map(|statement| {
             let function = match statement {

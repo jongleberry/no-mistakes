@@ -15,7 +15,7 @@ mod unsets;
 mod wrapper_env;
 
 use super::super::options::CompiledOptions;
-use super::super::policy::{canonicalize_image, finding};
+use super::super::policy::finding;
 use crate::script_expressions::step_run_lines;
 use crate::shell_commands::{run_step_occurrences, RunStep};
 use crate::yaml_document::Document;
@@ -42,21 +42,6 @@ impl Event {
             Self::Run(step) => step.parallel_group,
             Self::Build(build) => build.parallel_group,
         }
-    }
-}
-
-/// Docker uses `latest` when a reference has no tag, so local-image identity
-/// normalizes that spelling in addition to the registry and namespace.
-pub(super) fn local_image_key(image: &str) -> String {
-    let canonical = canonicalize_image(image);
-    if canonical.contains('@') {
-        return canonical;
-    }
-    let name = canonical.rsplit('/').next().unwrap_or(&canonical);
-    if name.contains(':') {
-        canonical
-    } else {
-        format!("{canonical}:latest")
     }
 }
 

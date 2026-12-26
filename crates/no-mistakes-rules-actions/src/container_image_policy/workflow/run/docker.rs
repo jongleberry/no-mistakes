@@ -1,9 +1,25 @@
 //! Docker image references in one shell command.
 
+use super::super::super::policy::canonicalize_image;
 use super::env::command_environment;
 use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
 use crate::shell_commands::{Command, Word};
 use rustc_hash::FxHashMap;
+
+/// Docker uses `latest` when a reference has no tag, so local-image identity
+/// normalizes that spelling in addition to the registry and namespace.
+pub(super) fn local_image_key(image: &str) -> String {
+    let canonical = canonicalize_image(image);
+    if canonical.contains('@') {
+        return canonical;
+    }
+    let name = canonical.rsplit('/').next().unwrap_or(&canonical);
+    if name.contains(':') {
+        canonical
+    } else {
+        format!("{canonical}:latest")
+    }
+}
 
 mod build;
 mod globals;
@@ -20,7 +36,7 @@ pub(super) fn target_from_environment(env: &FxHashMap<String, String>) -> Docker
 pub(super) fn built_image_key(target: &DockerTarget, image: &str) -> Option<String> {
     target
         .key()
-        .map(|target| format!("{target}\u{0}{}", super::local_image_key(image)))
+        .map(|target| format!("{target}\u{0}{}", local_image_key(image)))
 }
 
 pub(super) struct Reference {

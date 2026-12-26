@@ -14,6 +14,13 @@ impl Reader<'_> {
             suffix.push('.');
             suffix.push_str(part);
         }
+        for exits in &mut self.exits {
+            if !exits.written.contains(local) {
+                exits
+                    .reads
+                    .push((local.to_owned(), suffix.clone(), name.clone(), offset));
+            }
+        }
         if start < self.file.stars.len()
             && !self
                 .scopes
@@ -62,14 +69,68 @@ impl<'a> Reader<'a> {
             return false;
         }
         *called = true;
-        let body = Deferred::Function {
-            definition: function,
-            called: false,
-        };
         self.visit_arguments(&call.arguments);
-        let outer = std::mem::replace(&mut self.deferred, vec![body]);
+        let outer = std::mem::take(&mut self.deferred);
+        self.scopes.push(Scope::default());
+        for param in &*function.parameters {
+            self.bind(param.name().as_str(), None);
+        }
+        self.visit_body(&function.body);
         self.finish_scope();
         self.deferred = outer;
+        let mut scope = self.scopes.pop().expect("called function");
+        for name in scope.globals {
+            let binding = scope.modules.remove(&name).flatten();
+            if self.scopes[0].modules.get(&name) != Some(&binding) {
+                self.bind(&name, binding);
+            }
+        }
         true
+    }
+}
+
+impl Reader<'_> {
+    fn bind(&mut self, name: &str, module: Option<String>) {
+        for exits in &mut self.exits {
+            exits.written.insert(name.to_owned());
+        }
+        if self.scopes.len() == 1 {
+            if name == "__all__" && module.is_some() {
+                self.file.exports = super::exports::Exports::Unknown;
+            }
+            self.file.uncertain.remove(name);
+            self.file.bindings.remove(name);
+            self.file.declared.remove(name);
+            self.file
+                .bound
+                .insert(name.to_owned(), self.file.stars.len());
+        }
+        let scope = self.scopes.last_mut().expect("module scope");
+        scope.modules.insert(name.to_owned(), module);
+    }
+
+    fn lookup(&self, name: &str) -> Option<&Option<String>> {
+        self.scopes
+            .iter()
+            .rev()
+            .enumerate()
+            .filter(|(index, scope)| *index == 0 || !scope.class)
+            .find_map(|(_, scope)| scope.modules.get(name))
+    }
+}
+
+impl Reader<'_> {
+    fn global(&mut self, stmt: &ruff_python_ast::StmtGlobal) {
+        if self.scopes.len() > 1 {
+            for name in &stmt.names {
+                let module = self.scopes[0].modules.get(name.as_str()).cloned().flatten();
+                self.bind(name.as_str(), module);
+                self.scopes
+                    .last_mut()
+                    .expect("function scope")
+                    .globals
+                    .insert(name.to_string());
+            }
+        }
     }
 }

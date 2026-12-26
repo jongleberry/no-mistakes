@@ -22,7 +22,19 @@ impl<'a> Reader<'a> {
             Expr::StringLiteral(text) => Some(!text.value.to_str().is_empty()),
             _ => None,
         };
-        self.loop_paths(runs, Some(&block.target), &block.body, &block.orelse);
+        let repeats = match &*block.iter {
+            Expr::List(list) => list.elts.len() > 1,
+            Expr::Tuple(tuple) => tuple.elts.len() > 1,
+            Expr::StringLiteral(text) => text.value.to_str().chars().nth(1).is_some(),
+            _ => true,
+        };
+        self.loop_paths(
+            runs,
+            repeats,
+            Some(&block.target),
+            &block.body,
+            &block.orelse,
+        );
     }
 
     fn while_loop(&mut self, block: &'a ruff_python_ast::StmtWhile) {
@@ -31,12 +43,13 @@ impl<'a> Reader<'a> {
             Expr::BooleanLiteral(test) => Some(test.value),
             _ => None,
         };
-        self.loop_paths(runs, None, &block.body, &block.orelse);
+        self.loop_paths(runs, true, None, &block.body, &block.orelse);
     }
 
     fn loop_paths(
         &mut self,
         runs: Option<bool>,
+        repeats: bool,
         target: Option<&'a Expr>,
         body: &'a [Stmt],
         otherwise: &'a [Stmt],
@@ -53,6 +66,24 @@ impl<'a> Reader<'a> {
         self.visit_body(body);
         let exits = self.exits.pop().expect("loop scope");
         let mut normal = Branch::save(self);
+        if repeats {
+            let falls_through = !matches!(
+                body.last(),
+                Some(Stmt::Break(_) | Stmt::Return(_) | Stmt::Raise(_))
+            );
+            for state in exits
+                .continues
+                .iter()
+                .chain(falls_through.then_some(&normal))
+            {
+                for (local, suffix, name, offset) in &exits.reads {
+                    if let Some(Some(module)) = state.modules.get(local) {
+                        self.file
+                            .record((module.clone() + suffix, name.clone()), *offset);
+                    }
+                }
+            }
+        }
         for state in exits.continues.into_iter().chain(initial) {
             normal.merge(state, self);
         }
@@ -93,6 +124,9 @@ impl<'a> Reader<'a> {
 
 #[derive(Default)]
 struct Exits {
+    // Only reads before the first write can see a previous iteration.
+    written: std::collections::BTreeSet<String>,
+    reads: Vec<(String, String, String, usize)>,
     breaks: Vec<Branch>,
     continues: Vec<Branch>,
 }

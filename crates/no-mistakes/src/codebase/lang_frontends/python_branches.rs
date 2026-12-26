@@ -114,15 +114,6 @@ impl<'a> Reader<'a> {
             initial.restore(self);
         }
     }
-
-    fn global(&mut self, stmt: &ruff_python_ast::StmtGlobal) {
-        if self.scopes.len() > 1 {
-            for name in &stmt.names {
-                let module = self.scopes[0].modules.get(name.as_str()).cloned().flatten();
-                self.bind(name.as_str(), module);
-            }
-        }
-    }
 }
 
 impl Names {

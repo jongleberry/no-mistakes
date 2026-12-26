@@ -14,6 +14,7 @@ use std::path::Path;
 struct Scope {
     // None hides an outer import.
     modules: BTreeMap<String, Option<String>>,
+    globals: std::collections::BTreeSet<String>,
     class: bool,
     comprehension: bool,
 }
@@ -64,31 +65,6 @@ impl Names {
 }
 
 impl Reader<'_> {
-    fn bind(&mut self, name: &str, module: Option<String>) {
-        if self.scopes.len() == 1 {
-            if name == "__all__" && module.is_some() {
-                self.file.exports = super::exports::Exports::Unknown;
-            }
-            self.file.uncertain.remove(name);
-            self.file.bindings.remove(name);
-            self.file.declared.remove(name);
-            self.file
-                .bound
-                .insert(name.to_owned(), self.file.stars.len());
-        }
-        let scope = self.scopes.last_mut().expect("module scope");
-        scope.modules.insert(name.to_owned(), module);
-    }
-
-    fn lookup(&self, name: &str) -> Option<&Option<String>> {
-        self.scopes
-            .iter()
-            .rev()
-            .enumerate()
-            .filter(|(index, scope)| *index == 0 || !scope.class)
-            .find_map(|(_, scope)| scope.modules.get(name))
-    }
-
     fn from(&mut self, import: &StmtImportFrom) {
         let mut module = import
             .module

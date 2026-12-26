@@ -121,14 +121,9 @@ fn check_fact_plan(
             && !request_has_language_file(request, options)
     });
     graph.0.source |= signature;
-    graph.0.string_literals = options
-        .reports
-        .iter()
-        .any(|request| request.report_type == "stringLiterals");
-    graph.0.erased_imports = options
-        .reports
-        .iter()
-        .any(|request| request.report_type == "resolveCheckDependencies");
+    let requested = |name: &str| options.reports.iter().any(|r| r.report_type == name);
+    graph.0.string_literals = requested("stringLiterals");
+    graph.0.erased_imports = requested("resolveCheckDependencies");
     let call_property_files = static_call_property_files(options)?;
     graph.0.static_calls = !call_property_files.is_empty();
     graph.1.static_call_files = std::sync::Arc::new(call_property_files.into_iter().collect());

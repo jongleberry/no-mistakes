@@ -92,7 +92,14 @@ pub(super) fn classify(
         Status::External
     };
     let candidates = if status == Status::Unresolved {
-        import_candidates(resolver, imp, importer.file, importer.root, workspace, visible)
+        import_candidates(
+            resolver,
+            imp,
+            importer.file,
+            importer.root,
+            workspace,
+            visible,
+        )
     } else {
         Vec::new()
     };

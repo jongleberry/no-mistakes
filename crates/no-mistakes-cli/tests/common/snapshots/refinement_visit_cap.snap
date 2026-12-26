@@ -1,0 +1,48 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "off": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "on": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "api.run",
+          "line": 3,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "api.run({ run: other });",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "setTimeout",
+          "line": 41,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 1);",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

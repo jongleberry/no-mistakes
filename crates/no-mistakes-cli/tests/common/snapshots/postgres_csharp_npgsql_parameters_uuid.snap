@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "npgsql": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "App/Named.cs",
+          "line": 19,
+          "message": "App/Named.cs:19: WHERE applies cast to UUID column public.orders.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "await using var column = new NpgsqlCommand(\"SELECT title FROM orders WHERE id::text = @id\", db);",
+          "target": "public.orders.id"
+        },
+        {
+          "file": "App/Named.cs",
+          "line": 24,
+          "message": "App/Named.cs:24: WHERE applies cast to UUID column public.orders.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "WHERE id::text = @id",
+          "target": "public.orders.id"
+        },
+        {
+          "file": "App/Positional.cs",
+          "line": 19,
+          "message": "App/Positional.cs:19: WHERE applies cast to UUID column public.orders.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "await using var column = new NpgsqlCommand(\"SELECT title FROM orders WHERE id::text = $1\", db);",
+          "target": "public.orders.id"
+        },
+        {
+          "file": "App/Positional.cs",
+          "line": 24,
+          "message": "App/Positional.cs:24: WHERE applies cast to UUID column public.orders.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "WHERE id::text = $1",
+          "target": "public.orders.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

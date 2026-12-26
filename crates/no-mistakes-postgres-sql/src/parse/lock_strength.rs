@@ -1,4 +1,26 @@
 use sqlparser::tokenizer::{Token, TokenWithSpan};
+use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
+
+/// In a FROM item sqlparser interprets FOR as a lock. PostgreSQL implements
+/// COLLATION FOR (expr) as pg_collation_for(expr). Keep the argument tokens.
+fn collation_call(tokens: &[TokenWithSpan], at: usize) -> Option<usize> {
+    let mut previous = (0..at)
+        .rev()
+        .filter(|&i| !matches!(tokens[i].token, Token::Whitespace(_)));
+    let name = previous.next()?;
+    if !is_word(&tokens[name].token, "collation") {
+        return None;
+    }
+    let prefix = &tokens[previous.next()?].token;
+    if !is_word(prefix, "from") && !is_word(prefix, "join") && *prefix != Token::Comma {
+        return None;
+    }
+    Parser::new(&PostgreSqlDialect {})
+        .with_tokens_with_locations(tokens[at + 1..].to_vec())
+        .parse_parenthesized(Parser::parse_expr)
+        .ok()?;
+    Some(name)
+}
 
 /// sqlparser rejects `FOR NO KEY UPDATE` and `FOR KEY SHARE`. Lock ordering
 /// depends on which rows are locked and in what order, not on the strength, so
@@ -9,7 +31,13 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
     let mut changed = false;
     for start in 0..tokens.len() {
         if is_word(&tokens[start].token, "for") {
-            changed |= mark_prefix(tokens, start, &mut drop);
+            if let Some(name) = collation_call(tokens, start) {
+                tokens[name].token = Token::make_word("pg_collation_for", None);
+                drop[start] = true;
+                changed = true;
+            } else {
+                changed |= mark_prefix(tokens, start, &mut drop);
+            }
         }
     }
     if changed {

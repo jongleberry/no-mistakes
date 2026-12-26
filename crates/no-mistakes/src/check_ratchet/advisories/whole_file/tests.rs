@@ -132,7 +132,9 @@ fn saved_reports_name_the_subject_of_every_whole_file_finding() {
 fn saved_report(name: &str) -> Value {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let file = format!("{}.snap", name.replace('-', "_"));
-    let shared = root.join("tests/common/snapshots").join(&file);
+    let shared = root
+        .join("../no-mistakes-cli/tests/common/snapshots")
+        .join(&file);
     let quality = root
         .join("../no-mistakes-rules-quality/tests/snapshots")
         .join(&file);

@@ -6,7 +6,8 @@ use crate::codebase::symbols::ExportKindArg;
 
 #[test]
 fn rust_signature_follows_path_module_re_export() {
-    let report = impact_val(&root().join("orchid"), "src/bloom.rs", "bud");
+    let fixture = no_mistakes_invocation::RepoPath::resolve_os_path(&root(), "orchid");
+    let report = impact_val(&fixture, "src/bloom.rs", "bud");
     assert_eq!(
         caller_files(&report["productionCallers"]),
         ["src/lib.rs", "src/garden.rs"]

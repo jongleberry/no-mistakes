@@ -6,7 +6,7 @@ use crate::fx::FxHashSet;
 /// per-file hash tables across thousands of Rust files.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct RustMembers {
-    pub local_items: std::collections::BTreeSet<(String, String)>,
+    pub named_items: Vec<(std::path::PathBuf, String)>,
     pub method_calls: FxHashSet<String>,
     /// Sorted `(member, owner)` pairs for inherent `pub` impl members.
     pub impl_members: Vec<(String, String)>,

@@ -2,14 +2,16 @@ use super::*;
 
 #[test]
 fn rust_flow_keeps_each_imported_symbol_separate() {
-    for (name, consumers) in [
-        ("grow", vec!["src/lib.rs"]),
-        ("trim", vec!["src/lib.rs"]),
-        ("sleep", vec![]),
+    for (target, consumers) in [
+        ("src/reed.rs#grow", vec!["src/lib.rs"]),
+        ("src/reed.rs#trim", vec!["src/lib.rs"]),
+        ("src/reed.rs#sleep", vec![]),
+        ("src/lib.rs#sprout", vec!["src/actual.rs"]),
+        ("src/actual.rs#branch", vec!["src/lib.rs"]),
+        ("src/grove.rs#branch", vec![]),
     ] {
-        let target = format!("src/reed.rs#{name}");
         let report = run(&FlowOptions {
-            target: target.clone(),
+            target: target.to_owned(),
             root: fixture_root("rust-lichen-symbols"),
             tsconfig: None,
             config: None,

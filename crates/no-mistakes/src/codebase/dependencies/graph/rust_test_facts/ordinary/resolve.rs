@@ -19,7 +19,7 @@ pub(crate) use lost::LostNames;
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Found<'a> {
     Module(usize),
-    Item(&'a Path),
+    Item(&'a Path, &'a str),
 }
 
 /// What the last name of a path can be. A macro and an item can share a name.
@@ -42,7 +42,7 @@ struct Trace<'n, 'a> {
 
 /// The files that each file names, and what could not be followed.
 pub(crate) struct Resolved {
-    pub(crate) links: Vec<(PathBuf, Vec<PathBuf>)>,
+    pub(crate) links: Vec<(PathBuf, Targets)>,
     pub(crate) lost: Vec<LostNames>,
 }
 
@@ -67,19 +67,38 @@ pub(crate) fn resolve_names(
     Resolved { links, lost }
 }
 
-fn file_targets<'a>(names: &Names<'a>, file: &'a Path, parsed: &'a Parsed) -> Vec<PathBuf> {
+#[derive(Default)]
+pub(crate) struct Targets {
+    pub(crate) files: Vec<PathBuf>,
+    pub(crate) items: Vec<(PathBuf, String)>,
+}
+
+fn file_targets<'a>(names: &Names<'a>, file: &'a Path, parsed: &'a Parsed) -> Targets {
     let Some(mounts) = names.mounts.get(file) else {
-        return Vec::new();
+        return Targets::default();
     };
     let mut trace = Trace::new(names);
+    let mut items = BTreeSet::new();
     let tests = parsed.inline.iter().flat_map(|inline| &inline.paths);
     for path in parsed.paths.iter().chain(tests).chain(&parsed.singles) {
         for &node in mounts.get(&path.scope).into_iter().flatten() {
-            trace.use_path(node, file, path);
+            // Keep the declaration reached through the mounted module tree.
+            // The final written segment can be an alias or an associated item.
+            if let [Found::Item(target, name)] = trace.use_path(node, file, path).as_slice() {
+                if *target != file {
+                    items.insert((*target, *name));
+                }
+            }
         }
     }
     let targets: BTreeSet<_> = trace.files.into_iter().filter(|f| *f != file).collect();
-    targets.into_iter().map(Path::to_owned).collect()
+    Targets {
+        files: targets.into_iter().map(Path::to_owned).collect(),
+        items: items
+            .into_iter()
+            .map(|(p, n)| (p.to_owned(), n.to_owned()))
+            .collect(),
+    }
 }
 
 // A glob can sit behind another glob, so repeat while a target is new. Real
@@ -111,7 +130,7 @@ fn link_globs(names: &mut Names<'_>) {
 fn modules<'f>(found: &'f [Found<'_>]) -> impl Iterator<Item = usize> + 'f {
     found.iter().filter_map(|found| match found {
         Found::Module(node) => Some(*node),
-        Found::Item(_) => None,
+        Found::Item(..) => None,
     })
 }
 
@@ -125,12 +144,13 @@ impl<'n, 'a> Trace<'n, 'a> {
         }
     }
 
-    fn use_path(&mut self, node: usize, file: &'a Path, path: &'a ScopedPath) {
+    fn use_path(&mut self, node: usize, file: &'a Path, path: &'a ScopedPath) -> Vec<Found<'a>> {
         let kind = Kind::of(path);
         let found = self.resolve(node, file, path, kind).unwrap_or_default();
         if kind == Kind::Any {
             let targets = modules(&found).map(|node| self.names.nodes[node].file);
             self.files.extend(targets);
         }
+        found
     }
 }

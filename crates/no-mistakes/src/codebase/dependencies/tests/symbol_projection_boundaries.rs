@@ -7,6 +7,7 @@ fn rust_flow_reverse_query_selects_only_imported_items() {
         let args = TraverseArgs {
             root: Some(root.clone()),
             files: vec![format!("src/reed.rs#{name}").into()],
+            depth: Some(1),
             ..Default::default()
         };
         let mut timings = crate::codebase::timing::PhaseTimings::start();

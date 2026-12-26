@@ -8,12 +8,15 @@ pub(super) fn remove_built(
     references: &[docker::Reference],
     target: &docker::DockerTarget,
     env: &FxHashMap<String, String>,
+    expression_env: &FxHashMap<String, String>,
     built: &mut BuiltImages,
     certainty: BuildCertainty,
+    mut unreadable: bool,
 ) {
-    let mut unreadable = false;
     for reference in references {
-        let Ok(resolved) = super::super::identity::shell_identity(&reference.text, env) else {
+        let Ok(resolved) =
+            super::super::identity::shell_identity(&reference.text, env, expression_env)
+        else {
             unreadable = true;
             continue;
         };
@@ -30,9 +33,12 @@ pub(super) fn built_keys(
     tags: &[docker::Reference],
     target: &docker::DockerTarget,
     env: &FxHashMap<String, String>,
+    expression_env: &FxHashMap<String, String>,
 ) -> Vec<String> {
     tags.iter()
-        .filter_map(|tag| super::super::identity::shell_identity(&tag.text, env).ok())
+        .filter_map(|tag| {
+            super::super::identity::shell_identity(&tag.text, env, expression_env).ok()
+        })
         .filter_map(|resolved| docker::built_image_key(target, &resolved))
         .collect()
 }
@@ -41,10 +47,11 @@ pub(super) fn insert_built(
     tags: &[docker::Reference],
     target: &docker::DockerTarget,
     env: &FxHashMap<String, String>,
+    expression_env: &FxHashMap<String, String>,
     built: &mut BuiltImages,
     certainty: BuildCertainty,
 ) {
-    for key in built_keys(tags, target, env) {
+    for key in built_keys(tags, target, env, expression_env) {
         built.insert(key, certainty);
     }
 }

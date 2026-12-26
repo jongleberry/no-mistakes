@@ -72,9 +72,14 @@ pub(super) fn fact_with_unknown_target(fact: docker::Fact) -> docker::Fact {
         docker::Fact::Removed {
             references,
             mut target,
+            unreadable,
         } => {
             target.unknown_execution();
-            docker::Fact::Removed { references, target }
+            docker::Fact::Removed {
+                references,
+                target,
+                unreadable,
+            }
         }
         unknown => unknown,
     }

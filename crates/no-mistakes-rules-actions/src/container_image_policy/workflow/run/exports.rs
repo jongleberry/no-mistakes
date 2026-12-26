@@ -1,5 +1,6 @@
 //! Names earlier steps may have written to `GITHUB_ENV`.
 
+use super::target_env;
 use crate::shell_commands::EnvWrite;
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -13,10 +14,11 @@ impl ExportedEnv {
     pub(crate) fn invalidate(&self, env: &mut FxHashMap<String, String>) {
         if self.unknown {
             env.clear();
+            target_env::invalidate_docker_targets(env);
             return;
         }
         for name in &self.names {
-            env.remove(name);
+            target_env::invalidate(env, name);
         }
     }
 

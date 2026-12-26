@@ -5,17 +5,19 @@ use super::super::built::{BuildCertainty, BuiltImages};
 use super::{docker, local_images, use_image, ScanContext};
 use crate::shell_commands::RunStep;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use rustc_hash::FxHashMap;
+use use_image::CommandScan;
 
 pub(super) fn apply_fact(
-    context: &ScanContext<'_>,
     fact: docker::Fact,
-    step: &RunStep,
-    env: &FxHashMap<String, String>,
+    scan: &CommandScan<'_, '_>,
     diagnostics: &mut AnalysisDiagnostics,
     built: &mut BuiltImages,
     certainty: BuildCertainty,
 ) -> bool {
+    let context = scan.context;
+    let step = scan.step;
+    let env = scan.env;
+    let expression_env = scan.expression_env;
     match fact {
         docker::Fact::Built {
             tags,
@@ -27,11 +29,23 @@ pub(super) fn apply_fact(
             } else {
                 certainty
             };
-            local_images::insert_built(&tags, &target, env, built, certainty);
+            local_images::insert_built(&tags, &target, env, expression_env, built, certainty);
             true
         }
-        docker::Fact::Removed { references, target } => {
-            local_images::remove_built(&references, &target, env, built, certainty);
+        docker::Fact::Removed {
+            references,
+            target,
+            unreadable,
+        } => {
+            local_images::remove_built(
+                &references,
+                &target,
+                env,
+                expression_env,
+                built,
+                certainty,
+                unreadable,
+            );
             true
         }
         docker::Fact::Unknown { option, offset } => {
@@ -48,7 +62,7 @@ pub(super) fn apply_fact(
             );
             false
         }
-        docker::Fact::Use(image) => use_image::apply(context, image, step, env, diagnostics, built),
+        docker::Fact::Use(image) => use_image::apply(image, scan, diagnostics, built),
     }
 }
 

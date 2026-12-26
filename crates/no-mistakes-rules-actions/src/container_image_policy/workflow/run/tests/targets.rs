@@ -161,7 +161,7 @@ fn conditional_or_function_builds_do_not_grant_a_certain_local_exemption() {
         "          docker run redis:subshell\n",
     );
     let diagnostics = scan(source);
-    assert_eq!(diagnostics.findings.len(), 3, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings.len(), 4, "{:?}", diagnostics.findings);
     assert!(diagnostics
         .findings
         .iter()

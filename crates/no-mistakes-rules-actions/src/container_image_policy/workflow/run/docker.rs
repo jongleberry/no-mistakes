@@ -61,6 +61,7 @@ pub(super) enum Fact {
     Removed {
         references: Vec<Reference>,
         target: DockerTarget,
+        unreadable: bool,
     },
     Unknown {
         option: String,
@@ -124,9 +125,9 @@ pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, Str
         Some("build") => build::docker_build(words, index + 1, script, target, env),
         Some("tag") => build::tag_fact(words, index + 1, script, target),
         Some("rm" | "rmi" | "remove") if image_keyword => {
-            remove::remove_fact(words, index + 1, script, target)
+            remove::remove_fact(words, index + 1, script, target, env)
         }
-        Some("rmi") => remove::remove_fact(words, index + 1, script, target),
+        Some("rmi") => remove::remove_fact(words, index + 1, script, target, env),
         Some("buildx") if words.get(index + 1).map(Word::text) == Some("build") => {
             build::buildx_build(words, index + 2, script, target, env)
         }

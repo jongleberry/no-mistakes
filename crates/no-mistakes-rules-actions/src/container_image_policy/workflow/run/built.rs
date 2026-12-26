@@ -71,9 +71,14 @@ impl BuiltImages {
         }
     }
 
-    pub(super) fn presence(&self, key: &str, current_step: usize) -> Option<BuildCertainty> {
+    pub(super) fn presence(
+        &self,
+        key: &str,
+        current_step: usize,
+        success_correlated: bool,
+    ) -> Option<BuildCertainty> {
         let builds = self.entries.get(key)?;
-        if builds.certain || builds.same_steps.contains(&current_step) {
+        if builds.same_steps.contains(&current_step) || (builds.certain && success_correlated) {
             return Some(BuildCertainty::Certain);
         }
         if builds.removed_same_steps.contains(&current_step) {

@@ -2,7 +2,10 @@
 
 use super::super::super::options::CompiledOptions;
 use super::built::{BuildCertainty, BuiltImages};
-use super::{docker, env, execution_scope, nested_step_definitely_runs, shell_env, ExportedEnv};
+use super::{
+    docker, env, execution_scope, nested_step_definitely_runs, shell_env, step_success_correlated,
+    ExportedEnv,
+};
 use crate::script_expressions::StepRun;
 use crate::shell_commands::{parse_script, RunStep};
 use crate::yaml_document::Document;
@@ -16,12 +19,17 @@ mod collect_builds;
 mod lines;
 mod local_images;
 mod pipeline_builds;
+mod proofs;
 mod use_image;
 
 use apply::{apply_fact, unanalyzable};
-use certainty::{command_backgrounded, command_definitely_runs, command_failure_may_be_tolerated};
+use certainty::{
+    command_backgrounded, command_definitely_runs, command_failure_may_be_tolerated, command_start,
+    disables_errexit_before, final_pipeline_command, shell_mode,
+};
 pub(super) use collect_builds::collect_builds;
 use local_images::{built_keys, insert_built};
+use proofs::record_and_proof;
 
 pub(super) struct ScanContext<'a> {
     pub document: &'a Document,
@@ -53,13 +61,14 @@ pub(super) fn scan_step(
         }
         return true;
     };
-    let mut env = env::literal_env(context.document, step);
-    exported.invalidate(&mut env);
+    let mut expression_env = env::literal_env(context.document, step);
+    exported.invalidate(&mut expression_env);
     let step_certain = nested_step_definitely_runs(
         context.document,
         step.step_node,
         step.parallel_definitely_runs,
     );
+    let success_correlated = step_success_correlated(context.document, step.step_node);
     let mut complete = true;
     for unread in &script.unread {
         if unread.value.text.contains("docker") {
@@ -77,14 +86,22 @@ pub(super) fn scan_step(
         }
     }
     let mut pipeline_builds = pipeline_builds::PipelineBuilds::default();
+    let mut and_builds: FxHashMap<String, Vec<std::ops::Range<usize>>> = FxHashMap::default();
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
         let command = &script.commands[command_index];
         pipeline_builds.promote_before(built, command_start(command));
         let deferred = execution_scope::nested_under_trap(&script.commands, command);
+        let (errexit, pipefail) =
+            shell_mode(&script.commands, command, (step.errexit, step.pipefail));
+        let failure_without_pipefail =
+            command.pipeline.is_some() && !final_pipeline_command(command) && !pipefail;
         let certainty = if deferred
             || command_backgrounded(&script.commands, command)
             || command_failure_may_be_tolerated(&script.commands, command)
             || !command_definitely_runs(&script.commands, command)
+            || !errexit
+            || disables_errexit_before(&script.commands, command)
+            || failure_without_pipefail
         {
             BuildCertainty::Uncertain
         } else if step_certain {
@@ -107,33 +124,50 @@ pub(super) fn scan_step(
                         target,
                         uncertain_output,
                     } => {
-                        insert_built(tags, target, effective, built, BuildCertainty::Uncertain);
+                        insert_built(
+                            tags,
+                            target,
+                            effective,
+                            &expression_env,
+                            built,
+                            BuildCertainty::Uncertain,
+                        );
                         if !uncertain_output && certainty != BuildCertainty::Uncertain {
-                            let keys = built_keys(tags, target, effective);
+                            let keys = built_keys(tags, target, effective, &expression_env);
                             pipeline_builds.defer(pipeline.end, keys, certainty);
                         }
                         continue;
                     }
-                    docker::Fact::Removed { references, target } => {
-                        let keys = built_keys(references, target, effective);
-                        pipeline_builds.remove(pipeline.end, &keys, keys.len() != references.len());
+                    docker::Fact::Removed {
+                        references,
+                        target,
+                        unreadable,
+                    } => {
+                        let keys = built_keys(references, target, effective, &expression_env);
+                        pipeline_builds.remove(
+                            pipeline.end,
+                            &keys,
+                            *unreadable || keys.len() != references.len(),
+                        );
                     }
                     _ => {}
                 }
             }
-            complete &= apply_fact(
+            record_and_proof(&fact, command, effective, &expression_env, &mut and_builds);
+            let scan = use_image::CommandScan {
                 context,
-                fact,
                 step,
-                effective,
-                diagnostics,
-                built,
-                certainty,
-            );
+                env: effective,
+                expression_env: &expression_env,
+                success_correlated,
+                command,
+                proofs: &and_builds,
+            };
+            complete &= apply_fact(fact, &scan, diagnostics, built, certainty);
         }
     };
     shell_env::analyze(
-        &env,
+        &expression_env,
         &script.assignments,
         &script.commands,
         &step.text,
@@ -142,11 +176,4 @@ pub(super) fn scan_step(
     pipeline_builds.promote_before(built, usize::MAX);
     exported.record(&script.env_writes);
     complete
-}
-
-fn command_start(command: &crate::shell_commands::Command) -> usize {
-    command.range.as_ref().map_or_else(
-        || command.words.first().map_or(usize::MAX, |word| word.offset),
-        |range| range.start,
-    )
 }

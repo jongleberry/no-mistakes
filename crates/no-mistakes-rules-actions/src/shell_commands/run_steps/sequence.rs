@@ -1,6 +1,6 @@
 //! Recursive collection of foreground and `parallel` run steps.
 
-use super::{RunStep, Scope};
+use super::{shell::shell_behavior, RunStep, Scope};
 use crate::docker_build_secrets::secret_expr::mask_github_expressions;
 use crate::run_scripts::is_bourne_step;
 use crate::yaml_document::{Document, Kind};
@@ -13,11 +13,17 @@ struct RunScan<'a> {
     scope: &'a Scope,
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct DefaultShell<'a> {
+    pub(super) shell: Option<&'a str>,
+    pub(super) posix: Option<bool>,
+}
+
 pub(super) fn collect(
     document: &Document,
     source: &str,
     owner: usize,
-    default_posix: Option<bool>,
+    default: DefaultShell<'_>,
     scope: &Scope,
     out: &mut Vec<RunStep>,
     traversal: &mut Traversal,
@@ -32,7 +38,7 @@ pub(super) fn collect(
         scope,
     };
     let mut visit = |step: usize, parallel: ParallelStep| {
-        collect_step(&collector, step, default_posix, parallel, out);
+        collect_step(&collector, step, default, parallel, out);
     };
     scan_steps(document, steps, traversal, &mut visit);
 }
@@ -40,7 +46,7 @@ pub(super) fn collect(
 fn collect_step(
     collector: &RunScan<'_>,
     step: usize,
-    default_posix: Option<bool>,
+    default: DefaultShell<'_>,
     parallel: ParallelStep,
     out: &mut Vec<RunStep>,
 ) {
@@ -55,9 +61,11 @@ fn collect_step(
     let (Kind::String(text), Some(span)) = (&node.kind, node.bytes.clone()) else {
         return;
     };
-    if !is_bourne_step(shell, default_posix.unwrap_or(true)) {
+    let effective_shell = shell.or(default.shell);
+    if !is_bourne_step(shell.or(default.shell), default.posix.unwrap_or(true)) {
         return;
     }
+    let behavior = shell_behavior(effective_shell);
     let line = node.line;
     let Some(script) = mask_github_expressions(text) else {
         return;
@@ -79,6 +87,8 @@ fn collect_step(
             step_node: step,
             parallel_group: parallel.group,
             parallel_definitely_runs: parallel.definitely_runs,
+            errexit: behavior.errexit,
+            pipefail: behavior.pipefail,
         });
     }
 }

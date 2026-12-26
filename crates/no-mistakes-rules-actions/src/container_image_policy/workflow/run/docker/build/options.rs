@@ -32,11 +32,16 @@ pub(super) fn long_width(
         }
     }
     if name == "call" {
-        let value = inline.map(str::to_owned).or_else(|| {
-            words
-                .get(index + 1)
-                .map(|word| expanded_word(word, script, env))
-        });
+        let value = match inline {
+            Some(value) => Some(value.to_owned()),
+            None => match separate_value(words, index, script, env) {
+                Ok(value) => Some(value),
+                Err(()) => {
+                    scan.exporters.uncertain();
+                    None
+                }
+            },
+        };
         match value.as_deref() {
             Some("build") => scan.non_building = false,
             Some("check" | "outline" | "targets") => scan.non_building = true,
@@ -58,9 +63,13 @@ pub(super) fn long_width(
         let value = if let Some(value) = inline {
             Some(value.to_owned())
         } else {
-            words
-                .get(index + 1)
-                .map(|word| expanded_word(word, script, env))
+            match separate_value(words, index, script, env) {
+                Ok(value) => Some(value),
+                Err(()) => {
+                    scan.exporters.uncertain();
+                    None
+                }
+            }
         };
         scan.exporters.output(value);
     }
@@ -72,6 +81,11 @@ pub(super) fn long_width(
             });
         } else if let Some(word) = words.get(index + 1) {
             scan.tags.push(reference(script, word));
+            if separate_value(words, index, script, env).is_err() {
+                scan.exporters.uncertain();
+            }
+        } else {
+            return 0;
         }
     }
     if inline.is_some() || build_bool(name) {
@@ -103,9 +117,13 @@ pub(super) fn short_width(
         let inline: String = chars[position + 1..].iter().collect();
         if ch == 'o' {
             let value = if inline.is_empty() {
-                words
-                    .get(index + 1)
-                    .map(|word| expanded_word(word, script, env))
+                match separate_value(words, index, script, env) {
+                    Ok(value) => Some(value),
+                    Err(()) => {
+                        scan.exporters.uncertain();
+                        None
+                    }
+                }
             } else {
                 Some(inline.trim_start_matches('=').to_owned())
             };
@@ -115,6 +133,11 @@ pub(super) fn short_width(
             if inline.is_empty() {
                 if let Some(word) = words.get(index + 1) {
                     scan.tags.push(reference(script, word));
+                    if separate_value(words, index, script, env).is_err() {
+                        scan.exporters.uncertain();
+                    }
+                } else {
+                    return 0;
                 }
             } else {
                 scan.tags.push(Reference {
@@ -128,20 +151,36 @@ pub(super) fn short_width(
     1
 }
 
-pub(super) fn expanded_word(word: &Word, script: &str, env: &FxHashMap<String, String>) -> String {
+fn separate_value(
+    words: &[Word],
+    index: usize,
+    script: &str,
+    env: &FxHashMap<String, String>,
+) -> Result<String, ()> {
+    let word = words.get(index + 1).ok_or(())?;
+    single_word(word, script, env)
+}
+
+fn single_word(word: &Word, script: &str, env: &FxHashMap<String, String>) -> Result<String, ()> {
     let text = word.value.restore_masked_github_expressions(script);
-    let Ok(resolved) = resolve_shell(&text, env) else {
-        return text;
-    };
+    if word.literal {
+        return Ok(text);
+    }
+    let resolved = resolve_shell(&text, env).map_err(|_| ())?;
     if !word.may_split() {
-        return resolved;
+        return Ok(resolved);
     }
     let trimmed = resolved.trim();
     if trimmed.is_empty()
         || trimmed.split_whitespace().count() != 1
         || trimmed.contains(['*', '?', '['])
     {
-        return text;
+        return Err(());
     }
-    trimmed.to_owned()
+    Ok(trimmed.to_owned())
+}
+
+pub(super) fn expanded_word(word: &Word, script: &str, env: &FxHashMap<String, String>) -> String {
+    let text = word.value.restore_masked_github_expressions(script);
+    single_word(word, script, env).unwrap_or(text)
 }

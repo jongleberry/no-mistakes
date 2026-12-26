@@ -3,7 +3,7 @@
 use super::env::resolve_shell;
 use super::target_env::{insert_value, invalidate};
 use crate::launchers::wrappers::{read_wrappers, EnvEffect, WrapperOutcome, WrapperWord};
-use crate::shell_commands::{Command, Word};
+use crate::shell_commands::{container_executable_position, Command, Word};
 use rustc_hash::FxHashMap;
 
 pub(super) fn apply(
@@ -12,9 +12,34 @@ pub(super) fn apply(
     command: &Command,
     original: &str,
 ) {
+    apply_from(env, expansion_env, command, 0, original);
+}
+
+/// Apply wrappers between a container command's operand and its executable.
+pub(super) fn apply_container(
+    env: &mut FxHashMap<String, String>,
+    expansion_env: &FxHashMap<String, String>,
+    command: &Command,
+    original: &str,
+) {
+    let Some((start, _)) = container_executable_position(command) else {
+        return;
+    };
+    apply_from(env, expansion_env, command, start, original);
+}
+
+/// Apply wrappers that start at `start` inside the command's word list.
+pub(super) fn apply_from(
+    env: &mut FxHashMap<String, String>,
+    expansion_env: &FxHashMap<String, String>,
+    command: &Command,
+    start: usize,
+    original: &str,
+) {
     let words: Vec<_> = command
         .words
         .iter()
+        .skip(start)
         .map(|word| WrapperWord {
             text: word.text(),
             dynamic: !word.literal,
@@ -31,6 +56,7 @@ pub(super) fn apply(
             EnvEffect::Unset(name) => invalidate(env, &name),
             EnvEffect::Unknown => apply_unknown(env),
             EnvEffect::Set { name, word_index } => {
+                let word_index = word_index.map(|index| index + start);
                 apply_set(env, expansion_env, &name, word_index, command, original);
             }
         }

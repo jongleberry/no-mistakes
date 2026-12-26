@@ -35,10 +35,21 @@ container builds.
   Option values such as `--name cache` and `-v input:/data` are not images, an
   unknown option form follows `options.unanalyzable`, `docker compose`
   is not Docker Engine image use, and words after the image are its command.
+  A readable non-shell `--entrypoint` receives those words as arguments rather
+  than shell commands. A shell entrypoint makes them shell arguments, so a
+  `-c` script is scanned; an empty entrypoint leaves the positional executable
+  in use. An entrypoint written through a shell expansion or workflow
+  expression is unreadable because it decides how the remaining words are
+  interpreted, so it follows `options.unanalyzable` rather than treating
+  argument data as shell code.
   Simple `$NAME` and `${NAME}` references are resolved from literal step, job,
   and workflow `env` values and earlier unconditional literal shell assignments
-  in the same script. A prefix assignment does not affect expansion of that
-  command's own words or persist after it, but the command and a nested shell
+  in the same script. `${{ env.NAME }}` and `${{ env['NAME'] }}` instead use
+  the workflow environment as interpolated before the script started; shell
+  assignments do not rewrite them. Direct properties of job-stable contexts
+  such as `matrix` can match as one identity, while step outputs and other
+  changing or computed expressions cannot. A prefix assignment does not affect
+  expansion of that command's own words or persist after it, but the command and a nested shell
   it runs inherit it. Environment assignments read from recognized wrapper
   commands such as `env NAME=value` apply to the wrapped process and nested
   shell scopes in the same way. Their values expand in the calling shell
@@ -60,7 +71,9 @@ container builds.
   later steps, and an unreadable write invalidates the inherited environment.
   A literal assignment inside `eval` updates the caller's
   binding after the evaluated script, while a conditional or unreadable one
-  invalidates it. An unresolved or otherwise dynamic reference follows
+  invalidates it. A write that is immediately guarded by `&&` still proves the
+  build for the command that continuation runs, though not for later commands
+  after the chain. An unresolved or otherwise dynamic reference follows
   `options.unanalyzable`. A tag written earlier in the same job by
   `docker build -t`, `docker buildx build --load -t`, `docker tag`, or
   `docker/build-push-action` with `load: true` is local and stays quiet unless
@@ -78,17 +91,28 @@ container builds.
   conditional branch, loop, or uncalled function, or a write in an earlier
   step with a workflow `if` or tolerated failure (`continue-on-error` other
   than literal false), or a write whose failure the shell tolerates through
-  `||` or negation, makes the use `unanalyzable` when the image would
-  otherwise violate the policy. Pipeline stages run concurrently, so a build
-  is uncertain for uses in its own pipeline and becomes available only after
-  that pipeline completes. `docker image rm` and `docker rmi` remove a
-  matching local-image exemption when they definitely run; a conditional or
-  unreadable removal makes the presence uncertain. A command nested under
+  `||`, a nonfinal `&&` operand, negation, or disabled `errexit`, makes the
+  use `unanalyzable` when the image would otherwise violate the policy. A
+  nested shell proves only the failure options written in its own invocation.
+  A step that can run after a failure, such as one with `if: always()` or
+  `if: failure()`, cannot rely on an earlier step's build having succeeded.
+  Pipeline stages run concurrently, so a build is uncertain for uses in its
+  own pipeline. After the pipeline, completion proves the build only when the
+  effective shell propagates that stage's failure: a nonfinal stage needs
+  `pipefail`, while the final stage's failure is the pipeline status even
+  without it. A removal elsewhere in the same pipeline can race the build, so
+  it also prevents certain local presence. `docker image rm` and `docker rmi`
+  remove a matching local-image exemption when they definitely run; removal
+  options may be interspersed with operands, and an unquoted operand expansion
+  that splits into several readable image names removes each one. A
+  conditional or unreadable removal makes the presence uncertain. A command nested under
   `ssh` runs on the remote host, and a command inside a `docker` or `podman`
   container command does not necessarily use the calling shell's daemon, so
   their builds never exempt a local use. A container process starts from the
   container's unread environment; readable `-e`/`--env` overrides apply inside
-  it. Inside a `parallel` group, a build in a sibling branch may finish first
+  it, including assignments from recognized wrappers such as `env NAME=value`
+  between the container operand and its executable. Inside a `parallel` group,
+  a build in a sibling branch may finish first
   but cannot be assumed to do so, so it makes the use `unanalyzable`; the
   group's implicit wait makes a completed build
   available to later steps. The exemption applies only when the build and
@@ -102,9 +126,11 @@ container builds.
   the `docker-container` driver (the default) and the `kubernetes` driver run
   [`moby/buildkit:buildx-stable-1`](https://github.com/docker/buildx/blob/master/driver/bkimage/bkimage.go)
   from Docker Hub, so that default is judged too. On the `kubernetes` driver,
-  `rootless` uses the boolean forms of Go's `strconv.ParseBool`; a true value
-  selects the `-rootless` default image and a false value selects the standard
-  default. An expression or unreadable boolean follows `options.unanalyzable`
+  `rootless` uses the boolean forms of Go's `strconv.ParseBool`; any valid
+  `rootless` key selects the `-rootless` default image when no explicit
+  `image=` is known, because Buildx makes that choice from the key's presence
+  rather than the boolean. A repeated `rootless` key uses its last readable or
+  unreadable occurrence. An expression or unreadable boolean follows `options.unanalyzable`
   unless the exact expression is listed in `allowedExpressions`. That
   ambiguity matters only when no explicit `image=` is known. The `docker`,
   `remote`, and `cloud` drivers run no BuildKit image.

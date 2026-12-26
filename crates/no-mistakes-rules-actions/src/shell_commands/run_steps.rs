@@ -7,7 +7,7 @@ use std::ops::Range;
 mod sequence;
 mod shell;
 
-use sequence::collect;
+use sequence::{collect, DefaultShell};
 use shell::{default_shell, key_name, names_windows, posix_template};
 
 pub struct RunStep {
@@ -31,6 +31,10 @@ pub struct RunStep {
     pub(crate) parallel_group: Option<usize>,
     /// Every enclosing `parallel` group is unconditional.
     pub(crate) parallel_definitely_runs: bool,
+    /// Whether the step shell is known to stop when a command fails.
+    pub(crate) errexit: bool,
+    /// Whether a pipeline returns a failing stage's status.
+    pub(crate) pipefail: bool,
 }
 
 struct Scope {
@@ -73,7 +77,10 @@ pub(crate) fn run_step_occurrences(
                 document,
                 source,
                 runs,
-                None,
+                DefaultShell {
+                    shell: None,
+                    posix: None,
+                },
                 &Scope {
                     job: String::new(),
                     job_node: None,
@@ -89,9 +96,8 @@ pub(crate) fn run_step_occurrences(
             .and_then(|id| document.mapping(id))
             .unwrap_or_default();
         for &[key, job] in jobs.as_chunks::<2>().0 {
-            let shell = default_shell(document, job)
-                .or(workflow_shell)
-                .map(posix_template);
+            let default = default_shell(document, job).or(workflow_shell);
+            let shell = default.map(posix_template);
             let windows = document.field(job, "container").is_none()
                 && document
                     .field(job, "runs-on")
@@ -101,7 +107,10 @@ pub(crate) fn run_step_occurrences(
                 document,
                 source,
                 job,
-                fallback,
+                DefaultShell {
+                    shell: default,
+                    posix: fallback,
+                },
                 &Scope {
                     job: key_name(document, key),
                     job_node: Some(job),

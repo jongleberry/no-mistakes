@@ -4,27 +4,39 @@ use super::super::built::{BuildCertainty, BuiltImages};
 use std::collections::BTreeMap;
 
 #[derive(Default)]
+struct PipelineState {
+    builds: Vec<(String, BuildCertainty)>,
+    removals: Vec<String>,
+    unreadable_removal: bool,
+}
+
+#[derive(Default)]
 pub(super) struct PipelineBuilds {
-    pending: BTreeMap<usize, Vec<(String, BuildCertainty)>>,
+    pending: BTreeMap<usize, PipelineState>,
 }
 
 impl PipelineBuilds {
     pub(super) fn defer(&mut self, end: usize, keys: Vec<String>, certainty: BuildCertainty) {
-        self.pending
-            .entry(end)
-            .or_default()
-            .extend(keys.into_iter().map(|key| (key, certainty)));
+        let state = self.pending.entry(end).or_default();
+        if state.unreadable_removal {
+            return;
+        }
+        state.builds.extend(
+            keys.into_iter()
+                .filter(|key| !state.removals.contains(key))
+                .map(|key| (key, certainty)),
+        );
     }
 
     pub(super) fn remove(&mut self, end: usize, keys: &[String], unreadable: bool) {
-        let Some(pending) = self.pending.get_mut(&end) else {
-            return;
-        };
+        let state = self.pending.entry(end).or_default();
         if unreadable {
-            pending.clear();
+            state.unreadable_removal = true;
+            state.builds.clear();
             return;
         }
-        pending.retain(|(key, _)| !keys.contains(key));
+        state.removals.extend(keys.iter().cloned());
+        state.builds.retain(|(key, _)| !keys.contains(key));
     }
 
     pub(super) fn promote_before(&mut self, built: &mut BuiltImages, offset: usize) {
@@ -35,8 +47,13 @@ impl PipelineBuilds {
             let Some((_, finished)) = self.pending.pop_first() else {
                 break;
             };
-            for (key, certainty) in finished {
-                built.insert(key, certainty);
+            if finished.unreadable_removal {
+                continue;
+            }
+            for (key, certainty) in finished.builds {
+                if !finished.removals.contains(&key) {
+                    built.insert(key, certainty);
+                }
             }
         }
     }

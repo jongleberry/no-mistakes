@@ -94,6 +94,7 @@ fn push(source: &Text, node: Node<'_>, words: Vec<Word>, place: Place, script: &
         definitely_runs: execution::definitely_runs(node),
         failure_may_be_tolerated: execution::failure_may_be_tolerated(node),
         backgrounded: execution::backgrounded(node),
+        and_dependencies: execution::and_dependencies(node),
         range: (place.depth == 0).then(|| node.byte_range()),
         parent: place.parent,
         pipeline,

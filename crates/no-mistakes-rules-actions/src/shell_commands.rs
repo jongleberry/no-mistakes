@@ -24,7 +24,10 @@ mod word;
 
 pub(crate) use assignments::Assignment;
 pub(crate) use env_writes::EnvWrite;
-pub(crate) use nested::{container_command_boundary, container_environment_position};
+pub(crate) use nested::{
+    container_command_boundary, container_environment_position, container_executable_position,
+    invoked_shell_mode,
+};
 pub(crate) use run_steps::run_step_occurrences;
 pub use run_steps::{run_steps, RunStep};
 pub use text::Text;
@@ -79,6 +82,8 @@ pub struct Command {
     pub(crate) failure_may_be_tolerated: bool,
     /// The shell starts the command without waiting for it before the next command.
     pub backgrounded: bool,
+    /// Simple commands whose success is required before this one in an `&&` chain.
+    pub(crate) and_dependencies: Vec<Range<usize>>,
     /// Byte range in the script; `None` for a command read from quoted text
     /// or a here-document.
     pub range: Option<Range<usize>>,

@@ -31,3 +31,65 @@ pub(super) fn names_windows(document: &Document, id: usize) -> bool {
         .sequence(id)
         .is_some_and(|items| items.iter().any(|&item| names_windows(document, item)))
 }
+
+#[derive(Clone, Copy)]
+pub(super) struct ShellBehavior {
+    pub(super) errexit: bool,
+    pub(super) pipefail: bool,
+}
+
+/// The failure behavior GitHub gives a POSIX step shell. Unspecified POSIX
+/// steps stop at a failed command but do not enable `pipefail`; the built-in
+/// `bash` does both. A custom template proves only the options it spells out.
+pub(super) fn shell_behavior(template: Option<&str>) -> ShellBehavior {
+    let Some(template) = template.map(str::trim) else {
+        return ShellBehavior {
+            errexit: true,
+            pipefail: false,
+        };
+    };
+    if template == "bash" {
+        return ShellBehavior {
+            errexit: true,
+            pipefail: true,
+        };
+    }
+    if template == "sh" {
+        return ShellBehavior {
+            errexit: true,
+            pipefail: false,
+        };
+    }
+    let words: Vec<_> = template.split_whitespace().collect();
+    ShellBehavior {
+        errexit: words.iter().any(|word| short_option_has(word, 'e')),
+        pipefail: words
+            .iter()
+            .any(|word| short_option_has(word, 'o') && word.contains("pipefail"))
+            || words.windows(2).any(|pair| {
+                pair[1] == "pipefail"
+                    && pair[0]
+                        .strip_prefix('-')
+                        .filter(|flags| !flags.starts_with('-'))
+                        .is_some_and(|flags| flags.ends_with('o'))
+            }),
+    }
+}
+
+fn short_option_has(word: &str, wanted: char) -> bool {
+    let Some(flags) = word
+        .strip_prefix('-')
+        .filter(|flags| !flags.starts_with('-'))
+    else {
+        return false;
+    };
+    for flag in flags.chars() {
+        if flag == wanted {
+            return true;
+        }
+        if matches!(flag, 'c' | 'o') {
+            return false;
+        }
+    }
+    false
+}

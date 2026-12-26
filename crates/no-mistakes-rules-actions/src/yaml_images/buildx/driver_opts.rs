@@ -11,12 +11,19 @@ pub(super) struct DriverOpts {
     pub(super) unreadable: Vec<String>,
     /// `rootless` values that cannot be read as a literal boolean.
     pub(super) rootless_unreadable: Vec<String>,
+    /// Whether a valid `rootless` key is present. Buildx selects its rootless
+    /// default image from the key's presence; the boolean controls rootless
+    /// mode, not that default image selection.
     pub(super) rootless: bool,
 }
 
 impl DriverOpts {
     pub(super) fn names_no_image(&self) -> bool {
-        self.images.is_empty() && self.unreadable.is_empty() && self.rootless_unreadable.is_empty()
+        self.images.is_empty() && self.unreadable.is_empty()
+    }
+
+    pub(super) fn rootless_known(&self) -> bool {
+        self.rootless_unreadable.is_empty()
     }
 
     /// The action passes each line as one `--driver-opt`, and buildx reads
@@ -44,11 +51,12 @@ impl DriverOpts {
     }
 
     fn add_rootless(&mut self, value: &str, hidden: &[&str]) {
+        self.rootless_unreadable.clear();
         let value = restore(value.trim(), hidden);
         if value.contains("${{") {
             self.rootless_unreadable.push(value);
-        } else if let Some(rootless) = parse_bool(&value) {
-            self.rootless = rootless;
+        } else if parse_bool(&value).is_some() {
+            self.rootless = true;
         } else {
             self.rootless_unreadable.push(value);
         }

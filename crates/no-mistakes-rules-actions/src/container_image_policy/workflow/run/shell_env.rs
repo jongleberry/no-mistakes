@@ -95,9 +95,15 @@ impl<'a> Analyzer<'a> {
                         apply_assignment(&mut entry, assignment, self.original);
                     }
                     entry
-                } else if let Some(container) =
+                } else if let Some(mut container) =
                     super::container_env::environment(command, &shell, self.original)
                 {
+                    super::wrapper_env::apply_container(
+                        &mut container,
+                        &shell,
+                        command,
+                        self.original,
+                    );
                     container
                 } else {
                     command_environment_expanding(&child, &shell, command, self.original)

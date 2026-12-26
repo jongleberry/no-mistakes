@@ -56,10 +56,23 @@ jobs:
       - name: Use action image
         run: docker create registry.example.test/action-clean:1
       - name: Pipeline build ordering clean
+        shell: bash
         run: |
           docker build -t registry.example.test/pipeline-clean:1 . | cat
           docker run registry.example.test/pipeline-clean:1
+      - name: Final pipeline build clean
+        run: |
+          cat Dockerfile | docker build -t registry.example.test/pipeline-final-clean:1 -
+          docker run registry.example.test/pipeline-final-clean:1
+      - name: Successful continuation clean
+        run: docker build -t registry.example.test/and-clean:1 . && docker run registry.example.test/and-clean:1
       - name: Container exec environment clean
         run: docker exec -e CLEAN_IMAGE=ghcr.io/acme/exec-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef builder sh -c 'docker run "$CLEAN_IMAGE"'
       - name: Container run environment clean
         run: docker run --rm -e CLEAN_IMAGE=ghcr.io/acme/run-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef bash -c 'docker run "$CLEAN_IMAGE"'
+      - name: Explicit entrypoint commands clean
+        run: |
+          docker run --entrypoint /bin/echo ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker pull registry.example.test/entrypoint-echo-clean:1'
+          docker run --entrypoint /bin/sh ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull ghcr.io/acme/entrypoint-shell-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+      - name: Container wrapper environment clean
+        run: docker exec -e CLEAN_IMAGE=registry.example.test/exec-outer-clean:1 builder env CLEAN_IMAGE=ghcr.io/acme/exec-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker run "$CLEAN_IMAGE"'

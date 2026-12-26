@@ -112,12 +112,13 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
                     self.emit_part(&driver_site, part, BUILDX_DRIVER, Some(driver_text));
                 }
                 Driver::NoImage => {}
-                _ => self.emit_part(
+                _ if opts.rootless_known() => self.emit_part(
                     &uses_site,
                     0,
                     BUILDX_DEFAULT,
                     Some(driver.default_image(&opts)),
                 ),
+                _ => {}
             }
         }
         if input(BUILDX_APPEND).is_some() {
@@ -171,7 +172,10 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
                 let (key, image) = match driver {
                     Driver::NoImage => continue,
                     Driver::Expression => (BUILDX_APPEND_DRIVER, driver_text),
-                    _ => (BUILDX_APPEND_DEFAULT, driver.default_image(&opts)),
+                    _ if opts.rootless_known() => {
+                        (BUILDX_APPEND_DEFAULT, driver.default_image(&opts))
+                    }
+                    _ => continue,
                 };
                 self.emit_part(site, part, key, Some(image));
                 part += 1;

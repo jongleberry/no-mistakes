@@ -4,11 +4,11 @@ use super::env::{resolve_shell, valid_name};
 use crate::docker_build_secrets::secret_expr::expr_close;
 use rustc_hash::FxHashMap;
 
-/// Canonical image identity for local-build matching. Simple `env.NAME`
-/// expressions resolve in the environment of the step being read, while
-/// expressions without `env.` keep their text because job and workflow
-/// contexts do not change between steps of that job. An unresolvable `env`
-/// reference is not an identity.
+/// Canonical image identity for local-build matching. Simple `env.NAME` and
+/// `env['NAME']` expressions resolve in the environment of the step being
+/// read. Direct properties of contexts fixed for a job keep their expression
+/// text; step outputs and other changing or computed expressions do not form
+/// an identity. An unresolvable `env` reference is not an identity.
 pub(super) fn expression_identity(
     text: &str,
     env: &FxHashMap<String, String>,
@@ -31,17 +31,14 @@ pub(super) fn expression_identity(
         let inner_end = inner_start + close;
         let expression_end = inner_end + 2;
         let inner = text[inner_start..inner_end].trim();
-        if let Some(name) = inner.strip_prefix("env.") {
-            if !valid_name(name) {
-                return Err(());
-            }
+        if let Some(name) = env_name(inner) {
             let value = env.get(name).ok_or(())?;
             if value.contains("${{") || value.contains('`') || value.contains('$') {
                 return Err(());
             }
             out.push_str(value);
         } else {
-            if inner.contains("env.") {
+            if inner.contains("env.") || inner.contains("env[") || !stable_job_expression(inner) {
                 return Err(());
             }
             out.push_str(&text[at..expression_end]);
@@ -51,7 +48,73 @@ pub(super) fn expression_identity(
     Ok(out)
 }
 
+fn env_name(inner: &str) -> Option<&str> {
+    if let Some(name) = inner.strip_prefix("env.") {
+        return valid_name(name).then_some(name);
+    }
+    let index = inner.strip_prefix("env[")?.strip_suffix(']')?;
+    let name = index
+        .strip_prefix('\'')?
+        .strip_suffix('\'')
+        .or_else(|| index.strip_prefix('"')?.strip_suffix('"'))?;
+    valid_name(name).then_some(name)
+}
+
+fn stable_job_expression(inner: &str) -> bool {
+    let root_end = inner
+        .find(['.', '['])
+        .filter(|&end| end > 0 && end + 1 < inner.len());
+    let Some(mut index) = root_end else {
+        return false;
+    };
+    if !matches!(
+        &inner[..index],
+        "github" | "inputs" | "matrix" | "needs" | "runner" | "strategy" | "vars"
+    ) {
+        return false;
+    }
+    while index < inner.len() {
+        match inner.as_bytes()[index] {
+            b'.' => {
+                index += 1;
+                let start = index;
+                while inner
+                    .as_bytes()
+                    .get(index)
+                    .is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
+                {
+                    index += 1;
+                }
+                if index == start {
+                    return false;
+                }
+            }
+            b'[' => {
+                let Some(end) = inner[index + 1..].find(']').map(|end| index + 1 + end) else {
+                    return false;
+                };
+                let key = &inner[index + 1..end];
+                let quoted = key.len() >= 2
+                    && ((key.starts_with('\'') && key.ends_with('\''))
+                        || (key.starts_with('"') && key.ends_with('"')));
+                if !quoted {
+                    return false;
+                }
+                index = end + 1;
+            }
+            _ => return false,
+        }
+    }
+    true
+}
+
 /// Shell expansion followed by workflow-expression identity canonicalization.
-pub(super) fn shell_identity(text: &str, env: &FxHashMap<String, String>) -> Result<String, ()> {
-    expression_identity(&resolve_shell(text, env)?, env)
+/// The runner evaluates `${{ env.NAME }}` before the script starts, so those
+/// expressions use an immutable workflow snapshot while `$NAME` uses shell state.
+pub(super) fn shell_identity(
+    text: &str,
+    shell_env: &FxHashMap<String, String>,
+    expression_env: &FxHashMap<String, String>,
+) -> Result<String, ()> {
+    expression_identity(&resolve_shell(text, shell_env)?, expression_env)
 }

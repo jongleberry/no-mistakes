@@ -124,6 +124,28 @@ fn removal_option_forms_are_scanned_or_reported() {
 }
 
 #[test]
+fn interspersed_removal_options_do_not_hide_later_operands() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker build -t redis:22 -t redis:23 .\n",
+        "          docker rmi redis:22 -f redis:23\n",
+        "          docker run redis:22\n",
+        "          docker run redis:23\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:22")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:23")));
+}
+
+#[test]
 fn unreadable_removals_make_local_presence_uncertain() {
     let source = concat!(
         "on: push\njobs:\n  test:\n    steps:\n",
@@ -133,11 +155,14 @@ fn unreadable_removals_make_local_presence_uncertain() {
         "          docker run redis:20\n",
     );
     let diagnostics = scan(source);
-    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
-    assert_eq!(
-        diagnostics.findings[0].target.as_deref(),
-        Some("unanalyzable")
-    );
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .all(|finding| finding.target.as_deref() == Some("unanalyzable")));
+    assert!(diagnostics.findings.iter().any(|finding| {
+        finding.message.contains("may be local only") && finding.message.contains("redis:20")
+    }));
 }
 
 #[test]
@@ -356,4 +381,28 @@ fn docker_global_options_do_not_hide_container_exec_boundaries() {
     let diagnostics = scan(source);
     assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
     assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:24"));
+}
+
+#[test]
+fn splitting_removal_values_remove_each_image() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker build -t redis:split-remove-a .\n",
+        "          docker build -t redis:split-remove-b .\n",
+        "          IMAGES='redis:split-remove-a redis:split-remove-b'\n",
+        "          docker image rm $IMAGES\n",
+        "          docker run redis:split-remove-a\n",
+        "          docker run redis:split-remove-b\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:split-remove-a")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:split-remove-b")));
 }

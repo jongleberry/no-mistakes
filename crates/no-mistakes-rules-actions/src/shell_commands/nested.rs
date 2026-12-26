@@ -3,9 +3,12 @@
 
 use super::{Command, Text, Word};
 
+mod mode;
 mod positions;
 
-pub(super) use positions::{container_exec_with_stdin, executable, launcher_command};
+pub(crate) use mode::invoked_shell_mode;
+
+pub(crate) use positions::{container_exec_with_stdin, executable, launcher_command};
 
 pub(super) fn is_shell(name: &str) -> bool {
     matches!(name, "sh" | "bash" | "zsh" | "dash" | "ash" | "ksh")
@@ -30,10 +33,20 @@ pub(crate) fn container_environment_position(command: &Command) -> Option<(usize
     if !matches!(word.base_name(), "docker" | "podman") {
         return None;
     }
-    if let Some(inner) = positions::container_exec(&command.words, docker) {
-        return Some((docker, inner.saturating_sub(1)));
+    if let Some((start, _)) = positions::container_executable(&command.words, docker) {
+        return Some((docker, start));
     }
     positions::container_run_image(&command.words, docker).map(|image| (docker, image))
+}
+
+/// The first word of an executable command inside this container command.
+pub(crate) fn container_executable_position(command: &Command) -> Option<(usize, usize)> {
+    let docker = positions::executable(&command.words, 0)?;
+    let word = command.words.get(docker)?;
+    if !matches!(word.base_name(), "docker" | "podman") {
+        return None;
+    }
+    positions::container_executable(&command.words, docker)
 }
 
 /// Whether this command executes another command inside a container.
@@ -61,13 +74,15 @@ fn scan_executable(words: &[Word], index: usize, out: &mut Vec<Text>) {
         }
         "ssh" => out.extend(joined(ssh_command(rest))),
         "git" => git_foreach(rest, out),
-        "docker" | "podman" => {
-            if let Some(command) = positions::container_exec(words, index)
-                .or_else(|| positions::container_run(words, index))
-            {
-                scan_executable(words, command, out);
+        "docker" | "podman" => match positions::container_nested(words, index) {
+            Some(positions::ContainerNested::Executable { executable, .. }) => {
+                scan_executable(words, executable, out);
             }
-        }
+            Some(positions::ContainerNested::ShellArguments { start }) => {
+                out.extend(shell_script(&words[start..]).map(quoted));
+            }
+            None => {}
+        },
         "timeout" | "gtimeout" | "xargs" => {
             if let Some(command) = positions::launcher_command(words, index, word.base_name()) {
                 scan_executable(words, command, out);

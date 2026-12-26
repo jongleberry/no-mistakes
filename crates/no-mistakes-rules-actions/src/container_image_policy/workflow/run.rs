@@ -41,6 +41,25 @@ fn tolerates_failure(document: &Document, step_node: usize) -> bool {
         .is_some_and(|value| !value.trim().eq_ignore_ascii_case("false"))
 }
 
+/// Whether this step runs only while every earlier required step succeeded.
+/// GitHub gives a step without `if` an implicit `success()` condition; any
+/// other condition may still run after a failed build.
+pub(super) fn step_success_correlated(document: &Document, step_node: usize) -> bool {
+    let Some(value) = document
+        .field(step_node, "if")
+        .and_then(|value| document.scalar_or_primitive(value))
+    else {
+        return document.field(step_node, "if").is_none();
+    };
+    let condition = value.trim();
+    let condition = condition
+        .strip_prefix("${{")
+        .and_then(|inner| inner.strip_suffix("}}"))
+        .unwrap_or(condition)
+        .trim();
+    condition.eq_ignore_ascii_case("success()")
+}
+
 pub(super) fn nested_step_definitely_runs(
     document: &Document,
     step_node: usize,

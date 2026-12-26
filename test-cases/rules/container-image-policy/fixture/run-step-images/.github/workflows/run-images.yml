@@ -10,6 +10,7 @@ env:
   EMPTY_FLAGS: ""
   GLOB_FLAGS: --r*
   PULL_POLICY: always
+  EXPANDED_INNER_IMAGE: registry.example.test/expanded-inner:1
 jobs:
   scan:
     runs-on: ubuntu-latest
@@ -150,10 +151,56 @@ jobs:
         run: |
           docker build -t registry.example.test/pipeline-built:1 . | docker run registry.example.test/pipeline-built:1
           docker run registry.example.test/pipeline-built:1
+      - name: Shell failure certainty
+        run: |
+          docker build -t registry.example.test/and-chain:1 . && docker run registry.example.test/and-chain:1
+          docker run registry.example.test/and-chain:1
+      - name: Disabled errexit build
+        run: |
+          set +e
+          docker build -t registry.example.test/no-errexit:1 .
+          docker run registry.example.test/no-errexit:1
+      - name: Always consumer build
+        run: docker build -t registry.example.test/always-consumer:1 .
+      - name: Always consumer use
+        if: always()
+        run: docker run registry.example.test/always-consumer:1
+      - name: Expression environment immutability
+        env:
+          IMMUTABLE_IMAGE: ghcr.io/acme/expression-immutable:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+        run: |
+          IMMUTABLE_IMAGE=registry.example.test/expression-shell-assigned:1
+          docker build -t "${{ env.IMMUTABLE_IMAGE }}" .
+          docker run "$IMMUTABLE_IMAGE"
+      - name: Splitting removal operands
+        run: |
+          docker build -t registry.example.test/split-removed-a:1 -t registry.example.test/split-removed-b:1 .
+          REMOVED_IMAGES='registry.example.test/split-removed-a:1 registry.example.test/split-removed-b:1'
+          docker rmi $REMOVED_IMAGES
+          docker run registry.example.test/split-removed-a:1
+      - name: Interspersed removal options
+        run: |
+          docker build -t registry.example.test/interspersed-removed-a:1 -t registry.example.test/interspersed-removed-b:1 .
+          docker rmi registry.example.test/interspersed-removed-a:1 -f registry.example.test/interspersed-removed-b:1
+          docker run registry.example.test/interspersed-removed-b:1
       - name: Container exec environment
         run: docker exec -e DIRECT_IMAGE=registry.example.test/exec-override:1 builder sh -c 'docker run "$DIRECT_IMAGE"'
       - name: Container run environment
         run: docker run --rm -e DIRECT_IMAGE=registry.example.test/run-override:1 ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef bash -c 'docker run "$DIRECT_IMAGE"'
+      - name: Explicit entrypoint commands
+        run: |
+          docker run --entrypoint /bin/echo ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker pull registry.example.test/entrypoint-echo:1'
+          docker run --entrypoint /bin/sh ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/entrypoint-shell:1'
+          docker run --entrypoint "$MISSING_ENTRYPOINT" ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker pull registry.example.test/entrypoint-hidden:1'
+          ENTRYPOINT=/bin/sh
+          docker run --entrypoint "$ENTRYPOINT" ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/entrypoint-variable:1'
+          docker run --entrypoint=$ENTRYPOINT ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/entrypoint-inline-variable:1'
+          docker run --entrypoint '${{ matrix.entrypoint }}' ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/entrypoint-expression:1'
+      - name: Container wrapper environment
+        run: |
+          docker exec -e DIRECT_IMAGE=ghcr.io/acme/exec-outer:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef builder env DIRECT_IMAGE=registry.example.test/exec-inner:1 sh -c 'docker run "$DIRECT_IMAGE"'
+          docker exec -e DIRECT_IMAGE=ghcr.io/acme/exec-expanded-outer:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef builder env "DIRECT_IMAGE=$EXPANDED_INNER_IMAGE" sh -c 'docker run "$DIRECT_IMAGE"'
+          docker exec -e DIRECT_IMAGE=registry.example.test/exec-outer-blocked:1 builder env DIRECT_IMAGE=ghcr.io/acme/exec-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker run "$DIRECT_IMAGE"'
       - name: Printf variable write
         run: |
           printf -v DIRECT_IMAGE '%s' registry.example.test/printf-override:1
@@ -165,3 +212,9 @@ jobs:
         run: echo 'DIRECT_IMAGE=registry.example.test/github-env:1' >> "$GITHUB_ENV"
       - name: Use exported image
         run: docker run "$DIRECT_IMAGE"
+      - name: Build before target export
+        run: docker build -t registry.example.test/exported-target:1 .
+      - name: Export Docker target
+        run: echo 'DOCKER_HOST=tcp://remote.example.test:2375' >> "$GITHUB_ENV"
+      - name: Use after target export
+        run: docker run registry.example.test/exported-target:1

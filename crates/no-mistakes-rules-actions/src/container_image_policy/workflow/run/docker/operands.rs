@@ -12,17 +12,17 @@ pub(super) fn run_fact(
     env: &FxHashMap<String, String>,
     target: DockerTarget,
 ) -> Vec<Fact> {
-    let (index, pull_always) = match scan_options(words, start, script, env) {
+    let parsed = match scan_options(words, start, script, env) {
         Ok(parsed) => parsed,
         Err(index) => return vec![unknown(words, index, script)],
     };
-    let Some(word) = words.get(index) else {
+    let Some(word) = words.get(parsed.image) else {
         return Vec::new();
     };
     vec![Fact::Use(ImageUse {
         kind: "docker run/create",
         reference: reference(script, word),
-        pull_always,
+        pull_always: parsed.pull_always,
         target,
     })]
 }
@@ -32,7 +32,7 @@ fn scan_options(
     start: usize,
     script: &str,
     env: &FxHashMap<String, String>,
-) -> Result<(usize, bool), usize> {
+) -> Result<docker_run::RunOptions, usize> {
     docker_run::scan_options(words, start, |word| scan_word(word, script, env))
 }
 
@@ -106,8 +106,14 @@ fn scan_pull_options(
         } else {
             pull_short_width(text).ok_or(index)?
         };
-        if width == 2 && words.get(index + 1).is_none() {
-            return Err(index);
+        if width == 2 {
+            let value_word = words.get(index + 1).ok_or(index)?;
+            if scan_word(value_word, script, env)
+                .map_err(|_| index + 1)?
+                .is_none()
+            {
+                return Err(index + 1);
+            }
         }
         index += width;
     }

@@ -29,7 +29,14 @@ pub(in crate::container_image_policy::workflow::run) fn collect_builds(
             };
             match fact {
                 docker::Fact::Built { tags, target, .. } => {
-                    insert_built(&tags, &target, effective, built, BuildCertainty::Uncertain);
+                    insert_built(
+                        &tags,
+                        &target,
+                        effective,
+                        &env,
+                        built,
+                        BuildCertainty::Uncertain,
+                    );
                 }
                 docker::Fact::Removed { .. } => removal = true,
                 _ => {}

@@ -27,3 +27,9 @@ fn unknown_key(name: &str) -> String {
 pub(super) fn docker_target_unknown(env: &FxHashMap<String, String>, name: &str) -> bool {
     env.contains_key(&unknown_key(name))
 }
+
+pub(super) fn invalidate_docker_targets(env: &mut FxHashMap<String, String>) {
+    for name in ["DOCKER_CONFIG", "DOCKER_CONTEXT", "DOCKER_HOST"] {
+        invalidate(env, name);
+    }
+}

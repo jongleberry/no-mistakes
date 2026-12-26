@@ -96,17 +96,7 @@ impl DepGraph {
         let aliases = &projection
             .unwrap_or_else(|| self.test_runtime_overlay())
             .entries_by_source;
-        let expanded = excluded
-            .filter(|cuts| cuts.iter().any(|p| aliases.contains_key(p)))
-            .map(|cuts| {
-                let mut files = cuts.clone();
-                for path in cuts {
-                    if let Some(entries) = aliases.get(path) {
-                        files.extend(entries.iter().map(|entry| entry.to_path_buf()));
-                    }
-                }
-                files
-            });
+        let expanded = excluded.and_then(|cuts| Self::expanded_cuts(aliases, cuts));
         bfs_with_file_universe(
             &normalize_nodes(roots),
             self.test_runtime_edges(projection),
@@ -115,5 +105,27 @@ impl DepGraph {
             file_universe,
             expanded.as_ref().or(excluded),
         )
+    }
+
+    fn expanded_cuts(
+        aliases: &FxHashMap<PathBuf, Vec<FileNode>>,
+        cuts: &HashSet<PathBuf>,
+    ) -> Option<HashSet<PathBuf>> {
+        if !cuts.iter().any(|path| aliases.contains_key(path)) {
+            return None;
+        }
+        let mut files = cuts.clone();
+        for path in cuts {
+            if let Some(entries) = aliases.get(path) {
+                files.extend(entries.iter().map(|entry| entry.to_path_buf()));
+            }
+        }
+        Some(files)
+    }
+}
+
+impl TestRuntimeEdges {
+    pub(crate) fn expand(&self, paths: &HashSet<PathBuf>) -> Option<HashSet<PathBuf>> {
+        DepGraph::expanded_cuts(&self.entries_by_source, paths)
     }
 }

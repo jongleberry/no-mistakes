@@ -17,7 +17,7 @@ pub(super) fn collect(
     excluded: &HashSet<PathBuf>,
 ) -> Result<HashSet<PathBuf>> {
     super::super::setup_helper_graph::collect(
-        graph,
+        (graph, None),
         test_file,
         visible_files,
         excluded,
@@ -44,7 +44,7 @@ pub(super) fn collect_setup(
     excluded: &HashSet<PathBuf>,
 ) -> Result<HashSet<PathBuf>> {
     super::super::setup_helper_graph::collect(
-        graph,
+        (graph, None),
         setup,
         visible_files,
         excluded,

@@ -388,3 +388,35 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
         assert_eq!(rows[0]["target"], "unanalyzable");
     }
 }
+
+#[test]
+fn shadowed_workspace_entries_use_the_selected_project_and_helper_mocks() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/codebase-analysis")
+        .canonicalize()
+        .unwrap();
+    let cases = ["extension", "projects", "helper"].map(|name| {
+        let root = fixtures.join(format!("thistle-runtime-{name}"));
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    for (rule, snapshot) in [
+        (RULE, "thistle_project_scan"),
+        (
+            "test-no-unmocked-dynamic-imports",
+            "thistle_project_dynamic",
+        ),
+    ] {
+        let results = crate::check_json_snapshot::assert_saved_fixture_report(
+            snapshot,
+            &cases,
+            &[],
+            &["--only", rule],
+        );
+        assert_eq!(
+            results["extension"]["report"]["rules"][0]["file"], "packages/sprig/index.js",
+            "{results}"
+        );
+        assert_eq!(results["projects"]["exitCode"], 0, "{results}");
+        assert_eq!(results["helper"]["exitCode"], 0, "{results}");
+    }
+}

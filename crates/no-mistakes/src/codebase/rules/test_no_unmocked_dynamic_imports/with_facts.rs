@@ -123,7 +123,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                 .tests
                 .into_par_iter()
                 .map(|test| {
-                    let projection = projections.select(graph, root, &test.file);
+                    let projection = projections.select(graph, root, &test.file, &resolver);
                     test.contexts
                         .into_iter()
                         .map(|setup_files| {

@@ -68,7 +68,7 @@ pub(super) fn from_group(group: Group<'_>) -> Result<Outcome> {
         reached.push(setup.clone());
         let mut active = Vec::new();
         mocks.extend(setup_helper_graph::collect(
-            group.graph,
+            (group.graph, None),
             setup,
             group.visible_files,
             &mocks,

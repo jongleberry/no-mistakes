@@ -1,5 +1,5 @@
 use crate::codebase::dependencies::graph::{DepGraph, TestRuntimeEdges};
-use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_resolver::{normalize_path, ScopedImportResolver};
 use crate::integration_tests::test_config::jest::mapper::{
     apply_compiled_mapper, compile_mapper, CompiledModuleNameMapping,
 };
@@ -28,7 +28,16 @@ impl Aliases {
         }
     }
 
-    fn loads(&self, specifier: &str, entry: &Path) -> Option<bool> {
+    pub(super) fn configured(&self) -> bool {
+        !self.jest.is_empty() || !matches!(self.aliases, RuntimeAliases::Absent)
+    }
+
+    fn loads(
+        &self,
+        specifier: &str,
+        entry: &Path,
+        resolver: Option<&ScopedImportResolver<'_>>,
+    ) -> Option<bool> {
         let mapped = apply_compiled_mapper(&self.jest, specifier);
         let aliases = match &self.aliases {
             RuntimeAliases::Unknown => return None,
@@ -57,21 +66,25 @@ impl Aliases {
         if mapped.len() > 1 || (!target.starts_with('.') && !Path::new(&target).is_absolute()) {
             return None;
         }
-        Some(false)
+        let absolute = no_mistakes_invocation::RepoPath::slash_os_display(&path);
+        resolver?
+            .resolve(&absolute, &self.config)
+            .map(|resolved| resolved == entry)
     }
 }
 
-pub(super) fn project(graph: &DepGraph, projects: &[Aliases]) -> Option<Arc<TestRuntimeEdges>> {
-    if projects
-        .iter()
-        .all(|p| p.jest.is_empty() && matches!(p.aliases, RuntimeAliases::Absent))
-    {
+pub(super) fn project(
+    graph: &DepGraph,
+    projects: &[Aliases],
+    resolver: Option<&ScopedImportResolver<'_>>,
+) -> Option<Arc<TestRuntimeEdges>> {
+    if projects.iter().all(|p| !p.configured()) {
         return None;
     }
     Some(Arc::new(graph.project_test_runtime(|name, entry| {
         let mut result = Some(false);
         for project in projects {
-            match project.loads(name, entry) {
+            match project.loads(name, entry, resolver) {
                 Some(true) => return Some(true),
                 None => result = None,
                 Some(false) => {}

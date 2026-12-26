@@ -54,7 +54,8 @@ pub(super) fn sources(
     );
     all.sort();
     all.dedup();
-    let sources = graph.call_source_nodes_with_root_mocks(&all, None);
+    // Keep called functions available for the vi.mock parameter-provenance advisory.
+    let sources = graph.call_source_nodes(&all, crate::codebase::dependencies::graph::CallTraversal::Transitive, None);
     let mut gate_roots = root_files.to_vec();
     gate_roots.extend(setup_files.iter().cloned());
     if let Some(globals) = setups.global_setup_files() {

@@ -88,7 +88,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         resolver,
         shared,
         excluded: &mocks,
-    })?);
+    }, runtime.map(|r| r.0))?);
     let mut direct_findings = Vec::new();
     {
         let mut check_context = DynamicCheckContext {

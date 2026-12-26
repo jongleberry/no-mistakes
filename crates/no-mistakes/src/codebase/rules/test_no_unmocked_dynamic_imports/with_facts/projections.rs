@@ -1,4 +1,4 @@
-use super::*;
+use super::{Arc, CheckFactMap, DashMap, DepGraph, Path, PathBuf, Result, ScopedImportResolver};
 use crate::codebase::dependencies::graph::TestRuntimeEdges;
 use crate::codebase::rules::runtime_aliases::{self, Aliases};
 use crate::codebase::test_discovery::{compile_project_filter, ProjectTestFilter};
@@ -34,7 +34,13 @@ impl Projections {
         Ok(result)
     }
 
-    pub(super) fn select(&self, graph: &DepGraph, root: &Path, file: &Path) -> Arc<Projection> {
+    pub(super) fn select(
+        &self,
+        graph: &DepGraph,
+        root: &Path,
+        file: &Path,
+        resolver: &ScopedImportResolver<'_>,
+    ) -> Arc<Projection> {
         let relative = relative_slash_path(root, file);
         let selected = self
             .projects
@@ -50,7 +56,7 @@ impl Projections {
                     .map(|&i| self.projects[i].1.clone())
                     .collect::<Vec<_>>();
                 Arc::new(Projection {
-                    edges: runtime_aliases::project(graph, &policies),
+                    edges: runtime_aliases::project(graph, &policies, Some(resolver)),
                     cache: DashMap::new(),
                 })
             })

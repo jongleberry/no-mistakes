@@ -73,7 +73,7 @@ impl Command {
 
     /// Whether this command itself delegates execution to its parsed nested
     /// script without trailing positional arguments.
-    pub(crate) fn delegates_to_nested(&self) -> bool {
+    pub fn delegates_to_nested(&self) -> bool {
         let Some((head, rest)) = stdin::command_head(&self.words) else {
             return false;
         };

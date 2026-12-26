@@ -180,6 +180,7 @@ fn workspace_target_outside_prepared_visibility_is_unresolved() {
     let row = classify(
         import,
         false,
+        &import.specifier,
         Importer {
             emit: &Default::default(),
             file: &target.abs_file,

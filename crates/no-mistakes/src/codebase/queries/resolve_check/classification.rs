@@ -45,11 +45,11 @@ impl Importer<'_> {
     }
 }
 
-/// Classify an import from collected facts. A standalone check and a prepared
-/// project analysis both use this, with the same resolver selection.
+/// Both standalone and prepared reports resolve the same collected facts.
 pub(super) fn classify(
     imp: &ExtractedImport,
     equals: bool,
+    source: &str,
     importer: Importer<'_>,
     resolver: &ImportResolver,
     workspace: &IndexedWorkspaceMap,
@@ -57,7 +57,7 @@ pub(super) fn classify(
 ) -> ImportRow {
     if imp.computed {
         return ImportRow {
-            specifier: imp.specifier.clone(),
+            specifier: source.to_owned(),
             kind: kind_str(imp.kind),
             status: Status::Unresolved,
             resolved: None,
@@ -131,7 +131,7 @@ pub(super) fn classify(
         Vec::new()
     };
     ImportRow {
-        specifier: imp.specifier.clone(),
+        specifier: source.to_owned(),
         kind: kind_str(imp.kind),
         status,
         resolved: target_path.map(|path| super::super::shared::rel_str(path, importer.root)),
@@ -149,18 +149,18 @@ pub(super) fn import_rows(
     workspace: &IndexedWorkspaceMap,
     visible: &dyn VisiblePathLookup,
 ) -> Vec<ImportRow> {
-    let row = |imp: &ExtractedImport, equals| {
-        classify(imp, equals, importer, resolver, workspace, visible)
+    let row = |imp: &ExtractedImport, source: &str, equals| {
+        classify(imp, equals, source, importer, resolver, workspace, visible)
     };
     let mut rows = Vec::new();
-    for imp in &importer.facts.imports {
-        rows.push(row(imp, false));
+    for (imp, source) in importer.facts.imports_with_source() {
+        rows.push(row(imp, source, false));
         if let Some(type_import) = imp.mixed_type_operation() {
-            rows.push(row(&type_import, false));
+            rows.push(row(&type_import, source, false));
         }
     }
     for imp in &importer.facts.namespaces.import_equals {
-        rows.push(row(imp, true));
+        rows.push(row(imp, &imp.specifier, true));
     }
     rows
 }

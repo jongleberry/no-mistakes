@@ -43,10 +43,16 @@ fn skipped_targets(
     resolver: &GraphImportResolver<'_>,
     prefilter: &SkippedPreFilter<'_>,
     probe: &SkippedImportProbe<'_>,
+    jest: &[Vec<CompiledModuleNameMapping>],
 ) -> Vec<PathBuf> {
     let in_skipped_dir = path_has_admittable_dir(prefilter.root, path, prefilter.dir_mask);
     let mut targets = Vec::new();
     let mut check = |specifier: &str, kind: ImportKind| {
+        targets.extend(jest.iter().filter_map(|mapper| {
+            graph_files
+                .jest_mapped_target(mapper, specifier, probe.session)
+                .filter(|target| !graph_files.contains_visible(target))
+        }));
         if !prefilter.specifier_may_target_skipped(
             specifier,
             path,

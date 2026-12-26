@@ -23,11 +23,10 @@ pub(super) fn frontier_facts_complete(frontier: &[PathBuf], facts: &dyn TsFactLo
     })
 }
 
-use crate::integration_tests::test_config::jest::mapper::{
-    apply_compiled_mapper, resolve_path_with_extensions, CompiledModuleNameMapping,
-};
+use crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping;
 
 pub(super) struct ClosureScope<'a> {
+    pub(super) session: &'a crate::codebase::analysis_session::AnalysisSession,
     pub(super) jest: Vec<Vec<CompiledModuleNameMapping>>,
     pub(super) resolver: &'a dyn ImportResolution,
     pub(super) workspace: &'a IndexedWorkspaceMap,
@@ -54,14 +53,7 @@ pub(super) fn advance_frontier<'a>(
         .par_iter()
         .map(|path| {
             facts_for(path).map_or_else(Vec::new, |file_facts| {
-                extract_resolved_targets(
-                    path,
-                    file_facts,
-                    scope.resolver,
-                    scope.workspace,
-                    scope.lookup,
-                    &scope.jest,
-                )
+                extract_resolved_targets(path, file_facts, scope)
             })
         })
         .collect();
@@ -115,41 +107,34 @@ pub(super) fn initial_frontier(
 pub(super) fn extract_resolved_targets(
     path: &Path,
     facts: &TsFileFacts,
-    resolver: &dyn ImportResolution,
-    workspace: &IndexedWorkspaceMap,
-    lookup: &GraphFiles,
-    jest: &[Vec<CompiledModuleNameMapping>],
+    scope: &ClosureScope<'_>,
 ) -> Vec<PathBuf> {
+    let (resolver, workspace, lookup) = (scope.resolver, scope.workspace, scope.lookup);
     let mut targets = Vec::new();
-    let mut resolve_import = |imp: &crate::codebase::dependencies::extract::ExtractedImport| {
-        if imp.computed {
-            return;
-        }
-        targets.extend(jest.iter().filter_map(|mapper| {
-            apply_compiled_mapper(mapper, &imp.specifier)
-                .into_iter()
-                .find_map(|mapped| {
-                    resolve_path_with_extensions(Path::new(&mapped), |p| {
-                        lookup.visible_path(p).is_some()
-                    })
-                })
-        }));
-        let classification =
-            resolver.classify_import(&imp.specifier, path, workspace, lookup, imp.kind);
-        push_classification_targets(&classification, lookup, &mut targets);
-        if imp.specifier.starts_with('.') || imp.specifier.starts_with('/') {
-            if let Some(resolved) = resolver
-                .resolve(&imp.specifier, path)
-                .and_then(|target| lookup.visible_path(&target))
-            {
-                targets.push(resolved.to_path_buf());
-            } else if let Some(asset) = paths::existing_relative_asset(path, &imp.specifier)
-                .and_then(|target| lookup.visible_path(&target))
-            {
-                targets.push(asset.to_path_buf());
+    let mut resolve_import =
+        |imp: &crate::codebase::dependencies::extract::ExtractedImport| {
+            if imp.computed {
+                return;
             }
-        }
-    };
+            targets.extend(scope.jest.iter().filter_map(|mapper| {
+                lookup.jest_mapped_target(mapper, &imp.specifier, scope.session)
+            }));
+            let classification =
+                resolver.classify_import(&imp.specifier, path, workspace, lookup, imp.kind);
+            push_classification_targets(&classification, lookup, &mut targets);
+            if imp.specifier.starts_with('.') || imp.specifier.starts_with('/') {
+                if let Some(resolved) = resolver
+                    .resolve(&imp.specifier, path)
+                    .and_then(|target| lookup.visible_path(&target))
+                {
+                    targets.push(resolved.to_path_buf());
+                } else if let Some(asset) = paths::existing_relative_asset(path, &imp.specifier)
+                    .and_then(|target| lookup.visible_path(&target))
+                {
+                    targets.push(asset.to_path_buf());
+                }
+            }
+        };
     for extracted in module_references(facts) {
         resolve_import(extracted);
         if let Some(type_import) = extracted.mixed_type_operation() {

@@ -95,6 +95,7 @@ fn build_scoped_graph(
 
     let explicit_set = PathSet::from_iter(request.seed_inventory.explicit_inputs.iter().cloned());
     let scope = ClosureScope {
+        session: &session,
         // Only the owning project emits mapped edges in setup traversal.
         jest: request
             .setup_projects(crate::tests::TestFramework::Jest)

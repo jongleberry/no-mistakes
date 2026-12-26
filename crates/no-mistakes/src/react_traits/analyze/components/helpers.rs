@@ -14,19 +14,29 @@ pub(crate) fn is_class_component(c: &Class<'_>) -> bool {
     }
 }
 
+/// `memo`, `React.memo`: the name of a React call without its `React.` prefix.
+pub(crate) fn react_callee_name<'a>(expr: &'a Expression<'_>) -> Option<&'a str> {
+    match expr {
+        Expression::Identifier(id) => Some(id.name.as_ref()),
+        Expression::StaticMemberExpression(m) if matches!(&m.object, Expression::Identifier(obj) if obj.name == "React") => {
+            Some(m.property.name.as_ref())
+        }
+        _ => None,
+    }
+}
+
+/// `memo`, `React.memo`, `forwardRef`, `lazy`, `dynamic`.
+pub(crate) fn is_react_wrapper_callee(expr: &Expression<'_>) -> bool {
+    matches!(
+        react_callee_name(expr),
+        Some("memo" | "forwardRef" | "lazy" | "dynamic")
+    )
+}
+
 pub(crate) fn is_component_expr(expr: &Expression<'_>) -> bool {
     match expr {
         Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => true,
-        Expression::CallExpression(call) => {
-            let name = match &call.callee {
-                Expression::Identifier(id) => id.name.as_ref(),
-                Expression::StaticMemberExpression(m) if matches!(&m.object, Expression::Identifier(obj) if obj.name == "React") => {
-                    m.property.name.as_ref()
-                }
-                _ => return false,
-            };
-            matches!(name, "memo" | "forwardRef" | "lazy" | "dynamic")
-        }
+        Expression::CallExpression(call) => is_react_wrapper_callee(&call.callee),
         Expression::ParenthesizedExpression(p) => is_component_expr(&p.expression),
         _ => false,
     }

@@ -6,6 +6,7 @@ pub mod budgets;
 mod carriers;
 pub(crate) mod control_flow_shared;
 pub mod evaluate;
+mod fact_merge;
 pub mod facts;
 mod flow_index;
 pub mod go;

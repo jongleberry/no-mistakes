@@ -24,6 +24,8 @@ fn emit_lang_edges(
         targets: ReferenceTargets::new(facts, interner, ref_kind),
         visible: vec![usize::MAX; facts.files.len()],
         emitted: vec![usize::MAX; facts.files.len()],
+        reached_mod: vec![usize::MAX; facts.files.len()],
+        match_rows: Vec::new(),
         kind: ref_kind,
         correspondence,
     };

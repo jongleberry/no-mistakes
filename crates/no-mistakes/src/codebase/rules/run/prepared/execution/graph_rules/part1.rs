@@ -50,10 +50,9 @@ pub(super) fn collect(
             || session.is_none_or(|session| session.check_consumer_ready(consumer))
         {
             let result = (|| -> Result<()> {
-                findings.extend(crate::perf_trace::rule(
-                    "analysis.rules.forbidden-dependencies",
-                    || {
-                        forbidden_dependencies::check_with_prepared_facts_and_graph(
+                let diagnostics =
+                    crate::perf_trace::rule("analysis.rules.forbidden-dependencies", || {
+                        forbidden_dependencies::diagnostics_with_prepared_facts_and_graph(
                             root,
                             config,
                             forbidden_dependencies::PreparedConfig {
@@ -67,8 +66,9 @@ pub(super) fn collect(
                             dependency_graph
                                 .expect("forbidden-dependencies requires canonical graph"),
                         )
-                    },
-                )?);
+                    })?;
+                findings.extend(diagnostics.findings);
+                advisories.extend(diagnostics.advisories);
 
                 Ok(())
             })();

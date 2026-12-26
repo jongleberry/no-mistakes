@@ -1,33 +1,16 @@
 //! Components handed on in a form whose renders are not followed.
 
-use super::unresolved::Resolve;
+use super::found::{push_unselected_dynamic_loads, EscapeCause, Found};
+use super::globs::{UnselectedLoad, UnselectedLoadKind};
 use super::{Key, Link};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::rules::nested_controls::extract::{FileControls, Target};
-use crate::fx::FxHashSet;
+use crate::codebase::ts_source::relative_slash_path;
+use crate::fx::{FxHashMap, FxHashSet};
 use std::cell::{OnceCell, RefCell};
 use std::path::{Path, PathBuf};
-
-#[derive(Default)]
-pub(super) struct Found {
-    keys: FxHashSet<Key>,
-    pending: Vec<Key>,
-    modules: FxHashSet<PathBuf>,
-    /// `(module, name)` already followed: many files hand on the same export.
-    pub(super) values: FxHashSet<Key>,
-}
-
-impl Found {
-    pub(super) fn add(&mut self, key: Option<Key>) {
-        if let Some(key) = key {
-            if self.keys.insert(key.clone()) {
-                self.pending.push(key);
-            }
-        }
-    }
-}
 
 impl<'a> Link<'a> {
     pub(in super::super) fn new(
@@ -55,13 +38,23 @@ impl<'a> Link<'a> {
     }
 
     /// Gathered once per check, and only if a component could lose its advisory.
-    pub(in super::super) fn escaped(&self) -> &FxHashSet<Key> {
+    pub(in super::super) fn escaped(&self) -> &FxHashMap<Key, EscapeCause> {
         self.escaped.get_or_init(|| {
             let mut found = Found::default();
             let mut unresolved_names = FxHashSet::default();
+            let mut unselected_loads = Vec::new();
             for (path, file_facts) in &self.facts.ts {
+                self.collect_glob_target_escapes(path, &mut found, &mut unresolved_names);
                 if let Some(file) = self.file(path) {
                     self.collect_file_escapes(path, file, &mut found, &mut unresolved_names);
+                    if let Some(root) = self.root.filter(|_| !self.is_selected(path)) {
+                        push_unselected_dynamic_loads(
+                            root,
+                            path,
+                            &file.dynamic_loads,
+                            &mut unselected_loads,
+                        );
+                    }
                 } else if !self.is_selected(path) {
                     self.collect_unselected_without_facts(
                         path,
@@ -70,10 +63,25 @@ impl<'a> Link<'a> {
                         &mut unresolved_names,
                     );
                 }
+                if let Some(root) = self.root.filter(|_| !self.is_selected(path)) {
+                    let rel = relative_slash_path(root, path);
+                    for glob in self.unread_globs(path, &file_facts.ts) {
+                        unselected_loads.push(UnselectedLoad {
+                            file: rel.clone(),
+                            line: glob.line.max(1) as usize,
+                            path: path.to_path_buf(),
+                            kind: UnselectedLoadKind::Glob(glob),
+                        });
+                    }
+                }
             }
             self.escape_unresolved_names(&mut found, &mut unresolved_names);
+            if let Some(root) = self.root {
+                self.collect_unselected_load_escapes(root, unselected_loads, &mut found);
+            }
             // What an escaped component forwards to escapes with it.
-            while let Some(key) = found.pending.pop() {
+            while let Some((key, cause)) = found.pending.pop() {
+                found.set_cause(cause);
                 if let Some(component) = self.component(&key) {
                     for forward in &component.forwards {
                         found.add(self.target(&key.0, forward));
@@ -99,17 +107,6 @@ impl<'a> Link<'a> {
         }
         for loaded in &file.loaded {
             self.collect_loaded_escape(path, loaded, found, unresolved_names);
-        }
-        if let Some(root) = self.root.filter(|_| !self.is_selected(path)) {
-            for prefix in &file.dynamic_loads {
-                self.collect_dynamic_load_escape(
-                    root,
-                    path,
-                    prefix.as_deref(),
-                    found,
-                    unresolved_names,
-                );
-            }
         }
         for used in file.uses.iter().filter(|u| !u.items.is_empty()) {
             if !self.is_selected(path) {
@@ -167,30 +164,8 @@ impl<'a> Link<'a> {
             return;
         };
         for name in facts.exports.keys() {
-            let resolved = self.export(file, name, &mut FxHashSet::default());
-            if resolved.is_some() {
-                found.add(resolved);
-            } else if let Some(unresolved) =
-                self.barrel_unresolved(file, name, &mut FxHashSet::default())
-            {
-                unresolved_names.insert(unresolved);
-            } else if let Some((decl_file, specifier)) =
-                self.unresolved_namespace(file, name, &mut FxHashSet::default())
-            {
-                self.escape_unresolved_specifier(&decl_file, &specifier, found, unresolved_names);
-            }
-            if let Some(module) = self.namespace(file, name, &mut FxHashSet::default()) {
-                self.module(&module, found, unresolved_names);
-            }
+            self.escape_module_export(file, name, found, unresolved_names);
         }
-        for specifier in &facts.stars {
-            match self.resolve_status(file, specifier) {
-                Resolve::File(module) => self.module(&module, found, unresolved_names),
-                Resolve::Unresolved => {
-                    self.escape_unresolved_specifier(file, specifier, found, unresolved_names);
-                }
-                Resolve::External => {}
-            }
-        }
+        self.escape_module_stars(file, &facts.stars, found, unresolved_names);
     }
 }

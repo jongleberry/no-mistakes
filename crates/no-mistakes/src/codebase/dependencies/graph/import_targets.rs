@@ -9,11 +9,19 @@ pub(crate) enum ImportTarget {
 
 pub(crate) type ImportTargetMap = FxHashMap<PathBuf, FileImportTargets>;
 
+include!("import_targets_dynamic.rs");
+
 #[derive(Default)]
 pub(crate) struct FileImportTargets {
     injected: Vec<PathBuf>,
     /// `import.meta.glob` alias patterns or bases that no tsconfig path names.
     pub(crate) unresolved_glob_aliases: Vec<(String, u32)>,
+    /// Targets matched by readable `import.meta.glob` calls in this file.
+    pub(crate) glob_targets: Vec<GlobImportTarget>,
+    /// Code-matching parts of `import.meta.glob` calls whose targets are unknown.
+    pub(crate) unresolved_globs: Vec<no_mistakes_ts_facts::extract::ComputedGlob>,
+    /// Classified prefixes for non-relative template `import()` / `require()` calls.
+    pub(crate) template_prefixes: FxHashMap<String, TemplatePrefixTarget>,
     records: FxHashMap<String, SpecifierImportTargets>,
 }
 

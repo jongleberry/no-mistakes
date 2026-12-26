@@ -1,0 +1,9 @@
+version: 2
+tests:
+  jest:
+    configs: ["packages/api/jest.config.js"]
+  vitest:
+    configs: ["vitest.checks.config.mjs"]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

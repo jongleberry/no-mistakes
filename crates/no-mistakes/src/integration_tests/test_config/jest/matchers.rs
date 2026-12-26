@@ -157,7 +157,7 @@ fn build_exclude_globs(
     let ordered_test_match = compile_ordered_test_match(
         scope.effective_root_dir,
         options.test_match.as_deref(),
-        options.test_match_has_dynamic || options.test_regex_has_dynamic,
+        options.test_match_has_dynamic || options.test_regex_has_dynamic || options.widen_for_plan,
         &mut compiler.warnings,
         &compiler.path,
     );

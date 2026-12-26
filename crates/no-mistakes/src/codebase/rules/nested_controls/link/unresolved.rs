@@ -1,6 +1,6 @@
 //! Unresolved imports and unselected files that may hide component uses.
 
-use super::escaped::Found;
+use super::found::Found;
 use super::{Key, Link};
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::dependencies::extract::{ImportKind, ImportedBindingKind};

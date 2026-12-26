@@ -19,6 +19,7 @@ pub(in crate::integration_tests) use cache::{cached_sources, read_request_source
 pub(in crate::integration_tests) use cache::{
     forget_ignored_jest_projects, record_jest_gap, record_plain_config,
     record_unresolved_jest_config, record_unresolved_projects, record_unresolved_vitest_projects,
+    without_jest_gaps,
 };
 pub(crate) use cache::{
     take_jest_gaps, take_unresolved_projects, take_unresolved_vitest_projects,

@@ -24,6 +24,18 @@ fn storybook_wrapped_exports_need_a_story() {
 }
 
 #[test]
+fn storybook_nested_and_namespace_wrappers() {
+    assert_saved_fixture(
+        "require_storybook_stories_hoc_nested",
+        &[
+            storybook("default", "hoc-nested", "hoc"),
+            storybook("advise", "hoc-nested", "hoc-advise"),
+            storybook("ignore", "hoc-nested", "hoc-ignore"),
+        ],
+    );
+}
+
+#[test]
 fn storybook_required_props_select_on_their_own() {
     assert_saved_fixture(
         "require_storybook_stories_required_props",

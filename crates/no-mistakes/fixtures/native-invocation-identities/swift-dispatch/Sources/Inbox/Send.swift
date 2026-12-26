@@ -91,3 +91,9 @@ extension Staff {
     func perform() { safe() }
 }
 typealias Staff = Worker
+
+class LocalWorker {
+    private func process() { safe() }
+    private dynamic func dispatch() {}
+    func execute() { self.process(); self.dispatch() }
+}

@@ -58,6 +58,9 @@ impl FileResolveCtx<'_> {
             declared |= kind != InvocationKind::Construct
                 || candidates.iter().any(|(_, decl, _)| !decl.extension_init);
             for &(path, decl, owner) in candidates {
+                if decl.private && path != self.file.path {
+                    continue;
+                }
                 if !signature::matches(&decl.params, &self.inv.args) {
                     continue;
                 }
@@ -73,7 +76,7 @@ impl FileResolveCtx<'_> {
                         continue;
                     };
                     let types = &self.index.types[&owner][ty.as_str()];
-                    if types.len() != 1 || (types[0].1 && !decl.fixed) {
+                    if types.len() != 1 || decl.dynamic || (types[0].1 && !decl.fixed) {
                         return SwiftLookup::Ambiguous;
                     }
                 }
@@ -152,7 +155,8 @@ impl FileResolveCtx<'_> {
             ids.extend(modules.scoped(self.visible_targets[0], module));
         }
         let unknown = (ResolvedCallTarget::Unknown, None, kind);
-        if !ids.is_empty() {
+        let binary = matches!(ids.as_slice(), [id] if modules.binary(*id));
+        if !ids.is_empty() && !binary {
             return match self.lookup(&ids, symbol, kind) {
                 SwiftLookup::Found(pair) => pair,
                 SwiftLookup::Ambiguous => unknown,
@@ -162,7 +166,7 @@ impl FileResolveCtx<'_> {
                 },
             };
         }
-        if !modules.contains(module)
+        if (binary || !modules.contains(module))
             && (scoped
                 || self
                     .file

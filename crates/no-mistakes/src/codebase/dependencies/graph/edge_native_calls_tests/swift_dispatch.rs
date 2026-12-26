@@ -127,6 +127,21 @@ fn swift_dispatch() {
         targets(send, "Worker.forward"),
         ["Sources/Inbox/Send.swift#Worker.perform"]
     );
+    let private_calls = targets(send, "LocalWorker.execute");
+    let vendor = rel(&root, "VendorCase/Sources/Consumer/Consumer.swift");
+    let calls = sites_in_caller(&graph, &vendor, "invoke");
+    println!(
+        "Private helpers = {private_calls:?}\nPrebuilt = {:?}",
+        calls[0].target
+    );
+    assert_eq!(
+        private_calls,
+        ["Sources/Inbox/Send.swift#LocalWorker.process", "Unknown"]
+    );
+    assert!(
+        matches!(&calls[0].target, ResolvedCallTarget::ModuleExport {specifier,export_path,repository_target:None,..} if specifier=="Prebuilt" && export_path=="Client.send")
+    );
+    assert!(calls[0].target_node.is_none());
     let default_graph = build_native_graph(&root, GraphBuildPlan::default());
     assert!(default_graph
         .call_sites_in_file(&rel(&root, send))

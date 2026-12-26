@@ -25,6 +25,8 @@ pub(crate) struct SwiftCallableDecl {
     pub base: String,
     pub(super) params: Vec<super::signature::Parameter>,
     pub fixed: bool,
+    pub private: bool,
+    pub dynamic: bool,
     pub extension_init: bool,
     pub canonical_scope: String,
     pub is_static: bool,

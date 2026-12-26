@@ -97,6 +97,7 @@ impl WalkCtx<'_> {
         let is_local_fn = (self.caller_scope.is_some() || self.in_expr_block) && !is_init;
         let base = self.canonical_scope(&name, is_local_fn);
         let params = parameters(node, self.source);
+        let private = modifier(node, self.source, "private");
         let is_static = modifier(node, self.source, "static");
         let type_method = is_static
             || modifier(node, self.source, "class")
@@ -138,7 +139,9 @@ impl WalkCtx<'_> {
                     .and_then(|body| body.parent())
                     .and_then(|decl| decl.child_by_field_name("declaration_kind"))
                     .is_some_and(|kind| kind.kind() == "extension"),
-            fixed: is_init || is_static || modifier(node, self.source, "final"),
+            private,
+            dynamic: modifier(node, self.source, "dynamic"),
+            fixed: is_init || is_static || private || modifier(node, self.source, "final"),
             is_static: type_method,
             block_id: self.block_id,
             canonical_scope: scope.clone(),

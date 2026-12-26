@@ -1,4 +1,4 @@
 version: 2
 tests:
   swift:
-    packages: [".", "Absent"]
+    packages: [".", "Absent", "VendorCase"]

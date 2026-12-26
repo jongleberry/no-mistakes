@@ -81,6 +81,13 @@ impl<'a> Modules<'a> {
         self.owners.get(file.path.as_path()).copied()
     }
 
+    pub fn binary(&self, id: usize) -> bool {
+        // SwiftPM binary targets have no source root. An empty source target
+        // still has a root even when discovery did not find any members.
+        let target = self.targets[id];
+        target.roots.is_empty() && target.members.is_empty()
+    }
+
     pub fn contains(&self, name: &str) -> bool {
         self.targets.iter().any(|t| t.name == name)
     }

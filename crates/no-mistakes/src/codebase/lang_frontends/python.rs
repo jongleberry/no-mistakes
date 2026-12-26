@@ -86,8 +86,13 @@ fn parse_python_file(
     let scope = tree
         .map(|tree| names::Names::read(tree, path, package.as_deref(), package_root.as_deref()));
     let module = python_module(package.as_deref(), package_root.as_deref(), path);
-    let (imports, absolute) =
+    let (mut imports, absolute) =
         extract_python_imports(&text, path, package.as_deref(), package_root.as_deref());
+    if let Some(scope) = &scope {
+        imports.extend(scope.prefixes());
+        imports.sort();
+        imports.dedup();
+    }
     let queue_enqueues = extract_celery_enqueues(&text, &imports);
     let queue_workers = extract_celery_workers(&text, module.as_deref());
     let declaration_lines = named_declarations(&symbols, python_decl_re());

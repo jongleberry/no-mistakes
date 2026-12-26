@@ -479,6 +479,10 @@ fn python_visibility_follows_only_the_imported_status() {
         assert!(output.status.success(), "{output:?}");
         String::from_utf8(output.stdout).unwrap().replace('\r', "")
     };
+    assert_eq!(
+        paths("dependencies", "shadow.py"),
+        "src/harbor/__init__.py\n"
+    );
     assert_eq!(paths("dependencies", "shop/views.py"), "shop/orders.py\n");
     assert_eq!(paths("dependents", "shop/users.py"), "shop/send.py\n");
     assert_eq!(
@@ -487,6 +491,6 @@ fn python_visibility_follows_only_the_imported_status() {
     );
     assert_eq!(
         paths("dependents", "src/harbor/flags.py"),
-        "display.py\nreport.py\nsrc/harbor/__init__.py\n"
+        "conditional.py\ndisplay.py\ndotted.py\nlocal.py\nreport.py\nsrc/harbor/__init__.py\n"
     );
 }

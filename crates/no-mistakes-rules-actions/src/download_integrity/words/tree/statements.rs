@@ -10,7 +10,11 @@ impl Walker<'_> {
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
             if child.kind() == "variable_assignment" {
-                words.push(word::decode(self, child, &mut dynamic));
+                let mut decoded = word::decode(self, child, &mut dynamic);
+                if !crate::download_integrity::words::is_assignment(&decoded.text) {
+                    decoded.header = true;
+                }
+                words.push(decoded);
             }
         }
         for child in command_words(node) {

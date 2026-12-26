@@ -22,11 +22,7 @@ impl Word {
     /// read along with their nested commands, which already lack them. They are
     /// removed here only when the word holds a `\"`.
     pub fn script(&self) -> Cow<'_, str> {
-        if !self.quotes.needs_unescape() {
-            return Cow::Borrowed(&self.text);
-        }
-        let chars: Vec<char> = self.text.chars().collect();
-        Cow::Owned(shell_syntax::unescape_quoted(&chars))
+        self.quotes.unescape(&self.text)
     }
 
     /// Every expansion in this script sits between its own `\"` quotes, as in

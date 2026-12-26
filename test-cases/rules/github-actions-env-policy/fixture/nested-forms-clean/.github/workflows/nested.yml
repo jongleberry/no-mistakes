@@ -47,3 +47,7 @@ jobs:
           case "$ACME_REF" in
             @($ACME_CASE_EXT|other)) echo ok ;;
           esac
+      - env:
+          ACME_MIXED_USED: used
+        run: |
+          bash -c 'echo literal; '"echo \$ACME_MIXED_USED"

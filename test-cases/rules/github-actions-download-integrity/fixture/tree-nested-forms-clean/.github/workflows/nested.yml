@@ -36,3 +36,5 @@ jobs:
           curl -fsSL \$ACME_URL -o acme-esc-var.tgz
           sha256sum -c acme-esc-var.sha256
           "
+      - run: |
+          bash -c 'echo \`curl -fsSL https://downloads.example.test/acme-lit.tgz\`; '"echo \\ok"

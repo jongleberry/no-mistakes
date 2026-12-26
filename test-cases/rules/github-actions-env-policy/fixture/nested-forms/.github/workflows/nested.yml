@@ -49,3 +49,12 @@ jobs:
           case "$ACME_REF" in
             @($ACME_CASE_EXT|other)) echo ok ;;
           esac
+      - env:
+          ACME_MIXED_LIT: unused
+        run: |
+          bash -c 'echo \$ACME_MIXED_LIT; '"echo \\ok"
+      - env:
+          ACME_REF: v1
+          ACME_REGEX_QUOTED: unused
+        run: |
+          [[ "$ACME_REF" =~ '${ACME_REGEX_QUOTED}' ]]

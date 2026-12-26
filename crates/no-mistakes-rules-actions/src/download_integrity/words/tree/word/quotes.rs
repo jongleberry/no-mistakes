@@ -47,6 +47,8 @@ pub(super) fn split_leading_trivia<'a>(
 }
 
 fn push_double_gap(word: &mut Word, gap: &str) {
+    let span_start = word.text.len();
+    let mut has_escape = false;
     let chars: Vec<char> = gap.chars().collect();
     let mut i = 0;
     while i < chars.len() {
@@ -63,12 +65,14 @@ fn push_double_gap(word: &mut Word, gap: &str) {
             }
         }
         let ch = chars[i];
-        if ch == '\\' && matches!(chars.get(i + 1), Some('"' | '\\' | '$' | '`')) {
-            word.quotes.mark_double_escaped();
-        }
+        has_escape |= ch == '\\' && matches!(chars.get(i + 1), Some('"' | '\\' | '$' | '`'));
         word.quotes.kept('"', &chars, i);
         word.text.push(ch);
         i += 1;
+    }
+    if has_escape {
+        word.quotes
+            .record_double_escape_span(span_start..word.text.len());
     }
 }
 
@@ -106,7 +110,8 @@ pub(in crate::download_integrity::words::tree) fn substitution_body(raw: &str) -
 }
 
 /// Records `$name` and `${...}` references inside opaque grammar tokens such
-/// as `regex` and `extglob_pattern`, skipping backslash-escaped `$`.
+/// as `regex` and `extglob_pattern`, skipping single-quoted text and
+/// backslash-escaped `$`.
 pub(super) fn record_opaque_expansions(
     raw: &str,
     base: usize,
@@ -114,47 +119,64 @@ pub(super) fn record_opaque_expansions(
     cmd_dynamic: &mut bool,
 ) {
     let bytes = raw.as_bytes();
-    let mut i = 0;
+    let (mut i, mut single, mut double) = (0, false, false);
     while i < bytes.len() {
-        if bytes[i] == b'\\' {
+        let ch = bytes[i];
+        if ch == b'\'' && !double {
+            single = !single;
+            i += 1;
+            continue;
+        }
+        if single {
+            i += 1;
+            continue;
+        }
+        if ch == b'"' {
+            double = !double;
+            i += 1;
+            continue;
+        }
+        if ch == b'\\' {
             i = (i + 2).min(bytes.len());
             continue;
         }
-        if bytes[i] == b'$' {
-            if let Some(&next) = bytes.get(i + 1) {
-                if next == b'{' && bytes.get(i + 2) != Some(&b'{') {
-                    let mut j = i + 2;
-                    let mut depth = 1usize;
-                    while j < bytes.len() && depth > 0 {
-                        if bytes[j] == b'\\' {
-                            j = (j + 2).min(bytes.len());
-                            continue;
-                        }
-                        if bytes[j] == b'{' {
-                            depth += 1;
-                        } else if bytes[j] == b'}' {
-                            depth -= 1;
-                        }
-                        j += 1;
-                    }
-                    if depth == 0 {
-                        word.parameter_expansions.push((base + i, j - i));
-                        *cmd_dynamic = true;
-                        i = j;
-                        continue;
-                    }
-                } else if next.is_ascii_alphabetic() || next == b'_' {
-                    let mut j = i + 2;
-                    while j < bytes.len() && (bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_')
-                    {
-                        j += 1;
-                    }
-                    word.parameter_expansions.push((base + i, j - i));
-                    i = j;
-                    continue;
+        if ch == b'$' {
+            if let Some(end) = braced_end(bytes, i) {
+                word.parameter_expansions.push((base + i, end - i));
+                *cmd_dynamic |= !double;
+                i = end;
+                continue;
+            }
+            if bytes
+                .get(i + 1)
+                .is_some_and(|next| next.is_ascii_alphabetic() || *next == b'_')
+            {
+                let mut j = i + 2;
+                while j < bytes.len() && (bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_') {
+                    j += 1;
                 }
+                word.parameter_expansions.push((base + i, j - i));
+                i = j;
+                continue;
             }
         }
         i += 1;
     }
+}
+
+fn braced_end(bytes: &[u8], start: usize) -> Option<usize> {
+    if bytes.get(start + 1) != Some(&b'{') || bytes.get(start + 2) == Some(&b'{') {
+        return None;
+    }
+    let (mut j, mut depth) = (start + 2, 1usize);
+    while j < bytes.len() && depth > 0 {
+        if bytes[j] == b'\\' {
+            j = (j + 2).min(bytes.len());
+            continue;
+        }
+        depth += usize::from(bytes[j] == b'{');
+        depth -= usize::from(bytes[j] == b'}');
+        j += 1;
+    }
+    (depth == 0).then_some(j)
 }

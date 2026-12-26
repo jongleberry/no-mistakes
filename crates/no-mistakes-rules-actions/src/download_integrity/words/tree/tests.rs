@@ -363,3 +363,58 @@ fn array_append_is_assignment_and_double_quoted_backticks_unescape() {
     let expr = super::parse_variadics(r#"bash -c "tar -cf \"${{ matrix.name }}.tar\" dist""#);
     assert!(expr.commands[0].words[2].script_commands_are_written());
 }
+
+#[test]
+fn mixed_quoted_script_single_quoted_regex_and_prefix_append() {
+    for (script, expected) in [
+        (
+            r#"bash -c 'echo \$ACME_UNUSED; '"echo \\ok""#,
+            r#"echo \$ACME_UNUSED; echo \ok"#,
+        ),
+        (
+            r#"bash -c 'echo \`curl -fsSL https://downloads.example.test/x\`; '"echo \\ok""#,
+            r#"echo \`curl -fsSL https://downloads.example.test/x\`; echo \ok"#,
+        ),
+        (
+            r#"bash -c 'echo \$A; '"echo \"hi\"""#,
+            r#"echo \$A; echo "hi""#,
+        ),
+        (
+            r#"bash -c 'echo literal; '"echo \$ACME_USED""#,
+            r#"echo literal; echo $ACME_USED"#,
+        ),
+    ] {
+        let parsed = super::parse_step_bourne(script, false, false);
+        assert_eq!(parsed.commands[0].words[2].script(), expected, "{script}");
+    }
+
+    fn reads(parsed: &Parse) -> Vec<&str> {
+        parsed
+            .commands
+            .iter()
+            .flat_map(|cmd| &cmd.words)
+            .flat_map(|w| {
+                w.parameter_expansions
+                    .iter()
+                    .map(|&(s, l)| &w.text[s..s + l])
+            })
+            .collect()
+    }
+    let quoted_regex = super::parse_variadics(r#"[[ "$REF" =~ '${ACME_UNUSED}' ]]"#);
+    assert!(
+        !reads(&quoted_regex).contains(&"${ACME_UNUSED}"),
+        "{:?}",
+        reads(&quoted_regex)
+    );
+    let dquoted_regex = super::parse_variadics(r#"[[ "$REF" =~ "${ACME_USED}" ]]"#);
+    assert!(reads(&dquoted_regex).contains(&"${ACME_USED}"));
+
+    for (script, cmd) in [
+        ("A+=x cargo insta accept", "cargo"),
+        ("A+=x git commit -m x", "git"),
+    ] {
+        let parsed = super::parse_variadics(script);
+        let found = words::command_at(&parsed.commands[0].words).map(|(name, _)| name);
+        assert_eq!(found.as_deref(), Some(cmd), "{script}");
+    }
+}

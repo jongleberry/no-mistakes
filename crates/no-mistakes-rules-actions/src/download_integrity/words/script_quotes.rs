@@ -1,11 +1,14 @@
+use std::{borrow::Cow, ops::Range};
+
 /// The quotes a word written in `"…"` hands on to a shell that runs it, and
 /// where the word's expansions sit among them.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct ScriptQuotes {
     /// A `\"` was kept.
     escaped: bool,
-    /// A `\"`, `\\`, `\$`, or `` \` `` inside `"…"` was kept by the tree reader.
-    double_escaped: bool,
+    /// Double-quoted byte spans in `Word::text` that still hold `\"`, `\\`,
+    /// `\$`, or `` \` `` kept by the tree reader.
+    double_escape_spans: Vec<Range<usize>>,
     double: bool,
     single: bool,
     /// An expansion between the script's own double quotes.
@@ -46,12 +49,28 @@ impl ScriptQuotes {
         self.escaped
     }
 
-    pub(super) fn mark_double_escaped(&mut self) {
-        self.double_escaped = true;
+    pub(super) fn record_double_escape_span(&mut self, span: Range<usize>) {
+        self.double_escape_spans.push(span);
     }
 
-    pub(super) fn needs_unescape(&self) -> bool {
-        self.escaped || self.double_escaped
+    pub(super) fn unescape<'a>(&self, text: &'a str) -> Cow<'a, str> {
+        if !self.double_escape_spans.is_empty() {
+            let mut out = String::with_capacity(text.len());
+            let mut at = 0;
+            for span in &self.double_escape_spans {
+                out.push_str(&text[at..span.start]);
+                let chars: Vec<char> = text[span.start..span.end].chars().collect();
+                out.push_str(&super::shell_syntax::unescape_quoted(&chars));
+                at = span.end;
+            }
+            out.push_str(&text[at..]);
+            return Cow::Owned(out);
+        }
+        if !self.escaped {
+            return Cow::Borrowed(text);
+        }
+        let chars: Vec<char> = text.chars().collect();
+        Cow::Owned(super::shell_syntax::unescape_quoted(&chars))
     }
 
     /// The word expands something, and only between the script's own quotes,

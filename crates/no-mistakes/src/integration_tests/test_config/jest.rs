@@ -1,22 +1,24 @@
 use crate::fx::PathSet;
 use crate::integration_tests::project_config::ConfigProjectInput;
 use crate::integration_tests::runner_config::record_jest_gap;
-use crate::integration_tests::types::{
-    ConfigProject, DeclaredDeadlines, JestGap, VitestSetupDependency,
-};
+use crate::integration_tests::types::{ConfigProject, JestGap};
 use anyhow::Result;
 use std::path::Path;
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod assignment_tests;
 mod ast;
 mod ast_extract;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod extglob_tests;
 mod json;
+mod judged;
 pub(crate) mod mapper;
 mod matchers;
 mod materialize;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod matrix_tests;
+mod options;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod precision_tests;
 mod project_paths;
@@ -25,40 +27,40 @@ mod projects;
 mod spelling_tests;
 mod test_match;
 mod test_match_ordered;
-
 mod test_match_syntax;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
-#[derive(Default, Clone)]
-pub(super) struct JestRawOptions {
-    pub(super) display_name: Option<String>,
-    pub(super) root_dir: Option<String>,
-    pub(super) roots: Option<Vec<String>>,
-    pub(super) test_match: Option<Vec<String>>,
-    pub(super) test_match_has_dynamic: bool,
-    pub(super) test_regex_has_dynamic: bool,
-    pub(super) test_regex: Option<Vec<String>>,
-    pub(super) test_path_ignore_patterns: Option<Vec<String>>,
-    pub(super) setup_files: Vec<VitestSetupDependency>,
-    pub(super) global_setup: Vec<VitestSetupDependency>,
-    pub(super) module_name_mapper: Vec<(String, Vec<String>)>,
-    pub(super) deadlines: DeclaredDeadlines,
-    pub(super) projects: Option<Vec<JestProjectEntry>>,
-}
-
-#[derive(Clone)]
-pub(super) enum JestProjectEntry {
-    Inline(Box<JestRawOptions>),
-    Path(String),
-    Dynamic { line: u32 },
-}
+pub(super) use options::{JestProjectEntry, JestRawOptions};
 
 pub(in crate::integration_tests) fn parse_config_input(
     input: &ConfigProjectInput<'_>,
     visible_files: Option<&PathSet>,
 ) -> Result<Vec<ConfigProject>> {
-    parse_config(input, visible_files, None)
+    parse_config(input, visible_files, None, false)
+}
+
+/// [`parse_config_input`] for rules, including rule-only Jest matchers.
+pub(in crate::integration_tests) fn parse_json_rule_input(
+    input: &ConfigProjectInput<'_>,
+    visible_files: Option<&PathSet>,
+) -> Result<Vec<ConfigProject>> {
+    parse_config(input, visible_files, None, true)
+}
+
+/// [`parse_config_input`] for rules, for a config that the caller has parsed. One that is
+/// only partly read is one project with the options that are written in the file.
+pub(in crate::integration_tests) fn parse_program_input(
+    input: &ConfigProjectInput<'_>,
+    program: &oxc_ast::ast::Program<'_>,
+    visible_files: Option<&PathSet>,
+) -> Result<Vec<ConfigProject>> {
+    let mut options =
+        ast::parse_program_options(program, input.source, input.path, input.resolver)?;
+    if options.written.is_some() {
+        options.projects = None;
+    }
+    projects_from_options(input, options, visible_files, None, true)
 }
 
 /// The config that lists the one being read in its `projects`.
@@ -75,13 +77,14 @@ fn parse_config(
     input: &ConfigProjectInput<'_>,
     visible_files: Option<&PathSet>,
     parent: Option<&ParentConfig<'_>>,
+    with_matchers: bool,
 ) -> Result<Vec<ConfigProject>> {
     let parse_path = if input.path.extension().is_some() {
         input.path.to_path_buf()
     } else {
         input.config_dir.join(input.raw)
     };
-    let mut options = if parse_path.extension().and_then(|ext| ext.to_str()) == Some("json") {
+    let options = if parse_path.extension().and_then(|ext| ext.to_str()) == Some("json") {
         json::parse_json_options(&parse_path, input.source)?
     } else {
         crate::integration_tests::runner_config::with_program(
@@ -92,6 +95,16 @@ fn parse_config(
             },
         )??
     };
+    projects_from_options(input, options, visible_files, parent, with_matchers)
+}
+
+fn projects_from_options(
+    input: &ConfigProjectInput<'_>,
+    mut options: JestRawOptions,
+    visible_files: Option<&PathSet>,
+    parent: Option<&ParentConfig<'_>>,
+    with_matchers: bool,
+) -> Result<Vec<ConfigProject>> {
     // `--config` on a project file that has `projects` would run those instead of it.
     let mut run_config = None;
     if let Some(parent) = parent {
@@ -109,7 +122,13 @@ fn parse_config(
             }
         }
     } else if let Some(entries) = options.projects.clone() {
-        return projects::resolve_project_entries(input, &options, &entries, visible_files);
+        return projects::resolve_project_entries(
+            input,
+            &options,
+            &entries,
+            visible_files,
+            with_matchers,
+        );
     }
     let mut project = materialize::materialize_project(
         materialize::MaterializeContext {
@@ -118,6 +137,7 @@ fn parse_config(
             config_dir: input.config_dir,
             visible_files,
             resolver: input.resolver,
+            with_matchers,
         },
         options,
     )?;

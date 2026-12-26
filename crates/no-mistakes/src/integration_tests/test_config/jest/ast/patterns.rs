@@ -4,7 +4,7 @@ use crate::integration_tests::runner_config::record_unresolved_jest_config;
 use oxc_ast::ast::{ArrayExpressionElement, Expression};
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 struct PatternCollector<'a> {
     key: &'a str,
@@ -13,6 +13,7 @@ struct PatternCollector<'a> {
     path: &'a Path,
     active_arrays: BTreeSet<u32>,
     values: Vec<String>,
+    lines: BTreeMap<String, (PathBuf, u32)>,
     has_dynamic: bool,
 }
 
@@ -47,6 +48,13 @@ impl<'a> PatternCollector<'a> {
             shared::optional_string(resolved, self.source)
         };
         if let Some(text) = text {
+            if self.key == "testMatch" {
+                let pattern_line = line_number(self.source, resolved.span().start) as u32;
+                let norm = super::super::test_match::normalize_pattern(&text);
+                self.lines
+                    .entry(norm)
+                    .or_insert((self.path.to_path_buf(), pattern_line));
+            }
             self.values.push(text);
         } else {
             self.has_dynamic = true;
@@ -70,17 +78,23 @@ pub(super) fn apply(
         path,
         active_arrays: BTreeSet::new(),
         values: Vec::new(),
+        lines: BTreeMap::new(),
         has_dynamic: false,
     };
     collector.collect(value, key != "testRegex");
+    let line = line_number(source, value.span().start) as u32;
+    let unread = collector.has_dynamic.then_some((path, line));
     match key {
         "testMatch" => {
             options.test_match = Some(collector.values);
+            options.test_match_lines = collector.lines;
             options.test_match_has_dynamic = collector.has_dynamic;
+            options.set_unread("testMatch", unread);
         }
         "testRegex" => {
             options.test_regex = Some(collector.values);
             options.test_regex_has_dynamic = collector.has_dynamic;
+            options.set_unread("testRegex", unread);
         }
         _ => options.test_path_ignore_patterns = Some(collector.values),
     }

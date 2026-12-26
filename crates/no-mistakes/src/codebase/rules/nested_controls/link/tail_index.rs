@@ -1,6 +1,6 @@
 //! Index of checked modules by trailing path segment for unresolved loads.
 
-use super::escaped::Found;
+use super::found::Found;
 use super::unresolved::Resolve;
 use super::Link;
 use crate::codebase::check_facts::CheckFactMap;

@@ -1,7 +1,7 @@
 //! The findings of one selected file.
 
 use super::extract::{FileControls, Kind, Location, UnanalyzableReason};
-use super::link::{Link, Slot};
+use super::link::{EscapeCause, Link, Slot};
 use super::RULE_ID;
 use crate::codebase::check_outcome::CheckInputFailure;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -39,25 +39,71 @@ fn used(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location> {
 /// The advisories of components whose uses cannot all be checked: handed on in
 /// a form that is not followed, or exported when there is no graph.
 fn unfollowed(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location> {
-    let placed = file
+    if !file
         .components
+        .values()
+        .any(|component| !component.unfollowed.is_empty())
+    {
+        return Vec::new();
+    }
+    let escaped = link.escaped();
+    file.components
         .iter()
-        .filter(|(_, component)| !component.unfollowed.is_empty());
-    let lost = placed.filter(|(name, _)| {
-        let exported = !link.has_graph()
-            && file
-                .exports
-                .keys()
-                .any(|export_name| link.export_resolves_to(path, export_name, name));
-        exported
-            || link
-                .escaped()
-                .contains(&(path.to_path_buf(), (*name).clone()))
-    });
-    lost.flat_map(|(_, component)| &component.unfollowed)
+        .filter(|(_, component)| !component.unfollowed.is_empty())
+        .filter_map(|(name, component)| {
+            let exported = !link.has_graph()
+                && file
+                    .exports
+                    .keys()
+                    .any(|export_name| link.export_resolves_to(path, export_name, name));
+            let reason = match escaped.get(&(path.to_path_buf(), (*name).clone())) {
+                Some(EscapeCause::Direct) => UnanalyzableReason::ChildExpression,
+                Some(EscapeCause::DynamicLoad {
+                    file,
+                    line,
+                    has_prefix,
+                }) => UnanalyzableReason::UnfollowedDynamicLoad {
+                    file: file.clone(),
+                    line: *line,
+                    has_prefix: *has_prefix,
+                },
+                Some(EscapeCause::UnreadGlob { file, line }) => {
+                    UnanalyzableReason::UnfollowedUnreadGlob {
+                        file: file.clone(),
+                        line: *line,
+                    }
+                }
+                None if exported => UnanalyzableReason::ChildExpression,
+                None => return None,
+            };
+            Some((component, reason))
+        })
+        .flat_map(|(component, reason)| {
+            component.unfollowed.iter().map(move |line| Location {
+                line: *line,
+                kind: Kind::Unanalyzable(reason.clone()),
+            })
+        })
+        .collect()
+}
+
+fn unread_globs(
+    link: &Link<'_>,
+    path: &Path,
+    ts: &crate::codebase::ts_source::facts::TsFileFacts,
+) -> Vec<Location> {
+    let mut lines: Vec<usize> = link
+        .unread_globs(path, ts)
+        .into_iter()
+        .map(|glob| glob.line.max(1) as usize)
+        .collect();
+    lines.sort_unstable();
+    lines.dedup();
+    lines
+        .into_iter()
         .map(|line| Location {
-            line: *line,
-            kind: Kind::Unanalyzable(UnanalyzableReason::ChildExpression),
+            line,
+            kind: Kind::Unanalyzable(UnanalyzableReason::UnreadGlob),
         })
         .collect()
 }
@@ -92,6 +138,7 @@ pub(super) fn check_file(
         .with_context(|| format!("{RULE_ID}: missing prepared nesting facts for {file}"))?;
     let mut extra = used(link, path, controls);
     extra.extend(unfollowed(link, path, controls));
+    extra.extend(unread_globs(link, path, &file_facts.ts));
     let mut diagnostics = AnalysisDiagnostics::default();
     for location in controls.locations.iter().chain(&extra) {
         let (target, default_message) = match &location.kind {

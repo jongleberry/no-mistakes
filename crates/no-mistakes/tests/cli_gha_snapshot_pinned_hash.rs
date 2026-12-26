@@ -418,6 +418,11 @@ fn github_actions_pinned_hash_json_matches_snapshot() {
                 rules_path(RULE, "configs", "images-report.yml"),
             ),
             (
+                "buffered-comments-clean",
+                rules_path(RULE, "fixture", "cases/buffered-comments-clean"),
+                rules_path(RULE, "configs", "images-report.yml"),
+            ),
+            (
                 "flow-next-line-quoted",
                 rules_path(RULE, "fixture", "cases/flow-next-line-quoted"),
                 rules_path(RULE, "configs", "empty.yml"),

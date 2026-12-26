@@ -1,0 +1,10 @@
+[package]
+name = "amber"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+birch = { path = "../birch" }
+cedar-ledger = { path = "../cedar-ledger" }
+drift = { workspace = true }
+grove = { package = "echo", path = "../echo" }

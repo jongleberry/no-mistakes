@@ -23,6 +23,7 @@ impl Warning {
                 | crate::tests::entrypoint_diagnostics::SYMBOL_WARNING
                 | crate::tests::entrypoint_diagnostics::UNSUPPORTED_SYMBOL
                 | "unreadable-launch-folder"
+                | "unplaced-rust-name"
                 | crate::tests::queue_globs::WARNING_TYPE
                 | crate::tests::unread_markdown::WARNING_TYPE
         ) || self.is_unknown_changed_file()

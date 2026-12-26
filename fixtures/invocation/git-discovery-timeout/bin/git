@@ -6,7 +6,7 @@ if [ "$1" = "rev-parse" ] && [ "$2" = "--show-toplevel" ]; then
   exit 0
 fi
 
-if [ "$*" = 'rev-parse --verify --end-of-options HEAD^{commit}' ]; then
+if [ "$*" = 'rev-parse --verify --end-of-options HEAD^{tree}' ]; then
   exit 0
 fi
 

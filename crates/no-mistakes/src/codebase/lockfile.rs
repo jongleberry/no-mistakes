@@ -20,8 +20,8 @@ pub fn validate_diff_inputs(
     use super::missing_paths::{
         classify_missing_paths, not_a_file, unknown_paths, DELETED_EARLIER_FILE,
     };
-    if !git_ref_exists(git_root, &format!("{base}^{{commit}}"))? {
-        anyhow::bail!("base ref `{base}` does not exist");
+    if !git_ref_exists(git_root, &format!("{base}^{{tree}}"))? {
+        anyhow::bail!("base ref `{base}` does not exist or does not resolve to a tree");
     }
     let Some(raw) = lockfile else { return Ok(()) };
     let path = super::ts_resolver::normalize_path(&crate::config::resolve(root, raw));

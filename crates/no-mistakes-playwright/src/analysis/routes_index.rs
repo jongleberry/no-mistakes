@@ -84,8 +84,12 @@ impl RouteIndex {
         if self.mappings.is_empty() {
             return Some(url);
         }
+        let path = matcher::reference_path(url);
+        if let Some(&page) = self.before_rewrites.get(path) {
+            return page.then_some(url);
+        }
         self.mappings
-            .get(matcher::reference_path(url))
+            .get(&path.to_ascii_lowercase())
             .map_or(Some(url), Option::as_deref)
     }
 
@@ -121,6 +125,8 @@ impl RouteIndex {
             })
         });
         if url.contains("${") {
+            let folded = url.to_ascii_lowercase();
+            let reference = matcher::reference_segments(&folded);
             for source in self.mappings.keys() {
                 let segments: Vec<_> = matcher::pattern_segments(source)
                     .into_iter()

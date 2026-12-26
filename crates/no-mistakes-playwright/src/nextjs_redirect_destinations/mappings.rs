@@ -82,7 +82,10 @@ fn from_default_export(program: &Program<'_>) -> Option<Mappings> {
         {
             continue;
         }
-        mappings.insert(source.to_owned(), (destination.to_owned(), rule.redirect));
+        mappings.insert(
+            source.to_ascii_lowercase(),
+            (destination.to_owned(), rule.redirect),
+        );
     }
     Some(mappings)
 }

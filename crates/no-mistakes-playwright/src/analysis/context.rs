@@ -69,6 +69,7 @@ pub struct TestAnalysisContext<'a> {
 #[derive(Default)]
 pub struct RouteIndex {
     pub mappings: std::collections::BTreeMap<String, Option<String>>,
+    pub before_rewrites: std::collections::BTreeMap<String, bool>,
     pub root: Vec<RouteTarget>,
     pub literal_first: HashMap<String, Vec<RouteTarget>>,
     pub dynamic_first: Vec<RouteTarget>,

@@ -1,6 +1,39 @@
 use super::{materialize, run_plan};
 
 #[test]
+fn aliases_fold_case_without_changing_page_paths() {
+    let fixture = materialize("../test-cases/playwright", "larch-case");
+    let root = fixture.path().to_str().unwrap();
+    let report = run_plan(&["playwright", "edges", "--root", root, "--json"]);
+    let edges = report["edges"].as_array().unwrap();
+    assert_eq!(edges.len(), 3, "{report}");
+    for edge in edges {
+        let expected = if edge["url"] == "/list" {
+            "/list"
+        } else {
+            "/Birch"
+        };
+        assert_eq!(edge["route"], expected, "{edge}");
+    }
+    let plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root,
+        "--changed-file",
+        "app/Birch/page.tsx",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"],
+        "specs/alias.spec.ts"
+    );
+}
+
+#[test]
 fn standalone_selector_only_graph_follows_a_rewrite_to_page_text() {
     use no_mistakes::codebase::dependencies::{graph::GraphBuildPlan, DepGraph, NodeId, TsConfig};
     let fixture = materialize("../test-cases/playwright", "larch-mappings");

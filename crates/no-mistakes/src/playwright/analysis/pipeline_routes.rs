@@ -30,34 +30,47 @@ pub(crate) fn mapped_index(
             "route",
             exists,
         );
+        // Custom routes ignore case. Filesystem matches before array
+        // rewrites still require the exact spelling of the requested URL.
+        let mut record = |path: &str, page| {
+            if matches!(entries.get(&path.to_ascii_lowercase()), Some((_, false))) {
+                index.before_rewrites.insert(path.to_owned(), page);
+            }
+        };
+        for page in routes {
+            record(&page.pattern, true);
+        }
+        for handler in &handlers {
+            record(&handler.pattern, false);
+        }
+        let assets = package.join("public");
+        for path in snapshot
+            .paths_for(&assets)
+            .iter()
+            .filter(|path| exists(path))
+        {
+            record(
+                &format!(
+                    "/{}",
+                    crate::codebase::ts_source::relative_slash_path(&assets, path)
+                ),
+                false,
+            );
+        }
         let handlers = route_index(root, &handlers);
         let public = |url: &str| exists(&package.join("public").join(url.trim_start_matches('/')));
-        for (source, (destination, redirect)) in entries {
-            // Array rewrites run after static pages but before dynamic
-            // routes. Redirects run before either.
-            let exact_page = index
-                .matching(source)
-                .iter()
-                .any(|target| target.pattern.as_str() == source);
-            let handler = handlers
-                .matching(source)
-                .iter()
-                .any(|r| r.pattern.as_str() == source);
-            if !redirect && (public(source) || handler) {
-                index.mappings.insert(source.clone(), None);
-            } else if *redirect || !exact_page {
-                let best = |index: &super::context::RouteIndex| {
-                    index
-                        .matching(destination)
-                        .iter()
-                        .map(|r| route_specificity(&r.segments))
-                        .max()
-                };
-                let non_page = public(destination) || best(&handlers) > best(&index);
+        for (source, (destination, _)) in entries {
+            let best = |index: &super::context::RouteIndex| {
                 index
-                    .mappings
-                    .insert(source.clone(), (!non_page).then(|| destination.clone()));
-            }
+                    .matching(destination)
+                    .iter()
+                    .map(|r| route_specificity(&r.segments))
+                    .max()
+            };
+            let non_page = public(destination) || best(&handlers) > best(&index);
+            index
+                .mappings
+                .insert(source.clone(), (!non_page).then(|| destination.clone()));
         }
     }
     index
@@ -106,8 +119,12 @@ pub(crate) fn retain_browser_routes(
     if let Some((_, entries)) = app_mappings(root, settings, facts, snapshot) {
         // Integration sources use the unfiltered page catalog. Only browser
         // coverage obligations exclude pages owned by literal redirects.
-        Arc::make_mut(routes)
-            .retain(|route| !matches!(entries.get(&route.pattern), Some((_, true))));
+        Arc::make_mut(routes).retain(|route| {
+            !matches!(
+                entries.get(&route.pattern.to_ascii_lowercase()),
+                Some((_, true))
+            )
+        });
     }
 }
 

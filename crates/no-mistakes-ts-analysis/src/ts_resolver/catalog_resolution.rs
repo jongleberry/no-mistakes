@@ -1,11 +1,33 @@
 /// Resolve a relative or absolute `extends` value the way the catalog does.
-/// After expanding `${configDir}`, try the exact file, then the name with
-/// `.json` appended, then a directory's `tsconfig.json`.
+/// After expanding `${configDir}`, bare `.` / `..` and trailing-slash paths
+/// target that directory's `tsconfig.json`; otherwise try the exact file,
+/// then the name with `.json` appended, then a directory's `tsconfig.json`.
 pub fn resolve_extended_config(dir: &Path, raw: &str) -> PathBuf {
     let raw = expand_config_dir(raw, dir);
-    let candidate = PathBuf::from(&raw);
+    resolve_extends_path(dir, &raw)
+}
+
+fn resolve_extends_path(dir: &Path, raw: &str) -> PathBuf {
+    let candidate = PathBuf::from(raw);
     let candidate = if candidate.is_absolute() { candidate } else { dir.join(candidate) };
-    config_file(normalize_path(&candidate))
+    let normalized = normalize_path(&candidate);
+    if raw_targets_directory(raw) {
+        return normalized.join("tsconfig.json");
+    }
+    config_file(normalized)
+}
+
+fn raw_targets_directory(raw: &str) -> bool {
+    raw.ends_with('/')
+        || raw.ends_with('\\')
+        || matches!(
+            Path::new(raw).components().next_back(),
+            Some(
+                std::path::Component::CurDir
+                    | std::path::Component::ParentDir
+                    | std::path::Component::RootDir
+            )
+        )
 }
 
 /// TypeScript probes the exact file and the JSON suffix before our directory fallback.

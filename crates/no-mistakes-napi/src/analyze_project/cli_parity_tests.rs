@@ -125,5 +125,5 @@ fn cli_parity_builders_cover_defaults_and_validation() {
     assert!(missing_test.to_string().contains("test is required"));
 }
 
-#[path = "cli_parity_document_tests.rs"]
+#[path = "cli_parity_tests/documents.rs"]
 mod documents;

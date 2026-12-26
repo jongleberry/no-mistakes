@@ -54,32 +54,43 @@ pub(super) fn cause(root: &Path, triggers: &BTreeMap<PathBuf, BTreeSet<PathBuf>>
     format!(" because not every test that uses {names} is known")
 }
 
+/// Index the borrowed test paths once for all changes in this selection.
+pub(super) fn supplemental_only(
+    scope: super::NativeFallbackScope<'_>,
+) -> impl Fn(&Path) -> bool + '_ {
+    use crate::tests::TestFramework;
+    let index = scope
+        .graph
+        .filter(|_| {
+            matches!(
+                scope.framework,
+                TestFramework::Java | TestFramework::Kotlin | TestFramework::Php
+            )
+        })
+        .map(|graph| {
+            let tests = scope.all_tests.iter().map(PathBuf::as_path).collect();
+            (graph, tests)
+        });
+    move |changed| {
+        index
+            .as_ref()
+            .is_some_and(|(graph, tests)| relies_on_parsed_references(graph, tests, changed))
+    }
+}
+
 /// Parsed references add candidates, but cannot rule out dynamic users.
 /// Keep the module fallback unless an ordinary path also reaches a test.
-pub(super) fn relies_on_parsed_references(
-    scope: super::NativeFallbackScope<'_>,
+fn relies_on_parsed_references(
+    graph: &DepGraph,
+    tests: &no_mistakes::fx::FxHashSet<&Path>,
     changed: &Path,
 ) -> bool {
-    use crate::tests::TestFramework;
-
-    if !matches!(
-        scope.framework,
-        TestFramework::Java | TestFramework::Kotlin | TestFramework::Php
-    ) {
-        return false;
-    }
-    let Some(graph) = scope.graph else {
-        return false;
-    };
     let start = NodeId::file(changed);
     let mut seen = HashSet::from([start.clone()]);
     let mut pending = vec![start.clone()];
     let mut supplemental = false;
     while let Some(node) = pending.pop() {
-        if node
-            .as_file()
-            .is_some_and(|file| scope.all_tests.iter().any(|test| test == file))
-        {
+        if node.as_file().is_some_and(|file| tests.contains(file)) {
             return false;
         }
         for (dependent, kind) in graph.dependents_of_node(&node).into_iter().flatten() {

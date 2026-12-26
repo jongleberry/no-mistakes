@@ -26,7 +26,7 @@ pub(super) fn truthiness(value: &Val) -> Option<bool> {
         Val::Bool(value) => Some(*value),
         Val::Num(bits) => Some(f64::from_bits(*bits) != 0.0),
         Val::Null | Val::Undef => Some(false),
-        Val::Obj(_) | Val::Arr(_) | Val::Sql(_) => Some(true),
+        Val::Obj(_) | Val::Arr(_) | Val::Sql(_) | Val::ScalarArray => Some(true),
         Val::Unknown | Val::Scalar | Val::Plain | Val::Hidden(_) | Val::Free => None,
     }
 }
@@ -45,8 +45,8 @@ pub(super) fn equals(left: &Val, right: &Val, strict: bool) -> Option<bool> {
         (Val::Num(a), Val::Num(b)) => Some(a == b),
         (Val::Bool(a), Val::Bool(b)) => Some(a == b),
         (Val::Null, Val::Null) | (Val::Undef, Val::Undef) => Some(true),
-        (Val::Obj(_) | Val::Arr(_) | Val::Sql(_), _)
-        | (_, Val::Obj(_) | Val::Arr(_) | Val::Sql(_)) => None,
+        (Val::Obj(_) | Val::Arr(_) | Val::Sql(_) | Val::ScalarArray, _)
+        | (_, Val::Obj(_) | Val::Arr(_) | Val::Sql(_) | Val::ScalarArray) => None,
         // Different primitive kinds are never strictly equal.
         _ if strict => Some(false),
         _ => None,
@@ -79,6 +79,7 @@ pub(super) fn member(value: &Val, property: &str) -> Option<Val> {
         }
         Val::Null | Val::Undef => Some(Val::Undef),
         Val::Unknown | Val::Scalar | Val::Plain | Val::Hidden(_) | Val::Free => Some(value.clone()),
+        Val::ScalarArray => Some(Val::Scalar),
         Val::Arr(items) if property == "length" => Some(Val::Num((items.len() as f64).to_bits())),
         Val::Num(_) | Val::Str(_) | Val::Bool(_) | Val::Arr(_) | Val::Sql(_) => None,
     }

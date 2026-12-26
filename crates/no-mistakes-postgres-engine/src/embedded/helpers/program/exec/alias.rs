@@ -110,7 +110,7 @@ pub(super) fn may_hold_sql(value: &Val) -> bool {
         Val::Arr(items) => items.iter().any(may_hold_sql),
         Val::Obj(object) => object.props.iter().any(|(_, value)| may_hold_sql(value)),
         Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => false,
-        Val::Unknown | Val::Scalar | Val::Plain => false,
+        Val::Unknown | Val::Scalar | Val::Plain | Val::ScalarArray => false,
     }
 }
 
@@ -125,7 +125,7 @@ pub(super) fn builders_in(value: &Val, found: &mut Vec<usize>) {
             props.for_each(|(_, value)| builders_in(value, found));
         }
         Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => {}
-        Val::Unknown | Val::Scalar | Val::Plain | Val::Free => {}
+        Val::Unknown | Val::Scalar | Val::Plain | Val::Free | Val::ScalarArray => {}
     }
 }
 

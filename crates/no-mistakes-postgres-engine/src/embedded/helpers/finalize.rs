@@ -1,11 +1,11 @@
 use super::sentinel;
-use super::split::coordinate;
 use super::summary::{ImportedSite, PendingImportedSql};
 use crate::embedded::relative::PendingRelativeCall;
 use crate::embedded::EmbeddedSqlVariant;
-use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind, QueryStart};
+use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlFragment, EmbeddedSqlKind, QueryStart};
 use std::collections::BTreeMap;
 
+mod fragments;
 mod policy;
 pub(crate) mod starts;
 
@@ -15,6 +15,7 @@ pub(crate) struct Walked<'a> {
     pub(crate) pending_calls: &'a mut [PendingRelativeCall],
     pub(crate) pending_spans: &'a BTreeMap<u32, (u32, u32)>,
     pub(crate) query_starts: &'a mut crate::fx::FxHashMap<(u32, u32), Vec<QueryStart>>,
+    pub(crate) fragments: &'a mut [EmbeddedSqlFragment],
     pub(crate) fragment_variants: &'a mut [Vec<EmbeddedSqlVariant>],
 }
 
@@ -38,6 +39,9 @@ pub(crate) fn finalize(
             note_starts(&relative.call, span);
             pending.extend(take_pending(&mut relative.call, span, sites, groups));
         }
+    }
+    for fragment in walked.fragments.iter_mut() {
+        fragments::mediate_returned(fragment);
     }
     for variants in walked.fragment_variants.iter_mut() {
         if variants
@@ -110,7 +114,7 @@ pub(crate) fn take_pending(
         template.sql_source_positions.clear();
         template.recovered_placeholder_positions.clear();
     }
-    publish_call(call, sites);
+    policy::publish_call(call, sites);
     if !complete {
         return None;
     }
@@ -118,7 +122,7 @@ pub(crate) fn take_pending(
         .sql_text
         .iter()
         .chain(template.variants.iter().map(|variant| &variant.sql_text));
-    let sites = used_sites(texts, sites)?;
+    let sites = policy::used_sites(texts, sites)?;
     let correlation = groups
         .iter()
         .filter(|(index, _)| sites.iter().any(|(seen, _)| seen == *index))
@@ -131,68 +135,4 @@ pub(crate) fn take_pending(
         sites,
         correlation,
     })
-}
-
-fn publish_call(call: &mut EmbeddedSqlCall, sites: &[ImportedSite]) {
-    let source = call.sql_text.take().or_else(|| {
-        let variant = call.variants.first_mut()?;
-        call.sql_source_positions = std::mem::take(&mut variant.sql_source_positions);
-        call.recovered_placeholder_positions =
-            std::mem::take(&mut variant.recovered_placeholder_positions);
-        Some(std::mem::take(&mut variant.sql_text))
-    });
-    call.variants.clear();
-    call.kind = EmbeddedSqlKind::Dynamic;
-    let Some(text) = source else {
-        call.sql_text = None;
-        return;
-    };
-    if let Some((range, _)) = sentinel::find_all(&text).first() {
-        let cut = coordinate(&text, range.start);
-        call.sql_source_positions
-            .retain(|position| (position.sql_line, position.sql_column) < cut);
-        call.recovered_placeholder_positions
-            .retain(|position| *position < cut);
-    }
-    let (published, positions) = policy::publish(&text, sites);
-    call.sql_text = Some(published).filter(|text| {
-        let trimmed = text.trim();
-        !trimmed.is_empty() && !placeholder_only(trimmed)
-    });
-    if call.sql_text.is_some() {
-        call.recovered_placeholder_positions.extend(positions);
-    } else {
-        call.recovered_placeholder_positions.clear();
-    }
-}
-
-/// A helper call with no surrounding statement is not public SQL.
-fn placeholder_only(text: &str) -> bool {
-    let mut rest = text;
-    while let Some(stripped) = rest.strip_prefix("sql_placeholder_") {
-        let digits = stripped.bytes().take_while(u8::is_ascii_digit).count();
-        if digits == 0 {
-            return false;
-        }
-        rest = stripped[digits..].trim_start();
-        if rest.is_empty() {
-            return true;
-        }
-    }
-    false
-}
-
-fn used_sites<'a>(
-    texts: impl Iterator<Item = &'a String>,
-    sites: &[ImportedSite],
-) -> Option<Vec<(usize, ImportedSite)>> {
-    let mut used = Vec::new();
-    for text in texts {
-        for (_, index) in sentinel::find_all(text) {
-            if used.iter().all(|(seen, _)| *seen != index) {
-                used.push((index, sites.get(index)?.clone()));
-            }
-        }
-    }
-    Some(used)
 }

@@ -65,12 +65,20 @@ conditional, logical, sequence, or array expression that can yield one, or an
 identifier whose lexical binding is initialized or assigned a fragment. A
 plain value with the same name in another scope remains a bind. Rules with
 `unanalyzableSql: fail` report calls whose complete alternatives cannot be
-recovered instead of reading the fragment as a bind value. An unresolved
+recovered instead of reading the fragment as a bind value. In an executed
+call's text, an unresolved
 fragment splice, including `.append` of an unknown fragment, is not published
 as `sql_placeholder_N`. Public dynamic facts stop at the verified statement
 prefix before that fragment; text after it is not joined across the missing SQL.
 The complete pending template retains the suffix for successful later recovery.
 A fragment before any known statement publishes no SQL prefix.
+A standalone builder fragment fact is different: nothing later fills its copy
+of the marker, so each unresolved hole is published as `sql_placeholder_N` and
+the suffix stays around it, marking where the missing SQL belongs. The one
+exception is a returned value with nothing readable before its first hole:
+whitespace and comments do not prove the value was SQL, so its text is not
+recoverable at all, while readable markup before the hole proves it was never
+SQL and stays unreported.
 An unresolved identifier interpolation, including a
 frozen-record field, stays `sql_placeholder_N` until its alternatives are
 known. Every value interpolation in a parameterized tag is a `$N` bind,

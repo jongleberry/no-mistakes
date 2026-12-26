@@ -3,7 +3,7 @@ import { ACTIVE_LOCKED, MAX_PAGE_SIZE, PAGE_SIZE, PLAIN_TEXT, DAY_MS, STATUSES, 
 import { DAY_MS as BARREL_DAY_MS } from "./barrel.mts";
 import * as limits from "./constants.mts";
 import { PAGE_SIZE as PACKAGE_PAGE_SIZE } from "@acme/limits";
-import { activeMembers, firstMembers, byAge, quietByAge, byStatuses, quietByStatuses, byLimit, quietByLimit, byStatus, quietByStatus, byEnabled, quietByEnabled, byBarrelAge, quietByBarrelAge, byPackageLimit, quietByPackageLimit, byOwner, quietByOwner, byNamedOptions, quietByNamedOptions, byArrayOptions, quietByArrayOptions, byCalculated, quietByCalculated, byLike, quietByLike, byRelation, quietByRelation } from "./helpers.mts";
+import { activeMembers, firstMembers, byAge, quietByAge, byStatuses, quietByStatuses, byLimit, quietByLimit, byStatus, quietByStatus, byEnabled, quietByEnabled, byBarrelAge, quietByBarrelAge, byPackageLimit, quietByPackageLimit, byOwner, quietByOwner, byNamedOptions, quietByNamedOptions, byArrayOptions, quietByArrayOptions, byCalculated, quietByCalculated, byLike, quietByLike, byRelation, quietByRelation, holeOpaqueMethod, holeImportedCall, holeUnprovenCalc } from "./helpers.mts";
 
 // A hole naming an imported constant may splice a fragment into the text.
 export async function constants() {
@@ -156,4 +156,12 @@ export async function blockingConflictTarget(owner: string) {
 export async function blockingUsingList(owner: string) {
   await query(sql`SELECT id FROM members JOIN owners USING (${ID_COLUMN}) WHERE owner_id = ${owner} FOR UPDATE`); // LOCK
   await query(sql`SELECT id FROM members JOIN owners USING (${ID_COLUMN}) WHERE owner_id = ${owner} OFFSET 0`);
+}
+
+// The matrix of unprovable hole forms beside an imported constant: every one
+// is unresolved, since a fragment the hole hides would vanish if it bound.
+export async function unprovableHoles() {
+  await query(holeOpaqueMethod()); // GAP
+  await query(holeImportedCall()); // GAP
+  await query(holeUnprovenCalc(2)); // GAP
 }

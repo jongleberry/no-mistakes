@@ -119,6 +119,7 @@ pub(super) fn finalize_pending(
             pending_calls: &mut visitor.pending_calls,
             pending_spans: &visitor.pending_spans,
             query_starts: &mut visitor.query_starts.calls,
+            fragments: &mut visitor.fragments,
             fragment_variants: &mut visitor.fragment_variants,
         },
         &sites,

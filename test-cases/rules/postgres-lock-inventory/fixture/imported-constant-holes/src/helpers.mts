@@ -2,6 +2,25 @@ import { sql } from "@example/db";
 import { ACTIVE_LOCKED, MAX_PAGE_SIZE, PAGE_SIZE, DAY_MS, STATUSES, LIMITS, TABLES, Status, ENABLED } from "./constants.mts";
 import { DAY_MS as BARREL_DAY_MS } from "./barrel.mts";
 import { PAGE_SIZE as PACKAGE_PAGE_SIZE } from "@acme/limits";
+
+import type { SQLStatement } from "sql-template-strings";
+declare const opaque: { tail(): SQLStatement };
+declare function makeTail(): SQLStatement;
+
+// A hole beside an imported constant that the run cannot prove: an opaque
+// method call, an opaque call or a calculation over an unannotated parameter.
+// Binding any of them could hide a fragment, so the query is unresolved
+// although the constant itself is proven. A calculation over a proven scalar,
+// like `page * PAGE_SIZE` in byCalculated, still binds.
+export function holeOpaqueMethod() {
+  return sql`SELECT id FROM members ${opaque.tail()} LIMIT ${PAGE_SIZE}`;
+}
+export function holeImportedCall() {
+  return sql`SELECT id FROM members ${makeTail()} LIMIT ${PAGE_SIZE}`;
+}
+export function holeUnprovenCalc(offset) {
+  return sql`SELECT id FROM members OFFSET ${offset * 2} LIMIT ${PAGE_SIZE}`;
+}
 export function activeMembers() {
   return sql`SELECT id FROM members WHERE ${ACTIVE_LOCKED}`;
 }

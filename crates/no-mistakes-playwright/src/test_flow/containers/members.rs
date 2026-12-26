@@ -1,3 +1,5 @@
+mod getters;
+pub(super) use getters::getters;
 mod writes;
 use super::References;
 use crate::test_flow::{syntax, CallbackKind, CallbackParamUse};
@@ -46,7 +48,13 @@ impl<'ast> References<'_, '_, 'ast> {
         key: Option<&str>,
         called: bool,
     ) {
-        self.member_path(receiver, &[key], called);
+        let mut path = vec![key];
+        let mut base = receiver;
+        while let Some(member) = base.as_member_expression() {
+            path.push(member.static_property_name().and_then(|name| name.as_str()));
+            base = member.object().get_inner_expression();
+        }
+        self.member_path(base, &path, called);
     }
 
     // Selection walks from the outer call towards the literal. Consume keys
@@ -62,8 +70,8 @@ impl<'ast> References<'_, '_, 'ast> {
                 self.object_member(&object.properties, path, called);
             }
             Expression::ClassExpression(class) => self.class_member(&class.body.body, path, called),
-            Expression::ArrayExpression(array) if called => {
-                self.array_member(&array.elements, path);
+            Expression::ArrayExpression(array) if called || path.len() > 1 => {
+                self.array_member(&array.elements, path, called);
             }
             _ => {}
         }
@@ -100,12 +108,12 @@ impl<'ast> References<'_, '_, 'ast> {
                     }
                 }
                 ObjectPropertyKind::ObjectProperty(field)
-                    if called && matches_key(&field.key, key) =>
+                    if (called || !rest.is_empty()) && matches_key(&field.key, key) =>
                 {
-                    self.selected_target(&field.value, rest.to_vec());
+                    self.descend(&field.value, rest, called);
                 }
-                ObjectPropertyKind::SpreadProperty(spread) if called => {
-                    self.selected_target(&spread.argument, path.to_vec());
+                ObjectPropertyKind::SpreadProperty(spread) if called || !rest.is_empty() => {
+                    self.descend(&spread.argument, path, called);
                 }
                 _ => {}
             }
@@ -133,10 +141,12 @@ impl<'ast> References<'_, '_, 'ast> {
                     }
                 }
                 ClassElement::PropertyDefinition(field)
-                    if called && field.r#static && matches_key(&field.key, key) =>
+                    if (called || !rest.is_empty())
+                        && field.r#static
+                        && matches_key(&field.key, key) =>
                 {
                     if let Some(value) = &field.value {
-                        self.selected_target(value, rest.to_vec());
+                        self.descend(value, rest, called);
                     }
                 }
                 _ => {}
@@ -144,7 +154,20 @@ impl<'ast> References<'_, '_, 'ast> {
         }
     }
 
-    fn array_member(&mut self, elements: &[ArrayExpressionElement<'ast>], path: &[Option<&str>]) {
+    fn descend(&mut self, value: &Expression<'ast>, rest: &[Option<&str>], called: bool) {
+        if called {
+            self.selected_target(value, rest.to_vec());
+        } else {
+            self.member_path(value.get_inner_expression(), rest, false);
+        }
+    }
+
+    fn array_member(
+        &mut self,
+        elements: &[ArrayExpressionElement<'ast>],
+        path: &[Option<&str>],
+        called: bool,
+    ) {
         let (key, rest) = selection(path);
         // A named array method does not invoke the stored elements.
         let mut selected = match key {
@@ -162,39 +185,9 @@ impl<'ast> References<'_, '_, 'ast> {
                 self.record_target(&spread.argument);
             } else if selected.is_none_or(|wanted| wanted == index) {
                 if let Some(expr) = item.as_expression() {
-                    self.selected_target(expr, rest.to_vec());
+                    self.descend(expr, rest, called);
                 }
             }
         }
     }
-}
-
-// A getter is deferred at object creation, but its body executes on a read.
-// Collect its calls separately so returning or storing a function stays inert.
-pub(super) fn getters<'ast>(
-    syntax: &super::Syntax<'_, 'ast>,
-    expr: &Expression<'ast>,
-) -> Option<Box<super::ContainerReferences>> {
-    use oxc_ast_visit::Visit;
-    let Expression::ObjectExpression(object) = expr else {
-        return None;
-    };
-    let mut visitor = References {
-        syntax,
-        facts: super::ContainerFacts::default(),
-        operation_depth: 0,
-        await_depth: 0,
-        execution: super::execution::Execution::default(),
-    };
-    for property in &object.properties {
-        if let ObjectPropertyKind::MethodProperty(method) = property {
-            if method.kind == ObjectMethodKind::Get {
-                if let Some(body) = &method.value.body {
-                    visitor.visit_function_body(body);
-                }
-            }
-        }
-    }
-    let refs = visitor.facts.operations;
-    (refs.invokes_inline || !refs.invoked_bindings.is_empty()).then(|| Box::new(refs))
 }

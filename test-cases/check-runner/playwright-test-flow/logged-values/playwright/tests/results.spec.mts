@@ -155,3 +155,115 @@ test('await array', async ({ page }) => {
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('replacement nested', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: JSON.stringify({ toJSON() { return { row: { toJSON() { return act(sessionPage); } } }; }, get unused() { return act(sessionPage); } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('replacement array', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: JSON.stringify({ toJSON() { return [{ toJSON() { return act(sessionPage); } }]; }, get unused() { return act(sessionPage); } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('replacement getter', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: JSON.stringify({ toJSON() { return { get row() { return { toJSON() { return act(sessionPage); } }; } }; }, get unused() { return act(sessionPage); } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('replacement root', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: JSON.stringify({ toJSON() { return { toJSON() { return act(sessionPage); } }; }, get unused() { return act(sessionPage); } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('replacement unused', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: JSON.stringify({ toJSON() { return 1; }, get unused() { return act(sessionPage); } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('assign target', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Object.assign({ get unused() { return act(sessionPage); } }, { x: 1 }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('assign source', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Object.assign({}, { get unused() { return act(sessionPage); } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('assign later', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Object.assign({}, {}, { get unused() { return act(sessionPage); } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('read nested', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: ({ nested: { get value() { return act(sessionPage); }, other: 1 } }).nested.value };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('read computed', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: ({ nested: { get value() { return act(sessionPage); }, other: 1 } })['nested']['value'] };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('read array', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: [{ get value() { return act(sessionPage); }, other: 1 }][0].value };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('read class', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: (class { static nested = { get value() { return act(sessionPage); }, other: 1 } }).nested.value };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('read other', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: ({ nested: { get value() { return act(sessionPage); }, other: 1 } }).nested.other };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('read callable', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: ({ nested: { value: act } }).nested.value };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

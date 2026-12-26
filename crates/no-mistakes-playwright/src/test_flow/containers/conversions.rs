@@ -6,6 +6,7 @@ use crate::test_flow::syntax::{forwards_handle_call, is_sync_builtin_call};
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Conversion {
     Json,
+    Replacement,
     DeepRead,
     Primitive,
     Read,
@@ -60,7 +61,8 @@ impl<'ast> References<'_, '_, 'ast> {
         } else {
             Conversion::Primitive
         };
-        for arg in &call.arguments {
+        let skip = usize::from(callee.is_specific_member_access("Object", "assign"));
+        for arg in call.arguments.iter().skip(skip) {
             if let Argument::SpreadElement(spread) = arg {
                 self.converted(&spread.argument, kind);
             } else if let Some(value) = arg.as_expression() {
@@ -113,15 +115,23 @@ impl<'ast> References<'_, '_, 'ast> {
 
     pub(super) fn converted(&mut self, value: &Expression<'ast>, kind: Conversion) {
         let value = value.get_inner_expression();
+        // Only the replacement root skips toJSON. Descendants serialize normally.
+        let child = if kind == Conversion::Replacement {
+            Conversion::Json
+        } else {
+            kind
+        };
         match value {
             Expression::ObjectExpression(object) => {
-                if kind != Conversion::Primitive {
-                    self.literal_member(value, None, false);
-                }
                 if kind == Conversion::Json {
                     self.literal_member(value, Some("toJSON"), true);
-                    self.serialized_returns(&object.properties);
-                } else if kind == Conversion::Primitive {
+                    if self.serialized_returns(&object.properties) {
+                        return;
+                    }
+                }
+                if kind != Conversion::Primitive {
+                    self.literal_member(value, None, false);
+                } else {
                     for hook in ["toString", "valueOf"] {
                         self.literal_member(value, Some(hook), true);
                     }
@@ -130,17 +140,17 @@ impl<'ast> References<'_, '_, 'ast> {
                     match item {
                         ObjectPropertyKind::MethodProperty(method)
                             if method.kind == oxc_ast::ast::ObjectMethodKind::Get
-                                && matches!(kind, Conversion::Json | Conversion::DeepRead) =>
+                                && matches!(child, Conversion::Json | Conversion::DeepRead) =>
                         {
-                            self.convert_returns(method.value.body.as_deref(), kind);
+                            self.convert_returns(method.value.body.as_deref(), child);
                         }
                         ObjectPropertyKind::ObjectProperty(field)
-                            if matches!(kind, Conversion::Json | Conversion::DeepRead) =>
+                            if matches!(child, Conversion::Json | Conversion::DeepRead) =>
                         {
-                            self.converted(&field.value, kind);
+                            self.converted(&field.value, child);
                         }
                         ObjectPropertyKind::SpreadProperty(spread) => {
-                            self.converted(&spread.argument, kind);
+                            self.converted(&spread.argument, child);
                         }
                         _ => {}
                     }
@@ -149,9 +159,9 @@ impl<'ast> References<'_, '_, 'ast> {
             Expression::ArrayExpression(array) if kind != Conversion::Read => {
                 for element in &array.elements {
                     if let ArrayExpressionElement::SpreadElement(spread) = element {
-                        self.converted(&spread.argument, kind);
+                        self.converted(&spread.argument, child);
                     } else if let Some(item) = element.as_expression() {
-                        self.converted(item, kind);
+                        self.converted(item, child);
                     }
                 }
             }

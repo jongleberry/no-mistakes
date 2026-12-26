@@ -71,17 +71,25 @@ impl<'ast> References<'_, '_, 'ast> {
     pub(in crate::test_flow::containers) fn serialized_returns(
         &mut self,
         properties: &[ObjectPropertyKind<'ast>],
-    ) {
+    ) -> bool {
+        let mut replaced = false;
         for item in properties {
             match item {
                 ObjectPropertyKind::MethodProperty(method)
                     if method.key.is_specific_static_name("toJSON") =>
                 {
-                    self.returned_fields(method.value.body.as_deref());
+                    if method.kind == oxc_ast::ast::ObjectMethodKind::Method {
+                        replaced = true;
+                        self.returned_fields(method.value.body.as_deref());
+                    }
                 }
                 ObjectPropertyKind::ObjectProperty(field)
                     if field.key.is_specific_static_name("toJSON") =>
                 {
+                    replaced |= matches!(
+                        field.value.get_inner_expression(),
+                        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
+                    );
                     match field.value.get_inner_expression() {
                         Expression::ArrowFunctionExpression(arrow) => match &arrow.body {
                             ArrowFunctionBody::FunctionBody(block) => {
@@ -89,7 +97,7 @@ impl<'ast> References<'_, '_, 'ast> {
                             }
                             body => {
                                 if let Some(value) = body.as_expression() {
-                                    self.converted(value, Conversion::DeepRead);
+                                    self.converted(value, Conversion::Replacement);
                                 }
                             }
                         },
@@ -102,10 +110,11 @@ impl<'ast> References<'_, '_, 'ast> {
                 _ => {}
             }
         }
+        replaced
     }
 
     fn returned_fields(&mut self, body: Option<&FunctionBody<'ast>>) {
-        self.convert_returns(body, Conversion::DeepRead);
+        self.convert_returns(body, Conversion::Replacement);
     }
 
     pub(in crate::test_flow::containers) fn convert_returns(

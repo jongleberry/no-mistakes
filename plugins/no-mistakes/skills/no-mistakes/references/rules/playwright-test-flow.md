@@ -246,6 +246,9 @@ Recursive reads also follow the results of getters. Saving a callback
 returned by a getter leaves it deferred until invocation. Primitive
 conversions ignore unrelated getters, and awaiting a thenable can
 invoke its `then` method even inside an unused object field.
+When `toJSON` replaces a value, JSON skips the original properties
+and still checks hooks on the replacement’s children. `Object.assign`
+reads source getters and writes the target, which can invoke setters.
 
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.

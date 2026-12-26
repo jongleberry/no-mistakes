@@ -6,6 +6,7 @@ mod commonjs;
 mod const_strings;
 mod fastify;
 mod helpers;
+mod hono;
 mod imports;
 mod literals;
 mod mounting;
@@ -19,7 +20,7 @@ mod tests;
 
 use crate::server_routes_extract::model::FileFacts;
 pub use commonjs::is_client_http_module;
-use helpers::{const_string, default_export_name, module_export_name};
+use helpers::{const_string, module_export_name};
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, CallExpression, CatchClause,
     ExportDefaultDeclaration, ExportNamedDeclaration, ForInStatement, ForOfStatement, ForStatement,
@@ -58,6 +59,7 @@ pub(super) struct ServerRouteVisitor<'a> {
     pub(super) api_server_names: HashSet<String>,
     pub(super) client_http_names: HashSet<String>,
     pub(super) named_handler_query_params: HashMap<String, BTreeSet<String>>,
+    hono: hono::HonoState,
     bun: bun_state::BunServeState,
 }
 
@@ -105,6 +107,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
             if let Some(source) = commonjs_source.as_deref() {
                 self.record_commonjs_module(&name, source);
             }
+            self.bind_hono_chain(&name, init);
             if let Some(binding) = self.binding_from_expr(init) {
                 self.facts.bindings.insert(name, binding);
             }
@@ -140,9 +143,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
-        let local =
-            default_export_name(&export.declaration).unwrap_or_else(|| "default".to_string());
-        self.facts.exports.insert("default".to_string(), local);
+        self.record_default_export(export);
         walk::walk_export_default_declaration(self, export);
     }
 

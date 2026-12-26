@@ -15,3 +15,7 @@ locally bootstrapped module, a global prefix and URI version precede each
 controller path. The handler keeps its query keys on every path. Fastify
 route objects in inline plugins inherit the registration prefix, so callers
 can match the public endpoint without adding an unmounted alias.
+
+Hono registrations chained from the constructor keep their mount path and
+the line of each verb. A lookup such as `params.get("color")` on a
+`URLSearchParams` instance does not declare an endpoint.

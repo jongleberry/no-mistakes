@@ -187,10 +187,12 @@ export type ServerRouteFramework =
 
 export interface ServerRoute {
   file: string;
+  /** For a Hono constructor chain, the line of the registration method. */
   line: number;
   method: string;
   route: string;
   rawPath: string;
+  /** Includes keys read by local Hono createMiddleware callbacks passed to the route. */
   queryParams: string[];
   framework: ServerRouteFramework;
 }

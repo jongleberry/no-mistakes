@@ -31,3 +31,8 @@ callbacks with a literal prefix and `route({ method, url, handler })`.
 Inspect `serverRoutes().diagnostics` for unresolved registrations.
 Client edges include default Axios imports with literal request options and
 `fetch(new URL("/path", location.origin))`.
+
+For Hono, bind the constructor chain to a variable or export it as the
+default. For example, `export const birds = new Hono().get("/owls", list)`
+mounted with `new Hono().route("/park", birds)` exposes `/park/owls` when
+the parent chain is also bound or default-exported.

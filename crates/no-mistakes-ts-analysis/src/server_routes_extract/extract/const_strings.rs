@@ -3,8 +3,14 @@ use crate::ts_resources::assignment_targets::assignment_target_names;
 use oxc_ast::ast::{AssignmentTarget, BindingPattern, Expression, FormalParameters};
 use std::collections::HashMap;
 
+enum LocalValue {
+    Text(String),
+    SearchParams,
+    Unknown,
+}
+
 pub(super) struct ConstStringScopes {
-    scopes: Vec<HashMap<String, Option<String>>>,
+    scopes: Vec<HashMap<String, LocalValue>>,
 }
 
 impl Default for ConstStringScopes {
@@ -26,24 +32,24 @@ impl ConstStringScopes {
         }
     }
 
-    pub(super) fn get(&self, name: &str) -> Option<String> {
-        for scope in self.scopes.iter().rev() {
-            if let Some(value) = scope.get(name) {
-                return value.clone();
-            }
-        }
-        None
+    fn lookup(&self, name: &str) -> Option<&LocalValue> {
+        self.scopes.iter().rev().find_map(|scope| scope.get(name))
     }
 
-    pub(super) fn define(&mut self, name: String, value: String) {
-        if let Some(scope) = self.scopes.last_mut() {
-            scope.insert(name, Some(value));
+    pub(super) fn get(&self, name: &str) -> Option<String> {
+        match self.lookup(name)? {
+            LocalValue::Text(value) => Some(value.clone()),
+            _ => None,
         }
+    }
+
+    pub(super) fn is_search_params(&self, name: &str) -> bool {
+        matches!(self.lookup(name), Some(LocalValue::SearchParams))
     }
 
     pub(super) fn clear_binding(&mut self, name: &str) {
         if let Some(scope) = self.scopes.last_mut() {
-            scope.insert(name.to_string(), None);
+            scope.insert(name.to_string(), LocalValue::Unknown);
         }
     }
 
@@ -73,12 +79,19 @@ impl ConstStringScopes {
         pattern: &BindingPattern<'_>,
         init: Option<&Expression<'_>>,
     ) {
-        let value = init.and_then(const_string);
-        match (pattern, value) {
-            (BindingPattern::BindingIdentifier(id), Some(value)) => {
-                self.define(id.name.to_string(), value);
+        let BindingPattern::BindingIdentifier(id) = pattern else {
+            return self.clear_pattern(pattern);
+        };
+        let value = match init {
+            Some(Expression::NewExpression(new)) if matches!(&new.callee, Expression::Identifier(ctor) if ctor.name == "URLSearchParams") => {
+                LocalValue::SearchParams
             }
-            _ => self.clear_pattern(pattern),
+            _ => init
+                .and_then(const_string)
+                .map_or(LocalValue::Unknown, LocalValue::Text),
+        };
+        if let Some(scope) = self.scopes.last_mut() {
+            scope.insert(id.name.to_string(), value);
         }
     }
 
@@ -89,7 +102,7 @@ impl ConstStringScopes {
             .rev()
             .find(|scope| scope.contains_key(name))
         {
-            scope.insert(name.to_string(), None);
+            scope.insert(name.to_string(), LocalValue::Unknown);
         } else {
             self.clear_binding(name);
         }

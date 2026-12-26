@@ -5,6 +5,18 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 impl<'a> ServerRouteVisitor<'a> {
+    pub(super) fn record_default_export(
+        &mut self,
+        export: &oxc_ast::ast::ExportDefaultDeclaration<'_>,
+    ) {
+        let local =
+            default_export_name(&export.declaration).unwrap_or_else(|| "default".to_string());
+        if let Some(expr) = export.declaration.as_expression() {
+            self.bind_hono_chain(&local, expr);
+        }
+        self.facts.exports.insert("default".to_string(), local);
+    }
+
     pub(super) fn new(path: &'a Path, source: &'a str) -> Self {
         Self {
             path,
@@ -13,6 +25,7 @@ impl<'a> ServerRouteVisitor<'a> {
             const_strings: ConstStringScopes::default(),
             express_names: HashSet::new(),
             fastify_names: HashSet::new(),
+            hono: Default::default(),
             hono_names: HashSet::new(),
             koa_router_names: HashSet::new(),
             path_match_names: HashSet::new(),

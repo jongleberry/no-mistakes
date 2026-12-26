@@ -5,6 +5,9 @@ fn collect_query_params_from_expression(
     state: &mut QueryParamState,
 ) {
     match expr {
+        Expression::UnaryExpression(unary) => {
+            collect_query_params_from_expression(&unary.argument, params, named_handlers, state);
+        }
         Expression::CallExpression(call) => {
             collect_query_params_from_call_expression(call, params, named_handlers, state);
         }

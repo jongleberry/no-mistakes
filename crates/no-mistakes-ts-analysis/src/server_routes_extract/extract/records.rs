@@ -27,6 +27,10 @@ impl ServerRouteVisitor<'_> {
         }
     }
 
+    fn receiver(&self, call: &CallExpression<'_>, object: &Expression<'_>) -> Option<String> {
+        object_identifier(object).or_else(|| self.hono.receiver(call.span.end))
+    }
+
     fn record_verb(&mut self, call: &CallExpression<'_>, object: &Expression<'_>, method: &str) {
         if self.client_http_from_expr(object) {
             return;
@@ -35,9 +39,12 @@ impl ServerRouteVisitor<'_> {
             self.push_route(call, &binding, method, &path);
             return;
         }
-        let Some(binding) = object_identifier(object) else {
+        let Some(binding) = self.receiver(call, object) else {
             return;
         };
+        if self.const_strings.is_search_params(&binding) {
+            return;
+        }
         let mut paths = self.route_args(&call.arguments, self.is_koa_router(&binding));
         if paths.is_empty()
             && self
@@ -54,7 +61,7 @@ impl ServerRouteVisitor<'_> {
     }
 
     fn record_hono_on(&mut self, call: &CallExpression<'_>, object: &Expression<'_>) {
-        let Some(binding) = object_identifier(object) else {
+        let Some(binding) = self.receiver(call, object) else {
             return;
         };
         let methods = match call.arguments.first() {
@@ -78,7 +85,7 @@ impl ServerRouteVisitor<'_> {
         object: &Expression<'_>,
         method: &str,
     ) {
-        let Some(parent) = object_identifier(object) else {
+        let Some(parent) = self.receiver(call, object) else {
             return;
         };
         let (prefix, child_args) = if method == "use" {
@@ -102,7 +109,7 @@ impl ServerRouteVisitor<'_> {
     }
 
     fn record_prefix(&mut self, call: &CallExpression<'_>, object: &Expression<'_>) {
-        let Some(binding) = object_identifier(object) else {
+        let Some(binding) = self.receiver(call, object) else {
             return;
         };
         let Some(prefix) = call.arguments.first().and_then(|arg| self.literal_arg(arg)) else {
@@ -154,7 +161,7 @@ impl ServerRouteVisitor<'_> {
         let query_params = self.query_params_from_call(call, &self.named_handler_query_params);
         self.facts.routes.push(RouteSite {
             file: self.path.to_path_buf(),
-            line: line_number(self.source, call.span.start),
+            line: line_number(self.source, self.hono.registration_start(call)),
             binding: binding.to_string(),
             method: method_name(method),
             raw_path: path.to_string(),

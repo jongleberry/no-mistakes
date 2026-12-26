@@ -126,3 +126,39 @@ fn native_http_evidence_builds_one_project_filter_for_all_collectors() {
         Some(&1)
     );
 }
+
+#[test]
+fn hono_audit_constructor_chain_preserves_mounted_verbs_and_lines() {
+    let report = analyze_project(&fixture("hono-chain"), None, &[]).unwrap();
+    assert_eq!(report.routes.len(), 2);
+    for (method, line) in [("get", 3), ("post", 4)] {
+        assert!(report.routes.iter().any(|route| {
+            route.route == "/park/owls"
+                && route.method == method
+                && route.line == line
+                && route.framework == crate::server_routes::types::Framework::Hono
+        }));
+    }
+}
+
+#[test]
+fn hono_audit_search_parameter_lookup_is_not_a_registration() {
+    let report = analyze_project(&fixture("hono-lookup"), None, &[]).unwrap();
+    assert!(report.routes.is_empty());
+}
+
+#[test]
+fn hono_audit_middleware_contributes_query_keys_to_contracts() {
+    let root = fixture("hono-middle");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let contracts = crate::server_routes::analyze_contracts(&root, None, &report, &[]).unwrap();
+    assert_eq!(contracts.routes[0].query_params, ["area"]);
+    assert_eq!(contracts.client_refs.len(), 1);
+    assert!(contracts.mismatches.is_empty());
+}
+
+#[test]
+fn hono_audit_negated_query_guard_reads_the_key() {
+    let report = analyze_project(&fixture("hono-guard"), None, &[]).unwrap();
+    assert_eq!(report.routes[0].query_params, ["zone"]);
+}

@@ -5,6 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use tree_sitter::Node;
 
+#[path = "dart_scope.rs"]
+mod bindings;
+
 pub(super) struct Library {
     path: PathBuf,
     directives: Vec<Directive>,
@@ -46,6 +49,9 @@ impl Library {
                         .filter(|n| n.kind() == ".")
                         .and_then(|_| before.next())
                         .map(|n| source[n.byte_range()].to_owned());
+                    if prefix.is_none() && bindings::type_parameter(node, name, source) {
+                        continue;
+                    }
                     self.uses.entry(name.to_owned()).or_default().insert(prefix);
                 }
                 _ => {
@@ -67,18 +73,10 @@ impl Library {
     }
 }
 
-fn target(facts: &LangFactMap, directive: &mut Directive) -> Option<PathBuf> {
-    if let Some(path) = directive.target.take() {
-        return facts.files.contains_key(&path).then_some(path);
-    }
-    let files = facts.files_by_module.get(&directive.uri)?;
-    files.first().filter(|_| files.len() == 1).cloned()
-}
-
 #[derive(Default)]
 struct Scope {
     files: BTreeMap<PathBuf, Library>,
-    owners: BTreeMap<PathBuf, PathBuf>,
+    owners: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
 }
 
 impl Scope {
@@ -89,10 +87,23 @@ impl Scope {
         prefixes: &BTreeSet<Option<String>>,
         declared: &BTreeSet<PathBuf>,
     ) -> BTreeSet<PathBuf> {
-        let owner = self
-            .owners
-            .get(&file.path)
-            .map_or(file, |path| &self.files[path]);
+        let Some(owners) = self.owners.get(&file.path) else {
+            return self.visible(file, file, name, prefixes, declared);
+        };
+        owners
+            .iter()
+            .flat_map(|path| self.visible(file, &self.files[path], name, prefixes, declared))
+            .collect()
+    }
+
+    fn visible(
+        &self,
+        file: &Library,
+        owner: &Library,
+        name: &str,
+        prefixes: &BTreeSet<Option<String>>,
+        declared: &BTreeSet<PathBuf>,
+    ) -> BTreeSet<PathBuf> {
         let mut found = BTreeSet::new();
         let mut add_library = |library: &Library| {
             let mut local = false;
@@ -137,21 +148,27 @@ pub(super) fn resolve(facts: &mut LangFactMap, libraries: Vec<Library>) {
     let mut scope = Scope::default();
     for mut library in libraries {
         let mut imports = BTreeSet::new();
-        for directive in &mut library.directives {
-            let Some(path) = target(facts, directive) else {
-                continue;
-            };
+        library.directives = bindings::resolve_directives(facts, &library.path, library.directives);
+        for directive in &library.directives {
+            let path = directive.target.as_ref().expect("resolved Dart directive");
             match directive.kind {
                 Kind::Part => {
-                    scope.owners.insert(path.clone(), library.path.clone());
+                    scope
+                        .owners
+                        .entry(path.clone())
+                        .or_default()
+                        .insert(library.path.clone());
                 }
                 Kind::PartOf => {
-                    scope.owners.insert(library.path.clone(), path.clone());
+                    scope
+                        .owners
+                        .entry(library.path.clone())
+                        .or_default()
+                        .insert(path.clone());
                 }
                 _ => {}
             }
             imports.insert(path.clone());
-            directive.target = Some(path);
         }
         facts
             .files

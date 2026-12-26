@@ -2,7 +2,11 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 fn query(args: &[&str]) -> Value {
-    let root = fixture("dart-visibility");
+    fixture_query("dart-visibility", args)
+}
+
+fn fixture_query(name: &str, args: &[&str]) -> Value {
+    let root = fixture(name);
     let mut args = args.to_vec();
     args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
     let output = run(&args);
@@ -11,7 +15,11 @@ fn query(args: &[&str]) -> Value {
 }
 
 fn edges(direction: &str, path: &str) -> Value {
-    let report = query(&[direction, path, "--depth", "1"]);
+    fixture_edges("dart-visibility", direction, path)
+}
+
+fn fixture_edges(name: &str, direction: &str, path: &str) -> Value {
+    let report = fixture_query(name, &[direction, path, "--depth", "1"]);
     assert_eq!(report["diagnostics"], json!([]), "{report}");
     let mut edges = serde_json::Map::new();
     for file in report["files"].as_array().unwrap() {
@@ -21,6 +29,46 @@ fn edges(direction: &str, path: &str) -> Value {
         );
     }
     Value::Object(edges)
+}
+
+#[test]
+fn dart_duplicate_names_prefer_local_packages_and_retain_ambiguous_targets() {
+    let edges = |path: &str| fixture_edges("dart-duplicate-packages", "dependencies", path);
+    for (reader, target, via) in [
+        ("read", "seed", json!(["dart-import", "dart-ref"])),
+        ("share", "seed", json!(["dart-import"])),
+        ("whole", "piece", json!(["dart-import", "dart-ref"])),
+        ("fragment", "owner", json!(["dart-import", "dart-ref"])),
+    ] {
+        let mut both = serde_json::Map::new();
+        for package in ["fern", "moss"] {
+            let path = format!("{package}/lib/{target}.dart");
+            assert_eq!(
+                edges(&format!("{package}/lib/{reader}.dart")),
+                json!({(path.clone()): via})
+            );
+            both.insert(path, via.clone());
+        }
+        assert_eq!(
+            edges(&format!("grove/lib/{reader}.dart")),
+            Value::Object(both)
+        );
+    }
+    assert_eq!(
+        edges("grove/lib/barrel.dart"),
+        json!({
+            "grove/lib/share.dart": ["dart-import"],
+            "fern/lib/seed.dart": ["dart-ref"],
+            "moss/lib/seed.dart": ["dart-ref"]
+        })
+    );
+    assert_eq!(
+        edges("grove/lib/generic.dart"),
+        json!({
+            "fern/lib/seed.dart": ["dart-import"],
+            "moss/lib/seed.dart": ["dart-import"]
+        })
+    );
 }
 
 #[test]

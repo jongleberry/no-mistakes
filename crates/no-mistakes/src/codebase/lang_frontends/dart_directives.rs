@@ -2,7 +2,7 @@ use super::super::http_evidence::unquote_any_string;
 use std::path::PathBuf;
 use tree_sitter::Node;
 
-#[derive(PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub(super) enum Kind {
     Import,
     Export,
@@ -10,6 +10,7 @@ pub(super) enum Kind {
     PartOf,
 }
 
+#[derive(Clone)]
 pub(super) struct Directive {
     pub kind: Kind,
     pub uri: String,
@@ -26,7 +27,7 @@ impl Directive {
     }
 }
 
-fn child<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
+pub(super) fn child<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
     let mut cursor = node.walk();
     let mut children = node.named_children(&mut cursor);
     children.find(|n| n.kind() == kind)
@@ -48,7 +49,7 @@ fn directive(node: Node<'_>, source: &str) -> Option<Directive> {
     let uri = node
         .child_by_field_name("uri")
         .or_else(|| child(node, "uri"))?;
-    // As before, use the default URI of a conditional directive.
+    // Use the default URI of a conditional directive.
     let uri = child(uri, "uri").unwrap_or(uri);
     let uri = unquote_any_string(&source[uri.byte_range()])?;
     if uri.starts_with("dart:") || uri.contains('*') {

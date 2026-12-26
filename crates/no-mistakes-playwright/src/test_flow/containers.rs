@@ -7,6 +7,8 @@ use oxc_ast_visit::Visit;
 use oxc_semantic::SymbolId;
 use std::sync::Arc;
 
+mod calls;
+pub(super) use calls::is_collection_method;
 mod reads;
 pub(in crate::test_flow) use reads::is_state_read;
 use reads::{is_operation, read_root, ReadRoot};
@@ -36,6 +38,7 @@ pub struct ContainerFacts {
 #[derive(Default)]
 pub struct ContainerReferences {
     pub bindings: Vec<SymbolId>,
+    pub invoked_bindings: Vec<SymbolId>,
     pub active_bindings: Vec<SymbolId>,
     pub uses_this: bool,
     pub uses_hook_object: bool,
@@ -49,6 +52,7 @@ pub struct ContainerReferences {
 impl ContainerReferences {
     pub fn extend(&mut self, other: Self) {
         self.bindings.extend(other.bindings);
+        self.invoked_bindings.extend(other.invoked_bindings);
         self.active_bindings.extend(other.active_bindings);
         self.uses_this |= other.uses_this;
         self.uses_hook_object |= other.uses_hook_object;
@@ -97,6 +101,7 @@ struct References<'a, 'b, 'ast> {
 
 impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
+        self.record_invocations(call);
         match read_root(call) {
             Some(ReadRoot::Field) => {}
             Some(ReadRoot::Name(id)) => match self.syntax.symbol(id) {
@@ -177,20 +182,5 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
         if matches!(kind, AstKind::AwaitExpression(_)) {
             self.await_depth -= 1;
         }
-    }
-}
-
-impl<'ast> References<'_, '_, 'ast> {
-    fn direct_locator_receiver(&self, call: &CallExpression<'ast>) -> Option<SymbolId> {
-        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
-            return None;
-        };
-        if call.optional || member.optional || !LOCATORS.contains(&member.property.name.as_str()) {
-            return None;
-        }
-        let Expression::Identifier(receiver) = member.object.get_inner_expression() else {
-            return None;
-        };
-        self.syntax.symbol(receiver)
     }
 }

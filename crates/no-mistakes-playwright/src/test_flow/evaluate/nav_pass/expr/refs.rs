@@ -52,6 +52,11 @@ impl NavFrame<'_> {
         refs: &ContainerReferences,
     ) -> bool {
         self.references_tracked(refs)
+            || refs.invoked_bindings.iter().any(|id| {
+                self.bindings
+                    .get(id)
+                    .is_some_and(|value| is_immediate_call(value, &[]))
+            })
             || refs.active_hook_object
             || refs.active_bindings.iter().any(|id| {
                 self.bindings

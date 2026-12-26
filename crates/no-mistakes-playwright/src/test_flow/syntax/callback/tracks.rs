@@ -9,23 +9,6 @@ enum TrackMode {
     Constructed,
 }
 
-const CALLBACK_COLLECTION_METHODS: &[&str] = &[
-    "map",
-    "flatMap",
-    "forEach",
-    "filter",
-    "find",
-    "findIndex",
-    "findLast",
-    "findLastIndex",
-    "some",
-    "every",
-    "reduce",
-    "reduceRight",
-    "sort",
-    "toSorted",
-];
-
 impl CallbackParamFinder<'_, '_> {
     pub(super) fn track_symbols(
         &mut self,
@@ -59,7 +42,7 @@ impl CallbackParamFinder<'_, '_> {
             self.track_symbols(&member.object, symbols);
             pending |= is_async;
         }
-        if CALLBACK_COLLECTION_METHODS.contains(&member.property.name.as_str()) {
+        if crate::test_flow::containers::is_collection_method(member.property.name.as_str()) {
             if let Some(arg) = call.arguments.first() {
                 let Some(first) = arg.as_expression() else {
                     // A spread can supply the callback even when its contents are opaque.

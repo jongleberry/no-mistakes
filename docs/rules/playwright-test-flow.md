@@ -99,6 +99,17 @@ The rule tracks the whole collection after a write. For example,
 `tabs.push(p)` followed by `tabs[0].goto('/garden')` makes the test
 `incomplete`. The rule cannot distinguish individual slots or keys.
 
+A mapper can replace a page with an object whose methods have different
+effects. The rule reports `incomplete` when a callback constructs an object
+from a tracked value inside `map`, `flatMap`, `reduce` or `reduceRight`.
+For example, `[p].map(item => new Panel(item))[0].accept()` could click a
+button. An identity mapper alone does not introduce that uncertainty.
+
+Conditions can also run actions before a branch starts. If `act` clicks a
+button, `if (Boolean(act(sessionPage)))` reports `incomplete` even without
+`await`. Checking `Boolean(act)` only reads the function and stays clean.
+The same distinction applies to loop headers and switch expressions.
+
 Safe inline callback methods (`continue`, `fulfill`, `abort`, `fallback`,
 `fetch`, `request`, `status`, `ok`, `method`, `accept`, and `dismiss`) are
 matched by name without receiver type information. A callback parameter whose

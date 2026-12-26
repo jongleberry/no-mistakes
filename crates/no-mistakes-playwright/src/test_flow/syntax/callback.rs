@@ -12,7 +12,7 @@ use crate::test_flow::{CallbackKind, CallbackParamUse};
 use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::ast::{
     ArrowFunctionBody, AssignmentExpression, AwaitExpression, CallExpression, Expression,
-    ForOfStatement, VariableDeclarator,
+    ForOfStatement, NewExpression, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Semantic, SymbolId};
@@ -45,6 +45,7 @@ pub(super) fn param_use(expr: &Expression<'_>, semantic: &Semantic<'_>) -> Callb
         constructed: FxHashSet::default(),
         is_async,
         await_depth: 0,
+        mapper_depth: 0,
         found_unawaited: false,
         kind: CallbackKind::Safe,
     };
@@ -76,6 +77,7 @@ struct CallbackParamFinder<'a, 'ast> {
     constructed: FxHashSet<SymbolId>,
     is_async: bool,
     await_depth: usize,
+    mapper_depth: usize,
     found_unawaited: bool,
     kind: CallbackKind,
 }
@@ -142,6 +144,15 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
         self.await_depth -= 1;
     }
 
+    fn visit_new_expression(&mut self, new: &NewExpression<'ast>) {
+        // A mapper can replace an event value with a page object. Its methods
+        // cannot inherit the event-method exemption from the input collection.
+        if self.mapper_depth != 0 && self.args_track_handle(&new.arguments) {
+            self.kind = CallbackKind::ImmediateOp;
+        }
+        walk::walk_new_expression(self, new);
+    }
+
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
         // Repeated writes are still storage, even once the receiver is tracked.
         if let Some(receiver) = collections::local_write(call, self.semantic) {
@@ -168,6 +179,11 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
                 self.kind = self.kind.max(CallbackKind::Awaited);
             }
         }
+        let mapper = matches!(call.callee.get_inner_expression(),
+            Expression::StaticMemberExpression(member)
+                if matches!(member.property.name.as_str(), "map" | "flatMap" | "reduce" | "reduceRight"));
+        self.mapper_depth += usize::from(mapper);
         walk::walk_call_expression(self, call);
+        self.mapper_depth -= usize::from(mapper);
     }
 }

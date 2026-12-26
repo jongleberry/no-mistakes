@@ -1,7 +1,10 @@
 //! Keep local imports and shadowing inside the scope that binds them.
 use super::super::imports::{prefix_package, resolve_relative};
 use super::Names;
-use ruff_python_ast::visitor::{walk_expr, walk_stmt, Visitor};
+use ruff_python_ast::visitor::{walk_stmt, Visitor};
+use ruff_text_size::Ranged;
+
+include!("python_expressions.rs");
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtImportFrom};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -27,22 +30,27 @@ impl Names {
         path: &Path,
         package: Option<&str>,
         root: Option<&Path>,
+        source: &str,
     ) -> Self {
         let mut reader = Reader {
-            file: Self::default(),
+            file: Self {
+                newlines: memchr::memchr_iter(b'\n', source.as_bytes()).collect(),
+                ..Self::default()
+            },
             scopes: vec![Scope::default()],
             path,
             package,
             root,
         };
         reader.visit_body(&tree.body);
+        reader.file.newlines = Vec::new();
         reader.file
     }
 
     pub(in super::super) fn prefixes(&self) -> impl Iterator<Item = String> + '_ {
         self.prefixes
             .iter()
-            .filter(|prefix| self.uses.iter().any(|(module, _)| module == *prefix))
+            .filter(|prefix| self.lines.keys().any(|(module, _)| module == *prefix))
             .cloned()
     }
 }
@@ -87,7 +95,7 @@ impl Reader<'_> {
             if self.scopes.len() == 1 {
                 self.file.bindings.insert(local.to_owned(), binding.clone());
             }
-            self.file.uses.insert(binding);
+            self.file.record(binding, alias.start().to_usize());
         }
     }
 
@@ -158,35 +166,6 @@ impl<'a> Visitor<'a> for Reader<'_> {
     }
 
     fn visit_expr(&mut self, expr: &'a Expr) {
-        match expr {
-            Expr::Name(name) if name.ctx.is_store() => self.bind(name.id.as_str(), None),
-            Expr::Name(name) if name.ctx.is_load() && !self.file.stars.is_empty() => {
-                if self.lookup(name.id.as_str()).is_none() {
-                    self.file.uses.insert((String::new(), name.id.to_string()));
-                }
-            }
-            Expr::Attribute(attr) => {
-                let mut base = attr.value.as_ref();
-                let mut parts = Vec::new();
-                while let Expr::Attribute(part) = base {
-                    parts.push(part.attr.as_str());
-                    base = &part.value;
-                }
-                if let Expr::Name(name) = base {
-                    let root = name.id.as_str();
-                    parts.push(root);
-                    parts.reverse();
-                    if matches!(self.lookup(root), Some(Some(_))) {
-                        if let Some(Some(module)) = self.lookup(&parts.join(".")) {
-                            self.file
-                                .uses
-                                .insert((module.clone(), attr.attr.to_string()));
-                        }
-                    }
-                }
-            }
-            _ => {}
-        }
-        walk_expr(self, expr);
+        self.expression(expr);
     }
 }

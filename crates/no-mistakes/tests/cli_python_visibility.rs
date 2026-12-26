@@ -37,15 +37,19 @@ fn python_visibility_follows_only_the_imported_status() {
         paths("dependencies", "shadow.py"),
         "src/harbor/__init__.py\n"
     );
+    assert_eq!(
+        paths("dependencies", "expressions.py"),
+        "src/harbor/__init__.py\n"
+    );
     assert_eq!(paths("dependencies", "shop/views.py"), "shop/orders.py\n");
     assert_eq!(paths("dependents", "shop/users.py"), "shop/send.py\n");
     assert_eq!(
         paths("dependents", "shop/orders.py"),
-        "read.py\nshop/__init__.py\nshop/views.py\nstar.py\ntest_orders.py\n"
+        "nested.py\nread.py\nshop/__init__.py\nshop/views.py\nstar.py\ntest_orders.py\n"
     );
     assert_eq!(
         paths("dependents", "src/harbor/flags.py"),
-        "annotated.py\nconditional.py\ndisplay.py\ndotted.py\nlocal.py\nreport.py\nsrc/harbor/__init__.py\n"
+        "annotated.py\nconditional.py\ndisplay.py\ndotted.py\nlocal.py\nouter.py\nreport.py\nsrc/harbor/__init__.py\n"
     );
 }
 
@@ -77,4 +81,31 @@ fn python_visibility_warns_about_unparsed_production_bindings() {
                 && warning["type"] == "python-fixture-unanalyzable"),
         "{plan}"
     );
+}
+
+#[test]
+fn python_visibility_call_sites_follow_reexported_aliases() {
+    let root = rules_path("forbidden-dependencies", "python-visibility", "");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "call-sites",
+            "shop/orders.py",
+            "Status",
+            "--format",
+            "json",
+            "--root",
+        ])
+        .arg(root)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let sites = report["callSites"].as_array().unwrap();
+    assert!(
+        sites
+            .iter()
+            .any(|site| site["file"] == "read.py" && site["line"] == 3),
+        "{report}"
+    );
+    assert!(!sites.iter().any(|site| site["file"] == "shop/send.py"));
 }

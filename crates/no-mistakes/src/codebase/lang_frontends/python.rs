@@ -5,6 +5,7 @@ use super::strip::strip_comments_keep_strings;
 #[path = "python_imports.rs"]
 mod imports;
 use imports::{extract_python_imports, python_module};
+use names::Names;
 #[path = "python_http.rs"]
 mod http;
 #[path = "python_names.rs"]
@@ -76,15 +77,15 @@ fn parse_python_file(
     packages: &[String],
     source: &str,
     tree: Option<&ruff_python_ast::ModModule>,
-) -> (LangFileFacts, Vec<String>, Option<names::Names>) {
+) -> (LangFileFacts, Vec<String>, Option<Names>) {
     let text = strip_comments_keep_strings(source);
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, packages);
     let package_root = package.as_ref().map(|name| {
         crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(name)))
     });
-    let scope = tree
-        .map(|tree| names::Names::read(tree, path, package.as_deref(), package_root.as_deref()));
+    let dir = package_root.as_deref();
+    let scope = tree.map(|tree| Names::read(tree, path, package.as_deref(), dir, source));
     let module = python_module(package.as_deref(), package_root.as_deref(), path);
     let (mut imports, absolute) =
         extract_python_imports(&text, path, package.as_deref(), package_root.as_deref());

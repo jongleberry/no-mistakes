@@ -11,15 +11,24 @@ pub(super) struct Names {
     bindings: BTreeMap<String, (String, String)>,
     stars: Vec<String>,
     declared: BTreeSet<String>,
-    uses: BTreeSet<(String, String)>,
+    lines: BTreeMap<(String, String), u32>,
+    newlines: Vec<usize>,
     prefixes: BTreeSet<String>,
+}
+
+impl Names {
+    fn record(&mut self, binding: (String, String), offset: usize) {
+        let line = self.newlines.partition_point(|end| *end < offset) + 1;
+        self.lines.entry(binding).or_insert(line as u32);
+    }
 }
 
 pub(super) type Modules = BTreeMap<PathBuf, BTreeMap<String, PathBuf>>;
 
 pub(super) fn link(facts: &mut LangFactMap, names: &BTreeMap<PathBuf, Names>, modules: &Modules) {
     for (source, scope) in names {
-        for (module, name) in &scope.uses {
+        let mut captures = BTreeMap::new();
+        for ((module, name), &line) in &scope.lines {
             // Keep the existing reference surface (type-like names).
             if !facts.files[source].references.contains(name) {
                 continue;
@@ -57,6 +66,10 @@ pub(super) fn link(facts: &mut LangFactMap, names: &BTreeMap<PathBuf, Names>, mo
             if found.len() == 1 {
                 for (target, original) in found {
                     if source != &target {
+                        captures
+                            .entry(original.clone())
+                            .and_modify(|n: &mut u32| *n = (*n).min(line))
+                            .or_insert(line);
                         facts
                             .resolved_references
                             .entry(source.clone())
@@ -67,6 +80,9 @@ pub(super) fn link(facts: &mut LangFactMap, names: &BTreeMap<PathBuf, Names>, mo
                     }
                 }
             }
+        }
+        if let Some(file) = facts.files.get_mut(source) {
+            file.capture_lines = captures;
         }
     }
 }
@@ -79,6 +95,25 @@ fn imported_file<'a>(
 ) -> Option<&'a PathBuf> {
     if let Some(path) = modules.get(from)?.get(module) {
         return Some(path);
+    }
+    // Only follow a package attribute when its initializer loads the child.
+    if let Some((parent, child)) = module.rsplit_once('.') {
+        if let Some(package) = modules
+            .get(from)?
+            .get(parent)
+            .filter(|p| p.ends_with("__init__.py"))
+        {
+            let dir = package.parent()?.join(child);
+            let file = dir.with_extension("py");
+            let init = dir.join("__init__.py");
+            return modules
+                .get(package)?
+                .values()
+                .find(|p| **p == file || **p == init);
+        }
+    }
+    if !module.contains('/') {
+        return None;
     }
     // Relative imports in nested configured packages carry a path prefix.
     // These use the same exact index as import edges.

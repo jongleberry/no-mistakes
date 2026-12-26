@@ -8,7 +8,7 @@ use std::{
 use tree_sitter::{Node, Parser};
 
 #[derive(Default)]
-pub struct KotlinTasks(BTreeMap<PathBuf, Option<Vec<String>>>);
+pub struct KotlinTasks(BTreeMap<PathBuf, Result<Vec<String>, String>>);
 
 impl KotlinTasks {
     pub fn resolve(
@@ -38,17 +38,23 @@ impl KotlinTasks {
         let build = no_mistakes_invocation::RepoPath::resolve_os_path(root, package)
             .join("build.gradle.kts");
         let names = self.0.entry(build.clone()).or_insert_with(|| {
-            sources
-                .read_path(&build)
-                .ok()
-                .and_then(|source| targets(&source))
+            let source = sources
+                .read_source_path(&build)
+                .map_err(|error| error.to_string())?;
+            targets(&source).ok_or_else(|| "unrecognized Kotlin build or dynamic target".to_owned())
         });
-        if let Some(task) = names.as_deref().and_then(|names| task_for(names, set)) {
-            *target.base_command.last_mut()? = task;
-            return None;
-        }
+        let reason = match names {
+            Ok(names) => {
+                if let Some(task) = task_for(names, set) {
+                    *target.base_command.last_mut()? = task;
+                    return None;
+                }
+                "no unique matching declaration"
+            }
+            Err(reason) => reason.as_str(),
+        };
         let path = no_mistakes_invocation::RepoPath::relative_os_display(root, &build);
-        Some(format!("Cannot determine a unique JVM test task for {set} from {path}. Keeping Gradle task `test`. Check the Kotlin target and source set."))
+        Some(format!("Cannot determine a unique JVM test task for {set} from {path} ({reason}). Keeping Gradle task `test`. Check the Kotlin target and source set."))
     }
 }
 

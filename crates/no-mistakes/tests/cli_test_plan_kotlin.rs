@@ -10,6 +10,7 @@ fn kotlin_commands_warn_only_for_requested_uncertain_tasks() {
         ("grove", "jvmTest", false),
         ("mill", "desktopTest", false),
         ("shed", "test", true),
+        ("field", "test", true),
         ("basket", "test", true),
     ] {
         let file = format!("{package}/src/commonTest/kotlin/PearTest.kt");

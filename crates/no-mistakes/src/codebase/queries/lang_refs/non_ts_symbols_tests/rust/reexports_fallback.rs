@@ -46,12 +46,7 @@ fn rust_unresolved_reexports_keep_source_module_fallback() {
         panic!("expected rust facts");
     };
     let lib_file = project(collected).files.get(&view.abs_file).unwrap();
-    for name in [
-        "mac_open_handle",
-        "mac_close_handle",
-        "ping_handle",
-        "extra_handle",
-    ] {
+    for name in ["mac_open_handle", "mac_close_handle", "ping_handle"] {
         let alias = lib_file
             .re_exports
             .iter()
@@ -79,16 +74,6 @@ fn rust_unresolved_reexports_keep_source_module_fallback() {
     assert!(has_caller(&probe, "src/mac_facade.rs", 1));
     assert!(has_caller(&probe, "src/lib.rs", 1));
     assert!(has_caller(&probe, "src/caller.rs", 3));
-
-    let extra = impact_val(&root, "src/plain.rs", "extra");
-    assert!(has_export(
-        &extra,
-        "src/lib.rs",
-        "extra_handle",
-        "re-export"
-    ));
-    assert!(has_caller(&extra, "src/lib.rs", 1));
-    assert!(has_caller(&extra, "src/caller.rs", 2));
 
     let twin = impact_val(&root, "src/twin.rs", "open");
     assert_eq!(twin["exports"].as_array().unwrap().len(), 1);

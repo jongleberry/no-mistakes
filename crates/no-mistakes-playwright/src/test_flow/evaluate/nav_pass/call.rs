@@ -1,17 +1,18 @@
 use super::{
-    args::{is_tracked, returned_value},
+    args::is_tracked,
     expr::{
-        carries_fixture, check_unknown_args, is_fixture_container, nav_locator_chain,
-        nav_user_action, page_listener_callback,
+        bind_callback_kind, carries_fixture, check_unknown_args, expect_value,
+        has_awaited_callback, is_awaited_callback_call, is_fixture_container, is_pending_call,
+        is_pending_or_awaited_callback, nav_locator_chain, nav_user_action, page_listener_callback,
+        pending_call_result,
     },
-    NavCount, NavFrame, NavObject, NavPass, NavValue,
+    NavCount, NavFrame, NavPass, NavValue,
 };
 use crate::test_flow::evaluate::handles::{
     page_event, untracked, PageEvent, INLINE_CALLBACK, UNTRACKED,
 };
 use crate::test_flow::evaluate::helpers::{HelperValue, OPAQUE_SPREAD};
 use crate::test_flow::Value;
-use std::rc::Rc;
 
 impl<'a> NavPass<'a, '_, '_> {
     pub(super) fn eval_call(
@@ -30,7 +31,10 @@ impl<'a> NavPass<'a, '_, '_> {
                     if expanded.opaque_spread {
                         return Err(OPAQUE_SPREAD);
                     }
-                    (NavValue::Assertion, NavCount::Exact(0))
+                    (
+                        expect_value(expanded.evaluated.first(), false),
+                        NavCount::Exact(0),
+                    )
                 }
                 NavValue::OpaqueFixture => {
                     check_unknown_args(&expanded.evaluated)?;
@@ -39,15 +43,20 @@ impl<'a> NavPass<'a, '_, '_> {
                 _ if expanded.evaluated.iter().any(carries_fixture) => {
                     self.call_function(frame, callee, expanded, line)?
                 }
+                _ if awaited && is_awaited_callback_call(&callee_val, &expanded.evaluated) => {
+                    return Err(INLINE_CALLBACK)
+                }
                 _ => {
                     check_unknown_args(&expanded.evaluated)?;
-                    (NavValue::Other, NavCount::Exact(0))
+                    let val = pending_call_result(&callee_val, &expanded.evaluated, false)?;
+                    (val, NavCount::Exact(0))
                 }
             };
             return Ok((result, c_nav.add(a_nav).add(call_nav)));
         };
         let (receiver, r_nav) = self.eval_value(frame, owner, line)?;
-        let (expanded, a_nav) = self.expand_args(frame, values, awaited, line)?;
+        let (mut expanded, a_nav) = self.expand_args(frame, values, false, line)?;
+        expanded.member(&receiver, method, awaited, has_awaited_callback)?;
         if expanded.opaque_spread && is_tracked(&receiver) {
             return Err(OPAQUE_SPREAD);
         }
@@ -68,7 +77,12 @@ impl<'a> NavPass<'a, '_, '_> {
         if frame.helper.is_some() && untracked(receiver.handle(), method) {
             return Err(UNTRACKED);
         }
-        if page_listener_callback(&receiver, method, args) {
+        if page_listener_callback(&receiver, method, args)
+            || (method == "forEach" && is_pending_call(&receiver, args))
+            || (awaited
+                && !matches!(receiver, NavValue::PendingAssertion)
+                && is_pending_or_awaited_callback(&receiver))
+        {
             return Err(INLINE_CALLBACK);
         }
         if awaited && nav_user_action(&receiver, method) {
@@ -91,9 +105,10 @@ impl<'a> NavPass<'a, '_, '_> {
                 Ok((NavValue::Locator(next), NavCount::Exact(0)))
             }
             NavValue::Page(page) => self.eval_page_call(frame, (page, method), args, awaited, line),
-            NavValue::Expect if matches!(method, "soft" | "poll") => {
-                Ok((NavValue::Assertion, NavCount::Exact(0)))
-            }
+            NavValue::Expect if matches!(method, "soft" | "poll") => Ok((
+                expect_value(args.first(), method == "poll"),
+                NavCount::Exact(0),
+            )),
             NavValue::Registrar if method == "step" => {
                 Err("could not analyze Playwright operations inside test.step")
             }
@@ -115,15 +130,26 @@ impl<'a> NavPass<'a, '_, '_> {
             NavValue::Object(object) => {
                 self.eval_object_call(frame, object, method, args, awaited, line)
             }
+            NavValue::Callback(kind) if method == "bind" => {
+                check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
+                Ok((
+                    NavValue::Callback(bind_callback_kind(kind, args)),
+                    NavCount::Exact(0),
+                ))
+            }
             receiver if is_fixture_container(&receiver) => {
                 Err("could not resolve a call on a container holding a Playwright fixture")
             }
+            NavValue::PendingAssertion => self.eval_pending_assertion(method, args),
             receiver => {
-                if let NavValue::Record(record) = receiver {
+                if let NavValue::Record(ref record) = receiver {
                     record.escape();
                 }
                 check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
-                Ok((NavValue::Other, NavCount::Exact(0)))
+                Ok((
+                    pending_call_result(&receiver, args, awaited)?,
+                    NavCount::Exact(0),
+                ))
             }
         }
     }
@@ -166,34 +192,8 @@ impl<'a> NavPass<'a, '_, '_> {
             },
             _ => {
                 check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
-                Ok((NavValue::Other, zero))
+                Ok((pending_call_result(&NavValue::Other, args, awaited)?, zero))
             }
         }
-    }
-
-    fn eval_object_call(
-        &mut self,
-        frame: &NavFrame<'a>,
-        object: Rc<NavObject<'a>>,
-        method: &str,
-        args: &[NavValue<'a>],
-        awaited: bool,
-        line: u32,
-    ) -> Result<(NavValue<'a>, NavCount), &'static str> {
-        let body = object
-            .class
-            .methods
-            .get(method)
-            .and_then(Option::as_ref)
-            .ok_or("could not resolve a supported page-object method")?;
-        if !awaited || !args.is_empty() {
-            return Err("the page-object method must be awaited and called without arguments");
-        }
-        let mut child = self.in_object(frame, object, line)?;
-        let outcome = self.run_block(&mut child, body).map_err(|(_, r)| r)?;
-        let returned = returned_value(&outcome).map_err(|_| {
-            "could not resolve a consistent return value from the page-object method"
-        })?;
-        Ok((returned, outcome.counts.max_any()))
     }
 }

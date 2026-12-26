@@ -3,8 +3,13 @@ use crate::test_flow::evaluate::calls::{is_keyboard_action, is_mouse_action};
 use crate::test_flow::evaluate::locator::{chain, impl_locator_value};
 use crate::test_flow::{Value, ACTIONS};
 
+mod compound;
 mod refs;
-pub(super) use refs::{carries_fixture, is_fixture_container};
+pub(super) use refs::{
+    bind_callback_kind, callback_kind, carries_fixture, has_awaited_callback,
+    is_awaited_callback_call, is_fixture_container, is_immediate_call, is_pending_call,
+    is_pending_or_awaited_callback, pending_call_result,
+};
 
 impl<'a> NavPass<'a, '_, '_> {
     pub(super) fn eval_value(
@@ -33,35 +38,12 @@ impl<'a> NavPass<'a, '_, '_> {
                     .map_or(NavValue::Other, NavValue::Object),
                 NavCount::Exact(0),
             )),
-            Value::Container(container) => {
-                frame.check_container_operations(container)?;
-                if let Some(elements) = &container.elements {
-                    let (values, nav) = self.eval_args(frame, elements, line)?;
-                    return Ok((NavValue::Sequence(values.into()), nav));
-                }
-                let val = if frame.references_tracked(&container.references) {
-                    NavValue::ContainerWithFixture
-                } else {
-                    NavValue::Other
-                };
-                Ok((val, NavCount::Exact(0)))
-            }
-            Value::Callback(references, navigates_param) => {
-                if *navigates_param || frame.references_fixture(references) {
-                    return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
-                }
-                Ok((NavValue::Callback, NavCount::Exact(0)))
+            Value::Container(container) => self.eval_container(frame, container, line),
+            Value::Callback(references, param_use) => {
+                self.eval_callback(frame, references, *param_use)
             }
             Value::OpaqueFixture => Ok((NavValue::OpaqueFixture, NavCount::Exact(0))),
-            Value::PromiseAll(elements, awaited) => {
-                let (values, nav) = self.eval_args(frame, elements, line)?;
-                let value = if *awaited {
-                    NavValue::Sequence(values.into())
-                } else {
-                    NavValue::Other
-                };
-                Ok((value, nav))
-            }
+            Value::PromiseAll(elements, _) => self.eval_promise_all(frame, elements, line),
             Value::Template(operations, parts) => {
                 if frame.references_fixture_op(operations) {
                     return Err(
@@ -75,10 +57,28 @@ impl<'a> NavPass<'a, '_, '_> {
                 let (member, m_nav) = self.eval_member(frame, receiver, name, line)?;
                 Ok((member, nav.add(m_nav)))
             }
+            Value::ConsoleLog(method, args) => {
+                let (args, nav) = self.expand_args(frame, args, false, line)?;
+                super::super::check_logged(
+                    &args.evaluated,
+                    |value| matches!(value, NavValue::ContainerWithFixture { getter_only: true }),
+                    check_unknown_args,
+                )
+                .inspect_err(|_| self.note_call(Some(method)))?;
+                if args
+                    .evaluated
+                    .iter()
+                    .any(super::super::contains_pending_callback)
+                {
+                    return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+                }
+                Ok((NavValue::Other, nav))
+            }
             Value::Call(callee, args, awaited) => {
                 self.eval_call(frame, callee, args, *awaited, line)
             }
-            Value::New(import, args) => self.eval_new(frame, import.as_ref(), args, line),
+            Value::Await(inner) => self.eval_await(frame, inner, line),
+            Value::New(callee, args) => self.eval_new(frame, callee, args, line),
             _ => Ok((NavValue::Other, NavCount::Exact(0))),
         }
     }
@@ -92,11 +92,31 @@ impl<'a> NavPass<'a, '_, '_> {
         let mut out = Vec::with_capacity(args.len());
         let mut total = NavCount::Exact(0);
         for arg in args {
+            if let Value::Callback(refs, usage) = arg {
+                let (value, _) = self.eval_callback(frame, refs, *usage).unwrap_or((
+                    NavValue::Callback(crate::test_flow::CallbackKind::ImmediateOp),
+                    NavCount::Exact(0),
+                ));
+                out.push(value);
+                continue;
+            }
             let (val, nav) = self.eval_value(frame, arg, line)?;
             out.push(val);
             total = total.add(nav);
         }
         Ok((out, total))
+    }
+}
+
+pub(super) fn expect_value<'a>(arg: Option<&NavValue<'a>>, poll: bool) -> NavValue<'a> {
+    if arg.is_some_and(is_pending_or_awaited_callback) {
+        if poll {
+            NavValue::PendingCallback
+        } else {
+            NavValue::PendingAssertion
+        }
+    } else {
+        NavValue::Assertion
     }
 }
 
@@ -153,6 +173,6 @@ pub(super) fn page_listener_callback(
         Some(NavValue::Text(text)) => Some(text.as_ref()),
         _ => None,
     };
-    matches!(args.get(1), Some(NavValue::Callback))
+    matches!(args.get(1), Some(NavValue::Callback(_)))
         && is_page_listener(receiver.handle(), method, event)
 }

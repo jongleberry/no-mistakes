@@ -1,15 +1,22 @@
 use super::{syntax::Syntax, LOCATORS};
 use oxc_ast::{
-    ast::{CallExpression, Expression, ObjectPropertyKind},
+    ast::{ArrowFunctionExpression, CallExpression, Expression, ObjectPropertyKind},
     AstKind,
 };
 use oxc_ast_visit::Visit;
 use oxc_semantic::SymbolId;
 use std::sync::Arc;
 
+mod calls;
+mod conversions;
+mod execution;
+mod members;
+mod stored;
+pub(super) use calls::is_collection_method;
+pub(super) use stored::only_stored;
 mod reads;
+use reads::is_operation;
 pub(in crate::test_flow) use reads::is_state_read;
-use reads::{is_operation, read_root, ReadRoot};
 
 #[derive(Clone, Copy, Default)]
 pub enum Trial {
@@ -22,6 +29,7 @@ pub enum Trial {
 
 #[derive(Default)]
 pub struct ContainerFacts {
+    pub getters: Option<Box<ContainerReferences>>,
     pub references: ContainerReferences,
     pub operations: ContainerReferences,
     pub locator_receivers: Vec<SymbolId>,
@@ -36,6 +44,8 @@ pub struct ContainerFacts {
 #[derive(Default)]
 pub struct ContainerReferences {
     pub bindings: Vec<SymbolId>,
+    pub invokes_inline: bool,
+    pub invoked_bindings: Vec<SymbolId>,
     pub active_bindings: Vec<SymbolId>,
     pub uses_this: bool,
     pub uses_hook_object: bool,
@@ -49,6 +59,8 @@ pub struct ContainerReferences {
 impl ContainerReferences {
     pub fn extend(&mut self, other: Self) {
         self.bindings.extend(other.bindings);
+        self.invokes_inline |= other.invokes_inline;
+        self.invoked_bindings.extend(other.invoked_bindings);
         self.active_bindings.extend(other.active_bindings);
         self.uses_this |= other.uses_this;
         self.uses_hook_object |= other.uses_hook_object;
@@ -69,8 +81,10 @@ pub(super) fn collect<'ast>(
         syntax,
         operation_depth: 0,
         await_depth: 0,
+        execution: execution::Execution::default(),
         facts: ContainerFacts {
             trial,
+            getters: members::getters(syntax, expression),
             literal_options: matches!(expression, Expression::ObjectExpression(object)
                 if object.properties.iter().all(|property| matches!(property,
                     ObjectPropertyKind::ObjectProperty(property)
@@ -93,36 +107,52 @@ struct References<'a, 'b, 'ast> {
     facts: ContainerFacts,
     operation_depth: usize,
     await_depth: usize,
+    execution: execution::Execution,
 }
 
 impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
+    fn visit_function(
+        &mut self,
+        function: &oxc_ast::ast::Function<'ast>,
+        flags: oxc_semantic::ScopeFlags,
+    ) {
+        if self.visit_body(function.span.start, function.node_id()) {
+            oxc_ast_visit::walk::walk_function(self, function, flags);
+        }
+    }
+
+    fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'ast>) {
+        if self.visit_body(arrow.span.start, arrow.node_id()) {
+            oxc_ast_visit::walk::walk_arrow_function_expression(self, arrow);
+        }
+    }
+
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
-        match read_root(call) {
-            Some(ReadRoot::Field) => {}
-            Some(ReadRoot::Name(id)) => match self.syntax.symbol(id) {
-                Some(symbol) => self.facts.references.read_roots.push(symbol),
-                None => self.facts.references.calls_other = true,
-            },
-            None => self.facts.references.calls_other = true,
-        }
-        let Some(receiver) = self.direct_locator_receiver(call) else {
-            oxc_ast_visit::walk::walk_call_expression(self, call);
-            return;
-        };
-        self.facts.references.bindings.push(receiver);
-        self.facts.locator_receivers.push(receiver);
-        if self.operation_depth != 0 {
-            self.facts.operations.bindings.push(receiver);
-        }
-        if self.await_depth != 0 {
-            self.facts.references.active_bindings.push(receiver);
-            self.facts.operations.active_bindings.push(receiver);
-        }
-        self.operation_depth += 1;
-        for argument in &call.arguments {
-            self.visit_argument(argument);
-        }
-        self.operation_depth -= 1;
+        self.collect_call(call);
+    }
+    fn visit_property_key(&mut self, key: &oxc_ast::ast::PropertyKey<'ast>) {
+        self.coerce_key(key);
+        oxc_ast_visit::walk::walk_property_key(self, key);
+    }
+
+    fn visit_property_definition(&mut self, field: &oxc_ast::ast::PropertyDefinition<'ast>) {
+        self.visit_decorators(&field.decorators);
+        self.field(
+            field.span.start,
+            field.r#static,
+            &field.key,
+            field.value.as_ref(),
+        );
+    }
+
+    fn visit_accessor_property(&mut self, field: &oxc_ast::ast::AccessorProperty<'ast>) {
+        self.visit_decorators(&field.decorators);
+        self.field(
+            field.span.start,
+            field.r#static,
+            &field.key,
+            field.value.as_ref(),
+        );
     }
 
     fn enter_node(&mut self, kind: AstKind<'ast>) {
@@ -132,39 +162,25 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
         if matches!(kind, AstKind::AwaitExpression(_)) {
             self.await_depth += 1;
         }
+        self.enter_execution(kind);
+        let eager = !self.execution.deferred();
         match kind {
             AstKind::IdentifierReference(id) => {
                 if let Some(symbol) = self.syntax.symbol(id) {
-                    self.facts.references.bindings.push(symbol);
-                    if self.operation_depth != 0 {
-                        self.facts.operations.bindings.push(symbol);
-                    }
-                    if self.await_depth != 0 {
-                        self.facts.references.active_bindings.push(symbol);
-                        self.facts.operations.active_bindings.push(symbol);
-                    }
+                    self.record_binding(symbol, true);
                 } else if self.syntax.is_hook_object(id) {
                     self.facts.references.uses_hook_object = true;
-                    if self.await_depth != 0 {
+                    if eager && self.await_depth != 0 {
                         self.facts.references.active_hook_object = true;
                         self.facts.operations.active_hook_object = true;
                     }
                 } else if let Some(symbol) = self.syntax.loop_head_symbol(id) {
-                    if self.await_depth != 0 {
-                        self.facts.references.active_bindings.push(symbol);
-                        self.facts.operations.active_bindings.push(symbol);
-                    }
-                    if self.syntax.is_read(id) {
-                        self.facts.references.bindings.push(symbol);
-                        if self.operation_depth != 0 {
-                            self.facts.operations.bindings.push(symbol);
-                        }
-                    }
+                    self.record_binding(symbol, self.syntax.is_read(id));
                 }
             }
             AstKind::ThisExpression(_) => {
                 self.facts.references.uses_this = true;
-                self.facts.operations.uses_this |= self.operation_depth != 0;
+                self.facts.operations.uses_this |= eager && self.operation_depth != 0;
             }
             _ => {}
         }
@@ -177,20 +193,6 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
         if matches!(kind, AstKind::AwaitExpression(_)) {
             self.await_depth -= 1;
         }
-    }
-}
-
-impl<'ast> References<'_, '_, 'ast> {
-    fn direct_locator_receiver(&self, call: &CallExpression<'ast>) -> Option<SymbolId> {
-        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
-            return None;
-        };
-        if call.optional || member.optional || !LOCATORS.contains(&member.property.name.as_str()) {
-            return None;
-        }
-        let Expression::Identifier(receiver) = member.object.get_inner_expression() else {
-            return None;
-        };
-        self.syntax.symbol(receiver)
+        self.execution.leave(kind);
     }
 }

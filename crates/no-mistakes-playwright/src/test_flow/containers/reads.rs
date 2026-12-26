@@ -64,6 +64,14 @@ pub(super) fn read_root<'a, 'ast>(call: &'a CallExpression<'ast>) -> Option<Read
 }
 
 pub(super) fn is_operation(kind: AstKind<'_>) -> bool {
+    // Literal spreads copy stored values. Getter bodies and evaluated entries
+    // record their own calls. An opaque spread can itself trigger a getter.
+    if let AstKind::SpreadElement(spread) = kind {
+        return !matches!(
+            spread.argument.get_inner_expression(),
+            Expression::ObjectExpression(_) | Expression::ArrayExpression(_)
+        );
+    }
     matches!(
         kind,
         AstKind::CallExpression(_)
@@ -72,5 +80,12 @@ pub(super) fn is_operation(kind: AstKind<'_>) -> bool {
             | AstKind::TaggedTemplateExpression(_)
             | AstKind::StaticMemberExpression(_)
             | AstKind::ComputedMemberExpression(_)
+    )
+}
+
+pub(super) fn is_function(kind: AstKind<'_>) -> bool {
+    matches!(
+        kind,
+        AstKind::Function(_) | AstKind::ArrowFunctionExpression(_)
     )
 }

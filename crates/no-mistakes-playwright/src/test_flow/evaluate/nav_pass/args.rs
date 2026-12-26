@@ -33,6 +33,9 @@ impl<'a> NavPass<'a, '_, '_> {
                 sources.push(Some(arg));
             }
         }
+        if awaited && evaluated.iter().any(super::expr::has_awaited_callback) {
+            return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+        }
         Ok((
             ExpandedArgs {
                 evaluated,
@@ -51,6 +54,12 @@ impl<'a> NavPass<'a, '_, '_> {
         value: &Value,
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        if let Value::Callback(references, usage) = value {
+            return Ok(self.eval_callback(frame, references, *usage).unwrap_or((
+                NavValue::Callback(crate::test_flow::CallbackKind::ImmediateOp),
+                NavCount::Exact(0),
+            )));
+        }
         let (result, mut total) = self.eval_value(frame, value, line)?;
         if let (BindingTarget::Object(_), Value::Container(container)) = (target, value) {
             if let Some(properties) = &container.record {
@@ -74,7 +83,9 @@ pub(super) fn is_tracked(value: &NavValue<'_>) -> bool {
             | NavValue::Number(_)
             | NavValue::Absent
             | NavValue::Registrar
-            | NavValue::Callback
+            | NavValue::Callback(_)
+            | NavValue::PendingCallback
+            | NavValue::CallbackContainer(_)
             | NavValue::OpaqueFixture
     )
 }

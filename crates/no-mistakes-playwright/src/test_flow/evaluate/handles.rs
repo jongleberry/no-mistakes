@@ -84,8 +84,8 @@ const UNTRACKED_ROUTES: &[(Handle, &[&str])] = &[
 
 const TRACKED_HANDLE_PRODUCERS: &[&str] = &["context"];
 
-/// Whether `method` can return a Playwright page, context, browser, frame, or
-/// element handle from a tracked or unknown receiver.
+/// Whether `method` is treated as handing out a Playwright handle. The table it
+/// reads also holds methods that return none, such as `exposeBinding`.
 pub(in crate::test_flow) fn is_handle_producer(method: &str) -> bool {
     !LISTENERS.contains(&method)
         && (TRACKED_HANDLE_PRODUCERS.contains(&method)

@@ -65,16 +65,14 @@ pub(in crate::test_flow::evaluate) fn bind<T: HelperValue>(
                 }
                 for (key, symbol, default) in fields {
                     let value = match record {
-                        Some(record) if record.escaped.get() => T::unknown(),
+                        Some(record) if record.escaped.get() => {
+                            arg.map_or_else(T::unknown, unknown_fill)
+                        }
                         Some(record) => record
                             .get(key)
                             .filter(|value| !value.is_absent())
                             .unwrap_or_else(|| fallback(default)),
-                        None if arg.is_none() => fallback(default),
-                        None if arg.is_some_and(HelperValue::is_opaque_fixture) => {
-                            T::opaque_fixture()
-                        }
-                        None => T::unknown(),
+                        None => arg.map_or_else(|| fallback(default), unknown_fill),
                     };
                     bindings.insert(*symbol, value);
                 }
@@ -98,11 +96,26 @@ fn reject_opaque_destructure<T: HelperValue>(value: &T) -> Result<(), &'static s
     }
 }
 
+fn unknown_fill<T: HelperValue>(value: &T) -> T {
+    if value.is_opaque_fixture() {
+        T::opaque_fixture()
+    } else {
+        match value.callback_kind() {
+            crate::test_flow::CallbackKind::Safe => T::unknown(),
+            kind => T::callback_marker(kind),
+        }
+    }
+}
+
 pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
     bindings: &mut FxHashMap<SymbolId, T>,
     target: &BindingTarget,
     value: T,
 ) -> Result<(), &'static str> {
+    // Assigning an already-started call cannot defer its effects.
+    if super::super::contains_pending_callback(&value) {
+        return Err(super::super::handles::INLINE_CALLBACK);
+    }
     match target {
         BindingTarget::Name(id) => {
             bindings.insert(*id, value);
@@ -117,13 +130,8 @@ pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
                 }
             } else {
                 reject_opaque_destructure(&value)?;
-                let fill = if value.is_opaque_fixture() {
-                    T::opaque_fixture
-                } else {
-                    T::unknown
-                };
                 for id in slots.iter().flatten() {
-                    bindings.insert(*id, fill());
+                    bindings.insert(*id, unknown_fill(&value));
                 }
             }
         }
@@ -135,18 +143,13 @@ pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
                     );
                 }
                 for (key, id) in fields {
-                    let item = record.get(key).unwrap_or_else(T::unknown);
+                    let item = record.get(key).unwrap_or_else(|| unknown_fill(&value));
                     bindings.insert(*id, item);
                 }
             } else {
                 reject_opaque_destructure(&value)?;
-                let fill = if value.is_opaque_fixture() {
-                    T::opaque_fixture
-                } else {
-                    T::unknown
-                };
                 for (_, id) in fields {
-                    bindings.insert(*id, fill());
+                    bindings.insert(*id, unknown_fill(&value));
                 }
             }
         }

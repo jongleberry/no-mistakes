@@ -1,5 +1,4 @@
-use super::helpers::MAX_DEPTH;
-use super::{Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
+use super::{helpers::MAX_DEPTH, Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
 use crate::test_flow::{ContainerFacts, Statement, Value};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use std::rc::Rc;
@@ -31,6 +30,20 @@ impl<'a> Frame<'a> {
         }
     }
 
+    // A pending result can no longer be checked by a later await or return.
+    pub(super) fn discard(
+        &self,
+        value: &Value,
+        line: Option<u32>,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<(), &'static str> {
+        match self.value(value, line, modules, effects)? {
+            Runtime::PendingCallback => Err(super::handles::INLINE_CALLBACK),
+            _ => Ok(()),
+        }
+    }
+
     pub(super) fn value(
         &self,
         value: &Value,
@@ -40,10 +53,7 @@ impl<'a> Frame<'a> {
     ) -> Result<Runtime<'a>, &'static str> {
         Ok(match value {
             Value::Binding(id) => self.bindings.get(id).cloned().unwrap_or(Runtime::Other),
-            Value::Import(import) if modules.expect(self.file, import) => Runtime::Expect,
-            Value::Import(import) if modules.registrar(self.file, import) == Ok(true) => {
-                Runtime::Registrar
-            }
+            Value::Import(import) => self.import_value(import, modules),
             Value::Boolean(value) => Runtime::Boolean(*value),
             Value::Text(text) => Runtime::Text(text.clone()),
             Value::Number(number) => Runtime::Number(*number),
@@ -51,26 +61,23 @@ impl<'a> Frame<'a> {
             Value::Container(container) => {
                 self.eval_container(container, line, modules, effects)?
             }
-            Value::Callback(references, navigates_param) => {
-                if *navigates_param || self.references_fixture(references) {
-                    return Err(super::handles::INLINE_CALLBACK);
-                }
-                Runtime::Callback
-            }
+            Value::Callback(references, param_use) => self.eval_callback(references, *param_use)?,
             Value::OpaqueFixture => Runtime::OpaqueFixture,
-            Value::PromiseAll(elements, awaited) => {
-                self.eval_promise_all(elements, *awaited, line, modules, effects)?
+            Value::PromiseAll(elements, _) => {
+                self.eval_promise_all(elements, line, modules, effects)?
             }
             Value::Member(owner, name) => {
                 let receiver = self.value(owner, line, modules, effects)?;
                 self.member(receiver, name, line, modules, effects)?
             }
+            Value::ConsoleLog(method, args) => {
+                self.console_log(method, args, line, modules, effects)?
+            }
             Value::Call(callee, args, awaited) => {
                 self.call(callee, args, *awaited, line, modules, effects)?
             }
-            Value::New(import, args) => {
-                self.construct(import.as_ref(), args, line, modules, effects)?
-            }
+            Value::Await(inner) => self.eval_await(inner, line, modules, effects)?,
+            Value::New(callee, args) => self.construct(callee, args, line, modules, effects)?,
             Value::Template(operations, _) => {
                 if self.references_fixture_op(operations) {
                     return Err(
@@ -81,6 +88,20 @@ impl<'a> Frame<'a> {
             }
             _ => Runtime::Other,
         })
+    }
+
+    fn import_value(
+        &self,
+        import: &crate::schema::ImportRef,
+        modules: &dyn Modules<'a>,
+    ) -> Runtime<'a> {
+        if modules.expect(self.file, import) {
+            Runtime::Expect
+        } else if modules.registrar(self.file, import) == Ok(true) {
+            Runtime::Registrar
+        } else {
+            Runtime::Other
+        }
     }
 
     fn eval_container(
@@ -99,17 +120,22 @@ impl<'a> Frame<'a> {
             return Ok(Runtime::Sequence(values.into()));
         }
         let trial = super::trial::resolve_trial(&self.bindings, container.trial);
-        Ok(if self.references_tracked(&container.references) {
-            Runtime::ContainerWithFixture { trial }
-        } else {
-            Runtime::Options(trial)
+        let tracked = self.references_tracked(&container.references);
+        if tracked || container.getter_may_act(&self.bindings) {
+            return Ok(Runtime::ContainerWithFixture {
+                trial,
+                getter_only: !tracked,
+            });
+        }
+        Ok(Runtime::Options {
+            trial,
+            callback: self.references_callback_kind(&container.references),
         })
     }
 
     fn eval_promise_all(
         &self,
         elements: &[Value],
-        awaited: bool,
         line: Option<u32>,
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
@@ -119,19 +145,27 @@ impl<'a> Frame<'a> {
         let unchecked_before = effects.unchecked.len();
         let values = elements
             .iter()
-            .map(|element| self.value(element, line, modules, effects))
+            .map(|element| {
+                if let Value::Callback(refs, usage) = element {
+                    return Ok(self
+                        .eval_callback(refs, *usage)
+                        .unwrap_or(Runtime::Callback(
+                            crate::test_flow::CallbackKind::ImmediateOp,
+                        )));
+                }
+                self.value(element, line, modules, effects)
+            })
             .collect::<Result<Vec<_>, _>>()?;
+        if values.iter().any(super::contains_pending_callback) {
+            return Err(super::handles::INLINE_CALLBACK);
+        }
         if effects.navigations > navs_before && effects.confirmations > confirmations_before {
             effects.unchecked.truncate(unchecked_before);
             return Err(
                 "could not establish the order of navigation and assertion inside Promise.all",
             );
         }
-        Ok(if awaited {
-            Runtime::Sequence(values.into())
-        } else {
-            Runtime::Other
-        })
+        Ok(Runtime::Sequence(values.into()))
     }
 
     pub(super) fn in_object(

@@ -38,7 +38,7 @@ pub(super) fn trial_action(
 
 fn written_trial(options: &Runtime<'_>) -> Option<bool> {
     match options {
-        Runtime::Options(trial) | Runtime::ContainerWithFixture { trial } => *trial,
+        Runtime::Options { trial, .. } | Runtime::ContainerWithFixture { trial, .. } => *trial,
         Runtime::Absent => Some(false),
         _ => None,
     }

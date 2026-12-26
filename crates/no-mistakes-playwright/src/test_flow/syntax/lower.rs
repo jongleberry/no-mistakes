@@ -1,5 +1,5 @@
-use super::{callback, Syntax};
-use crate::test_flow::{BindingTarget, LowerError, Trial, Value};
+use super::Syntax;
+use crate::test_flow::{BindingTarget, LowerError, Value};
 use oxc_ast::ast::{
     Argument, ArrayExpressionElement, BindingPattern, CallExpression, Expression, Statement,
 };
@@ -76,22 +76,50 @@ impl Syntax<'_, '_> {
         }
     }
 
-    pub(super) fn promise_all(
+    pub(super) fn lower_call(
+        &self,
+        call: &CallExpression<'_>,
+        awaited: bool,
+    ) -> Result<Value, LowerError> {
+        if let Some(method) =
+            super::callback::console_method(call, self.semantic).filter(|_| !awaited)
+        {
+            let args = self.lower_arguments(&call.arguments, Self::logged_value)?;
+            return Ok(Value::ConsoleLog(method.into(), args));
+        }
+        if let Some(promise_all) = self.promise_all(call, awaited) {
+            return promise_all;
+        }
+        let callee = Box::new(self.value(&call.callee)?);
+        Ok(Value::Call(
+            callee,
+            self.arguments(&call.arguments)?,
+            awaited,
+        ))
+    }
+
+    pub(in crate::test_flow) fn is_promise_all(&self, call: &CallExpression<'_>) -> bool {
+        matches!(call.callee.get_inner_expression(), Expression::StaticMemberExpression(member)
+            if !member.optional && member.property.name == "all"
+            && matches!(member.object.get_inner_expression(), Expression::Identifier(id)
+                if id.name == "Promise" && super::callback::is_unshadowed_global(id, self.semantic)))
+    }
+
+    fn promise_all(
         &self,
         call: &CallExpression<'_>,
         awaited: bool,
     ) -> Option<Result<Value, LowerError>> {
-        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
-            return None;
-        };
-        if member.optional || member.property.name != "all" {
+        if !self.is_promise_all(call) {
             return None;
         }
-        let Expression::Identifier(id) = member.object.get_inner_expression() else {
-            return None;
-        };
-        if id.name != "Promise" || self.symbol(id).is_some() {
-            return None;
+        if let [Argument::Identifier(id)] = call.arguments.as_slice() {
+            let symbol = self.symbol(id)?;
+            if matches!(self.semantic.symbol_declaration(symbol).kind(), oxc_ast::AstKind::VariableDeclarator(decl)
+                if matches!(decl.init.as_ref().map(Expression::get_inner_expression), Some(Expression::ArrayExpression(_))))
+            {
+                return Some(Ok(Value::Binding(symbol)));
+            }
         }
         let [Argument::ArrayExpression(array)] = call.arguments.as_slice() else {
             return None;
@@ -137,33 +165,26 @@ impl Syntax<'_, '_> {
         }
     }
 
-    pub(super) fn arguments(
+    pub(super) fn arguments(&self, arguments: &[Argument<'_>]) -> Result<Vec<Value>, LowerError> {
+        self.lower_arguments(arguments, Self::value)
+    }
+
+    pub(super) fn lower_arguments(
         &self,
         arguments: &[Argument<'_>],
-        call_awaited: bool,
+        lower: impl Fn(&Self, &Expression<'_>) -> Result<Value, LowerError>,
     ) -> Result<Vec<Value>, LowerError> {
         arguments
             .iter()
             .map(|arg| match arg {
                 Argument::SpreadElement(spread) => {
-                    Ok(Value::Spread(Box::new(self.value(&spread.argument)?)))
+                    Ok(Value::Spread(Box::new(lower(self, &spread.argument)?)))
                 }
                 _ => {
                     let expr = arg.as_expression().ok_or_else(|| {
                         self.err(arg.span().start, "could not lower a call argument")
                     })?;
-                    let inner = expr.get_inner_expression();
-                    if matches!(
-                        inner,
-                        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
-                    ) {
-                        return Ok(Value::Callback(
-                            crate::test_flow::containers::collect(self, inner, Trial::Absent)
-                                .references,
-                            callback::uses_own_param(inner, self.semantic, call_awaited),
-                        ));
-                    }
-                    self.value(expr)
+                    lower(self, expr)
                 }
             })
             .collect()

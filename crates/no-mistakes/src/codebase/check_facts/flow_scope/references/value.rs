@@ -1,0 +1,41 @@
+use super::{import, Emit, Role, SymbolId, Value};
+
+pub(super) fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>) {
+    match v {
+        Value::Import(reference) => import(reference, Role::Assertion, emit),
+        Value::Member(owner, _) | Value::Spread(owner) | Value::Await(owner) => {
+            value(owner, emit, callees);
+        }
+        Value::PromiseAll(elements, _) | Value::ConsoleLog(_, elements) => {
+            elements.iter().for_each(|el| value(el, emit, callees));
+        }
+        Value::Container(container) => {
+            let fields = container.record.iter().flatten().map(|(_, f)| f);
+            for item in container.elements.iter().flatten().chain(fields) {
+                value(item, emit, callees);
+            }
+        }
+        Value::Call(callee, args, _) => {
+            if let Value::Binding(symbol) = callee.as_ref() {
+                callees.push(*symbol);
+            }
+            value(callee, emit, callees);
+            args.iter().for_each(|arg| value(arg, emit, callees));
+        }
+        Value::New(callee, args) => {
+            if let Value::Import(reference) = callee.as_ref() {
+                import(reference, Role::Class, emit);
+            }
+            args.iter().for_each(|arg| value(arg, emit, callees));
+        }
+        Value::Binding(_)
+        | Value::This
+        | Value::Boolean(_)
+        | Value::Text(_)
+        | Value::Number(_)
+        | Value::Callback(..)
+        | Value::Template(..)
+        | Value::OpaqueFixture
+        | Value::Other => {}
+    }
+}

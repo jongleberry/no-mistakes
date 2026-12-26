@@ -1,8 +1,10 @@
+mod value;
 use super::super::CheckFileFacts;
 use crate::playwright::test_flow::{FileFacts, Statement, TestBody, Value};
 use no_mistakes_playwright::schema::ImportRef;
 use oxc_semantic::SymbolId;
 use std::collections::BTreeSet;
+use value::value;
 
 #[derive(Clone, Eq, PartialEq, Ord, PartialOrd)]
 pub(super) enum Key {
@@ -150,36 +152,6 @@ fn statements(body: &[Statement], emit: &mut Emit<'_>, callees: &mut Vec<SymbolI
                 }
             }
         }
-    }
-}
-
-fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>) {
-    match v {
-        Value::Import(reference) => import(reference, Role::Assertion, emit),
-        Value::Member(owner, _) | Value::Spread(owner) => value(owner, emit, callees),
-        Value::PromiseAll(elements, _) => elements.iter().for_each(|el| value(el, emit, callees)),
-        Value::Container(container) => {
-            let fields = container.record.iter().flatten().map(|(_, f)| f);
-            for item in container.elements.iter().flatten().chain(fields) {
-                value(item, emit, callees);
-            }
-        }
-        Value::Call(_, args, _) | Value::New(_, args) => {
-            match v {
-                Value::Call(callee, _, _) => {
-                    if let Value::Binding(symbol) = **callee {
-                        callees.push(symbol);
-                    }
-                    value(callee, emit, callees);
-                }
-                Value::New(Some(reference), _) => import(reference, Role::Class, emit),
-                _ => {}
-            }
-            for arg in args {
-                value(arg, emit, callees);
-            }
-        }
-        _ => {}
     }
 }
 

@@ -4,8 +4,11 @@ use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{Expression, IdentifierReference, Statement};
 use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
-
 mod callback;
+pub(super) use callback::{
+    console_method, forwards_handle_call, is_sync_builtin_call, method_use, param_use,
+};
+mod console;
 mod control_flow;
 mod lower;
 mod patterns;
@@ -137,29 +140,24 @@ impl Syntax<'_, '_> {
                 member.property.name.to_string(),
             ),
             Expression::AwaitExpression(await_expr) => {
-                return self.expression(await_expr.argument.get_inner_expression(), true);
-            }
-            Expression::CallExpression(call) if !call.optional => {
-                if let Some(promise_all) = self.promise_all(call, awaited) {
-                    return promise_all;
+                let inner = await_expr.argument.get_inner_expression();
+                if matches!(
+                    inner,
+                    Expression::CallExpression(_) | Expression::AwaitExpression(_)
+                ) {
+                    return self.expression(inner, true);
                 }
-                Value::Call(
-                    Box::new(self.value(&call.callee)?),
-                    self.arguments(&call.arguments, awaited)?,
-                    awaited,
-                )
+                Value::Await(Box::new(self.value(inner)?))
             }
-            Expression::NewExpression(call) => {
-                let import = match self.value(&call.callee)? {
-                    Value::Import(import) => Some(import),
-                    _ => None,
-                };
-                Value::New(import, self.arguments(&call.arguments, false)?)
-            }
+            Expression::CallExpression(call) if !call.optional => self.lower_call(call, awaited)?,
+            Expression::NewExpression(call) => Value::New(
+                Box::new(self.value(&call.callee)?),
+                self.arguments(&call.arguments)?,
+            ),
             Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
                 Value::Callback(
                     super::containers::collect(self, expression, Trial::Absent).references,
-                    callback::uses_own_param(expression, self.semantic, true),
+                    callback::param_use(expression, self.semantic),
                 )
             }
             Expression::ObjectExpression(object) => {
@@ -190,4 +188,13 @@ impl Syntax<'_, '_> {
             }
         })
     }
+}
+
+pub(super) fn inert_predicate(callee: &Expression<'_>) -> bool {
+    callee.is_specific_id("Boolean")
+        || callee.is_specific_member_access("Array", "isArray")
+        || callee.is_specific_member_access("Object", "is")
+        || ["isNaN", "isFinite", "isInteger", "isSafeInteger"]
+            .iter()
+            .any(|name| callee.is_specific_member_access("Number", name))
 }

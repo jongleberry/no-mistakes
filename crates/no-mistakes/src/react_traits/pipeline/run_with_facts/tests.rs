@@ -7,6 +7,40 @@ use crate::react_traits::report::types::{ComponentRef, Environment, FetchCall};
 
 mod suppression;
 
+#[test]
+fn prepared_fetch_indirection_keeps_source_locations_and_hides_reexports() {
+    let root = fixture("fetch-indirection");
+    let shared = crate::codebase::check_facts::collect_check_facts(
+        &root,
+        crate::codebase::ts_source::discover_visible_paths(&root),
+        crate::codebase::check_facts::CheckFactPlan {
+            react: true,
+            ..Default::default()
+        },
+    );
+    let config = FileConfig {
+        frontend_root: Some("src".into()),
+        assert_no_fetch: Some(true),
+    };
+    let targets = ["src/View.tsx".into(), "src/index.ts".into()];
+    let rows = with_session(&root, &config, &targets, &shared, None).unwrap();
+    assert_eq!(rows.len(), 9);
+    let barrel = rows.iter().find(|row| row.facts.name == "Barrel").unwrap();
+    assert_eq!(
+        barrel.inherited_fetch_locations,
+        [("src/Leaf.tsx".to_string(), 2)]
+    );
+    let helper = rows.iter().find(|row| row.facts.name == "Helper").unwrap();
+    assert_eq!(helper.facts.fetches[0].line, 9);
+    let report = analyze(&root, &config, &targets, &shared).unwrap();
+    assert_eq!(report.len(), rows.len());
+    assert!(report.iter().any(|row| row.name == "Barrel"
+        && row
+            .inherited_from_children
+            .as_ref()
+            .is_some_and(|facts| facts.has_fetch)));
+}
+
 fn analyze(
     root: &Path,
     file_config: &FileConfig,
@@ -82,6 +116,7 @@ fn facts(entries: Vec<(PathBuf, Vec<ComponentFacts>)>) -> CheckFactMap {
                     std::sync::Arc::new(CheckFileFacts {
                         react: Some(
                             FileAnalysis {
+                                forwards: Vec::new(),
                                 components: components.into(),
                             }
                             .into(),

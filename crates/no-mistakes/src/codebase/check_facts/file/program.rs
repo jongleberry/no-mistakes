@@ -66,6 +66,7 @@ pub(crate) fn collect_with_postgres(
         || plan.graph.react)
         .then(|| {
             Arc::new(FileAnalysis {
+                forwards: FileAnalysis::forwards(program),
                 components: Arc::clone(&ts.react_components),
             })
         });

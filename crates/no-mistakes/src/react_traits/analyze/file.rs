@@ -37,8 +37,9 @@ pub(crate) fn analyze_file(
         SourceStore::read_prepared_or_open(sources, abs_path).map_err(|error| {
             Unread::source(format!("failed to read {}: {error}", abs_path.display()))
         })?;
-    session.read_program(abs_path, &source, |program, text| {
-        analyze_program(abs_path, root, text, program)
+    session.read_program(abs_path, &source, |program, text| FileAnalysis {
+        forwards: FileAnalysis::forwards(program),
+        components: analyze_program(abs_path, root, text, program),
     })
 }
 
@@ -48,7 +49,7 @@ pub(crate) fn collect_components(
     program: &oxc_ast::ast::Program<'_>,
     context: &TsFactContext,
 ) -> Arc<Vec<ComponentFacts>> {
-    analyze_program(path, &context.root, source, program).components
+    analyze_program(path, &context.root, source, program)
 }
 
 pub(crate) fn analyze_program(
@@ -56,12 +57,10 @@ pub(crate) fn analyze_program(
     root: &Path,
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
-) -> FileAnalysis {
+) -> Arc<Vec<ComponentFacts>> {
     let component_defs = extract_components(program);
     if component_defs.is_empty() && allow_empty_component_return!() {
-        return FileAnalysis {
-            components: Arc::new(Vec::new()),
-        };
+        return Arc::new(Vec::new());
     }
     record_react_detail_pass!();
     let rel_path = relative_string(root, abs_path);
@@ -102,7 +101,12 @@ pub(crate) fn analyze_program(
             let uses_suspense = hits.uses_suspense_jsx[i];
             let component_fetches = fetches
                 .iter()
-                .filter(|(span, _)| span.start >= def.span.start && span.end <= def.span.end)
+                .filter(|(span, _)| {
+                    def.span.contains_inclusive(*span)
+                        || hits.helpers[i]
+                            .iter()
+                            .any(|helper| helper.contains_inclusive(*span) && hits.direct(*span))
+                })
                 .map(|(_, f)| FetchCall {
                     file: f.file.clone(),
                     exported_name: f.cached_function.clone(),
@@ -139,7 +143,5 @@ pub(crate) fn analyze_program(
         components
     };
 
-    FileAnalysis {
-        components: components.into(),
-    }
+    components.into()
 }

@@ -49,6 +49,7 @@ pub(crate) fn run_with_session(
     let files = target_files(&root, file_config, targets, shared.files())?;
     let PreparedFiles {
         components: file_cache,
+        reported,
         unread,
     } = files::prepare(&root, shared, resolution);
     let child_path_index = child_path_index(&root, &file_cache);
@@ -61,7 +62,7 @@ pub(crate) fn run_with_session(
         let Some(components) = file_cache.get(&file).cloned() else {
             continue;
         };
-        for mut facts in components.iter().cloned() {
+        for mut facts in components[..reported[&file]].iter().cloned() {
             if !unread.is_empty() {
                 let failures = prerequisites::child_failures(
                     &facts,

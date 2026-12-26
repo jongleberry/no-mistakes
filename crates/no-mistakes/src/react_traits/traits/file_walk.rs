@@ -11,6 +11,7 @@ use oxc_ast::ast::{
     ReturnStatement, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
+mod declaration;
 mod followed;
 mod hits;
 mod wrappers;
@@ -19,10 +20,6 @@ use oxc_span::Span;
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-
-fn within(node_span: Span, component_span: Span) -> bool {
-    node_span.start >= component_span.start && node_span.end <= component_span.end
-}
 
 struct FileTraitVisitor<'a> {
     wrappers: wrappers::Wrappers<'a>,
@@ -56,15 +53,17 @@ impl FileTraitVisitor<'_> {
         self.spans
             .iter()
             .enumerate()
-            .filter_map(|(i, span)| within(node, *span).then_some(i))
+            .filter_map(|(i, span)| span.contains_inclusive(node).then_some(i))
             .collect()
     }
 }
 
 impl<'a> Visit<'a> for FileTraitVisitor<'a> {
     fn visit_function(&mut self, f: &Function<'a>, flags: ScopeFlags) {
+        self.followed.enter(f.span, self.spans, &mut self.hits);
         let outer = self.returns.take();
         walk::walk_function(self, f, flags);
+        self.followed.leave();
         if !f.generator && self.returns == Some(true) {
             self.hits.null_only.insert(f.span);
         }
@@ -72,8 +71,10 @@ impl<'a> Visit<'a> for FileTraitVisitor<'a> {
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        self.followed.enter(arrow.span, self.spans, &mut self.hits);
         let outer = self.returns.take();
         walk::walk_arrow_function_expression(self, arrow);
+        self.followed.leave();
         if arrow.get_expression().map(is_null).or(self.returns) == Some(true) {
             self.hits.null_only.insert(arrow.span);
         }
@@ -99,6 +100,7 @@ impl<'a> Visit<'a> for FileTraitVisitor<'a> {
     fn visit_call_expression(&mut self, expr: &oxc_ast::ast::CallExpression<'a>) {
         let sets_state = state::call_sets_state(expr);
         let uses_memo = memo::call_is_use_memo(expr);
+        self.followed.call(expr);
         if sets_state || uses_memo {
             for i in self.containing_indices(expr.span) {
                 self.hits.has_state[i] |= sets_state;
@@ -186,12 +188,11 @@ pub(crate) fn collect_file_trait_hits(
     };
     visitor.visit_program(program);
     let mut hits = visitor.hits;
+    hits.helpers = visitor.followed.helpers(program);
     hits.followed = visitor.followed.finish(defs, same_file);
     declaration::fill_declaration_traits(program, defs, &mut hits);
     hits
 }
-
-mod declaration;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

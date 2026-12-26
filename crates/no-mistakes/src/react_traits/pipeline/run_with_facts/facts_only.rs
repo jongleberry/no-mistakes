@@ -22,6 +22,7 @@ pub(super) fn run(
     let files = super::target_files(&root, file_config, targets, shared.files())?;
     let PreparedFiles {
         components: file_cache,
+        reported,
         unread,
     } = super::files::prepare(&root, shared, resolution);
     let child_path_index = super::child_path_index(&root, &file_cache);
@@ -39,7 +40,7 @@ pub(super) fn run(
         let Some(components) = file_cache.get(&file) else {
             continue;
         };
-        for mut facts in components.iter().cloned() {
+        for mut facts in components[..reported[&file]].iter().cloned() {
             let mut agg =
                 aggregate_children(&facts, &file_cache, &child_path_index, &mut HashSet::new());
             if !unread.is_empty() {

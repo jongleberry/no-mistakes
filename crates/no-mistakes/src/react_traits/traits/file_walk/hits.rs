@@ -4,6 +4,8 @@ use oxc_span::Span;
 /// What one walk of a file found, per component.
 pub(crate) struct FileTraitHits {
     pub null_only: crate::fx::FxHashSet<Span>,
+    pub helpers: Vec<Vec<Span>>,
+    pub(super) nested: Vec<Span>,
     pub has_state: Vec<bool>,
     pub passes_props: Vec<bool>,
     pub uses_memo: Vec<bool>,
@@ -16,9 +18,19 @@ pub(crate) struct FileTraitHits {
 }
 
 impl FileTraitHits {
+    /// Calls in a nested callback need not run when its outer function runs.
+    pub(crate) fn direct(&self, span: Span) -> bool {
+        let end = self.nested.partition_point(|f| f.start <= span.start);
+        self.nested[..end]
+            .last()
+            .is_none_or(|f| !f.contains_inclusive(span))
+    }
+
     pub(super) fn new(components: usize) -> Self {
         Self {
             null_only: crate::fx::fx_set(),
+            helpers: Vec::new(),
+            nested: Vec::new(),
             has_state: vec![false; components],
             passes_props: vec![false; components],
             uses_memo: vec![false; components],

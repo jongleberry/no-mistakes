@@ -4,6 +4,21 @@
 use std::path::PathBuf;
 use std::process::Command;
 
+#[test]
+fn named_barrel_and_helper_fetches() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-components/fetch-indirection/fixture");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["react", "check", "--root"])
+        .arg(root)
+        .args(["--assert-no-fetch", "src/View.tsx", "src/index.ts", "--json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let rows: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    insta::assert_snapshot!(serde_json::to_string_pretty(&rows).unwrap());
+}
+
 /// The exit code, the findings (null when there are none) and stderr.
 fn check(page: &str) -> (Option<i32>, serde_json::Value, String) {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(

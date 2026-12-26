@@ -1,5 +1,8 @@
 # Native annotation scope comparison
 
+The workflow that ran these scripts for #3088 has been removed, so nothing in CI
+runs them now. The description below records how that comparison worked.
+
 The pull-request workflow uses an event-driven dependency → executable →
 measurement DAG on `macos-15`. Each build phase has a 30-minute job deadline and
 a 24-minute compiler subprocess cap. Base and candidate are separate matrix
@@ -51,5 +54,4 @@ Run validation locally with:
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s .github/scripts/annotation-scope-performance -p 'test_*.py'
-actionlint .github/workflows/annotation-scope-performance.yml
 ```

@@ -17,27 +17,24 @@ pub(crate) fn mapped_index(
     snapshot: &VisiblePathSnapshot,
 ) -> super::context::RouteIndex {
     let mut index = route_index(root, routes);
-    if let Some((path, mappings)) = app_mappings(root, settings, facts, snapshot) {
-        let Some(package) = path.parent() else {
-            return index;
-        };
+    if let Some((package, entries)) = app_mappings(root, settings, facts, snapshot) {
+        let classifier = snapshot.classifier_for(root);
+        let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
+        let path = &entries.path;
         index.next_config = Some(path.clone());
-        if mappings.incomplete {
-            let file = crate::codebase::ts_source::relative_slash_path(root, &path);
+        if entries.incomplete {
+            let file = crate::codebase::ts_source::relative_slash_path(root, path);
             index.config_warning = Some(format!("{file}: could not resolve all Next.js redirects or rewrites. Use unconditional literal local paths."));
         }
-        for (source, phase) in &mappings.unresolved {
+        for (source, phase) in &entries.unresolved {
             index.mappings.insert(source.clone(), None);
             if *phase == Phase::Fallback {
                 index.fallback.insert(source.clone());
             }
         }
-        let entries = &mappings.entries;
-        if entries.is_empty() && mappings.unresolved.is_empty() {
+        if entries.entries.is_empty() && entries.unresolved.is_empty() {
             return index;
         }
-        let classifier = snapshot.classifier_for(root);
-        let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
         let exists = |file: &Path| {
             classifier
                 .classification_for(file)
@@ -55,9 +52,10 @@ pub(crate) fn mapped_index(
             let key = path.to_ascii_lowercase();
             if matches!(
                 entries
+                    .entries
                     .get(&key)
                     .map(|(_, phase)| phase)
-                    .or_else(|| mappings.unresolved.get(&key)),
+                    .or_else(|| entries.unresolved.get(&key)),
                 Some(Phase::After | Phase::Fallback)
             ) {
                 index.before_rewrites.insert(path.to_owned(), page);
@@ -89,7 +87,7 @@ pub(crate) fn mapped_index(
         }
         let handlers = route_index(root, &handlers);
         let public = |url: &str| exists(&package.join("public").join(url.trim_start_matches('/')));
-        for (source, (destination, phase)) in entries {
+        for (source, (destination, phase)) in &entries.entries {
             if *phase == Phase::Fallback {
                 index.fallback.insert(source.clone());
             }
@@ -138,7 +136,7 @@ fn app_mappings<'a>(
         return None;
     }
     let entries = facts.get_ts_facts(&path)?.next_mappings.as_deref()?;
-    Some((path, entries))
+    (!entries.is_empty()).then(|| (package.to_owned(), entries))
 }
 
 pub(crate) fn retain_browser_routes(

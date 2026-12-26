@@ -237,3 +237,40 @@ fn unresolved_after_files_preserves_the_static_page() {
         .unwrap()
         .contains("next.config.ts"));
 }
+
+#[test]
+fn partial_alias_warns_without_selecting_a_spec_on_config_change() {
+    let fixture = materialize("../test-cases/playwright", "larch-case");
+    let root = fixture.path().to_str().unwrap();
+    let plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root,
+        "--changed-file",
+        "next.config.ts",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(
+        plan["selected_tests"].as_array().unwrap().len(),
+        1,
+        "{plan}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"],
+        "specs/alias.spec.ts"
+    );
+    assert!(
+        plan["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(
+                |warning| warning["type"] == "playwright-navigation-unresolved"
+                    && warning["file"] == "specs/partial.spec.ts"
+            ),
+        "{plan}"
+    );
+}

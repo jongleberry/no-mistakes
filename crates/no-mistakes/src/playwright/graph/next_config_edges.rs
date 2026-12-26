@@ -40,3 +40,20 @@ pub(super) fn dependencies(
         .map(|(spec, _)| dependency(spec));
     pages.chain(opened).collect()
 }
+
+// Config candidates explain omissions without creating a proven route edge.
+pub(super) fn possible(index: &RouteIndex, url: Option<&str>) -> Option<std::path::PathBuf> {
+    use no_mistakes_playwright::matcher;
+    let config = index.next_config.as_ref()?;
+    let folded = url.map(str::to_ascii_lowercase);
+    let reference = folded.as_deref().map(matcher::reference_segments);
+    index
+        .proven_aliases
+        .iter()
+        .any(|source| {
+            reference.as_ref().is_none_or(|parts| {
+                matcher::can_match_segments(parts, &matcher::pattern_segments(source))
+            })
+        })
+        .then(|| config.clone())
+}

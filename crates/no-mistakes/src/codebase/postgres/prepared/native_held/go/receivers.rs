@@ -51,10 +51,12 @@ pub(super) fn lower_callee_effects(call: Node<'_>, ctx: &GoCtx<'_>, out: &mut Ve
     if lower_computed_receiver(call, ctx, out) {
         return;
     }
-    if let Some(func) = call
-        .child_by_field_name("function")
-        .filter(|f| !matches!(f.kind(), "identifier" | "func_literal" | "selector_expression"))
-    {
+    if let Some(func) = call.child_by_field_name("function").filter(|f| {
+        !matches!(
+            f.kind(),
+            "identifier" | "func_literal" | "selector_expression"
+        )
+    }) {
         extract_expr_effects(func, ctx, out);
     }
 }

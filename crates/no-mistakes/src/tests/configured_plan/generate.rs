@@ -22,11 +22,13 @@ pub(super) fn generate_configured_plan_with_prepared(
         let (graph, _) = graph::prepared_graph(prepared, timing.as_deref_mut())?;
         cargo_plan_targets::build_cargo_plan_view(args, prepared, graph, discovered_tests, changed_files)
     }).transpose()?;
+    let cargo_deleted = cargo_view.as_ref().map(|_| cargo_plan::deleted::cargo_deleted_files(&prepared.collected, changed_files, root));
+    let deleted_files = cargo_deleted.as_deref().unwrap_or(deleted_files);
     let early_outcome = crate::perf_trace::trace("tests_plan.fallback", || -> Result<_> {
         let env = configured_environment(args, framework, config)?;
         // A possible Cargo host must not suppress a configured trigger for source edits.
         let fallback_tests = cargo_view.as_ref().map_or(discovered_tests, |view| &view.unfiltered_discovered);
-        let all_tests = fallback_tests.tests.clone();
+        let all_tests = &fallback_tests.tests;
         let vitest_setup_warnings = vitest_setup_fallback::framework_warnings(
             framework, root, prepared.setup_projects(framework),
         );
@@ -37,32 +39,30 @@ pub(super) fn generate_configured_plan_with_prepared(
             root, config, framework, changed_files, &all_test_set, prepared,
         )?;
         let global_config_fallback = effective_global_config_fallback(&env, args);
-        if let Some(request) = early_fallback_request(EarlyFallbackInputs {
+        let request = early_fallback_request(EarlyFallbackInputs {
             args, framework, env: &env, global_config_fallback, changed_files,
             forced_fallback: forced_fallback.as_ref(),
             dependency_fallback: dependency_triggers.fallback.as_ref(),
             limit: limit_count(effective_limit.as_ref(), all_tests.len()).unwrap_or(all_tests.len()),
             has_limit: has_global_limit,
-        }) {
-            let mut plan = fallback_plan(root, &all_tests, request);
-            plan.warnings.extend(vitest_setup_warnings);
-            plan.warnings.extend(dependency_triggers.warnings);
+        });
+        let all_plan = request.map(|request| {
+            let mut plan = fallback_plan(root, all_tests, request);
+            plan.warnings.extend(vitest_setup_warnings.iter().cloned());
+            plan.warnings.extend(dependency_triggers.warnings.iter().cloned());
             attach_targets(&mut plan, root, fallback_tests);
             plan.warnings.extend(prepared.tsconfig_warnings(Some(framework)));
-            return Ok(Ok(plan));
-        }
-        Ok(Err((
-            env, effective_limit, all_tests, vitest_setup_warnings, all_test_set,
-            has_global_limit, dependency_triggers, global_config_fallback,
-        )))
+            plan
+        });
+        Ok((env, effective_limit, vitest_setup_warnings, all_test_set, has_global_limit,
+            dependency_triggers, global_config_fallback, all_plan))
     })?;
-    let (
-        env, effective_limit, _all_tests, vitest_setup_warnings, all_test_set,
-        has_global_limit, dependency_triggers, global_config_fallback,
-    ) = match early_outcome {
-        Ok(plan) => return Ok(plan),
-        Err(state) => state,
-    };
+    let (env, effective_limit, vitest_setup_warnings, all_test_set, has_global_limit,
+        dependency_triggers, global_config_fallback, all_plan) = early_outcome;
+    // Only native deletions need tracing when configuration already chose the suite.
+    if deleted_files.is_empty() || !native_fallback_lang::is_native_framework(framework) {
+        if let Some(plan) = all_plan { return Ok(plan); }
+    }
     let (graph, json_assets) = graph::prepared_graph(prepared, timing)?;
     let discovered_tests = cargo_view
         .as_ref()
@@ -170,8 +170,6 @@ pub(super) fn generate_configured_plan_with_prepared(
     if framework == TestFramework::Dotnet {
         owners.direct.extend(changed_files.iter().map(|path| relative_path(root, path)));
     }
-    let cargo_deleted = cargo_view.as_ref().map(|_| cargo_plan::deleted::cargo_deleted_files(&prepared.collected, changed_files, root));
-    let deleted_files = cargo_deleted.as_deref().unwrap_or(deleted_files);
     let mut plan = finish_configured_plan(FinalizeInputs {
         owners: &mut owners,
         framework, root, config, changed_files, deleted_files, discovered_tests, graph,
@@ -181,6 +179,10 @@ pub(super) fn generate_configured_plan_with_prepared(
         global_config_fallback, global_limit, has_global_limit,
         lockfile_seed_result, vitest_setup_fallback, selection,
     })?;
+    if let Some(mut all) = all_plan {
+        all.warnings.extend(plan.warnings.into_iter().filter(|w| w.r#type == native_fallback::UNTRACED_DELETED_FILE_WARNING));
+        return Ok(all);
+    }
     if framework == TestFramework::Playwright {
         plan.warnings.extend(crate::playwright::navigation_warnings::for_selection(
             root, graph, changed_files, discovered_tests, &plan.selected_tests,

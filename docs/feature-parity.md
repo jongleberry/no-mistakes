@@ -1341,7 +1341,9 @@ globs.
 Kotlin support is a language frontend for configured `tests.kotlin.packages`.
 Empty lists disable the extractor; Gradle does not determine package ownership and the list
 is not folded into `tests.java`. Exact `import com.example.User` statements
-emit `kotlin-import`. Star imports are non-edges. Optional `as` aliases still
+emit `kotlin-import`. A star import creates no import edge and does not resolve
+type references. A call to a top-level function resolved through a star
+import creates a `kotlin-ref` edge. Optional `as` aliases still
 record the original fully-qualified class name. Without an import, `tests plan kotlin` follows
 parsed references to types and calls to top-level functions in the same
 package through `kotlin-ref` edges. Those edges alone do not cancel the
@@ -1372,7 +1374,7 @@ class Users {
 ```
 
 `@GetMapping(PREFIX)`, `@GetMapping`, extra mapping attributes after the path,
-`import com.example.*`, top-level properties, multi-class
+type references relying on `import com.example.*`, top-level properties, multi-class
 `@RequestMapping` prefixes, and annotation examples inside raw strings are
 non-edges. The Kotlin queue cell is declined because no language-specific producer or
 worker is documented. Native fallback is `build.gradle` / `build.gradle.kts` plus
@@ -1434,8 +1436,8 @@ Nested brace aliases, wildcard imports, same-package refs without
 blocks, and `mix.lock` / `config.exs` native fallback are non-edges. The Elixir queue cell is declined because no
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
-`mix.exs` plus non-test `.ex` files under configured apps. Any `.ex`/`.exs`
-under `/test/` is non-production. `*_test.exs` is the test suffix.
+`mix.exs` plus `.ex` files under configured apps and `.exs` helpers under
+`test/`. Only `*_test.exs` files count as tests there.
 
 ## Dart, Flutter
 
@@ -1477,8 +1479,8 @@ Future<void> loadUsers() async {
 and files outside configured packages are non-edges. The Dart queue cell is declined because no
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
-`pubspec.yaml` plus non-test `.dart` files; any `.dart` under `/test/` is
-non-production. v1 emits `dart test`, not `flutter test`.
+`pubspec.yaml` plus non-test `.dart` files, including helpers under `test/`.
+Only `*_test.dart` files count as tests there. v1 emits `dart test`, not `flutter test`.
 
 ## Shared Domain Rules
 

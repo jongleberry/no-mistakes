@@ -576,6 +576,13 @@ no-mistakes tests impact src/utils.mts --format paths
 Pass `--symbols`, then `file#symbol`, to start from an export. A `file#symbol`
 entrypoint without `--symbols` is an error.
 
+In native plans, `untraced-deleted-file` means the planner could not determine
+which tests used a deleted source, helper, manifest, lockfile or fixture.
+The generic `deleted-file` warning only records that the file was removed.
+Check the selected targets and fallback scope. Run any affected packages
+that are missing, or remove the limit and run the full suite. If the plan
+already covers the suite, no extra run is needed.
+
 For `tests impact` and `tests plan --entrypoint`, inspect `warnings` before
 treating an empty selection as conclusive. `unknown-changed-file` means that
 neither the checkout nor available Git history confirmed the path.

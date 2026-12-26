@@ -27,6 +27,19 @@ jobs:
       - run: cd apps/$(pick) && pnpm --filter ./web build
       - run: pnpm -C $(git rev-parse --show-toplevel) --filter ./apps/gone build
       - run: pnpm -C `git rev-parse --show-toplevel` --filter ./apps/gone build
+      - run: if ! cd apps; then exit 1; fi; pnpm --filter ./gone-after-not-cd build
+      - run: if false; then :; elif cd apps; then pnpm --filter ./gone-after-elif-cd build; fi
+      - run: |
+          while cd apps; do
+            pnpm --filter ./gone-after-while-cd build
+            break
+          done
+      - run: |
+          until ! cd apps; do
+            pnpm --filter ./gone-after-until-cd build
+            break
+          done
+      - run: time cd apps && pnpm --filter ./gone-after-time-cd build
   root_again:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,22 @@
+tests:
+  playwright:
+    configs:
+      - playwright/cjs-changed.config.cjs
+      - playwright/cjs-reassigned.config.cjs
+      - playwright/cjs-assign.config.cjs
+      - playwright/cjs-clean.config.cjs
+      - playwright/serial-const.config.ts
+      - playwright/serial-const-clean.config.ts
+    testExclude:
+      - tests/excluded-configure.spec.ts
+  vitest:
+    configs:
+      - vitest/cjs-changed.config.cjs
+      - vitest/cjs-clean.config.cjs
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options:
+      unanalyzable: advise
+  - rule: playwright-no-serial
+    scope: repository

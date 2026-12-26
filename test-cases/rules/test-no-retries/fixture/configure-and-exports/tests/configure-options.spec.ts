@@ -1,0 +1,18 @@
+import { test } from "@playwright/test";
+import { remoteOptions } from "../src/configure-options";
+
+const retryOpts = { retries: 2 };
+const retryCount = 2;
+const serialOpts = { mode: "serial" as const };
+const serialMode = "serial" as const;
+const mutated = { retries: 0 };
+mutated.retries = 2;
+const args: [{ retries?: number }] = [{ retries: 2 }];
+
+test.describe.configure(retryOpts);
+test.describe.configure({ retries: retryCount });
+test.describe.configure(serialOpts);
+test.describe.configure({ mode: serialMode });
+test.describe.configure(remoteOptions);
+test.describe.configure(mutated);
+test.describe.configure(...args);

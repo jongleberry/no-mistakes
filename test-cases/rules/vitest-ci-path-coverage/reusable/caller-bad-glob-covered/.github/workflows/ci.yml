@@ -1,0 +1,10 @@
+on:
+  push:
+    paths:
+      - "[billing/**"
+  pull_request:
+    paths:
+      - "billing/**"
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml

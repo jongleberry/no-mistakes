@@ -40,3 +40,6 @@ withLet()
 withVar()
 withReassigned()
 export { fromModule }
+const prefixed = require('nock' + '-helper')
+const templatePrefix = require(`nock/${String('helper')}`)
+export { prefixed, templatePrefix }

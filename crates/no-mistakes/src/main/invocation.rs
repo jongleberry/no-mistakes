@@ -64,6 +64,10 @@ pub(super) fn run(cli: Cli) -> Result<ExitCode> {
 }
 
 pub fn run_with_output(cli: Cli, output: CliErrorOutput) -> Result<ExitCode> {
+    run_with_options(cli, output, true)
+}
+
+pub fn run_with_options(cli: Cli, output: CliErrorOutput, own_process: bool) -> Result<ExitCode> {
     let observer = cli.diagnostics.observer();
     let _diagnostics_guard = observer
         .as_ref()
@@ -75,7 +79,14 @@ pub fn run_with_output(cli: Cli, output: CliErrorOutput) -> Result<ExitCode> {
     let mut execution_guard = None;
     let result = (|| {
         let prepare = || {
-            ExecutionGuard::acquire_for_cli_with_output(cli.invocation.options(), output.clone())
+            if own_process {
+                ExecutionGuard::acquire_for_cli_with_output(
+                    cli.invocation.options(),
+                    output.clone(),
+                )
+            } else {
+                ExecutionGuard::acquire(cli.invocation.options())
+            }
         };
         // `lock status` must stay answerable while another invocation holds the lock, and
         // `skill` only prints text compiled into the binary, so it never waits for the lock.

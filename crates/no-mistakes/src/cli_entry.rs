@@ -138,22 +138,31 @@ pub enum Command {
 }
 
 pub fn run_from_args(args: Vec<String>) -> u8 {
-    let matches = match Cli::command().try_get_matches_from(args) {
-        Ok(matches) => matches,
-        Err(error) => {
-            let _ = error.print();
-            return u8::try_from(error.exit_code()).unwrap_or(1);
-        }
-    };
-    let output = crate::invocation::CliErrorOutput::new(invocation::wants_json(&matches));
-    let cli = Cli::from_arg_matches(&matches).expect("clap matches parsed from Cli::command()");
-    let code = match invocation::run_with_output(cli, output.clone()) {
-        Ok(code) => code,
-        Err(error) => invocation::report_error(&error, &output),
-    };
-    (0u8..=255)
-        .find(|&candidate| code == ExitCode::from(candidate))
-        .unwrap_or(1)
+    let code = no_mistakes_invocation::with_cli_args(&args, || {
+        let matches = match Cli::command().try_get_matches_from(&args) {
+            Ok(matches) => matches,
+            Err(error) => {
+                let _ = error.print();
+                return u8::try_from(error.exit_code()).unwrap_or(1);
+            }
+        };
+        let output = crate::invocation::CliErrorOutput::new(invocation::wants_json(&matches));
+        let cli = Cli::from_arg_matches(&matches).expect("clap matches parsed from Cli::command()");
+        let code = match invocation::run_with_options(cli, output.clone(), false) {
+            Ok(code) => code,
+            Err(error) => invocation::report_error(&error, &output),
+        };
+        (0u8..=255)
+            .find(|&candidate| code == ExitCode::from(candidate))
+            .unwrap_or(1)
+    });
+    let stdout_failed = std::io::Write::flush(&mut std::io::stdout()).is_err();
+    let _ = std::io::Write::flush(&mut std::io::stderr());
+    if stdout_failed && code == 0 {
+        1
+    } else {
+        code
+    }
 }
 
 #[path = "main/dispatch.rs"]

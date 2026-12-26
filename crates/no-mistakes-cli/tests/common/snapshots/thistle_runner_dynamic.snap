@@ -2,6 +2,52 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "direct": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "meadow.test.ts",
+          "import": "@thistle/sprig",
+          "line": 3,
+          "message": "dynamic import dependency `packages/sprig/index.js` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test(\"meadow\", async () => { await import(\"@thistle/sprig\"); });",
+          "target": "packages/sprig/index.js"
+        },
+        {
+          "file": "meadow.test.ts",
+          "import": "@thistle/sprig",
+          "line": 3,
+          "message": "dynamic import dependency `packages/sprig/pollen.js` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test(\"meadow\", async () => { await import(\"@thistle/sprig\"); });",
+          "target": "packages/sprig/pollen.js"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-live-repository-scan",
+          "selector": "test-no-unmocked-dynamic-imports"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "getter": {
     "exitCode": 1,
     "report": {

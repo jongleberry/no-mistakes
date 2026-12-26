@@ -1,0 +1,11 @@
+tests:
+  vitest:
+    configs: vitest.config.ts
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - file: meadow.test.ts

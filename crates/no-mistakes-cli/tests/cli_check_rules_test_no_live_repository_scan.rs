@@ -328,59 +328,37 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
         .join("../../fixtures/codebase-analysis")
         .canonicalize()
         .unwrap();
-    for (name, rule, projects) in [
+    let shared = [
+        "vitest",
+        "unknown",
+        "overlap",
+        "test-alias",
+        "merge",
+        "inherited",
+        "independent",
+        "require",
+        "getter",
+        "policy",
+        "spread",
+        "source-mock",
+        "mutated",
+        "uncertain",
+        "test-unknown",
+    ];
+    for (name, rule, extra) in [
         (
             "thistle_runner_dynamic",
             "test-no-unmocked-dynamic-imports",
-            &[
-                "jest",
-                "vitest",
-                "unknown",
-                "jest-unknown",
-                "overlap",
-                "registration",
-                "test-alias",
-                "merge",
-                "inherited",
-                "independent",
-                "require",
-                "getter",
-                "policy",
-                "spread",
-                "source-mock",
-                "mutated",
-                "uncertain",
-                "test-unknown",
-            ][..],
+            &["jest", "jest-unknown", "direct", "registration"][..],
         ),
         (
             "thistle_runner_scan",
             RULE,
-            &[
-                "broken",
-                "vitest",
-                "unknown",
-                "mocked",
-                "setup",
-                "config",
-                "overlap",
-                "test-alias",
-                "merge",
-                "inherited",
-                "independent",
-                "require",
-                "getter",
-                "policy",
-                "spread",
-                "source-mock",
-                "mutated",
-                "uncertain",
-                "test-unknown",
-            ][..],
+            &["broken", "mocked", "setup", "config"][..],
         ),
     ] {
+        let projects = shared.iter().chain(extra);
         let cases = projects
-            .iter()
             .map(|&project| {
                 let root = fixtures.join(format!("thistle-runtime-{project}"));
                 (project, root.clone(), root.join(".no-mistakes.yml"))
@@ -444,6 +422,16 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
             assert_eq!(
                 result["jest-unknown"]["report"]["rules"][0]["target"],
                 "unanalyzable"
+            );
+            let targets = result["direct"]["report"]["rules"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|row| row["target"].as_str().unwrap())
+                .collect::<Vec<_>>();
+            assert_eq!(
+                targets,
+                ["packages/sprig/index.js", "packages/sprig/pollen.js"]
             );
             assert_eq!(result["jest"]["exitCode"], 0, "{result}");
             for case in ["overlap", "registration"] {

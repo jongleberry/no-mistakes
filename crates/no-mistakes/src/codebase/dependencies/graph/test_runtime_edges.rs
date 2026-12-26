@@ -2,6 +2,9 @@
 /// Vitest setup overlay it indexes both directions and borrows untouched rows.
 pub(crate) struct TestRuntimeEdges {
     pub(crate) uncertain: FxHashSet<PathBuf>,
+    // Direct import() checks start at the loaded entry. A missing value records
+    // a shadowed load whose alias policy could not be determined.
+    dynamic: FxHashMap<PathBuf, FxHashMap<String, Option<FileNode>>>,
     overlay: crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind>,
     entries_by_source: FxHashMap<PathBuf, Vec<(String, FileNode)>>,
 }
@@ -17,6 +20,7 @@ impl DepGraph {
         load: impl Fn(&str, &Path, EdgeKind) -> Option<bool>,
     ) -> TestRuntimeEdges {
         let mut uncertain = fx_set();
+        let mut dynamic: FxHashMap<PathBuf, FxHashMap<String, Option<FileNode>>> = fx_map();
         // The rules supply their setup roots and follow only load edges.
         let mut edges = Vec::new();
         let mut entries_by_source: FxHashMap<PathBuf, Vec<(String, FileNode)>> = fx_map();
@@ -38,7 +42,18 @@ impl DepGraph {
                         if record.graph_edges & import_edge_bit(kind) == 0 {
                             continue;
                         }
-                        match load(specifier, entry, kind) {
+                        let decision = load(specifier, entry, kind);
+                        if matches!(
+                            kind,
+                            EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport
+                        ) && decision != Some(false)
+                        {
+                            dynamic
+                                .entry(path.clone())
+                                .or_default()
+                                .insert(specifier.clone(), decision.map(|_| entry.clone()));
+                        }
+                        match decision {
                             Some(true) => {}
                             Some(false) => continue,
                             None => {
@@ -61,6 +76,7 @@ impl DepGraph {
         }
         TestRuntimeEdges {
             uncertain,
+            dynamic,
             overlay: crate::edge_index::SetupEdgeOverlay::from_setup_edges(
                 &self.edges,
                 edges,
@@ -104,6 +120,10 @@ impl DepGraph {
 }
 
 impl TestRuntimeEdges {
+    pub(crate) fn dynamic_entry(&self, file: &Path, name: &str) -> Option<&Option<FileNode>> {
+        self.dynamic.get(file)?.get(name)
+    }
+
     // Two load specifiers can share a TypeScript target but execute different files.
     pub(crate) fn entries_for<'a>(
         &'a self,

@@ -5,7 +5,7 @@ use crate::codebase::ts_resolver::ImportResolution;
 use dashmap::DashMap;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::checker::{
-    DynamicImportOutcome, Evaluation,
+    DynamicImportKey, DynamicImportOutcome, Evaluation,
 };
 use no_mistakes_ts_facts::extract::ImportKind;
 use std::collections::HashSet;
@@ -34,6 +34,27 @@ pub(super) fn evaluate_dynamic_import(
     ctx: &DynamicCheckContext<'_>,
     import: ast::DynamicImport,
 ) -> DynamicImportOutcome {
+    let overlay = ctx
+        .runtime
+        .map_or_else(|| ctx.graph.test_runtime_overlay(), |r| r.0);
+    let direct = import
+        .specifier
+        .as_deref()
+        .and_then(|name| overlay.dynamic_entry(ctx.file, name));
+    if let Some(None) = direct {
+        if let Some((_, gaps)) = ctx.runtime {
+            gaps.insert(ctx.file.to_path_buf());
+        }
+        return DynamicImportOutcome {
+            key: DynamicImportKey {
+                file: ctx.file.to_path_buf(),
+                line: import.line,
+                specifier: import.specifier,
+            },
+            covered: false,
+            findings: Vec::new(),
+        };
+    }
     Evaluation {
         root: ctx.root,
         file: ctx.file,
@@ -43,11 +64,22 @@ pub(super) fn evaluate_dynamic_import(
     .evaluate(
         import,
         |specifier| {
+            if let Some(Some(entry)) = direct {
+                return Some(entry.to_path_buf());
+            }
             ctx.resolver
                 .resolve_for_load(specifier, ctx.file, ImportKind::Dynamic)
                 .map(|path| remap_resolved_path(ctx.graph_files, path))
         },
         |target| runtime_deps(ctx.graph, ctx.runtime, target, ctx.file_universe),
-        |target| runtime_deps_excluding_mocks(ctx.graph, ctx.runtime, target, ctx.file_universe, ctx.mocks),
+        |target| {
+            runtime_deps_excluding_mocks(
+                ctx.graph,
+                ctx.runtime,
+                target,
+                ctx.file_universe,
+                ctx.mocks,
+            )
+        },
     )
 }

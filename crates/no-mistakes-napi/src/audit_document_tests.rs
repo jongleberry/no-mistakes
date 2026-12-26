@@ -48,6 +48,19 @@ fn audit_accepts_file_object_and_text_artifacts_and_batches_equivalently() {
 }
 
 #[test]
+fn audit_file_shape_errors_keep_the_path_and_location() {
+    let path = fixture("observations.json");
+    let options = json!({"plan":path, "observations":path});
+    let reason = tests_audit_json_impl(options).unwrap_err().reason.clone();
+    assert!(
+        reason.contains(&format!("Invalid audit artifact {path}")),
+        "{reason}"
+    );
+    assert!(reason.contains("unknown field `granularity`"), "{reason}");
+    assert!(reason.contains("line 8 column 15"), "{reason}");
+}
+
+#[test]
 fn audit_options_reject_missing_conflicting_invalid_and_unknown_inputs() {
     for options in [
         json!({}),

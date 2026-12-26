@@ -37,6 +37,9 @@ fn java_package_peer_needs_no_import() {
         "src/main/java/orchard/Pear.java",
         [
             "src/test/java/market/ImportedTest.java",
+            "src/test/java/market/NestedStaticTest.java",
+            "src/test/java/market/NestedWildcardTest.java",
+            "src/test/java/market/QualifiedTest.java",
             "src/test/java/market/StaticTest.java",
             "src/test/java/market/WildcardTest.java",
             "src/test/java/orchard/LocalTest.java",

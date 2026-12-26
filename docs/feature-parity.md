@@ -1273,9 +1273,12 @@ Symfony extractors.
 
 Java support is a language frontend for configured `tests.java.packages`.
 Empty lists disable the extractor; there is no hardcoded `src/main/java`.
-Exact `import com.example.User;` statements emit `java-import`. Star imports
-and `import static` are non-edges. Class/interface/enum/record names plus
-capitalized identifiers emit `java-ref`.
+Exact `import com.example.User;` statements emit `java-import`. Java test plans
+also follow parsed `java-ref` edges for same-package types, annotations, and
+the owners of single-member and wildcard static imports. Qualified nested
+types such as `orchard.Pear.Seed` resolve to the enclosing class file when
+there is no closer matching module. These parsed references alone do not
+cancel the scoped fallback.
 
 Spring HTTP v1 combines a class `@RequestMapping("/api")` prefix with method
 `@GetMapping("/users")` / `@PostMapping` / `@PutMapping` / `@PatchMapping` /
@@ -1307,8 +1310,8 @@ public class Users {
 
 `@GetMapping(PREFIX)`, `@GetMapping`, extra mapping attributes after the path,
 intervening non-annotation noise that breaks the method matcher, class-only
-`@RequestMapping` without a method mapping, same-package type refs without an
-explicit `import`, and `import com.example.*` are non-edges. The Java queue cell is
+`@RequestMapping` without a method mapping, and ordinary wildcard imports
+such as `import com.example.*` are non-edges. The Java queue cell is
 declined because no language-specific producer or worker is documented.
 The shared Kafka scanner still recognizes supported calls under configured
 globs.

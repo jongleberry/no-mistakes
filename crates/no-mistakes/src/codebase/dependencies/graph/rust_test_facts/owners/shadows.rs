@@ -1,14 +1,23 @@
 use super::syntax::macros::{FORMATTING, ROOTS};
-use super::{syntax, FxHashMap, FxHashSet, Path};
+use super::{syntax, FxHashMap, FxHashSet, Package, Path};
 
 #[derive(Default)]
 pub(super) struct Target<'a> {
+    attached: FxHashSet<&'a Path>,
+    globs: FxHashSet<&'a Path>,
     definitions: FxHashSet<&'static str>,
     calls: Vec<(&'a Path, &'static str, usize)>,
 }
 
 impl<'a> Target<'a> {
+    pub(super) fn attach(&mut self, parent: &'a Path, child: &'a Path) {
+        self.attached.extend([parent, child]);
+    }
+
     pub(super) fn record(&mut self, file: &'a Path, source: &syntax::Parsed) {
+        if !source.globs.is_empty() || source.blocks.iter().any(|block| !block.globs.is_empty()) {
+            self.globs.insert(file);
+        }
         // Absolute paths in Rust 2015 can resolve through a module or import
         // in another file. Included fragments can also share lexical bindings.
         for candidate in syntax::macros::possible_shadows(source) {
@@ -29,14 +38,18 @@ impl<'a> Target<'a> {
 
     pub(super) fn finish(
         mut self,
+        target: &Path,
+        package: Option<&Package>,
         manifest: Option<&toml::Value>,
-        legacy_glob: bool,
         shadowed: &mut FxHashMap<&'a Path, usize>,
     ) {
         if self.calls.iter().any(|(_, name, _)| ROOTS.contains(name)) {
+            let legacy_glob =
+                self.globs.contains(target) && package.is_some_and(|p| p.legacy(|| Some(target)));
             let deps = manifest.map(super::super::manifests::workspace_deps::dep_entries);
             for &name in ROOTS {
-                if legacy_glob
+                if package.is_some_and(|p| p.library_name == name)
+                    || legacy_glob
                     || deps
                         .as_ref()
                         .is_none_or(|deps| deps.iter().any(|(key, _)| *key == name))
@@ -45,8 +58,11 @@ impl<'a> Target<'a> {
                 }
             }
         }
+        // An include can splice glob imports into the caller or inherit them.
+        // Either direction can hide the expansion, including through nested includes.
+        let shared_glob = !self.attached.is_disjoint(&self.globs);
         for (file, name, line) in self.calls {
-            if self.definitions.contains(name) {
+            if self.definitions.contains(name) || (shared_glob && self.attached.contains(file)) {
                 let first = shadowed.entry(file).or_insert(line);
                 *first = (*first).min(line);
             }

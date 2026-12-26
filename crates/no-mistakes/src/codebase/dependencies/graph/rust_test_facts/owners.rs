@@ -121,18 +121,12 @@ pub(super) fn owned_files<'a>(
                     ))
                     .map(PathBuf::as_path)
                 {
+                    macros.attach(file, child);
                     pending.push((child, child.parent() == Some(inc_mod_dir.as_path())));
                 }
             }
         }
-        let legacy_glob = packages
-            .get(owner)
-            .is_some_and(|p| p.legacy(|| Some(target)))
-            && parsed
-                .get(target.as_path())
-                .and_then(Option::as_ref)
-                .is_some_and(|p| !p.globs.is_empty());
-        macros.finish(raw.get(owner), legacy_glob, &mut shadowed);
+        macros.finish(target, packages.get(owner), raw.get(owner), &mut shadowed);
     }
     files
         .iter()

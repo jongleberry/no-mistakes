@@ -27,8 +27,13 @@ impl ImportResolver<'_> {
     fn read_package_main(&self, manifest: &Path) -> Option<String> {
         let json = match &self.sources {
             Some(sources) => sources.parse_json_path(manifest).ok()?,
+            // Request-scoped callers supply a SourceStore via ResolverSession or
+            // `with_sources`; standalone compatibility callers (such as `resolve_import`)
+            // fall through the shared `source_access` gateway. An unreadable or malformed
+            // manifest falls back to `<dir>/index.*` to match TypeScript bundler resolution.
             None => {
-                let text = std::fs::read_to_string(manifest).ok()?;
+                // ast-grep-ignore: no-discarded-source-read
+                let text = crate::source_access::read_prepared_or_open(None, manifest).ok()?;
                 Arc::new(serde_json::from_str::<serde_json::Value>(&text).ok()?)
             }
         };

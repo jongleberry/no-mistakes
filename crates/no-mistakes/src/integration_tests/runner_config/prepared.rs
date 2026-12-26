@@ -56,11 +56,7 @@ impl PreparedIntegrationRunnerConfigs {
             return None;
         }
         let config_dir = path.parent().unwrap_or(&self.root);
-        let resolver = crate::codebase::ts_resolver::ScopedImportResolver::from_visible(
-            &self.tsconfig_catalog,
-            &self.visible_files,
-        )
-        .with_shared_cache(self.visible_files.resolver_cache());
+        let resolver = self.scoped_resolver();
         let ((results, mut analyses), unresolved_vitest) = with_unresolved_vitest_projects(|| {
             collect_analyses(|| {
                 specs

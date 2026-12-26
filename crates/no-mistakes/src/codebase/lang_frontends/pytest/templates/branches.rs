@@ -101,3 +101,17 @@ impl<'a> Loader<'a> {
         self.scope.merge(exits);
     }
 }
+
+impl Bindings {
+    pub(super) fn merge(&mut self, other: Self) {
+        for (key, values) in other.imports {
+            self.imports.entry(key).or_default().extend(values);
+        }
+        for (key, values) in other.attributes {
+            self.attributes.entry(key).or_default().extend(values);
+        }
+        for (key, values) in other.paths {
+            self.paths.entry(key).or_default().extend(values);
+        }
+    }
+}

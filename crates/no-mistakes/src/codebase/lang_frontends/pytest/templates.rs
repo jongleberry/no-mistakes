@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 type Paths = BTreeMap<String, BTreeSet<PathBuf>>;
 #[derive(Clone, Default, PartialEq)]
 struct Bindings {
-    imports: BTreeMap<String, String>,
+    imports: BTreeMap<String, BTreeSet<String>>,
     paths: Paths,
     attributes: Paths,
 }
@@ -29,6 +29,8 @@ struct Loader<'a> {
     names: super::names::Names,
     calls: usize,
     returns: Bindings,
+    results: BTreeSet<PathBuf>,
+    providers: Paths,
     classes: BTreeMap<String, usize>,
     definitions: Vec<inheritance::Class<'a>>,
     in_class: bool,
@@ -57,9 +59,10 @@ impl<'a> Visitor<'a> for Loader<'a> {
                 if let Some(module) = &import.module {
                     for alias in &import.names {
                         let local = alias.asname.as_ref().unwrap_or(&alias.name);
-                        self.scope
-                            .imports
-                            .insert(local.to_string(), format!("{module}.{}", alias.name));
+                        self.scope.imports.insert(
+                            local.to_string(),
+                            BTreeSet::from([format!("{module}.{}", alias.name)]),
+                        );
                     }
                 }
             }
@@ -74,7 +77,7 @@ impl<'a> Visitor<'a> for Loader<'a> {
                     };
                     self.scope
                         .imports
-                        .insert(local.to_owned(), target.to_owned());
+                        .insert(local.to_owned(), BTreeSet::from([target.to_owned()]));
                 }
             }
             Stmt::Assign(assign) => {
@@ -94,7 +97,12 @@ impl<'a> Visitor<'a> for Loader<'a> {
                 self.branches(stmt);
                 return;
             }
-            Stmt::Return(_) => self.returns.merge(self.scope.clone()),
+            Stmt::Return(exit) => {
+                self.returns.merge(self.scope.clone());
+                if let Some(value) = &exit.value {
+                    self.results.extend(self.paths_for(value));
+                }
+            }
             Stmt::Break(_) => self.breaks.merge(self.scope.clone()),
             Stmt::Continue(_) => self.continues.merge(self.scope.clone()),
             Stmt::ClassDef(class) => {
@@ -143,6 +151,11 @@ impl<'a> Visitor<'a> for Loader<'a> {
             self.scope = saved;
             return;
         }
+        if let Expr::Yield(item) = expr {
+            if let Some(value) = &item.value {
+                self.results.extend(self.paths_for(value));
+            }
+        }
         if matches!(expr, Expr::Yield(_) | Expr::YieldFrom(_)) {
             self.returns.merge(self.scope.clone());
         }
@@ -150,10 +163,9 @@ impl<'a> Visitor<'a> for Loader<'a> {
             if let Expr::Name(name) = call.func.as_ref() {
                 self.call_helper(name.id.as_str(), &call.arguments);
             }
-            if matches!(
-                self.name(&call.func).as_deref(),
-                Some("jinja2.FileSystemLoader" | "jinja2.loaders.FileSystemLoader")
-            ) {
+            if self.named(&call.func, "jinja2.FileSystemLoader")
+                || self.named(&call.func, "jinja2.loaders.FileSystemLoader")
+            {
                 if let Some(arg) = call.arguments.find_argument("searchpath", 0) {
                     for root in self.paths_for(arg.value()) {
                         self.roots.insert(normalize_path(&root));
@@ -162,18 +174,6 @@ impl<'a> Visitor<'a> for Loader<'a> {
             }
         }
         walk_expr(self, expr);
-    }
-}
-
-impl Bindings {
-    fn merge(&mut self, other: Self) {
-        self.imports.extend(other.imports);
-        for (key, values) in other.attributes {
-            self.attributes.entry(key).or_default().extend(values);
-        }
-        for (key, values) in other.paths {
-            self.paths.entry(key).or_default().extend(values);
-        }
     }
 }
 

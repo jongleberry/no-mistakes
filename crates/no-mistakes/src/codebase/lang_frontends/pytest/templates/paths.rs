@@ -4,11 +4,17 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 impl Loader<'_> {
-    pub(super) fn name(&self, expr: &Expr) -> Option<String> {
+    pub(super) fn named(&self, expr: &Expr, expected: &str) -> bool {
         match expr {
-            Expr::Name(name) => self.scope.imports.get(name.id.as_str()).cloned(),
-            Expr::Attribute(attr) => Some(format!("{}.{}", self.name(&attr.value)?, attr.attr)),
-            _ => None,
+            Expr::Name(name) => self
+                .scope
+                .imports
+                .get(name.id.as_str())
+                .is_some_and(|values| values.contains(expected)),
+            Expr::Attribute(attr) => expected.rsplit_once('.').is_some_and(|(prefix, suffix)| {
+                attr.attr.as_str() == suffix && self.named(&attr.value, prefix)
+            }),
+            _ => false,
         }
     }
 
@@ -42,8 +48,8 @@ impl Loader<'_> {
                 let [arg] = call.arguments.args.as_ref() else {
                     return BTreeSet::new();
                 };
-                match self.name(&call.func).as_deref() {
-                    Some("pathlib.Path") if matches!(arg, Expr::Name(n) if n.id.as_str()=="__file__") => {
+                match self.named(&call.func, "pathlib.Path") {
+                    true if matches!(arg, Expr::Name(n) if n.id.as_str()=="__file__") => {
                         BTreeSet::from([self.file.clone()])
                     }
                     _ if matches!(call.func.as_ref(), Expr::Name(n) if n.id.as_str()=="str") => {

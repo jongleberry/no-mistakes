@@ -89,7 +89,11 @@ impl<'a> Loader<'a> {
 
     pub(super) fn execute(&mut self, body: &'a [Stmt]) {
         self.visit_body(body);
-        for item in std::mem::take(&mut self.deferred) {
+        let items = std::mem::take(&mut self.deferred);
+        if self.frames.is_empty() {
+            self.seed_fixtures(&items);
+        }
+        for item in items {
             let saved = self.scope.clone();
             self.run_body(item);
             self.scope = saved;
@@ -100,6 +104,13 @@ impl<'a> Loader<'a> {
         match item {
             Body::Function(function, defaults) => {
                 let outer = std::mem::take(&mut self.returns);
+                let results = std::mem::take(&mut self.results);
+                for param in function.parameters.iter_non_variadic_params() {
+                    let name = param.name().as_str();
+                    if let Some(paths) = self.providers.get(name) {
+                        self.scope.paths.insert(name.to_owned(), paths.clone());
+                    }
+                }
                 let functions = self.functions.clone();
                 self.frames.push(self.scope.clone());
                 self.scope.paths.extend(defaults);
@@ -108,6 +119,13 @@ impl<'a> Loader<'a> {
                     .merge(std::mem::replace(&mut self.returns, outer));
                 self.frames.pop();
                 self.functions = functions;
+                if let Some(name) = self.names.declared(function).and_then(|f| f.name) {
+                    self.providers
+                        .entry(name)
+                        .or_default()
+                        .extend(std::mem::take(&mut self.results));
+                }
+                self.results = results;
             }
             Body::Class {
                 marks,

@@ -17,12 +17,42 @@ impl<'a> Loader<'a> {
         marks
     }
 
+    // A module fixture may be declared after its consumers. Resolve its own
+    // dependencies first, then expose values to tests and class fixtures.
+    pub(super) fn seed_fixtures(&mut self, items: &[Body<'a>]) {
+        let mut remaining: BTreeMap<_, _> = items
+            .iter()
+            .filter_map(|item| {
+                let Body::Function(f, _) = item else {
+                    return None;
+                };
+                Some((self.names.declared(f)?.name?, item))
+            })
+            .collect();
+        while let Some(name) = remaining.iter().find_map(|(name, item)| {
+            let Body::Function(f, _) = item else {
+                return None;
+            };
+            f.parameters
+                .iter_non_variadic_params()
+                .all(|p| !remaining.contains_key(p.name().as_str()))
+                .then(|| name.clone())
+        }) {
+            if let Some(item) = remaining.remove(&name) {
+                let saved = self.scope.clone();
+                self.run_body(item.clone());
+                self.scope = saved;
+            }
+        }
+    }
+
     pub(super) fn run_class(
         &mut self,
         attributes: Paths,
         methods: Vec<Body<'a>>,
         marks: Vec<String>,
     ) {
+        let module_providers = self.providers.clone();
         let mut providers = BTreeMap::new();
         let mut setup = Vec::new();
         let mut requests = vec![Vec::new(); methods.len()];
@@ -51,6 +81,7 @@ impl<'a> Loader<'a> {
         // Give each method its own setup chain. Run dependencies before the
         // requesting fixture, and share instance attributes only within this chain.
         for index in 0..methods.len() {
+            self.providers = module_providers.clone();
             let mut active = BTreeSet::new();
             let mut pending = vec![(index, false)];
             pending.extend(setup.iter().rev().map(|&i| (i, false)));
@@ -76,5 +107,6 @@ impl<'a> Loader<'a> {
                 self.scope = saved;
             }
         }
+        self.providers = module_providers;
     }
 }

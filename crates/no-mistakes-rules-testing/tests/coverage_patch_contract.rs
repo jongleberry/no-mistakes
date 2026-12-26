@@ -1,8 +1,8 @@
 use no_mistakes_rule_kernel::baseline::BaselineIndex;
-use no_mistakes_rules_quality::coverage_patch::{
-    CoveragePatchRuleOptions, PatchCoverage, RULE_ID as PATCH_RULE_ID, TARGET,
+use no_mistakes_rules_testing::coverage_patch::{
+    measure, shards_omitting_zero_lines, CoveragePatchRuleOptions, PatchCoverage,
+    RULE_ID as PATCH_RULE_ID, TARGET,
 };
-use no_mistakes_rules_testing::coverage_patch::{measure, shards_omitting_zero_lines};
 use std::collections::BTreeSet;
 use std::path::Path;
 

@@ -16,7 +16,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         .map(drop)
     }),
     (rules::COVERAGE_PATCH, |rule, _| {
-        rule.strict_rule_options::<no_mistakes_rules_quality::coverage_patch::CoveragePatchRuleOptions>()?
+        rule.strict_rule_options::<no_mistakes_rules_testing::coverage_patch::CoveragePatchRuleOptions>()?
             .validate().map(drop)
     }),
     (rules::crap::RULE_ID, |rule, _| {

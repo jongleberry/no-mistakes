@@ -107,13 +107,6 @@ treats `L` as covered only when both conditions hold:
 Skipped branches, shadowed local bindings, optional chaining, and call
 initializers stay uncovered.
 
-Compliant example: both changed executable lines have a positive hit count, even
-if another unchanged line is uncovered.
-
-Counterexample: a new return statement has zero hits, leaving one of two changed
-instrumented lines covered. With `min: 90`, the finding points to that return
-statement. To fix it, add a test that exercises it, then regenerate the LCOV reports.
-
 A pool has one verdict. If it fails, each file with misses gets a finding
 so annotations and `uncoveredLines` point to the right file. The first
 message lists the entry by name or position, the pooled result and each
@@ -171,6 +164,70 @@ before the default text for a single file. Both modes keep `uncoveredLines`.
 Use `check --format github` to turn each finding into a GitHub Actions
 annotation on its file and first uncovered line
 (docs).
+
+## Valid example
+
+Add `src/total.ts` after the commit at `HEAD`. The report records hits on
+both instrumented lines, so the patch meets the 90% threshold.
+
+```yaml
+# .no-mistakes.yml
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ['src/**/*.ts']
+    options:
+      base: HEAD
+      lcovFiles: [coverage.lcov]
+      min: 90
+```
+
+```ts
+// src/total.ts
+export function total(amount: number) {
+  return amount + 1;
+}
+```
+
+```text
+// coverage.lcov
+SF:src/total.ts
+DA:1,1
+DA:2,1
+end_of_record
+```
+
+## Counterexample
+
+The same patch fails when the report shows zero hits on the return statement.
+Only one of two lines is covered. Call `total` in a test and regenerate the report.
+
+```yaml
+# .no-mistakes.yml
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ['src/**/*.ts']
+    options:
+      base: HEAD
+      lcovFiles: [coverage.lcov]
+      min: 90
+```
+
+```ts
+// src/total.ts
+export function total(amount: number) {
+  return amount + 1;
+}
+```
+
+```text
+// coverage.lcov
+SF:src/total.ts
+DA:1,1
+DA:2,0
+end_of_record
+```
 
 ## Options and defaults
 

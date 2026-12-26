@@ -2,8 +2,9 @@ use crate::codebase::rules::changed_lines::ChangedLines;
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
-use no_mistakes_rules_quality::coverage_patch::{FileCoverage, PatchCoverage};
-use no_mistakes_rules_testing::coverage_patch::{executable, measure, unavailable};
+use no_mistakes_rules_testing::coverage_patch::{
+    executable, measure, unavailable, FileCoverage, PatchCoverage,
+};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 

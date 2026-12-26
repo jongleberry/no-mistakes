@@ -33,7 +33,7 @@ remain ignored by source discovery while their committed files are copied intact
 
 2. Rule output tests commit file snapshots. Review `.snap` and Vitest file-snapshot
    diffs like code. Rust `check --format json` snapshots use
-   `crates/no-mistakes/tests/common/check_json_snapshot.rs`, which compares `--jobs 1`
+   `crates/no-mistakes-cli/tests/common/check_json_snapshot.rs`, which compares `--jobs 1`
    with `--jobs 2` and rewrites absolute paths, temp directories, process ids, and
    timings so the file is stable on Linux, macOS, and Windows. The helper passes
    `--lock-timeout 0` and waits for the machine-wide invocation lock. An exit 75
@@ -73,7 +73,7 @@ separately. Benchmark comparisons must use the same resolved compiler version fo
 both runs and record that version.
 
 After a stable toolchain update, validate library and test targets with
-`cargo clippy -p no-mistakes --all-targets -- -D warnings`, using the shared-machine
+`cargo clippy -p no-mistakes-core -p no-mistakes --all-targets -- -D warnings`, using the shared-machine
 limits below. Command tests should assert their expected `ExitCode`. Preserve
 short-circuit evaluation and token positions when simplifying predicates or
 replacing indexed loops, then replay the affected saved fixtures and snapshots.
@@ -253,7 +253,7 @@ Rust integration tests share five explicitly registered suites: `suite_cli_queri
 `suite_cli_rules`, `suite_cli_postgres`, `suite_cli_package_config`, and
 `suite_contracts`. Cargo links the analyzer once per suite. The query suite also
 registers the test-plan and test-impact modules. Register each new top-level
-`crates/no-mistakes/tests/*.rs` module in exactly one suite. The registration
+`crates/no-mistakes-cli/tests/*.rs` module in exactly one suite. The registration
 test rejects omitted or duplicate sources. For example, run query cases with
 `cargo test --locked -p no-mistakes --test suite_cli_queries cli_queries::` and
 .NET test-plan cases with
@@ -271,7 +271,7 @@ survives with the gate closed and cleans up the helper on failure.
 
 Mermaid validation tests require the default `mermaid-validation` feature. The
 suites gate only those modules, so other tests remain available without default
-features. CI runs `cargo check --locked --tests --no-default-features -p no-mistakes`
+features. CI runs `cargo check --locked --tests --no-default-features -p no-mistakes-core -p no-mistakes`
 to prevent integration tests from importing feature-disabled APIs. Default-feature
 Clippy and all-feature validation retain the Mermaid fixture and snapshot tests.
 
@@ -291,8 +291,8 @@ The Cargo test planner derives integration target names from source filenames.
 An explicit `[[test]]` target can group several source modules, so the configured
 package route covers edits to those modules.
 Run the returned package test command or the suite commands above. Core
-integration-suite edits and edits to `crates/no-mistakes/Cargo.toml` select
-`cargo test --locked -p no-mistakes --all-features --lib --bins --tests`.
+integration-suite edits and edits to either the core or CLI manifest select
+`cargo test --locked -p no-mistakes-core -p no-mistakes --all-features --lib --bins --tests`.
 The thin consumer contracts have their own routes. The root `Cargo.toml`,
 `Cargo.lock`, check configuration, and quality fixtures shared with N-API
 select the workspace command, as do edits to `.cargo/workspace-validation.toml`.
@@ -304,9 +304,9 @@ standalone macOS runner still exercises its private CLI build.
 Changes under `crates/no-mistakes-rules-actions/` select
 `cargo test --locked -p no-mistakes-rules-actions` and
 `cargo test --locked -p no-mistakes --test suite_contracts actions_rules_contract::`.
-Edits to `crates/no-mistakes/tests/actions-rules-contract.cjs` or saved
+Edits to `crates/no-mistakes-cli/tests/actions-rules-contract.cjs` or saved
 `contract-output.snap` files select
-`node --test crates/no-mistakes/tests/actions-rules-contract.cjs`, and CI also
+`node --test crates/no-mistakes-cli/tests/actions-rules-contract.cjs`, and CI also
 runs that CLI/N-API parity contract against the Linux runtime artifacts it
 already built. PRs whose Rust inputs belong only to this crate use its focused
 suite. Workspace coverage and Linux Rust tests still run on the PR; macOS and
@@ -315,7 +315,7 @@ Windows native jobs skip on `pull_request` unless a native input changes.
 Changes under `crates/no-mistakes-lockfile/` select the crate's own tests and
 one CLI and N-API contract test. Run the parser and diff suite with
 `cargo test --locked -p no-mistakes-lockfile`. Run
-`node --test crates/no-mistakes/tests/lockfile-contract.cjs` to check both public
+`node --test crates/no-mistakes-cli/tests/lockfile-contract.cjs` to check both public
 entry points. The contract builds debug artifacts locally and uses the existing
 Linux runtime artifacts in CI. The lockfile step of `Rust crate tests`
 (`crate-tests`) feeds `Tests with coverage`, and the scoped instrumented run
@@ -391,7 +391,7 @@ routing without workspace fallback. The impacted-checks step of `Rust crate test
 
 Changes under `crates/no-mistakes-napi/` select
 `cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation`
-plus `node --test crates/no-mistakes/tests/napi-contract.cjs`, which verifies
+plus `node --test crates/no-mistakes-cli/tests/napi-contract.cjs`, which verifies
 the `packages/no-mistakes` CommonJS, ESM, native export, and async JSON seams
 against a compiled addon (built locally or supplied via
 `NO_MISTAKES_TEST_NAPI_ADDON_PATH` in CI `linux-api-tests`). Set
@@ -435,7 +435,7 @@ only the crate test suite, and edits to `no-mistakes` adapters select the contra
 The TS facts step of `Rust crate tests` (`crate-tests`) feeds `Tests with coverage`, and scoped PR coverage collects `no-mistakes-ts-facts`.
 
 Production Rust changes under `crates/no-mistakes/src/` also select
-`cargo test --locked -p no-mistakes --lib architecture` to validate prepared
+`cargo test --locked -p no-mistakes-core --lib architecture` to validate prepared
 analysis ownership and canonical graph reuse, even when only a source file changes.
 
 CI runs Rust tests under nextest with `.config/nextest.toml`: a test running

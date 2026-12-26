@@ -1,0 +1,45 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "skip_scoped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "skip-scoped.sql",
+          "line": 11,
+          "message": "skip-scoped.sql: column:orders.bad_count: orders.bad_count lacks a validated CHECK proving bad_count >= 0; add and validate CHECK (\"bad_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "bad_count bigint",
+          "target": "column:orders.bad_count"
+        },
+        {
+          "file": "skip-scoped.sql",
+          "line": 9,
+          "message": "skip-scoped.sql: table:orders: (shape require-pk) table has no primary key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE orders (",
+          "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints",
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict column:public.accounts.id (dataType), skip-scoped.sql:2: migration value [redacted], catalog value [redacted]"
+      ]
+    }
+  }
+}

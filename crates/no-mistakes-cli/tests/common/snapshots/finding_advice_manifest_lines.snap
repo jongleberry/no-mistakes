@@ -1,0 +1,132 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "lines": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/dependabot.yml",
+          "line": 1,
+          "message": ".github/dependabot.yml: \"gone-lib\" is not covered by npm cooldown.exclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "version: 2",
+          "target": "gone-lib"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 47,
+          "message": ".no-mistakes.yml: \"gone-lib\" is registered but absent from package manifests and the lockfile; remove the entry",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "- { name: gone-lib, reason: first party }",
+          "target": "gone-lib"
+        },
+        {
+          "file": "apps/shop/package.json",
+          "line": 6,
+          "message": "apps/shop/package.json: unused nested workspace entries: ../../packages/b, ../../packages/c",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "\"../../packages/b\",",
+          "target": "unused nested workspace entries: ../../packages/b, ../../packages/c"
+        },
+        {
+          "file": "config/paths.yml",
+          "line": 2,
+          "message": "config/paths.yml: config path `config/gone-entry.yml` from `paths.entry` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "entry: config/gone-entry.yml",
+          "target": "config/gone-entry.yml"
+        },
+        {
+          "file": "config/paths.yml",
+          "line": 5,
+          "message": "config/paths.yml: config path `config/gone.json` from `paths.required` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- config/gone.json",
+          "target": "config/gone.json"
+        },
+        {
+          "file": "config/paths.yml",
+          "line": 7,
+          "message": "finite set 'regions' extracted 0 values but minSize is 1",
+          "rule": "finite-set-consistency",
+          "sourceLine": "regions: []"
+        },
+        {
+          "file": "package.json",
+          "line": 8,
+          "message": "package.json: \"left\": \"file:../left\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
+          "rule": "package-json-registry-only",
+          "sourceLine": "\"left\": \"file:../left\",",
+          "target": "left"
+        },
+        {
+          "file": "packages/a/package.json",
+          "import": "@acme/a -> @acme/b",
+          "line": 7,
+          "message": "@acme/a reaches forbidden package '@acme/b' through package.json dependency chain: @acme/a -> @acme/b. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "\"@acme/b\": \"workspace:*\"",
+          "target": "@acme/b"
+        },
+        {
+          "file": "packages/a/package.json",
+          "line": 1,
+          "message": "packages/a/package.json: must declare \"license\": \"UNLICENSED\".",
+          "rule": "package-json-required-fields",
+          "sourceLine": "{",
+          "target": "license"
+        },
+        {
+          "file": "packages/a/package.json",
+          "line": 4,
+          "message": "packages/a/package.json: must declare \"type\": \"module\".",
+          "rule": "package-json-required-fields",
+          "sourceLine": "\"type\": \"commonjs\",",
+          "target": "type"
+        },
+        {
+          "file": "packages/a/package.json",
+          "line": 7,
+          "message": "packages/a/package.json: workspace package cycle detected: @acme/a -> @acme/b -> @acme/a",
+          "rule": "workspace-package-cycles",
+          "sourceLine": "\"@acme/b\": \"workspace:*\"",
+          "target": "@acme/a -> @acme/b -> @acme/a"
+        },
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: \"gone-lib\" is missing from minimumReleaseAgeExclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "packages:",
+          "target": "gone-lib"
+        },
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: \"other-lib\" is not in a release-age exemption registry",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "packages:",
+          "target": "other-lib"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only",
+            "package-json-required-fields",
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

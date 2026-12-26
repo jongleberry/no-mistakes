@@ -205,3 +205,42 @@ fn tests_impact_keeps_standalone_imported_setup_config_owner_exact() {
     );
     assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
 }
+
+#[test]
+fn vitest_coverage_include_keeps_importing_tests_reachable() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-coverage-include");
+    let plan = impact(&root, "src/fern.ts");
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 1, "{plan:#}");
+    assert_eq!(selected[0]["test_file"], "test/leaf.test.ts");
+
+    let why = run(&[
+        "tests",
+        "why",
+        "test/leaf.test.ts",
+        "--changed",
+        "src/fern.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(why.status.success(), "{why:?}");
+    let path: serde_json::Value = serde_json::from_str(&stdout(&why)).unwrap();
+    assert_eq!(path["src/fern.ts"][1]["node"], "test/leaf.test.ts");
+}
+
+#[test]
+fn vitest_helper_under_tests_reaches_importers() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-helper-import");
+    let plan = impact(&root, "__tests__/helper.ts");
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert!(
+        selected
+            .iter()
+            .any(|test| test["test_file"] == "__tests__/leaf.test.ts"),
+        "{plan:#}"
+    );
+}

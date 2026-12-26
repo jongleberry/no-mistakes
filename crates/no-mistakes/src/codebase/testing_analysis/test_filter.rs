@@ -65,10 +65,11 @@ impl TestFileFilter {
         visible_paths: &[std::path::PathBuf],
         filters: Vec<(TestRunner, ProjectTestFilter)>,
     ) -> Self {
-        Self::with_filters(
-            (hooks().legacy_filter_from_visible)(root, config, visible_paths).ok(),
-            filters,
-        )
+        let has_vitest = filters
+            .iter()
+            .any(|(runner, _)| *runner == TestRunner::Vitest);
+        let legacy = (hooks().legacy_filter_from_visible)(root, config, visible_paths, has_vitest);
+        Self::with_filters(legacy.ok(), filters)
     }
 
     pub(crate) fn with_filters(

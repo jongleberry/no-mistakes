@@ -3,6 +3,12 @@
 The impact report connects changed files or symbols to affected tests. It helps
 explain the reach of an edit before a run.
 
+A JavaScript or TypeScript test can also supply helpers to other tests.
+Impact follows those imports even when the changed file itself matches a
+test pattern such as `__tests__`. Vitest coverage patterns describe the
+source being measured. The prepared Vitest project determines which files
+run as tests, so coverage alone does not turn a source file into a test.
+
 In a Cargo workspace, changing a module can break its own unit tests and
 the integration tests, examples and benchmarks that use it. Impact follows
 the same Rust module and static fixture links as Cargo planning. It names

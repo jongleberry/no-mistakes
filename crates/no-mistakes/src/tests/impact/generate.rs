@@ -4,6 +4,7 @@ use super::{
     symbol_aware_start_nodes, Confidence, HashMap, HashSet, ImpactArgs, ImpactReason,
     NoMistakesConfig, NodeId, Path, PathBuf, Result, SelectedTest, TestPlan, WarningKey,
 };
+use crate::codebase::dependencies::extract::is_indexable;
 use crate::tests::{setup_candidates::Trace, storage_candidates};
 
 /// Project an impact plan from a request-scoped graph prepared by the caller.
@@ -101,11 +102,10 @@ pub(crate) fn generate_impact_plan_with_prepared(
             if !entry.reasons.contains(&reason) {
                 entry.reasons.push(reason);
             }
-            if !test_filter.is_native_member(root, &normalized) {
+            if !is_indexable(&normalized) && !test_filter.is_native_member(root, &normalized) {
                 continue;
             }
         }
-
         for start_node in start_nodes {
             let (reachable_tests, path_parents) =
                 bfs_path_find(graph, &start_node, test_filter, root);

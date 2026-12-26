@@ -44,18 +44,21 @@ pub(super) fn run(
             let mut agg =
                 aggregate_children(&facts, &file_cache, &child_path_index, &mut HashSet::new());
             if !unread.is_empty() {
-                agg.incomplete_files = super::prerequisites::child_failures(
-                    &facts,
-                    &root,
-                    &file_cache,
-                    &child_path_index,
-                    &unread,
-                )
-                .iter()
-                .map(|(path, failure)| name(path, failure))
-                .collect();
-                incomplete_files.extend(agg.incomplete_files.iter().cloned());
+                agg.incomplete_files.extend(
+                    super::prerequisites::child_failures(
+                        &facts,
+                        &root,
+                        &file_cache,
+                        &child_path_index,
+                        &unread,
+                    )
+                    .iter()
+                    .map(|(path, failure)| name(path, failure)),
+                );
             }
+            agg.incomplete_files.sort();
+            agg.incomplete_files.dedup();
+            incomplete_files.extend(agg.incomplete_files.iter().cloned());
             if agg != AggregatedFacts::default() {
                 facts.inherited_from_children = Some(agg);
             }
@@ -75,7 +78,7 @@ fn aggregate_children(
     child_path_index: &HashMap<String, PathBuf>,
     visited: &mut HashSet<String>,
 ) -> AggregatedFacts {
-    let mut agg = AggregatedFacts::default();
+    let mut agg = facts.inherited_from_children.clone().unwrap_or_default();
     for child_ref in &facts.children {
         let key = format!("{}#{}", child_ref.file, child_ref.name);
         if !visited.insert(key) {
@@ -102,6 +105,8 @@ fn merge_component(agg: &mut AggregatedFacts, facts: &ComponentFacts) {
 }
 
 fn merge_aggregate(agg: &mut AggregatedFacts, child: &AggregatedFacts) {
+    agg.incomplete_files
+        .extend(child.incomplete_files.iter().cloned());
     agg.has_state |= child.has_state;
     agg.has_fetch |= child.has_fetch;
     agg.uses_suspense |= child.uses_suspense;

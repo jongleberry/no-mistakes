@@ -148,6 +148,12 @@ pub(crate) fn run_analyze_inner_from_visible(
     for facts in &mut results {
         let visited = &mut HashSet::new();
         let agg = aggregate_children_inner(facts, &mut file_cache, &root, &inputs, visited);
+        for failure in &agg.incomplete_files {
+            unread
+                .borrow_mut()
+                .entry(root.join(&failure.file))
+                .or_insert_with(|| failure.clone());
+        }
         if agg != AggregatedFacts::default() {
             facts.inherited_from_children = Some(agg);
         }

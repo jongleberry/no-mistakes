@@ -81,6 +81,9 @@ pub(crate) fn run_with_session(
                 &child_path_index,
                 &mut HashSet::new(),
             );
+            for gap in &agg.facts.incomplete_files {
+                prerequisites::record_gap(session, root.join(&gap.file), gap.message.clone())?;
+            }
             if agg.facts != AggregatedFacts::default() {
                 facts.inherited_from_children = Some(agg.facts);
             }
@@ -114,7 +117,10 @@ fn aggregate_children_cached(
     child_path_index: &HashMap<String, PathBuf>,
     visited: &mut HashSet<String>,
 ) -> AggregateResult {
-    let mut agg = AggregateResult::default();
+    let mut agg = AggregateResult {
+        facts: facts.inherited_from_children.clone().unwrap_or_default(),
+        ..Default::default()
+    };
     for child_ref in &facts.children {
         let key = format!("{}#{}", child_ref.file, child_ref.name);
         if !visited.insert(key) {

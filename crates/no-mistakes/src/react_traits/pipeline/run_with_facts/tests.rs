@@ -23,6 +23,16 @@ fn prepared_fetch_indirection_keeps_source_locations_and_hides_reexports() {
         assert_no_fetch: Some(true),
     };
     let targets = ["src/View.tsx".into(), "src/index.ts".into()];
+    let dynamic = ["src/Mutable.tsx".into(), "src/Stable.tsx".into()];
+    let partial = analyze_reported(&root, &config, &dynamic, &shared).unwrap();
+    assert_eq!(partial.incomplete_files.len(), 1);
+    assert_eq!(partial.incomplete_files[0].file, "src/Mutable.tsx");
+    assert!(partial.items.iter().all(|row| row.fetches.is_empty()));
+    let session = AnalysisSession::disabled();
+    session.enable_partial_checks();
+    let checked = with_session(&root, &config, &dynamic, &shared, Some(&session)).unwrap();
+    assert!(checked.iter().all(|row| row.facts.fetches.is_empty()));
+    assert_eq!(session.check_failures().len(), 1);
     let rows = with_session(&root, &config, &targets, &shared, None).unwrap();
     assert_eq!(rows.len(), 9);
     let barrel = rows.iter().find(|row| row.facts.name == "Barrel").unwrap();

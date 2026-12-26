@@ -21,6 +21,8 @@ Named re-exports such as `export { Leaf as Tea } from "./Leaf"` preserve the
 child's fetch facts. A direct call to a module-level function in the same
 file, including an arrow function, also counts when its body contains a
 fetch. Passing the function as a callback does not count as a direct call.
+If the helper is reassigned, its original fetch may no longer run. The check
+reports incomplete analysis. Use a stable binding to make the call clear.
 
 Components may be in `.tsx`, `.ts`, `.jsx`, `.js`, `.mjs` and `.cjs` files, with JSX in the last three too. A file that cannot be read or parsed gives no finding. Aggregate `check` lists it in `incomplete`, and `react check` names it on stderr and exits with 2 when that file is a target, or when a component without a violation renders a component from it. A file that exports one component with a violation and one that could not be judged exits 2. A broken file behind a child that is not followed is not named, and the check can pass.
 

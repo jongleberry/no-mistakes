@@ -132,7 +132,16 @@ pub(crate) fn analyze_program(
                 locals: Default::default(),
                 import_specifiers: Arc::clone(&import_specifiers),
                 returns_only_null: hits.null_only.contains(&def.span),
-                inherited_from_children: None,
+                inherited_from_children: hits.uncertain[i].iter().any(|helper| {
+                    fetches.iter().any(|(span, _)| helper.contains_inclusive(*span) && hits.direct(*span))
+                }).then(|| crate::react_traits::report::types::AggregatedFacts {
+                    incomplete_files: vec![no_mistakes_ts_facts::unread::IncompleteFile {
+                        file: rel_path.clone(),
+                        reason: "missing-facts".into(),
+                        message: format!("{} calls a reassigned helper that may fetch. Use a stable function binding.", def.name),
+                    }],
+                    ..Default::default()
+                }),
             });
         }
 

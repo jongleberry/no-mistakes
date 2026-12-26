@@ -13,6 +13,7 @@ pub(super) struct Followed {
     /// there is not the module-level declaration.
     bound: Vec<HashSet<String>>,
     calls: Vec<Vec<String>>,
+    pub(super) writes: HashSet<String>,
     depth: usize,
     active: Vec<usize>,
 }
@@ -23,6 +24,7 @@ impl Followed {
             found: vec![Vec::new(); components],
             bound: vec![HashSet::new(); components],
             calls: vec![Vec::new(); components],
+            writes: HashSet::new(),
             depth: 0,
             active: Vec::new(),
         }
@@ -76,19 +78,33 @@ impl Followed {
         }
     }
 
-    pub(super) fn helpers(&self, program: &oxc_ast::ast::Program<'_>) -> Vec<Vec<Span>> {
+    pub(super) fn write(&mut self, target: &oxc_ast::ast::SimpleAssignmentTarget<'_>) {
+        if let oxc_ast::ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = target {
+            self.writes.insert(id.name.to_string());
+        }
+    }
+
+    pub(super) fn helpers(
+        &self,
+        program: &oxc_ast::ast::Program<'_>,
+        hits: &mut super::FileTraitHits,
+    ) {
         let helpers = helpers::declarations(program);
-        self.calls
-            .iter()
-            .zip(&self.bound)
-            .map(|(calls, bound)| {
-                calls
-                    .iter()
-                    .filter(|name| !bound.contains(*name))
-                    .filter_map(|name| helpers.get(name).copied())
-                    .collect()
-            })
-            .collect()
+        for (index, (calls, bound)) in self.calls.iter().zip(&self.bound).enumerate() {
+            for name in calls {
+                let Some(span) = helpers.get(name) else {
+                    continue;
+                };
+                if bound.contains(name) {
+                    continue;
+                }
+                if self.writes.contains(name) {
+                    hits.uncertain[index].push(*span);
+                } else {
+                    hits.helpers[index].push(*span);
+                }
+            }
+        }
     }
 
     pub(super) fn finish(

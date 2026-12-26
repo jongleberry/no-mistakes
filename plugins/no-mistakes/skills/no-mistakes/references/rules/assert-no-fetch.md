@@ -21,6 +21,8 @@ Named re-exports such as `export { Leaf as Tea } from "./Leaf"` preserve the
 child's fetch facts. A direct call to a module-level function in the same
 file, including an arrow function, also counts when its body contains a
 fetch. Passing the function as a callback does not count as a direct call.
+If the helper is reassigned, its original fetch may no longer run. The check
+reports incomplete analysis. Use a stable binding to make the call clear.
 
 A finding can come from a child that is not exported. The `fetch` can be in the same file or in an imported one.
 

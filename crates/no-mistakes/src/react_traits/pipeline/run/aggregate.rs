@@ -31,7 +31,7 @@ pub(super) fn aggregate_children_inner(
     inputs: &ChildInputs<'_>,
     visited: &mut HashSet<String>,
 ) -> AggregatedFacts {
-    let mut agg = AggregatedFacts::default();
+    let mut agg = facts.inherited_from_children.clone().unwrap_or_default();
     for child_ref in &facts.children {
         let key = format!("{}#{}", child_ref.file, child_ref.name);
         if visited.contains(&key) {

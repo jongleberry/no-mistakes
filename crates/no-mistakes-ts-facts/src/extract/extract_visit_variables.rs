@@ -15,31 +15,31 @@ fn visit_callable_wrapper_types(
     collector: &mut ImportCollector,
     declarator: &VariableDeclarator<'_>,
 ) {
-    let Some(mut expr) = declarator.init.as_ref() else {
-        return;
-    };
-    loop {
-        expr = match expr {
+    let mut current = declarator.init.as_ref();
+    while let Some(expr) = current {
+        current = Some(match expr {
             Expression::ParenthesizedExpression(e) => &e.expression,
             Expression::TSNonNullExpression(e) => &e.expression,
             Expression::TSAsExpression(e) => {
-                collector.visit_ts_type(&e.type_annotation);
+                with_wrapper_type_scope(collector, |c| c.visit_ts_type(&e.type_annotation));
                 &e.expression
             }
             Expression::TSSatisfiesExpression(e) => {
-                collector.visit_ts_type(&e.type_annotation);
+                with_wrapper_type_scope(collector, |c| c.visit_ts_type(&e.type_annotation));
                 &e.expression
             }
             Expression::TSTypeAssertion(e) => {
-                collector.visit_ts_type(&e.type_annotation);
+                with_wrapper_type_scope(collector, |c| c.visit_ts_type(&e.type_annotation));
                 &e.expression
             }
             Expression::TSInstantiationExpression(e) => {
-                collector.visit_ts_type_parameter_instantiation(&e.type_arguments);
+                with_wrapper_type_scope(collector, |c| {
+                    c.visit_ts_type_parameter_instantiation(&e.type_arguments);
+                });
                 &e.expression
             }
             _ => break,
-        };
+        });
     }
 }
 

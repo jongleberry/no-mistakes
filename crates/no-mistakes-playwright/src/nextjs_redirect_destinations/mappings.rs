@@ -21,6 +21,19 @@ pub struct Mappings {
 }
 
 impl Mappings {
+    /// A single literal cannot hide a whole dynamic route. Only an exact page
+    /// shadowed before filesystem routing loses its coverage obligation.
+    pub fn shadows_page(&self, pattern: &str) -> bool {
+        let key = pattern.to_ascii_lowercase();
+        matches!(
+            self.entries
+                .get(&key)
+                .map(|(_, phase)| phase)
+                .or_else(|| self.unresolved.get(&key)),
+            Some(Phase::Redirect | Phase::Before)
+        )
+    }
+
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty() && !self.incomplete
     }
@@ -62,6 +75,11 @@ pub fn collect(path: &std::path::Path, program: Option<&Program<'_>>) -> Mapping
     // Do not credit a filesystem page for a known alias with an unknown target.
     let mut unresolved = BTreeMap::new();
     for rule in &ordered {
+        // If a request condition fails, routing continues at the source URL.
+        // Keep the rule in ordered for shadowing and the incomplete warning.
+        if rule.conditional {
+            continue;
+        }
         if let Some(source) = rule.source.as_deref().filter(|s| literal_path(s)) {
             let key = crate::matcher::reference_path(source).to_ascii_lowercase();
             if !mappings.contains_key(&key) {
@@ -78,6 +96,7 @@ pub fn collect(path: &std::path::Path, program: Option<&Program<'_>>) -> Mapping
 }
 
 struct Rule {
+    conditional: bool,
     source: Option<String>,
     destination: Option<String>,
     phase: Phase,
@@ -86,11 +105,13 @@ struct Rule {
 impl Rule {
     fn read(rule: &Value, phase: Phase) -> Self {
         let mut result = Self {
+            conditional: false,
             source: None,
             destination: None,
             phase,
         };
         if let Value::Object(fields, true, _) = rule {
+            result.conditional = fields.contains_key("has") || fields.contains_key("missing");
             if let Some((Value::String(source), _)) = fields.get("source") {
                 result.source = Some(source.clone());
             }

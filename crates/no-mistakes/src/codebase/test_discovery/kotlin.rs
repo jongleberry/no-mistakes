@@ -18,14 +18,17 @@ impl KotlinTasks {
         file: &str,
         target: &mut TestExecutionTarget,
     ) -> Option<String> {
-        let package = target
-            .config
-            .as_deref()
-            .unwrap_or(".")
-            .trim_start_matches("./");
-        let package = if package == "." { "" } else { package };
-        let set = Path::new(file)
-            .strip_prefix(package)
+        // Match project discovery's coordinate system without rewriting Gradle's -p argument.
+        let resolve = |raw: &str| {
+            crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                root,
+                Path::new(raw),
+            ))
+        };
+        let package = resolve(target.config.as_deref().unwrap_or("."));
+        let file = resolve(file);
+        let set = file
+            .strip_prefix(&package)
             .ok()?
             .strip_prefix("src")
             .ok()?
@@ -35,8 +38,7 @@ impl KotlinTasks {
         if set == "test" {
             return None;
         }
-        let build = no_mistakes_invocation::RepoPath::resolve_os_path(root, package)
-            .join("build.gradle.kts");
+        let build = package.join("build.gradle.kts");
         let names = self.0.entry(build.clone()).or_insert_with(|| {
             let source = sources
                 .read_source_path(&build)
@@ -88,13 +90,11 @@ fn targets(source: &str) -> Option<Vec<String>> {
         }
         let body = lambda.named_child(0)?;
         for statement in body.named_children(&mut body.walk()) {
-            // A trailing configuration lambda wraps the call in a second call.
-            let inner = statement.named_child(0);
-            let invocation = inner
-                .filter(|n| call(*n, "jvm", source))
-                .unwrap_or(statement);
-            if call(invocation, "jvm", source) {
-                names.push(target_name(invocation.named_child(1)?, source)?);
+            if let Some(args) = jvm_arguments(statement, source) {
+                names.push(target_name(args, source)?);
+            } else if contains_jvm(statement, source) {
+                // A conditional or indirect declaration could add another target.
+                return None;
             }
         }
     }
@@ -122,4 +122,41 @@ fn target_name(args: Node<'_>, source: &str) -> Option<String> {
         .strip_suffix('"')?;
     (!name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
         .then(|| name.to_owned())
+}
+
+// A property initializer can bind the result of the target declaration.
+// A trailing configuration lambda wraps the call in a second call.
+fn jvm_arguments<'a>(statement: Node<'a>, source: &str) -> Option<Node<'a>> {
+    let value = if statement.kind() == "property_declaration" {
+        statement
+            .named_children(&mut statement.walk())
+            .find(|n| n.kind() == "call_expression")?
+    } else {
+        statement
+    };
+    if value.kind() != "call_expression" {
+        return None;
+    }
+    let inner = value.named_child(0)?;
+    let invocation = if call(inner, "jvm", source) {
+        inner
+    } else {
+        value
+    };
+    if call(invocation, "jvm", source) {
+        invocation.named_child(1)
+    } else {
+        None
+    }
+}
+
+fn contains_jvm(statement: Node<'_>, source: &str) -> bool {
+    let mut pending = vec![statement];
+    while let Some(node) = pending.pop() {
+        if call(node, "jvm", source) {
+            return true;
+        }
+        pending.extend(node.named_children(&mut node.walk()));
+    }
+    false
 }

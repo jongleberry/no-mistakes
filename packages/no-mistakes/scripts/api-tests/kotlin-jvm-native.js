@@ -5,7 +5,7 @@ const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node")
 
 test("Kotlin plans and direct targets use the same Gradle task", { skip: !compiled }, async () => {
   const api = require("../../index.js");
-  const root = join(__dirname, "../../../../fixtures/lang-frontends/kotlin-orchard");
+  const root = join(__dirname, "../../../../fixtures/napi/kotlin-orchard");
   const files = ["grove", "mill", "shed", "basket"].map(
     (p) => p + "/src/commonTest/kotlin/PearTest.kt",
   );

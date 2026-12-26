@@ -216,7 +216,7 @@ fn kotlin_tasks_require_an_unambiguous_build_declaration() {
     use crate::codebase::{test_discovery::KotlinTasks, ts_source::VisiblePathSnapshot};
     use std::path::Path;
     let root = crate::codebase::ts_resolver::normalize_path(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/lang-frontends/kotlin-orchard"),
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/napi/kotlin-orchard"),
     );
     let sources = VisiblePathSnapshot::new(&root).source_store_for(&root);
     let mut tasks = KotlinTasks::default();
@@ -225,6 +225,7 @@ fn kotlin_tasks_require_an_unambiguous_build_declaration() {
         ("mill", "commonTest", "desktopTest", false),
         ("shed", "commonTest", "test", true),
         ("basket", "commonTest", "test", true),
+        ("press", "commonTest", "test", true),
         ("basket", "desktopTest", "desktopTest", false),
     ] {
         let class = if set == "desktopTest" {
@@ -237,5 +238,16 @@ fn kotlin_tasks_require_an_unambiguous_build_declaration() {
         let warning = tasks.resolve(&root, &sources, &file, &mut target);
         assert_eq!(warning.is_some(), warn, "{file}");
         assert_eq!(target.base_command, ["gradle", "-p", package, expected]);
+    }
+
+    let absolute = super::slash(root.join("mill").to_str().unwrap());
+    for package in [absolute.as_str(), "grove/../mill"] {
+        let file = "mill/src/commonTest/kotlin/PearTest.kt";
+        let mut target = target_for(TestRunner::Kotlin, Some(package), false, None, file);
+        assert!(tasks.resolve(&root, &sources, file, &mut target).is_none());
+        assert_eq!(
+            target.base_command,
+            ["gradle", "-p", package, "desktopTest"]
+        );
     }
 }

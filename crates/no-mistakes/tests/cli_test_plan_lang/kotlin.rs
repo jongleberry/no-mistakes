@@ -4,7 +4,7 @@ use std::path::Path;
 #[test]
 fn kotlin_commands_warn_only_for_requested_uncertain_tasks() {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/lang-frontends/kotlin-orchard"),
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/napi/kotlin-orchard"),
     );
     for (package, task, warn) in [
         ("grove", "jvmTest", false),
@@ -12,6 +12,7 @@ fn kotlin_commands_warn_only_for_requested_uncertain_tasks() {
         ("shed", "test", true),
         ("field", "test", true),
         ("basket", "test", true),
+        ("press", "test", true),
     ] {
         let file = format!("{package}/src/commonTest/kotlin/PearTest.kt");
         for mode in ["plan", "targets"] {

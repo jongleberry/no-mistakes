@@ -26,7 +26,15 @@ impl WalkCtx<'_> {
                 name.clone(),
                 parse_visibility_modifier(node, self.source),
             ));
-            if node.kind() == "enum_item" {
+            if node.kind() == "type_item" {
+                if let Some(target) = node
+                    .child_by_field_name("type")
+                    .and_then(|ty| extract_type_path(ty, self.source))
+                    .and_then(|mut path| path.segments.pop())
+                {
+                    self.out.type_aliases.push((name.clone(), target));
+                }
+            } else if node.kind() == "enum_item" {
                 let variants = node
                     .child_by_field_name("body")
                     .map(|body| {

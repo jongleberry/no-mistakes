@@ -2,6 +2,10 @@
 
 # Feature Parity
 
+[`forbidden-calls`](rules/forbidden-calls.md) supports direct and transitive
+Rust function targets in the CLI and async Node checks. JavaScript and
+TypeScript retain their spelling, argument and runner selectors.
+
 Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
 
 The CLI and Node [PostgreSQL source parser](postgres-source-api.md) share

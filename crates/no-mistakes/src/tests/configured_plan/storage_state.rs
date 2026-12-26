@@ -2,6 +2,7 @@ use super::super::{Confidence, ImpactReason, SelectedTest};
 use super::{relative_path, DiscoveredTests};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::integration_tests::types::ConfigProject;
+use no_mistakes_invocation::RepoPath;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -24,7 +25,7 @@ pub(super) fn candidates<'a>(
             continue;
         };
         // Playwright opens storageState from cwd even for nested configs.
-        let path = normalize_path(&root.join(path));
+        let path = normalize_path(&RepoPath::resolve_os_path(root, path));
         if changed.contains(&path) {
             owners.insert(
                 (&project.config, &project.runner_project_arg),

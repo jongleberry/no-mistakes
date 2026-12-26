@@ -9,10 +9,21 @@ pub(crate) enum Access {
     Internal,
     Private,
     Protected,
+    ProtectedInternal,
+    PrivateProtected,
+    Interface,
 }
 
 pub(super) fn accessibility(node: Node<'_>, source: &str) -> Access {
+    if node
+        .parent()
+        .and_then(|p| p.parent())
+        .is_some_and(|p| p.kind() == "interface_declaration")
+    {
+        return Access::Interface;
+    }
     let mut cursor = node.walk();
+    let mut protected = false;
     let mut access = None;
     for modifier in node
         .named_children(&mut cursor)
@@ -20,23 +31,18 @@ pub(super) fn accessibility(node: Node<'_>, source: &str) -> Access {
     {
         match &source[modifier.byte_range()] {
             "public" => return Access::Public,
-            "protected" => return Access::Protected,
+            "protected" => protected = true,
             "internal" => access = Some(Access::Internal),
             "private" => access = Some(Access::Private),
             _ => {}
         }
     }
-    access.unwrap_or_else(|| {
-        if node
-            .parent()
-            .and_then(|p| p.parent())
-            .is_some_and(|p| p.kind() == "interface_declaration")
-        {
-            Access::Public
-        } else {
-            Access::Private
-        }
-    })
+    match (protected, access) {
+        (true, Some(Access::Private)) => Access::PrivateProtected,
+        (true, Some(Access::Internal)) => Access::ProtectedInternal,
+        (true, _) => Access::Protected,
+        (false, other) => other.unwrap_or(Access::Private),
+    }
 }
 
 impl FileResolveCtx<'_> {
@@ -46,8 +52,13 @@ impl FileResolveCtx<'_> {
         decl: &CSharpCallableDecl,
         inv: &CSharpInvocation,
     ) -> Option<bool> {
-        if decl.access == Access::Public {
-            return Some(true);
+        let base = matches!(inv.kind, CSharpCallKind::Base { .. });
+        match decl.access {
+            Access::Public => return Some(true),
+            // A base list can start with an implemented interface. That
+            // interface never supplies the target of a base expression.
+            Access::Interface => return (!base).then_some(true),
+            _ => {}
         }
         let same_project = self.file.project == self.facts.files.get(path)?.project;
         let same_owner = same_project
@@ -68,7 +79,9 @@ impl FileResolveCtx<'_> {
         match decl.access {
             Access::Private => Some(false),
             Access::Internal if same_project => Some(true),
-            Access::Protected if matches!(inv.kind, CSharpCallKind::Base { .. }) => Some(true),
+            Access::Protected if base => Some(true),
+            Access::ProtectedInternal if same_project || base => Some(true),
+            Access::PrivateProtected if same_project && base => Some(true),
             // Friend assemblies and derived receiver constraints require more facts.
             _ => None,
         }

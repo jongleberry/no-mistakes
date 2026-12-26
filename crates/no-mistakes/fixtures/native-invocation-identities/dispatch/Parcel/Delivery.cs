@@ -25,3 +25,10 @@ public static class Tools
     public static void Dispatch(bool flag) {}
     public static void Dispatch(char key) {}
 }
+
+public class Freight
+{
+    private protected void Load(int value) {}
+    public void Load(long value) {}
+    protected internal void Unload(int value) {}
+}

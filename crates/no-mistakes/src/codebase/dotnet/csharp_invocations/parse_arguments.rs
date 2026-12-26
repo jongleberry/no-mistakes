@@ -84,13 +84,6 @@ fn construction_type(node: Node<'_>, source: &str) -> Option<String> {
 }
 
 pub(super) fn runtime_dispatch(node: Node<'_>, source: &str) -> bool {
-    if node
-        .parent()
-        .and_then(|p| p.parent())
-        .is_some_and(|p| p.kind() == "interface_declaration")
-    {
-        return true;
-    }
     let mut cursor = node.walk();
     let dispatch = node.named_children(&mut cursor).any(|n| {
         n.kind() == "modifier"

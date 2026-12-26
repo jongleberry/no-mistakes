@@ -43,15 +43,7 @@ pub(super) fn qualified_type_name(node: Node<'_>, source: &str) -> Option<String
             let name = clean_ident(&source[node.byte_range()]);
             (name != "var" && !name.is_empty()).then_some(name)
         }
-        "generic_name" => {
-            let mut cursor = node.walk();
-            let found = node
-                .named_children(&mut cursor)
-                .find(|c| c.kind() == "identifier")
-                .map(|c| clean_ident(&source[c.byte_range()]))
-                .filter(|s| !s.is_empty());
-            found
-        }
+        "generic_name" => callable_ident_name(node, source).map(|name| type_with_arity(name, node)),
         "predefined_type" => Some(source[node.byte_range()].to_owned()),
         "nullable_type" => {
             let inner = node.named_child(0)?;
@@ -173,4 +165,11 @@ pub(super) fn passing_mode(node: Node<'_>, source: &str) -> Option<&'static str>
         }
     }
     None
+}
+
+pub(super) fn type_with_arity(name: String, node: Node<'_>) -> String {
+    match callable_type_arity(node) {
+        0 => name,
+        arity => format!("{name}<{arity}>"),
+    }
 }

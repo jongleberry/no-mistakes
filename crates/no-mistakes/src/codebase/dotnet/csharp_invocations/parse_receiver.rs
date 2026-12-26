@@ -77,7 +77,7 @@ pub(super) fn extract_receiver(
     match expr.kind() {
         "this" | "this_expression" => (Vec::new(), None, true),
         "identifier" | "generic_name" => (
-            callable_ident_name(expr, source).into_iter().collect(),
+            qualified_type_name(expr, source).into_iter().collect(),
             None,
             false,
         ),
@@ -94,7 +94,7 @@ pub(super) fn extract_receiver(
                 if cur.kind() == "member_access_expression" {
                     if let Some(name) = cur
                         .child_by_field_name("name")
-                        .and_then(|n| callable_ident_name(n, source))
+                        .and_then(|n| qualified_type_name(n, source))
                     {
                         chain.push(name);
                     }
@@ -108,7 +108,7 @@ pub(super) fn extract_receiver(
                         .named_children(&mut c)
                         .find(|n| n.kind() == "member_binding_expression")
                         .and_then(|b| b.child_by_field_name("name"))
-                        .and_then(|n| callable_ident_name(n, source))
+                        .and_then(|n| qualified_type_name(n, source))
                     {
                         chain.push(name);
                     }
@@ -120,7 +120,7 @@ pub(super) fn extract_receiver(
                     break;
                 }
             }
-            if let Some(name) = callable_ident_name(cur, source) {
+            if let Some(name) = qualified_type_name(cur, source) {
                 chain.push(name);
             } else if matches!(cur.kind(), "this" | "this_expression") {
                 chain.reverse();

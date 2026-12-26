@@ -178,7 +178,7 @@ impl FileResolveCtx<'_> {
         }
         if member == "Invoke"
             && matches!(
-                resolved_type.as_str(),
+                resolved_type.split('<').next().unwrap_or_default(),
                 "System.Action"
                     | "System.Func"
                     | "System.Predicate"

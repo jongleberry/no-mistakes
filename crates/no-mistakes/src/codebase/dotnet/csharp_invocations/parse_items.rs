@@ -63,7 +63,8 @@ impl WalkCtx<'_> {
         if name.is_empty() {
             return;
         }
-        self.types.push(name);
+        self.types
+            .push(super::parse_helpers::type_with_arity(name, node));
         self.out.type_decls.push((
             self.current_namespace(),
             self.current_type().unwrap_or_default(),

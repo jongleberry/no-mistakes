@@ -26,12 +26,22 @@ impl TsConfigCatalog {
     ) -> Self {
         CatalogBuilder::new(root, &[], visible_paths, Some(sources), Some(workspace))
             .with_visible_covering_ownership()
-            .build_projected(|owner| {
-                if owner.rooted {
-                    return true;
-                }
-                owner.config.paths.clear();
-                owner.config.base_url.is_some()
+            .build_projected(|configs| {
+                // The directory defining paths survives extends, even when
+                // the child overrides baseUrl. Keep those rooted mappings.
+                let rooted_paths = configs.iter()
+                    .filter(|owner| owner.rooted && !owner.config.paths.is_empty())
+                    .map(|owner| owner.config.paths_dir.clone())
+                    .collect::<BTreeSet<_>>();
+                configs.retain_mut(|owner| {
+                    if owner.rooted {
+                        return true;
+                    }
+                    if !rooted_paths.contains(&owner.config.paths_dir) {
+                        owner.config.paths.clear();
+                    }
+                    owner.config.base_url.is_some()
+                });
             })
     }
 

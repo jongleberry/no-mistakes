@@ -100,10 +100,10 @@ impl<'a> CatalogBuilder<'a> {
 
     #[doc(hidden)]
     pub fn build(self) -> TsConfigCatalog {
-        self.build_projected(|_| true)
+        self.build_projected(|_| {})
     }
 
-    fn build_projected(mut self, keep: impl FnMut(&mut CatalogConfig) -> bool) -> TsConfigCatalog {
+    fn build_projected(mut self, project: impl FnOnce(&mut Vec<CatalogConfig>)) -> TsConfigCatalog {
         let discovery_only = self.discovery_only_configs();
         // The legacy catalog loads a root's config only when its own path is
         // visible. One visible through a symlink is as new here as a scanned one.
@@ -165,7 +165,7 @@ impl<'a> CatalogBuilder<'a> {
                 || seeded_configs.contains(&config.path)
                 || referenced_configs.contains(&config.path)
         });
-        configs.retain_mut(keep);
+        project(&mut configs);
         let indexes = ownership_indexes(&configs);
         TsConfigCatalog {
             configs,

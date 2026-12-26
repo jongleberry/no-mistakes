@@ -6,6 +6,28 @@ use no_mistakes::codebase::ts_resolver::TsConfigDiagnostic;
 use std::path::{Path, PathBuf};
 
 impl PreparedTestPlanRequest {
+    pub(in crate::tests) fn warn_unaccounted_tsconfigs(&self, plan: &mut crate::tests::TestPlan) {
+        if !plan
+            .unaccounted_changed_files
+            .iter()
+            .any(|file| file.ends_with(".json"))
+        {
+            return;
+        }
+        let paths = self.tsconfig_catalog.config_paths();
+        for file in &plan.unaccounted_changed_files {
+            let absolute = crate::config::resolve(&self.root, Path::new(file));
+            if paths.iter().any(|(_, path)| *path == absolute) {
+                plan.warnings.push(Warning {
+                    r#type: "typescript-config-unaccounted".into(),
+                    file: file.clone(),
+                    line: None,
+                    message: format!("No test accounts for `{file}`. Compiler options can change emitted code and module resolution. Run the affected suite or enable fallback for unaccounted changes."),
+                });
+            }
+        }
+    }
+
     /// The tsconfig problems that can change which tests a `framework` plan
     /// selects. A JavaScript plan, or one for all frameworks, reads every
     /// importer, except those that link the same way under any config. Any

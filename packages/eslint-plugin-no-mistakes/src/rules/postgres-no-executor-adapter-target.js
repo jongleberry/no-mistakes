@@ -37,7 +37,12 @@ function localTarget(fn, index, property, context, options, facts) {
   if (!param) return false;
   const target = param.type === "AssignmentPattern" ? param.left : param;
   const matches = (part) => localExecutorType(part, context, options);
-  if (syntaxParts(target.typeAnnotation?.typeAnnotation, context, matches)?.length === 0)
+  const program = context.sourceCode.parserServices?.program;
+  const typedProperty = property && program && !program.getCompilerOptions().noResolve;
+  if (
+    !typedProperty &&
+    syntaxParts(target.typeAnnotation?.typeAnnotation, context, matches)?.length === 0
+  )
     return null;
   if (!property) {
     return (
@@ -134,7 +139,7 @@ function importedTarget(call, index, property, context, options, facts) {
   if (!params || params.some((param) => param.dotDotDotToken)) return false;
   const type = params[index]?.type;
   const matches = (part) => importedExecutorType(part, checker, options);
-  if (declaredParts(type, checker, matches)?.length === 0) return null;
+  if (!property && declaredParts(type, checker, matches)?.length === 0) return null;
   if (property) {
     const pattern = params[index]?.name;
     const bound =

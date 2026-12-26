@@ -59,3 +59,19 @@ it.each(["all", "forwarding-only"])("skips opaque local and imported contracts (
   const item = sample("opaque.ts", true, mode);
   expect(languageOptionsFindings({ ...item, rule })).toEqual([]);
 });
+
+it.each([true, false])(
+  "checks named options intersections with type services (%s)",
+  async (typed) => {
+    const item = { ...sample("named-intersection.ts", typed), options: [config] };
+    const manual = "postgres-no-manual-transaction";
+    expect(languageOptionsFindings({ ...item, rule: manual }).map(({ line }) => line)).toEqual(
+      typed ? [3, 4] : [],
+    );
+    if (typed) {
+      await expect(
+        snapshotDocument(snapshotSuite(manual, languageOptions, { invalid: [item] })),
+      ).toMatchFileSnapshot("snapshots/postgres-named-intersection.snap");
+    }
+  },
+);

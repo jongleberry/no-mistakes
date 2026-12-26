@@ -1,6 +1,10 @@
 "use strict";
 
-const { someDeclaredType, declaredParts } = require("./postgres-executor-type-parts");
+const {
+  someDeclaredType,
+  declaredParts,
+  opaqueOptions,
+} = require("./postgres-executor-type-parts");
 const { matchesConfiguredModule } = require("./postgres-scoped-executors");
 const { declaredInConfiguredModule } = require("./postgres-no-executor-adapter-module");
 const { importedExecutorOption } = require("./postgres-no-executor-adapter-reexport");
@@ -45,6 +49,7 @@ function optionObjectType(annotation, checker) {
 // declared parameter, then the declaration of its named property.
 function declaredOptionType(annotation, property, checker, options, supplied = false) {
   if (!annotation || !property) return false;
+  if (opaqueOptions(annotation, checker)) return null;
   const type = optionObjectType(annotation, checker);
   if (type.isUnion()) return false;
   const symbol = type.getProperty(property);

@@ -109,6 +109,19 @@ function declaredParts(node, checker, matches) {
   return declaredParts(parts[0], checker, matches)?.length === 0 ? [] : parts;
 }
 
+// The checker can resolve a named options object. Check each constituent
+// before normalization erases an unknown sibling or collapses to any.
+function opaqueOptions(node, checker) {
+  const ts = require("typescript");
+  const parts = declaredChildren(node, checker);
+  if (!parts) return false;
+  if (!ts.isIntersectionTypeNode(node)) return opaqueOptions(parts[0], checker);
+  return !known(node, checker, declaredChildren, ts.isTypeLiteralNode, (part) => {
+    const type = checker.getTypeFromTypeNode(part);
+    return type.isIntersection() || Boolean(type.flags & ts.TypeFlags.Object);
+  });
+}
+
 function someDeclaredType(node, checker, matches) {
   if (!node) return false;
   let found = false;
@@ -120,4 +133,4 @@ function someDeclaredType(node, checker, matches) {
   return complete && found;
 }
 
-module.exports = { knownSyntax, syntaxParts, declaredParts, someDeclaredType };
+module.exports = { opaqueOptions, knownSyntax, syntaxParts, declaredParts, someDeclaredType };

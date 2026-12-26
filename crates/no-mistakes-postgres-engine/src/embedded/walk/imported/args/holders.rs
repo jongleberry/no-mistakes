@@ -31,14 +31,7 @@ pub(in crate::embedded::walk) fn const_holder(
     visitor: &ScopeVisitor<'_>,
     init: &Expression<'_>,
 ) -> Option<Holder> {
-    let shaped = |expr: &Expression<'_>| {
-        holds_fragment(
-            expr,
-            false,
-            &mut |name| tag_shadowed(name, visitor),
-            visitor.functions.imported_sql_tags(),
-        )
-    };
+    let shaped = |expr: &Expression<'_>| shaped_value(visitor, expr);
     match unwrap_ts_wrappers(init) {
         Expression::ObjectExpression(object) => {
             let mut props = Vec::with_capacity(object.properties.len());
@@ -138,5 +131,27 @@ pub(in crate::embedded::walk) fn const_holder(
             Some(Holder::Arg(SiteArg::Array(items)))
         }
         _ => None,
+    }
+}
+
+/// Besides the shapes [`holds_fragment`] knows, an imported name may stand for
+/// a fragment another module wrote: the holder is recorded so the completion
+/// can settle it, where an unrecorded variable would bind as a plain scalar.
+fn shaped_value(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> bool {
+    if holds_fragment(
+        expr,
+        false,
+        &mut |name| tag_shadowed(name, visitor),
+        visitor.functions.imported_sql_tags(),
+    ) {
+        return true;
+    }
+    match unwrap_ts_wrappers(expr) {
+        Expression::Identifier(ident) => visitor.imported_names.contains(ident.name.as_str()),
+        Expression::ConditionalExpression(conditional) => {
+            shaped_value(visitor, &conditional.consequent)
+                || shaped_value(visitor, &conditional.alternate)
+        }
+        _ => false,
     }
 }

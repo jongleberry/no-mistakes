@@ -156,11 +156,28 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
             {
                 return held;
             }
+            // An import's export is the completion's to read: a proven scalar
+            // binds, a fragment is read, anything else refuses the text.
+            if visitor.imported_names.contains(ident.name.as_str()) {
+                return Some(SiteArg::Imported(ident.name.to_string()));
+            }
             SiteArg::Scalar
         }
         Expression::StaticMemberExpression(member) => {
             value(visitor, &member.object, false)?;
             SiteArg::Scalar
+        }
+        // Both arms of a conditional may hold the value: only what they agree
+        // on is certain, so equal classifications keep theirs and any other
+        // choice is hidden rather than bound as a plain scalar.
+        Expression::ConditionalExpression(conditional) => {
+            let then = value(visitor, &conditional.consequent, false)?;
+            let otherwise = value(visitor, &conditional.alternate, false)?;
+            if then == otherwise {
+                then
+            } else {
+                SiteArg::Hidden
+            }
         }
         Expression::ObjectExpression(object) if nested => literal::object_literal(visitor, object)?,
         Expression::ArrayExpression(array) if nested => {

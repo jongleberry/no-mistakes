@@ -1,6 +1,7 @@
 //! A helper call's bounded view of its module and prepared imports.
 
 use super::Shared;
+use crate::codebase::postgres::embedded::helpers::FragmentArg;
 use crate::codebase::postgres::{
     run_helper_program, CallArg, Callee, Callees, EmbeddedSqlFileFacts, EmbeddedSqlOptions,
     HelperProgram, SiteArg, MAX_CALL_DEPTH,
@@ -43,6 +44,16 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         if self.depth >= MAX_CALL_DEPTH {
             return Callee::Failed;
         }
+        let resolved;
+        let args = if args.iter().any(has_imported) {
+            resolved = args
+                .iter()
+                .map(|arg| self.resolve_imported(arg))
+                .collect::<Vec<_>>();
+            &resolved
+        } else {
+            args
+        };
         let Some((origin, local)) = self.shared.find(&self.file, name, None) else {
             return Callee::Unresolved;
         };
@@ -136,6 +147,59 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
 }
 
 impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
+    /// The argument with every [`SiteArg::Imported`] settled against the export
+    /// of its module: a proven scalar binds, a fragment with known text is
+    /// read, and anything the scan cannot prove stays hidden so the helper
+    /// refuses the text instead of binding a lock away.
+    fn resolve_imported(&mut self, arg: &SiteArg) -> SiteArg {
+        match arg {
+            SiteArg::Imported(name) => self.settle_import(name),
+            SiteArg::Object(props) => SiteArg::Object(self.settle_props(props)),
+            SiteArg::OpenObject(props) => SiteArg::OpenObject(self.settle_props(props)),
+            SiteArg::Array(items) => SiteArg::Array(
+                items
+                    .iter()
+                    .map(|item| self.resolve_imported(item))
+                    .collect(),
+            ),
+            _ => arg.clone(),
+        }
+    }
+
+    fn settle_props(&mut self, props: &[(String, SiteArg)]) -> Vec<(String, SiteArg)> {
+        props
+            .iter()
+            .map(|(key, value)| (key.clone(), self.resolve_imported(value)))
+            .collect()
+    }
+
+    fn settle_import(&mut self, name: &str) -> SiteArg {
+        let file = self.file.clone();
+        let Some((origin, local)) = self.shared.find(&file, name, None) else {
+            return SiteArg::Scalar;
+        };
+        if origin == file {
+            return SiteArg::Scalar;
+        }
+        let Some(embedded) = embedded(self.shared, self.options, &origin) else {
+            return SiteArg::Scalar;
+        };
+        match embedded.exported_constants.get(&local) {
+            Some(constant) if constant.fragment => {
+                if constant.sql.sql.is_empty()
+                    || crate::codebase::postgres::embedded::helpers::sentinel::contains(
+                        &constant.sql.sql,
+                    )
+                {
+                    SiteArg::Hidden
+                } else {
+                    SiteArg::Fragment(FragmentArg(Box::new(constant.sql.clone())))
+                }
+            }
+            _ => SiteArg::Scalar,
+        }
+    }
+
     fn constant_is_scalar(&mut self, name: &str, member: Option<&str>) -> bool {
         let file = self.file.clone();
         // A member selects an export only through a namespace import. A named
@@ -198,3 +262,15 @@ pub(super) fn embedded<'a, R>(
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "frame_tests.rs"]
 mod tests;
+
+/// Whether the argument names an import whose export the completion must read.
+fn has_imported(arg: &SiteArg) -> bool {
+    match arg {
+        SiteArg::Imported(_) => true,
+        SiteArg::Object(props) | SiteArg::OpenObject(props) => {
+            props.iter().any(|(_, value)| has_imported(value))
+        }
+        SiteArg::Array(items) => items.iter().any(has_imported),
+        _ => false,
+    }
+}

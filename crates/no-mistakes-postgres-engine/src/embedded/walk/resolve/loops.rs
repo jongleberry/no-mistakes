@@ -22,7 +22,15 @@ pub(crate) fn bind_for_statement_left(left: &ForStatementLeft<'_>, visitor: &mut
             }
             visitor.bind_param(&declarator.id, false);
         }
+        return;
     }
+    // The non-declaration form rebinds an existing binding once per
+    // iteration, so what it held before the loop is unproven after it.
+    super::functions::reassigned::for_each_loop_target_name(left, &mut |name| {
+        visitor
+            .literal_objects
+            .invalidate_holder(&visitor.scopes, name);
+    });
 }
 
 /// `var` classic-for initializers are function-scoped, so they must be

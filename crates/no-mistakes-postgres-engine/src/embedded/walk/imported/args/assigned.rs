@@ -53,6 +53,16 @@ pub(in crate::embedded::walk) fn merge_assigned(
                     None => Some(None),
                 }
             }
+            // The right side runs before this classification reads it, so a
+            // replacement whose own evaluation writes is unreliable in both
+            // directions, exactly as a declaration initializer is.
+            Expression::ObjectExpression(_)
+            | Expression::ArrayExpression(_)
+            | Expression::ConditionalExpression(_)
+                if crate::embedded::walk::variants::switch::labels::contains_write(right) =>
+            {
+                None
+            }
             Expression::ObjectExpression(_)
             | Expression::ArrayExpression(_)
             | Expression::ConditionalExpression(_) => match const_holder(visitor, right) {
@@ -63,6 +73,12 @@ pub(in crate::embedded::walk) fn merge_assigned(
             _ => None,
         }
     };
+    let writey = matches!(
+        unwrap_ts_wrappers(right),
+        Expression::ObjectExpression(_)
+            | Expression::ArrayExpression(_)
+            | Expression::ConditionalExpression(_)
+    ) && crate::embedded::walk::variants::switch::labels::contains_write(right);
     let scope_index = visitor
         .scopes
         .iter()
@@ -120,6 +136,14 @@ pub(in crate::embedded::walk) fn merge_assigned(
                 name,
                 Holder::Arg(merge_arms(current, SiteArg::Hidden)),
             );
+        }
+        // A replacement the write scan cannot judge leaves the value
+        // unproven even where nothing was recorded before: the object may
+        // hold a fragment the post-walk read cannot see.
+        (None, None) if writey => {
+            visitor
+                .literal_objects
+                .note_holder(scope_index, name, Holder::Unreadable);
         }
         // A fragment-shaped replacement introduces a record even where the
         // binding had none — including one a plain overwrite just ended. In a

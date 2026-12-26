@@ -47,6 +47,47 @@ pub(in crate::embedded::walk) fn note_var_holder(
                 .push((name.to_string(), source.name.to_string()));
         }
     }
+    // A container stores the one object behind each bare identifier in it,
+    // so the container and every such source share what a mutation through
+    // either reaches — the same aliasing a whole-identifier copy gets.
+    let mut shared = |source: &oxc_ast::ast::IdentifierReference<'_>| {
+        if !visitor.imported_names.contains(source.name.as_str())
+            && visitor
+                .literal_objects
+                .holder(&visitor.scopes, source.name.as_str())
+                .is_some()
+        {
+            // Storing the object in the container is the same kind of read
+            // copying it is: the alias edge is what tracks the sharing, so
+            // the reference itself must not poison what the source holds.
+            visitor.literal_objects.read_spans.push(source.span.start);
+            visitor
+                .literal_objects
+                .holder_aliases
+                .push((name.to_string(), source.name.to_string()));
+        }
+    };
+    match unwrap_ts_wrappers(init) {
+        Expression::ObjectExpression(object) => {
+            for property in &object.properties {
+                if let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(property) = property {
+                    if let Expression::Identifier(source) = unwrap_ts_wrappers(&property.value) {
+                        shared(source);
+                    }
+                }
+            }
+        }
+        Expression::ArrayExpression(array) => {
+            for element in &array.elements {
+                if let Some(Expression::Identifier(source)) =
+                    element.as_expression().map(unwrap_ts_wrappers)
+                {
+                    shared(source);
+                }
+            }
+        }
+        _ => {}
+    }
     visitor
         .literal_objects
         .note_holder(scope_index, name, holder);

@@ -44,6 +44,9 @@ pub fn extension_entry(value: Vec<u8>) {
     let _: Vec<u8> = Vec::new();
     value.new();
     let _: extension::Local = std::default::Default::default();
+    let _ = String::from(extension::Local);
+    let _ = std::string::String::from(extension::Local);
+    let _: String = std::convert::From::from(extension::Local);
 }
 
 mod extension;

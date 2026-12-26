@@ -1,5 +1,6 @@
 use super::resolve_cargo_deps::{PackageDeps, TargetInfo};
 use super::resolve_glob_targets::{build_glob_use_index, GlobUseIndex};
+use super::resolve_helpers::{is_inherent_constructor, lookup_use};
 use super::resolve_mod_links::{ChildModMap, FileCrateMap, ParentModMap};
 use super::resolve_type_paths::TypeTarget;
 use super::types::{RustFileInvocations, RustLocalBinding, RustUseBinding};
@@ -46,28 +47,29 @@ impl<'a> RustCallIndex<'a> {
                 path.as_path(),
                 ScopedBindingIndex::build(&parsed.locals, |b| Some((b.block_id, b.name.as_str()))),
             );
-            uses_by_file.insert(
-                path.as_path(),
-                ScopedBindingIndex::build(&parsed.uses, |u| {
-                    (!u.is_glob).then_some((u.block_id, u.alias.as_str()))
-                }),
-            );
+            let uses = ScopedBindingIndex::build(&parsed.uses, |u| {
+                (!u.is_glob).then_some((u.block_id, u.alias.as_str()))
+            });
             for decl in &parsed.decls {
                 let Some(name) = decl.implemented_trait.as_deref() else {
                     continue;
                 };
-                let binding = super::resolve_helpers::lookup_use(
-                    parsed,
-                    &uses_by_file[path.as_path()],
-                    &decl.mod_path,
-                    decl.block_id,
-                    name,
-                );
-                let original = binding
-                    .and_then(|b| b.segments.last())
-                    .map_or(name, String::as_str);
-                trait_methods.insert((original, decl.name.as_str()));
+                let original = |name: &'a str| {
+                    lookup_use(parsed, &uses, &decl.mod_path, decl.block_id, name)
+                        .and_then(|b| b.segments.last())
+                        .map_or(name, String::as_str)
+                };
+                trait_methods.insert((original(name), decl.name.as_str()));
+                // Both From::from and String::from can select a workspace
+                // impl. Inherent constructors win over same-named trait items.
+                if let Some(ty) = decl.owner_type.as_deref() {
+                    let owner = original(ty.rsplit("::").next().unwrap_or(ty));
+                    if !is_inherent_constructor(owner, &decl.name) {
+                        trait_methods.insert((owner, decl.name.as_str()));
+                    }
+                }
             }
+            uses_by_file.insert(path.as_path(), uses);
             glob_uses_by_file.insert(path.as_path(), build_glob_use_index(parsed));
         }
         let mut index = Self {

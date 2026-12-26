@@ -160,11 +160,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/lib.rs",
+          "import": "String::from",
+          "line": 47,
+          "message": "forbidden call: unknown call (Rust callee binding or receiver type could not be proven); use a concrete receiver or a direct path to a configured workspace declaration",
+          "rule": "forbidden-calls",
+          "sourceLine": "let _ = String::from(extension::Local);",
+          "target": "unknown call (Rust callee binding or receiver type could not be proven)"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "std::convert::From::from",
+          "line": 49,
+          "message": "forbidden call: unknown call (Rust callee binding or receiver type could not be proven); use a concrete receiver or a direct path to a configured workspace declaration",
+          "rule": "forbidden-calls",
+          "sourceLine": "let _: String = std::convert::From::from(extension::Local);",
+          "target": "unknown call (Rust callee binding or receiver type could not be proven)"
+        },
+        {
+          "file": "src/lib.rs",
           "import": "std::default::Default::default",
           "line": 46,
           "message": "forbidden call: unknown call (Rust callee binding or receiver type could not be proven); use a concrete receiver or a direct path to a configured workspace declaration",
           "rule": "forbidden-calls",
           "sourceLine": "let _: extension::Local = std::default::Default::default();",
+          "target": "unknown call (Rust callee binding or receiver type could not be proven)"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "std::string::String::from",
+          "line": 48,
+          "message": "forbidden call: unknown call (Rust callee binding or receiver type could not be proven); use a concrete receiver or a direct path to a configured workspace declaration",
+          "rule": "forbidden-calls",
+          "sourceLine": "let _ = std::string::String::from(extension::Local);",
           "target": "unknown call (Rust callee binding or receiver type could not be proven)"
         },
         {

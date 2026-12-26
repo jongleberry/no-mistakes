@@ -83,17 +83,25 @@ pub(super) fn lookup_use<'a>(
 pub(super) fn is_prelude_call(head: &str, rest: &[String]) -> bool {
     match rest {
         [] => matches!(head, "Ok" | "Err" | "Some"),
-        // Receiver lookup also synthesizes Type::method. The type alone
-        // cannot prove an arbitrary method (for example, Result::send).
-        [member] => matches!(
-            (head, member.as_str()),
-            ("Vec" | "String" | "Box", "new" | "from" | "default")
-                | ("Vec" | "String", "with_capacity")
-                | ("Option", "Some")
-                | ("Result", "Ok" | "Err")
-        ),
+        [member] => {
+            is_inherent_constructor(head, member)
+                || matches!(
+                    (head, member.as_str()),
+                    ("Vec" | "String" | "Box", "from" | "default")
+                )
+        }
         _ => false,
     }
+}
+
+pub(super) fn is_inherent_constructor(owner: &str, member: &str) -> bool {
+    matches!(
+        (owner, member),
+        ("Vec" | "String" | "Box", "new")
+            | ("Vec" | "String", "with_capacity")
+            | ("Option", "Some")
+            | ("Result", "Ok" | "Err")
+    )
 }
 
 /// Shared head-of-path decision for a `use` binding, used by both the item

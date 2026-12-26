@@ -16,3 +16,10 @@ impl Default for Local {
         Self
     }
 }
+
+impl From<Local> for String {
+    fn from(_: Local) -> Self {
+        crate::forbidden::forbidden();
+        String::new()
+    }
+}

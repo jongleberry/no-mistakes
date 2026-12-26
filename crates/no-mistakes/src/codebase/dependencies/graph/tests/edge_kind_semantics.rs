@@ -303,11 +303,11 @@ fn type_imports_preserve_conditional_types_targets_in_symbol_resolution() {
         interner: &interner,
     };
     assert_eq!(
-        selector_target(&export_inputs, "@fixture/core", WorkspaceLoadKind::Import),
+        selector_target(&export_inputs, "@fixture/core", ImportKind::Static),
         Some(runtime_target)
     );
     assert_eq!(
-        selector_target(&export_inputs, "@fixture/core", WorkspaceLoadKind::Type),
+        selector_target(&export_inputs, "@fixture/core", ImportKind::Type),
         Some(type_target.clone())
     );
 

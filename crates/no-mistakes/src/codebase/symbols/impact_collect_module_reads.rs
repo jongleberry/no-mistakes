@@ -5,26 +5,6 @@ fn caller_side(root: &Path, file: &Path, test_filter: &TestFileFilter, want_test
     is_test == want_tests && (is_test || !is_test_like_file(file))
 }
 
-fn resolve_import_target(
-    source: &str,
-    file: &Path,
-    kind: crate::codebase::workspace_resolution::WorkspaceLoadKind,
-    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
-    workspace: &crate::codebase::workspace_resolution::WorkspaceMap,
-    remapper: &crate::codebase::ts_source::FrozenPathRemapper,
-) -> Option<PathBuf> {
-    let target = resolver.resolve(source, file).or_else(|| {
-        workspace.resolve_from_with_conditions(
-            source,
-            file,
-            Some(resolver.visible_files()?),
-            kind,
-            resolver.custom_conditions(file),
-        )
-    })?;
-    remapper.remap(&target)
-}
-
 /// Adds the files that load a target module and may read the symbol from it in a
 /// way no call or reference traces: `.then()`, a module passed on whole, or
 /// `ns.name` outside any function.

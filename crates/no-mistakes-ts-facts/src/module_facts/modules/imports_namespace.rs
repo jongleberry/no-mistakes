@@ -64,7 +64,9 @@ fn members(
     }
     members.sort_unstable();
     members.dedup();
-    (values_only || !members.is_empty()).then_some(members)
+    // No references means no members. Only an unreadable use needs the
+    // all-exports fallback, and those return None above.
+    Some(members)
 }
 
 pub(in crate::module_facts) fn receiver_use(

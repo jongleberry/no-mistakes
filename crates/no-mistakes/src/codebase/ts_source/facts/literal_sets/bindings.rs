@@ -98,8 +98,8 @@ pub(super) fn from_type(
     ty: &TSType<'_>,
     set: &mut LiteralSet,
 ) {
-    let mut visiting = Vec::new();
-    collect_type(source, target, bindings, ty, &mut visiting, set);
+    let mut resolved = BTreeMap::new();
+    collect_type(source, target, bindings, ty, &mut resolved, set);
 }
 
 fn collect_type<'a>(
@@ -107,13 +107,13 @@ fn collect_type<'a>(
     target: &Target,
     bindings: &ModuleBindings<'a>,
     ty: &TSType<'_>,
-    visiting: &mut Vec<&'a str>,
+    resolved: &mut BTreeMap<&'a str, bool>,
     set: &mut LiteralSet,
 ) {
     let member = match ty {
         TSType::TSUnionType(union) => {
             for member in &union.types {
-                collect_type(source, target, bindings, member, visiting, set);
+                collect_type(source, target, bindings, member, resolved, set);
             }
             return;
         }
@@ -123,12 +123,12 @@ fn collect_type<'a>(
                 target,
                 bindings,
                 &group.type_annotation,
-                visiting,
+                resolved,
                 set,
             );
         }
         TSType::TSTypeReference(reference) => {
-            if resolve_alias(source, target, bindings, reference, visiting, set) {
+            if resolve_alias(source, target, bindings, reference, resolved, set) {
                 return;
             }
             Member::Unknown
@@ -161,7 +161,7 @@ fn resolve_alias<'a>(
     target: &Target,
     bindings: &ModuleBindings<'a>,
     reference: &oxc_ast::ast::TSTypeReference<'_>,
-    visiting: &mut Vec<&'a str>,
+    resolved: &mut BTreeMap<&'a str, bool>,
     set: &mut LiteralSet,
 ) -> bool {
     if reference.type_arguments.is_some() {
@@ -171,17 +171,22 @@ fn resolve_alias<'a>(
         return false;
     };
     let name = id.name.as_str();
-    if name == target.name() || visiting.contains(&name) {
+    if name == target.name() {
         return false;
     }
     let Some((key, Some(referenced))) = bindings.aliases.get_key_value(name) else {
         return false;
     };
     let mut nested = LiteralSet::default();
-    visiting.push(key);
-    collect_type(source, target, bindings, referenced, visiting, &mut nested);
-    visiting.pop();
+    if let Some(&complete) = resolved.get(name) {
+        return complete;
+    }
+    // Active references are cycles. Completed values already reached the parent set.
+    resolved.insert(key, false);
+    collect_type(source, target, bindings, referenced, resolved, &mut nested);
+
     if nested.unsupported.is_empty() {
+        resolved.insert(key, true);
         set.values.extend(nested.values);
         return true;
     }

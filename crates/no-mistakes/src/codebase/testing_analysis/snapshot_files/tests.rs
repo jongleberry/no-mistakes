@@ -30,6 +30,7 @@ fn keeps_ordinary_tests_and_non_snapshot_directories() {
         "src/user.verified.test.ts",
         "src/__tests__/order.verified.cs",
         "Tests/Verify.received.swift",
+        "contracts/widget.snapshot",
     ] {
         assert!(!is_snapshot_path(path), "expected non-snapshot: {path}");
     }

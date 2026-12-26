@@ -26,9 +26,14 @@ pub fn is_snapshot_path(rel_path: &str) -> bool {
 fn is_snapshot_filename(name: &str) -> bool {
     name.ends_with(".snap")
         || name.ends_with(".snap.new")
-        || name.ends_with(".snapshot")
+        || is_node_snapshot_filename(name)
         || name.ends_with(".ambr")
         || is_verify_snapshot_filename(name)
+}
+
+fn is_node_snapshot_filename(name: &str) -> bool {
+    name.strip_suffix(".snapshot")
+        .is_some_and(|stem| has_ts_js_extension(Path::new(stem)))
 }
 
 fn is_verify_snapshot_filename(name: &str) -> bool {

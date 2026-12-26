@@ -154,7 +154,11 @@ impl RouteIndex {
     /// specific linked route takes every URL from a route of the same length.
     pub fn unlinked<'a>(&'a self, browser: &str) -> Vec<&'a RouteTarget> {
         let Some(url) = self.mapped_url(browser) else {
-            return self.possible_alias_pages(browser);
+            let mut possible = self.possible_alias_pages(browser);
+            if browser.contains("${") {
+                possible.extend(self.possible_mounted_pages(browser));
+            }
+            return possible;
         };
         let reference = matcher::reference_segments(&url);
         let candidates = match reference.first() {

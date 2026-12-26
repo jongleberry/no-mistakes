@@ -9,7 +9,7 @@ impl RouteIndex {
         }
         let folded = browser.to_ascii_lowercase();
         let reference = matcher::reference_segments(&folded);
-        let mut pages = self.possible_mounted_pages(browser);
+        let mut pages = Vec::new();
         for (source, (destination, _)) in &self.aliases.entries {
             if matcher::can_match_segments(&reference, &matcher::pattern_segments(source)) {
                 pages.extend(self.filesystem_matches(destination));
@@ -51,7 +51,7 @@ impl RouteIndex {
         self.aliases.local(browser).is_some()
     }
 
-    fn possible_mounted_pages(&self, browser: &str) -> Vec<&RouteTarget> {
+    pub(super) fn possible_mounted_pages(&self, browser: &str) -> Vec<&RouteTarget> {
         // An unknown part can span the boundary between a mount and a page.
         // Until the boundary is known, no page suffix can be ruled out.
         let local = self.aliases.local(browser);

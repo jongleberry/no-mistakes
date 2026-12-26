@@ -9,6 +9,9 @@ pub(super) fn is_framework_export(rel: &str, name: &str, app_rel: Option<&str>) 
         return false;
     };
     let (parent, root_file) = split_rel(app_rel);
+    if private_app_folder(parent) {
+        return false;
+    }
     if code_stem(root_file).is_some_and(|stem| {
         (is_app_root(parent) && names::root_module_export(stem, name))
             || (under_app(parent) && names::app_generator(stem, name))
@@ -125,11 +128,19 @@ fn is_pages_route(parent: &str, stem: &str) -> bool {
     }
 }
 
+fn private_app_folder(parent: &str) -> bool {
+    app_directory(parent).is_some_and(no_mistakes_playwright::routes::private_app_folder)
+}
+
 fn under_app(parent: &str) -> bool {
-    parent == "app"
-        || parent.starts_with("app/")
-        || parent == "src/app"
-        || parent.starts_with("src/app/")
+    app_directory(parent)
+        .is_some_and(|dir| !no_mistakes_playwright::routes::private_app_folder(dir))
+}
+
+fn app_directory(parent: &str) -> Option<&Path> {
+    Path::new(parent.strip_prefix("src/").unwrap_or(parent))
+        .strip_prefix("app")
+        .ok()
 }
 
 pub(super) fn is_next_config(file_name: &str) -> bool {

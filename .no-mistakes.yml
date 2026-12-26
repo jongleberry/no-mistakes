@@ -653,11 +653,13 @@ checks:
       fileArgs: none
     - name: rust-testing-rules-validation
       include:
+        - "crates/no-mistakes-testing-engine/**"
         - "crates/no-mistakes-rules-testing/**"
-      command: [cargo, test, --locked, -p, no-mistakes-rules-testing]
+      command: [cargo, test, --locked, -p, no-mistakes-testing-engine, -p, no-mistakes-rules-testing]
       fileArgs: none
     - name: rust-testing-rules-contract
       include:
+        - "crates/no-mistakes-testing-engine/**"
         - "crates/no-mistakes-rules-testing/**"
         - crates/no-mistakes-cli/tests/testing_rules_contract.rs
         - "test-cases/rules/vitest-test-correspondence/fixture/fail/**"
@@ -1701,6 +1703,7 @@ tests:
       - crates/no-mistakes-rules-actions
       - crates/no-mistakes-queue-engine
       - crates/no-mistakes-rules-queues
+      - crates/no-mistakes-testing-engine
       - crates/no-mistakes-rules-testing
       - crates/no-mistakes-impacted-checks
       - crates/no-mistakes-workflow-topology

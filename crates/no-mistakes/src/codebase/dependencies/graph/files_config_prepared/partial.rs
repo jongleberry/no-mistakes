@@ -13,6 +13,7 @@ impl PreparedGraphConfig {
             imports: None,
             navigation_lowering: None,
             no_page_specs: self.no_page_specs,
+            integration_routes_only: self.integration_routes_only,
         }
     }
 
@@ -23,6 +24,15 @@ impl PreparedGraphConfig {
 
     pub(crate) fn navigation_closure(&self) -> bool {
         self.navigation_closure
+    }
+
+    pub(crate) fn effective_plan(&self, mut plan: GraphBuildPlan) -> GraphBuildPlan {
+        if self.playwright_failed {
+            plan.playwright_routes = false;
+            plan.playwright_integration_routes = false;
+            plan.playwright_selectors = false;
+        }
+        plan
     }
 
     #[doc(hidden)]

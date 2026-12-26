@@ -140,7 +140,7 @@ fn workspace_types_versions_retains_possible_readers_without_guessing_a_compiler
     );
     assert_eq!(result["imports"][0]["resolved"], "alias/local.ts");
     assert_eq!(resolution["unresolved"], serde_json::json!([]));
-    for file in [legacy, modern] {
+    for (file, direct) in [(legacy, vec!["runtime.ts"]), (modern, vec![])] {
         let mut graph = cli_command();
         let query = run_json(
             graph
@@ -173,7 +173,7 @@ fn workspace_types_versions_retains_possible_readers_without_guessing_a_compiler
                 .arg(&root)
                 .args(["--format", "json"]),
         );
-        assert_eq!(reverse_impact["directImporters"], serde_json::json!([]));
+        assert_eq!(reverse_impact["directImporters"], serde_json::json!(direct));
         assert_eq!(
             reverse_impact["testImpact"]["tests"],
             serde_json::json!([reader])

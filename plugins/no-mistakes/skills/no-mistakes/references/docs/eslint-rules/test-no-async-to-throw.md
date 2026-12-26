@@ -36,6 +36,12 @@ spreads can run an iterator, so the rule skips them.
 A synchronous wrapper with complex arguments such as a nested call can throw
 while computing those arguments, so the rule skips it.
 
+## Reserved call names
+
+Some tests receive a queue through a parameter with no import or return type. If a project reserves specific call names for async operations, `asyncCallNamePatterns` can enforce that convention in a narrow test override. For example, `["/^enqueue(?!.*BestEffort)[A-Z]/"]` matches `enqueueJob()` and `queue.enqueueJob(payload())` while skipping `enqueueJobBestEffort()`.
+
+This option matches the local identifier or static method name on any receiver. It also checks complex arguments, which can throw synchronously. Enable it only where tests must evaluate those arguments separately. A direct local function known to be synchronous takes precedence. Leave the list unset to keep the default argument and import checks.
+
 ## Related rules
 
 - [`test-no-unfailable-assertion`](test-no-unfailable-assertion.md)

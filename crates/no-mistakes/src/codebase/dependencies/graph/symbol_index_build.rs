@@ -36,8 +36,11 @@ impl SymbolIndex {
                             .count();
                     let importer = intern.path(path);
 
-                    let resolve = |key: &str, kind, from: &Path| {
-                        redirected_file_import(key, kind, from, workspace, resolver, graph_files)
+                    let classify = |source: &str, kind| {
+                        resolver
+                            .classify_import(source, path, workspace, graph_files, kind)
+                            .preferred_path()
+                            .and_then(|target| graph_files.visible_path(target))
                     };
                     let resolve_created = |key: &str, _kind, from: &Path| {
                         created_require_file_import(
@@ -53,14 +56,14 @@ impl SymbolIndex {
                             .or_default()
                             .push(SourceBucketEntry::File(importer.clone()));
                     };
-                    for import in file.imports.iter().filter(|import| file_redirect(import)) {
-                        if let Some(target) = resolve(&import.specifier, import.kind, path) {
+                    for import in file.imports.iter().filter(|import| file_import(import)) {
+                        if let Some(target) = classify(&import.specifier, import.kind) {
                             record(target);
                         }
                     }
                     for (key, base) in &file.namespaces.created_require_redirects {
                         let require = |from: &Path| resolve_created(key, ImportKind::Require, from);
-                        if let Some(from) = loader_path(base, path) {
+                        if let Some(from) = crate::codebase::dependencies::extract::loader_path(base, path) {
                             if let Some(target) = require(&from) {
                                 record(target);
                             }
@@ -79,12 +82,6 @@ impl SymbolIndex {
                         }
                     }
 
-                    let classify = |source: &str, kind| {
-                        resolver
-                            .classify_import(source, path, workspace, graph_files, kind)
-                            .preferred_path()
-                            .and_then(|target| graph_files.visible_path(target))
-                    };
                     for ni in &symbols.imports {
                         if let Some(target) = classify(&ni.source, ni.import_kind()) {
                             insert_source_bucket_entry(

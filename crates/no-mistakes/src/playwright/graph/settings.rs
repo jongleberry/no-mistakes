@@ -46,7 +46,8 @@ fn prepare_playwright_settings_with(
     Vec<crate::codebase::playwright_facts::Settings>,
     Vec<PlaywrightPreparationFailure>,
 )> {
-    if !(plan.playwright_routes || plan.playwright_selectors) {
+    if !(plan.playwright_routes || plan.playwright_integration_routes || plan.playwright_selectors)
+    {
         return Ok((Vec::new(), Vec::new()));
     }
     if !crate::playwright::config::has_v2_playwright_settings(config) {

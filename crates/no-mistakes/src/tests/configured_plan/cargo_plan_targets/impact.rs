@@ -57,7 +57,7 @@ impl CargoPlanView {
             }
         }
         changed.extend_from_slice(uncertain_files);
-        let fallback = cargo_fallback_selection(CargoFallbackInputs {
+        let cargo = cargo_fallback_selection(CargoFallbackInputs {
             root,
             runner: config.tests.rust.runner,
             graph,
@@ -68,6 +68,12 @@ impl CargoPlanView {
             // Both groups are already present and neither has a limit.
             dependencies: Vec::new(),
         });
+        for warning in cargo.warnings {
+            if seen.insert(crate::tests::warning_key(&warning)) {
+                warnings.push(warning);
+            }
+        }
+        let fallback = cargo.plan;
         if let Some(fallback) = &fallback {
             cargo_upgrade_fallback_targets(
                 root,

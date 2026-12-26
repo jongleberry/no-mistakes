@@ -66,7 +66,14 @@ fn emit_lang_edges(
             let targets: std::collections::BTreeSet<_> = targets.iter().cloned().collect();
             push_file_edges(edges, &file.path, &targets, import_kind, interner);
         }
-        references.emit(source, edges);
+        if ref_kind == EdgeKind::PythonReference {
+            if let Some(names) = facts.resolved_references.get(&file.path) {
+                let targets: BTreeSet<_> = names.values().flatten().collect();
+                push_file_edges(edges, &file.path, targets, ref_kind, interner);
+            }
+        } else {
+            references.emit(source, edges);
+        }
     }
 }
 

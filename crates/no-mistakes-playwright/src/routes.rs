@@ -3,8 +3,6 @@ pub use no_mistakes_ts_analysis::routes::Route;
 use no_mistakes_ts_facts::path_norm::normalize_path;
 use std::path::{Path, PathBuf};
 
-const PAGE_STEMS: &[&str] = &["page"];
-
 /// Next.js excludes the whole subtree of a private App Router folder.
 pub fn private_app_folder(relative_dir: &Path) -> bool {
     relative_dir
@@ -33,6 +31,15 @@ pub fn collect_routes(
     visible_paths: &[PathBuf],
     is_file: impl Fn(&Path) -> bool,
 ) -> Vec<Route> {
+    collect_by_stem(frontend_root, visible_paths, "page", is_file)
+}
+
+pub fn collect_by_stem(
+    frontend_root: &Path,
+    visible_paths: &[PathBuf],
+    requested: &str,
+    is_file: impl Fn(&Path) -> bool,
+) -> Vec<Route> {
     let frontend_root = normalize_path(frontend_root);
     let mut routes = visible_paths
         .iter()
@@ -56,7 +63,7 @@ pub fn collect_routes(
             let extension = relative
                 .extension()
                 .and_then(|extension| extension.to_str())?;
-            if !PAGE_STEMS.contains(&stem)
+            if stem != requested
                 || !["tsx", "ts", "jsx", "js"].contains(&extension)
                 || !is_file(file)
             {

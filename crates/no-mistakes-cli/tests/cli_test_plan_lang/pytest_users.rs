@@ -46,40 +46,8 @@ fn a_root_conftest_selects_every_kind_of_user_in_its_package() {
     );
 }
 
-#[test]
-fn every_place_of_a_usefixtures_mark_is_followed() {
-    assert_traced(
-        &layout("forms"),
-        "marks/conftest.py",
-        &[
-            "marks/test_class.py",
-            "marks/test_class_mark.py",
-            "marks/test_function.py",
-            "marks/test_method.py",
-            "marks/test_module_mark.py",
-            "marks/test_module_marks.py",
-            "marks/test_unittest.py",
-        ],
-    );
-}
-
-#[test]
-fn automatic_fixtures_apply_below_their_definition() {
-    let root = layout("forms");
-    let nested = "automatic/nested/test_nested.py";
-    assert_traced(
-        &root,
-        "automatic/conftest.py",
-        &[nested, "automatic/test_plain.py"],
-    );
-    // Only the automatic fixture asks for `zone`, which this file overrides.
-    assert_traced(&root, "automatic/nested/conftest.py", &[nested]);
-    assert_traced(
-        &root,
-        "local/conftest.py",
-        &["local/test_class.py", "local/test_module.py"],
-    );
-}
+#[path = "pytest_forms.rs"]
+mod forms;
 
 #[test]
 fn a_conftest_with_unknown_users_falls_back_to_its_package() {

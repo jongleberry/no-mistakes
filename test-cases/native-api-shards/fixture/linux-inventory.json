@@ -24,10 +24,6 @@
     "name": "compiled synthetic case 1 (1)"
   },
   {
-    "file": "packages/no-mistakes/scripts/merge-joins.test.js",
-    "name": "compiled merge-joins case"
-  },
-  {
     "file": "packages/no-mistakes/scripts/sql-verdicts-api.test.js",
     "name": "compiled synthetic case 2 (0)"
   },

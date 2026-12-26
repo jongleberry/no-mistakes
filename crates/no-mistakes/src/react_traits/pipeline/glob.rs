@@ -1,75 +1,47 @@
+use super::targets::Targets;
 use anyhow::Result;
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
-use std::borrow::Cow;
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 const EXTENSIONS: &[&str] = &["tsx", "ts", "jsx", "js", "mjs", "cjs"];
 
-/// `targets`, or every file that can hold a component when there are none.
-pub(crate) fn targets_or_default(targets: &[String]) -> Cow<'_, [String]> {
-    if !targets.is_empty() {
-        return Cow::Borrowed(targets);
-    }
+pub(super) fn default_patterns() -> Vec<String> {
     EXTENSIONS
         .iter()
         .map(|extension| format!("**/*.{extension}"))
         .collect()
 }
 
-pub(crate) fn expand_globs_from_files(
+pub(super) fn expand_globs_from_files(
     root: &Path,
-    patterns: &[String],
+    targets: &Targets,
     visible_paths: &[PathBuf],
 ) -> Result<Vec<PathBuf>> {
-    if patterns.is_empty() {
-        return Ok(Vec::new());
-    }
     // VisiblePathSnapshot normalizes its returned candidates. Use the same
     // lexical form for prefix and glob matching without canonicalizing away a
     // caller-selected symlink root.
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let mut builder = GlobSetBuilder::new();
-    let mut exact = HashSet::new();
-    for pattern in patterns {
-        let spellings =
-            crate::cli::with_root_relative_spellings(&root, std::slice::from_ref(pattern));
-        for spelling in &spellings {
-            let glob = GlobBuilder::new(spelling).literal_separator(false).build();
-            match glob {
-                Ok(glob) => {
-                    builder.add(glob);
-                }
-                // The folder `[user-id]` is an invalid glob, but a valid path.
-                Err(_) if names_visible_file(&root, visible_paths, &spellings) => {}
-                Err(error) => return Err(error.into()),
-            }
-        }
-        exact.extend(spellings.into_iter().map(PathBuf::from));
+    for spelling in crate::cli::with_root_relative_spellings(&root, &targets.patterns) {
+        builder.add(
+            GlobBuilder::new(&spelling)
+                .literal_separator(false)
+                .build()?,
+        );
     }
     let globset = builder.build()?;
 
     // Apply React-specific glob, extension, and skip-directory rules to the
     // caller's ignore-aware candidate list.
-    let mut files = visible_matching_files(&root, visible_paths, &exact, &globset);
+    let mut files = visible_matching_files(&root, visible_paths, targets, &globset);
     files.sort();
     Ok(files)
 }
 
-fn names_visible_file(root: &Path, files: &[PathBuf], spellings: &[String]) -> bool {
-    files.iter().any(|path| {
-        let path = crate::codebase::ts_source::normalize_discovery_path(path);
-        path.strip_prefix(root)
-            .is_ok_and(|rel| spellings.iter().any(|spelling| rel == Path::new(spelling)))
-    })
-}
-
-/// The files that `exact` names or `globset` matches. A Next.js folder such as
-/// `[slug]` is a character class in a glob, so its exact path needs `exact`.
 fn visible_matching_files(
     root: &Path,
     files: &[PathBuf],
-    exact: &HashSet<PathBuf>,
+    targets: &Targets,
     globset: &GlobSet,
 ) -> Vec<PathBuf> {
     files
@@ -79,7 +51,12 @@ fn visible_matching_files(
             let matches = path.strip_prefix(root).is_ok_and(|rel| {
                 !is_under_skip_dir(rel)
                     && has_matching_extension(rel)
-                    && (exact.contains(rel) || globset.is_match(rel))
+                    && (targets.files.contains(&path)
+                        || globset.is_match(rel)
+                        || (!targets.directories.is_empty()
+                            && path
+                                .ancestors()
+                                .any(|dir| targets.directories.contains(dir))))
             });
             matches.then_some(path)
         })

@@ -176,8 +176,7 @@ fn lockfile_diff_newly_added_lockfile_reports_added_packages() {
     );
 }
 
-// Covers the base-ref validation in run_diff: when --base is an invalid ref and --head is
-// provided, the command warns and skips rather than treating the lockfile as newly added.
+// With --head, an invalid --base fails validation before manager detection.
 #[test]
 fn lockfile_diff_invalid_base_with_head_is_rejected() {
     let dir = committed_repo("lockfile-diff-pnpm-x");

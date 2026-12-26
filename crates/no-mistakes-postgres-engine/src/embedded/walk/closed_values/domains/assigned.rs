@@ -1,10 +1,11 @@
-//! Resolve writes after collecting declarations, including hoisted vars and
-//! captures of bindings declared later. The Oxc walk supplies lexical scopes.
+//! Resolve writes after collecting declarations, hoisted vars included.
 use super::{unwrap_ts_wrappers, ScopeVisitor};
 use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::Program;
 use oxc_ast_visit::Visit;
 
+mod array_shares;
+mod assignment_shares;
 mod escapes;
 mod pattern_shares;
 mod shares;
@@ -33,17 +34,16 @@ pub(in crate::embedded::walk) struct Assigned {
     current: usize,
     deferred_inits: usize,
     pending: Vec<(usize, String)>,
-    /// Member-write roots with the scope the write walks in, resolved to
-    /// their bindings once every declaration is known.
+    /// Member-write roots with the write's scope, resolved once every
+    /// declaration is known.
     pending_mutations: Vec<(usize, String)>,
-    /// Sharing edges with the scope the declaration walks in, resolved to
-    /// their bindings once every declaration is known.
+    /// Sharing edges with the scope the declaration walks in, resolved once
+    /// every declaration is known.
     pending_shares: Vec<(usize, String, String)>,
-    /// Arguments to bare callees with the callee name, resolved to mutations
-    /// once every declaration is known.
+    /// Arguments to bare callees, resolved once every declaration is known.
     pub(super) pending_escapes: Vec<(usize, String, String)>,
-    /// Resolved share edges: the object behind the first binding is the one
-    /// behind the second, so a member write through either mutates both.
+    /// Resolved share edges: the first binding's object is the second's,
+    /// so a member write through either mutates both.
     shares: Vec<((usize, String), (usize, String))>,
 }
 

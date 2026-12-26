@@ -4,99 +4,68 @@
 
 use super::shares::collect_shared;
 use super::Assigned;
-use oxc_ast::ast::{ArrayExpression, ObjectExpression};
-use oxc_ast::ast::{ArrayExpressionElement as Element, ObjectPropertyKind as Property};
+use oxc_ast::ast::ObjectExpression;
+use oxc_ast::ast::ObjectPropertyKind as Property;
 
-fn collect_elements_shared(elements: &[Element<'_>], out: &mut Vec<String>) {
-    for element in elements {
-        match element {
-            Element::SpreadElement(spread) => collect_shared(&spread.argument, out),
-            Element::Elision(_) => {}
-            _ => {
-                if let Some(value) = element.as_expression() {
-                    collect_shared(value, out);
-                }
-            }
-        }
-    }
-}
-
-fn has_spread(elements: &[Element<'_>]) -> bool {
-    elements
-        .iter()
-        .any(|element| matches!(element, Element::SpreadElement(_)))
-}
-
-/// The name a binding position assigns plus what its default may supply: a
-/// defaulted binding evaluates the default only when the source position is
-/// absent, so the name may hold either object — both join its shares.
-fn defaulted_binding<'p>(
+/// The name a binding position assigns, through any default layer: the
+/// default's own shared sources join through [`note_defaulted_shares`],
+/// which covers every position whatever the initializer is.
+pub(super) fn defaulted_binding<'p>(
     pattern: &'p oxc_ast::ast::BindingPattern<'_>,
-) -> Option<(&'p str, Vec<String>)> {
+) -> Option<&'p str> {
     use oxc_ast::ast::BindingPattern as Pattern;
     match pattern {
-        Pattern::BindingIdentifier(local) => Some((local.name.as_str(), Vec::new())),
-        Pattern::AssignmentPattern(default) => {
-            let Pattern::BindingIdentifier(local) = &default.left else {
-                return None;
-            };
-            let mut shared = Vec::new();
-            collect_shared(&default.right, &mut shared);
-            Some((local.name.as_str(), shared))
-        }
+        Pattern::BindingIdentifier(local) => Some(local.name.as_str()),
+        Pattern::AssignmentPattern(default) => match &default.left {
+            Pattern::BindingIdentifier(local) => Some(local.name.as_str()),
+            _ => None,
+        },
         _ => None,
     }
 }
 
-pub(super) fn note_array_literal_shares(
+/// Every name a default may supply, wherever one nests in the pattern: a
+/// defaulted position evaluates its default when the source is absent, so
+/// the names under it may hold what the default shares exactly as what the
+/// source position does — whatever shape the initializer is.
+pub(super) fn note_defaulted_shares(
     scan: &mut Assigned,
-    pattern: &oxc_ast::ast::ArrayPattern<'_>,
-    array: &ArrayExpression<'_>,
+    pattern: &oxc_ast::ast::BindingPattern<'_>,
 ) {
-    // A spread expands to an unknown number of elements, so no position at
-    // or after one matches exactly: the name may bind what any element
-    // holds. Positions before every spread still match exactly.
-    let spreaded = has_spread(&array.elements);
-    for (index, element) in pattern.elements.iter().enumerate() {
-        let Some((local, mut shared)) = element.as_binding_pattern().and_then(defaulted_binding)
-        else {
-            continue;
-        };
-        let unknowable = array
-            .elements
-            .iter()
-            .take(index + 1)
-            .any(|element| matches!(element, Element::SpreadElement(_)));
-        if unknowable {
-            collect_elements_shared(&array.elements, &mut shared);
-        } else if let Some(element) = array.elements.get(index) {
-            if let Some(value) = element.as_expression() {
-                collect_shared(value, &mut shared);
+    use oxc_ast::ast::BindingPattern as Pattern;
+    match pattern {
+        Pattern::AssignmentPattern(default) => {
+            let mut shared = Vec::new();
+            collect_shared(&default.right, &mut shared);
+            if !shared.is_empty() {
+                crate::embedded::walk::resolve::for_each_bound_name(&default.left, &mut |name| {
+                    for source in &shared {
+                        scan.note_share(name, source);
+                    }
+                });
+            }
+            note_defaulted_shares(scan, &default.left);
+        }
+        Pattern::ObjectPattern(object) => {
+            for property in &object.properties {
+                note_defaulted_shares(scan, &property.value);
+            }
+            if let Some(rest) = &object.rest {
+                note_defaulted_shares(scan, &rest.argument);
             }
         }
-        for source in shared {
-            scan.note_share(local, &source);
+        Pattern::ArrayPattern(array) => {
+            for element in &array.elements {
+                if let Some(binding) = element.as_binding_pattern() {
+                    note_defaulted_shares(scan, binding);
+                }
+            }
+            if let Some(rest) = &array.rest {
+                note_defaulted_shares(scan, &rest.argument);
+            }
         }
+        Pattern::BindingIdentifier(_) => {}
     }
-    // A rest binding collects the positions past the named ones into a new
-    // array whose elements alias what the source holds there — exactly the
-    // sharing an element binding records, one position removed.
-    let Some(rest) = &pattern.rest else { return };
-    let mut shared = Vec::new();
-    if spreaded {
-        collect_elements_shared(&array.elements, &mut shared);
-    } else {
-        let start = pattern.elements.len().min(array.elements.len());
-        collect_elements_shared(&array.elements[start..], &mut shared);
-    }
-    if shared.is_empty() {
-        return;
-    }
-    crate::embedded::walk::resolve::for_each_bound_name(&rest.argument, &mut |name| {
-        for source in &shared {
-            scan.note_share(name, source);
-        }
-    });
 }
 
 pub(super) fn note_object_literal_shares(
@@ -105,15 +74,13 @@ pub(super) fn note_object_literal_shares(
     object: &ObjectExpression<'_>,
 ) {
     for property in &pattern.properties {
-        let Some((local, key)) =
-            defaulted_binding(&property.value).map(|pair| (pair, &property.key))
-        else {
+        let Some(local) = defaulted_binding(&property.value) else {
             continue;
         };
-        let (local, mut shared) = local;
-        let Some(key) = no_mistakes_ts_facts::ast::property_key_name(key) else {
+        let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&property.key) else {
             continue;
         };
+        let mut shared = Vec::new();
         // The last direct property of the key supplies the value unless a
         // spread after it overrides it, so the spread's possible sources
         // join exactly as the direct value's do. Without a direct property

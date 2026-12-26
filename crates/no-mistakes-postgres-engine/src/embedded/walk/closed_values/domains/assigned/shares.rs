@@ -79,7 +79,7 @@ pub(super) fn collect_shared(expression: &Expression<'_>, out: &mut Vec<String>)
 }
 
 use super::Assigned;
-use oxc_ast::ast::{AssignmentExpression, VariableDeclarator};
+use oxc_ast::ast::VariableDeclarator;
 
 impl Assigned {
     /// A declaration copy, destructuring share, or container literal records
@@ -96,6 +96,10 @@ impl Assigned {
             }
             return;
         }
+        // Whatever the initializer's shape, a defaulted position may supply
+        // its own object: the default's sources share exactly as the
+        // position's source does.
+        super::pattern_shares::note_defaulted_shares(self, &declarator.id);
         // Every name a destructuring pattern binds to an identifier-initialized
         // source shares what the source's properties hold.
         if let Expression::Identifier(source) = unwrap_ts_wrappers(init) {
@@ -111,7 +115,7 @@ impl Assigned {
             let Expression::ArrayExpression(array) = unwrap_ts_wrappers(init) else {
                 return;
             };
-            super::pattern_shares::note_array_literal_shares(self, pattern, array);
+            super::array_shares::note_array_literal_shares(self, pattern, array);
             return;
         }
         // An inline literal's properties share their own sources: the object
@@ -124,30 +128,6 @@ impl Assigned {
             return;
         };
         super::pattern_shares::note_object_literal_shares(self, pattern, object);
-    }
-
-    /// An assignment copy shares its object exactly as a declaration copy
-    /// does, so the scan records the same edge for it.
-    pub(super) fn note_assignment_share(&mut self, assign: &AssignmentExpression<'_>) {
-        if let Some(oxc_ast::ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(local)) =
-            assign.left.as_simple_assignment_target()
-        {
-            let mut shared = Vec::new();
-            collect_shared(&assign.right, &mut shared);
-            for source in shared {
-                self.note_share(local.name.as_str(), &source);
-            }
-            return;
-        }
-        // A destructuring assignment rebinds its names exactly as the
-        // declaration form does: every one shares what an identifier
-        // source's properties hold.
-        if let Expression::Identifier(source) = unwrap_ts_wrappers(&assign.right) {
-            crate::embedded::walk::resolve::functions::reassigned::for_each_assigned_name(
-                &assign.left,
-                &mut |name| self.note_share(name, source.name.as_str()),
-            );
-        }
     }
 }
 

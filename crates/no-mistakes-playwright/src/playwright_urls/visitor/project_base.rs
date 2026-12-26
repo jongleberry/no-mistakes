@@ -31,6 +31,7 @@ pub(super) fn bound_page(
     bindings: &[SymbolId],
     scope: &Scoping,
     index: usize,
+    writes: &super::fixture_writes::Writes,
 ) -> Option<ProjectPage> {
     use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
     use oxc_ast::ast::{Argument, BindingPattern};
@@ -54,7 +55,11 @@ pub(super) fn bound_page(
         _ => return None,
     };
     match &params.items.first()?.pattern {
-        BindingPattern::BindingIdentifier(id) => id.symbol_id.get().map(ProjectPage::Fixtures),
+        BindingPattern::BindingIdentifier(id) => id
+            .symbol_id
+            .get()
+            .filter(|id| !writes.contains(id))
+            .map(ProjectPage::Fixtures),
         BindingPattern::ObjectPattern(object) => object.properties.iter().find_map(|prop| {
             let BindingPattern::BindingIdentifier(local) = &prop.value else {
                 return None;
@@ -115,6 +120,10 @@ pub(super) fn project_test(
     while let Some(member) = receiver.as_member_expression() {
         receiver = member.object().get_inner_expression();
     }
+    if let Expression::CallExpression(extension) = receiver {
+        return option_method(extension) == Some("extend")
+            && project_test(extension, bindings, scope);
+    }
     stable_symbol(receiver, scope).is_some_and(|id| bindings.contains(&id))
 }
 
@@ -146,4 +155,25 @@ pub(super) fn may_override_base(
             .is_none_or(crate::playwright_urls::overrides_project_page),
         _ => true,
     })
+}
+
+pub(super) fn derived_test(
+    value: &Expression<'_>,
+    bindings: &[SymbolId],
+    scope: &Scoping,
+    inherit: bool,
+) -> bool {
+    let mut value = value;
+    while let Expression::CallExpression(call) = value {
+        if option_method(call) != Some("extend")
+            || (inherit && may_override_base(call, bindings, scope))
+        {
+            return false;
+        }
+        let Some(member) = call.callee.get_inner_expression().as_member_expression() else {
+            return false;
+        };
+        value = member.object().get_inner_expression();
+    }
+    stable_symbol(value, scope).is_some_and(|id| bindings.contains(&id))
 }

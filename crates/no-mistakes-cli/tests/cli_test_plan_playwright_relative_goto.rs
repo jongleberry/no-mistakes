@@ -32,6 +32,8 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             vec![
                 "specs/clean-extend.spec.ts",
                 "specs/computed-clean.spec.ts",
+                "specs/derived-locale.spec.ts",
+                "specs/fixture-native.spec.ts",
                 "specs/fixture-neighbors.spec.ts",
                 "specs/independent-page.spec.ts",
                 "specs/native-active.spec.ts",
@@ -88,6 +90,8 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             "specs/shadowed-page.spec.ts",
             "specs/shadowed-test.spec.ts",
             "specs/written-page.spec.ts",
+            "specs/fixture-write.spec.ts",
+            "specs/derived-use.spec.ts",
             "specs/mixed-page.spec.ts",
             "specs/custom-page.spec.ts",
             "specs/custom-context.spec.ts",
@@ -365,6 +369,8 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "orchard-known",
         "orchard-other",
         "orchard-arrow",
+        "orchard-local-return",
+        "orchard-unrelated",
         "orchard-function",
         "orchard-wrapped-return",
     ] {
@@ -380,6 +386,7 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "orchard-slash",
         "orchard-pattern",
         "orchard-written",
+        "orchard-branches",
         "orchard-setting",
     ] {
         let plan = report_for(case, &args);
@@ -409,7 +416,10 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
                 "{case}: {plan}"
             );
             assert_eq!(warning["file"], "specs/pear.spec.ts");
-            if matches!(case, "orchard-pattern" | "orchard-written") {
+            if matches!(
+                case,
+                "orchard-pattern" | "orchard-written" | "orchard-branches"
+            ) {
                 assert_eq!(
                     coverage["routes"][0]["possibleTests"],
                     serde_json::json!(["specs/pear.spec.ts"])

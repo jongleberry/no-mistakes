@@ -6,7 +6,7 @@ use tree_sitter::Node;
 
 mod assign;
 mod quotes;
-use quotes::{decode_double_string, mark_kept, split_leading_trivia};
+use quotes::{decode_double_string, mark_kept, record_opaque_expansions, split_leading_trivia};
 pub(super) use quotes::{substitution_body, substitution_body_quoted};
 
 pub(super) fn decode(walker: &mut Walker<'_>, node: Node<'_>, cmd_dynamic: &mut bool) -> Word {
@@ -85,12 +85,18 @@ pub(super) fn decode_into(
                 && (raw == "$@"
                     || (node.kind() == "expansion" && is_braced_variadic(raw, &word.text[..at])));
             word.text.push_str(raw);
-            word.parameter_expansions.push((at, raw.len()));
+            if simple || node.kind() == "expansion" || quoting == Some('"') {
+                word.parameter_expansions.push((at, raw.len()));
+            }
             word.quotes.expansion(quoting);
             if quoting.is_none() {
                 word.expansion_may_split = true;
-                word.bare_expansion = word.bare_expansion.or(Some((at, raw.len())));
-                *cmd_dynamic = true;
+                if simple {
+                    word.bare_expansion = word.bare_expansion.or(Some((at, raw.len())));
+                }
+                if node.kind() == "expansion" {
+                    *cmd_dynamic = true;
+                }
             } else {
                 word.expansion_may_split |= variadic;
                 word.quoted_expansion = word.quoted_expansion.or(Some((at, raw.len())));
@@ -114,6 +120,12 @@ pub(super) fn decode_into(
         "arithmetic_expansion" => {
             let raw = split_leading_trivia(raw, quoting, word, &['$']);
             push_dynamic_expansion(word, raw, quoting, cmd_dynamic);
+            walker.walk_nested(node);
+        }
+        "regex" | "extglob_pattern" => {
+            let at = word.text.len();
+            word.text.push_str(raw);
+            record_opaque_expansions(raw, at, word, cmd_dynamic);
             walker.walk_nested(node);
         }
         _ => {
@@ -151,4 +163,21 @@ fn is_simple_expansion(raw: &str) -> bool {
                 .chars()
                 .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
     })
+}
+
+pub(super) fn plain_word(script: &str, node: Node<'_>) -> Word {
+    plain_word_text(&script[node.byte_range()], node.start_position().row + 1)
+}
+
+pub(super) fn plain_word_text(text: &str, line: usize) -> Word {
+    Word {
+        text: text.to_owned(),
+        line,
+        expansion_may_split: false,
+        quoted_expansion: None,
+        bare_expansion: None,
+        parameter_expansions: Vec::new(),
+        header: false,
+        quotes: Default::default(),
+    }
 }

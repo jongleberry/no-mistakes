@@ -4,6 +4,8 @@
 pub struct ScriptQuotes {
     /// A `\"` was kept.
     escaped: bool,
+    /// A `\"`, `\\`, `\$`, or `` \` `` inside `"…"` was kept by the tree reader.
+    double_escaped: bool,
     double: bool,
     single: bool,
     /// An expansion between the script's own double quotes.
@@ -42,6 +44,14 @@ impl ScriptQuotes {
     /// The word holds a `\"` written inside `"…"`.
     pub(super) fn escaped(&self) -> bool {
         self.escaped
+    }
+
+    pub(super) fn mark_double_escaped(&mut self) {
+        self.double_escaped = true;
+    }
+
+    pub(super) fn needs_unescape(&self) -> bool {
+        self.escaped || self.double_escaped
     }
 
     /// The word expands something, and only between the script's own quotes,

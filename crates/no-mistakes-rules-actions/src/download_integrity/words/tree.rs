@@ -4,6 +4,8 @@ use std::ops::Range;
 use tree_sitter::{Node, Parser};
 
 mod heredoc;
+#[cfg(test)]
+mod parity_tests;
 mod skips;
 mod statements;
 mod test_cmd;
@@ -26,8 +28,11 @@ pub(super) fn parse_step_bourne(script: &str, strict: bool, collect_skips: bool)
 }
 
 pub(super) fn parse_variadics(script: &str) -> Parse {
+    try_parse_variadics(script).unwrap_or_else(|| super::parse_variadics_step(script, false))
+}
+
+pub(super) fn try_parse_variadics(script: &str) -> Option<Parse> {
     parse_with(script, true, false, false)
-        .unwrap_or_else(|| super::parse_variadics_step(script, false))
 }
 
 fn parse_with(
@@ -129,9 +134,11 @@ impl<'a> Walker<'a> {
         dquote: bool,
     ) {
         let raw = &self.script[node.byte_range()];
-        if let Some(body) = word::substitution_body_quoted(raw, dquote) {
-            let line = node.start_position().row + 1;
-            let offset = self.char_offset(node.start_byte());
+        let trimmed = raw.trim_start();
+        if let Some(body) = word::substitution_body_quoted(trimmed, dquote) {
+            let lead = raw.len() - trimmed.len();
+            let line = node.start_position().row + 1 + raw[..lead].matches('\n').count();
+            let offset = self.char_offset(node.start_byte() + lead);
             if process {
                 self.process_substitutions.push(offset);
             }
@@ -175,21 +182,4 @@ impl<'a> Walker<'a> {
     }
 }
 
-pub(super) fn plain_word(script: &str, node: Node<'_>) -> Word {
-    plain_word_text(&script[node.byte_range()], node.start_position().row + 1)
-}
-
-pub(super) fn plain_word_text(text: &str, line: usize) -> Word {
-    Word {
-        text: text.to_owned(),
-        line,
-        expansion_may_split: false,
-        quoted_expansion: None,
-        bare_expansion: None,
-        parameter_expansions: Vec::new(),
-        header: false,
-        quotes: Default::default(),
-    }
-}
-
-use word::substitution_body;
+use word::{plain_word, plain_word_text, substitution_body};

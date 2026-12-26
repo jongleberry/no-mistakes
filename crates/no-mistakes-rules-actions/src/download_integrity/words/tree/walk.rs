@@ -127,7 +127,10 @@ impl Walker<'_> {
 
     pub(super) fn walk_nested(&mut self, node: Node<'_>) {
         match node.kind() {
-            "command_substitution" => self.record_substitution(node, false),
+            "command_substitution" => {
+                let dquote = node.parent().is_some_and(|p| p.kind() == "string");
+                self.record_substitution_quoted(node, false, dquote);
+            }
             "process_substitution" => self.record_substitution(node, true),
             "heredoc_redirect" => self.walk_heredoc(node),
             _ => {

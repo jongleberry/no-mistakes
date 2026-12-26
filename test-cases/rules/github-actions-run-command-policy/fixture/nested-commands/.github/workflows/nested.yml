@@ -10,3 +10,8 @@ jobs:
       - run: time (git commit -m "bump")
       - run: '>log.txt gh api -f x=1 repos/acme/demo/labels'
       - run: acme_args+=(--item-number $(git commit -m "bump"))
+      - run: if [[ -n "$CI" ]]; then echo ok & git commit -m "bump"; fi
+      - run: '[[ -f README.md ]] && echo ok & git commit -m "bump"'
+      - run: if (( 1 )); then echo ok & git commit -m "bump"; fi
+      - run: for (( i=0; i<1; i++ )); do echo ok & git commit -m "bump"; done
+      - run: echo "$LABEL $(git commit -m 'bump')"

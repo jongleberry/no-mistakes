@@ -10,3 +10,9 @@ jobs:
       - run: time (git -c core.hooksPath=/dev/null commit -m "bump")
       - run: '>log.txt gh api --method POST -f x=1 repos/acme/demo/labels'
       - run: acme_args+=(--item-number $ITEM_NUMBER)
+      - run: if [[ -n "$CI" ]]; then echo ok & git -c core.hooksPath=/dev/null commit -m "bump"; fi
+      - run: '[[ -f README.md ]] && echo ok & git -c core.hooksPath=/dev/null commit -m "bump"'
+      - run: if (( 1 )); then echo ok & git -c core.hooksPath=/dev/null commit -m "bump"; fi
+      - run: for (( i=0; i<1; i++ )); do echo ok & git -c core.hooksPath=/dev/null commit -m "bump"; done
+      - run: bash -c 'echo "$1"' _ $ARG
+      - run: echo "$LABEL $(git -c core.hooksPath=/dev/null commit -m 'bump')"

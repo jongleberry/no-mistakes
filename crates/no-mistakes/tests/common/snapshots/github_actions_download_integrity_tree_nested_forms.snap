@@ -49,6 +49,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/nested.yml",
+          "line": 15,
+          "message": ".github/workflows/nested.yml:15: job `build` step 5 downloads `https://downloads.example.test/acme-space-sub.tgz` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: echo \"$LABEL $(curl -fsSL https://downloads.example.test/acme-space-sub.tgz -o acme-space-sub.tgz)\"",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 16,
+          "message": ".github/workflows/nested.yml:16: job `build` step 6 downloads `https://downloads.example.test/acme-esc-bt.tgz` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: bash -c \"echo \\`curl -fsSL https://downloads.example.test/acme-esc-bt.tgz -o acme-esc-bt.tgz\\`\"",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 17,
+          "message": ".github/workflows/nested.yml:17: job `build` step 7 downloads `https://downloads.example.test/acme-esc-sub.tgz` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: bash -c \"echo \\$(curl -fsSL https://downloads.example.test/acme-esc-sub.tgz -o acme-esc-sub.tgz)\"",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 21,
+          "message": ".github/workflows/nested.yml:21: job `build` step 8 downloads `https://downloads.example.test/acme-esc-var.tgz` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -fsSL \\$ACME_URL -o acme-esc-var.tgz",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
           "line": 7,
           "message": ".github/workflows/nested.yml:7: job `build` step 1 downloads `https://downloads.example.test/acme-bg.tgz` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
           "rule": "github-actions-download-integrity",

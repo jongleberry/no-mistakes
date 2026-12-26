@@ -10,6 +10,11 @@ pub(super) fn parse(
     literal: bool,
     hits: &mut Vec<Hit>,
 ) -> words::Parse {
+    if !literal {
+        if let Some(parsed) = words::try_parse_bourne_variadics(script) {
+            return parsed;
+        }
+    }
     // GitHub expands expressions before Bash runs. Only the grammar sees the
     // byte-aligned mask, so dynamic command names retain their original text.
     let Some(masked) = mask_github_expressions(script) else {
@@ -66,11 +71,7 @@ pub(super) fn parse(
         from = end;
     }
     projected.push_str(&script[from..]);
-    let mut parsed = if literal {
-        words::parse_variadics_step(&projected, true)
-    } else {
-        words::parse_bourne_variadics(&projected)
-    };
+    let mut parsed = words::parse_variadics_step(&projected, literal);
     parsed.substitutions.extend(bodies);
     parsed
 }

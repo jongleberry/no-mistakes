@@ -49,6 +49,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/nested.yml",
+          "line": 13,
+          "message": ".github/workflows/nested.yml:13: job `check` step 7 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: if [[ -n \"$CI\" ]]; then echo ok & git commit -m \"bump\"; fi",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 14,
+          "message": ".github/workflows/nested.yml:14: job `check` step 8 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: '[[ -f README.md ]] && echo ok & git commit -m \"bump\"'",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 15,
+          "message": ".github/workflows/nested.yml:15: job `check` step 9 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: if (( 1 )); then echo ok & git commit -m \"bump\"; fi",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 16,
+          "message": ".github/workflows/nested.yml:16: job `check` step 10 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: for (( i=0; i<1; i++ )); do echo ok & git commit -m \"bump\"; done",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 17,
+          "message": ".github/workflows/nested.yml:17: job `check` step 11 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: echo \"$LABEL $(git commit -m 'bump')\"",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
           "line": 7,
           "message": ".github/workflows/nested.yml:7: job `check` step 1 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
           "rule": "github-actions-run-command-policy",

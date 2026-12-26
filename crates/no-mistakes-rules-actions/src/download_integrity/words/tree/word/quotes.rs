@@ -27,8 +27,8 @@ pub(super) fn decode_double_string(
     }
 }
 
-/// Preserves double-quoted literal text (including `\"`, `\\`, `\$`, `` \` ``)
-/// so `Word::script()` and `ScriptQuotes` match `parse_ordered`.
+/// Copies any text the grammar left before an expansion into `word` and
+/// returns the expansion itself.
 pub(super) fn split_leading_trivia<'a>(
     raw: &'a str,
     quoting: Option<char>,
@@ -63,6 +63,9 @@ fn push_double_gap(word: &mut Word, gap: &str) {
             }
         }
         let ch = chars[i];
+        if ch == '\\' && matches!(chars.get(i + 1), Some('"' | '\\' | '$' | '`')) {
+            word.quotes.mark_double_escaped();
+        }
         word.quotes.kept('"', &chars, i);
         word.text.push(ch);
         i += 1;
@@ -80,6 +83,7 @@ pub(in crate::download_integrity::words::tree) fn substitution_body_quoted(
     raw: &str,
     dquote: bool,
 ) -> Option<String> {
+    let raw = raw.trim_start();
     if dquote && raw.starts_with('`') && raw.ends_with('`') && raw.len() >= 2 {
         let chars: Vec<char> = raw[1..raw.len() - 1].chars().collect();
         return Some(crate::download_integrity::words::shell_syntax::unescape_quoted(&chars));
@@ -99,4 +103,58 @@ pub(in crate::download_integrity::words::tree) fn substitution_body(raw: &str) -
         .or_else(|| raw.strip_prefix(">("))
         .and_then(|rest| rest.strip_suffix(')'))
         .map(str::to_owned)
+}
+
+/// Records `$name` and `${...}` references inside opaque grammar tokens such
+/// as `regex` and `extglob_pattern`, skipping backslash-escaped `$`.
+pub(super) fn record_opaque_expansions(
+    raw: &str,
+    base: usize,
+    word: &mut Word,
+    cmd_dynamic: &mut bool,
+) {
+    let bytes = raw.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'\\' {
+            i = (i + 2).min(bytes.len());
+            continue;
+        }
+        if bytes[i] == b'$' {
+            if let Some(&next) = bytes.get(i + 1) {
+                if next == b'{' && bytes.get(i + 2) != Some(&b'{') {
+                    let mut j = i + 2;
+                    let mut depth = 1usize;
+                    while j < bytes.len() && depth > 0 {
+                        if bytes[j] == b'\\' {
+                            j = (j + 2).min(bytes.len());
+                            continue;
+                        }
+                        if bytes[j] == b'{' {
+                            depth += 1;
+                        } else if bytes[j] == b'}' {
+                            depth -= 1;
+                        }
+                        j += 1;
+                    }
+                    if depth == 0 {
+                        word.parameter_expansions.push((base + i, j - i));
+                        *cmd_dynamic = true;
+                        i = j;
+                        continue;
+                    }
+                } else if next.is_ascii_alphabetic() || next == b'_' {
+                    let mut j = i + 2;
+                    while j < bytes.len() && (bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_')
+                    {
+                        j += 1;
+                    }
+                    word.parameter_expansions.push((base + i, j - i));
+                    i = j;
+                    continue;
+                }
+            }
+        }
+        i += 1;
+    }
 }

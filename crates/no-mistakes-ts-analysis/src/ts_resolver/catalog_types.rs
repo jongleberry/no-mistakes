@@ -122,8 +122,9 @@ impl CatalogConfig {
         let matcher = ConfigMatcher::all(config.dir.clone());
         let verbatim_module_syntax = effective.as_ref().is_some_and(EffectiveConfig::verbatim_module_syntax);
         let custom_conditions = effective.as_ref().and_then(|c| c.custom_conditions.clone()).unwrap_or_default();
+        let module_resolution = effective.as_ref().and_then(|c| c.module_resolution.clone());
         let module = effective.and_then(|config| config.module.flatten());
-        Self { path, config, matcher, custom_conditions, module_resolution: None, module, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false, rooted: true }
+        Self { path, config, matcher, custom_conditions, module_resolution, module, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false, rooted: true }
     }
 
     fn automatic(path: PathBuf, effective: EffectiveConfig, ancestor_only: bool, rooted: bool) -> Self {

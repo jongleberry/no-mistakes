@@ -117,8 +117,7 @@ impl<'a> ScopedImportResolver<'a> {
     }
     fn resolver_for(&self, importing_file: &ScopedPath) -> ImportResolver<'_> {
         let selection = self.importer_selection(importing_file);
-        let (config, _, identity) = self.catalog.resolver_scope_at(selection);
-        let module_resolution = selection.and_then(|i| self.catalog.configs[i].resolution_mode());
+        let (config, module_resolution, identity) = self.catalog.resolver_scope_at(selection);
         let observer = match self.session {
             Some(session) => session.resolver_observer(),
             None => crate::hooks::current_observer(),

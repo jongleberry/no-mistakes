@@ -68,6 +68,11 @@ pub(super) fn may_be_configured_namespace(
             may_be_configured_namespace(visitor, &branch.consequent)
                 || may_be_configured_namespace(visitor, &branch.alternate)
         }
+        Expression::LogicalExpression(branch) => {
+            may_be_configured_namespace(visitor, &branch.right)
+                || (branch.operator != oxc_ast::ast::LogicalOperator::And
+                    && may_be_configured_namespace(visitor, &branch.left))
+        }
         _ => false,
     }
 }

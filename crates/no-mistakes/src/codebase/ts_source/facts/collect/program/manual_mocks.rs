@@ -7,7 +7,7 @@ pub(super) fn specifiers(
     mock_candidate: bool,
     semantic: Option<&SemanticBuilderReturn<'_>>,
     bindings: Option<&module_facts::TypeScriptModuleFacts>,
-) -> Vec<String> {
+) -> Vec<(String, no_mistakes_ts_facts::extract::ImportKind)> {
     if !mock_candidate {
         return Vec::new();
     }
@@ -29,6 +29,6 @@ pub(super) fn specifiers(
         .iter()
         // A possible resource dependency does not prove a full mock boundary.
         .filter(|call| call.automock)
-        .filter_map(|call| call.specifier.clone())
+        .filter_map(|call| call.specifier.clone().map(|name| (name, call.import_kind)))
         .collect()
 }

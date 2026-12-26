@@ -110,6 +110,19 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         self.shared.failures.extend(previous);
         outcomes.map_or_else(|| program.failure(), Callee::Done)
     }
+
+    /// An imported value is scalar unless its export is, holds or may be a
+    /// fragment — the same question a template written at the executor asks.
+    /// A same-file name keeps the machine's own answer, since its constants
+    /// lower ahead of time.
+    fn scalar_constant(&mut self, name: &str) -> bool {
+        self.constant_is_scalar(name, None)
+    }
+
+    fn scalar_member_constant(&mut self, name: &str, member: &str) -> bool {
+        self.constant_is_scalar(name, Some(member))
+    }
+
     fn keeps_builders(&mut self, name: &str, args: &[CallArg]) -> bool {
         let Some((origin, local)) = self.shared.find(&self.file, name, None) else {
             return false;
@@ -119,6 +132,36 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             facts.silent_functions.contains(&local)
                 || program.is_some_and(|program| program.keeps_builders_with(args))
         })
+    }
+}
+
+impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
+    fn constant_is_scalar(&mut self, name: &str, member: Option<&str>) -> bool {
+        let file = self.file.clone();
+        // A member selects an export only through a namespace import. A named
+        // import already is the export; its own properties are reads of it.
+        let namespace = self.shared.files.get(&file).is_some_and(|facts| {
+            facts.ts.imported_bindings.iter().any(|binding| {
+                binding.local == name
+                    && !binding.is_type_only
+                    && binding.kind
+                        == crate::codebase::dependencies::extract::ImportedBindingKind::Namespace
+            })
+        });
+        let member = member.filter(|_| namespace);
+        let Some((origin, local)) = self.shared.find(&file, name, member) else {
+            return true;
+        };
+        if origin == file {
+            return false;
+        }
+        let Some(embedded) = embedded(self.shared, self.options, &origin) else {
+            return true;
+        };
+        embedded
+            .exported_constants
+            .get(&local)
+            .is_none_or(|constant| !constant.fragment)
     }
 }
 

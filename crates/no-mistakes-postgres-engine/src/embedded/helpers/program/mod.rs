@@ -1,7 +1,5 @@
-//! A closed, data-only model of a helper function's body.
-//!
-//! Lowered once per file ([`lower`]) and executed per call site ([`exec`]).
-//! Unsupported syntax lowers to `Opaque`, failing only when reached.
+//! A closed, data-only model of a helper function's body. Unsupported
+//! syntax lowers to `Opaque`, failing only when reached.
 
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 
@@ -70,7 +68,6 @@ impl Program {
         }
     }
 
-    /// Whether a parameter is destructured.
     pub fn destructures(&self) -> bool {
         self.params.iter().any(|param| param.fields.is_some())
     }
@@ -88,11 +85,12 @@ impl Program {
 #[derive(Clone, PartialEq, Eq)]
 pub struct Param {
     pub name: String,
-    /// Annotated as the `SQLStatement` type: the only parameter that may
-    /// receive a caller's builder.
+    /// `SQLStatement`-typed: the only parameter that may receive a builder.
     pub builder: bool,
-    /// Annotated as a string, number or boolean, so it cannot hold a builder.
+    /// Annotated as a primitive value, so it cannot be or hold a builder.
     pub scalar: bool,
+    /// Array-of-primitives annotated: binds as one value, stays a container.
+    pub array: bool,
     pub default: Option<Expr>,
     /// The names an object pattern binds; `name` is then empty.
     pub fields: Option<Vec<Field>>,
@@ -107,6 +105,8 @@ pub struct Field {
     pub builder: bool,
     /// Like [`Param::scalar`].
     pub scalar: bool,
+    /// Like [`Param::array`].
+    pub array: bool,
     pub default: Option<Expr>,
 }
 
@@ -142,8 +142,8 @@ pub enum Entry {
     Spread(Expr),
 }
 
-/// `list.map(name => text).join('sep')` over a module list, a parameter or an
-/// array literal. The callback can only build a value.
+/// `list.map(name => text).join('sep')` over a module list, a parameter or
+/// an array literal. The callback can only build a value.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Columns {
     pub list: Expr,

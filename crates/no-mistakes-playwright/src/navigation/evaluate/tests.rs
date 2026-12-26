@@ -3,9 +3,10 @@ use crate::navigation::lower;
 use no_mistakes_ts_facts::ast::with_program;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 struct MemoryModules {
-    files: BTreeMap<PathBuf, FileNavigation>,
+    files: BTreeMap<PathBuf, Arc<FileNavigation>>,
 }
 
 impl MemoryModules {
@@ -14,7 +15,7 @@ impl MemoryModules {
         for (name, source) in entries {
             let path = PathBuf::from(name);
             let facts = with_program(&path, source, lower::collect).expect("test source parses");
-            files.insert(path, facts);
+            files.insert(path, Arc::new(facts));
         }
         Self { files }
     }
@@ -26,8 +27,8 @@ impl NavigationModules for MemoryModules {
         self.files.contains_key(&candidate).then_some(candidate)
     }
 
-    fn facts(&self, path: &Path) -> Option<&FileNavigation> {
-        self.files.get(path)
+    fn facts(&self, path: &Path) -> Option<Arc<FileNavigation>> {
+        self.files.get(path).cloned()
     }
 
     fn is_unparsed(&self, _path: &Path) -> bool {

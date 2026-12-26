@@ -1,0 +1,9 @@
+diff --git a/empty/tests/common/empty_factory.rs b/empty/tests/common/empty_factory.rs
+deleted file mode 100644
+index 1111111..0000000
+--- a/empty/tests/common/empty_factory.rs
++++ /dev/null
+@@ -1,3 +0,0 @@
+-pub fn make_jar() -> &'static str {
+-    "empty"
+-}

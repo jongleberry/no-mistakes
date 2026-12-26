@@ -73,8 +73,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         facts,
         snapshot,
         Some(&selector_regexes),
-    );
-    let app_selector_setup = app_selector_setup?;
+    )?;
     let wrapper_resolution = if settings.selector_wrappers.is_empty() {
         None
     } else {
@@ -181,6 +180,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
     test_analysis.helper_references.sort();
     test_analysis.helper_references.dedup();
     let mut uses = std::mem::take(&mut test_analysis.browser_setting_uses);
+    // Another app can have the selector that a call did not match here.
     uses.retain(|setting| !one_app_of_several || setting.warning.key == "baseURL");
     let lost = one_per_config_line(uses);
     let mut analysis = super::pipeline_finish::finish_analysis(

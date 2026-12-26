@@ -2,6 +2,7 @@
 
 use super::super::ScopeVisitor;
 use crate::embedded::helpers::{sentinel, ImportedSite};
+use crate::embedded::tags::fragments::Read;
 use crate::embedded::EmbeddedSqlKind;
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{Expression, IdentifierReference};
@@ -57,6 +58,67 @@ pub(in crate::embedded::walk) fn appended_identifier(
         return known_binding_sql(binding.kind, binding.sql);
     }
     imported_hole(visitor, name, ident.span.start, true)
+}
+
+pub(in crate::embedded::walk) fn hole_piece(
+    visitor: &ScopeVisitor<'_>,
+    expr: &Expression<'_>,
+) -> Option<String> {
+    let hole = imported_constant(visitor, expr)?;
+    let line = byte_offset_to_line(visitor.source, hole.start as usize);
+    let index = visitor.imported_sites.borrow_mut().intern(
+        hole.start,
+        ImportedSite {
+            local: hole.local,
+            member: hole.member,
+            kind: crate::embedded::helpers::SiteKind::ConstantHole,
+            args: Vec::new(),
+            value_used: true,
+            line,
+            constant: Some(true),
+            given: Vec::new(),
+        },
+    );
+    Some(sentinel::encode(index))
+}
+
+struct ImportedConstant {
+    local: String,
+    member: Option<String>,
+    start: u32,
+}
+
+/// The imported value a template hole reads: the name itself, or a static,
+/// computed or optional property of one. A namespace import resolves the first
+/// property as the export; a named import is already the export, so its own
+/// properties are only reads of that value. Calls are not constants.
+fn imported_constant(
+    visitor: &ScopeVisitor<'_>,
+    expr: &Expression<'_>,
+) -> Option<ImportedConstant> {
+    let read = Read::of(unwrap_ts_wrappers(expr))?;
+    if read.called {
+        return None;
+    }
+    let name = read.root.name.as_str();
+    if visitor.shadowed_locally(name) || visitor.functions.imported_sql_tags().contains(name) {
+        return None;
+    }
+    let namespace = visitor.constant_namespaces.contains(name)
+        && !visitor.imported_namespace_names.contains_key(name);
+    if !namespace && !visitor.imported_names.contains(name) {
+        return None;
+    }
+    let member = if namespace {
+        Some(read.path.last()?.to_string())
+    } else {
+        None
+    };
+    Some(ImportedConstant {
+        local: name.to_string(),
+        member,
+        start: read.root.span.start,
+    })
 }
 
 fn imported_hole(

@@ -1,5 +1,6 @@
 use crate::integration_tests::test_config::shared_project_arrays::add_es_import_bindings;
 pub(super) use crate::integration_tests::test_config::shared_project_arrays::ImportBinding;
+use no_mistakes_ts_facts::extract::ImportKind;
 use oxc_ast::ast::{BindingPattern, Program, Statement};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -87,11 +88,11 @@ fn is_commonjs_vitest_namespace_source(source: &str) -> bool {
 }
 
 /// Runtime module sources, including side-effect imports, re-exports, and
-/// literal CommonJS `require` and `require.resolve` calls. Dynamic Vitest
+/// literal `import()`, `require` and `require.resolve` calls. Dynamic Vitest
 /// setup values use this for a bounded helper-module closure.
 pub(in crate::integration_tests::test_config::vitest) fn import_sources(
     program: &Program<'_>,
-) -> BTreeSet<String> {
+) -> BTreeSet<(String, ImportKind)> {
     let mut sources = program
         .body
         .iter()
@@ -111,6 +112,7 @@ pub(in crate::integration_tests::test_config::vitest) fn import_sources(
             }
             _ => None,
         })
+        .map(|source| (source, ImportKind::Static))
         .collect::<BTreeSet<_>>();
     // Reuse canonical dependency extraction for CommonJS semantics instead of
     // teaching this config-only parser a second require recognizer. A literal
@@ -121,11 +123,10 @@ pub(in crate::integration_tests::test_config::vitest) fn import_sources(
             .filter(|import| {
                 matches!(
                     import.kind,
-                    crate::codebase::dependencies::extract::ImportKind::Require
-                        | crate::codebase::dependencies::extract::ImportKind::RequireResolve
+                    ImportKind::Require | ImportKind::RequireResolve | ImportKind::Dynamic
                 )
             })
-            .map(|import| import.specifier),
+            .map(|import| (import.specifier, import.kind)),
     );
     sources
 }

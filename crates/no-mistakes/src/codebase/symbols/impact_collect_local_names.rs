@@ -3,7 +3,7 @@ fn target_local_names(
     file: &Path,
     target_symbols: &BTreeMap<PathBuf, BTreeSet<String>>,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
-    workspace: &crate::codebase::workspace_resolution::WorkspaceMap,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     remapper: &crate::codebase::ts_source::FrozenPathRemapper,
 ) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
@@ -44,7 +44,7 @@ fn imported_target_local_names(
     file: &Path,
     target_symbols: &BTreeMap<PathBuf, BTreeSet<String>>,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
-    workspace: &crate::codebase::workspace_resolution::WorkspaceMap,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     remapper: &crate::codebase::ts_source::FrozenPathRemapper,
     type_only: bool,
 ) -> BTreeSet<String> {
@@ -55,10 +55,14 @@ fn imported_target_local_names(
             if import.is_type_only != type_only {
                 return None;
             }
-            let kind = crate::codebase::workspace_resolution::WorkspaceLoadKind::Import;
-            let exported_symbols =
-                resolve_import_target(&import.source, file, kind, resolver, workspace, remapper)
-                    .and_then(|resolved| target_symbols.get(&resolved))?;
+            let (target, _) = crate::codebase::dependencies::graph::resolve_module_read(
+                (&import.source, import.import_kind()),
+                file,
+                resolver,
+                workspace,
+                resolver.visible_files()?,
+            )?;
+            let exported_symbols = target_symbols.get(&remapper.remap(&target)?)?;
             if exported_symbols.is_empty() {
                 return None;
             }

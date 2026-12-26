@@ -1,11 +1,13 @@
 use crate::fx::{FxHashMap, FxHashSet};
-use no_mistakes_ts_facts::ast::{js_literal, property_key_name};
+use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    BindingPattern, ChainElement, Expression, IdentifierReference, ObjectExpression,
-    ObjectPropertyKind, Program, Statement, VariableDeclaration, VariableDeclarationKind,
+    BindingPattern, Expression, IdentifierReference, ObjectExpression, ObjectPropertyKind, Program,
+    Statement, VariableDeclaration, VariableDeclarationKind,
 };
-use std::borrow::Cow;
+#[path = "lexical/read.rs"]
+mod read;
+pub(in crate::embedded) use read::Read;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) enum Binding {
@@ -23,58 +25,6 @@ impl Binding {
 
 // The flag distinguishes a fragment value from a function returning one.
 pub(super) type Key = (bool, Binding);
-
-/// `root`, `root()`, or a property of either, such as `root.paging.filter`.
-pub(super) struct Read<'e, 'a> {
-    root: &'e IdentifierReference<'a>,
-    called: bool,
-    /// The property names, last one first.
-    path: Vec<Cow<'e, str>>,
-}
-
-impl<'e, 'a> Read<'e, 'a> {
-    pub(super) fn of(expr: &'e Expression<'a>) -> Option<Self> {
-        let mut path = Vec::new();
-        let mut expr = unwrap_ts_wrappers(expr);
-        loop {
-            let (object, name) = match expr {
-                Expression::Identifier(root) => {
-                    return Some(Self {
-                        root,
-                        called: false,
-                        path,
-                    })
-                }
-                Expression::CallExpression(call) => {
-                    let Expression::Identifier(root) = unwrap_ts_wrappers(&call.callee) else {
-                        return None;
-                    };
-                    return Some(Self {
-                        root,
-                        called: true,
-                        path,
-                    });
-                }
-                Expression::StaticMemberExpression(member) => {
-                    (&member.object, member.property.name.as_str().into())
-                }
-                Expression::ComputedMemberExpression(member) => match &member.expression {
-                    Expression::StringLiteral(key) => (&member.object, js_literal(key)),
-                    _ => return None,
-                },
-                Expression::ChainExpression(chain) => match &chain.expression {
-                    ChainElement::StaticMemberExpression(member) => {
-                        (&member.object, member.property.name.as_str().into())
-                    }
-                    _ => return None,
-                },
-                _ => return None,
-            };
-            path.push(name);
-            expr = unwrap_ts_wrappers(object);
-        }
-    }
-}
 
 /// Whether a spread that comes after the property may replace it.
 pub(super) fn may_be_replaced(object: &ObjectExpression<'_>, index: usize) -> bool {
@@ -144,6 +94,24 @@ impl FragmentBindings {
         !self.keys.is_empty() && self.keys.contains(&self.key(read))
     }
 
+    /// Whether any fragment binding is a property of the read's root, such as
+    /// `settings.filter` when `settings` itself is read. The projection is
+    /// file-wide, so this only decides whether a call is run again, never
+    /// what the value is.
+    pub(super) fn contains_rooted(&self, read: &Read<'_, '_>) -> bool {
+        if self.keys.is_empty() || read.called {
+            return false;
+        }
+        let root = self.binding(read.root.name.as_str(), read.root.span.start);
+        self.keys.iter().any(|(_, binding)| {
+            let mut at = binding;
+            while let Binding::Property(inner, _) = at {
+                at = inner;
+            }
+            at == &root && binding != &root
+        })
+    }
+
     pub(super) fn collect_imported(&mut self, program: &Program<'_>) {
         for statement in &program.body {
             if let Statement::ImportDeclaration(import) = statement {
@@ -156,7 +124,7 @@ impl FragmentBindings {
     }
 
     /// Whether `expr` is an imported name, or a property of one.
-    pub(super) fn is_imported(&self, expr: &Expression<'_>) -> bool {
+    pub(in crate::embedded) fn is_imported(&self, expr: &Expression<'_>) -> bool {
         Read::of(expr).is_some_and(|read| {
             let root = self.binding(read.root.name.as_str(), read.root.span.start);
             !read.called && self.imported.contains(&root)

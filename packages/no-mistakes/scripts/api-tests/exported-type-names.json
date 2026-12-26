@@ -4,6 +4,7 @@
   "AnalysisFallback",
   "AnalyzeProjectOptions",
   "AnalyzeProjectReport",
+  "AnalyzeProjectReportEntry",
   "AnalyzeProjectReportRequest",
   "AnalyzeProjectReportResult",
   "AnalyzeProjectReportType",

@@ -35,10 +35,15 @@ finding names the table. `MERGE` and a sub-`SELECT` used as one value, such as
 `SET payload = (SELECT …)`, are skipped.
 
 With `idKeyPattern` set, an executed query that cannot be read is an advisory, so
-that a clean run does not hide a query that was never checked. It is one only
-when the unread part can put JSON into a column, in any of its statements. A
-`SELECT`, a `DELETE` or a `TRUNCATE` cannot. A `{ text, values }` query is
-checked like the same text passed plainly, and so is a query in a variable.
+that a clean run does not hide a query that was never checked. Each statement of
+it is judged by its own start, and each branch of a `? :`, `??`, `||` or `&&` is
+a start of its own. In an item after the first of an array join, a `&&` left
+side is a guard, so only its right side is query text. A `;` that only ends a
+fully read statement starts no unread one when no more text can follow. It is
+one only when a start is unknown or the unread part can put JSON into a column.
+A `SELECT`, a `DELETE` or a `TRUNCATE` cannot. A `{ text, values }` query is
+checked like the same text passed plainly, also when
+a forwarding helper takes it in an argument that is not the first.
 
 An unread `INSERT`, `UPDATE` or `MERGE` stays quiet when the unread part cannot
 put JSON into a column. Every column that is written out has to be in the schema

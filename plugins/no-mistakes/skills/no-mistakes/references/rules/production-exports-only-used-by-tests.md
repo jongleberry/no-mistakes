@@ -354,6 +354,9 @@ The check uses prepared TS/JS facts and the shared graph within the ordinary
 
 ## Next.js entrypoints
 
+Next.js skips subtrees under `_`-prefixed folders in `app/` or `src/app/`.
+Exports in `app/_tools/sitemap.ts`, for example, receive no route exemption.
+
 A configured project with `type: nextjs` treats framework-consumed exports as
 production consumers. Next.js reads those names, so a test import of that name is
 not test-only. Other exports in the same file are still reported when only tests

@@ -103,17 +103,8 @@ fn collect_symbol_import_selectors(
 fn selector_target(
     inputs: &ExportEdgeInputs<'_>,
     source: &str,
-    load: WorkspaceLoadKind,
+    kind: ImportKind,
 ) -> Option<PathBuf> {
-    let kind = match load {
-        WorkspaceLoadKind::Import => {
-            crate::codebase::dependencies::extract::ImportKind::Static
-        }
-        WorkspaceLoadKind::Require => {
-            crate::codebase::dependencies::extract::ImportKind::Require
-        }
-        WorkspaceLoadKind::Type => crate::codebase::dependencies::extract::ImportKind::Type,
-    };
     let classification =
         inputs
             .resolver
@@ -139,12 +130,27 @@ fn selector_target(
     workspace
 }
 
-fn selector_load_kind(is_type_only: bool) -> WorkspaceLoadKind {
+fn selector_load_kind(is_type_only: bool) -> ImportKind {
     if is_type_only {
-        WorkspaceLoadKind::Type
+        ImportKind::Type
     } else {
-        WorkspaceLoadKind::Import
+        ImportKind::Static
     }
+}
+
+/// Keep the original syntax until the importer determines the emitted load.
+fn symbol_workspace_target(
+    resolver: &dyn ImportResolution,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    source: &str,
+    path: &Path,
+    visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+    kind: ImportKind,
+) -> Option<PathBuf> {
+    let operation = crate::codebase::ts_resolver::workspace_import_kind(
+        resolver, workspace, path, kind,
+    );
+    resolver.workspace_target(workspace, source, path, visible, operation.into())
 }
 
 fn workspace_import_target(
@@ -154,11 +160,11 @@ fn workspace_import_target(
     visible_files: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
     import: &crate::codebase::ts_symbols::NamedImport,
 ) -> Option<PathBuf> {
-    resolver.workspace_target(workspace,
+    symbol_workspace_target(resolver, workspace,
         &import.source,
         path,
         visible_files,
-        WorkspaceLoadKind::from(import.import_kind()),
+        import.import_kind(),
     )
 }
 

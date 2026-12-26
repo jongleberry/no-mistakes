@@ -135,8 +135,13 @@ the call runs, and `conditional-require` in a test or hook callback, a `module.e
 function, a class method, or another scope that only an outside caller runs. An
 unproven `require()` of a workspace package or a JSON file has only the
 `conditional-require` edge, not `workspace` or `asset`. TypeScript
-`import x = require("./mod")` is a `require` edge. `module.require()`, a `createRequire`
-loader, and a local function named `require` give no edge.
+`import x = require("./mod")` is a `require` edge. For relative JSON paths, a
+`const` loader from Node's `createRequire` uses its own base. Use
+`--relationship asset` for reads and `--relationship import-require` for
+`.resolve()` lookups. Bases include `import.meta.url`, unshadowed
+`__filename` and static file URLs. Check `importers` for
+`computed-created-require` when the base or target is unknown.
+A shadowing local function or reassigned binding gives no loader edge.
 Non-literal calls are not graph edges. `resolve-check` reports them as unresolved
 computed imports.
 

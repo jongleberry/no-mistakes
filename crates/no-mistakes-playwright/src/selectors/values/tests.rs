@@ -274,35 +274,22 @@ fn functions_that_call_each_other_are_walked_once() {
 #[test]
 fn default_exports_keep_their_forms() {
     let value = |file, access| exports_of(file).values("default", &access).to_vec();
+    use Access::{Call, Member, Members, Value};
+    for (file, access, expected) in [
+        ("default-literal.ts", Value, "literal-default-val"),
+        ("default-arrow-expr.ts", Call, "arrow-expr-val"),
+        ("default-arrow-block.ts", Call, "arrow-block-val"),
+        ("default-obj-computed.ts", Members, "static-val"),
+        // A computed key written later may be `a`.
+        ("default-obj-computed.ts", Member("a".into()), "static-val"),
+    ] {
+        assert_eq!(value(file, access), [expected], "{file}");
+    }
     assert_eq!(
-        value("default-literal.ts", Access::Value),
-        ["literal-default-val"]
-    );
-    assert_eq!(
-        value("default-arrow-expr.ts", Access::Call),
-        ["arrow-expr-val"]
-    );
-    assert_eq!(
-        value("default-arrow-block.ts", Access::Call),
-        ["arrow-block-val"]
-    );
-    assert_eq!(
-        value("extras.ts", Access::Call),
+        value("extras.ts", Call),
         ["default-fn-val", "default-fn-else"]
     );
-    assert_eq!(
-        value("default-obj.ts", Access::Members),
-        ["obj-a-val", "obj-b-val"]
-    );
-    assert_eq!(
-        value("default-obj-computed.ts", Access::Members),
-        ["static-val"]
-    );
-    // A computed key written later may be `a`.
-    assert_eq!(
-        value("default-obj-computed.ts", Access::Member("a".into())),
-        ["static-val"]
-    );
+    assert_eq!(value("default-obj.ts", Members), ["obj-a-val", "obj-b-val"]);
 }
 
 fn how(origin: &Option<Origin>, certainty: Certainty) -> String {
@@ -496,4 +483,16 @@ fn imported_files_are_read_through_the_prepared_source_store() {
     assert!(after_import > after_page);
     extract();
     assert_eq!(store.physical_read_count(), after_import);
+}
+
+#[test]
+fn selector_map_reads_keep_only_the_named_candidate() {
+    let reads = read_both("member-reads.tsx", "member-ids.ts");
+    assert_eq!(reads.len(), 6, "{reads:?}");
+    for (index, (line, text, origin)) in reads.iter().enumerate() {
+        let expected = ["local-save", "remote-save", "shared-save"][index / 2];
+        assert_eq!(*line, 5 + index);
+        assert_eq!(text, expected);
+        assert!(origin.ends_with(" Partial"), "{origin}");
+    }
 }

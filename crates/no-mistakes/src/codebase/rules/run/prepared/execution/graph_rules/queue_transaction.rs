@@ -1,8 +1,5 @@
-mod asynq;
-mod celery;
-mod native;
 use super::{GraphRuleRequest, Result, RuleFinding};
-use crate::codebase::rules::queue_no_enqueue_in_transaction::{check, RULE_ID};
+use crate::codebase::rules::queue_no_enqueue_in_transaction::RULE_ID;
 
 pub(super) fn collect(
     request: &GraphRuleRequest<'_>,
@@ -15,14 +12,17 @@ pub(super) fn collect(
         session,
         RULE_ID,
         "analysis.rules.queue-no-enqueue-in-transaction",
-        |graph| {
-            let mut result = check(request.root, request.config, graph, request.shared)?;
-            asynq::collect(request, &mut result)?;
-            celery::collect(request, &mut result)?;
-            native::collect(request, &mut result)?;
-            Ok(result)
+        |_| {
+            let rules = crate::codebase::rules::rule_set::installed();
+            (rules.queue_no_enqueue_in_transaction.check)(request, session)
         },
         findings,
         advisories,
     )
 }
+
+// Keep the existing test paths and shard assignments when loading the facade.
+#[cfg(test)]
+mod asynq;
+#[cfg(test)]
+mod celery;

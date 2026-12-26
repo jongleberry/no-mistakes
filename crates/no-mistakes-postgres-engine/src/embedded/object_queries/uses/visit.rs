@@ -46,21 +46,22 @@ impl<'a> Visit<'a> for Uses<'_> {
     }
 
     fn enter_scope(&mut self, _: ScopeFlags, _: &Cell<Option<ScopeId>>) {
-        self.scopes.push(FxHashMap::default());
+        let id = self.next_scope;
+        self.next_scope += 1;
+        if let Some(&(parent, _)) = self.scopes.last() {
+            self.parents.insert(id, parent);
+        }
+        self.scopes.push((id, FxHashMap::default()));
     }
 
     fn leave_scope(&mut self) {
-        for (name, object) in self.scopes.pop().unwrap_or_default() {
-            for used in self.early.remove(&name).unwrap_or_default() {
-                if let Some(object) = object {
-                    self.objects[object].note(used);
-                }
-            }
+        if let Some((id, bindings)) = self.scopes.pop() {
+            self.close_scope(id, bindings);
         }
     }
 
     fn visit_binding_identifier(&mut self, identifier: &BindingIdentifier<'a>) {
-        if let Some(scope) = self.scopes.last_mut() {
+        if let Some((_, scope)) = self.scopes.last_mut() {
             scope.insert(identifier.name.to_string(), None);
         }
     }
@@ -81,7 +82,7 @@ impl<'a> Visit<'a> for Uses<'_> {
                 place: self.place(),
                 ..Object::default()
             };
-            if let Some(scope) = self.scopes.last_mut() {
+            if let Some((_, scope)) = self.scopes.last_mut() {
                 scope.insert(name.name.to_string(), Some(self.objects.len()));
                 self.objects.push(object);
             }
@@ -145,18 +146,28 @@ impl<'a> Visit<'a> for Uses<'_> {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         walk::walk_call_expression(self, call);
-        let Some(argument) = call.arguments.first().and_then(Argument::as_expression) else {
-            return;
-        };
         if call.callee.is_specific_member_access("Object", "assign") {
-            if let Some(name) = name(argument) {
+            if let Some(name) = call
+                .arguments
+                .first()
+                .and_then(Argument::as_expression)
+                .and_then(name)
+            {
                 self.note(name, Use::Changed);
             }
         }
         let span = (call.span.start, call.span.end);
-        if self.executors.contains(&span) {
-            self.note_query(argument, span);
-        }
+        let Some(&sql_index) = self.executors.get(&span) else {
+            return;
+        };
+        let Some(argument) = call
+            .arguments
+            .get(sql_index)
+            .and_then(Argument::as_expression)
+        else {
+            return;
+        };
+        self.note_query(argument, span);
     }
 }
 

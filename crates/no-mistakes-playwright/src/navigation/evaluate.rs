@@ -1,17 +1,19 @@
 //! Finds the URLs the code reachable from one spec can open.
 
-use super::ir::{entries, Expr, ExprId, FileNavigation, FunctionId, MODULE};
+use super::ir::FileNavigation;
 use no_mistakes_ts_facts::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
-use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
+mod access;
 mod builtins;
 mod calls;
 mod choices;
 mod classes;
 mod collections;
 mod escape;
+mod eval;
 mod expressions;
 mod fixtures;
 mod instances;
@@ -20,11 +22,13 @@ mod modules;
 mod navigations;
 mod registration;
 mod setters;
+mod snapshot;
 mod state;
 #[cfg(test)]
 mod tests;
 mod values;
 pub use navigations::Navigations;
+pub use snapshot::{evaluate_with_bases, prepare_shared_bases, BaseSnapshots};
 use state::{Dependencies, Entry};
 use values::{Arguments, Cell, FileId, Receiver, Site, TextId, Value, Values};
 
@@ -32,7 +36,7 @@ use values::{Arguments, Cell, FileId, Receiver, Site, TextId, Value, Values};
 pub trait NavigationModules {
     /// The project file an import names, or `None` for an external package.
     fn resolve(&self, specifier: &str, importer: &Path) -> Option<PathBuf>;
-    fn facts(&self, path: &Path) -> Option<&FileNavigation>;
+    fn facts(&self, path: &Path) -> Option<Arc<FileNavigation>>;
     /// Whether `path` has no facts because it does not parse.
     fn is_unparsed(&self, path: &Path) -> bool;
 }
@@ -40,6 +44,10 @@ pub trait NavigationModules {
 /// Follow `spec` through its calls, imports, classes and fixtures.
 pub fn evaluate(spec: &Path, modules: &dyn NavigationModules) -> Navigations {
     let mut evaluator = Evaluator::new(modules);
+    finish_spec(&mut evaluator, spec)
+}
+
+fn finish_spec(evaluator: &mut Evaluator<'_>, spec: &Path) -> Navigations {
     if evaluator.load(spec.to_path_buf()).is_some() {
         evaluator.settle();
         // A declared type only speaks for a value nothing else explains, so it
@@ -53,9 +61,10 @@ pub fn evaluate(spec: &Path, modules: &dyn NavigationModules) -> Navigations {
     evaluator.navigations()
 }
 
-struct File<'m> {
+#[derive(Clone)]
+struct File {
     path: PathBuf,
-    facts: &'m FileNavigation,
+    facts: Arc<FileNavigation>,
     /// The file this is a copy of, or the file itself.
     origin: FileId,
     /// The instance this copy runs for.
@@ -64,6 +73,7 @@ struct File<'m> {
     /// The evaluator's id of each text of the file, once it is needed.
     texts: Vec<TextId>,
     /// Where the result of each expression is, once it is computed.
+    /// Empty for large files and instance copies, which fall back to `memo`.
     results: Vec<u32>,
 }
 
@@ -89,15 +99,24 @@ enum Memo {
     Items(Site),
     /// A fixture of the first test object, looked up from the second one.
     Fixture(FixtureKey),
+    AutoFixtures(Site),
 }
 
+#[derive(Clone, Copy)]
+struct ReachedFunction {
+    site: Site,
+    last_round: usize,
+    read: Dependencies,
+}
+
+#[derive(Clone)]
 struct Evaluator<'m> {
     modules: &'m dyn NavigationModules,
-    files: Vec<File<'m>>,
+    files: Vec<File>,
     file_ids: FxHashMap<PathBuf, Option<FileId>>,
     instances: instances::Instances,
-    texts: Vec<Cow<'m, str>>,
-    text_ids: FxHashMap<Cow<'m, str>, TextId>,
+    texts: Vec<String>,
+    text_ids: FxHashMap<String, TextId>,
     /// Values that writes, calls and fixtures accumulate. They only grow.
     cells: FxHashMap<Cell, Values>,
     /// The names written on each object, class or instance.
@@ -106,12 +125,14 @@ struct Evaluator<'m> {
     /// Where the other results are.
     memo: FxHashMap<Memo, u32>,
     /// Functions the spec reaches, in the order it reaches them.
-    reached: Vec<Site>,
+    reached: Vec<ReachedFunction>,
     reached_set: FxHashSet<Site>,
     /// Values already handed to unknown code in this round.
     escaped: FxHashSet<Value>,
     /// What each round changed. The last one is the current round.
     changes: Vec<Dependencies>,
+    /// Cumulative OR of `changes[r..current_round]` for O(1) staleness checks.
+    changed_since: Vec<Dependencies>,
     /// What the result being computed read so far.
     read: Dependencies,
     use_types: bool,
@@ -139,57 +160,15 @@ impl<'m> Evaluator<'m> {
             reached_set: fx_set(),
             escaped: fx_set(),
             changes: vec![0],
+            changed_since: vec![0],
             read: 0,
             use_types: false,
             assume_unknown: false,
             navigations: fx_map(),
             unparsed: BTreeSet::new(),
         };
-        let any = evaluator.intern(Cow::Borrowed("*"));
+        let any = evaluator.intern("*");
         debug_assert_eq!(any, state::ANY_MEMBER);
         evaluator
-    }
-
-    /// Repeat until nothing changes. Every set is bounded and only grows, so this
-    /// ends.
-    fn settle(&mut self) {
-        loop {
-            self.changes.push(0);
-            self.escaped.clear();
-            let mut next = 0;
-            while let Some(&(file, function)) = self.reached.get(next) {
-                next += 1;
-                for effect in entries(&self.facts(file).effects, function) {
-                    self.eval(file, effect);
-                }
-            }
-            if self.changes.last() == Some(&0) {
-                return;
-            }
-        }
-    }
-
-    fn reach(&mut self, file: FileId, function: FunctionId) {
-        if self.reached_set.insert((file, function)) {
-            self.reached.push((file, function));
-        }
-    }
-
-    fn eval(&mut self, file: FileId, id: ExprId) -> Values {
-        match self.expression(file, id) {
-            Expr::Unknown | Expr::Global(_) => Values::one(Value::Unknown),
-            Expr::Undefined => Values::one(Value::Undefined),
-            Expr::Text(text) => Values::one(Value::Text(self.text_id(file, text))),
-            Expr::Parameter(function, index) => self.cell(Cell::Parameter((file, function), index)),
-            Expr::This(function) => self.cell(Cell::This((file, function))),
-            Expr::Object(_) => Values::one(Value::Object((file, id))),
-            Expr::Array(_) | Expr::Rest => Values::one(Value::Array((file, id))),
-            Expr::Function(function) => {
-                Values::one(Value::Function((file, function), Receiver::None))
-            }
-            expression => self.memoized(Memo::Expression((file, id)), |evaluator| {
-                evaluator.compute(file, id, expression)
-            }),
-        }
     }
 }

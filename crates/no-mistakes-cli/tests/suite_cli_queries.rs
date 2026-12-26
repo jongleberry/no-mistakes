@@ -90,6 +90,8 @@ mod cli_missing_paths_queues_server;
 mod cli_native_graph_gaps;
 #[path = "cli_native_http_evidence.rs"]
 mod cli_native_http_evidence;
+#[path = "cli_node_workspace_exports.rs"]
+mod cli_node_workspace_exports;
 #[path = "cli_path_spellings.rs"]
 mod cli_path_spellings;
 #[path = "cli_postgres_parse_sql.rs"]

@@ -143,6 +143,7 @@ fn param(name: &str, builder: bool) -> Param {
         name: name.to_string(),
         builder,
         scalar: false,
+        array: false,
         default: None,
         fields: None,
     }

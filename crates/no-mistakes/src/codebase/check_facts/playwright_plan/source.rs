@@ -92,6 +92,37 @@ impl PlaywrightFactPlan {
         Ok(())
     }
 
+    /// Add `routeCoverageSources` rules without loading Playwright configs or selector roots.
+    pub fn add_integration_route_settings(&mut self, settings: Settings) -> anyhow::Result<()> {
+        crate::codebase::playwright_facts::integration::validate(&settings.route_coverage_sources)?;
+        let integration_sources = settings
+            .route_coverage_sources
+            .iter()
+            .map(|source| {
+                Ok((
+                    source.clone(),
+                    crate::playwright::fsutil::build_config_globset(&source.include)?,
+                ))
+            })
+            .collect::<anyhow::Result<Vec<_>>>()?;
+        let selector_regexes = self.regex_cache.get_or_compile(
+            &settings.selector_attributes,
+            &settings.component_selector_attributes,
+            settings.html_ids,
+        );
+        let settings_key = PlaywrightSettingsKey::new(&settings);
+        self.merge_source_plan(PlaywrightSourceFactPlan {
+            app_source_files: Arc::new(Default::default()),
+            selector_regexes,
+            settings: Arc::new(settings),
+            visible_files: Arc::new(Default::default()),
+            scan_html_ids: false,
+            settings_key,
+            integration_sources,
+        });
+        Ok(())
+    }
+
     pub fn require_html_id_scan(&mut self, settings: &Settings) {
         let Some(mut source_plan) = self
             .source_plans

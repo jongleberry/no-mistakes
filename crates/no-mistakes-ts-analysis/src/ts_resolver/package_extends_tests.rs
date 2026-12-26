@@ -199,3 +199,15 @@ fn a_package_that_is_not_read_is_named_only_without_other_paths() {
     );
     assert!(unloaded("config-dir-own-paths").is_empty());
 }
+
+#[test]
+fn inherits_alias_from_bom_prefixed_package_manifest() {
+    let root = saved("dapple");
+    let (config, _, unloaded) =
+        load_tsconfig_with_path_locations(&root.join("tsconfig.json")).unwrap();
+    assert!(unloaded.is_empty(), "{unloaded:?}");
+    assert_eq!(
+        resolve_import("hue/ink", &root.join("main.ts"), &config),
+        Some(root.join("src/ink.ts"))
+    );
+}

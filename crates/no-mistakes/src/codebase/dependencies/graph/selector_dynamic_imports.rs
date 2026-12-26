@@ -22,7 +22,7 @@ fn proven_dynamic_selectors<'a>(
             .find(|(start, _, _)| *start == load.span.start)
             .filter(|(_, _, calls)| {
                 calls.is_empty()
-                    || selector_target(inputs, &load.specifier, WorkspaceLoadKind::Import)
+                    || selector_target(inputs, &load.specifier, ImportKind::Dynamic)
                         .is_some_and(|target| receiver_safe(inputs, &target, calls))
             })
             .map(|(_, names, _)| names.iter().map(String::as_str).collect::<Vec<_>>());
@@ -55,7 +55,7 @@ fn push_dynamic_selectors(
     edges: &mut Vec<Edge>,
     sites: &mut SelectorImportSites,
 ) -> bool {
-    let Some(target) = selector_target(inputs, specifier, WorkspaceLoadKind::Import).filter(|path| is_indexable(path)) else {
+    let Some(target) = selector_target(inputs, specifier, ImportKind::Dynamic).filter(|path| is_indexable(path)) else {
         return false;
     };
     for name in names {
@@ -96,7 +96,7 @@ fn collect_dynamic_and_side_effect_selectors(
             continue;
         }
         if import.kind == ImportKind::Static && import.side_effect_only && !import.computed {
-            if let Some(target) = selector_target(inputs, &import.specifier, WorkspaceLoadKind::Import) {
+            if let Some(target) = selector_target(inputs, &import.specifier, import.kind) {
                 if is_indexable(&target) {
                     sites.side_effect_imports.insert((
                         FileNode::new(inputs.interner.intern_path(inputs.path)),
@@ -143,7 +143,7 @@ fn collect_dynamic_and_side_effect_selectors(
                 &import.specifier,
                 import.line as usize,
                 "dynamic or require selector",
-                WorkspaceLoadKind::from(import.kind),
+                import.kind,
                 edges,
                 sites,
             );

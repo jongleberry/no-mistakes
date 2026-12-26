@@ -231,11 +231,11 @@ reporter call's own arguments, even when the error is logged or rethrown. See
 
 ### `playwright-no-meta-chord`
 
-Use `registrationPackages` to select the Playwright test providers for portable specs. See [the opt-in rule](eslint-rules/playwright-no-meta-chord.md).
+Use `registrationPackages` to select the Playwright test providers for portable specs. `pageCallbackFixtures` extends the check to pages supplied by callback fixtures. See [the opt-in rule](eslint-rules/playwright-no-meta-chord.md).
 
 ### `test-no-async-to-throw`
 
-Identify async operations by module `source` and export `name` in `asyncImports`, or by pattern in `asyncImportPatterns`. See [the opt-in rule](eslint-rules/test-no-async-to-throw.md).
+Identify async operations by module `source` and export `name` in `asyncImports`, or by pattern in `asyncImportPatterns`. `asyncCallNamePatterns` covers reserved call names on injected helpers. See [the opt-in rule](eslint-rules/test-no-async-to-throw.md).
 
 ### `playwright-no-voided-locator`
 
@@ -922,7 +922,7 @@ set it to `false` to report those too. `message` customizes the diagnostic. See 
 
 - `no-object-assign-error` accepts `constructors` to add names beyond the default `*Error` convention.
 - `no-sequential-independent-awaits` accepts `minRun` to set the minimum number of consecutive awaits to report. The `ignoreCallees` option keeps authorization gates separate from protected reads.
-- `pagination-no-exact-limit-has-next` accepts `names` to replace the default pagination flag names. `bounds` replaces the default bound (`["limit"]`) with exact identifiers or static paths such as `pageSize` or `options.limit`. `rowProperties` names the result property that holds the fetched rows, so `page.rows.length` matches. `literalFetchSizes` also matches a positive integer when the fetch asks for exactly that many rows. Fetching one extra row and comparing with `>` stays allowed. `checkUnverifiedLengths` also checks named bounds in helpers without visible fetch evidence and defaults to false; an array of flag names limits it to those names. With `checkUnverifiedLengths`, enable `literalFetchSizes` for positive integer comparisons such as `rows.length === 100`. Include `"getEffectiveLimit()"` in `bounds` to match direct calls such as `getEffectiveLimit(options) == rows.length` when the fetch is external. Arguments can vary. Keep batch readers that intentionally allow an empty read outside this override.
+- `pagination-no-exact-limit-has-next` accepts `names` to replace the default pagination flag names. `bounds` replaces the default bound (`["limit"]`) with exact identifiers or static paths such as `pageSize` or `options.limit`. `rowProperties` names the result property that holds the fetched rows, so `page.rows.length` matches. `literalFetchSizes` also matches a positive integer when the fetch asks for exactly that many rows. Fetching one extra row and comparing with `>` stays allowed. `checkUnverifiedLengths` also checks named bounds in helpers without visible fetch evidence and defaults to false; an array of flag names limits it to those names. The `checkUnverifiedBindings` option can check a variable declaration or direct assignment even when the fetch is elsewhere. This adds no checks on object properties or member assignments, so a batch result can still request an empty final read. The two options are additive and both lists use names from `names`. With either option, enable `literalFetchSizes` for positive integer comparisons such as `rows.length === 100`. Include `"getEffectiveLimit()"` in `bounds` to match direct calls such as `getEffectiveLimit(options) == rows.length` when the fetch is external. Arguments can vary. Keep batch readers that intentionally allow an empty read outside this override.
 
 ### `restricted-member-reads`
 

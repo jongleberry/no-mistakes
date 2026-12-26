@@ -124,10 +124,18 @@ impl<'a> ScopedImportResolver<'a> {
             None => crate::hooks::current_observer(),
         };
         let mut resolver = ImportResolver::new_observed(config, observer);
+        let mode = catalog.configs[0].resolution_mode();
+        resolver.bundler = mode.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
         resolver.visible = visible.cloned();
         if let Some(session) = session {
-            resolver.cache =
-                session.resolver_cache_for_visible(config, visible.map(ResolverVisible::lookup));
+            let lookup = visible.map(ResolverVisible::lookup);
+            resolver.cache = if resolver.bundler {
+                session.resolver_cache_for_scope(ResolverCacheScopeKey::for_lookup(
+                    config, lookup, mode, &[],
+                ))
+            } else {
+                session.resolver_cache_for_visible(config, lookup)
+            };
             resolver.interner = Some(session.path_interner_arc());
         }
         resolver.sources = sources.cloned();
@@ -141,5 +149,14 @@ fn canonical_or_normalized(path: &Path) -> PathBuf {
     match path.canonicalize() {
         Ok(path) => normalize_path(&path),
         Err(_) => normalize_path(path),
+    }
+}
+
+impl CatalogConfig {
+    fn resolution_mode(&self) -> Option<&str> {
+        self.configured.then(|| no_mistakes_ts_facts::module_resolution::effective_mode(
+            self.module.as_deref(),
+            self.module_resolution.as_deref(),
+        ))
     }
 }

@@ -25,24 +25,28 @@ pub(super) fn collect(
     let Some((method, optional)) = bindings::mock_method(call, semantic) else {
         return;
     };
-    let specifier = call
+    let argument = call
         .arguments
         .first()
         .and_then(Argument::as_expression)
-        .and_then(|expression| match expression.get_inner_expression() {
-            Expression::StringLiteral(literal) => {
-                Some(crate::ast::js_literal(literal).into_owned())
-            }
-            Expression::ImportExpression(import) if import.options.is_none() => {
-                match import.source.get_inner_expression() {
-                    Expression::StringLiteral(literal) => {
-                        Some(crate::ast::js_literal(literal).into_owned())
-                    }
-                    _ => None,
+        .map(Expression::get_inner_expression);
+    let import_kind = if matches!(argument, Some(Expression::ImportExpression(_))) {
+        crate::extract::ImportKind::Dynamic
+    } else {
+        crate::extract::ImportKind::Static
+    };
+    let specifier = argument.and_then(|expression| match expression {
+        Expression::StringLiteral(literal) => Some(crate::ast::js_literal(literal).into_owned()),
+        Expression::ImportExpression(import) if import.options.is_none() => {
+            match import.source.get_inner_expression() {
+                Expression::StringLiteral(literal) => {
+                    Some(crate::ast::js_literal(literal).into_owned())
                 }
+                _ => None,
             }
-            _ => None,
-        });
+        }
+        _ => None,
+    });
     let replacement = call
         .arguments
         .get(1)
@@ -70,6 +74,7 @@ pub(super) fn collect(
         // cannot establish the full replacement boundary above.
         automock: matches!(method, "mock" | "doMock") && call.arguments.len() == 1,
         hoisted,
+        import_kind,
         specifier,
         factory_span,
         full,

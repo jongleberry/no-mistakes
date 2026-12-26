@@ -106,7 +106,7 @@ pub(super) fn module_test(semantic: &Semantic<'_>, mut callee: &Expression<'_>) 
     binding == scope.get_root_binding(id.name)
 }
 
-// Keep possible calls under an if for diagnostics. After a branch we can
+// Keep possible calls inside control flow for diagnostics. After a branch we can
 // no longer prove the callback reached a later statement with the same page.
 pub(super) fn statements<'a>(body: &'a [Statement<'a>]) -> Vec<(&'a Statement<'a>, bool)> {
     let mut result = Vec::new();
@@ -117,13 +117,37 @@ pub(super) fn statements<'a>(body: &'a [Statement<'a>]) -> Vec<(&'a Statement<'a
             Statement::ExpressionStatement(_) | Statement::VariableDeclaration(_) => {
                 result.push((statement, certain));
             }
-            Statement::IfStatement(branch) => {
-                certain = false;
-                stack.extend(branch.alternate.iter());
-                stack.push(&branch.consequent);
-            }
+            Statement::LabeledStatement(label) => stack.push(&label.body),
             Statement::BlockStatement(block) => stack.extend(block.body.iter().rev()),
-            _ => certain = false,
+            other => {
+                certain = false;
+                match other {
+                    Statement::IfStatement(branch) => {
+                        stack.extend(branch.alternate.iter());
+                        stack.push(&branch.consequent);
+                    }
+                    Statement::ForStatement(s) => stack.push(&s.body),
+                    Statement::ForInStatement(s) => stack.push(&s.body),
+                    Statement::ForOfStatement(s) => stack.push(&s.body),
+                    Statement::WhileStatement(s) => stack.push(&s.body),
+                    Statement::DoWhileStatement(s) => stack.push(&s.body),
+                    Statement::TryStatement(s) => {
+                        if let Some(block) = &s.finalizer {
+                            stack.extend(block.body.iter().rev());
+                        }
+                        if let Some(handler) = &s.handler {
+                            stack.extend(handler.body.body.iter().rev());
+                        }
+                        stack.extend(s.block.body.iter().rev());
+                    }
+                    Statement::SwitchStatement(s) => {
+                        for case in s.cases.iter().rev() {
+                            stack.extend(case.consequent.iter().rev());
+                        }
+                    }
+                    _ => {}
+                }
+            }
         }
     }
     result

@@ -2,6 +2,7 @@ pub struct ImportResolver<'a> {
     tsconfig: ResolverTsConfig<'a>,
     visible: Option<ResolverVisible<'a>>,
     alias_order: Vec<usize>,
+    bundler: bool,
     policy: ImportResolutionPolicy<'a>,
     cache_enabled: bool,
     cache: std::sync::Arc<ResolverResultCache>,

@@ -1,7 +1,7 @@
 use oxc_allocator::Allocator;
-use oxc_ast::ast::Program;
 use oxc_span::SourceType;
 use std::path::Path;
+
 #[cfg(not(any(test, feature = "test-instrumentation")))]
 macro_rules! record_embedded_collection {
     ($($counter:tt)*) => {};
@@ -44,8 +44,9 @@ mod parent_fields_tests;
 mod placeholders;
 mod syntax_names;
 pub use placeholders::{
-    count_placeholders, has_raw_hole, internal_bind, publish_placeholders_with_positions,
-    renumber_placeholders, INTERNAL_BIND, INTERNAL_PLACEHOLDER,
+    count_placeholders, has_raw_hole, internal_bind, internal_placeholder,
+    publish_placeholders_with_positions, renumber_placeholders, INTERNAL_BIND,
+    INTERNAL_PLACEHOLDER,
 };
 pub use syntax_names::EmbeddedSqlSyntaxNames;
 pub mod receiver_types;
@@ -84,6 +85,10 @@ pub use relative::{
     ImportDemand, PendingRelativeScope,
 };
 pub use walk::{ExportedLiterals, ImportKind, ImportRequest, ImportedLiterals, ModuleLiterals};
+mod extract;
+pub use extract::{
+    extract_embedded_sql_from_program, extract_embedded_sql_from_program_with_demand,
+};
 pub fn extract_embedded_sql_from_source(
     path: &Path,
     source: &str,
@@ -93,29 +98,6 @@ pub fn extract_embedded_sql_from_source(
     let source_type = no_mistakes_ts_facts::ast::source_type(path).unwrap_or(SourceType::ts());
     let parsed = no_mistakes_ts_facts::ast::parse(path, &allocator, source, source_type);
     extract_embedded_sql_from_program(path, &parsed.program, source, options)
-}
-pub fn extract_embedded_sql_from_program(
-    path: &Path,
-    program: &Program<'_>,
-    source: &str,
-    options: &EmbeddedSqlOptions,
-) -> EmbeddedSqlFileFacts {
-    extract_embedded_sql_from_program_with_demand(path, program, source, options, false)
-}
-pub fn extract_embedded_sql_from_program_with_demand(
-    path: &Path,
-    program: &Program<'_>,
-    source: &str,
-    options: &EmbeddedSqlOptions,
-    head_calls_only: bool,
-) -> EmbeddedSqlFileFacts {
-    extract_embedded_sql_from_program_with_projections(
-        path,
-        program,
-        source,
-        options,
-        (head_calls_only, false),
-    )
 }
 mod projection;
 pub use projection::{

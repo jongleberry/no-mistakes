@@ -349,14 +349,14 @@ fn direct_vitest_call_checks_prepared_crossing_before_lexical_same_package_retur
         &workspace,
         &ctx,
         14,
-        "./shared-link/status.mts",
+        ("./status.mts", "./shared-link/status.mts"),
         Some(&shared_target),
         &mut diagnostics,
     );
     assert_eq!(diagnostics.findings.len(), 1);
     assert_eq!(
         diagnostics.findings[0].import.as_deref(),
-        Some("./shared-link/status.mts")
+        Some("./status.mts")
     );
     assert_eq!(
         diagnostics.findings[0].target.as_deref(),
@@ -371,7 +371,7 @@ fn direct_vitest_call_checks_prepared_crossing_before_lexical_same_package_retur
         &workspace,
         &ctx,
         15,
-        "./vi-helper",
+        ("./vi-helper", "./vi-helper"),
         Some(&local_target),
         &mut local_diagnostics,
     );

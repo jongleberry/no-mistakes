@@ -11,6 +11,8 @@ Next.js consumes App Router generators even when only tests import them directly
 For example, a route handler can export `generateStaticParams`, a sitemap can
 export `generateSitemaps` and an image module can export `generateImageMetadata`.
 Removing those exports would prevent Next.js from discovering them.
+Next.js skips subtrees under `_`-prefixed folders in `app/` or `src/app/`.
+Exports in `app/_tools/sitemap.ts`, for example, receive no route exemption.
 
 ## What it catches
 

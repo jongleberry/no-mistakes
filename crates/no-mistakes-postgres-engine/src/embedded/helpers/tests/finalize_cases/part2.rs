@@ -12,7 +12,6 @@ fn variant_only_value_hole_keeps_a_placeholder() {
     call.variants[0].sql_text = format!("SELECT id FROM items WHERE id = {}", sentinel::encode(0));
     let mut calls = [call];
     let mut relative = [];
-    let mut fragments = [];
     let mut variants = [];
     let sites = vec![pending.sites[0].1.clone()];
     let _ = finalize(
@@ -22,7 +21,7 @@ fn variant_only_value_hole_keeps_a_placeholder() {
             pending_calls: &mut relative,
             pending_spans: &BTreeMap::new(),
             query_starts: &mut Default::default(),
-            fragments: &mut fragments,
+            fragments: &mut [],
             fragment_variants: &mut variants,
         },
         &sites,

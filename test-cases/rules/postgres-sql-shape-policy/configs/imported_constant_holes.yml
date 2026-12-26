@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    include: ["src/**/*.mts"]
+    options:
+      bannedShapes: [not-in-subquery]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      trustedSqlTags: [{ module: "@example/db", name: sql }]

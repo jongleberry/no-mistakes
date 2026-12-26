@@ -20,6 +20,9 @@ pub(super) fn boundary<'a>(
         _ => return None,
     };
     let app = apps.iter().find(|dir| parent.starts_with(dir))?;
+    if no_mistakes_playwright::routes::private_app_folder(parent.strip_prefix(app).ok()?) {
+        return None;
+    }
     start
         .ancestors()
         .take_while(|dir| dir.starts_with(app))

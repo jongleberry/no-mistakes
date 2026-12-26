@@ -285,6 +285,24 @@ fn publish_and_staged_deletion_enforce_parent_and_file_invariants() {
 }
 
 #[test]
+fn separates_transaction_identity_from_opaque_handoffs() {
+    let report = run(&options(&fixture("ledger"), ".no-mistakes.yml")).unwrap();
+    insta::assert_snapshot!(
+        "transaction_identity",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
+    let locks: Vec<_> = report
+        .sites
+        .iter()
+        .map(|s| (s.line, s.category.as_str()))
+        .collect();
+    assert_eq!(locks, [(16, "for-update"), (22, "for-update")]);
+    let gaps: Vec<_> = report.unanalyzed.iter().map(|g| g.line).collect();
+    // Optional callback, unknown method and a stored alias that escapes.
+    assert_eq!(gaps, [10, 15, 29]);
+}
+
+#[test]
 fn executor_intersections_inventory_both_options_fallbacks() {
     let report = run(&options(&fixture("intersections"), "config.yml")).unwrap();
     assert!(report.unanalyzed.is_empty(), "{:?}", report.unanalyzed);
@@ -365,4 +383,16 @@ fn executor_intersections_distinguish_passing_the_receiver_from_its_function() {
         .collect::<Vec<_>>();
     assert_eq!(sites, [("function-only.ts", 12)]);
     assert_eq!(gaps, [("full-intersection.ts", 13), ("full-plain.ts", 13)]);
+}
+
+#[test]
+fn assertion_assignment_still_visits_the_computed_target() {
+    let report = run(&options(&fixture("computed-store"), ".no-mistakes.yml")).unwrap();
+    let locks: Vec<_> = report
+        .sites
+        .iter()
+        .map(|s| (s.line, s.category.as_str()))
+        .collect();
+    assert_eq!(locks, [(15, "for-share")]);
+    assert!(report.unanalyzed.is_empty());
 }

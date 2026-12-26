@@ -2228,7 +2228,7 @@ jobs:
         id: queues-rules
         if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-queues-rules == 'true' }}
         timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-rules-queues
+        run: cargo test --locked -p no-mistakes-queue-engine -p no-mistakes-rules-queues
       - name: Test the Playwright and Next.js rules crate
         id: playwright
         if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-playwright == 'true' }}
@@ -2253,7 +2253,7 @@ jobs:
         id: testing-rules
         if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-testing-rules == 'true' }}
         timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-rules-testing
+        run: cargo test --locked -p no-mistakes-testing-engine -p no-mistakes-rules-testing
       - name: Test the DynamoDB engine crate
         id: dynamodb
         if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-dynamodb == 'true' }}

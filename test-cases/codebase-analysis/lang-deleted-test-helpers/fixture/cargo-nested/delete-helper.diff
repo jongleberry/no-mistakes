@@ -1,0 +1,9 @@
+diff --git a/bakery/tests/common/loaf_factory.rs b/bakery/tests/common/loaf_factory.rs
+deleted file mode 100644
+index 1111111..0000000
+--- a/bakery/tests/common/loaf_factory.rs
++++ /dev/null
+@@ -1,3 +0,0 @@
+-pub fn make_loaf() -> &'static str {
+-    "rye"
+-}

@@ -97,3 +97,72 @@ fn react_check_rejects_an_unread_file_below_a_child_that_is_not_exported() {
     let report = same_both_ways("react-same-file-child", "reactCheck", call, options);
     assert_eq!(unread(&report), ["ui/Broken.tsx"]);
 }
+
+#[test]
+fn default_exported_helper_fetch_matches_standalone_and_batch() {
+    let root = category_fixture("react-traits-components", "default-helper-fetch");
+    let options = json!({
+        "root": root,
+        "targets": ["src/Ledger.tsx", "src/LazyLedger.tsx"],
+        "assertNoFetch": true,
+    });
+    let standalone = parse_json(
+        crate::react_check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+    );
+    let request = json!({
+        "root": root,
+        "reports": [{
+            "type": "reactCheck",
+            "targets": ["src/Ledger.tsx", "src/LazyLedger.tsx"],
+            "assertNoFetch": true,
+        }],
+    });
+    let output =
+        analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+    assert_eq!(report_results(&output), std::slice::from_ref(&standalone));
+    let pairs: Vec<_> = standalone
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| {
+            (
+                row["file"].as_str().unwrap(),
+                row["component"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        pairs,
+        [
+            ("src/LazyLedger.tsx", "default"),
+            ("src/Ledger.tsx", "default"),
+            ("src/Ledger.tsx", "LedgerPanel"),
+        ]
+    );
+}
+
+#[test]
+fn prepared_react_usages_outside_facts_keeps_exported_prop_types() {
+    let root = category_fixture("react-traits-usages", "outside-prepared-props").join("app");
+    let target = "../shared/Badge.tsx#Badge";
+    let options = json!({ "root": root, "target": target });
+    let standalone = parse_json(
+        crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+    );
+    let request = json!({
+        "root": root,
+        "reports": [
+            { "type": "reactUsages", "target": target },
+            { "type": "reactUsages", "target": target },
+            { "type": "reactUsages", "target": "Plain.tsx" },
+        ],
+    });
+    let output =
+        analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+    let results = report_results(&output);
+    assert_eq!(standalone["propTypes"], json!(["BadgeProps", "BadgeTone"]));
+    assert!(standalone.get("incompleteFiles").is_none());
+    assert_eq!(results[0], standalone);
+    assert_eq!(results[1], standalone);
+    assert!(results[2].get("incompleteFiles").is_none());
+}

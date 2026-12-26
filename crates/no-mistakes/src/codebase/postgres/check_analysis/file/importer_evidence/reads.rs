@@ -2,7 +2,7 @@
 //! one: `.length`, `list[i].field`, `const row = list[key]`, numeric reads of
 //! string lists, safe `.find` reads, and a field-only iteration callback.
 
-use oxc_ast::ast::{BindingIdentifier, BindingPattern, Expression, UnaryOperator};
+use oxc_ast::ast::{BindingPattern, Expression, UnaryOperator};
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, Semantic, SymbolId};
 use oxc_span::GetSpan;
@@ -15,30 +15,33 @@ mod records;
 /// Methods whose result holds only what the callback returns, or nothing.
 const METHODS: [&str; 5] = ["every", "findIndex", "forEach", "map", "some"];
 
-/// `strings` says the list holds only strings, which nothing can write through,
-/// so any one-parameter callback over them is a read.
-pub(super) fn only_reads(
+/// The mutation scan follows arguments back to the list. Discount a hit
+/// only for primitive string reads. Keep writes and object aliases blocked.
+pub(super) fn only_reads_symbol(
     semantic: &Semantic<'_>,
-    binding: &BindingIdentifier<'_>,
+    symbol: SymbolId,
     strings: bool,
+    mutated: bool,
 ) -> bool {
-    binding
-        .symbol_id
-        .get()
-        .is_some_and(|symbol| only_reads_symbol(semantic, symbol, strings))
-}
-
-pub(super) fn only_reads_symbol(semantic: &Semantic<'_>, symbol: SymbolId, strings: bool) -> bool {
+    if mutated && !strings {
+        return false;
+    }
     references(semantic, symbol).all(|node| {
         let (id, parent) = parent(semantic, node);
         match parent {
             AstKind::StaticMemberExpression(member) => {
-                reads_member(semantic, id, member.property.name.as_str(), strings)
+                let name = member.property.name.as_str();
+                (!mutated || matches!(name, "length" | "includes"))
+                    && reads_member(semantic, id, name, strings)
             }
             AstKind::ArrayExpression(_) => !strings && records::listed(semantic, id),
             AstKind::ComputedMemberExpression(member) => {
                 member.object.span() == semantic.nodes().kind(node).span()
-                    && reads_element(semantic, id, &member.expression, strings)
+                    && if mutated {
+                        find_read::safe_string_binding(semantic, id, true)
+                    } else {
+                        reads_element(semantic, id, &member.expression, strings)
+                    }
             }
             AstKind::ForOfStatement(stmt) => {
                 let span = semantic.nodes().kind(node).span();
@@ -76,25 +79,11 @@ fn reads_element(
 ) -> bool {
     if strings {
         reads_field(semantic, element)
-            || find_read::safe_string_binding(semantic, element)
-            || (numeric_index(index) && only_evaluated(semantic, element))
+            || find_read::safe_string_binding(semantic, element, false)
+            || (find_read::numeric_index(index) && only_evaluated(semantic, element))
     } else {
         reads_field(semantic, element) || find_read::safe_row_binding(semantic, element)
     }
-}
-
-fn numeric_index(mut expr: &Expression<'_>) -> bool {
-    while let Expression::ParenthesizedExpression(inner) = expr {
-        expr = &inner.expression;
-    }
-    matches!(
-        expr,
-        Expression::NumericLiteral(lit)
-            if lit.value.is_finite()
-                && lit.value >= 0.0
-                && lit.value.fract() == 0.0
-                && lit.value < f64::from(u32::MAX)
-    )
 }
 
 /// Value references only: `typeof list` in a type cannot write.

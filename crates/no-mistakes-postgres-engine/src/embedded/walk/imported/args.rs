@@ -1,6 +1,8 @@
 //! What a helper call's arguments are, as far as the projection may know.
 
 mod alias;
+pub(in crate::embedded::walk) mod holders;
+mod literal;
 
 use super::super::resolve::compose::{builder_binding_recovered, static_fragment};
 use super::super::resolve::functions::provenance::RecoveredSql;
@@ -9,7 +11,7 @@ use crate::embedded::helpers::{sentinel, FragmentArg, LiteralArg, SiteArg};
 use crate::embedded::EmbeddedSqlKind;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BinaryOperator, CallExpression, Expression, ObjectPropertyKind, PropertyKey};
+use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
 
 /// Every argument must be a value the projection can reason about; at most one
 /// may be a caller's builder. The second value is the argument whose text the
@@ -105,8 +107,9 @@ pub(in crate::embedded::walk) fn is_builder(visitor: &ScopeVisitor<'_>, name: &s
     })
 }
 
-/// A non-builder value. Objects nest only through `nested`; a builder inside
-/// one is held as a fragment to read ([`held`]).
+/// A non-builder value. Object and array literals nest only through `nested`,
+/// but a variable with a recorded holder answers with it at any depth. A
+/// builder inside one is held as a fragment to read ([`held`]).
 ///
 /// A quoted string and a no-substitution template are the same literal. A
 /// template with substitutions is not, same as a same-file template helper.
@@ -120,7 +123,7 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         // Cooked text is the value a quoted string would have. An invalid
         // escape has no cooked value, so the argument is not spliced.
         Expression::TemplateLiteral(template) if template.expressions.is_empty() => {
-            let text = cooked_template(template)?;
+            let text = literal::cooked_template(template)?;
             SiteArg::Literal(LiteralArg {
                 text,
                 line: byte_offset_to_line(visitor.source, template.span.start as usize),
@@ -147,13 +150,19 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
             if is_builder(visitor, ident.name.as_str()) {
                 return None;
             }
+            if let Some(held) = visitor
+                .literal_objects
+                .holder(&visitor.scopes, ident.name.as_str())
+            {
+                return held;
+            }
             SiteArg::Scalar
         }
         Expression::StaticMemberExpression(member) => {
             value(visitor, &member.object, false)?;
             SiteArg::Scalar
         }
-        Expression::ObjectExpression(object) if nested => object_literal(visitor, object)?,
+        Expression::ObjectExpression(object) if nested => literal::object_literal(visitor, object)?,
         Expression::ArrayExpression(array) if nested => {
             let mut items = Vec::with_capacity(array.elements.len());
             for element in &array.elements {
@@ -163,33 +172,4 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         }
         _ => return None,
     })
-}
-
-fn cooked_template(template: &oxc_ast::ast::TemplateLiteral<'_>) -> Option<String> {
-    template.quasis.first()?.value.cooked.as_ref()?;
-    Some(no_mistakes_ts_facts::ast::template_quasi_text(template.quasis.first()?).into_owned())
-}
-
-fn object_literal(
-    visitor: &ScopeVisitor<'_>,
-    object: &oxc_ast::ast::ObjectExpression<'_>,
-) -> Option<SiteArg> {
-    let mut props = Vec::with_capacity(object.properties.len());
-    for property in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(property) = property else {
-            return None;
-        };
-        if property.key.is_computed() {
-            return None;
-        }
-        let key = match &property.key {
-            PropertyKey::StaticIdentifier(ident) => ident.name.to_string(),
-            PropertyKey::StaticStringLiteral(literal) => {
-                no_mistakes_ts_facts::ast::js_literal(literal).into_owned()
-            }
-            _ => return None,
-        };
-        props.push((key, held(visitor, &property.value)?));
-    }
-    Some(SiteArg::Object(props))
 }

@@ -79,3 +79,9 @@ test("native shortcut", async ({ page }) => {
   await page.keyboard.press("Meta+D");
 });
 ```
+
+## Page callbacks and locator helpers
+
+A fixture can open a second page for a test. List its name in `pageCallbackFixtures` when its first argument is an inline callback whose first parameter is a Playwright page. For example, `["withPage"]` covers `withPage(async other => other.keyboard.press("Meta+K"))` inside a registered test. The list defaults to empty.
+
+The rule recognizes variables annotated with the imported Locator type and local synchronous helpers that directly return a locator call on a typed Page. It skips helpers with multiple statements.

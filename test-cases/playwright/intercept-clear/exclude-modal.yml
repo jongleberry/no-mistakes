@@ -1,0 +1,14 @@
+projects:
+  web:
+    type: nextjs
+    root: .
+tests:
+  playwright:
+    configs: playwright.config.ts
+rules:
+  - rule: playwright-coverage
+    scope: repository
+    exclude:
+      - app/feed/@modal/**
+    options:
+      unanalyzable: report

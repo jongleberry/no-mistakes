@@ -161,7 +161,7 @@ fn aliased_or_alternative_helper_results_are_never_completed() {
 }
 
 #[test]
-fn a_builder_fragment_that_held_a_hole_keeps_only_its_leading_statement() {
+fn a_builder_fragment_that_held_a_hole_publishes_a_placeholder() {
     let facts = extract("pending.ts");
     assert_eq!(
         call(&facts, 8).sql_text.as_deref(),
@@ -170,20 +170,23 @@ fn a_builder_fragment_that_held_a_hole_keeps_only_its_leading_statement() {
     assert!(facts
         .fragments
         .iter()
-        .any(|fragment| fragment.sql_text.as_deref() == Some("SELECT 1 WHERE ")));
+        .any(|fragment| fragment.sql_text.as_deref() == Some("SELECT 1 WHERE sql_placeholder_1")));
 }
 
 #[test]
-fn a_trimmed_fragment_publishes_only_the_binds_that_remain() {
+fn an_unresolved_fragment_publishes_its_hole_positions() {
     let facts = extract("pending.ts");
-    let trimmed = facts
+    let unresolved = facts
         .fragments
         .iter()
-        .find(|fragment| fragment.sql_text.as_deref() == Some("SELECT $1 WHERE "))
-        .expect("trimmed fragment");
-    // The suffix `AND ${id} = ${id}` is its own fragment. If the trimmed
-    // fragment kept positions from before the cut, those binds would still be here.
-    assert_eq!(trimmed.recovered_placeholder_positions, [(1, 8)]);
+        .find(|fragment| {
+            fragment.sql_text.as_deref() == Some("SELECT $1 WHERE sql_placeholder_1 AND $2 = $3")
+        })
+        .expect("unresolved fragment");
+    assert_eq!(
+        unresolved.recovered_placeholder_positions,
+        [(1, 8), (1, 17), (1, 39), (1, 44)]
+    );
     assert!(facts
         .fragments
         .iter()

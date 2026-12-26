@@ -6,10 +6,12 @@ mod validate;
 pub use extract::collect_prepared;
 use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+pub use no_mistakes_testing_engine::vitest_default_excludes::{
+    CollectedExcludes, ExcludeArray, ResolvedSpreads, SpreadImport,
+};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 pub use spreads::has_candidate_exports;
-use std::path::PathBuf;
 pub use validate::{collect_option_errors, invalid};
 
 pub const RULE_ID: &str = "vitest-default-excludes";
@@ -35,30 +37,6 @@ fn default_globs() -> Vec<String> {
 pub enum CheckMode {
     DefaultExport,
     TestLiterals,
-}
-
-#[derive(Default)]
-pub struct CollectedExcludes {
-    pub default_export: Vec<ExcludeArray>,
-    pub test_literals: Vec<ExcludeArray>,
-    pub exports: FxHashMap<String, FxHashSet<String>>,
-}
-
-#[derive(Clone, Debug, Eq, Hash, PartialEq, Ord, PartialOrd)]
-pub struct SpreadImport {
-    pub specifier: String,
-    pub name: String,
-}
-
-pub type ResolvedSpreads = FxHashMap<PathBuf, FxHashMap<SpreadImport, FxHashSet<String>>>;
-
-pub struct ExcludeArray {
-    pub line: usize,
-    pub globs: FxHashSet<String>,
-    pub spreads_config_defaults: bool,
-    pub imports: Vec<SpreadImport>,
-    pub unknown: bool,
-    pub var_spread: bool,
 }
 
 pub fn only_var_unknown(

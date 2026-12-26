@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes-cli/tests/cli_computed_created_require.rs
-assertion_line: 44
 expression: "serde_json::to_string_pretty(&plain).unwrap()"
 ---
 {
@@ -14,7 +13,12 @@ expression: "serde_json::to_string_pretty(&plain).unwrap()"
     {
       "file": "app/computed.mts",
       "reason": "computed-created-require",
-      "message": "A created require loads a computed specifier; reverse results may omit its target"
+      "message": "Reverse results may omit a createRequire target because the specifier is computed or the loader base is unknown"
+    },
+    {
+      "file": "app/lookup.mts",
+      "reason": "computed-created-require",
+      "message": "Reverse results may omit a createRequire target because the specifier is computed or the loader base is unknown"
     }
   ]
 }

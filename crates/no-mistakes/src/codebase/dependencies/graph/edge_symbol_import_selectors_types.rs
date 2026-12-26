@@ -58,7 +58,7 @@ fn collect_type_import_selectors(
         .filter(|import| import.type_only && import.bindings.is_empty())
     {
         let line = line_of(import.span.start);
-        let target = selector_target(inputs, &import.specifier, WorkspaceLoadKind::Type).filter(|path| is_indexable(path));
+        let target = selector_target(inputs, &import.specifier, ImportKind::Type).filter(|path| is_indexable(path));
         let names = match (&import.qualifier, &import.picked) {
             (Some(name), _) => Some(std::slice::from_ref(name)),
             (None, Some(picked)) => Some(picked.as_slice()),
@@ -80,7 +80,7 @@ fn collect_type_import_selectors(
                 &import.specifier,
                 line,
                 "type import selector",
-                WorkspaceLoadKind::Type,
+                ImportKind::Type,
                 edges,
                 sites,
             ),

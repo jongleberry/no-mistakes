@@ -18,10 +18,7 @@ fn reached_before_filters(entries: &[graph::NodeEntry]) -> Vec<NodeId> {
 }
 
 /// The files of the answer, with the ones asked about.
-fn answered_files<'a>(
-    nodes: [&'a [NodeId]; 2],
-    entries: &'a [graph::NodeEntry],
-) -> Vec<&'a Path> {
+fn answered_files<'a>(nodes: [&'a [NodeId]; 2], entries: &'a [graph::NodeEntry]) -> Vec<&'a Path> {
     nodes
         .into_iter()
         .flatten()
@@ -121,3 +118,5 @@ fn name_diagnostics(
         })
         .collect()
 }
+
+include!("shared_traversal_computed.rs");

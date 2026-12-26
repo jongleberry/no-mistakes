@@ -11,6 +11,26 @@ fn postgres_sql_shape_policy_scoped_replay_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_sql_shape_policy_imported_constant_holes_check_json_snapshot() {
+    assert_saved_fixture(
+        "postgres_sql_shape_policy_imported_constant_holes",
+        &[(
+            "imported_constant_holes",
+            rules_path(
+                "postgres-lock-inventory",
+                "fixture",
+                "imported-constant-holes",
+            ),
+            rules_path(
+                "postgres-sql-shape-policy",
+                "configs",
+                "imported_constant_holes.yml",
+            ),
+        )],
+    );
+}
+
+#[test]
 fn postgres_sql_shape_policy_noop_upsert_check_json_snapshot() {
     let rule = "postgres-sql-shape-policy";
     let fixture = rules_path(rule, "fixture", "noop-upsert");

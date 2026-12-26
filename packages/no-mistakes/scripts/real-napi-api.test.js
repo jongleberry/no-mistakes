@@ -11,6 +11,8 @@ const { Worker } = require("node:worker_threads");
 const beforeAll = globalThis.beforeAll || require("node:test").before;
 const test = globalThis.test || require("node:test").test;
 
+require("./api-tests/json-created-native");
+
 const repositoryRoot = join(__dirname, "..", "..", "..");
 const fixtureRoot = join(repositoryRoot, "fixtures", "napi", "real-addon-dependencies");
 const selectorGroupingFixtureRoot = join(

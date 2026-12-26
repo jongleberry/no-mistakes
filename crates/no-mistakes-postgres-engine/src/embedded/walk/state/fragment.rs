@@ -27,7 +27,6 @@ impl ScopeVisitor<'_> {
             sql_text,
             recovered_placeholder_positions: Vec::new(),
             returned: false,
-            dropped_markup: false,
         });
     }
 

@@ -97,6 +97,7 @@ fn run_contracts_prints_json_for_a_fixture_root() {
         common: GraphCommandArgs {
             root,
             tsconfig: None,
+            config: None,
             filters: Vec::new(),
             depth: None,
             format: Format::Json,
@@ -117,6 +118,7 @@ fn run_rejects_explicit_invalid_tsconfig_before_server_analysis() {
         common: GraphCommandArgs {
             root,
             tsconfig: Some(PathBuf::from("tsconfig.json")),
+            config: None,
             filters: Vec::new(),
             depth: None,
             format: Format::Json,

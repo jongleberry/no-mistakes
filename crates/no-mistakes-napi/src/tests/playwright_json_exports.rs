@@ -69,10 +69,27 @@ fn tests_plan_json_ignores_deleted_changed_files() {
     assert_eq!(plan["fallback_triggered"], false);
     assert!(plan["fallback_reason"].is_null());
     // The direct test exhausts the budget. Only the remaining sample is capped.
-    let warnings = plan["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 1, "{plan:#}");
-    assert_eq!(warnings[0]["type"], "test-plan-group-truncated");
-    assert_eq!(warnings[0]["file"], "vitest.groups[2]");
+    // Git has no record of the first path, so the plan also names it.
+    let mut warnings: Vec<_> = plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|warning| {
+            (
+                warning["type"].as_str().unwrap(),
+                warning["file"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    warnings.sort_unstable();
+    assert_eq!(
+        warnings,
+        [
+            ("test-plan-group-truncated", "vitest.groups[2]"),
+            ("unknown-changed-file", "web/app/deleted.tsx"),
+        ],
+        "{plan:#}"
+    );
     let sample = &plan["groups"][2];
     assert_eq!(sample["type"], "sample");
     assert_eq!(sample["truncated"], true);

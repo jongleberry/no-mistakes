@@ -176,3 +176,18 @@ fn insert_target(
         kind,
     });
 }
+
+pub(super) fn merge_target_deps(results: Vec<Option<CrateDepTarget>>) -> Option<CrateDepTarget> {
+    if results.iter().all(Option::is_none) {
+        return None;
+    }
+    let first = results.first().cloned().flatten();
+    if first.is_some() && results.iter().all(|r| *r == first) {
+        return first;
+    }
+    let mut merged = CrateDepTarget::Ambiguous(Vec::new());
+    for item in results.into_iter().flatten() {
+        merged = merge_dep_target(merged, item);
+    }
+    Some(merged)
+}

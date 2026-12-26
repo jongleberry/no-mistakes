@@ -84,20 +84,40 @@ function completeResult(result, requestedReports) {
   return { reports: [...omitted, ...result.reports] };
 }
 
+const INVOCATION_OPTIONS = [
+  "timeout",
+  "invocationTimeoutMs",
+  "lockTimeout",
+  "failOnLock",
+  "jobs",
+  "profile",
+  "diagnosticsId",
+];
+const ARTIFACT_OPTIONS = ["root", "changedFilesManifest", "outputDirectory", "broad"];
+
 function invocationOptions(options) {
   return Object.fromEntries(
-    [
-      "timeout",
-      "invocationTimeoutMs",
-      "lockTimeout",
-      "failOnLock",
-      "jobs",
-      "profile",
-      "diagnosticsId",
-    ]
-      .filter((name) => Object.hasOwn(options, name))
-      .map((name) => [name, options[name]]),
+    INVOCATION_OPTIONS.filter((name) => Object.hasOwn(options, name)).map((name) => [
+      name,
+      options[name],
+    ]),
   );
 }
 
-module.exports = { buildRequest, completeResult, isReservedArtifactPath, invocationOptions };
+function rejectUnknownOptions(options) {
+  const known = [...ARTIFACT_OPTIONS, ...INVOCATION_OPTIONS];
+  const unknown = Object.keys(options).find((name) => !known.includes(name));
+  if (unknown === undefined) return;
+  const expected = ARTIFACT_OPTIONS.map((name) => `\`${name}\``).join(", ");
+  throw new Error(
+    `unknown field \`${unknown}\` for \`writePlanningImpactArtifacts\`, expected one of ${expected}`,
+  );
+}
+
+module.exports = {
+  buildRequest,
+  completeResult,
+  isReservedArtifactPath,
+  invocationOptions,
+  rejectUnknownOptions,
+};

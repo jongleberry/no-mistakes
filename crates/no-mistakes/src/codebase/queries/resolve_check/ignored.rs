@@ -1,0 +1,138 @@
+//! An import of a file that Git ignores is not a missing import.
+
+use super::{ImportRow, ResolveCheckReport, Status};
+use crate::codebase::dependencies::extract::{ExtractedImport, ImportKind};
+use crate::codebase::ts_resolver::{
+    declaration_sibling, is_declaration_path, ImportResolver, VisiblePathLookup,
+};
+use anyhow::Result;
+use serde::Serialize;
+use std::path::{Component, Path, PathBuf};
+
+mod git;
+
+/// The ignored file behind a row, and the ignore rule that Git reports for it.
+#[derive(Serialize, Clone)]
+pub(super) struct IgnoredBy {
+    pub(super) path: String,
+    pub(super) source: String,
+    pub(super) line: u32,
+    pub(super) pattern: String,
+}
+
+/// The files that would have satisfied `imp` and that Git might be hiding, in
+/// resolver order.
+pub(super) fn import_candidates(
+    resolver: &ImportResolver,
+    imp: &ExtractedImport,
+    importing_file: &Path,
+    root: &Path,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    visible: &dyn VisiblePathLookup,
+) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    resolver.visit_unresolved_candidates(
+        &imp.specifier,
+        importing_file,
+        workspace,
+        visible,
+        imp.kind,
+        |candidate| {
+            let loadable = imp.kind == ImportKind::Type || !is_declaration_path(candidate);
+            if loadable && may_be_ignored_file(candidate, root, visible) {
+                found.push(candidate.to_path_buf());
+            }
+        },
+    );
+    found
+}
+
+/// A rule alone proves nothing, or a typo that matches `*.js` would pass. The
+/// file must be there, or a fresh checkout must still have its declaration.
+pub(super) fn may_be_ignored_file(
+    candidate: &Path,
+    root: &Path,
+    visible: &dyn VisiblePathLookup,
+) -> bool {
+    candidate.strip_prefix(root).is_ok_and(|relative| {
+        (candidate.is_file()
+            || declaration_sibling(candidate)
+                .is_some_and(|declaration| visible.contains_visible(&declaration)))
+            && in_root_repository(root, relative)
+    })
+}
+
+/// Git rejects the whole request for one path behind a symlink or inside a
+/// submodule, so those never reach it.
+fn in_root_repository(root: &Path, relative: &Path) -> bool {
+    let mut directory = root.to_path_buf();
+    relative
+        .parent()
+        .into_iter()
+        .flat_map(Path::components)
+        .all(|component| {
+            directory.push(component);
+            !directory.is_symlink() && !directory.join(".git").exists()
+        })
+}
+
+/// `candidate` as Git reads it from `root`. The `./` keeps a name that starts
+/// with `:` from reading as pathspec magic.
+fn git_path(root: &Path, candidate: &Path) -> Vec<u8> {
+    let mut path = b".".to_vec();
+    let relative = candidate.strip_prefix(root).unwrap_or(candidate);
+    for component in relative.components().map(Component::as_os_str) {
+        path.push(b'/');
+        path.extend_from_slice(component.as_encoded_bytes());
+    }
+    path
+}
+
+/// Turn each file's rows into its report. Git is asked once for all files, and
+/// only when some row has a candidate.
+pub(super) fn file_reports(
+    root: &Path,
+    mut files: Vec<(String, Vec<ImportRow>)>,
+) -> Result<Vec<ResolveCheckReport>> {
+    let paths = files
+        .iter()
+        .flat_map(|(_, rows)| rows)
+        .flat_map(|row| &row.candidates)
+        .map(|candidate| git_path(root, candidate))
+        .collect::<std::collections::BTreeSet<_>>();
+    let rules = git::ignore_rules(root, &paths)?;
+    for row in files.iter_mut().flat_map(|(_, rows)| rows) {
+        let ignored = row.candidates.iter().find_map(|candidate| {
+            let rule = rules.get(&git_path(root, candidate))?;
+            Some(IgnoredBy {
+                path: super::super::shared::rel_str(candidate, root),
+                source: rule.source.clone(),
+                line: rule.line,
+                pattern: rule.pattern.clone(),
+            })
+        });
+        if ignored.is_some() {
+            row.status = Status::Ignored;
+            row.ignored_by = ignored;
+        }
+    }
+    Ok(files
+        .into_iter()
+        .map(|(file, imports)| {
+            let unresolved: Vec<String> = imports
+                .iter()
+                .filter(|row| row.status == Status::Unresolved)
+                .map(|row| row.specifier.clone())
+                .collect();
+            ResolveCheckReport {
+                file,
+                all_resolve: unresolved.is_empty(),
+                imports,
+                unresolved,
+            }
+        })
+        .collect())
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

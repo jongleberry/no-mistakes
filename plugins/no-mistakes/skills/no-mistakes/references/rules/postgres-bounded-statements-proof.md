@@ -138,7 +138,8 @@ is non-null only for a catalog base table, not a view.
   `z.status = $2`, only narrow the key lookup. A join on a column that is not a
   whole key does not bound that relation. A primary or unique key equated with a scalar
   subquery (`key = (SELECT ...)`) counts as a key lookup when every outer relation the
-  subquery reads is bounded, and a table joined by its key to that row is bounded too.
+  subquery reads is bounded and every bare column inside the subquery resolves locally,
+  and a table joined by its key to that row is bounded too.
   `key IN (SELECT ...)` without a bound, a preserved outer-join side, a null-safe
   comparison on a nullable unique key, an incomplete composite key, a self-read, or a
   subquery that reads an unbounded or unknown outer source stays reported. The source relation must already be

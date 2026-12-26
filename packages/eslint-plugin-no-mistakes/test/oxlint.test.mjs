@@ -363,6 +363,7 @@ describe("oxlint support", () => {
         "factory-finally-abrupt.ts",
         "factory-shadowed-helpers.ts",
         "factory-loop-switch-label.ts",
+        "factory-imported-end-helper-unawaited.ts",
       ];
       const extClean = [
         "factory-concise-arrow-helpers-clean.ts",
@@ -372,6 +373,7 @@ describe("oxlint support", () => {
         "factory-finally-abrupt-clean.ts",
         "factory-shadowed-helpers-clean.ts",
         "factory-loop-switch-label-clean.ts",
+        "factory-imported-end-helper.ts",
       ];
       for (const file of [...extReported, ...extClean]) {
         copyFileSync(join(extDir, file), join(root, file));
@@ -384,6 +386,8 @@ describe("oxlint support", () => {
             "no-mistakes/postgres-no-external-call-while-holding-client": [
               "error",
               {
+                externalModules: ["vendor-sdk"],
+                transactionEndHelpers: [{ module: "./finalize", export: "finalize" }],
                 transactionHelpers: ["runWithTransaction"],
                 transactionFactories: [
                   { module: "./db", export: "beginTransaction" },
@@ -422,6 +426,7 @@ describe("oxlint support", () => {
         "factory-finally-abrupt.ts": 4,
         "factory-shadowed-helpers.ts": 2,
         "factory-loop-switch-label.ts": 8,
+        "factory-imported-end-helper-unawaited.ts": 1,
       };
       for (const [file, count] of Object.entries(extExpected)) {
         assert.equal(

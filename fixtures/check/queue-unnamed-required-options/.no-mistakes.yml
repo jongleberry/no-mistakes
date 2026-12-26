@@ -1,0 +1,12 @@
+version: 2
+projects:
+  mail:
+    root: .
+    queues:
+      enqueues: [enqueue.ts, factory.ts, class-fields.ts]
+      workers: [worker.ts]
+queues:
+  requiredJobOptions: [attempts]
+  factories:
+    queue:
+      - { callee: createQueue, name: 0 }

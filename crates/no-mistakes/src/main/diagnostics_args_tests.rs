@@ -1,4 +1,5 @@
 use super::*;
+use clap::Parser;
 use clap::{error::ErrorKind, CommandFactory};
 
 #[test]
@@ -106,6 +107,8 @@ fn queue_and_server_graph_flags_keep_global_placement_and_format_conflicts() {
             vec!["no-mistakes", command, leaf, "--format", "json"],
             vec!["no-mistakes", command, leaf, "--json"],
             vec!["no-mistakes", command, "--max-depth", "2", leaf],
+            vec!["no-mistakes", command, "--config", "a.yml", leaf],
+            vec!["no-mistakes", command, leaf, "--config", "a.yml"],
         ] {
             assert!(Cli::try_parse_from(&args).is_ok(), "{args:?}");
         }

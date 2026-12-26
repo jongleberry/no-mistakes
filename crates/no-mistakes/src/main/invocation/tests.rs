@@ -5,6 +5,11 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 use wait_timeout::ChildExt;
 
+pub(super) fn helper_filter(module: &str, name: &str) -> String {
+    let path = module.split_once("::").map_or(module, |(_, rest)| rest);
+    format!("{path}::{name}")
+}
+
 #[cfg(unix)]
 #[path = "tests/blocked_check.rs"]
 mod blocked_check;
@@ -57,12 +62,9 @@ fn command_error_survives_unavailable_writer_and_occupied_progress_queue() {
             continue;
         }
         let mut command = Command::new(std::env::current_exe().unwrap());
+        let helper = helper_filter(module_path!(), "command_error_subprocess_helper");
         command
-            .args([
-                "--exact",
-                "invocation::tests::command_error_subprocess_helper",
-                "--nocapture",
-            ])
+            .args(["--exact", &helper, "--nocapture"])
             .env("NO_MISTAKES_PROGRESS_COMMAND_ERROR", mode)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());

@@ -38,7 +38,9 @@ and `swiftTestTargets(options)` returns `{ testTargets, warnings }`
 back to `swift test` (with `--package-path` and anchored `--filter`) for SwiftPM
 and `xcodebuild test` for configured Xcode containers. `warnings` surfaces any
 non-fatal `swift-xcode-incomplete` and `swift-manifest-incomplete` diagnostics.
-The second kind has a `line`: a package manifest line whose targets, dependencies or local packages could not be read. It has none when the whole manifest cannot be read.
+A manifest warning includes `line` when a declaration cannot be read. Without a
+line, `file` identifies an unreadable manifest or a configured package folder
+with no usable manifest.
 
 `testsPlan(options)` returns `fallbackTriggered` and `fallbackReason` when a
 `dotnet` or `swift` plan has to fall back from native graph tracing to

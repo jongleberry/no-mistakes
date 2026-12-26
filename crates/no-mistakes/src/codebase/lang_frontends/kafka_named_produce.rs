@@ -19,21 +19,22 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
         KafkaFile::Ruby => (tree_sitter_ruby::LANGUAGE, Some(ruby_arguments)),
         KafkaFile::Dart => (tree_sitter_dart::LANGUAGE, Some(dart_arguments)),
         KafkaFile::Java => (tree_sitter_java::LANGUAGE, None),
-        KafkaFile::Php => (tree_sitter_php::LANGUAGE_PHP_ONLY, None),
+        KafkaFile::Php => (tree_sitter_php::LANGUAGE_PHP, None),
         _ => return None,
     };
     let mut parser = Parser::new();
     parser
         .set_language(&language.into())
         .expect("compatible grammar");
-    let tree = parser
-        .parse(source, None)
-        .expect("source parse is not cancelled");
-    let tree = if matches!(file, KafkaFile::Php) && tree.root_node().has_error() {
-        php_template::parse_mixed(&mut parser, source, tree)
+    let (effective_source, offset, tree) = if matches!(file, KafkaFile::Php) {
+        php_template::parse_php(&mut parser, source)
     } else {
-        tree
+        let tree = parser
+            .parse(source, None)
+            .expect("source parse is not cancelled");
+        (std::borrow::Cow::Borrowed(source), 0, tree)
     };
+    let source = effective_source.as_ref();
     let mut produces = Vec::new();
     let mut consumes = Vec::new();
     let mut scan_source = source.as_bytes().to_vec();
@@ -74,8 +75,9 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
         pending.extend(node.named_children(&mut cursor));
     }
     Some(Scan {
-        source: String::from_utf8(scan_source).expect("comment mask preserves UTF-8"),
-        code: String::from_utf8(code).expect("source mask preserves UTF-8"),
+        source: String::from_utf8(scan_source[offset..].to_vec())
+            .expect("comment mask preserves UTF-8"),
+        code: String::from_utf8(code[offset..].to_vec()).expect("source mask preserves UTF-8"),
         produces,
         consumes,
     })

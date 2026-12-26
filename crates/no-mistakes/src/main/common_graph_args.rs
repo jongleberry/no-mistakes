@@ -10,6 +10,9 @@ pub(crate) struct GraphCommandArgs {
     /// Path to tsconfig.json for path alias resolution.
     #[arg(long, global = true)]
     pub(crate) tsconfig: Option<PathBuf>,
+    /// Path to the no-mistakes configuration file, relative to the project root.
+    #[arg(long, global = true)]
+    pub(crate) config: Option<PathBuf>,
     /// Filter to files matching this glob. Can be repeated.
     #[arg(long = "filter", global = true)]
     pub(crate) filters: Vec<String>,

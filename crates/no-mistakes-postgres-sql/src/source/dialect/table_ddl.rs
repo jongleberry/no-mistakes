@@ -62,7 +62,7 @@ fn create(parser: &mut Parser<'_>) -> Result<Statement, ParserError> {
         Err(error) if parser.peek_keyword(K::INDEX) || parser.peek_keyword(K::UNIQUE) => {
             return parser.maybe_parse(index::parse)?.ok_or(error);
         }
-        Err(error) => return parser.maybe_parse(create::table)?.ok_or(error),
+        Err(error) => parser.maybe_parse(create::table)?.ok_or(error)?,
     };
     match &mut statement {
         Statement::CreateIndex(index)

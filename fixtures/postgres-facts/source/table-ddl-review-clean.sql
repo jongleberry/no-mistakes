@@ -6,3 +6,4 @@ CREATE INDEX j ON t USING gist (a gist_trgm_ops(SIGLEN=32));
 CREATE INDEX k ON t USING gist (a gist_trgm_ops("SIGLEN"=32));
 CREATE INDEX l ON t USING gist (a custom_ops(label='ABC'));
 CREATE INDEX m ON t USING gist (a custom_ops(label='abc'));
+CREATE TABLE meadow (a int, PRIMARY KEY (a), NOT NULL a);

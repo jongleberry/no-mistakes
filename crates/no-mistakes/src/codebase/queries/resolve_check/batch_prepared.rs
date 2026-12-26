@@ -87,7 +87,7 @@ pub fn batch_report_from_prepared_facts(
                 sources: source_store,
             };
             let mut rows = Vec::new();
-            for imp in &file_facts.imports {
+            for imp in crate::codebase::dependencies::graph::module_references(file_facts) {
                 rows.extend(classify_resolution_operations(imp, |operation| {
                     classify(operation, importer, &resolver, workspace, visible)
                 }));

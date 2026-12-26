@@ -171,7 +171,11 @@ no-mistakes registry-extension src/plugins/index.ts --format json
 
 ## `resolve-check <file> [file...]`
 
-Whether every import in the file resolves. Fully local, sub-second. Each import
+TypeScript `import x = require("./x")` produces a `require` row and
+`import type x = require("./x")` produces a `type` row. A local alias such as
+`import y = x.y` adds no row.
+
+Each import
 is `resolved`, `external` (third-party/builtin/unknown package), `ignored` (a
 git-ignored target with rule provenance under `ignoredBy`, which does not fail),
 or `unresolved` (a broken relative, aliased, or recognized workspace import). A

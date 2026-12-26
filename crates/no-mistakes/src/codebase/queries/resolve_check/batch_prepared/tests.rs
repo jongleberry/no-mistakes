@@ -163,3 +163,57 @@ fn prepared_batch_keeps_distinct_nearest_visible_tsconfig_scopes() {
         "the two web files share their nearest visible config while the package file uses its own"
     );
 }
+
+#[test]
+fn import_equals_reports_external_references_in_both_resolve_checks() {
+    use super::super::super::{compute, ResolveCheckArgs};
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/resolve-import-equals/fixture")
+        .canonicalize()
+        .unwrap();
+    let args = ResolveCheckArgs {
+        files: vec![PathBuf::from("entry.ts")],
+        root: Some(root.clone()),
+        tsconfig: None,
+        format: None,
+        json: true,
+    };
+    let direct = compute(&args).unwrap();
+    let targets = resolve_targets(&args.files, Some(&root), None).unwrap();
+    let target = &targets[0];
+    let facts = crate::codebase::queries::reverse::collect_target_import_facts(target, &targets);
+    let prepared = batch_report_from_prepared_facts(
+        &root,
+        [target.abs_file.clone()],
+        &facts,
+        PreparedResolveCheckResolution {
+            visible: target.visible_files(),
+            source_store: &target.sources,
+            explicit_tsconfig: None,
+            session: &target.session,
+            workspace: &target.session.workspace(&root),
+        },
+    )
+    .unwrap();
+
+    assert!(!direct.all_resolve);
+    assert_eq!(direct.unresolved, ["./missing"]);
+    let rows = direct
+        .imports
+        .iter()
+        .map(|row| (row.specifier.as_str(), row.kind, row.resolved.as_deref()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        rows,
+        [
+            ("./lantern.js", "require", Some("lantern.ts")),
+            ("./shade", "type", Some("shade.d.ts")),
+            ("./missing", "require", None),
+        ]
+    );
+    assert_eq!(
+        serde_json::to_value(prepared.results).unwrap(),
+        serde_json::json!([direct])
+    );
+}

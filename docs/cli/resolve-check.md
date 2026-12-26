@@ -3,6 +3,10 @@
 Unresolved imports can make downstream impact reports incomplete. The result
 identifies imports whose targets could not be resolved.
 
+TypeScript `import lamp = require("./lamp")` declarations can hide broken
+paths. The report includes these references and their type-only forms. A
+local alias such as `import light = lamp.light` names no additional file.
+
 It follows TypeScript, so that a reported import is one to fix. A path alias that
 matches every name does not make packages and builtins missing, and an import that
 TypeScript removes from the output needs no runtime file.

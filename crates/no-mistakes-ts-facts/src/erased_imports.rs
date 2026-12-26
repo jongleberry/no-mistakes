@@ -160,10 +160,27 @@ impl<'a> Visit<'a> for Unused<'_> {
     }
 
     fn visit_export_specifier(&mut self, specifier: &ExportSpecifier<'a>) {
-        if !specifier.export_kind.is_type() {
+        if !specifier.export_kind.is_type() && !self.2.export_local(specifier) {
             walk::walk_export_specifier(self, specifier);
         }
     }
+
+    // Ambient declarations never introduce runtime reads.
+    fn visit_ts_namespace_declaration(
+        &mut self,
+        namespace: &oxc_ast::ast::TSNamespaceDeclaration<'a>,
+    ) {
+        if !namespace.declare {
+            walk::walk_ts_namespace_declaration(self, namespace);
+        }
+    }
+
+    fn visit_ts_external_module_declaration(
+        &mut self,
+        _: &oxc_ast::ast::TSExternalModuleDeclaration<'a>,
+    ) {
+    }
+    fn visit_ts_global_declaration(&mut self, _: &oxc_ast::ast::TSGlobalDeclaration<'a>) {}
 
     fn visit_ts_type(&mut self, _: &TSType<'a>) {}
     fn visit_ts_interface_declaration(&mut self, _: &TSInterfaceDeclaration<'a>) {}

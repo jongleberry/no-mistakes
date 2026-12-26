@@ -4,7 +4,7 @@ use super::selector_exclusions::SelectorExclusions;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef, RuleScope};
 use anyhow::Result;
-use no_mistakes_rules_quality::coverage_patch::CoveragePatchRuleOptions;
+use no_mistakes_rules_testing::coverage_patch::CoveragePatchRuleOptions;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 

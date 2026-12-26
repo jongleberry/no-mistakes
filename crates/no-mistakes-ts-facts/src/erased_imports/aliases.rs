@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 pub(super) struct Aliases<'a> {
     children: FxHashMap<&'a str, Vec<&'a str>>,
     declarations: FxHashSet<u32>,
+    locals: FxHashSet<&'a str>,
     exported: FxHashSet<&'a str>,
 }
 
@@ -22,11 +23,22 @@ impl<'a> Aliases<'a> {
             TSModuleReference::IdentifierReference(name) => name,
             TSModuleReference::ExternalModuleReference(_) => return,
         };
+        self.locals.insert(import.id.name.as_str());
         self.declarations.insert(import.span.start);
         self.children
             .entry(root.name.as_str())
             .or_default()
             .push(import.id.name.as_str());
+    }
+
+    /// A separate export clause has the same emit ambiguity as export import.
+    pub(super) fn export_local(&mut self, specifier: &oxc_ast::ast::ExportSpecifier<'_>) -> bool {
+        let name = crate::ast::module_export_name(&specifier.local);
+        let Some(local) = self.locals.get(name.as_ref()) else {
+            return false;
+        };
+        self.exported.insert(*local);
+        true
     }
 
     pub(super) fn exported_modules(

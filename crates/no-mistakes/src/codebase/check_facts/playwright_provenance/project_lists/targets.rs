@@ -4,7 +4,7 @@ use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::testing_analysis::reliability::Location;
 use crate::codebase::ts_resolver::ImportResolution;
 use crate::fx::PathSet;
-use no_mistakes_rules_testing::test_reliability::{
+use no_mistakes_testing_engine::test_reliability::{
     playwright_provenance::ImportRef, Position, Shape,
 };
 use std::path::{Path, PathBuf};

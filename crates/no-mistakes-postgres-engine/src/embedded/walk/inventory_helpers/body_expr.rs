@@ -2,21 +2,27 @@ use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
 use super::body_calls::walk_call;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, BlockStatement, CallExpression, CatchClause, ForInStatement,
-    ForOfStatement, ForStatement, Function, StaticBlock, SwitchCase, TSType,
-    TaggedTemplateExpression, VariableDeclaration,
+    ArrowFunctionExpression, BlockStatement, CallExpression, CatchClause, Expression,
+    ForInStatement, ForOfStatement, ForStatement, Function, StaticBlock, SwitchCase, TSType,
+    TaggedTemplateExpression, UnaryOperator, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_syntax::scope::ScopeFlags;
-
-use oxc_ast::ast::{BinaryOperator, Expression, UnaryOperator};
 use oxc_span::GetSpan;
+use oxc_syntax::scope::ScopeFlags;
 
 impl<'a> Visit<'a> for BodyWalker<'a, '_> {
     fn visit_ts_type(&mut self, _: &TSType<'a>) {}
 
     fn visit_expression(&mut self, expr: &Expression<'a>) {
         match expr {
+            Expression::AssignmentExpression(a)
+                if self
+                    .ctx
+                    .identity_stores
+                    .contains(&(a.span.start, a.span.end)) =>
+            {
+                self.visit_quiet(&a.right);
+            }
             Expression::UnaryExpression(u)
                 if matches!(
                     u.operator,
@@ -25,11 +31,7 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
             {
                 self.visit_quiet(&u.argument);
             }
-            Expression::BinaryExpression(b)
-                if b.operator == BinaryOperator::In
-                    || (b.operator.is_equality()
-                        && (b.left.is_null_or_undefined() || b.right.is_null_or_undefined())) =>
-            {
+            Expression::BinaryExpression(b) if super::identity::comparison(b) => {
                 self.visit_quiet(&b.left);
                 self.visit_quiet(&b.right);
             }

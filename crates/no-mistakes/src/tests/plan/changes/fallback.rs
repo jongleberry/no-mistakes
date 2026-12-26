@@ -44,6 +44,7 @@ pub(super) fn unplanned_changed_file_reason(
                     warning.r#type.as_str(),
                     "fallback-warning"
                         | "deleted-file"
+                        | crate::tests::configured_plan::UNTRACED_DELETED_FILE_WARNING
                         | "package-dependency-untraceable"
                         | "swift-dependency-untraceable"
                         | "dotnet-dependency-untraceable"

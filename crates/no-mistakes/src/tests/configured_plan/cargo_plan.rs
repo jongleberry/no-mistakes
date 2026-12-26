@@ -2,16 +2,15 @@ use super::cargo_plan_classify::{
     classify_cargo_trigger, test_belongs_to_packages, tests_or_entries_in_packages,
     CargoTriggerContext,
 };
-use super::cargo_plan_entries::entry_targets_for_path;
+use super::cargo_plan_entries::fallback_candidates_for_tests;
 use super::cargo_plan_targets::CargoPlanView;
-use crate::tests::configured_plan_candidates::selected_from_paths;
+use super::native_fallback::untraced_deleted_file_warning;
 mod binaries;
 pub(super) mod deleted;
 mod traces;
-use crate::tests::SelectedTest;
+use crate::tests::{SelectedTest, TestFramework, Warning};
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use no_mistakes::codebase::dependencies::graph::DepGraph;
-use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use no_mistakes::config::v2::schema::CargoTestRunner;
 use no_mistakes::fx::PathSet;
 use std::collections::{BTreeMap, BTreeSet};
@@ -35,9 +34,12 @@ pub(super) struct CargoFallbackPlan {
     pub(super) affected_packages: Option<PathSet>,
 }
 
-pub(super) fn cargo_fallback_selection(
-    inputs: CargoFallbackInputs<'_>,
-) -> Option<CargoFallbackPlan> {
+pub(super) struct CargoFallbackResult {
+    pub(super) plan: Option<CargoFallbackPlan>,
+    pub(super) warnings: Vec<Warning>,
+}
+
+pub(super) fn cargo_fallback_selection(inputs: CargoFallbackInputs<'_>) -> CargoFallbackResult {
     let CargoFallbackInputs {
         root,
         runner,
@@ -82,9 +84,16 @@ pub(super) fn cargo_fallback_selection(
             facts.test_module_targets.contains_key(*path) || facts.explicit_test_helper(path)
         }));
     }
+    let mut warnings = Vec::new();
     for path in changes.chain(uncertain) {
         let deleted = deleted_files.contains(path);
-        classify_cargo_trigger(&ctx, path, deleted, &mut global, &mut pkg_triggers);
+        if classify_cargo_trigger(&ctx, path, deleted, &mut global, &mut pkg_triggers) && deleted {
+            warnings.push(untraced_deleted_file_warning(
+                TestFramework::Cargo,
+                root,
+                path,
+            ));
+        }
     }
     if !changed_files.is_empty() || !deleted_files.is_empty() {
         ctx.shared_triggers(&mut pkg_triggers);
@@ -102,11 +111,14 @@ pub(super) fn cargo_fallback_selection(
             "cargo fallback",
             changed_files.first().or(deleted_files.first()),
         );
-        return Some(CargoFallbackPlan {
-            reason: reason.clone(),
-            candidates,
-            affected_packages: None,
-        });
+        return CargoFallbackResult {
+            plan: Some(CargoFallbackPlan {
+                reason: reason.clone(),
+                candidates,
+                affected_packages: None,
+            }),
+            warnings,
+        };
     }
 
     let mut affected_packages = PathSet::default();
@@ -148,11 +160,14 @@ pub(super) fn cargo_fallback_selection(
         }
     }
 
-    (!reasons.is_empty()).then(|| CargoFallbackPlan {
-        reason: reasons.into_iter().collect::<Vec<_>>().join("; "),
-        candidates: candidates.into_values().collect(),
-        affected_packages: Some(affected_packages),
-    })
+    CargoFallbackResult {
+        plan: (!reasons.is_empty()).then(|| CargoFallbackPlan {
+            reason: reasons.into_iter().collect::<Vec<_>>().join("; "),
+            candidates: candidates.into_values().collect(),
+            affected_packages: Some(affected_packages),
+        }),
+        warnings,
+    }
 }
 
 pub(super) fn cargo_upgrade_fallback_targets(
@@ -175,25 +190,4 @@ pub(super) fn cargo_upgrade_fallback_targets(
             test.targets = targets.clone();
         }
     }
-}
-
-fn fallback_candidates_for_tests(
-    root: &Path,
-    runner: CargoTestRunner,
-    facts: &RustTestFacts,
-    tests: &[PathBuf],
-    unfiltered: &DiscoveredTests,
-    via: &str,
-    changed_file: Option<&PathBuf>,
-) -> Vec<SelectedTest> {
-    let mut items = selected_from_paths(root, tests, via, changed_file);
-    for item in &mut items {
-        let resolved = crate::config::resolve(root, Path::new(&item.test_file));
-        if let Some(targets) = unfiltered.targets_by_path.get(&resolved) {
-            item.targets = targets.clone();
-        } else {
-            item.targets = entry_targets_for_path(root, runner, facts, &resolved);
-        }
-    }
-    items
 }

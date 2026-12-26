@@ -220,7 +220,10 @@ fn import_equals_namespace_and_unknown_compiler_version() {
 
 #[test]
 fn import_equals_exported_alias_needs_symbol_information() {
-    for file in ["exported.cts", "exported-value.cts"] {
+    for file in ["ambient.cts", "type-clause.cts"] {
+        assert_import_equals(file, &[], &[("./shade", "require", Some("shade.d.ts"))]);
+    }
+    for file in ["exported.cts", "exported-value.cts", "exported-clause.cts"] {
         assert_import_equals(file, &[], &[("./shade", "require", None)]);
     }
 }

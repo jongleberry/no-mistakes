@@ -3,7 +3,7 @@
 use super::expressions::receiver;
 use super::state::ANY_MEMBER;
 use super::{Arguments, Cell, Evaluator, Receiver, Site, TextId, Value, Values};
-use crate::navigation::ir::{Key, MemberKind, Text};
+use crate::navigation::ir::{Expr, Key, MemberKind, Text};
 
 impl Evaluator<'_> {
     /// `object.name = value`.
@@ -46,7 +46,8 @@ impl Evaluator<'_> {
     ) -> (Vec<Site>, bool) {
         let mut setters = Vec::new();
         for class in self.ancestry(class).0 {
-            for member in &self.class(class).members {
+            let facts = self.facts_arc(class.0);
+            for member in &facts.classes[class.1 as usize].members {
                 if member.kind != MemberKind::Setter || member.is_static != is_static {
                     continue;
                 }
@@ -66,7 +67,11 @@ impl Evaluator<'_> {
     fn object_setters(&mut self, object: Site, name: TextId) -> (Vec<Site>, bool) {
         let mut setters = Vec::new();
         let mut found = false;
-        for &(key, value) in self.properties(object) {
+        let Expr::Object(list) = self.expression(object.0, object.1) else {
+            return (setters, false);
+        };
+        let facts = self.facts_arc(object.0);
+        for &(key, value) in facts.properties(list) {
             let Key::Setter(key) = key else {
                 continue;
             };

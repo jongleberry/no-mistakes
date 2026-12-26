@@ -147,6 +147,9 @@ impl<'a> BodyWalker<'a, '_> {
         let init = unwrap_ts_wrappers(init);
         match pattern {
             BindingPattern::BindingIdentifier(id) => {
+                if self.bind_fallback(id.name.as_str(), init) {
+                    return true;
+                }
                 if let Expression::ObjectExpression(obj) = init {
                     return self.bind_object(id, obj);
                 }

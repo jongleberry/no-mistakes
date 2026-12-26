@@ -1,0 +1,69 @@
+---
+source: crates/no-mistakes/src/postgres_lock_inventory/tests.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "sites": [
+    {
+      "key": "a0923e972dc46b20e3a0fbf7cc4f8172#1",
+      "file": "src/executor.ts",
+      "line": 16,
+      "category": "for-update"
+    },
+    {
+      "key": "a0923e972dc46b20e3a0fbf7cc4f8172#2",
+      "file": "src/executor.ts",
+      "line": 22,
+      "category": "for-update"
+    }
+  ],
+  "counts": {
+    "for-update": 2
+  },
+  "unanalyzed": [
+    {
+      "file": "src/executor.ts",
+      "line": 10,
+      "reason": "executor SQL could not be resolved",
+      "key": "96ade63e2ff797ba64cd5de6e873ae32#1"
+    },
+    {
+      "file": "src/executor.ts",
+      "line": 15,
+      "reason": "executor SQL could not be resolved",
+      "key": "7a2916dc8466bc7d07fd1d3ea59b603e#1"
+    },
+    {
+      "file": "src/executor.ts",
+      "line": 29,
+      "reason": "executor SQL could not be resolved",
+      "key": "f07616e5982b6fdfca9c5abe0b2e3c57#1"
+    }
+  ],
+  "unanalyzedByReason": {
+    "executor SQL could not be resolved": 3
+  },
+  "unanalyzedByDirectory": {
+    "src": 3
+  },
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [
+    {
+      "key": "a0923e972dc46b20e3a0fbf7cc4f8172#1",
+      "file": "src/executor.ts",
+      "line": 16,
+      "category": "for-update"
+    },
+    {
+      "key": "a0923e972dc46b20e3a0fbf7cc4f8172#2",
+      "file": "src/executor.ts",
+      "line": 22,
+      "category": "for-update"
+    }
+  ],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

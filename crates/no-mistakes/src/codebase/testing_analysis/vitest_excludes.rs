@@ -1,3 +1,3 @@
-pub(crate) use no_mistakes_rules_testing::vitest_default_excludes::{
+pub(crate) use no_mistakes_testing_engine::vitest_default_excludes::{
     CollectedExcludes, ResolvedSpreads,
 };

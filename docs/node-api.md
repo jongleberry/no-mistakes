@@ -1,5 +1,10 @@
 # Node/N-API Guide
 
+The async `importers()` result counts literal loads and TypeScript import type
+expressions in `directImporters`. Computed paths can leave `partial` true.
+The corresponding `dependencies()` and `dependents()` traversals identify
+uncertain callers with a `computed-import` diagnostic.
+
 The async `resolveCheck()` reports an import as `unknown` when an exported
 TypeScript alias might require runtime code and only a declaration is available.
 This row leaves `resolved` absent and does not add a missing import.

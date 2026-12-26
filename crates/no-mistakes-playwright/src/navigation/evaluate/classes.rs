@@ -1,8 +1,8 @@
 use super::{Arguments, Cell, Evaluator, Receiver, Site, TextId, Value, Values};
 use crate::navigation::ir::{Class, Member, MemberKind, Text};
 
-impl<'m> Evaluator<'m> {
-    pub(super) fn class(&self, (file, class): Site) -> &'m Class {
+impl Evaluator<'_> {
+    pub(super) fn class(&self, (file, class): Site) -> &Class {
         &self.facts(file).classes[class as usize]
     }
 
@@ -46,7 +46,8 @@ impl<'m> Evaluator<'m> {
         let mut values = Values::default();
         for class in classes {
             let mut found = false;
-            for member in &self.class(class).members {
+            let facts = self.facts_arc(class.0);
+            for member in &facts.classes[class.1 as usize].members {
                 if member.is_static != is_static || member.kind == MemberKind::Setter {
                     continue;
                 }
@@ -75,7 +76,8 @@ impl<'m> Evaluator<'m> {
     ) -> Values {
         let mut values = Values::default();
         for class in self.ancestry(class).0 {
-            for member in &self.class(class).members {
+            let facts = self.facts_arc(class.0);
+            for member in &facts.classes[class.1 as usize].members {
                 if member.is_static == is_static && member.kind != MemberKind::Setter {
                     values.extend(&self.read_method(class, member, receiver));
                 }
@@ -98,7 +100,8 @@ impl<'m> Evaluator<'m> {
             return;
         }
         for class in self.ancestry(class).0 {
-            for &(field, target) in &self.class(class).field_types {
+            let facts = self.facts_arc(class.0);
+            for &(field, target) in &facts.classes[class.1 as usize].field_types {
                 if self.text_matches(class.0, field, name) {
                     self.add_declared_type(values, (class.0, target));
                 }
@@ -138,10 +141,13 @@ impl<'m> Evaluator<'m> {
     /// constructor passes the arguments to its base.
     fn run_constructor(&mut self, class: Site, receiver: Receiver, arguments: &Arguments) {
         for class in self.ancestry(class).0 {
-            let lowered = self.class(class);
-            let fields = self.own_function(class, lowered.instance, receiver);
+            let (instance, constructor) = {
+                let lowered = self.class(class);
+                (lowered.instance, lowered.constructor)
+            };
+            let fields = self.own_function(class, instance, receiver);
             self.invoke(fields, receiver, arguments);
-            if let Some(constructor) = lowered.constructor {
+            if let Some(constructor) = constructor {
                 let constructor = self.own_function(class, constructor, receiver);
                 self.invoke(constructor, receiver, arguments);
                 return;

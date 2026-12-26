@@ -3,12 +3,13 @@
 use super::super::syntax::{self, macros::conditions::Kind};
 use super::super::RustTestFacts;
 use crate::codebase::ts_source::SourceStore;
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, PathSet};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(in super::super) struct TargetOwners {
+    pub(in super::super) builds: FxHashMap<PathBuf, super::build::BuildFiles>,
     pub(in super::super) files: FxHashMap<PathBuf, Vec<PathBuf>>,
     /// Uncertain files that several packages compile.
     shared: BTreeSet<PathBuf>,
@@ -24,6 +25,19 @@ pub(in super::super) struct SharedIncludeRefs {
 }
 
 impl TargetOwners {
+    pub(in super::super) fn build_files(&self) -> PathSet {
+        self.builds
+            .values()
+            .flat_map(|build| build.files.iter().cloned())
+            .collect()
+    }
+
+    pub(in super::super) fn is_build_fragment(&self, file: &Path, owner: &Path) -> bool {
+        self.builds
+            .get(owner)
+            .is_some_and(|build| build.fragments.contains(file))
+    }
+
     pub(super) fn record(
         &mut self,
         file: &Path,
@@ -111,5 +125,27 @@ impl RustTestFacts {
     /// Every package directory known to compile `path`.
     pub fn owners_of<'a>(&'a self, path: &'a Path) -> Option<&'a [PathBuf]> {
         self.target_owners.files.get(path).map(Vec::as_slice)
+    }
+}
+
+pub(in super::super) fn find_owner<'a>(
+    path: &'a Path,
+    target_owners: &'a TargetOwners,
+    crates: &FxHashMap<PathBuf, super::Package>,
+) -> Option<&'a Path> {
+    if let Some(owners) = target_owners.files.get(path) {
+        return match owners.as_slice() {
+            [owner] => Some(owner),
+            _ => None,
+        };
+    }
+    path.ancestors()
+        .find(|ancestor| crates.contains_key(*ancestor))
+}
+
+pub(in super::super) fn record_owner(owners: &mut TargetOwners, file: PathBuf, owner: &Path) {
+    let recorded = owners.files.entry(file).or_default();
+    if !recorded.iter().any(|existing| existing == owner) {
+        recorded.push(owner.to_path_buf());
     }
 }

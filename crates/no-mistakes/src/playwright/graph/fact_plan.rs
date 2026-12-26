@@ -19,6 +19,10 @@ pub(crate) fn fact_plan(
     projects.unresolved = scope.unresolved;
     for settings in scope.settings {
         let plan = merged.get_or_insert_with(Default::default);
+        if scope.integration_routes_only {
+            plan.add_integration_route_settings(settings.clone())?;
+            continue;
+        }
         // Runner discovery may resolve imported project lists beyond the
         // route extractor's static subset. Keep its inventory usable.
         let config = crate::playwright::playwright_config::load_selected(

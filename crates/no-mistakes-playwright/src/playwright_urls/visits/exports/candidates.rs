@@ -1,6 +1,7 @@
-use super::Candidate;
+use super::{Candidate, Source};
 use oxc_ast::ast::{
-    ClassElement, Declaration, Function, MethodDefinitionKind, Program, PropertyKey, Statement,
+    BindingPattern, ClassElement, Declaration, Expression, Function, MethodDefinitionKind, Program,
+    PropertyKey, Statement,
 };
 #[derive(Default)]
 struct Navigation(usize);
@@ -28,6 +29,32 @@ fn count_visits(function: &Function<'_>) -> usize {
         navigation.visit_function_body(body);
     }
     navigation.0
+}
+
+pub(super) fn factory_navigates(
+    callee: &Expression<'_>,
+    semantic: &oxc_semantic::Semantic<'_>,
+) -> bool {
+    use oxc_ast::AstKind;
+    use oxc_ast_visit::Visit;
+    let Some(id) = super::super::symbol(semantic, callee) else {
+        return false;
+    };
+    match semantic.symbol_declaration(id).kind() {
+        AstKind::Function(function) => count_visits(function) > 0,
+        AstKind::VariableDeclarator(decl) => {
+            let Some(
+                init @ (Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)),
+            ) = decl.init.as_ref().map(Expression::get_inner_expression)
+            else {
+                return false;
+            };
+            let mut navigation = Navigation::default();
+            navigation.visit_expression(init);
+            navigation.0 > 0
+        }
+        _ => false,
+    }
 }
 
 pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
@@ -59,6 +86,36 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
                 (declaration, false)
             }
         };
+        let names = |local: &'a str| {
+            direct.then_some(local).into_iter().chain(
+                aliases
+                    .get(local)
+                    .into_iter()
+                    .flatten()
+                    .map(|name| name.as_ref()),
+            )
+        };
+        if let Declaration::VariableDeclaration(vars) = declaration {
+            for binding in &vars.declarations {
+                let BindingPattern::BindingIdentifier(id) = &binding.id else {
+                    continue;
+                };
+                let Some(Expression::CallExpression(call)) =
+                    binding.init.as_ref().map(Expression::get_inner_expression)
+                else {
+                    continue;
+                };
+                let local = id.name.as_str();
+                found.extend(names(local).map(|name| Candidate {
+                    local,
+                    export: name.to_string(),
+                    method: None,
+                    source: Source::Factory(call.callee.get_inner_expression()),
+                    field: None,
+                }));
+            }
+            continue;
+        }
         let local = match declaration {
             Declaration::FunctionDeclaration(f) => f.id.as_ref(),
             Declaration::ClassDeclaration(c) => c.id.as_ref(),
@@ -67,13 +124,7 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
         let Some(local) = local.map(|id| id.name.as_str()) else {
             continue;
         };
-        let names = direct.then_some(local).into_iter().chain(
-            aliases
-                .get(local)
-                .into_iter()
-                .flatten()
-                .map(|name| name.as_ref()),
-        );
+        let names = names(local);
         if names.clone().next().is_none() {
             continue;
         }
@@ -85,8 +136,7 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
                         local,
                         export: name.to_string(),
                         method: None,
-                        function,
-                        count,
+                        source: Source::Function(function, count),
                         field: None,
                     }));
                 }
@@ -108,8 +158,7 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
                             local,
                             export: name.to_string(),
                             method: Some(key.name.to_string()),
-                            function: &method.value,
-                            count,
+                            source: Source::Function(&method.value, count),
                             field: super::super::classes::page_field(class, key.name.as_str()),
                         }));
                     }

@@ -5,7 +5,7 @@ use crate::codebase::testing_analysis::reliability::{ImportedLocation, Location}
 use crate::codebase::ts_resolver::ImportResolution;
 use crate::codebase::ts_source::FileIdMap;
 use crate::fx::{FxHashMap, FxHashSet, PathSet};
-use no_mistakes_rules_testing::test_reliability::playwright_provenance::ImportRef;
+use no_mistakes_testing_engine::test_reliability::playwright_provenance::ImportRef;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
